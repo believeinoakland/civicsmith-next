@@ -31,7 +31,8 @@ const minuteBook = {
     holds: ["calendar of sittings"],
     fromBody: true,
   },
-  yearly: true,
+  // Nothing says that the calendar for a year holds every sitting of it, one called at short notice too.
+  yearly: false,
   each: minutes,
   from: { the: "before", count: 9, unit: "years", of: { the: "act" } },
   terms: [
@@ -155,11 +156,13 @@ export const contractsOver50000: ListData = {
       },
       samples: [
         { words: "Item 7: contract with Dray and Sons, approved, 5 votes to 0.", reads: "yes" },
-        { words: "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0.", reads: null },
         { words: "Consent calendar, items 3 to 9: adopted, 5 votes to 0.", reads: "yes" },
         { words: "Item 7: contract with Dray and Sons, rejected, 2 votes to 3.", reads: "no" },
         { words: "Item 7: the contract with Dray and Sons was not approved.", reads: "no" },
-        { words: "Consent calendar, item 7: contract with Dray and Sons for the quay.", reads: null },
+        { words: "Consent calendar, item 7: contract with Dray and Sons.", reads: null },
+        // What a contract is for can be anything, so words of it leave the passage unread, whatever else it says.
+        { words: "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0.", reads: null },
+        { words: "Item 7: contract with Dray and Sons for the quay, rejected, 2 votes to 3.", reads: null },
       ],
     },
     {
@@ -171,13 +174,14 @@ export const contractsOver50000: ListData = {
       takes: {
         kind: "done",
         words: ["emergency order"],
-        undoneBy: ["emergency order was revoked", "revoked", "revokes", "no emergency order"],
+        // That none was made at one sitting undoes none made before, so "no emergency order" is no word of this.
+        undoneBy: ["emergency order was revoked", "revoked", "revokes"],
         once: false,
         test: beforeSigning,
         absence: {
           ...minuteBook,
           // An item that tells of an ordinary vote on the contract, or of its being put off, tells of no order.
-          elsewise: [...putOff, ...carried, ...lost],
+          elsewise: [...putOff, ...carried, ...lost, "no emergency order was made"],
           keeper: { by: certificate, words: ["no emergency order was made"] },
         },
       },
@@ -202,7 +206,10 @@ export const contractsOver50000: ListData = {
       samples: [
         { words: "Emergency Order 4: the contract with Dray and Sons.", reads: "yes" },
         { words: "The emergency order was revoked.", reads: "no" },
-        { words: "No emergency order was made.", reads: "no" },
+        { words: "The order naming Dray and Sons was revoked.", reads: null },
+        { words: "No emergency order was made.", reads: null },
+        { words: "No emergency order was made for Dray and Sons.", reads: null },
+        { words: "Emergency Order 4: the contract with Dray and Sons for the quay.", reads: null },
         { words: "The contract with Dray and Sons was urgent.", reads: null },
       ],
     },
@@ -224,6 +231,7 @@ export const contractsOver50000: ListData = {
       },
       samples: [
         { words: "The Supplier is a public body.", reads: "yes" },
+        { words: "The Supplier is a public body of Marlow County.", reads: null },
         { words: "The Supplier is a private company.", reads: "no" },
         { words: "The Supplier is Dray and Sons.", reads: null },
       ],

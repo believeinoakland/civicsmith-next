@@ -48,9 +48,11 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   ),
   word(R`contraven(?:e|es|ed|ing|tions?)`),
   word(R`infring(?:e|es|ed|ing)`),
-  // "broke the law", "breaking its own rules"; "the rule was broken"; "law-breaking".
+  // "broke the law", "breaking its own rules"; "the rule was broken", but not "into two parts"; "law-breaking".
   word(R`br(?:eak|eaks|oke|oken|eaking)\s+${APART}${RULE}`),
-  word(R`${RULE}\s+(?:(?:that|which)\s+)?(?:(?:is|are|was|were)\s+being|${WAS})\s+${ADVERBS}broken`),
+  word(
+    R`${RULE}\s+(?:(?:that|which)\s+)?(?:(?:is|are|was|were)\s+being|${WAS})\s+${ADVERBS}broken(?!\s+(?:into|down|up|out)\b)`,
+  ),
   word(R`(?:law|rule)[\s-]?break(?:ing|ers?)`),
   // "the rule was ignored".
   word(
@@ -75,7 +77,7 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   // procedure"; a board that did not meet, staff who did not follow up, a chair who can't keep order, and an office that
   // kept no copy are none.
   word(
-    R`(?:${DENIED}\s+${ADVERBS}(?!ke(?:ep|pt|eping)\s+(?:order|(?:an?|any|the|its|their)\s+(?:cop(?:y|ies)|records?))\b(?![\s-]+(?:[a-z]+[\s-]+)?${RULE}))(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed|(?:follow|obey|observ|respect|honou?r|uphold|satisfy|fulfill|meet|keep|heed)ing)|(?:without|not)\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
+    R`(?:${DENIED}\s+${ADVERBS}(?!ke(?:ep|pt|eping)\s+(?:order|(?:(?:an?|any|the|its|their)\s+)?(?:cop(?:y|ies)|records?))\b(?![\s-]+(?:(?!(?:about|and|by|for|from|in|of|on|or|to|under|with)\b)[a-z]+[\s-]+)?${RULE}))(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed|(?:follow|obey|observ|respect|honou?r|uphold|satisfy|fulfill|meet|keep|heed)ing)|(?:without|not)\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
   ),
   word(
     R`(?:${DENIED}\s+${ADVERBS}(?:abided?|abiding|adhered?|adhering|conform(?:ed|ing)?|ke(?:ep|pt)|keeping)\s+(?:by|to|with)|(?:without|not)\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,

@@ -165,6 +165,7 @@ export const answersToComplaints: ListData = {
       samples: [
         { words: "Complaint 14: withdrawn by the complainant.", reads: "yes" },
         { words: "Complaint 14: not withdrawn.", reads: "no" },
+        { words: "Complaint 14: closed, not withdrawn.", reads: null },
         { words: "Complaint 14: closed.", reads: null },
       ],
     },
