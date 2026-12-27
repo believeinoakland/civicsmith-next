@@ -6,7 +6,7 @@
 
 import { openPdf, type PdfDocument, type PdfRevision, type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { bytesOf, concat, decodeAs, deflate, inflate, latin1, utf8 } from "../platform.ts";
+import { bytesOf, concat, decodeAs, deflate, inflate, isWholeZlib, latin1, utf8 } from "../platform.ts";
 import { Room, unreadable } from "../refusal.ts";
 
 export type { PdfValue };
@@ -43,8 +43,15 @@ export function textOf(v: Obj | undefined): string | null {
   if (raw[0] === 0xfe && raw[1] === 0xff) return decodeAs(raw.subarray(2), "utf-16be");
   if (raw[0] === 0xff && raw[1] === 0xfe) return decodeAs(raw.subarray(2), "utf-16le");
   if (raw[0] === 0xef && raw[1] === 0xbb) return decodeAs(raw.subarray(3), "utf-8");
-  return latin1(raw);
+  return latin1(raw).replace(/[\x18-\x1f\x80-\xa0]/g, (c) => APART[c.charCodeAt(0)] ?? c);
 }
+
+/** The letters and signs that the format's own encoding of a text has where ISO Latin 1 has none. */
+const APART: Readonly<Record<number, string>> = Object.fromEntries([
+  ..."˘ˇˆ˙˝˛˚˜".split("").map((c, i) => [0x18 + i, c]),
+  ..."•†‡…—–ƒ⁄‹›−‰„“”‘’‚™ﬁﬂŁŒŠŸŽıłœšž".split("").map((c, i) => [0x80 + i, c]),
+  [0xa0, "€"],
+]);
 
 /** A dictionary with no inherited key, so that `constructor` is an ordinary one. */
 export const copyOf = (d: Readonly<Record<string, PdfValue>>): Dict => Object.assign(Object.create(null) as Dict, d);
@@ -304,6 +311,30 @@ export class Graph {
       Filter: list(filters.slice(0, -1)),
       DecodeParms: parms ? list(parms.slice(0, -1)) : null,
     });
+  }
+
+  /** A stream of the file with nothing in it beside what its filters give: the same where that is so, else made anew; past
+   *  `most` bytes, where a picture has no more, what follows goes too. Null where it isn't read. */
+  async bare(s: Stream, most = Number.POSITIVE_INFINITY): Promise<Stream | null> {
+    if (s.from === null) return s;
+    const filters = this.array(s.dict.Filter) ?? (s.dict.Filter === undefined ? [] : [s.dict.Filter]);
+    if (filters.length === 0 && s.raw.length <= most) return s;
+    const flate = /^Fl(?:ateDecode)?$/.test(this.name(filters.at(-1)) ?? "");
+    if (filters.length === 1 && flate) {
+      const parms = this.dict(this.array(s.dict.DecodeParms)?.[0] ?? s.dict.DecodeParms);
+      const predictor = this.number(parms?.Predictor) ?? 1;
+      const row = Math.ceil(
+        ((this.number(parms?.Columns) ?? 1) *
+          (this.number(parms?.Colors) ?? 1) *
+          (this.number(parms?.BitsPerComponent) ?? 8)) /
+          8,
+      );
+      // Before a row that is told by the one above it stands a byte that says so.
+      const stored = predictor >= 10 ? Math.ceil(most / row) * (row + 1) : most;
+      if (await isWholeZlib(s.raw, stored)) return s;
+    }
+    const plain = await this.plain(s);
+    return plain && compressed(s.dict, plain.length > most ? plain.subarray(0, most) : plain);
   }
 
   // The bytes of the file's stream `n` through its filters, what `instead` states taking the place of its own.

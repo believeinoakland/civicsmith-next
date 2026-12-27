@@ -2,10 +2,10 @@
 // operator no reader knows, the names of what it uses. Found and taken out in place, so that all else stays as it was.
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
-import { bytesOf, concat, latin1 } from "../platform.ts";
+import { bytesOf, concat, inflatedTo, latin1 } from "../platform.ts";
 import { Room, unproven } from "../refusal.ts";
 import type { Passages } from "../words.ts";
-import { copyOf, type Dict, dict, list, name, text, textOf, valueText } from "./graph.ts";
+import { copyOf, type Dict, dict, list, name, nameOf, text, textOf, valueText } from "./graph.ts";
 import type { Names } from "./names.ts";
 import { type Operation, operations, type Span } from "./syntax.ts";
 
@@ -26,7 +26,7 @@ const GATHERED = 64;
 export const DESCRIBES: readonly string[] = ["ActualText", "Alt", "E"];
 
 /** A content without what it holds unseen of the passages removed, or `null` where it holds nothing of them. */
-export function scrubbed(plain: Uint8Array, passages: Passages, names: Names): Uint8Array | null {
+export async function scrubbed(plain: Uint8Array, passages: Passages, names: Names): Promise<Uint8Array | null> {
   const remarks: Span[] = [];
   const strays: string[] = [];
   // What is gathered of a content, by its weight.
@@ -56,7 +56,7 @@ export function scrubbed(plain: Uint8Array, passages: Passages, names: Names): U
     let within = false;
     for (; next < remarks.length && remarks[next]!.from < o.to; next++) within = true;
     if (o.op === "BI") {
-      if (passages.inBytes(plain.subarray(o.from, o.to))) throw unproven("still_hidden");
+      if (await inlineTells(o, plain, passages)) throw unproven("still_hidden");
       continue;
     }
     if (stray && !KNOWN.has(o.op)) {
@@ -77,6 +77,31 @@ export function scrubbed(plain: Uint8Array, passages: Passages, names: Names): U
   }
   out.push(plain.subarray(at));
   return concat(out);
+}
+
+// Whether a picture written into a content repeats a passage, in its entries or in its points as they are stored.
+async function inlineTells(o: Operation, plain: Uint8Array, passages: Passages): Promise<boolean> {
+  if (passages.inBytes(plain.subarray(o.from, o.to))) return true;
+  const filter = o.args.findIndex((v) => /^F(?:ilter)?$/.test(nameOf(v) ?? ""));
+  const said = o.args[filter + 1];
+  const filters = (said !== null && typeof said === "object" && said?.t === "arr" ? said.items : [said]).map(nameOf);
+  if (filter < 0 || o.data === undefined) return false;
+  let data: Uint8Array | null = plain.subarray(o.data, o.to - 2);
+  for (const one of filters) {
+    if (/^A(?:Hx|SCIIHexDecode)$/.test(one ?? "")) data = fromHex(data);
+    else if (/^Fl(?:ateDecode)?$/.test(one ?? "")) data = await inflatedTo(data, INLINE_MOST);
+    else return false;
+    if (data === null) return false;
+    if (passages.inBytes(data)) return true;
+  }
+  return false;
+}
+/** What a picture written into a content comes to at most: the format asks that it be small. */
+const INLINE_MOST = 4 * 1024 * 1024;
+
+function fromHex(data: Uint8Array): Uint8Array {
+  const digits = latin1(data).replace(/>[\s\S]*$/, "").replace(/[^0-9A-Fa-f]/g, "");
+  return Uint8Array.from({ length: digits.length >> 1 }, (_, i) => Number.parseInt(digits.slice(2 * i, 2 * i + 2), 16));
 }
 
 // An operand without what it repeats, itself where it repeats nothing. What a showing operator shows is not looked at.

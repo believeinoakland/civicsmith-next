@@ -7,13 +7,12 @@ import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
-import { bytesOf, concat, decodeAs, digestOf, latin1 } from "../platform.ts";
+import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
-import { expand } from "../xml.ts";
 import { type Area, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
-import { cutFonts, emptyText } from "./font-cut.ts";
+import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
   copyOf,
@@ -34,8 +33,10 @@ import {
   textOf,
   writePdf,
 } from "./graph.ts";
+import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
-import { checkPicture, cutPicture } from "./pictures.ts";
+import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
+import { isAsNamed, saidIn, tellsIn, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
@@ -245,6 +246,8 @@ export async function redactPdf(
 
   const walk = new Walk(g, (s, m, areas) => cutPicture(g, s, m, areas));
   const gone = new Set<number>();
+  // The fields above the annotations that go.
+  const parted = new Set<number>();
   passages.within(new Room(SOUGHT_MOST));
   const worded = new Set<number>();
   let unknown: number | null = null;
@@ -255,8 +258,8 @@ export async function redactPdf(
       await walkPage(walk, g, page, []);
       continue;
     }
-    if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, gone, leftOut);
-    else await cutAreas(walk, g, page, cut.areas, passages, gone, leftOut);
+    if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
+    else await cutAreas(walk, g, page, cut.areas, passages, { gone, parted }, leftOut);
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
@@ -281,15 +284,13 @@ export async function redactPdf(
   for (const n of gone) g.objects.delete(n);
   const names = new Names(passages);
   await rest();
-  cleanObjects(
-    g,
-    new Set([...cuts.keys()].map((i) => g.pages[i]!)),
-    await seenApart(g),
-    ...([walk, passages, names, leftOut] as const),
-  );
-  g.forget();
+  const changed = new Set([...cuts.keys()].map((i) => g.pages[i]!));
+  const annotations = (page: number): readonly PdfValue[] => annotationsOf(g, page);
+  const drawn = (annotation: Entries): Iterable<PdfValue> => drawnBy(g, annotation);
+  const kept = new Kept(g, walk, { changed, cut: parted, annotations, drawnBy: drawn }, passages, names, leftOut);
+  kept.clean();
   await rest();
-  await cleanStreams(g, walk, passages, names, leftOut);
+  await cleanStreams(g, kept, passages, names, leftOut, rest);
   if (names.any) leftOut.add("hidden_words");
   if (savedBefore(bytes)) leftOut.add("earlier_versions");
 
@@ -314,17 +315,23 @@ function setPage(g: Graph, page: number, change: (d: Dict) => void): void {
   g.objects.set(page, dict(d));
 }
 
+/** The numbers of what goes: the annotations taken out, and the fields above them. */
+interface Out {
+  readonly gone: Set<number>;
+  readonly parted: Set<number>;
+}
+
 async function cutAreas(
   walk: Walk,
   g: Graph,
   page: number,
   areas: readonly Area[],
   passages: Passages,
-  gone: Set<number>,
+  out: Out,
   leftOut: LeftOuts,
 ): Promise<void> {
   const { again } = await walkPage(walk, g, page, areas);
-  const left = await dropAnnotations(walk, g, page, areas, passages, gone, leftOut);
+  const left = await dropAnnotations(walk, g, page, areas, passages, out, leftOut);
   const content = await g.addStream(
     copyOf({}),
     concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), ...areas.map((a) => bytesOf(black(a.rect)))]),
@@ -342,7 +349,7 @@ async function cutWhole(
   page: number,
   at: number,
   passages: Passages,
-  gone: Set<number>,
+  out: Out,
   leftOut: LeftOuts,
 ): Promise<void> {
   // A page whose letters cannot be read goes whole all the same; only what it said cannot then be looked for.
@@ -363,7 +370,7 @@ async function cutWhole(
   const shown = walk.words.get(at) ?? new Shown();
   shown.text += ` ${words}`;
   walk.words.set(at, shown);
-  await dropAnnotations(walk, g, page, [{ rect: EVERYWHERE, place: at }], passages, gone, leftOut);
+  await dropAnnotations(walk, g, page, [{ rect: EVERYWHERE, place: at }], passages, out, leftOut);
   const content = await g.addStream(copyOf({}), bytesOf(black(sheetOf(g, page).box)));
   setPage(g, page, (d) => {
     d.Contents = ref(content);
@@ -408,10 +415,13 @@ export async function wordsOf(
     const o = g.get(v);
     if (o === null || typeof o !== "object") return;
     if (o.t === "str") {
-      if (keys.has(key)) say(textOf(o) ?? "");
+      if (!keys.has(key)) return;
+      const said = textOf(o) ?? "";
+      if (/^R[CV]$/.test(key)) say(withoutTags(said));
+      say(said);
     } else if (o.t === "arr") for (const x of o.items) await take(x, key);
     else if (o.t === "dict") await each(o.map);
-    else if (o.t === "stream" && keys.has(key)) say(asText((await g.plain(o)) ?? new Uint8Array(0)));
+    else if (o.t === "stream" && keys.has(key)) say(wordsIn((await g.plain(o)) ?? new Uint8Array(0)));
   };
   const each = async (d: Entries): Promise<void> => {
     for (const [k, x] of Object.entries(d)) if (!ELSEWHERE.has(k)) await take(x, k);
@@ -419,12 +429,6 @@ export async function wordsOf(
   await each(annotation);
   return out;
 }
-
-// A stream that holds a text, rich or plain: without its tags.
-const asText = (plain: Uint8Array): string => {
-  const marked = plain[0] === 0xfe || plain[0] === 0xff;
-  return expand((marked ? textOf(text(plain))! : decodeAs(plain, "utf-8")).replace(/<[^>]*>/g, " "));
-};
 
 const covers = (area: Rect, r: readonly number[]): boolean => {
   const [x0, y0, x1, y1] = ordered(r);
@@ -438,7 +442,7 @@ async function dropAnnotations(
   page: number,
   areas: readonly Area[],
   passages: Passages,
-  gone: Set<number>,
+  out: Out,
   leftOut: LeftOuts,
 ): Promise<PdfValue[]> {
   const left: PdfValue[] = [];
@@ -455,11 +459,12 @@ async function dropAnnotations(
     if (rect?.length === 4 && !hit.some((h) => covers(h.rect, rect)))
       leftOut.add(g.name(d.Subtype) === "Link" ? "links" : "notes");
     const n = refOf(a);
-    if (n !== null) gone.add(n);
+    if (n !== null) out.gone.add(n);
     // A field shown in several places keeps its value apart from them.
     for (let up = refOf(d.Parent), i = 0; up !== null && i < 64; i++) {
       const field = copyOf(g.dict(ref(up)) ?? {});
       if (!("FT" in field || "Kids" in field) || nameOf(field.Type) === "Page") break;
+      out.parted.add(up);
       for (const k of ["V", "DV", "RV"]) {
         said.push(...(await wordsOf(g, k in field ? { [k]: field[k]! } : {}, STANDS)));
         delete field[k];
@@ -512,132 +517,112 @@ function savedBefore(bytes: Uint8Array): boolean {
 
 // ---- what no page shows ----
 
-/** What of a catalog a copy keeps; the rest acts, signs, describes or belongs to a program. */
-const CATALOG = new Set(
-  "Type Version Extensions Pages PageLabels Names Dests ViewerPreferences PageLayout PageMode Outlines Threads StructTreeRoot MarkInfo Lang AcroForm OCProperties OutputIntents URI".split(
-    " ",
-  ),
-);
-const ACTS = new Set(
-  "JavaScript Launch SubmitForm ImportData ResetForm Rendition Sound Movie RichMediaExecute GoTo3DView GoToE".split(
-    " ",
-  ),
-);
-const HOLDS_FILE = new Set("FileAttachment RichMedia Screen Movie Sound 3D".split(" "));
-const DROPPED: Readonly<Record<string, Parameters<LeftOuts["add"]>[0]>> = {
-  Metadata: "file_details",
-  PieceInfo: "program_data",
-  LastModified: "program_data",
-  Thumb: "thumbnails",
-  AF: "attached_files",
-  EF: "attached_files",
-  AA: "active_content",
-};
-const isDict = (v: PdfValue): boolean => typeof v === "object" && v?.t === "dict";
 /** Strings that are the format's own words. */
 const TECHNICAL = new Set(["Registry", "Ordering", "FontFamily"]);
 
-/** The words of a string under `key`: of one that says how letters look, all but the names it gives fonts by. */
-const saidIn = (v: Obj, key: string): string => {
-  const said = textOf(v) ?? "";
-  return key === "DA" ? said.replace(/\/[^\s/]*/g, " ") : said;
-};
-
-/** The streams of a file by what they are, by number: all of them; contents some page paints; and those whose bytes are a
- *  font's program or a colour profile, which speak of themselves. */
-function streamsOf(g: Graph, walk: Walk) {
-  const contents = new Set(walk.painted);
-  const own = new Set<number>();
-  const streams: number[] = [];
-  const profile = (v: PdfValue | undefined): void => {
-    const items = g.array(v);
-    if (items && g.name(items[0]) === "ICCBased") own.add(refOf(items[1]) ?? -1);
-    // One colour space may rest on another.
-    else for (const x of items ?? []) if (typeof x === "object" && x?.t === "arr") profile(x);
-  };
-  const look = (v: Obj): void => {
-    if (v === null || typeof v !== "object") return;
-    if (v.t === "arr") {
-      profile(v);
-      for (const x of v.items) look(x);
-    } else if (v.t === "dict" || v.t === "stream")
-      for (const [k, x] of Object.entries(v.t === "dict" ? v.map : v.dict)) {
-        if (/^(?:FontFile[23]?|DestOutputProfile)$/.test(k)) own.add(refOf(x) ?? -1);
-        look(x);
-      }
-  };
-  for (const [n, o] of g.objects) {
-    if (isStream(o)) streams.push(n);
-    look(o);
-  }
-  for (const page of g.pages) {
-    const c = g.dict(ref(page))?.Contents;
-    for (const p of [...(g.array(c) ?? []), ...(c === undefined ? [] : [c])]) contents.add(refOf(p) ?? -1);
-    for (const a of annotationsOf(g, page)) for (const v of drawnBy(g, g.dict(a) ?? {})) contents.add(refOf(v) ?? -1);
-  }
-  return { streams, contents, own };
-}
-
 const isPicture = (g: Graph, s: Stream): boolean => g.name(s.dict.Subtype) === "Image";
-const isContent = (g: Graph, s: Stream): boolean =>
-  g.name(s.dict.Subtype) === "Form" || s.dict.PatternType !== undefined;
-
-/** What a picture's own coding holds beside its points: its bytes stripped, or whether it tells. */
-async function detailsOf(g: Graph, s: Stream, passages: Passages): Promise<Uint8Array | "nothing" | "tells"> {
+/** A picture with nothing in it beside its points, but for what its own coding says that repeats nothing removed. */
+async function barePicture(g: Graph, s: Stream, passages: Passages, leftOut: LeftOuts): Promise<Stream> {
   const filters = g.array(s.dict.Filter);
-  const last = filters ? g.name(filters.at(-1)) : g.name(s.dict.Filter);
-  const coded = /^(?:DCT(?:Decode)?|JPXDecode)$/.test(last ?? "") ? await g.coded(s) : null;
-  return coded ? pictureTells(coded, passages) : "nothing";
+  const last = (filters ? g.name(filters.at(-1)) : g.name(s.dict.Filter)) ?? "";
+  if (!isCoded(last)) {
+    const most = bytesIn(g, s);
+    const bare = await g.bare(s, most ?? undefined);
+    if (!bare) throw unproven("picture_unread");
+    const plain = most === null ? await g.plain(bare) : null;
+    if (most === null && (!plain || passages.inBytes(plain))) throw unproven("still_hidden");
+    return bare;
+  }
+  const coded = await g.coded(s);
+  if (!coded) throw unproven("picture_unread");
+  const told = /^(?:DCT(?:Decode)?|JPXDecode)$/.test(last)
+    ? pictureTells(coded, passages)
+    : passages.inBytes(coded)
+      ? "tells"
+      : "nothing";
+  // One whose coding repeats a passage where it can't be taken out is made anew of its points.
+  if (told === "tells") {
+    leftOut.add("file_details");
+    return cutPicture(g, s, SAME, []);
+  }
+  if (told !== "nothing") leftOut.add("file_details");
+  if (told === "nothing" && !filters) return s;
+  const parms = g.array(s.dict.DecodeParms);
+  const d = copyOf(s.dict);
+  if (filters) d.Filter = filters.at(-1)!;
+  if (parms) d.DecodeParms = parms.at(-1) ?? null;
+  return { t: "stream", dict: d, raw: told === "nothing" ? coded : told, from: null };
 }
 
-// Takes what repeats a removed passage out of every stream no letter of which is shown: what a content states and does
-// not paint, a picture's details, a text some program left. What no page paints is emptied.
-async function cleanStreams(g: Graph, walk: Walk, passages: Passages, names: Names, leftOut: LeftOuts): Promise<void> {
+// Takes what repeats a removed passage out of every stream of what is kept, by what each is for: what a content states
+// and does not paint, a picture's details, a text no reader is shown; and what follows a stream's own end in any.
+async function cleanStreams(
+  g: Graph,
+  kept: Kept,
+  passages: Passages,
+  names: Names,
+  leftOut: LeftOuts,
+  rest: () => Promise<void>,
+): Promise<void> {
+  const hold = (n: number, was: Stream, now: Stream | null): void => {
+    if (!now) throw unproven("still_hidden");
+    if (now !== was) g.objects.set(n, now);
+  };
+  const pages = new Set<number>();
   for (const page of g.pages) {
     const plain = await contentOf(g, page);
-    const left = plain && scrubbed(plain, passages, names);
-    if (!left) continue;
-    leftOut.add("hidden_words");
-    const content = await g.addStream(copyOf({}), left);
-    setPage(g, page, (d) => {
-      d.Contents = ref(content);
-    });
-  }
-  const { streams, contents, own } = streamsOf(g, walk);
-  const seen = await seenApart(g);
-  const pages = new Set(g.pages.flatMap((p) => pageStreams(g, p)));
-  for (const n of streams) {
-    if (own.has(n) || pages.has(n) || seen.has(n)) continue;
-    const s = g.objects.get(n) ?? null;
-    if (!isStream(s)) continue;
-    if (isPicture(g, s)) {
-      const told = await detailsOf(g, s, passages);
-      if (told === "tells") throw unproven("still_hidden");
-      if (told === "nothing") continue;
-      const filters = g.array(s.dict.Filter);
-      const parms = g.array(s.dict.DecodeParms);
-      const d = copyOf(s.dict);
-      if (filters) d.Filter = filters.at(-1)!;
-      if (parms) d.DecodeParms = parms.at(-1) ?? null;
-      g.objects.set(n, { t: "stream", dict: d, raw: told, from: null });
-      leftOut.add("file_details");
-      continue;
-    }
-    const plain = await g.plain(s);
-    if (contents.has(n)) {
-      const left = plain && scrubbed(plain, passages, names);
-      if (!left) continue;
+    const left = plain && (await scrubbed(plain, passages, names));
+    if (left) {
       leftOut.add("hidden_words");
-      g.objects.set(n, await compressed(s.dict, left));
+      const content = await g.addStream(copyOf({}), left);
+      setPage(g, page, (d) => {
+        d.Contents = ref(content);
+      });
+      pages.add(content);
+    } else for (const n of pageStreams(g, page)) pages.add(n);
+  }
+  g.forget();
+  for (const [n, s] of g.objects) {
+    if (!isStream(s)) continue;
+    await rest();
+    const use = kept.useOf(n);
+    if (pages.has(n) || use === "shown") {
+      hold(n, s, await g.bare(s));
       continue;
     }
-    if (isContent(g, s)) {
-      g.objects.set(n, await compressed(s.dict, new Uint8Array(0)));
-      continue;
+    switch (use) {
+      case "picture":
+        hold(n, s, await barePicture(g, s, passages, leftOut));
+        break;
+      case "content": {
+        const plain = await g.plain(s);
+        const left = plain && (await scrubbed(plain, passages, names));
+        if (left) leftOut.add("hidden_words");
+        hold(n, s, left ? await compressed(s.dict, left) : await g.bare(s));
+        break;
+      }
+      case "font":
+      case "profile": {
+        // What one says of itself isn't looked through; what only stands in its place is.
+        const plain = await g.plain(s);
+        if (plain && !isAsNamed(plain, use) && tellsIn(plain, passages)) throw unproven("still_hidden");
+        hold(n, s, plain ? await g.bare(s) : s);
+        break;
+      }
+      case "map":
+      case "figures":
+      case "hidden": {
+        const plain = await g.plain(s);
+        const tells = !plain || tellsIn(plain, passages);
+        // Without its figures a page wouldn't look as it did.
+        if (tells && use !== "hidden") throw unproven("still_hidden");
+        if (tells) leftOut.add("hidden_words");
+        hold(n, s, tells ? await compressed(s.dict, new Uint8Array(0)) : await g.bare(s));
+        break;
+      }
+      default:
+        throw unproven("still_hidden");
     }
-    if (plain && !passages.inBytes(plain)) continue;
-    g.objects.set(n, await compressed(s.dict, new Uint8Array(0)));
-    leftOut.add(plain ? "hidden_words" : "program_data");
   }
 }
 
@@ -645,164 +630,6 @@ const pageStreams = (g: Graph, page: number): number[] => {
   const c = g.dict(ref(page))?.Contents;
   return [...(c === undefined ? [] : [c]), ...(g.array(c) ?? [])].flatMap((p) => refOf(p) ?? []);
 };
-
-// The objects apart that hold what an annotation says, with the key it says it under.
-async function seenApart(g: Graph): Promise<Map<number, string>> {
-  const out = new Map<number, string>();
-  for (const page of g.pages) for (const a of annotationsOf(g, page)) await wordsOf(g, g.dict(a) ?? {}, SEEN, out);
-  return out;
-}
-
-function cleanObjects(
-  g: Graph,
-  pages: ReadonlySet<number>,
-  seenIn: ReadonlyMap<number, string>,
-  walk: Walk,
-  passages: Passages,
-  names: Names,
-  leftOut: LeftOuts,
-): void {
-  const root = copyOf(g.dict(ref(g.root))!);
-  const listed = g.dict(root.Names);
-  if (listed?.EmbeddedFiles || root.AF || root.Collection) leftOut.add("attached_files");
-  if (listed?.JavaScript || root.OpenAction !== undefined || root.AA) leftOut.add("active_content");
-  if (root.Metadata) leftOut.add("file_details");
-  if (root.Perms || root.DSS) leftOut.add("signatures");
-  if (root.PieceInfo) leftOut.add("program_data");
-  for (const k of Object.keys(root)) if (!CATALOG.has(k)) delete root[k];
-  if (listed) root.Names = dict(copyOf(listed.Dests === undefined ? {} : { Dests: listed.Dests }));
-  const form = g.dict(root.AcroForm);
-  if (form) {
-    const { XFA, SigFlags: _, ...rest } = form;
-    if (XFA !== undefined) leftOut.add("program_data");
-    root.AcroForm = dict(copyOf(rest));
-  }
-  g.objects.set(g.root, dict(root));
-
-  const annotations = new Set(g.pages.flatMap((p) => annotationsOf(g, p).map((a) => refOf(a) ?? -1)));
-  const isSeen = (n: number): boolean => annotations.has(n) || seenIn.has(n);
-  // A value without what a copy never keeps, itself where it holds none of that.
-  const clean = (v: PdfValue, seen: boolean, key: string): PdfValue | undefined => {
-    if (v === null || typeof v !== "object") return v;
-    switch (v.t) {
-      case "ref":
-        return g.objects.has(v.n) ? v : undefined;
-      case "str": {
-        if ((seen && SEEN.has(key)) || TECHNICAL.has(key) || !passages.inHidden(saidIn(v, key))) return v;
-        leftOut.add("hidden_words");
-        return emptyText;
-      }
-      case "name": {
-        const to = names.of(v.v, key);
-        return to === v.v ? v : name(to);
-      }
-      case "arr": {
-        // One that is `null` goes from a list too.
-        const items = v.items.flatMap((x) => clean(x, seen, key) ?? []);
-        return items.length === v.items.length && items.every((x, i) => x === v.items[i]) ? v : list(items);
-      }
-      case "dict": {
-        const map = entries(v.map, seen);
-        return map === v.map ? v : map ? dict(map) : undefined;
-      }
-      default:
-        return v;
-    }
-  };
-  // The same of a dictionary, or null where it goes whole.
-  const entries = (d: Entries, within: boolean): Entries | null => {
-    const kind = nameOf(d.Subtype);
-    if (ACTS.has(nameOf(d.S) ?? "") && !("P" in d || "K" in d)) {
-      leftOut.add("active_content");
-      return null;
-    }
-    if (d.Rect !== undefined && HOLDS_FILE.has(kind ?? "")) {
-      leftOut.add("attached_files");
-      return null;
-    }
-    const seen = within || d.Rect !== undefined;
-    const described = "S" in d && ("P" in d || "K" in d) && (d.Pg === undefined || pages.has(refOf(d.Pg) ?? -1));
-    const out = copyOf({});
-    const all = Object.entries(d);
-    for (const [k, v] of all) {
-      const why = DROPPED[k];
-      if (why) {
-        leftOut.add(why);
-        continue;
-      }
-      if (described && (k === "ActualText" || k === "Alt" || k === "E" || k === "T")) {
-        leftOut.add("text_descriptions");
-        continue;
-      }
-      if (k === "V" && g.dict(v)?.ByteRange !== undefined) {
-        leftOut.add("signatures");
-        continue;
-      }
-      if (k === "XObject") {
-        // Pages often share one list of all that any of them paints. What none paints any longer goes from it: a picture
-        // cut, a group cut, and one no page ever showed.
-        const every = Object.entries(g.dict(v) ?? {});
-        const painted = every.flatMap(([key, x]) =>
-          walk.painted.has(refOf(x) ?? -1) ? [[names.of(key), x, key] as const] : [],
-        );
-        const isAll = painted.length === every.length && painted.every(([to, , key]) => to === key);
-        out[k] = isAll && isDict(v) ? v : dict(copyOf(Object.fromEntries(painted.map(([to, x]) => [to, x]))));
-        continue;
-      }
-      // So with a pattern, a mask made of a drawing, and a font whose letters are drawings.
-      if (k === "Pattern" || k === "Font") {
-        const every = Object.entries(g.dict(v) ?? {});
-        const used = every.filter(([, x]) =>
-          k === "Pattern"
-            ? !isStream(g.get(x)) || walk.painted.has(refOf(x) ?? -1)
-            : g.name(g.dict(x)?.Subtype) !== "Type3" || walk.fonts.has(refOf(x) ?? -1),
-        );
-        if (g.dict(v)) {
-          const left = used.length === every.length && isDict(v) ? v : dict(copyOf(Object.fromEntries(used)));
-          out[k] = clean(left, false, "") ?? null;
-          continue;
-        }
-      }
-      if (k === "SMask" && isStream(g.get(g.dict(v)?.G)) && !walk.painted.has(refOf(g.dict(v)?.G) ?? -1)) continue;
-      const left = clean(v, seen, k);
-      if (left !== undefined) out[names.of(k)] = left;
-    }
-    const isSame = Object.keys(out).length === all.length && all.every(([k, v]) => k in out && out[k] === v);
-    return isSame ? d : out;
-  };
-  // Holds an object that was changed; one that wasn't is read again when it is asked for.
-  const hold = (n: number, was: Obj, now: Obj): void => {
-    if (now !== was) g.objects.set(n, now);
-  };
-  const holdStream = (n: number, was: Stream, d: Entries): void =>
-    hold(n, was, d === was.dict ? was : { ...was, dict: d });
-  const gone: number[] = [];
-  for (const [n, o] of g.objects) {
-    if (isStream(o)) {
-      const d = entries(o.dict, false);
-      if (d) holdStream(n, o, d);
-      else gone.push(n);
-    } else if (o !== null) {
-      const left = clean(o, isSeen(n), seenIn.get(n) ?? "");
-      if (left === undefined) gone.push(n);
-      else hold(n, o, left);
-    }
-  }
-  if (gone.length) {
-    // What named an object that went is cleaned of it in turn.
-    for (const n of gone) g.objects.delete(n);
-    for (const [n, o] of g.objects)
-      if (isStream(o)) holdStream(n, o, entries(o.dict, false) ?? copyOf({}));
-      else hold(n, o, clean(o, isSeen(n), seenIn.get(n) ?? "") ?? null);
-  }
-  if (g.info)
-    for (const [k, v] of Object.entries(g.info)) {
-      const said = textOf(g.get(v));
-      if (!(said && passages.inHidden(said)) && !names.tells(k)) continue;
-      delete g.info[k];
-      leftOut.add("hidden_words");
-    }
-}
 
 // ---- the proof ----
 
@@ -821,6 +648,8 @@ async function provePdf(
     throw unproven("copy_differs");
   });
   if (g.pages.length !== original.pages || savedBefore(copy)) throw unproven("copy_differs");
+  // What the walks below add to it isn't the copy's.
+  const held = g.objects.numbers();
   const shownAt = new Set<number>();
   const unread: number[] = [];
   // Walked again with the same areas, nothing is left in any; what it would cut refuses the copy.
@@ -858,7 +687,7 @@ async function provePdf(
 
   if (walk.inGlyphs.some((said) => passages.inShown(said))) throw unproven("still_hidden");
   await rest();
-  await proveHidden(g, walk, passages);
+  await proveHidden(g, held, walk, passages, rest);
   await proveReading(g, copy, original, cuts, shownAt, passages);
   return { shownAt: [...shownAt].sort((a, b) => a - b).map(place), unread: unread.map(place) };
 }
@@ -874,49 +703,101 @@ async function pagesPainting(made: Walk, pictures: readonly number[]): Promise<n
   return out;
 }
 
-// Every string, name and stream of the file that no page shows.
-async function proveHidden(g: Graph, walk: Walk, passages: Passages): Promise<void> {
+/** The keys that name what a page's letters, colours and shadings are read by. */
+const READ_BY = new Set(
+  (
+    "FontFile FontFile2 FontFile3 DestOutputProfile ToUnicode Encoding UseCMap CIDToGIDMap CIDSet ColorSpace CS Colorants " +
+    "Alternate Function Functions TR TR2 BG BG2 UCR UCR2 Shading JBIG2Globals"
+  ).split(" "),
+);
+
+// Every string, name and stream the copy holds, whatever names it and whatever the copying took it for: a string stands
+// among the words of an annotation that a page lists, which are looked for there, or repeats nothing; and a stream is
+// painted, or one of those words, or of a font or a colour, or it refuses the copy.
+async function proveHidden(
+  g: Graph,
+  held: readonly number[],
+  walk: Walk,
+  passages: Passages,
+  rest: () => Promise<void>,
+): Promise<void> {
   const names = new Names(passages);
-  const seenIn = await seenApart(g);
-  const annotations = new Set(g.pages.flatMap((p) => annotationsOf(g, p).map((a) => refOf(a) ?? -1)));
-  const check = (v: Obj, key: string, seen: boolean): void => {
+  const [shown, apart] = [new Set<string>(), new Map<number, string>()];
+  const painted = new Set(walk.painted);
+  const read = new Map<number, string>();
+  for (const page of g.pages) {
+    for (const n of pageStreams(g, page)) painted.add(n);
+    for (const a of annotationsOf(g, page)) {
+      const d = g.dict(a);
+      if (!d) continue;
+      for (const said of await wordsOf(g, d, SEEN, apart)) if (passages.inHidden(said)) shown.add(said);
+      for (const v of drawnBy(g, d)) painted.add(refOf(v) ?? -1);
+    }
+  }
+  const check = (v: Obj, key: string, within: string): void => {
     if (v === null || typeof v !== "object") return;
-    if (v.t === "str") {
-      if (!(seen && SEEN.has(key)) && !TECHNICAL.has(key) && passages.inHidden(saidIn(v, key)))
+    const n = refOf(v);
+    if (n !== null) {
+      // A list apart is of what names it.
+      if (!READ_BY.has(within) || read.has(n)) return;
+      read.set(n, within);
+      if (!isStream(g.get(v))) check(g.get(v), key, within);
+    } else if (v.t === "str") {
+      if (!TECHNICAL.has(key) && passages.inHidden(saidIn(v, key)) && !shown.has(textOf(v) ?? ""))
         throw unproven("still_hidden");
     } else if (v.t === "name") {
       if (names.tells(v.v, key)) throw unproven("still_hidden");
-    } else if (v.t === "arr") for (const x of v.items) check(x, key, seen);
-    else if (v.t === "dict" || v.t === "stream") {
-      const d = v.t === "dict" ? v.map : v.dict;
-      for (const [k, x] of Object.entries(d)) {
+    } else if (v.t === "arr") for (const x of v.items) check(x, key, within);
+    else if (v.t === "dict" || v.t === "stream")
+      for (const [k, x] of Object.entries(v.t === "dict" ? v.map : v.dict)) {
         if (names.tells(k)) throw unproven("still_hidden");
-        check(x, k, seen || d.Rect !== undefined);
+        // What a list of colours, shadings or states gives names to is what the list is of.
+        check(x, k, READ_BY.has(k) || !READ_BY.has(within) ? k : within);
       }
-    }
   };
-  for (const [n, o] of g.objects) check(o, seenIn.get(n) ?? "", seenIn.has(n) || annotations.has(n));
-  if (g.info) check(dict(g.info), "", false);
+  for (const n of held) check(g.objects.get(n) ?? null, "", "");
+  if (g.info) check(dict(g.info), "", "");
 
   for (const page of g.pages) {
     const plain = await contentOf(g, page);
-    if (!plain || scrubbed(plain, passages, names)) throw unproven("still_hidden");
+    if (!plain || (await scrubbed(plain, passages, names))) throw unproven("still_hidden");
   }
-  const { streams, contents, own } = streamsOf(g, walk);
   const pages = new Set(g.pages.flatMap((p) => pageStreams(g, p)));
-  for (const n of streams) {
-    if (own.has(n) || pages.has(n) || seenIn.has(n)) continue;
+  for (const n of held) {
     const s = g.objects.get(n) ?? null;
     if (!isStream(s)) continue;
-    let tells: boolean;
-    if (isPicture(g, s)) tells = (await detailsOf(g, s, passages)) !== "nothing";
-    else {
-      const plain = await g.plain(s);
-      if (!plain) throw unproven("still_hidden");
-      tells = contents.has(n) ? scrubbed(plain, passages, names) !== null : passages.inBytes(plain);
+    await rest();
+    const isShown = apart.has(n);
+    const by = read.get(n);
+    if (!isShown && !painted.has(n) && by === undefined) throw unproven("still_hidden");
+    if (isPicture(g, s)) {
+      if (!painted.has(n)) throw unproven("still_hidden");
+      await provePicture(g, s, passages);
+      continue;
     }
-    if (tells) throw unproven("still_hidden");
+    const plain = await g.plain(s);
+    const own = by?.startsWith("FontFile") ? "font" : s.dict.N === undefined ? null : "profile";
+    if (!plain && own) continue;
+    // Nothing stands after a stream's own end.
+    if (!plain || (await g.bare(s)) !== s) throw unproven("still_hidden");
+    if (pages.has(n) || isShown) continue;
+    if (painted.has(n) ? await scrubbed(plain, passages, names) : !(own && isAsNamed(plain, own)) && tellsIn(plain, passages))
+      throw unproven("still_hidden");
   }
+}
+
+// A picture holds as many points as it says, and its coding repeats nothing.
+async function provePicture(g: Graph, s: Stream, passages: Passages): Promise<void> {
+  const last = g.name(g.array(s.dict.Filter)?.at(-1) ?? s.dict.Filter) ?? "";
+  if (isCoded(last)) {
+    const coded = await g.coded(s);
+    if (!coded || (/^(?:DCT|JPX)/.test(last) ? pictureTells(coded, passages) !== "nothing" : passages.inBytes(coded)))
+      throw unproven("still_hidden");
+    return;
+  }
+  const most = bytesIn(g, s);
+  if ((await g.bare(s, most ?? undefined)) !== s) throw unproven("still_hidden");
+  if (most === null && passages.inBytes((await g.plain(s)) ?? s.raw)) throw unproven("still_hidden");
 }
 
 /** The bounds that end a reading, or leave out what a page paints, whether or not a mark on the page says so. */

@@ -470,7 +470,7 @@ test("patterns, masks and drawn letters no page paints do not stay, nor a stream
   );
   const r = copied(await redactFile(file, [NAME]));
   assert.doesNotMatch(holds(r.bytes), /Maria/);
-  assert.deepEqual(r.leftOut, ["hidden_words"]);
+  assert.deepEqual(r.leftOut, ["program_data"]);
 });
 
 test("a name an annotation nobody marked shows refuses the copy, however it holds it, and allowed, stays", async () => {

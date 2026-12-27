@@ -4,12 +4,13 @@
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { Room } from "../refusal.ts";
 
-/** One operation. `data` is an inline image's samples, whose operands are its dictionary's. */
+/** One operation. `data` is where an inline image's samples begin, whose operands are its dictionary's. */
 export interface Operation {
   readonly op: string;
   readonly args: readonly PdfValue[];
   readonly from: number;
   readonly to: number;
+  readonly data?: number;
 }
 
 /** A stretch of a content's bytes. */
@@ -200,8 +201,9 @@ export function* operations(d: Uint8Array, remarks: Span[] | null = null): Gener
         if ("value" in e) map.push(e.value);
         else if (e.word === "ID") break;
       }
+      const data = r.at + 1;
       r.samples();
-      yield { op: "BI", args: map, from, to: r.at };
+      yield { op: "BI", args: map, from, to: r.at, data };
     } else yield { op: t.word, args, from, to: r.at };
     args = [];
     from = -1;
