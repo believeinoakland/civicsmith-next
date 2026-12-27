@@ -150,7 +150,7 @@ import {
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { counselPackets } from "./slice-counsel-packets.ts";
-import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
+import { determinations, determinationsCureBecause, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
   docketFilingActDid,
@@ -441,6 +441,7 @@ export const VOCABULARIES = {
   "breach-effects": breachEffects,
   "norm-answers": normAnswers,
   determinations,
+  "determinations.cure-shown.because": determinationsCureBecause,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,
   "escalation.escalation-act.did": escalationActDid,

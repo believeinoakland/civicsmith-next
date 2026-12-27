@@ -7,6 +7,7 @@ import type * as D from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
+import type { DatedFactId, EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, CONSEQUENCE, CURE, HARMED, STATEMENT, STOOD } from "./tables.ts";
@@ -116,11 +117,14 @@ function affectedIn(state: State, row: Row): AffectedKept {
   if (is === "body") return { is, entity: String(row.entity) as EntityId };
   if (is !== "person") return { is, entity: orNullText(row.entity) };
   const harmed = state.row(sql`SELECT * FROM ${HARMED} WHERE consequence = ${String(row.consequence)}`);
-  const named = harmed === null ? null : { entity: String(harmed.entity) as EntityId, in: pieceIn(harmed) };
+  const named =
+    harmed === null
+      ? null
+      : { entity: String(harmed.entity) as EntityId, in: pieceAt(harmed.document, harmed.address) };
   return { is, named };
 }
-const pieceIn = (row: Row): PieceNamed =>
-  ({ document: String(row.document), address: String(row.address) }) as unknown as PieceNamed;
+const pieceAt = (document: unknown, address: unknown): PieceNamed =>
+  ({ document: String(document), address: String(address) }) as unknown as PieceNamed;
 function consequenceIn(state: State, row: Row): ConsequenceKept {
   const question = orNullText<QuestionId>(row.question);
   return {
@@ -182,13 +186,20 @@ export function statementsOn(state: State, consequence: string): readonly Statem
 
 // ---- a cure ----
 
+/** The office's own document that shows the act undone: the piece; the dated fact that gave the document's day; and the
+ *  event, stated by it, by which the record told that it is the office's. */
+export type UndoneKept = {
+  readonly undone: PieceNamed;
+  readonly dated: DatedFactId;
+  readonly shownIn: EventId;
+};
 export type CureKept = {
   /** The act that linked it, which names it. */
   readonly cure: D.DeterminationActId;
   readonly breach: D.DeterminationId;
   readonly norm: NormId;
   readonly portion: Portion;
-  readonly by: D.DeterminationId;
+  readonly by: { readonly followed: D.DeterminationId } | UndoneKept;
   /** The act that ended it, or `null`. */
   readonly ended: D.DeterminationActId | null;
 };
@@ -197,19 +208,26 @@ const cureIn = (row: Row): CureKept => ({
   breach: String(row.breach) as D.DeterminationId,
   norm: String(row.norm) as NormId,
   portion: orNullText<string>(row.portion) as Portion,
-  by: String(row.cured_by) as D.DeterminationId,
+  by:
+    row.undone_document === null
+      ? { followed: String(row.curing) as D.DeterminationId }
+      : {
+          undone: pieceAt(row.undone_document, row.undone_address),
+          dated: String(row.dated) as DatedFactId,
+          shownIn: String(row.shown_in) as EventId,
+        },
   ended: orNullText(row.ended),
 });
 export function cureKept(state: State, cure: string): CureKept | null {
   const row = state.row(sql`SELECT * FROM ${CURE} WHERE cure = ${cure}`);
   return row === null ? null : cureIn(row);
 }
-/** The cures linked to a determination itself: as the breach they cure, or as what cured one. */
+/** The cures linked to a determination itself: as the breach they cure, or as that of the later act that cured one. */
 export const curesLinkedTo = (state: State, breach: string): readonly CureKept[] =>
   state
     .rows(sql`SELECT c.* FROM ${CURE} c JOIN ${ACT} a ON a.act = c.cure WHERE c.breach = ${breach} ORDER BY a.n`)
     .map(cureIn);
 export const curesLinkedBy = (state: State, by: string): readonly CureKept[] =>
   state
-    .rows(sql`SELECT c.* FROM ${CURE} c JOIN ${ACT} a ON a.act = c.cure WHERE c.cured_by = ${by} ORDER BY a.n`)
+    .rows(sql`SELECT c.* FROM ${CURE} c JOIN ${ACT} a ON a.act = c.cure WHERE c.curing = ${by} ORDER BY a.n`)
     .map(cureIn);

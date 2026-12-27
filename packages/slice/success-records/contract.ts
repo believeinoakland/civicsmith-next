@@ -414,7 +414,8 @@ export type AlreadyCarried = "already_carried";
  *  breach, or the one that cures it, is not live, or does not find the breach any more. So a harm or a cure is carried
  *  only while the team's judgment finds the breach: a case states no breach by a judgment that was replaced
  *  (`outcome_unsupported` of `slice/case-judging`). Once a new one finds the norm complied with, one that waits holds
- *  no more, and the better state is told by that judgment, or by a success record. */
+ *  no more, and the better state is told by that judgment, or by a success record. Nor is a cure one by which the office
+ *  undid the act: the form of a case has no words for it yet, and it is never told as a rule followed. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export type NothingToCarry = "nothing_to_carry";
 /** Takes an outcome, a published case of the same project, and the words a reader is to have, and carries it: it waits
