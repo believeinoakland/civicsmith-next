@@ -14,6 +14,7 @@ import { heldLists, type ListData } from "./lists/held.ts";
 import { type PastList, pastLists } from "./lists/past.ts";
 import { DASHES } from "./signs.ts";
 
+const R = String.raw;
 type Held = { readonly holds: ListData; readonly sha256: string };
 const held: ReadonlyMap<string, Held> = new Map(heldLists.map((one) => [one.holds.list, deepFreeze(one)]));
 
@@ -89,40 +90,61 @@ function listsOf(view: View): readonly Held[] {
     .sort((a, b) => (a.holds.list < b.holds.list ? -1 : 1));
 }
 
-/** Whose records a list names, as the view's profiles say. */
-function whoseOf(view: View, list: string): readonly string[] {
+/** Whose records a list names, as the profile of its own place says; what another place's says of it gives it to nobody. */
+function whoseOf(view: View, list: string, place: unknown): readonly string[] {
   const entries: Raw = (view as Raw)?.rule_lists;
-  return entries.filter((e: Raw) => isObj(e) && e.list === list).flatMap(({ whose }: Raw) => whose ?? []);
+  return entries
+    .filter((e: Raw) => isObj(e) && e.list === list && e.bases?.some(({ profile }: Raw) => profile === place))
+    .flatMap(({ whose }: Raw) => whose ?? []);
 }
 
 const named = (name: unknown): string => (typeof name === "string" ? plain(name).toLowerCase() : "");
 
-/** What a profile's own words say that an office seeded from it is, or is within. */
-function seededNames({ profile, entry }: Raw, place: unknown): readonly string[] {
-  if (profile !== place) return [];
-  const offices: Raw = get(place as ProfileId)?.counterparties ?? [];
-  return offices
-    .filter(({ role, body }: Raw) => `counterparties/${role}/${body}` === entry)
-    .flatMap(({ body, within }: Raw) => [body, within?.label]);
+/** What a held body is called: by its own name, and by what the entry of the list's place that it was seeded from says it
+ *  is, or is within. One seeded from another place's entry is that place's, whatever its name. */
+function calledAs({ name, seeded }: Raw, place: unknown, offices: readonly Raw[]): readonly unknown[] {
+  if (!isObj(seeded)) return [name];
+  if ((seeded as Raw).profile !== place) return [];
+  const from = offices.filter(({ role, body }) => `counterparties/${role}/${body}` === (seeded as Raw).entry);
+  return [name, ...from.flatMap(({ body, within }) => [body, within?.label])];
 }
 
-/** Whether one of the bodies is one whose records the list names: by its name, or by the entry it was seeded from. */
+/** Whether one of the bodies is one whose records the list names. A name that the place gives to a part of something
+ *  ("Finance Department") is any place's, so it tells only beside the name of what it is within. */
 function isTheirs({ holds: { list, place } }: Held, view: View, bodies: readonly BodyHeld[]): boolean {
-  const theirs = new Set(whoseOf(view, list).map(named));
-  return bodies
-    .flatMap((one: Raw) => (isObj(one) ? [one.name, ...(isObj(one.seeded) ? seededNames(one.seeded, place) : [])] : []))
-    .some((name) => named(name) !== "" && theirs.has(named(name)));
+  const offices: Raw = get(place as ProfileId)?.counterparties ?? [];
+  const names = new Set(bodies.flatMap((one: Raw) => (isObj(one) ? calledAs(one, place, offices) : [])).map(named));
+  return whoseOf(view, list, place).some((name) => {
+    if (named(name) === "" || !names.has(named(name))) return false;
+    const wholes = offices
+      .filter(({ body }: Raw) => named(body) === named(name))
+      .map(({ within }: Raw) => within?.label);
+    return wholes.length === 0 || wholes.some((whole: Raw) => whole === undefined || names.has(named(whole)));
+  });
 }
 
+const NUMBER = R`\d+\p{L}*(?:[.:-]\d+\p{L}*|-\p{L}(?!\p{L}))*`;
 /** The numbers of a citation, each whole: "54954.2", "9-3" and "21a" are one number each. */
 const numbersOf = (citation: string): readonly string[] =>
-  plain(citation)
-    .toLowerCase()
-    .match(/\d+\p{L}*(?:[.:-]\d+\p{L}*|-\p{L}(?!\p{L}))*/gu) ?? [];
+  plain(citation).toLowerCase().match(new RegExp(NUMBER, "gu")) ?? [];
+/** Those of them that it calls a section: 9 of "Bylaw 21, § 9". */
+const sectionsOf = (citation: string): readonly string[] =>
+  [
+    ...plain(citation)
+      .toLowerCase()
+      .matchAll(new RegExp(R`(?:§|(?<!\p{L})(?:sections?|secs?\.?|s\.))\s*(${NUMBER})`, "gu")),
+  ].map(([, number = ""]) => number);
 const IN_BRACKETS = /\([^()]*\)/g;
-/** The parts of a section that a citation names in brackets, "a" and "1" of "§ 54954.2(a)(1)". */
+/** The parts of a section that a citation names, in brackets or by a letter alone: "a" and "1" of "§ 54954.2(a)(1)", and
+ *  "b" of "§ 54954.2, subd. b". */
 const partsOf = (citation: string): readonly string[] =>
-  [...citation.replace(/^\D*/, "").matchAll(/\(\s*([\p{L}\d]{1,5})\s*\)/gu)].map(([, part = ""]) => part.toLowerCase());
+  [
+    ...citation
+      .replace(/^\D*/, "")
+      .matchAll(
+        /\(\s*([\p{L}\d]{1,5})\s*\)|(?<![\p{L}\p{N}.'’])(\p{L})(?![\p{L}\p{N}.'’])|(?<=\d\.)(\p{L})(?![\p{L}\p{N}.])/gu,
+      ),
+  ].map(([, ...one]) => one.join("").toLowerCase());
 
 /** Whether a citation as somebody writes it can be the list's: it has the numbers of the list's own, in their order, or
  *  stops at the section, where the list's goes on to a part of it in brackets. The name of a code is written in too many
@@ -131,6 +153,9 @@ export function mayCite(own: string, given: string): boolean {
   const numbers = numbersOf(given);
   const [parts, wanted] = [partsOf(given), partsOf(own)];
   if (parts.some((part, i) => i < wanted.length && part !== wanted[i])) return false;
+  // "Bylaw 21, § 9" holds the number of "§ 21", and is another section.
+  const [sections, [section]] = [sectionsOf(given), sectionsOf(own)];
+  if (section !== undefined && sections.length > 0 && !sections.includes(section)) return false;
   /** How many of the numbers given are gone by once all of those sought are found, or 0. */
   const past = (sought: readonly string[]): number => {
     let at = 0;
@@ -142,8 +167,8 @@ export function mayCite(own: string, given: string): boolean {
       : 0;
   };
   if (past(numbersOf(own)) > 0) return true;
-  const section = past(numbersOf(own.replace(IN_BRACKETS, " ")));
-  return section > 0 && section === numbers.length && !(given.match(IN_BRACKETS) ?? []).some((one) => /\d/.test(one));
+  const upTo = past(numbersOf(own.replace(IN_BRACKETS, " ")));
+  return upTo > 0 && upTo === numbers.length && !(given.match(IN_BRACKETS) ?? []).some((one) => /\d/.test(one));
 }
 
 /** What a citation calls the code, by its letters alone: what stands before its first number. */

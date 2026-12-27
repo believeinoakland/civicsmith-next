@@ -1124,7 +1124,8 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 // in its section `rule_lists`, `{list, whose, basis}` for each of its own place, `whose` being the bodies whose records the
 // list names, each as the profile names it: in its `covers`, or as the `body` of an office in `counterparties` or the
 // `label` of what that is `within`. `validate` refuses a list not held, and a body the profile doesn't name
-// (`value_invalid`). In a view they are the union of its profiles'.
+// (`value_invalid`). In a view they are the union of its profiles', and whose a list is, the profile of its own place
+// alone says.
 //
 // Rule: whose acts a list is for. It names the records of its own place ("the Town Clerk's certificate"), its closed days
 // and its exceptions; so for a body whose records they are not, though the same law in the same words binds it, an outcome
@@ -1190,8 +1191,10 @@ export type BodyHeld = {
  *
  *  A list is only ever found for a body whose records it names (rule: whose acts a list is for): one of `bodies` has the
  *  name of one in its `whose`, whatever its capitals, or was seeded from an entry of the list's own place that is of or
- *  within one. What isn't given is not guessed: a department held without the city it is part of finds `other_body`, and
- *  its list once that is recorded. Whether the rule binds the office is not asked here.
+ *  within one. One seeded from another place's entry is that place's, whatever its name; and where the profile says that
+ *  the one in `whose` is within a body, its name ("Finance Department") tells only with that body's among `bodies`.
+ *  What isn't given is not guessed: a department held without the city it is part of finds `other_body`, and its list
+ *  once that is recorded. Whether the rule binds the office is not asked here.
  *
  *  And the citation must have the numbers of the list's own, each whole and in their order, however the code's name is
  *  written. It may stop at the section where the list's goes on to a part of it ("§ 54954.2" for "§ 54954.2(a)(1)"), and

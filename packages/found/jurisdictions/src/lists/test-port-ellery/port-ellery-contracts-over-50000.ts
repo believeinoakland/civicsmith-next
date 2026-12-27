@@ -20,7 +20,8 @@ const minutes = {
   fromBody: false,
 };
 const beforeSigning = { stands: "before", than: { the: "act" } };
-/** What the minute book would show, for the year before the signing. */
+/** What the minute book would show. The rule asks for a vote first and not how long before, so the book is looked through
+ *  from a day before the bylaw was made: nine years reach there from any day on which this wording stood. */
 const minuteBook = {
   record: "minute_book",
   calls: "the Selectboard's minute book",
@@ -31,7 +32,7 @@ const minuteBook = {
     fromBody: true,
   },
   each: minutes,
-  from: { the: "before", count: 12, unit: "months", of: { the: "act" } },
+  from: { the: "before", count: 9, unit: "years", of: { the: "act" } },
   terms: [
     { term: "other_party", calls: "the other party's name", needed: true, most: 4 },
     { term: "contract_number", calls: "the contract's number", needed: true, most: 2 },
@@ -82,7 +83,8 @@ export const contractsOver50000: ListData = {
         kind: "figure",
         stands: "over",
         limits: [{ from: null, limit: { value: "50000", sign: "+", precision: "exact", currency: "GBP" } }],
-        called: ["total price", "contract price", "not to exceed", "not exceeding"],
+        // "Not to exceed" alone calls any sum so, an insurance's too.
+        called: ["total price", "contract price", "pay a sum not to exceed", "pay a sum not exceeding"],
       },
       settledBy: [
         contract,
@@ -111,7 +113,11 @@ export const contractsOver50000: ListData = {
           words: "The Town shall pay a sum not to exceed £48,000.",
           reads: { figure: { value: "48000", sign: "+", precision: "exact", currency: "GBP" } },
         },
-        { words: "The total price is £48,000. With extras it is a sum not to exceed £72,000.", reads: null },
+        {
+          words: "The total price is £48,000. With extras the Town shall pay a sum not to exceed £72,000.",
+          reads: null,
+        },
+        { words: "The Supplier shall hold insurance for a sum not exceeding £1,000,000.", reads: null },
         { words: "The price is payable in two halves.", reads: null },
       ],
     },
