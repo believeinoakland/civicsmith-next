@@ -4,7 +4,6 @@ To [`claims-answers.md`](../../contracts/claims-answers.md) §1 and §2. A concl
 
 **Owed by others:**
 
-- `slice/basis`, `slice/question-keeping`, `slice/question-reading`: the answer on an office still stands in the form of a question's own conclusion, written `null`, and its form and reader in `slice/basis`; unit 7b takes both out, with `basis.office-kept` and `basis.office-answer-part` of `edge/words`.
 - Whoever still sends `againstOffice` (tests of eight packages, `tools/world`, `tools/world-stances`, `tools/world-imported`, `tools/world-published`): it is taken and read by nobody; unit 12b takes the argument out.
 - `ui/question`, `ui/document`: the way from a question or a contradiction to Matter, by unit 10e.
 

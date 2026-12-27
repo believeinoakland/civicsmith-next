@@ -2,7 +2,7 @@
 
 27 December 2026, for the builders of job 7 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from `determinations-answers.md` (newest on `claude/br-3b`), whose names hold, and takes the place of its rows 7a, 7b and 12b and of what its §7 says of `slice/citing`, `slice/basis` and the four packages below them. What a member concludes says what happened and what shows it. Whether a rule was followed the evidence decides, and Civicsmith states it in a determination (`ghfdbc`, `kg2pxq`, `c02xkd`). 
 
-**What is built,** 27 December: 7c, 7a-0, 7a-1a and 7a-1b are on `main`, and 7a-2 comes with this page. For those the contracts and the code govern, and what building changed is said in each unit's row (§2). 7b and 12b are open; the contracts of 7b stand as code on `claude/br-7`, to go to `main` only with their code.
+**What is built,** 27 December: 7c, 7a-0, 7a-1a and 7a-1b are on `main`, 7a-2 brought this page, and 7b followed it. For those the contracts and the code govern, and what building changed is said in each unit's row (§2). 12b is open.
 
 ## 1. The hard points, settled
 
@@ -35,7 +35,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 | **7a-1a. Both kinds of word, one rule for quotation marks** | `found/rule-questions`, `found/jurisdictions` | on `main` |
 | **7a-1b. The case goes by it** | `slice/case-judging` | on `main` |
 | **7a-2. Nobody is asked** | `slice/question-reading`, `slice/citing`, `slice/project-stances`, `slice/contradiction-acts`, `ui/question`, `ui/document`, `edge/words`, `app/plane` | with this page |
-| **7b. The answer leaves what is kept** | `slice/basis`, `slice/question-keeping`, `slice/question-reading`, `slice/citing` (one line), `edge/words` | 7a-2 |
+| **7b. The answer leaves what is kept** | `slice/basis`, `slice/question-keeping`, `slice/question-reading`, `slice/citing` (one line), `edge/words` | built, after 7a-2 |
 | 12b. The last names | the argument in the three acts and whoever sends it; `ChainFinding.againstOffice`, `AgainstOffice`, `officeTexts`, `office_finding_unsupported` in `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` | 7b, 10 |
 
 **What differs from the table there, and why.**
@@ -47,7 +47,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 - **`slice/basis` goes in 7b,** since after 7a-2 only the two keepers and `edge/words` read its form.
 - **7c is new, and first.** `subjectsNamed` of `slice/docket` takes the offices a response can be from as its subject from `chain[].againstOffice` alone (`src/judge.ts`, `subjectsOf`). From 7a-0 on that is `null` in every case, and the office would no longer be offered (`ta9082`). It reads besides `determinations[].act.office`, which the form of a case has on `main` today, whatever was stated of the act; each name once.
 
-**The builders' order.** 7b is next, for one worker; it waits for 7a-2 alone.
+**The builders' order.** 12b is next, once 10 is in.
 
 | Unit | Files | What |
 |---|---|---|
@@ -63,7 +63,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 | | `ui/question` `office.ts` goes; `concluding.ts`, `concluded.ts`, `seen.ts`, `ops.ts`. `ui/document` `office.ts` goes; `settling.ts`, `contradiction.ts`, `ops.ts` | the refusal stands at the form with the words it names; a version with `accuses` shows them and offers another reading from it (§1, 3), and can't be chosen to conclude on |
 | | `app/plane` `src/offices.ts` goes; `compose.ts`; `test/workers/program.cases.ts` from its line on what the acts name | `jurisdiction` is among what every package is given already, there and in `tools/world-questions` |
 | | `edge/words` | below |
-| 7b | `slice/basis` `src/office.ts` goes; `slice/question-keeping` `state.ts`, `document.ts`; `slice/question-reading` `strength.ts`; `slice/citing` `concluding.ts` | |
+| 7b | `slice/basis` `src/office.ts` goes; `slice/question-keeping` `state.ts`, `document.ts`; `slice/question-reading` `strength.ts`; `slice/citing` `concluding.ts` | an answer kept before is dropped by `readHeld` (`document.ts`), the one place that reads the file |
 
 **Words.** Out in 7a-2: `office_answer_missing`, `office_answer_malformed`, `office_duty_unnamed`, `office_duty_benchmark`, `basis.office-answer-part` where it is told, and the sentences `screen.contradiction.office-*` and `screen.question.office*` that nothing uses then. `not_an_office` stays (`slice/norm-answers`). Out in 7a-0: `office_answered`, `cause_not_established`, `effect_left_out`. Out in 7b: `basis.office-kept`, `basis.office-answer-part`. In:
 
@@ -97,7 +97,7 @@ const FOLLOWED = [
 - *Not found:* "followed the usual procedure", "The vote followed a hearing on the ordinance", "complied with our request", "followed the staff's recommendation", "The hearing followed the ordinance's adoption", "The ordinance was followed by a resolution", "must be awarded in accordance with the charter", "whether the council followed the rule", "should have followed the rule", "The rules committee met", "compliance with the Act", "legal counsel", "The court upheld the ordinance".
 - *Missed, and known:* "did everything by the book", "The city complied.", "kept to the procedure in section 4".
 
-**The tests worth writing.** 7c: a case with a determination and no yes offers its office, once. 7a-0: the four rows of §1, 15; a tie declared to the office of a stated determination is wanted disclosed though no question is about it, and one of a determination that waits isn't told; an office corrected since voids the case. 7a-1a: the sentences above and those behind "whether"; a quotation in none of the texts is found, one that is in them isn't; `given` isn't asked where no quotation accuses. 7a-2: a conclusion refused for its claim, for a set's statement, for its falsifier, for a comment and for why a side is wrong, each naming the words, and in a denial and a question alike; "The council followed the ordinance" refused; a question that asks "Did the council violate section 4?" concludes on a claim that states facts. "Violated" quoted from a cited ruling passes, and so does a portion of a law quoted. It doesn't pass from a member's own account, from nothing, beside a leg on another rule, beside a rule cited whole, nor beside a leg withheld from the caller, whom the refusal tells nothing of that leg, whether or not the words stand there. A version that accuses is written, tells its words, is refused, and another written from it with other words is concluded on with the same legs. A member's own version isn't accepted by a conclusion that is refused; a conclusion with no `againstOffice` and one with a yes are kept the same. 7b: none; those of the answer go. The tests of the asking go with it: `conclude.cases.ts` from "a member is asked of an office", `stances.cases.ts` from the answer on an office, `concluding.test.ts` and `document.test.ts` likewise.
+**The tests worth writing.** 7c: a case with a determination and no yes offers its office, once. 7a-0: the four rows of §1, 15; a tie declared to the office of a stated determination is wanted disclosed though no question is about it, and one of a determination that waits isn't told; an office corrected since voids the case. 7a-1a: the sentences above and those behind "whether"; a quotation in none of the texts is found, one that is in them isn't; `given` isn't asked where no quotation accuses. 7a-2: a conclusion refused for its claim, for a set's statement, for its falsifier, for a comment and for why a side is wrong, each naming the words, and in a denial and a question alike; "The council followed the ordinance" refused; a question that asks "Did the council violate section 4?" concludes on a claim that states facts. "Violated" quoted from a cited ruling passes, and so does a portion of a law quoted. It doesn't pass from a member's own account, from nothing, beside a leg on another rule, beside a rule cited whole, nor beside a leg withheld from the caller, whom the refusal tells nothing of that leg, whether or not the words stand there. A version that accuses is written, tells its words, is refused, and another written from it with other words is concluded on with the same legs. A member's own version isn't accepted by a conclusion that is refused; a conclusion with no `againstOffice` and one with a yes are kept the same. 7b: a conclusion kept with an answer is read without it; those of the answer go. The tests of the asking go with it: `conclude.cases.ts` from "a member is asked of an office", `stances.cases.ts` from the answer on an office, `concluding.test.ts` and `document.test.ts` likewise.
 
 ## 3. Which text changes to what, where a package is being cut
 
@@ -146,7 +146,7 @@ const FOLLOWED = [
 
 ## 5. What becomes of what teams kept
 
-No team's copy is installed and no case is published, so an answer stands in copies for tests alone. There the yes or no, its words, and what its legs rest on are read by nobody after 7b: the reader of a stored conclusion takes the fields it knows and hands on no other. They are carried nowhere, not even as history: a member's word that an office did wrong is what items 990 and 991 take out. The conclusion itself stays, with its claim. One whose claim accuses stands as it was made, is refused in a case, and is concluded anew.
+No team's copy is installed and no case is published, so an answer stands in copies for tests alone. There the yes or no, its words, and what its legs rest on are read by nobody after 7b: the reader of a stored conclusion (`readHeld` of `slice/question-keeping`) hands on all of it but the answer, and the question's next write leaves the answer out. Only the file as it was kept has it still. They are shown nowhere, not even as history: a member's word that an office did wrong is what items 990 and 991 take out. The conclusion itself stays, with its claim. One whose claim accuses stands as it was made, is refused in a case, and is concluded anew.
 
 *Should a copy be installed before 7b lands,* this is looked at again first: history isn't dropped then (`5sa174`), and the words of an answer kept in a file must still be found by an expunging, which after 7a-2 no longer looks there (`textsOf` of `slice/project-stances`).
 
