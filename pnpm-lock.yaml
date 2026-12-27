@@ -14884,6 +14884,40 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/like-cases:
+    dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../analysis
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../datasets
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/money:
     dependencies:
       '@civicsmith/found-calc':
