@@ -1160,11 +1160,12 @@ export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
 export type WordsAccuse = "words_accuse";
-/** A set of reasons whose legs are all withheld from the caller stands in the way: it is judged too, since a case would
- *  state it, by all that the version cites, so that a quotation the caller can't check doesn't stop them. They are told
- *  that something they can't see keeps this version from being concluded on, and neither what it is nor why; and only where
- *  nothing they can see stands in the way. A version they write from this one is without that set, and can be concluded on;
- *  or somebody who sees all of it writes the other. */
+/** A set of reasons whose legs are all withheld from the caller stands in the way: it is judged too, since a case
+ *  would state it, by those of the version's legs that are withheld, so that a quotation the caller can't check
+ *  doesn't stop them, and nothing they do with a leg they see changes the answer. They are told that something they
+ *  can't see keeps this version from being concluded on, and neither what it is nor why; and only where nothing they
+ *  can see stands in the way. A version they write from this one is without that set, and can be concluded on; or
+ *  somebody who sees all of it writes the other. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export type ReasonsWithheld = "reasons_withheld";
 /** What a package that concludes a version by its own act has a member say with it: what would overturn it, `null` where

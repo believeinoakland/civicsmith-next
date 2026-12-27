@@ -364,6 +364,27 @@ export const Cases = casesObject({
       const quoted = await saying("Two", "The clerk wrote that “it broke the law”.");
       assert.deepEqual(quoted.told, [0, 0]);
       await w.done("bo", concludeQuestion, quoted.byBo);
+
+      // Nor do they find out what is withheld by what they do with what they see: the source is quoted from what they
+      // cite, and each narrows it to another place, of which one has the words.
+      const both = await w.document("The port broke the law.\n\nNobody asked why.");
+      const other = await asked(w, "Did anybody ask?");
+      const wide = await cited(w, other, { document: both, place: null });
+      const kept = await cited(w, other, { document: secret, place: null }, { limited: true });
+      const statement = "The source wrote that “the port broke the law”.";
+      const grounds = [set("Port", [wide], null), set("Source", [kept], statement)] as never;
+      await w.done("ann", writeVersion, {
+        ...(await writing(w, other, "One", [wide, kept], { grounds })),
+        limited: true,
+      });
+      for (const at of [0, 1]) {
+        const name = `Narrowed ${at}`;
+        const where = { in: "version", version: "One", name, description: "Narrower.", limited: true } as const;
+        await w.done("bo", narrowLeg, { question: other, leg: wide, where, place: paragraph(at) });
+        const { seen } = await w.read(other, "bo");
+        const byBo = { ...(await concluding(w, other, name, { limited: true })), seen };
+        assert.equal(await w.refused("bo", concludeQuestion, byBo), "reasons_withheld");
+      }
     },
 
   // canon:crekvg — Clearing a hunch means the case still holds without it
