@@ -29,6 +29,7 @@ type Given = {
   readonly all: readonly string[];
   /** Those by which it reads as it does (`Part`). */
   readonly tells: readonly string[] | null;
+  readonly says: readonly string[];
   readonly noted: NotedRow | null;
   readonly rows: Rows;
   readonly counts: (document: string) => boolean;
@@ -42,34 +43,37 @@ export type Lost = {
   readonly isNew: boolean;
   readonly endedBy: readonly string[];
 };
-/** What a removal comes to: whether it holds the question; by which documents laid since it doesn't any more, for as long
- *  as one of them stands, `null` where what went changed nothing; and whether one holds again that had been ended, by
- *  which what was noted since is compared with no more. */
+/** What a removal comes to: whether it holds the question; whether it holds it still, but while it reads as it was noted
+ *  before (`rests`); by which documents laid since it doesn't any more, for as long as one of them stands, `null` where
+ *  none did; and whether one holds again that had been ended, by which what was noted since is compared with no more. */
 export type Hold = {
   readonly held: boolean;
+  readonly rests: boolean;
   readonly endedBy: readonly string[] | null;
   readonly isAgain: boolean;
 };
 export const isOpen = ({ endedBy }: Lost): boolean => endedBy.length === 0;
-const NONE: Hold = Object.freeze({ held: false, endedBy: null, isAgain: false });
+const NONE: Hold = Object.freeze({ held: false, rests: false, endedBy: null, isAgain: false });
 /** Whether what went holds the question. A paper that ends a hold ends it while it stands: were it enough that one was
- *  laid once, a paper that says nothing could be laid and left out again, and what was left would give the outcome. */
+ *  laid once, a paper that says nothing could be laid and left out again, and what was left would give the outcome. So
+ *  where a question reads as noted by a paper that by itself ends no hold, as one held all along, the hold rests alone,
+ *  and holds again once the question reads otherwise. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function holdOf(state: State, given: Given, lost: readonly Lost[]): Hold {
   const open = lost.filter(isOpen);
   if (open.length === 0) return NONE;
   const { key, digest, tells, noted, rows } = given;
-  const isTelling = (document: string) => tells === null || tells.includes(document);
   const names = new Set(open.map(({ document }) => document));
   const known = rows.removed.filter((one) => one.key === key && one.holds && names.has(one.document));
   const isAgain = known.some(({ endedBy }) => endedBy !== null);
   const before = noted?.each[key];
   const isCompared = !isAgain && before !== undefined && !open.some(({ document }) => before.u.includes(document));
   if (isCompared && before.d === digest) {
-    // What was held reads as noted by what was laid since, though it was laid while the hold lasted and noted then.
+    if (known.length === 0) return NONE;
+    // How the rule stood reads as noted by what came since, though it came while the hold lasted and was noted then.
     const isSince = (one: string) => !before.c.includes(one) || before.h?.includes(one) === true;
-    const since = known.length === 0 ? [] : standingIn(given).filter((one) => isSince(one) && isTelling(one));
-    return since.length === 0 ? NONE : { ...NONE, endedBy: since };
+    const by = tells === null ? standingIn(given).filter(isSince) : endersOf(state, given, known);
+    return by.length === 0 ? { ...NONE, rests: true } : { ...NONE, endedBy: by };
   }
   if (open.some(({ isNew }) => isNew)) return { ...NONE, held: true, isAgain };
   const endedBy = endersOf(state, given, known);
@@ -77,27 +81,37 @@ export function holdOf(state: State, given: Given, lost: readonly Lost[]): Hold 
 }
 /** What went of a question, or of the act's days or the rule, and wasn't found before to have changed nothing. */
 export function lostOf(given: Given): readonly Lost[] {
-  const { key, all, noted, rows, counts, list } = given;
+  const { key, digest, all, noted, rows, counts, list } = given;
   const ofKey = rows.removed.filter((one) => one.key === key);
   const known = new Map(ofKey.filter(({ holds }) => holds).map((one) => [one.document, one]));
   // Of two events that were merged since, one may be held by what changed nothing for the other.
   const settled = new Set(ofKey.map(({ document }) => document).filter((one) => !known.has(one)));
   const { c = [], u = [] } = noted?.each[key] ?? {};
   const question = list.list.questions.find((one) => one.question === key);
-  const asOf = (document: string): string | null =>
-    laidStill(rows, key)
-      .flatMap(({ slots }) => slots)
-      .find((slot) => slot.document === document)?.as ?? null;
+  // Of one laid as several kinds that which counts most is asked after.
+  const placeIn = (document: string): number => Math.min(...placesOf(rows, question, key, document));
   const stands = new Set(standingIn(given));
+  // One of several that is gone may have been that by which it read so.
+  const endersOn = (by: readonly string[]): readonly string[] => {
+    const still = by.filter((one) => stands.has(one));
+    return still.length < by.length && noted?.each[key]?.d !== digest ? [] : still;
+  };
   return [...new Set([...known.keys(), ...all, ...c, ...u])]
     .filter((document) => !settled.has(document) && !counts(document))
     .sort()
     .map((document) => ({
       document,
-      place: known.get(document)?.place ?? placeOf(question, asOf(document)),
+      place: known.get(document)?.place ?? placeIn(document),
       isNew: !known.has(document),
-      endedBy: known.get(document)?.endedBy?.filter((one) => stands.has(one)) ?? [],
+      endedBy: endersOn(known.get(document)?.endedBy ?? []),
     }));
+}
+/** The place of each kind that a document was laid as before a question, and stands; the first where it is none. */
+function placesOf(rows: Rows, question: RuleQuestion | undefined, key: string, document: string): readonly number[] {
+  const its = laidStill(rows, key).flatMap(({ slots }) =>
+    slots.filter((slot) => slot.document === document && !isTerm(slot)),
+  );
+  return its.length === 0 ? [0] : its.map(({ as }) => placeOf(question, as));
 }
 /** The documents that stand for a thing now and count: of a question those laid, and not one that waits unread. */
 function standingIn({ key, all, counts, rows, list }: Pick<Given, "key" | "all" | "counts" | "rows" | "list">) {
@@ -124,29 +138,35 @@ function textOf(state: State, document: string): string | null {
 }
 /** Whether a document stands in the place of each that went. A passage or the keeper's writing says itself what is asked. A
  *  paper of a look says it only with all the others, so it takes the place of one alone that a look held for the same
- *  day, or that listed days as it does. */
-function takesPlace({ key, rows }: Pick<Given, "key" | "rows">, document: string, went: readonly string[]): boolean {
-  const still = laidStill(rows, key).filter(({ slots }) => documentsLaid([{ slots }]).includes(document));
-  if (still.some(({ lays }) => lays !== "look")) return true;
+ *  day, or that listed days as it does, and of which no passage was laid by itself. */
+function takesPlace(
+  { key, rows, says }: Pick<Given, "key" | "rows" | "says">,
+  document: string,
+  went: readonly string[],
+): boolean {
+  if (says.includes(document)) return true;
+  const all = laidStill(rows, key);
+  const still = all.filter(({ slots }) => documentsLaid([{ slots }]).includes(document));
+  const apart = new Set(documentsLaid(all.filter(({ lays }) => lays !== "look")));
   const inLooks = rows.laid.filter((row) => row.question === key && row.lays === "look");
-  const placesOf = (of: readonly LaidRow[], one: string) =>
+  const daysFor = (of: readonly LaidRow[], one: string) =>
     of.flatMap(({ slots }) =>
       slots
         .filter((slot) => slot.document === one && !isTerm(slot))
         .map(({ slot, day }) => `${slot.split(":")[0]} ${day}`),
     );
-  const its = placesOf(still, document);
-  return went.every((one) => placesOf(inLooks, one).some((place) => its.includes(place)));
+  const its = daysFor(still, document);
+  return went.every((one) => !apart.has(one) && daysFor(inLooks, one).some((place) => its.includes(place)));
 }
 /** The documents laid since that end a hold, none while it lasts: each by which the question reads as it does, that
- *  entered the record after the removal, and is of a kind that counts
- *  more than what went, or of one that counts no less, and has another text than every document that the record holds.
+ *  entered the record after the removal, is of a kind that counts
+ *  no less than what went, and has another text than every document that the record holds.
  *  So neither a new copy nor a new scan of what was left does, nor one that says nothing or tells of something else. Of
  *  one that isn't read whole that can't be told. How the rule stood is held until it reads as it did, since of many
  *  facts that bear on it a new one says nothing of the one that went. */
 export function endersOf(
   state: State,
-  given: Pick<Given, "key" | "all" | "tells" | "counts" | "rows" | "list">,
+  given: Pick<Given, "key" | "all" | "tells" | "says" | "counts" | "rows" | "list">,
   held: readonly Pick<RemovedRow, "document" | "at" | "place">[],
 ): readonly string[] {
   const { key, tells, rows, list } = given;
@@ -158,7 +178,6 @@ export function endersOf(
   if (last === undefined) return [];
   const most = Math.min(...held.map(({ place }) => place));
   const question = list.list.questions.find((one) => one.question === key);
-  const slots = laidStill(rows, key).flatMap((one) => one.slots);
   const isAsked = question !== undefined;
   const went = held.map(({ document }) => document);
   const now = standingIn(given).filter(
@@ -169,12 +188,7 @@ export function endersOf(
     const entered = facts[n]?.entered;
     return entered !== undefined && entered > last;
   });
-  const placeNow = (document: string): number =>
-    question === undefined ? 0 : placeOf(question, slots.find((slot) => slot.document === document)?.as ?? null);
-  const isWhole = (document: string) => searchedIn(state, document).through !== "part";
-  const better = since.filter((document) => question !== undefined && placeNow(document) < most && isWhole(document));
-  if (better.length > 0) return better;
-  const able = since.filter((document) => placeNow(document) <= most);
+  const able = since.filter((document) => Math.max(...placesOf(rows, question, key, document)) <= most);
   const texts = able
     .map((document) => ({ document, text: textOf(state, document) }))
     .filter(({ text }) => text !== null);

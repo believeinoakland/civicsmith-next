@@ -16,15 +16,14 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
 import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments, normsChangedAfter } from "@civicsmith/substrate-norms";
-import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { keepGone } from "./gone.ts";
+import { eventDocuments } from "./list.ts";
 import { note } from "./noted.ts";
 import type { EachNoted } from "./noted-row.ts";
 import { pairNamed, pairNow } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { KEPT, LAID_DOCUMENT, NOTED, PAIR } from "./tables.ts";
-import { documentsIn } from "./then.ts";
 import { accept, must, readAs, written } from "./values.ts";
 
 /** How many acts with norms one firing works out, and how much of each feed it reads. */
@@ -38,7 +37,7 @@ const EVERY = 24 * 60 * 60 * 1000;
 /** The documents by which something held here is read: those laid, noted, by which an act is dated or a norm's words are
  *  held. What another one says moves nothing here. */
 function documentsHere(state: State): ReadonlySet<string> {
-  const { time, norms, whole } = state.given;
+  const { norms, whole } = state.given;
   const column = (name: "event" | "norm") =>
     state
       .rows(
@@ -47,10 +46,6 @@ function documentsHere(state: State): ReadonlySet<string> {
           : sql`SELECT DISTINCT norm AS one FROM ${PAIR}`,
       )
       .map((row) => String(row.one));
-  const ofEvent = (event: string) => {
-    const read = eventOf(time, whole(), event);
-    return read.ok ? documentsIn(read.value) : [];
-  };
   const ofNorm = (norm: string): readonly string[] => {
     const read = normDocuments(norms, whole(), norm as NormId);
     return read.ok ? read.value : [];
@@ -60,7 +55,7 @@ function documentsHere(state: State): ReadonlySet<string> {
     ...state
       .rows(sql`SELECT each FROM ${NOTED}`)
       .flatMap((row) => Object.values(readAs<EachNoted>(row.each)).flatMap(({ c, u }) => [...c, ...u])),
-    ...column("event").flatMap(ofEvent),
+    ...column("event").flatMap((event) => eventDocuments(state, event)),
     ...column("norm").flatMap(ofNorm),
   ]);
 }

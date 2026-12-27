@@ -167,7 +167,15 @@ export function readDeed(q: RuleQuestion, given: AnswerGiven, reads: readonly Re
     const kept = new Set(given.keeper.map((k) => k.laid));
     for (const g of silence.gave) if (!g.aside && kept.has(g.by)) t.why.add(g.why);
     if (yes.length > 0 && !recordFirst) {
-      if (silence.undone) t.why.add("named_unread");
+      // An item that says it was lost undoes a yes as a passage of it would: by `last`, one of an earlier day doesn't.
+      const each = q.several === "each" || takes.once;
+      const undoes = silence.lost.some(({ day, sure }) => (sure && each) || !last || !day || day >= last);
+      if (silence.undone || undoes) t.why.add("named_unread");
+      for (const c of silence.unread) t.why.add(c);
+    } else if (t.ways.length > 0) {
+      // Nor does a no by the keeper, or by a passage, pass over what a paper of the record may say otherwise.
+      const own = new Set(no.map((p) => p.read.laid.of.document));
+      if ([...silence.named].some((document) => !own.has(document))) t.why.add("named_unread");
       for (const c of silence.unread) t.why.add(c);
     }
     if (t.ways.length === 0) {

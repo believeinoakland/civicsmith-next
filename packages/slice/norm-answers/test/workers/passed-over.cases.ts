@@ -1,7 +1,9 @@
 // Nothing that was laid or found is passed over in silence: while it can't be told what it says, or what went, the
 // question isn't known, or the member's word for it stands in the statement.
 import assert from "node:assert/strict";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordImposition } from "@civicsmith/substrate-norm-binding";
+import { holdPortion } from "@civicsmith/substrate-norms";
+import { recordOverride } from "@civicsmith/substrate-policies";
 import { askForDate, attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -15,6 +17,7 @@ import {
   certified,
   contract,
   day,
+  declared,
   eventAlso,
   eventOn,
   expunge,
@@ -168,12 +171,100 @@ export const Cases = casesObject({
       }) as never as Lays;
     const voted = "Item 7: contract with Dray and Sons, approved, 5 votes to 0.";
     const minutes = await paperOf(w, `${SITTING}.\n\n${voted}`);
+    await laid(w, of, "approved_first", await look([minutes]));
     await laid(w, of, "approved_first", await item(minutes));
     await expunge(w, minutes);
     await w.pass(1000);
     const silent = await paperOf(w, `${SITTING}, second book.\n\nItem 1: the roof of the hall.`);
     await laid(w, of, "approved_first", await look([silent]));
     assert.deepEqual(await why("approved_first"), ["evidence_removed"]);
+  },
+
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a paper held all along ends no hold, though the question reads by it as it did; nor does another kind's copy":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w, contract("£48,000"));
+      const old = async (first: string, sum: string) => paperOf(w, `${first}\n\nThe total price is ${sum}.`);
+      const [gone, high, low] = [
+        await old("Signed anew.", "£72,000"),
+        await old("Signed at noon.", "£72,000"),
+        await old("Signed at dusk.", "£48,000"),
+      ];
+      await laid(w, of, "over_limit", await price(w, paper));
+      await laid(w, of, "over_limit", await price(w, gone));
+      await expunge(w, gone);
+      await w.pass(1000);
+      const why = async () => whyOf(await read(w, of), "over_limit");
+      await laid(w, of, "over_limit", await price(w, low));
+      assert.deepEqual(await why(), ["evidence_removed"]);
+      const { laid: its } = await laid(w, of, "over_limit", await price(w, high));
+      assert.deepEqual(await why(), ["shown_both_ways"]);
+      await w.pass(1000);
+      await w.done("ann", leaveOut, leaving(of, "over_limit", { laid: its }, "another_act"));
+      assert.deepEqual(await why(), ["evidence_removed"]);
+
+      // Of two memoranda one goes, and a copy of the other is laid as the contract itself, which counts more.
+      const other = { ...of, event: await eventOn(w, await paperOf(w, "Signed on 3 March 2026 too."), "2026-03-03") };
+      const memo = (sum: string, end = "") => old(`An officer's memorandum. Signed.${end}`, sum);
+      const lays = async (document: string) => laying(w, document, "officers_memorandum", 1, [0]);
+      const [high2, low2] = [await memo("£72,000"), await memo("£48,000")];
+      await laid(w, other, "over_limit", await lays(high2));
+      await laid(w, other, "over_limit", await lays(low2));
+      await expunge(w, high2);
+      await w.pass(1000);
+      await laid(w, other, "over_limit", await price(w, await memo("£48,000", " ")));
+      assert.equal(whyOf(await read(w, other), "over_limit")?.includes("evidence_removed"), true);
+    },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  "a rule's other versions, its events, what overrides it and the laws that impose it tell how it stood": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    // The bylaw is a section of a whole, which is asked by its portion.
+    const rule = { text: BYLAW, citation: "P.E.B.L. §" };
+    const { of: whole, text } = await begun(w, contract("£72,000"), "2026-03-03", null, rule);
+    const of = { ...whole, portion: "21" as string | null } as Of;
+    const its = { document: text, extent: paragraph(0) };
+    await w.done("ann", holdPortion, { norm: of.norm, path: "21", passage: its, requires: [] });
+    const dated = async (words: string, date: string) => {
+      const document = await paperOf(w, words);
+      return { document, event: await eventOn(w, document, date) };
+    };
+    const newer = await paperOf(w, "No officer shall sign a contract for more than £90,000.");
+    const amended = await dated("The Selectboard raises the limit from 1 June 2026.", "2026-06-01");
+    const start = { stated: true, event: amended.event };
+    await declared(w, newer, "2026-06-01", undefined, rule.citation, undefined, { start, supersedes: of.norm });
+    const law = await paperOf(w, "Harbour Act: every port keeps to its own bylaws on contracts.");
+    const enacted = await dated("The Harbour Act is in force from 1 May 2018.", "2018-05-01");
+    const act = { start: { stated: true, event: enacted.event }, kind: "statute" };
+    const by = await declared(w, law, "2018-05-01", undefined, "Harbour Act s. 4", undefined, act);
+    await w.done("ann", recordImposition, {
+      ...{ norm: of.norm, body: of.office, by: { norm: by, path: null } },
+      ...{ cites: { document: law, extent: paragraph(0) }, reason: "The Act says so." },
+    });
+    const told = (): readonly string[] =>
+      [...state.storage.sql.exec(`SELECT each FROM ${tableIn(state, "answers_noted")}`)].flatMap(
+        ({ each }) => JSON.parse(String(each)).in_force?.c ?? [],
+      );
+    // Another policy displaces the section, until an event.
+    const order = await paperOf(w, "The order on repairs goes before the bylaw on contracts until the quay is open.");
+    const over = await declared(w, order, "2025-01-01", undefined, "Order 4");
+    const cites = { document: order, extent: paragraph(0) };
+    await w.done("ann", holdPortion, { norm: over, path: "3", passage: cites, requires: [] });
+    const opened = await dated("The quay is open from 1 February 2026.", "2026-02-01");
+    await w.done("ann", recordOverride, {
+      ...{ by: { norm: over, path: "3" }, target: { norm: of.norm, path: "21" }, until: { event: opened.event } },
+      ...{ cites, reason: "The order says so." },
+    });
+    const { document, noVote } = await certified(w);
+    await laid(w, of, "approved_first", noVote);
+    const each = { newer, law, order, enacted: enacted.document, amended: amended.document, opened: opened.document };
+    const missing = Object.entries(each).filter(([, one]) => !told().includes(one));
+    assert.deepEqual(missing, []);
+    assert.equal(told().includes(document), false);
   },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act

@@ -2,6 +2,7 @@
 // removed; what is stated of it; and what a member asks for where something is missing.
 import assert from "node:assert/strict";
 import { askHold, type Transaction, transact } from "@civicsmith/kernel-store";
+import { recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
@@ -131,6 +132,14 @@ export const Cases = casesObject({
     const { document: letter } = await bring(w, "The auditor writes that the council violated the bylaw in May.");
     assert.equal(await w.refused("ann", leaveOut, quoted as never), "words_accuse");
     assert.equal(await w.refused("ann", leaveOut, await by(note)), "words_accuse");
+    const account = await w.done("ann", recordObservation, {
+      ...{ words: "The auditor told me that the council violated the bylaw in May.", observedAt: "2026-05-20" },
+      ...{ where: "the hall", basis: "I was there", relays: null, project: null, draft: null },
+    });
+    // A member's own account may be shown, and gives no quotation its words.
+    const told = { document: String(account.observation), address: String(account.address) };
+    const heard = { ...quoted, shownBy: [told] } as never;
+    assert.equal(await w.refused("ann", leaveOut, heard), "words_accuse");
     const left = await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
     const [out] = questionOf(left.norm, "over_limit")?.leftOut ?? [];
     assert.deepEqual([left.norm.reads, out?.checked, out?.says.words], ["asked_nothing", true, "It says so itself."]);

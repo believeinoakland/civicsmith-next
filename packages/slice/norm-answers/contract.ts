@@ -72,16 +72,17 @@
 // of these is so:
 //
 // - the document counts again;
-// - with what was laid since, the question reads as noted, as by a cleared copy of the same document;
-// - a document is laid that entered the record after that, and is of a kind that counts more than what went, or of one
-//   that counts no less and has another text than every document held, spacing and the marks that a scan mistakes
-//   aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
+// - with what was laid since, the question reads as noted. By a document that the next point names, as a cleared copy of
+//   the same one, that ends it; by any other, as one held all along, only for as long as it reads so;
+// - a document is laid that entered the record after that, is of a kind that counts no less than what went, and has
+//   another text than every document held, spacing and the marks that a scan mistakes aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
 //   hold. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read; nor a paper of a look, unless a look held what went for the same day,
-//   or listed days by it: that a record is silent doesn't stand in the place of a passage of it that went.
+//   or listed days by it, and no passage of what went was laid by itself: that a record is silent doesn't stand in the place of a passage of it that went.
 //
-// How the norm stood is held until one of the first two is so. Many facts bear on it, and a new one says nothing of the one
-// that went.
+// How the norm stood is held until one of the first two is so, the second by any document that came to bear on it since.
+// Many facts bear on it, and a new one says nothing of the one that went. An event that bears on it does so by each
+// document that attests it, and an override by what may have ended it too.
 //
 // What was laid since ends a hold while it stands and counts. Left out again or gone too, it leaves the question held as
 // before: so nothing is laid only to be left out, and no order of acts gives an outcome that another wouldn't. A statement
