@@ -81,7 +81,7 @@ function listsOf(view: View): readonly Held[] {
 /** Whether a citation as somebody writes it can be the list's: it has the numbers of the list's own, in their order.
  *  The name of a code is written in too many ways to be held to one. */
 function mayCite(own: string, given: string): boolean {
-  const numbers = given.match(/\d+/g) ?? [];
+  const numbers: readonly string[] = given.match(/\d+/g) ?? [];
   let at = 0;
   return (own.match(/\d+/g) ?? []).every((one) => {
     at = numbers.indexOf(one, at) + 1;
