@@ -14,6 +14,8 @@ Unit 3b-3 of `docs/engineering/slices/contracts/determinations-answers.md` (item
 - **A cause is out of sight while its rule doesn't read "not followed",** and a search finds its words only where everybody who sees the project may be told how the rule reads. *Tradeoff:* a cause that is still right can't be read while something else is being mended.
 - **A piece of a document that was removed for good is named by its document alone,** since its address is a digest of what it held. This closes `npgkmvmt2`.
 - **Two laws that overrode a rule on the same day are both asked about.** Before, only one was, and an act could read "not followed" though the other law excused it. *Tradeoff:* where the list names one of them alone, no outcome is stated.
+- **An escalation whose evidence comes to show no breach ends as "no breach",** and a rule that once read "not followed" is pursued until somebody ends it.
+- **What a rule comes to is worked out once while a page is made,** and not anew at each asking: a case's page took 58 seconds of processor time in its test, and now takes 23.
 - **One act that keeps one rule and breaks another** is in the tests through a third list for the place of tests, Port Ellery.
 
 **Until later units:** the older names (`outcome`, `determined`, `questions`) stay beside the new ones, for the packages that read them. **No case may be published from a copy that has this unit and not 6b-2**: a case still takes the older name, and doesn't ask which documents may go with a statement. No copy is installed today. The unit's page, `docs/engineering/slices/port/owed/br-3b3.md`, says who must act.

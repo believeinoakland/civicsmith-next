@@ -56,3 +56,4 @@
 - 13:10 8a (claude/br-8a, 0b7500fe8) READ BLIND; e85f29cce read by me, no fault: nothing of it is unread. Left: 3b-3 on main, then main in, pnpm check of action-keeping, action, action-dates, app/plane, edge/words, PR (units/br-8a/body.md). For PORT #29: a flaw notice on slice/norm-answers normStatement (asks mayGo of papers that don't count here, so names one of a hidden project): with 8b or 9b at the latest.
 - 13:13 1088 (c6effad61) all read (40a3d44b1 by me); merge26.sh runs with its sixteen notices.
 - 13:28 MERGED: 1088 (claude/br-7a2: 7a-2). 7b is wholly free.
+- 14:28 ARCH: nothing counts but 3b-3 and 8a; one line to Arch the moment each pull request is open (Arch then holds all other merges with code). 3b-3's rest split: third writer keeps escalation, filings, papers, PR; a SECOND runs the other users on claude/br-3b3-r; a reader reads the third writer's commits. Both STARTED.
