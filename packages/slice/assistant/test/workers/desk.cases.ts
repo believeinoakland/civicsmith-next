@@ -117,6 +117,14 @@ export const Cases = casesObject({
       const counted = w.paying.counted.length;
       assert.deepEqual(await desk.told(held(other), first.step, call("late", { input: 7, output: 1 })), { halt: true });
       assert.deepEqual([w.paying.counted.length, spent(other).tokens], [counted + 1, 8]);
+      // An account counts a call told of in the fields of its contract, and refuses one with more.
+      const fields = "answeredBy at call charged connecting cost ended hold metered opening";
+      assert.equal(
+        Object.keys(w.paying.counted.at(-1) ?? {})
+          .sort()
+          .join(" "),
+        fields,
+      );
     },
 
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
