@@ -48,3 +48,4 @@
 - 1063 MERGED (tell Arch with the next). 1072 = redact-pdf draft
 - redact-pdf DONE 1072 (n/1-3); blind reading STARTED -> p19/b7-redact-pdf/read.md. No new units from here: at ~412K; finish 1070, 1072, pages, then start Port B #8 (nh1ktdvhv, registerSentLetters, nnnrew9xp)
 - pages DONE 1073 (closes 19+4 notices listed in its description; n676jnt0t raised on slice/project-stances ProjectReading: to be mended before registerSentLetters; ui/action has n5w88mr6x,nv120jh7x,nkwt7qdap,nnz21vspy, main chain). pages-read STARTED -> p19/b7-pages/read.md + close.txt
+- pages-read DONE 9101a06ff: 1073 READY, land6.sh runs (close.txt). n676jnt0t for Port B #8: question-reading offers what went beside chainOf, then project-stances, ui/projects; before registerSentLetters

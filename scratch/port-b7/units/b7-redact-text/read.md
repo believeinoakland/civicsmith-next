@@ -11,3 +11,6 @@
 10. middle: findPlaces quadratic on `<!--<!--…` (1.2 MB > 100 s; on main too). MEND.
 11. middle: the member is told "files attached to it" where a web page's own pictures are left out. MEND words (edge/words, slice/case-document). A picture whose address is left out for its long digits is told as program data. MEND.
 12. images: `--!>` ends a comment in a browser, here all to the next `-->` or the end goes: words shown lost. `<xml>` never closed takes the rest of the page, and is quadratic. MEND.
+13. HIGH (on main too): every XML whose declaration names its encoding other than exactly `UTF-8` (`utf-8`, `iso-8859-1`) is refused copy_differs: the copy's own declaration is compared with the original's. MENDED.
+All of 1-13 mended but 9 (told in the contract).
+Files on disk gone through: 446 pages, tables: as on main but what goes.
