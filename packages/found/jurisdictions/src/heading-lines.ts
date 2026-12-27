@@ -32,12 +32,13 @@ const KIND_CHARS = 60;
 const FEWEST = /(?:\d\D*){7}/;
 /** A cell that holds digits and what parts a number's, and nothing else. */
 const DIGITS_ALONE = new RegExp(`^\\+?[\\d\\s()./\u00b7${DASHES}]+$`);
-/** Such a cell that is a figure of another kind: with a sign, or in an account's brackets; in thousands after one or two
+/** Such a cell that is a figure of another kind: with a sign before or after it, or in an account's brackets; in thousands after one or two
  *  digits; with decimals; a day run together, with its time or not; a docket's or a parcel's number; two long figures
  *  that a dash joins. */
 const FIGURE = new RegExp(
   [
     `[${DASHES}(]\\s?\\d+(?:[. ]\\d+)*\\s?\\)?`,
+    `\\d+(?:[. ]\\d+)*\\s?[${DASHES}]`,
     "\\d{1,2}(?:([. ])\\d{3})(?:\\1\\d{3})*",
     "\\d+(?: \\d{3})*\\.\\d{1,2}",
     "(?:19|20)\\d\\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?:\\s?\\d{4}|\\s?\\d{6})?",
@@ -49,11 +50,19 @@ const FIGURE = new RegExp(
     .map((one) => `^(?:${one})$`)
     .join("|"),
 );
-/** One in round thousands, as a budget's are. */
-const ROUND = /000$/;
+/** One in round thousands, as a budget's are, run together or parted as thousands are. */
+const ROUND = /^\d+000$|[ .]000$/;
+/** Whether seven digits or more run together and all are neither ten nor eleven, as a telephone's are with its area's
+ *  code: a sum, as far as a word that a budget has too can tell. */
+const isRunTogether = (digits: string): boolean => /\d{7}/.test(digits) && !/^(?:\D*\d){10,11}\D*$/.test(digits);
 
-/** What the heading of one of two columns is, the kind of a thing and the thing: whether it names a telephone too. */
-type PairHeading = { readonly is: "kind" | "value" | "number"; readonly isOfPhones: boolean };
+/** What the heading of one of two columns is, the kind of a thing and the thing: whether it names a telephone too, and
+ *  whether it says that or "contact". */
+type PairHeading = {
+  readonly is: "kind" | "value" | "number";
+  readonly isOfPhones: boolean;
+  readonly isOfContacts: boolean;
+};
 
 const wordsOf = (text: string) => [...text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)];
 
@@ -80,7 +89,8 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     (Array.isArray(headers) ? headers : []).flatMap((one: Raw) =>
       isObj(one) && of(String(one["role"])) ? (compile(one["pattern"]) ?? []) : [],
     );
-  const list = (value: Is | "name" | "which" | "kind" | "value") => patterns("list_heading_words", value);
+  const list = (value: Is | "name" | "which" | "own" | "kind" | "value" | "contact") =>
+    patterns("list_heading_words", value);
   const references = patterns("reference_words");
   const others: readonly (readonly [Is, readonly RegExp[]])[] = [
     [
@@ -155,6 +165,10 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
   };
 
+  const [numbers, contact] = [list("number"), list("contact")];
+  const isContact = (word: string): boolean => fits(contact, word);
+  const persons = [...list("who"), ...list("own")];
+  const whose = [...persons, ...list("which")];
   const pairWords = (["kind", "value", "number"] as const).map((is) => [is, list(is)] as const);
   /** A heading of two such columns, `null` where it names a thing of its own, a year or a currency among them. */
   function pairHeading(heading: string): PairHeading | null {
@@ -167,19 +181,22 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     if (all.length > WORDS_MOST || !all.some((word) => pairWords.some(([, words]) => fits(words, word)))) return null;
     const left = all.filter((word) => !/\p{L}/u.test(word) || !isPlain(word));
     const is = pairWords.find(([, words]) => fits(words, left.join(" ")))?.[0];
-    return is === undefined ? null : { is, isOfPhones: left.length < all.length };
+    const isOfPhones = left.length < all.length;
+    return is === undefined ? null : { is, isOfPhones, isOfContacts: isOfPhones || all.some(isContact) };
   }
-  const [whose, numbers] = [[...list("who"), ...list("which")], list("number")];
-  /** The word by which a cell that names a value's kind says that it is a telephone's, and whether it says whose or which
-   *  too, as "Home phone" does; `null` where any of its words says another thing. */
+  /** The word by which a cell that names a value's kind says that it is a telephone's, and whether it says that it is a
+   *  person's too, as "Home phone" does and "Cell phone" and "Public telephone" don't, which a budget or a bill has as
+   *  well; `null` where any of its words says another thing. */
   function phoneKind(written: string, isOfPhones: boolean): { readonly word: string; readonly isOnes: boolean } | null {
     if (written.length > KIND_CHARS || isTotal(written)) return null;
     // Whatever the words leave, but for one figure that tells several apart, says more than they do.
     if (!/^[\s():.,/\p{Pd}]*\d?[\s():.,/\p{Pd}]*$/u.test(written.replace(/\p{L}[\p{L}\p{M}'’-]*/gu, ""))) return null;
     const all = wordsOf(written).filter(([word]) => !fits(numbers, word));
     let told: string | null = null;
+    let isOnes = false;
     for (const [n, { 0: whole, index }] of all.entries()) {
-      const word = whole.replace(/['’]s$/, "");
+      const word = whole.replace(/['’]s?$/, "");
+      isOnes ||= fits(persons, word);
       const next = all[n + 1];
       const isJoined = next !== undefined && /^\s+$/.test(written.slice(index + whole.length, next.index));
       if (isPlain(word) && !(isJoined && isAnother(word, next[0]))) told = word;
@@ -187,15 +204,23 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
       // Who or which stands before the word: "Phone owner" is no telephone.
       else if (told !== null || !fits(whose, word)) return null;
     }
-    return told === null ? null : { word: told, isOnes: all.length > 1 };
+    return told === null ? null : { word: told, isOnes };
   }
   const extension = new RegExp(`,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}$`, "iu");
-  /** Whether a cell holds a telephone's digits alone, in no other thing's shape. */
-  function isNumberAlone(cell: string, isOnes: boolean): boolean {
-    if (!FEWEST.test(cell)) return false;
-    const digits = plainSigns(cell).trim().replace(extension, "");
+  /** Whether a cell holds a telephone's digits alone, in no other thing's shape; where nothing but a telephone's word says
+   *  so (`isBare`), not in a sum's either. */
+  function isNumberAlone(cell: string, isBare: boolean): boolean {
+    const whole = cell.trim();
+    if (whole.length > KIND_CHARS) return false;
+    const written = plainSigns(whole);
+    const digits = written.replace(extension, "");
     if (!DIGITS_ALONE.test(digits) || !FEWEST.test(digits)) return false;
-    return !FIGURE.test(digits) && !isOfAnother(digits) && (isOnes || !ROUND.test(digits));
+    return (
+      !FIGURE.test(digits) &&
+      !isOfAnother(digits) &&
+      !ROUND.test(digits) &&
+      !(isBare && digits === written && isRunTogether(digits))
+    );
   }
 
   return {
@@ -232,8 +257,11 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
       let last: { readonly at: number; readonly kind: PairHeading } | null = null;
       for (const [at, heading] of headings) {
         const read = pairHeading(heading);
-        if (read?.is === "kind") last = { at, kind: read };
-        else if (read !== null && last !== null && at - last.at <= REACH) kindOf.set(at, { ...last, value: read });
+        if (read === null) continue;
+        const kind = last !== null && at - last.at <= REACH ? last : null;
+        // "Contact" is over the kinds where no other heading is, "Contact" and "Details", else over the values.
+        if (read.is === "kind" || (kind === null && isContact(heading.trim()))) last = { at, kind: read };
+        else if (kind !== null) kindOf.set(at, { ...kind, value: read });
       }
       if (kindOf.size === 0) return null;
       return (cells, at) => {
@@ -243,10 +271,11 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
         if (!FEWEST.test(cell)) return "";
         for (let between = pair.at + 1; between < at; between++) if (/\S/.test(cells.get(between) ?? "")) return "";
         const phone = phoneKind(said, pair.kind.isOfPhones);
-        if (phone === null || !isNumberAlone(cell, phone.isOnes)) return "";
-        // "Number" may be over any numbers, and a request comes in by "Phone" too.
-        const isAnyones = pair.value.is === "number" && !pair.kind.isOfPhones && !pair.value.isOfPhones;
-        return isAnyones && !phone.isOnes ? "" : headingLabel(phone.word);
+        if (phone === null) return "";
+        const isBare = !phone.isOnes && !pair.kind.isOfContacts && !pair.value.isOfContacts;
+        // "Number" may be over any numbers: a bill's accounts, or those of requests that came in by "Phone".
+        if ((isBare && pair.value.is === "number") || !isNumberAlone(cell, isBare)) return "";
+        return headingLabel(phone.word);
       };
     },
   };

@@ -768,6 +768,13 @@ export const en: {
         },
         value: "which",
       },
+      // What says of a telephone that it is a person's, which "office", "public" and "emergency" don't: a budget has these.
+      {
+        pattern: {
+          re: R`home|work|contact|personal|private|direct|primary|secondary|alternate|daytime|day|evening`,
+        },
+        value: "own",
+      },
       // What names nothing of its own in the headings of two columns, the kind of a thing and the thing: "Kind", "Value".
       {
         pattern: {
@@ -776,6 +783,7 @@ export const en: {
         value: "kind",
       },
       { pattern: { re: R`(?:contact )?(?:values?|details?|info|information|entry)|contacts?` }, value: "value" },
+      { pattern: { re: R`contacts?` }, value: "contact" },
       { pattern: { re: R`no` }, value: "number" },
       { pattern: { re: R`nos|num|numbers?` }, value: "number" },
       { pattern: { re: R`and` }, value: "joining" },

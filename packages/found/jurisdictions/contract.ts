@@ -640,9 +640,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
  *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
  *  as in "address count". Of a word that heads a list it is what stands under it: `name`, a name or a title; `who`, the
- *  person by what they are; `which`, which of several a thing is ("primary"); or `fact`, any other thing told of one; or
- *  `kind` and `value`, the headings of two columns that name nothing of their own ("Kind", "Value"); or else `number`,
- *  what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
+ *  person by what they are; `which`, which of several a thing is ("primary"); `own`, what says of
+ *  a telephone that it is a person's ("home"); or `fact`, any other thing told of one; or `kind` and `value`, the headings
+ *  of two columns that name nothing of their own ("Kind", "Value"); `contact`, that word itself; or else `number`, what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -1006,11 +1006,14 @@ export const headingLabel: (heading: string) => string = headingLabelImpl;
  *  only where that one's heading names nothing of its own:** "Value", "Details" and "Contact" do not, nor does "Number";
  *  "Request", "Amount", "Value ($)", a year and an empty heading do, or may. The first one's heading must be a kind's
  *  too, "Kind", "Type", "Contact type" or "Phone type", since under "Item" a budget's line stands and under "Source" the
- *  way that a request came in; and nothing filled may stand between the two. The first cell is a telephone's with who or
- *  which before it and nothing more, "Phone", "Owner's cell", "Fax 2", and no total; "Home" and "Office" alone are where
- *  the first heading says "phone". Under "Number" it must say whose or which. The next holds digits alone, 7 or more, with
- *  an extension or none, in no shape of a sum, a day, years, a docket's or a parcel's number; and in no round thousands
- *  where the first says only "Phone". */
+ *  way that a request came in; "Contact" is one where no other stands before it. Nothing filled may stand between the two.
+ *  The first cell is a telephone's with who or which before it and nothing more, "Phone", "Owner's cell", "Fax 2", and no
+ *  total; "Home" and "Office" alone are where the first heading says "phone". The next holds digits alone, 7 or more, with
+ *  an extension or none, in no shape of a sum, round thousands among them, a day, years, a docket's or a parcel's number.
+ *  Where the first cell says that the telephone is a person's, "Home phone", "Contact phone" or "Owner's cell", or either
+ *  heading says "phone" or "contact", that is enough. Else it is bare, "Telephone", "Cell phone", "Office phone" or "Public
+ *  telephone", which a budget and a bill have too: then under "Number" it says nothing, and digits run together with
+ *  nothing after them are taken for a sum, "1234567", but for ten or eleven. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TelephoneHeadings = {
   readonly inLine: (line: string) => readonly string[];

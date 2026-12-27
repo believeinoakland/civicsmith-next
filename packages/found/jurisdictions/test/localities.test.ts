@@ -1045,6 +1045,16 @@ test("a cell that names a value's kind says that the next is a telephone's only 
     ["Name|Contact type|Note|Details", "Ana Lee|Owner's cell||612 345 678 ext. 4", "cell"],
     ["Type|Number", "Work Phone 2|5550142", "Phone"],
     ["Phone 1 - Type|Phone 1 - Value", "Home|5550142", "Home"],
+    ["Type|Number", "Phone (home)|5550142", "Phone"],
+    ["Type|Number", "Contact phone|5550142", "phone"],
+    // Where a heading says "contact", a telephone's word alone is enough.
+    ["Contact method|Details", "Phone|5550142", "Phone"],
+    ["Contact|Number", "Office phone|5550142", "phone"],
+    ["Type|Contact", "Cell phone|5550142", "phone"],
+    // Else a sum's shape stays, and a telephone's goes.
+    ["Type|Value", "Telephone|612 345 678", "Telephone"],
+    ["Type|Value", "Cell phone|6123456789", "phone"],
+    ["Type|Value", "Public telephone|5550142 ext. 4", "telephone"],
   ] as const)
     assert.equal(said(headings, row), `\u2013 ${word}: `, row);
   for (const [headings, row] of [
@@ -1056,17 +1066,42 @@ test("a cell that names a value's kind says that the next is a telephone's only 
     // So may the first one's: a budget's line, and the way that a request came in.
     ...["Item", "Source", "Work type", ""].map((one) => [`${one}|Value`, "Telephone|5550142"]),
     ["Type|Number", "Phone|5550142"],
-    ["Kind|Value|Value 2", "Phone|5550142|5550143"],
+    // A budget and a bill have these too.
+    ...[
+      "Phone",
+      "Cell phone",
+      "Phone/Fax",
+      "Phone (cell)",
+      "Office phone",
+      "Business phone",
+      "Public telephone",
+    ].flatMap((one) => [
+      ["Type|Number", `${one}|5550142`],
+      ["Type|Value", `${one}|5550142`],
+    ]),
+    ["Type|Details", "Telephone|1234567 1234568"],
+    ["Kind|Value|Value 2", "Home phone|5550142|5550143"],
     ...["Telephone expense", "Total phone", "Complaint by phone", "Mobile home", "Home", "Phones"].map((one) => [
       "Kind|Value",
       `${one}|5550142`,
     ]),
-    ...["45000", "1250000.00", "1 250 000", "(1250000)", "1250000 calls", "20250101", "2024-2025", "24-005512"].map(
-      (one) => ["Kind|Value", `Home phone|${one}`],
-    ),
-    ["Kind|Value", "Telephone|1250000"],
+    ...[
+      "45000",
+      "1250000",
+      "1234567-",
+      "1250000.00",
+      "1 250 000",
+      "(1250000)",
+      "1250000 calls",
+      "20250101",
+      "2024-2025",
+      "24-005512",
+    ].map((one) => ["Kind|Value", `Home phone|${one}`]),
+    ["Contact type|Value", "Telephone|1250000"],
+    // However long a cell is.
+    ["Kind|Value", `Home phone|5550142${" ".repeat(500_000)}Z`],
   ] as const)
-    assert.equal(said(headings as string, row as string), "", `${headings}: ${row}`);
+    assert.equal(said(headings as string, row as string), "", `${headings}: ${row?.slice(0, 60)}`);
 });
 
 test("a comma that parts a number from the next cell is told from an amount's", () => {

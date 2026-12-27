@@ -673,13 +673,13 @@ export const Cases = casesObject({
           { formula: "B2", cached: { number: "7" } },
           { formula: '"612 345 674"', cached: { text: "" } },
         ],
-        // A cell that names a value's kind, down to a row with nothing in it; and a budget's line.
+        // A cell that names a value's kind, down to the next table's headings; and a budget's line.
         [{ text: "Kind" }, null, { text: "Value" }],
         [{ text: "Home phone" }, null, { text: "5550142" }],
         [null, null, { text: "5550143" }],
-        [],
-        [{ text: "Item" }, null, { text: "Amount" }],
-        [{ text: "Telephone" }, null, { text: "5550144" }],
+        // The headings of the next table end it, with no empty row between.
+        [{ text: "Item" }, null, { text: "2026" }],
+        [{ text: "Home phone" }, null, { text: "5550144" }],
       ];
       const id = await added(w, spreadsheet([{ name: "Model", rows }]));
       const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });

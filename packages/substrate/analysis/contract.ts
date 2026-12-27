@@ -1371,8 +1371,8 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
  *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
  *  not held, nor of a cell or its formula what it takes out after the headings over the cell or after its row's words
  *  (`CellBeside` of `found/redaction`), these for a numeral kept as text only where a cell names its kind (`inRows` of
- *  `found/jurisdictions`); a cell the file types stays. Nor is it held of a table's column
- *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
+ *  `found/jurisdictions`), under the last such headings above with no empty row and none of words or years alone between;
+ *  a cell the file types stays. Nor is it held of a table's column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
  *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file

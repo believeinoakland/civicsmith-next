@@ -317,11 +317,13 @@ export const languageWordValues = Object.freeze({
     "who",
     "fact",
     "which",
+    "own",
     "number",
     "joining",
     "within",
     "kind",
     "value",
+    "contact",
   ] as const),
 } as const);
 export const dataVocabulary = Object.freeze({

@@ -38,6 +38,11 @@ function leadsOf({ column, row, before, kindOf }: Beside, text: string): Readonl
   return leads;
 }
 
+/** Whether a row holds words alone, as one of headings does: no figure but a year, no e-mail address and no formula
+ *  without its text. */
+const isOfWords = (texts: readonly string[]): boolean =>
+  texts.every((text) => /\p{L}|^\s*(?:19|20)\d\d\s*$/u.test(text) && !text.includes("@"));
+
 /** The nearest words before a cell in its row or handed down to it, by their column, where nothing filled stands between. */
 function kindBefore(before: string, at: number): readonly (readonly [number, string])[] {
   const [, words = "", blanks = ""] = /^([^\t]+)(\t*)$/.exec(before) ?? [];
@@ -65,7 +70,8 @@ function besideIn(file: WorkbookRead, { inRows }: TelephoneHeadings): ReadonlyMa
   const beside = new Map<string, Beside>();
   for (const [sheet, rows] of sheets) {
     const table = tableDown();
-    // The last headings above of which one is a kind's and one its value's, down to a row with nothing in it.
+    // The last headings above of which one is a kind's and one its value's, down to a row with nothing in it or with words
+    // alone and no number told in it, which may be the headings of the next table.
     let pairs: ReturnType<TelephoneHeadings["inRows"]> = null;
     let last = 0;
     for (const [number, row] of [...rows].sort(([a], [b]) => a - b)) {
@@ -73,15 +79,19 @@ function besideIn(file: WorkbookRead, { inRows }: TelephoneHeadings): ReadonlyMa
       if (number > last + 1) pairs = null;
       last = number;
       const names = pairs;
+      let isTold = false;
       const said = table.next(row.map(([at, , text]) => [at.column - 1, text]));
       for (const [at, cell, text, isFormula] of row) {
         const one = said.get(at.column - 1);
         if (one === undefined || !(isFormula || DIGITS.test(text))) continue;
         const kind = kindBefore(one.before, at.column);
         const kindOf = (words: string) => names?.(new Map([...kind, [at.column, words]]), at.column) ?? "";
+        isTold ||= kindOf(text) !== "";
         beside.set(`${sheet}!${cell}`, names === null || kind.length === 0 ? one : { ...one, kindOf });
       }
-      pairs = inRows(new Map(row.map(([at, , text]) => [at.column, text]))) ?? pairs;
+      pairs =
+        inRows(new Map(row.map(([at, , text]) => [at.column, text]))) ??
+        (!isTold && isOfWords(row.map(([, , text]) => text)) ? null : pairs);
     }
   }
   return beside;

@@ -281,8 +281,8 @@ export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_cod
  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
  *  `found/jurisdictions`' `contactFinder`, by itself and with its column's heading before it (`headingLabel`), so that
  *  "612 345 678" is found under "Home"; and so is "5550142" after a cell that names its kind, "Home phone" under "Kind"
- *  and the number under "Value" (`inRows` of its `telephoneHeadings`), but by no other cell of its row; whoever
- *  reads the file counts the cells by column. Whose a number is, the source seldom says, so an office's is left out as a
+ *  and the number under "Value" (`inRows` of its `telephoneHeadings`, which says where such a cell speaks), but by no
+ *  other cell of its row; whoever reads the file counts the cells by column. Whose a number is, the source seldom says, so an office's is left out as a
  *  person's is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
