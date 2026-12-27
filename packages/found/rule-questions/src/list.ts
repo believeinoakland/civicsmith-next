@@ -2,8 +2,10 @@
 import { evaluateRule, type Jurisdiction } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type {
+  AbsenceFrom,
   Day,
   DayFrom,
+  DayTest,
   ListFault,
   ListFaultCode,
   Quoted,
@@ -13,7 +15,7 @@ import type {
   Turn,
 } from "../contract.ts";
 import { accusingWords } from "./accuse.ts";
-import { countsFrom } from "./days.ts";
+import { countsFrom, possible } from "./days.ts";
 import { formFaults } from "./form.ts";
 import { reachable, stated } from "./outcome.ts";
 import { readSample } from "./passages.ts";
@@ -157,12 +159,20 @@ function checkFields(l: RuleList, place: Jurisdiction, say: Say): void {
     if (absence) {
       const stands = testOf(t)?.stands;
       if (stands === "after" || stands === "on_or_after") say(`${at}.takes.absence`, "field_invalid");
-      if (!absence.terms.some((x) => x.needed)) say(`${at}.takes.absence.terms`, "field_invalid");
+      if (absence.yearly && !absence.listed) say(`${at}.takes.absence.yearly`, "field_invalid");
+      // A silence never rests on one word that somebody chose (rule: silence).
+      const own = absence.terms.some((x) => "words" in x);
+      if (!own && absence.terms.filter((x) => "needed" in x && x.needed).length < 2)
+        say(`${at}.takes.absence.terms`, "field_invalid");
+      checkWindow(absence.from, testOf(t), place, () => say(`${at}.takes.absence.from`, "field_invalid"));
+      checkRecordSamples(absence, `${at}.takes.absence.samples`, say);
       once(
         absence.terms.map((x) => x.term),
         (k) => `${at}.takes.absence.terms[${k}].term`,
       );
     }
+    // A vote can be taken again, so that one was lost never shows by itself that none carried.
+    if (t.kind === "vote" && t.once) say(`${at}.takes.once`, "field_invalid");
     if (t.kind === "named" && t.yes.length + t.no.length === 0) say(`${at}.takes`, "field_invalid");
     if (t.kind === "open" && t.because === "readings" && t.ways.length < 2) say(`${at}.takes.ways`, "field_invalid");
     if (t.kind === "figure") {
@@ -180,6 +190,35 @@ function checkFields(l: RuleList, place: Jurisdiction, say: Say): void {
       if (!deadlines(from).every((d) => counts(d.rule, place))) say(`${at}.${where}`, "field_invalid");
   }
 }
+
+/** That a record is looked through from a day before the last one, whatever the act's day, where that can be told. */
+function checkWindow(from: DayFrom, test: DayTest | null, place: Jurisdiction, say: () => void): void {
+  const by = {
+    place,
+    corrected: [],
+    level: "unknown" as const,
+    act: { first: "2026-06-15", last: "2026-06-15" },
+  };
+  const [first, last] = [possible(from, by, () => null), possible(test?.than ?? { the: "act" }, by, () => null)];
+  if (!first.ok || !last.ok) return;
+  const [a, b] = [first.days.at(-1) as Day, last.days[0] as Day];
+  // Of what is asked of the act's own day, as of one meeting, that day is all there is to look at.
+  if (a > b || (a === b && test !== null)) say();
+}
+
+/** That a sentence of such a record stands for each term, with what in it the term is. */
+function checkRecordSamples(absence: AbsenceFrom, at: string, say: Say): void {
+  for (const [i, s] of absence.samples.entries()) {
+    const t = absence.terms.find((x) => x.term === s.term);
+    if (!t) say(`${at}[${i}].term`, "name_unknown");
+    else {
+      const is = "words" in t ? t.words.some((w) => folded(w) === folded(s.as)) : wordsOf(s.as) <= t.most;
+      if (!is || !termStands(s.words, s.as)) say(`${at}[${i}]`, "sample_differs");
+    }
+  }
+  if (!absence.terms.every((t) => absence.samples.some((s) => s.term === t.term))) say(at, "example_missing");
+}
+const wordsOf = (s: string): number => folded(s).split(" ").filter(Boolean).length;
 
 /** Whether a time rule is one that can be counted from a day in this place, whatever its calendar reaches. */
 function counts(rule: Extract<DayFrom, { the: "deadline" }>["rule"], place: Jurisdiction): boolean {
@@ -333,6 +372,13 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
   for (const [i, q] of l.questions.entries())
     for (const [k, s] of q.samples.entries())
       if (!sampleHolds(q, s, reader)) say(`questions[${i}].samples[${k}]`, "sample_differs");
+  // A thing done, or voted, needs a sentence that shows it: words that read nothing would leave silence alone to answer.
+  for (const [i, q] of l.questions.entries())
+    if (
+      (q.takes.kind === "done" || (q.takes.kind === "vote" && !q.takes.share)) &&
+      !q.samples.some((s) => s.reads === "yes")
+    )
+      say(`questions[${i}].samples`, "example_missing");
 
   // The day of an example is one on which the list knows the rule's wording to have stood.
   const day: Day = l.rule.stood.from ?? l.rule.stood.to ?? "2026-01-01";

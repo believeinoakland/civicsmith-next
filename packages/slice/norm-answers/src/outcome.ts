@@ -112,6 +112,7 @@ function answerOf(
         lookLaid(
           state,
           held,
+          question,
           laid,
           slots.filter(({ document }) => counts(document)),
         ),

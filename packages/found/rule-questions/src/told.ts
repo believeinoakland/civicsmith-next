@@ -13,6 +13,7 @@ const CODES: readonly NotReadCode[] = [
   "says_nothing",
   "says_several",
   "says_both",
+  "words_unknown",
   "unit_differs",
   "figure_unsettled",
   "held_unread",

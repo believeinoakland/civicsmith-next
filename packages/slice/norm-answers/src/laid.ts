@@ -6,7 +6,7 @@
 // `listed:<n>` and `held:<n>` for a look, and `term:<key>` for the piece that gives a term. The parts of a slot are
 // `shows`, `day`, `inFavor`, `against`, `present`, `dated` and `mark:<n>`, and of a term `term`.
 import { localDay } from "@civicsmith/found-civil-time";
-import type { Passage } from "@civicsmith/found-passages";
+import { type Passage, passageWithin } from "@civicsmith/found-passages";
 import {
   type DocumentLaid,
   daysIn,
@@ -16,6 +16,7 @@ import {
   standsIn,
   termStands,
   type WordsRead,
+  wholeSentences,
 } from "@civicsmith/found-rule-questions";
 import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -107,6 +108,26 @@ export function pieceRead(state: State, piece: PieceAsked | undefined): Read | n
   const isChecked = earned?.capture.some(({ kind }) => kind === "attested_text") === true;
   return { passage, words, text: isChecked ? "checked" : "machine" };
 }
+/** The words of a piece widened to the whole sentences of the text it stands in, as a member can't cut away what makes
+ *  them doubtful. Where the words stand there more than once, all that lies between is taken with them; `null` where they
+ *  can't be found again. */
+function sentencesRead(state: State, { list, place }: ListHeld, question: string, read: Read | null): Read | null {
+  if (read === null) return null;
+  const { document, extent } = read.passage;
+  const { units } = searchedIn(state, document);
+  const own = units.find((unit) => passageWithin({ document, extent }, [{ document, extent: unit.place }]));
+  const text = own?.text.includes(read.words) === true ? own.text : units.map((unit) => unit.text).join("\n");
+  const starts: number[] = [];
+  for (let at = text.indexOf(read.words); at >= 0; at = text.indexOf(read.words, at + 1)) starts.push(at);
+  if (starts.length === 0) return null;
+  const whole = starts.map((start) =>
+    wholeSentences(list, question, text, { start, end: start + read.words.length }, place),
+  );
+  const [start, end] = [Math.min(...whole.map((one) => one.start)), Math.max(...whole.map((one) => one.end))];
+  // What is added may have been read by a machine where the piece itself was checked.
+  const isMachine = end - start > read.words.length && units.some(({ machine }) => machine);
+  return { ...read, words: text.slice(start, end), text: isMachine ? "machine" : read.text };
+}
 /** The one day that a text gives, `null` for none, several or one that can't be told. */
 function oneDay({ place }: ListHeld, words: string | undefined): string | null {
   const days = [...new Set(words === undefined ? [] : daysIn(words, place).map(({ day }) => day))];
@@ -183,7 +204,8 @@ export function passageLaid(
   slot: Slot,
 ): Laid<Id<string>> | null {
   const at = (part: string): Read | null => pieceRead(state, slot.pieces.get(part));
-  const shows = at("shows");
+  const widened = (part: string) => sentencesRead(state, held, question.question, at(part));
+  const shows = widened("shows");
   if (shows === null) return null;
   const kind = question.settledBy.find(({ document }) => document === slot.as);
   const [inFavor, against] = [at("inFavor"), at("against")];
@@ -191,7 +213,7 @@ export function passageLaid(
     laid,
     of: documentLaid(state, held, slot, kind?.gives === "by_then"),
     shows,
-    day: at("day"),
+    day: widened("day"),
     votes: inFavor === null || against === null ? null : { inFavor, against, present: at("present") },
   };
   if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null };
@@ -207,17 +229,35 @@ export function passageLaid(
 
 // ---- a look ----
 
+/** The words in which a calendar names the one year it is of: those of the first unit that names a year outside a day,
+ *  where every such unit names that one; else `null`. */
+function yearRead(document: string, units: ReturnType<typeof searchedIn>["units"], { place }: ListHeld): Read | null {
+  const naming = units.flatMap((unit) => {
+    const days = daysIn(unit.text, place);
+    const years = [...unit.text.matchAll(/(?<!\d)(?:19|20)\d{2}(?!\d)/g)].filter(
+      ({ index }) => !days.some(({ start, end }) => index >= start && index < end),
+    );
+    return years.length === 0 ? [] : [{ unit, years: years.map(([year]) => year) }];
+  });
+  const [first] = naming;
+  return first !== undefined && new Set(naming.flatMap(({ years }) => years)).size === 1
+    ? wordsIn(document, first.unit)
+    : null;
+}
 /** A look through a record. The terms are as the act's own documents write them; the days listed, how far a list reaches
- *  and the items that name the act are found here. A list is taken to begin by the first day it lists and to reach the
- *  last, and never past the day it was made or, where it gives none, the day its copy was had. */
+ *  and the items that name the act are found here. A list begins by the first day it lists and reaches the last, but
+ *  one that the list says is of a year and that names it (`year`), and never past the day it was made or, where it gives none, the day its copy was had. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function lookLaid(
   state: State,
   held: ListHeld,
+  question: RuleQuestion,
   looked: string,
   slots: readonly Slot[],
 ): RecordLooked<Id<string>> {
   const of = (kind: string) => slots.filter(({ slot }) => slot.startsWith(`${kind}:`));
+  const absence = "absence" in question.takes ? question.takes.absence : null;
+  const ownWords = (absence?.terms ?? []).flatMap((one) => ("words" in one ? one.words : []));
   const terms = of("term").flatMap(({ slot, pieces }) => {
     const read = pieceRead(state, pieces.get("term"));
     return read === null ? [] : [{ term: slot.slice("term:".length), read }];
@@ -233,16 +273,26 @@ export function lookLaid(
     const sorted = days.map(({ day }) => day).sort();
     const [begins, last, made] = [sorted[0], sorted.at(-1), document.dated ?? hadOn(state, held, slot.document)];
     if (begins === undefined || last === undefined || made === null) return [];
-    return [{ of: document, through, days, begins, reaches: last < made ? last : made }];
+    return [
+      {
+        of: document,
+        through,
+        days,
+        begins,
+        reaches: last < made ? last : made,
+        year: yearRead(slot.document, units, held),
+      },
+    ];
   });
-  const isNamed = (text: string): boolean => terms.some(({ read }) => termStands(text, read.words));
+  const sought = [...terms.map(({ read }) => read.words), ...ownWords];
+  const isNamed = (text: string): boolean => sought.some((words) => termStands(text, words));
   const heldDays = of("held").map((slot) => {
     const { units, through } = searchedIn(state, slot.document);
     const named = units.filter(({ text }) => isNamed(text)).map((unit) => wordsIn(slot.document, unit));
     // A term may run over two units. Which items it names is then not told, so the document was read in part.
     const joined = units.map(({ text }) => text).join("\n");
-    const isOver = terms.some(
-      ({ read: { words } }) => termStands(joined, words) && !units.some(({ text }) => termStands(text, words)),
+    const isOver = sought.some(
+      (words) => termStands(joined, words) && !units.some(({ text }) => termStands(text, words)),
     );
     const as = documentLaid(state, held, slot, false);
     return { day: slot.day ?? "", of: as, through: isOver ? ("part" as const) : through, named };
