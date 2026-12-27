@@ -141,6 +141,8 @@ export const SUGGESTION = table(
       step: 2,
       statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN run TEXT`, sql`ALTER TABLE ${t} ADD COLUMN ended INTEGER`],
     },
+    // The project that its run was over, which alone is told of it; `NULL` for a run over none.
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] },
   ],
 );
 /** How many suggestions ended each way, naming nothing: it outlives what it counts. */

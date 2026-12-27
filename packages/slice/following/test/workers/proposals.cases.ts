@@ -35,6 +35,20 @@ const idsOf = async (...asked: Parameters<typeof open>) => (await open(...asked)
 const asProposed = (proposal: WorkProposalId) => ({ proposal, taken: { uptake: "as_proposed" } }) as const;
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is for that project, though it says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const id = await held(w, { ai: "bo", over: TIPS }, proposal(null));
+    assert.deepEqual(
+      (await open(w, "bo")).items.map((one) => [one.id, one.proposal]),
+      [[id, proposal(TIPS)]],
+    );
+    assert.deepEqual((await open(w, "cy")).items, []);
+  },
+
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
