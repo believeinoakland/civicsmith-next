@@ -369,7 +369,8 @@ export type PacketMoved = "packet_moved";
 // ---- briefing counsel ----
 
 /** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on and the norms
- *  it was judged against; or a question, whether it is still open, and the strength it has now, one letter on each axis
+ *  it was judged against, and nothing of whether one was followed: that stands in Civicsmith's own statement alone, and a
+ *  packet carries none; or a question, whether it is still open, and the strength it has now, one letter on each axis
  *  and never one for both, as `strengthOf` of `slice/question-reading` has it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export type PacketMatter =
@@ -481,6 +482,7 @@ export type PacketShown = {
  *  that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
  *  in a theory, what is to be weighed: "whether ...". */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export type WordsAccuse = "words_accuse";
 /** Takes what a packet states and assembles it, or its next version. It is made of what the member may see alone. It
  *  may be made at any risk, before any determination, and says how each matter stands as it is. Rung: reasoned. */
