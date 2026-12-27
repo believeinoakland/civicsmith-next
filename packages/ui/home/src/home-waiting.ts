@@ -75,7 +75,7 @@ export function urgent(view: HomeView): ViewPart {
 // ---- the lists ----
 
 const rowOf = (view: HomeView, item: Item): View =>
-  row(itemRow(view, item, { within: null, acts: actsOf(view, item) }));
+  row(itemRow(view, item, { within: null, acts: actsOf(view, view, item) }));
 
 /** One list, with the way to the rest where it holds more than is shown here; nothing where it holds none. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
@@ -93,7 +93,8 @@ const listed = (view: HomeView, title: Phrase, means: Phrase, items: readonly It
         { means },
       );
 
-/** The projects a member was invited to, each to be joined. No item of the feed tells of one. */
+/** The projects a member was invited to, each to be joined. The item that tells of each on the queue isn't listed here
+ *  beside them (`waiting`): these stand though the feed can't be read, and with the ways into a project. */
 export const invitations = (view: HomeView): readonly View[] => {
   const { own } = view.readings;
   if (own.is !== "read") return [];

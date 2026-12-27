@@ -96,6 +96,16 @@ const PRESSED: readonly Row[] = [
   },
   { op: OPS.answerRequest, draw: answeringRequest },
   {
+    op: OPS.joinProject,
+    draw: (view, _, project) =>
+      act(OPS.joinProject, {
+        on: project,
+        label: "screen.projects.join",
+        args: () => ({ project }),
+        ...toldOf(view, OPS.joinProject),
+      }),
+  },
+  {
     op: OPS.agreeOwner,
     draw: about("who", (member, view, project) =>
       act(OPS.agreeOwner, {
@@ -366,16 +376,29 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
 /** The kinds of duty that a contradiction in the record is: each leaves only once it is settled. */
 const DUTIES = ["machine_duties", "member_duties", "unseen_conflicts"];
 
+/** Marking a to-do done whose kind names no act of its own. The item says so itself. */
+// canon:aaf77f — A surface never infers a To-do's resolving act from its class
+const ended = (view: ActsView, reader: Reader, item: Item): readonly View[] =>
+  item.door === "general_resolve" && view.offers(OPS.markItemsDone)
+    ? [
+        act(OPS.markItemsDone, {
+          key: `done-${nameOf(item)}`,
+          names: () => itemNamed(reader, item),
+          args: () => ({ items: [item.id] }),
+        }),
+      ]
+    : [];
+
 /** Everything a member can do about an item, the act it leads with first. */
 // canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 // canon:z23afj — An item's door belongs to its producer
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-export function actsOf(view: ActsView, item: Item): ViewPart {
+export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   const all = leadsTo(item).map(({ op, on }) => ({ name: op.name, on: on?.id ?? item.subject.id }));
   const rowFor = (rows: readonly Row[], { name }: { readonly name: string }) => rows.find(({ op }) => op.name === name);
   const drawn: View[] = [];
   // Acts of one press stand in one line, up to the next that asks something first.
-  let line: View[] = [];
+  let line: View[] = [...ended(view, reader, item)];
   const end = () => {
     if (line.length > 0) drawn.push(layout("acts", ...line));
     line = [];
@@ -440,6 +463,7 @@ const WORDED = [
   OPS.dismissLead,
   OPS.endorseAdministrator,
   OPS.forwardTask,
+  OPS.joinProject,
   OPS.putTaskAside,
   OPS.recordCheck,
   OPS.settleClock,

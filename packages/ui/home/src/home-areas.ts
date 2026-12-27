@@ -45,7 +45,15 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "hold_told",
     "hold_unsaid",
   ],
-  members: ["access_given", "ballot_open", "expertise_declared", "join_asked", "key_pending", "project_ownerless"],
+  members: [
+    "access_given",
+    "ballot_open",
+    "expertise_declared",
+    "join_asked",
+    "key_pending",
+    "project_invited",
+    "project_ownerless",
+  ],
   administration: [
     "browser_not_seen_before",
     "choose_passphrase",

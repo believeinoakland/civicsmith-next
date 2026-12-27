@@ -179,6 +179,15 @@ const STATUS = item({
   addressed: [{ to: "administrators" }],
   whose: null,
 });
+/** A to-do that names no act of its own, and an invitation to a project. */
+const TO_END = item({ id: "x-4:a b", kind: "copy_left_behind", door: "general_resolve" });
+const INVITED = item({
+  id: "x-5:a",
+  kind: "project_invited",
+  subject: { kind: "project", id: "PROJ-2", title: "Lease" },
+  summary: { code: "invited", values: { by: "bo", project: "Lease" } },
+  door: [{ op: { name: "join_project" }, on: { kind: "project", id: "PROJ-2" } }],
+});
 const source = (failure: string | null) => ({
   producer: "checks",
   owner: "@civicsmith/ui-feed",
@@ -300,12 +309,25 @@ test("what the member answered names nobody it can't tell, and what was lately d
     readings: {
       answered: yes({ answered: [{ did: "forwarded", subject, to: null, at: AT }], next: null }),
       resolved: yes({
-        resolved: [{ kind: "authority_undetermined", subject, by: "bo", at: AT, undecided: true }],
+        resolved: [{ item: null, kind: "authority_undetermined", subject, by: "bo", at: AT, undecided: true }],
         more: false,
       }),
     },
   });
   assert.ok(says("screen.queue.to-untold") && says("screen.queue.put-aside-by"));
+});
+
+// canon:aaf77f — A surface never infers a To-do's resolving act from its class
+test("a to-do is marked done where it says that it leaves so, and an invitation is answered by joining", () => {
+  const { acts } = drawn(queue, { readings: { feed: page({ items: [TO_END, INVITED] }) } });
+  assert.deepEqual([...new Set(acts)], ["mark_items_done", "join_project", "snooze_case"]);
+  const lately = (resolved: readonly object[], more = false) =>
+    drawn(queue, { memory: { shows: "answered" }, readings: { resolved: yes({ resolved, more }) } });
+  const done = { kind: "copy_left_behind", subject: TO_END.subject, by: "bo", at: AT, undecided: false };
+  assert.deepEqual(lately([{ ...done, item: TO_END.id }]).acts, ["take_back_done"]);
+  assert.deepEqual(lately([{ ...done, item: null }]).acts, []);
+  // Where not everything could be read, it isn't said that nothing was done.
+  assert.ok(lately([]).says("screen.queue.lately-none") && !lately([], true).says("screen.queue.lately-none"));
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
@@ -357,7 +379,7 @@ test("several that are chosen are set aside or muted together, and tasks alone a
   const todo = item({
     options: [{ op: { name: "put_task_aside" }, on: { kind: "task", id: "t-1" } }],
   }) as unknown as Item;
-  const held = [todo, NOTICED as unknown as Item];
+  const held = [todo, NOTICED as unknown as Item, TO_END as unknown as Item];
   const chosen = (...picked: readonly string[]) => {
     const { memory } = queue as unknown as Screen<never, object>;
     const view = { memory, readings: { court: WAITING }, offers: () => true, liking: { language: "en" } };
@@ -365,6 +387,7 @@ test("several that are chosen are set aside or muted together, and tasks alone a
   };
   assert.deepEqual(chosen("x-1:a"), ["put_task_aside", "forward_task"]);
   assert.deepEqual([...new Set(chosen("x-1:a", "x-2:a"))], ["mute_item", "set_items_aside"]);
+  assert.deepEqual(chosen("x-1:a", "x-4:a b"), ["mark_items_done"]);
 });
 
 // ---- the home ----
@@ -419,7 +442,7 @@ test("a member with nothing waiting sees no reading at zero and no empty part of
 
 // canon:8mank3 — Your team's home
 test("what waits stands in one place each, with its act, and what can't wait above it", () => {
-  const items = [item({ deadline: { day: "2026-10-05" } }), NOTICED, { ...STATUS, new: true }];
+  const items = [item({ deadline: { day: "2026-10-05" } }), NOTICED, { ...STATUS, new: true }, INVITED];
   const { says, acts } = atHome({
     readings: { feed: page({ items }), own: owns(own("joined"), own("invited", "PROJ-2")) },
   });

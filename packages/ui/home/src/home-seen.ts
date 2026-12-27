@@ -126,11 +126,14 @@ export type Waiting = {
   /** What else came that the member has not yet marked as seen. */
   readonly news: readonly Item[];
 };
-/** The items of the feed as the home lists them, less what the member put off, each in one place alone. */
+/** The item that tells of an invitation, which the home draws from the projects (`invitedTo`). */
+const INVITED = "project_invited";
+/** The items of the feed as the home lists them, less what the member put off and their invitations, each in one place
+ *  alone. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 export function waiting({ items }: Answer<"readFeed">, me: HomeView["me"]): Waiting {
   const isMine = (item: Item) => isYours(item, me);
-  const shown = items.filter(({ snoozed }) => snoozed === null);
+  const shown = items.filter(({ kind, snoozed }) => snoozed === null && kind !== INVITED);
   const isTeams = (item: Item) => !isMine(item) && (waits(item) || (!isTold(item, me) && item.class !== "status"));
   return {
     you: shown.filter(isMine),
