@@ -4,8 +4,9 @@ import { armCapture, documentsSeen, forgetCaptured, WORDS_MAX } from "@civicsmit
 import { letFilesGo } from "@civicsmith/intake-captured-files";
 import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { tellFileGone } from "@civicsmith/kernel-provenance";
 import {
   append,
   askHold,
@@ -19,9 +20,9 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { holderGone, holdersYet, keepBeside } from "./remains.ts";
+import { holderGone, holdersYet, keepBeside, untoldOf } from "./remains.ts";
 import { actRefused, addressIn, factsOf, isSeen, keep, nextNumber, runIn, type State } from "./state.ts";
-import { APPROVAL, CANDIDATE, COPY_REFUSED, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
+import { APPROVAL, CANDIDATE, COPY_REFUSED, COPY_WENT, PASSAGE, PUBLISHED_IN, REDACTION, REMOVED } from "./tables.ts";
 import { accept, isReason, isSaid, isWords, must, refuse } from "./values.ts";
 
 type Expunging = { readonly document: string; readonly ground: ExpungeGround; readonly reason: string };
@@ -63,23 +64,18 @@ export function remove(
   const { capture } = seen;
   const isAsked = capture !== null && ground.ground !== "confidential";
 
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const untold = isAsked ? untoldOf(state, document) : [];
   const places = isAsked && state.published !== null ? state.published(capture) : [];
-  for (const owner of given.forgetters) {
-    const forget = state.forgetters.get(owner);
-    if (forget === undefined) throw new TypeError(`withholding: ${owner} has not said how it forgets a document`);
-    forget(tx, document, ground, by, hold);
-  }
-  forgetGathered(given.gathering, tx, document, ground, by, hold);
-  forgetReviewed(given.reviewing, tx, document, ground, by, hold);
+  forgetAbove(state, tx, document, { ground, by }, hold, "document");
+  forgetGathered(given.gathering, tx, document, ground, by, hold, "document");
+  forgetReviewed(given.reviewing, tx, document, ground, by, hold, "document");
   forgetDocument(given.attesting, tx, document);
   const gone = forgetCaptured(given.captureHold, tx, ctx, document, ground, reason, hold);
 
   forgetOwn(state, tx, document, ground, by, hold);
-  const removal = nextNumber(tx, REMOVED.name);
-  const stood = hold.stands === null ? "unknown" : hold.stands ? "in_place" : "none";
   const at = state.instant();
-  const row = { n: removal, document, ground: JSON.stringify(ground), by_actor: by, at, hold: stood };
-  must(append(tx, REMOVED, row), "a removal");
+  const removal = keepRemoval(tx, document, { ground, by }, hold, at, false);
   keep(tx, "removed", at);
   places.forEach((place, i) => {
     must(append(tx, PUBLISHED_IN, { removal, i, document, place: JSON.stringify(place) }), "a place in public");
@@ -87,10 +83,13 @@ export function remove(
   if (capture !== null)
     keepBeside(state, tx, removal, {
       document,
-      capture,
+      captures: [capture, ...untold],
       limitedTo: facts.limitedTo,
       ground,
-      numbers: gone.removals,
+      numbers: [
+        ...gone.removals,
+        ...untold.flatMap((file) => tellFileGone(given.provenance, tx, document, file) ?? []),
+      ],
     });
   return {
     expunged: facts.document,
@@ -99,6 +98,47 @@ export function remove(
     cutFrom: gone.cutFrom as DocumentIds,
     stillHeld: holdersYet(state, removal).filter((holder) => isSeen(state, ctx, holder)),
   };
+}
+type Act = { readonly ground: ExpungeGround; readonly by: CallContext["caller"] };
+/** Has every package above remove what it holds of a document that goes, or of the file of one that stays, of which
+ *  those that keep the document's name alone hold nothing. */
+export function forgetAbove(
+  state: State,
+  tx: Transaction,
+  document: Id<string>,
+  { ground, by }: Act,
+  hold: HoldAnswer,
+  goes: Parameters<C.DocumentForgetter>[5],
+): void {
+  const { forgetters, namesAlone = [] } = state.given;
+  for (const owner of forgetters) {
+    const forget = state.forgetters.get(owner);
+    if (forget === undefined) throw new TypeError(`withholding: ${owner} has not said how it forgets a document`);
+    if (goes === "document" || !namesAlone.includes(owner)) forget(tx, document, ground, by, hold, goes);
+  }
+}
+/** Keeps a removal, of a document or of a passage out of one that stays, and answers its number. */
+export function keepRemoval(
+  tx: Transaction,
+  document: string,
+  { ground, by }: Act,
+  hold: HoldAnswer,
+  at: Instant,
+  isPassage: boolean,
+): number {
+  const n = nextNumber(tx, REMOVED.name);
+  const stood = hold.stands === null ? "unknown" : hold.stands ? "in_place" : "none";
+  const row = {
+    n,
+    document,
+    ground: JSON.stringify(ground),
+    by_actor: by,
+    at,
+    hold: stood,
+    passage: Number(isPassage),
+  };
+  must(append(tx, REMOVED, row), "a removal");
+  return n;
 }
 type DocumentIds = C.DocumentExpunged["cutFrom"];
 
@@ -117,17 +157,37 @@ function forgetOwn(
   by: CallContext["caller"],
   hold: HoldAnswer,
 ): void {
-  const removeFrom = (table: TableDeclaration) => {
-    const left = expunge(tx, table, { document }, ground, by, hold);
-    if (!left.ok && left.code !== "nothing_to_expunge") must(left, `an expunging from ${table.name}`);
-  };
   letFilesGo(state.given.fileHold, tx, { document, as: "waiting_copy", copy: null }, null);
+  for (const table of [REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, { document }, { ground, by }, hold);
   runIn(
     tx,
     sql`UPDATE ${REDACTION} SET state = 'gone', copy = NULL, bytes = NULL, media_type = NULL, told = NULL WHERE redaction IN (SELECT redaction FROM ${APPROVAL} WHERE document = ${document})`,
   );
-  for (const table of [APPROVAL, REDACTION, CANDIDATE, COPY_REFUSED]) removeFrom(table);
+  for (const table of [APPROVAL, PASSAGE]) removeFrom(tx, table, { document }, { ground, by }, hold);
   holderGone(tx, document);
+  runIn(tx, sql`DELETE FROM ${COPY_WENT} WHERE document = ${document}`);
+}
+const removeFrom = (
+  tx: Transaction,
+  table: TableDeclaration,
+  key: { readonly document: string; readonly redaction?: string },
+  { ground, by }: Act,
+  hold: HoldAnswer,
+): void => {
+  const left = expunge(tx, table, key, ground, by, hold);
+  if (!left.ok && left.code !== "nothing_to_expunge") must(left, `an expunging from ${table.name}`);
+};
+/** Removes what stands of a document's file by a place in it, where the document stays: the redactions that wait, with
+ *  their files, and the places flagged. A redaction whose copy was approved stays, with what was withheld, why and by
+ *  whom. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export function forgetWaiting(state: State, tx: Transaction, document: Id<string>, act: Act, hold: HoldAnswer): void {
+  letFilesGo(state.given.fileHold, tx, { document, as: "waiting_copy", copy: null }, null);
+  for (const row of state.rows(
+    sql`SELECT redaction FROM ${REDACTION} WHERE document = ${document} AND state = 'waiting'`,
+  ))
+    removeFrom(tx, REDACTION, { document, redaction: String(row.redaction) }, act, hold);
+  for (const table of [CANDIDATE, COPY_REFUSED]) removeFrom(tx, table, { document }, act, hold);
 }
 
 /** The ops' act: judged, then judged again under the hold's answer, since anything may have changed while it was asked. */

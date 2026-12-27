@@ -1,16 +1,21 @@
 // Judgments' state, which its handle is: what it was given at startup and its hold on the core. It holds nothing read
 // from storage, so nothing outlives a request.
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type KeepsNotes, passageStands } from "@civicsmith/kernel-passages";
+import { type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { LayerHold } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { PRODUCED_BY } from "./declare.ts";
+import { EXPUNGED, PRODUCED_BY } from "./declare.ts";
 
 export class JudgmentsState {
   readonly given: C.JudgmentsStart;
   /** The core's hold, set once the layer has registered. */
   hold: LayerHold | null = null;
+  /** Judgments' hold on the record, set once it follows what is expunged. */
+  record: RecordHold | null = null;
 
   constructor(given: C.JudgmentsStart) {
     this.given = given;
@@ -51,6 +56,29 @@ export class JudgmentsState {
   /** Whether the call may see the document a passage lies in. */
   sees(ctx: CallContext, document: string): boolean {
     return this.given.documents(ctx, document as Parameters<C.JudgmentsStart["documents"]>[1]);
+  }
+
+  /** The hold on the record; a call before judgments follows what is expunged is a defect. */
+  #recordHeld(): RecordHold {
+    if (this.record === null) throw new TypeError("judgments: no hold on the record");
+    return this.record;
+  }
+
+  /** What judgments keeps and reads its notes of what went by. */
+  keepsNotes(): KeepsNotes {
+    return { store: this.given.store, record: this.#recordHeld(), tables: EXPUNGED };
+  }
+
+  /** Whether a passage kept at that instant was read in the file its document has now. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  stands(passage: CitedPassage, at: Instant): boolean {
+    return passageStands(this.#recordHeld(), passage as Parameters<typeof passageStands>[1], at);
+  }
+
+  /** The live version of a document, or `null` where the call may not see it. Compared, and never kept. */
+  versionOf(ctx: CallContext, document: Id<string>): VersionKey | null {
+    const read = readBundle(this.#recordHeld(), ctx, document);
+    return read.ok ? read.value.version : null;
   }
 }
 

@@ -64,11 +64,12 @@ const money = record("The contract.", { contract: text("The contract's entity id
 export const modelUses = (kinds: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_contract: {
     purpose:
-      "Read a contract's record: its kind, period, clauses and requirements, and whether its parties are recorded.",
+      "Read a contract's record: its kind, period, clauses and requirements, and whether its parties are recorded. `removed` and `joinsRemoved` name a letter from which something read there was removed, and the day, as `removed_from` and `removed_on` do where a contract has no record: say so.",
     args: contract,
   },
   contracts_of_kind: {
-    purpose: "List the contracts held, by kind.",
+    purpose:
+      "List the contracts held, by kind. `removed` names a letter from which something read there was removed, and the day: say so.",
     args: record("Which contracts.", {
       kind: orNull(word("The kind of contract; null for all.", kinds)),
       after,

@@ -622,6 +622,10 @@ export const REFUSALS = {
     "No archive can be asked to save this: it was not fetched openly from its source.",
     "Only a page anybody can open without signing in can be saved by an archive.",
   ],
+  teams_own_copy: [
+    "This is your team's own copy of a letter it sent, from which a passage was removed: no timestamp is asked for it.",
+    "The timestamps of the letter as it was sent are kept with it.",
+  ],
   not_remembered: ["No sign-in of yours is kept for this place.", "Sign in there first."],
   not_the_founder: ["Only the member who set up your team's Civicsmith can do this.", "Ask the founder."],
   notices_untold: [

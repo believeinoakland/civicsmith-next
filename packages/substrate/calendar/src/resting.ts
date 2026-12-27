@@ -1,5 +1,5 @@
 // What calendar holds that rests on documents about to be limited to some projects, by no edge of the record.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type KeptOnDocuments,
   type LimitAsked,
@@ -8,9 +8,10 @@ import {
   type StandsOutside,
 } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Calendar } from "../contract.ts";
-import { text } from "./shapes.ts";
+import { json, text } from "./shapes.ts";
 import { CalendarState } from "./state.ts";
 import { DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
 import { eventIdOf } from "./time.ts";
@@ -30,11 +31,20 @@ function keptOn(state: CalendarState, asked: LimitAsked): readonly KeptOnDocumen
     .filter((item) => eventIdOf(item) !== null && outside(item as Id<string>) === "goes");
   const limited = canonicalJson([...new Set<string>(asked.documents)] as JsonValue);
   const named = canonicalJson(going);
+  // A basis read in a file that its document has no more is shown to nobody.
+  const based = state
+    .rows(
+      sql`SELECT progression AS id, json_extract(basis, '$.cites') AS cites, made_at FROM ${DEFINITION} WHERE json_extract(basis, '$.cites.document') IN (SELECT value FROM json_each(${limited})) ORDER BY progression, version`,
+    )
+    .filter((row) => state.stands(json<CitedPassage>(row.cites), text(row.made_at) as Instant));
   return state
     .rows(
-      sql`SELECT entity AS id FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${limited})) OR item IN (SELECT value FROM json_each(${named})) UNION SELECT entity FROM ${DISCHARGE} WHERE coalesce(json_extract(document, '$.document'), json_extract(document, '$')) IN (SELECT value FROM json_each(${limited})) UNION SELECT progression FROM ${DEFINITION} WHERE json_extract(basis, '$.cites.document') IN (SELECT value FROM json_each(${limited}))`,
+      sql`SELECT entity AS id FROM ${PLACEMENT} WHERE item IN (SELECT value FROM json_each(${limited})) OR item IN (SELECT value FROM json_each(${named})) UNION SELECT entity FROM ${DISCHARGE} WHERE coalesce(json_extract(document, '$.document'), json_extract(document, '$')) IN (SELECT value FROM json_each(${limited}))`,
     )
-    .map((row) => ({ id: text(row.id) as Id<string>, on: LEFT_BEHIND }));
+    .concat(based)
+    .map((row) => text(row.id) as Id<string>)
+    .filter((id, at, ids) => ids.indexOf(id) === at)
+    .map((id) => ({ id, on: LEFT_BEHIND }));
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

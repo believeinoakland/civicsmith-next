@@ -5,7 +5,8 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { passageStands } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -16,7 +17,7 @@ import {
   type Statement,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities, JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
 import type { CalendarStart, InForceResolver, LiveDeadlineSource, OfficeReader } from "../contract.ts";
@@ -84,6 +85,18 @@ export class CalendarState {
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
   sees(ctx: CallContext, id: string): boolean {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
+  }
+
+  /** Whether a passage kept at that instant was read in the file its document has now, whoever may see it. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  stands(passage: CitedPassage, at: Instant): boolean {
+    return passageStands(this.record, passage as Parameters<typeof passageStands>[1], at);
+  }
+
+  /** The live version of a document, or `null` where the call may not see it. Compared, and never kept. */
+  versionOf(ctx: CallContext, document: Id<string>): VersionKey | null {
+    const found = readBundle(this.record, ctx, document);
+    return found.ok ? found.value.version : null;
   }
 
   /** The present, to the millisecond. */

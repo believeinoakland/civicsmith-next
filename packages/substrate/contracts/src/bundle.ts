@@ -5,7 +5,7 @@
 // in the caller's transaction.
 import type { InstrumentKey } from "@civicsmith/found-passages";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   bundleHistory,
@@ -219,6 +219,19 @@ export function versionCount(state: ContractsState, contract: EntityId, tx: Tran
   return Number(row?.n ?? 0);
 }
 
+/** When a version was held, which is when what its file says was read: its clauses lie within its text; or `null` where
+ *  none of that number is held. */
+export function versionMade(
+  state: ContractsState,
+  contract: EntityId,
+  version: number,
+  tx: Transaction | null = null,
+): Instant | null {
+  const statement = sql`SELECT made_at FROM ${VERSION} WHERE entity = ${contract} AND version = ${version}`;
+  const [row] = tx === null ? state.rows(statement) : runIn(tx, statement);
+  return row === undefined ? null : (text(row.made_at) as Instant);
+}
+
 /** A held clause as it is answered, without who held it. */
 export const clauseOf = ({ by: _by, ...clause }: HeldClause): Clause => clause;
 
@@ -277,7 +290,8 @@ export const earned = (versions: readonly TermsVersion[]): Grade => ({
   letter: versions.some((one) => one.text.length > 0 || one.clauses.length > 0) ? "C" : null,
 });
 
-/** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. */
+/** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. What
+ *  went from it is told as a call reads it (`src/sight.ts`). */
 export function recordOf(state: ContractsState, ctx: CallContext, contract: EntityId, index: Indexed): ContractRecord {
   const held = heldRecord(state, ctx, index.bundle);
   const dated = state.rows(
@@ -292,6 +306,7 @@ export function recordOf(state: ContractsState, ctx: CallContext, contract: Enti
       by: text(row.author) as TermsVersion["by"],
       at: text(row.made_at) as TermsVersion["at"],
       clauses: one.clauses.map(clauseOf),
+      removed: [],
     };
   });
   return {

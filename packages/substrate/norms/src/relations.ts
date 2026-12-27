@@ -35,6 +35,7 @@ import {
   portionSeen,
   proposalSeen,
   textReadable,
+  textStanding,
   withdrawalOf,
 } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
@@ -52,7 +53,16 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { type Asker, isMember, type KindInfo, type Layer, NormsState, placeOf, ROLE_HUB_BOUND } from "./state.ts";
+import {
+  type Asker,
+  isMember,
+  type KindInfo,
+  type Layer,
+  madeAt,
+  NormsState,
+  placeOf,
+  ROLE_HUB_BOUND,
+} from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -224,13 +234,13 @@ export function relationFrom(state: NormsState, ctx: CallContext, row: Row): C.R
     to: { norm: text(row.to_norm) as C.NormId, path: textOrNull(row.to_path) as PortionPath | null },
     cites: json(row.cites),
     effective: row.effective === null ? null : json(row.effective),
-    detail: relationDetailSeen(state, ctx, id, json(row.detail)),
+    detail: relationDetailSeen(state, ctx, id, madeAt(row), json(row.detail)),
     grade: { scale: "connection", letter: "B" },
     proposal: proposalSeen(state, ctx, row),
     by: text(row.by) as C.Relation["by"],
     at: text(row.at) as C.Relation["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -243,7 +253,7 @@ export function relationSeen(state: NormsState, ctx: Asker, row: Row): boolean {
   return (
     state.normRow(ctx, row.from_norm) !== null &&
     state.normRow(ctx, row.to_norm) !== null &&
-    state.sees(ctx, json<CitedPassage>(row.cites).document) &&
+    state.seesPassage(ctx, json(row.cites), madeAt(row)) &&
     (effective?.event === undefined || state.seesEvent(ctx, effective.event))
   );
 }
@@ -288,7 +298,7 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
 function endJudged(state: NormsState, ctx: CallContext, row: Row): C.RelationEndJudged {
   const detail = normDetail(state, ctx, row);
   const readable = textReadable(state, ctx, kindOf(row), json(row.detail));
-  const seen = readable ? (heldText(row) ?? []).filter((one) => state.sees(ctx, one.document)) : [];
+  const seen = readable ? (heldText(row) ?? []).filter((one) => state.seesPassage(ctx, one, madeAt(row))) : [];
   return { kind: kindOf(row), detail, text: seen.length > 0 ? seen : null };
 }
 
@@ -361,7 +371,7 @@ function relationJudged<K extends string>(
     return refuse("relation_ends_refused", { end: "to" as const, facts: [toldPart("field", "to")] });
   if (fromEnd.norm === toEnd.norm && fromEnd.path === toEnd.path) return refuse("relation_self");
   const cites = relation.cites;
-  const fromText = heldText(from);
+  const fromText = textStanding(state, from);
   if (!state.sees(ctx, cites.document) || fromText === null || !within(cites, fromText))
     return refuse("relation_uncited");
   const effective = relation.effective;
@@ -503,7 +513,7 @@ export function overrideFrom(state: NormsState, ctx: CallContext, row: Row): C.O
     author: text(row.author) as C.Override["author"],
     at: text(row.at) as C.Override["at"],
     reason: text(row.reason),
-    placeUndetermined: undeterminedOf(state, ctx, id),
+    placeUndetermined: undeterminedOf(state, ctx, id, madeAt(row)),
     withdrawn: withdrawalOf(state, id),
   };
 }
@@ -549,7 +559,7 @@ function overrideJudged(
     return refuse("portion_unknown");
   if (override.by.norm === override.target.norm && override.by.path === override.target.path)
     return refuse("relation_self");
-  const byText = heldText(by);
+  const byText = textStanding(state, by);
   if (!state.sees(ctx, override.cites.document) || byText === null || !within(override.cites, byText))
     return refuse("relation_uncited");
   const until = override.until;

@@ -1,8 +1,9 @@
 // The proceeding's facet, judgments' one table: registered and corrected by a member's act, every version kept, and
-// read with its label composed afresh, its caption withheld from a call that may not see it, its parties read from
-// organisations' lines and the judgments made in it read from the core.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+// read with its label composed afresh, its caption, and the number and description read there, withheld from a call that
+// may not see where they were read, its parties read from organisations' lines and the judgments made in it read from the core.
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type NotePlace, type ReadThen, removedNotes } from "@civicsmith/kernel-passages";
 import { type Actor, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
@@ -27,6 +28,7 @@ import {
   parseRegisterProceeding,
   REASON_MAX,
 } from "./declare.ts";
+import { readThere } from "./given.ts";
 import { accept, refuse, whyOf } from "./outcome.ts";
 import { judgmentsWhere } from "./scan.ts";
 import { calendarDate, isObject, memberReason, memberText, passage } from "./shapes.ts";
@@ -53,15 +55,34 @@ function currentRowIn(tx: Transaction, proceeding: string): Row | null {
   return row ?? null;
 }
 
-/** A facet's row as the call reads it: its caption withheld where the call may not see its document, and its label
- *  composed from the forum's label now, the number and the description, never stored. */
+/** Where it is noted that the caption of a facet's version went, and the number and the description with it, which are
+ *  read as one: on that version, since the next one is a later reading. */
+export const captionNoted = ({ proceeding, version }: Row): NotePlace => ({
+  of: `${text(proceeding)}:${text(version)}` as Id<string>,
+  field: "caption",
+});
+
+/** What a version's caption rests on. */
+export const captionRead = (row: Row, { document }: CitedPassage): ReadThen => ({
+  readIn: [document as Id<string>],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** A facet's row as the call reads it: its caption withheld where the call may not see its document, and with it the
+ *  number and the description, unless they stand in a source it may see (`readThere`); and its label composed from the
+ *  forum's label now, the number and the description, never stored. Where the caption was read in a file that its
+ *  document no longer has, the three are given to nobody, and whoever may see that document is told so until a member
+ *  writes them again. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.ProceedingFacet {
   const held = row.caption === null ? null : (JSON.parse(text(row.caption)) as CitedPassage);
-  const caption = held !== null && state.sees(ctx, held.document) ? held : null;
+  const isGone = held !== null && !state.stands(held, text(row.made_at) as Instant);
+  const caption = held !== null && !isGone && state.sees(ctx, held.document) ? held : null;
   const forum = entityOf(state.given.entities, ctx, row.forum);
-  const number = text(row.number);
-  const description = text(row.description);
+  const { number, description } = readThere(state, ctx, row);
   const label = [...(forum.ok ? [forum.value.label] : []), number, description].filter(Boolean).join(", ");
   return {
     proceeding: text(row.proceeding) as EntityId,
@@ -74,6 +95,11 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
       caption !== null && row.caption_undetermined !== null
         ? [{ ...caption, ...(JSON.parse(text(row.caption_undetermined)) as UncheckedBound) }]
         : [],
+    removed: removedNotes(state.keepsNotes(), ctx, captionNoted(row), {
+      holds: "one",
+      about: "other",
+      rests: held === null ? [] : [captionRead(row, held)],
+    }),
     label,
     by: text(row.author) as Actor,
     at: text(row.made_at) as C.ProceedingFacet["at"],
@@ -187,28 +213,32 @@ function judgedFacet(
 /** The bound at which whether the caption lies in its document went unchecked, or `null`. */
 type Captioned = { readonly captionBound: UncheckedBound | null };
 
-/** The facet's fields judged, its caption with the record too: judged whole, then the record asked and waited for, then
- *  judged again, so that nothing runs between the last judgment and the write that follows it. */
+/** The facet's fields judged, its caption with the record too, and then written: judged whole, then the record asked and
+ *  waited for, then judged again, so that nothing runs between the last judgment and the write. Where the caption's
+ *  document took another version meanwhile, the record is asked again, since the place may hold other words. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-async function citedFacet(
+async function writeCited<Codes extends string>(
   state: JudgmentsState,
   ctx: CallContext,
   given: Parameters<typeof judgedFacet>[2],
-): Promise<Outcome<Facet & Captioned, FacetCodes | N.CitationRefused, OffendingItems>> {
+  write: (facet: Facet & Captioned) => Outcome<C.ProceedingFacet, Codes>,
+): Promise<Outcome<C.ProceedingFacet, FacetCodes | N.CitationRefused | Codes, OffendingItems>> {
   const first = judgedFacet(state, ctx, given);
   if (!first.ok) return first;
   const { caption } = first.value;
-  if (caption === null) return accept({ ...first.value, captionBound: null });
-  const cited = await judgeCited(state.layer(), ctx, [caption]);
-  const now = judgedFacet(state, ctx, given);
-  if (!now.ok) return now;
-  if (!cited.ok) return cited;
-  const [bound] = cited.value;
-  return accept({
-    ...now.value,
-    captionBound: bound === undefined ? null : { within: bound.within, level: bound.level, why: bound.why },
-  });
+  if (caption === null) return write({ ...first.value, captionBound: null });
+  for (;;) {
+    const version = state.versionOf(ctx, caption.document);
+    const cited = await judgeCited(state.layer(), ctx, [caption]);
+    const now = judgedFacet(state, ctx, given);
+    if (!now.ok) return now;
+    if (state.versionOf(ctx, caption.document) !== version) continue;
+    if (!cited.ok) return cited;
+    const [bound] = cited.value;
+    const captionBound = bound === undefined ? null : { within: bound.within, level: bound.level, why: bound.why };
+    return write({ ...now.value, captionBound });
+  }
 }
 
 /** Writes one version of a facet, the first when `version` is 1, and answers it as read. */
@@ -249,11 +279,11 @@ export async function registerProceedingRun(
 ): Answer<C.ProceedingFacet, FacetCodes | N.CitationRefused | C.ProceedingHeld> {
   const args = parseRegisterProceeding(given);
   if (!args.ok) return args;
-  const facet = await citedFacet(state, ctx, args.value);
-  if (!facet.ok) return facet;
-  const out = written(state, ctx, facet.value, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
-  if (!out.ok && out.code === "proceeding_absent") throw new TypeError("judgments: a registration found no facet");
-  return out as Outcome<C.ProceedingFacet, C.ProceedingHeld>;
+  return writeCited(state, ctx, args.value, (facet) => {
+    const out = written(state, ctx, facet, (held) => (held === null ? accept(1) : refuse("proceeding_held")));
+    if (!out.ok && out.code === "proceeding_absent") throw new TypeError("judgments: a registration found no facet");
+    return out as Outcome<C.ProceedingFacet, C.ProceedingHeld>;
+  });
 }
 
 export async function correctProceedingRun(
@@ -263,14 +293,16 @@ export async function correctProceedingRun(
 ): Answer<C.ProceedingFacet, Exclude<FacetCodes, C.NotAProceeding> | N.CitationRefused | C.ProceedingAbsent> {
   const args = parseCorrectProceeding(given);
   if (!args.ok) return args;
-  const facet = await citedFacet(state, ctx, args.value);
+  const corrected = await writeCited(state, ctx, args.value, (facet) => {
+    const out = written(state, ctx, facet, (held) =>
+      held === null ? refuse("proceeding_absent") : accept(Number(held.version) + 1),
+    );
+    if (!out.ok && out.code === "proceeding_held") throw new TypeError("judgments: a correction found a facet held");
+    return out as Outcome<C.ProceedingFacet, C.ProceedingAbsent>;
+  });
+  if (corrected.ok) return corrected;
   // An entity of another kind holds no facet, so it is answered as one with none.
-  if (!facet.ok) return refuse(facet.code === "not_a_proceeding" ? "proceeding_absent" : facet.code, whyOf(facet));
-  const out = written(state, ctx, facet.value, (held) =>
-    held === null ? refuse("proceeding_absent") : accept(Number(held.version) + 1),
-  );
-  if (!out.ok && out.code === "proceeding_held") throw new TypeError("judgments: a correction found a facet held");
-  return out as Outcome<C.ProceedingFacet, C.ProceedingAbsent>;
+  return refuse(corrected.code === "not_a_proceeding" ? "proceeding_absent" : corrected.code, whyOf(corrected));
 }
 
 /** A proceeding as read: its facet, its parties on the date (every party ever held where none is asked), and the
@@ -353,9 +385,12 @@ export async function proceedingsRun(
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const proceedingsResting =
   (judgments: C.Judgments) =>
-  (documents: readonly Id<string>[]): readonly Id<string>[] =>
-    JudgmentsState.of(judgments)
+  (documents: readonly Id<string>[]): readonly Id<string>[] => {
+    const state = JudgmentsState.of(judgments);
+    return state
       .rows(
-        sql`SELECT f.proceeding FROM ${FACET} f WHERE f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = f.proceeding) AND json_extract(f.caption, '$.document') IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY f.proceeding`,
+        sql`SELECT f.proceeding, f.caption, f.made_at FROM ${FACET} f WHERE f.version = (SELECT MAX(g.version) FROM ${FACET} g WHERE g.proceeding = f.proceeding) AND json_extract(f.caption, '$.document') IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY f.proceeding`,
       )
+      .filter((row) => state.stands(JSON.parse(text(row.caption)) as CitedPassage, text(row.made_at) as Instant))
       .map((row) => text(row.proceeding) as Id<string>);
+  };

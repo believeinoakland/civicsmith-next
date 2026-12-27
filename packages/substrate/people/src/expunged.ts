@@ -101,6 +101,7 @@ const peopleExpunged = (state: PeopleState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "people-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(state, tx, documents),
     remove: () => {},

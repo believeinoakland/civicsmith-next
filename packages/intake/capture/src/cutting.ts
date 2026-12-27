@@ -6,6 +6,7 @@ import { cutReceiptAddress, isSameAddress } from "@civicsmith/kernel-provenance"
 import { type Actor, expunge, type HoldAnswer, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalColumns, type ArrivalRow, arrivalOf, arrivalRows, insertArrival } from "./arrivals.ts";
+import { gaveWay } from "./giving-way.ts";
 import { isPaid } from "./grade.ts";
 import { documentRow, Hold, notAway, putChanged, runIn, type State } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
@@ -135,7 +136,8 @@ function unnameFile(state: State, tx: Transaction, first: ArrivalRow): void {
   const { fileHold } = state.given;
   const { document, mediaType, fetched } = first;
   const capture = documentRow(state, document)?.capture;
-  if (capture === null || capture === undefined) return;
+  // A copy in the file's place never had the name.
+  if (capture === null || capture === undefined || gaveWay(state, document)) return;
   letFilesGo(fileHold, tx, { document, as: "document" }, null);
   nameFile(fileHold, tx, String(capture) as Sha256Hex, { as: "document", document, name: null, mediaType, fetched });
 }

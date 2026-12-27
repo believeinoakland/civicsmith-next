@@ -9,7 +9,7 @@ import type {
   RelationshipId,
   RelationshipKindName,
 } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql, transact } from "@civicsmith/kernel-store";
@@ -25,7 +25,7 @@ import type {
   TextMalformed,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { citePassage, documentsInUse } from "./citations.ts";
+import { citing, documentsInUse } from "./citations.ts";
 import { PACKAGE_NAME, PRODUCED_BY, parseJoin, parseWithdraw } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { passage } from "./passages.ts";
@@ -60,17 +60,21 @@ type Join = {
   readonly document: DocumentId;
 };
 
-/** Of the rows given, the joins whose stating document the call may see. A join stated only by a document it may not
- *  see is as one not made: to the walk, to an act, and in what is counted. */
+/** When a join was made; one that doesn't say was made before any document's file could give way. */
+export const joinMade = (row: Row): Instant => text(row.made_at ?? "1970-01-01T00:00:00.000Z") as Instant;
+
+/** Of the rows given, the joins whose stating document the call may see, each read in the file that document has now. A
+ *  join stated only by a document it may not see is as one not made: to the walk, to an act, and in what is counted. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
 function* joinsSeen(state: ContractsState, ctx: CallContext, rows: Iterable<Row>): Iterable<Join> {
   const memo = new Map<string, boolean>();
   for (const row of rows) {
-    const { document } = JSON.parse(text(row.cites)) as CitedPassage;
+    const cites = JSON.parse(text(row.cites)) as CitedPassage;
+    const { document } = cites;
     const seen = memo.get(document) ?? state.sees(ctx, document);
     memo.set(document, seen);
-    if (seen)
+    if (seen && state.stands(cites, joinMade(row)))
       yield { seq: Number(row.seq), subcontract: text(row.subcontract), contract: text(row.contract), document };
   }
 }
@@ -113,24 +117,25 @@ export async function joinSubcontractRun(
   const contract = contractOf(state, ctx, args.value.contract);
   if (subcontract === null || contract === null) return refuse("not_a_contract");
   if (subcontract === contract) return refuse("subcontract_self");
-  const cited = await citePassage(state.record, ctx, stated);
-  if (!cited.ok) return cited;
-  const cites = cited.value;
   type Joined = { readonly subcontract: EntityId; readonly contract: EntityId };
-  return transact<Joined, SubcontractHeld | CitationRefused>(
-    state.store,
-    { producedBy: PRODUCED_BY, actor: ctx.caller },
-    (tx) => {
-      if (standing(state, ctx, tx, subcontract, contract).length > 0) return refuse("subcontract_held");
-      const used = documentsInUse(state.record, ctx, [cites.document]);
-      if (!used.ok) return used;
-      runIn(
-        tx,
-        sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller})`,
-      );
-      return accept({ subcontract, contract });
-    },
-  );
+  return citing<Joined, SubcontractHeld | CitationRefused>(state, ctx, [stated], (cited) => {
+    if (!cited.ok) return cited;
+    const [cites = stated] = cited.value;
+    return transact<Joined, SubcontractHeld | CitationRefused>(
+      state.store,
+      { producedBy: PRODUCED_BY, actor: ctx.caller },
+      (tx) => {
+        if (standing(state, ctx, tx, subcontract, contract).length > 0) return refuse("subcontract_held");
+        const used = documentsInUse(state.record, ctx, [cites.document]);
+        if (!used.ok) return used;
+        runIn(
+          tx,
+          sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author, made_at) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller}, ${state.now()})`,
+        );
+        return accept({ subcontract, contract });
+      },
+    );
+  });
 }
 
 /** Withdraws a standing join, keeping it with who withdrew it and why. */

@@ -2,7 +2,7 @@
 // to lie in the detail, held beside the norm, the force or the relation, and each part withheld from a read whose call
 // may not see a passage or an event it rests on. This is the one place a detail is read into; the layers never
 // withhold a part themselves.
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
@@ -127,13 +127,14 @@ export function withheld(
   return rebuilt(detail, []);
 }
 
-/** A norm's detail as the call may read it: a part withheld where a passage it rests on lies in a document the call
- *  may not see, or within the norm's held text where that text is kept from the caller. */
+/** A norm's detail as the call may read it: a part withheld where a passage it rests on is one the call may not see, as
+ *  kept at that instant (`seesPassage`), or within the norm's held text where that text is kept from the caller. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function normDetailSeen(
   state: NormsState,
   ctx: CallContext,
   id: string,
+  at: Instant,
   detail: JsonValue,
   text: readonly CitedPassage[] | null,
   textReadable: boolean,
@@ -143,17 +144,20 @@ export function normDetailSeen(
     ctx,
     detail,
     namesOf(state, id),
-    (one) => !state.sees(ctx, one.document) || (!textReadable && text !== null && within(one, text)),
+    (one) => !state.seesPassage(ctx, one, at) || (!textReadable && text !== null && within(one, text)),
   );
 }
 
-/** A force's detail as the call may read it: a part withheld where a passage it rests on lies in a document the call
- *  may not see. */
-export const forceDetailSeen = (state: NormsState, ctx: CallContext, id: string, detail: JsonValue): JsonValue =>
-  withheld(state, ctx, detail, namesOf(state, id), (one) => !state.sees(ctx, one.document));
+/** A force's detail as the call may read it: a part withheld where a passage it rests on is one the call may not see. */
+export const forceDetailSeen = (
+  state: NormsState,
+  ctx: CallContext,
+  id: string,
+  at: Instant,
+  detail: JsonValue,
+): JsonValue => withheld(state, ctx, detail, namesOf(state, id), (one) => !state.seesPassage(ctx, one, at));
 
 /** A relation's detail as the call may read it: a part withheld where a passage it rests on lies in a document the
  *  call may not see, or an event it rests on is one `substrate/time` refuses the call. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const relationDetailSeen = (state: NormsState, ctx: CallContext, id: string, detail: JsonValue): JsonValue =>
-  withheld(state, ctx, detail, namesOf(state, id), (one) => !state.sees(ctx, one.document));
+export const relationDetailSeen = forceDetailSeen;

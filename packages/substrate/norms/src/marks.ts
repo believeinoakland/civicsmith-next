@@ -29,7 +29,7 @@ import {
 import { heldText, textKept } from "./norms.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject, text } from "./shapes.ts";
-import { NormsState, runIn } from "./state.ts";
+import { madeAt, NormsState, runIn } from "./state.ts";
 import { MARKED_TO, NORM, TEXT_KEY, TEXT_MARK } from "./tables.ts";
 
 const KINDS = ["made", "within", "at", "text"] as const;
@@ -231,16 +231,21 @@ const DECLARED = "declared";
 export function namedBy(state: NormsState, norm: Row): ReadonlyMap<string, Named> {
   const named = new Map<string, Named>();
   if (textKept(state, norm) === false) return named;
+  const at = madeAt(norm);
   for (const { document, extent } of heldText(norm) ?? []) {
     const before = named.get(document);
-    const place = (extent as unknown as Extent | undefined) ?? null;
+    // A place in a file that gave way tells nothing of the copy; what was kept of the text while the file stood stays.
+    const isGone = state.wentBefore(document as Id<string>, at);
+    const place = isGone ? null : ((extent as unknown as Extent | undefined) ?? null);
     const places = place === null || before?.places === null ? null : [...(before?.places ?? []), place];
     named.set(document, { norm: text(norm.id), places });
   }
   return named;
 }
 /** What a norm about to be declared names so. */
-export const namedByDeclared = (state: NormsState, norm: Row) => [namedBy(state, { ...norm, id: DECLARED })];
+export const namedByDeclared = (state: NormsState, norm: Row) => [
+  namedBy(state, { ...norm, id: DECLARED, declared_at: state.now() }),
+];
 
 /** The runs that are kept under a secret, but those that a new reading of the document takes the place of, being of the
  *  norms marked `anew`. Those that another norm still has of an earlier reading count as another document's. */
@@ -362,7 +367,9 @@ export const marksConsumer = (state: NormsState): ConsumerSpec => ({
         sql`SELECT DISTINCT json_extract(t.value, '$.document') AS document FROM ${NORM} n, json_each(n.held, '$.text') t WHERE n.held_state = 'text' AND json_extract(t.value, '$.document') > ${text(from?.document ?? "")} ORDER BY document LIMIT ${LOOKED_OVER}`,
       )
       .map(({ document }) => text(document));
-    const norms = state.rows(sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE held_state = 'text'`);
+    const norms = state.rows(
+      sql`SELECT id, kind, held_state, held, detail, declared_at FROM ${NORM} WHERE held_state = 'text'`,
+    );
     const marks = marksToKeep(
       state,
       ctx,

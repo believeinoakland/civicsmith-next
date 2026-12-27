@@ -15,8 +15,9 @@ import {
   notesOf,
 } from "./arrivals.ts";
 import { CAPTURE_PAGE_MAX } from "./declare.ts";
+import { captureCame } from "./giving-way.ts";
 import { arrivalsSeen, isReceiptSeen } from "./grade.ts";
-import { documentRow, Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
+import { Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
 import { ABOVE, ARRIVAL, DOCUMENT, GONE } from "./tables.ts";
 import { accept, pageOf, refuse } from "./values.ts";
 
@@ -31,6 +32,7 @@ const arrivedOf = (state: State, one: ArrivalRow): C.Arrived => ({
   from: one.from,
   fromCopy: one.came === "unpacked" ? cutFromCopy(state, one) : null,
   signedIn: one.signedIn,
+  address: one.came === "register_part" ? null : one.address,
 });
 export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
   const state = State.of(capturing);
@@ -150,7 +152,7 @@ export const addressServings: typeof C.addressServings = (hold, of) => {
       : [
           {
             document: one.document,
-            capture: String(documentRow(state, one.document)?.capture) as C.AddressServed["capture"],
+            capture: captureCame(state, one.document) as C.AddressServed["capture"],
             address: one.address,
             cut: one.cut,
             at: servedAt(one),

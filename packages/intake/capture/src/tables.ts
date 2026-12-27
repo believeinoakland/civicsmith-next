@@ -64,7 +64,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *
  *  - `at` is its instant, no two of one document's the same, and `receipt_at` that of the receipt that states it: its
  *    own (`own_receipt`), or the one that stated the same before. They are one instant but where two came in one
- *    millisecond.
+ *    millisecond. It is `null` for the team's own copy of a letter, brought in again, which no receipt states.
  *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
  *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
  *    the address serves. `served_at` is when the source served it, or an archive took it: `null` where the
@@ -93,6 +93,15 @@ export const ARRIVAL = table(
   ],
   { key: ["arrival"] },
 );
+/** The file a document came as, whose place a copy took, since a passage of a document expunged stood in it: its digest and
+ *  its size, and when it went. It has one row for a document, whatever copy took a copy's place since, and nothing tells
+ *  of those; the letters that the team sent alone have any. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const GAVE_WAY = table("gave_way", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+]);
 /** The names that arrivals of a document removed had. */
 export const GONE = table(
   "gone_arrival",
@@ -179,6 +188,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DOCUMENT,
   SOURCE_TOLD,
   ARRIVAL,
+  GAVE_WAY,
   GONE,
   NOTE,
   NOTED,

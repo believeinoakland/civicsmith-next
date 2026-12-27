@@ -28,7 +28,8 @@ const lead = either("How long before.", [
 /** What each op tells a model, by the op's name. */
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   expected_meetings: {
-    purpose: "Read a body's meetings its schedule leads one to expect, against those held in the record.",
+    purpose:
+      "Read a body's meetings its schedule leads one to expect, against those held in the record. `removed` names a letter from which a schedule read there was removed, and the day: say so. In the team's sight it is always empty.",
     args: record("The body and the days.", {
       body: text("The body's entity id."),
       from: day("The first day"),
@@ -97,7 +98,8 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
     args: record("Which page.", { after, limit: limit(500) }),
   },
   read_progression: {
-    purpose: "Read the definition of a progression: the stages something such as a permit or a budget passes through.",
+    purpose:
+      "Read the definition of a progression: the stages something such as a permit or a budget passes through. `removed` names a letter from which its basis, read there, was removed, and the day: say so.",
     args: record("The progression.", {
       key: text("The progression's key."),
       version: orNull(whole("The version; null for the current one.", { least: 1 })),

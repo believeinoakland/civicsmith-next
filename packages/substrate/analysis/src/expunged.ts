@@ -293,6 +293,7 @@ export function analysisExpunged(state: AnalysisState): ConsumerSpec {
     producedBy: PRODUCED_BY,
     name: "analysis-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, ctx, documents) => heldOf(state, tx, ctx, documents),
     marks: (tx, ctx, documents) => tellGone(state, tx, ctx, documents),

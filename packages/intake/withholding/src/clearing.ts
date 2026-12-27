@@ -1,10 +1,11 @@
-// The consumer that clears what is kept beside a removal once nothing holds the bytes any longer. A holder may go by an
+// The consumer that clears what is kept beside a removal, and of a copy that a letter's file gave way to, once nothing
+// holds the bytes any longer. A holder may go by an
 // act of its own, by a purge, or by the inbox letting a file go, so all that is kept is looked at once a day. It is due
 // at once after each removal too, whether or not anything is kept, so that a firing asks every other consumer then:
 // those that read `documentsGone` are of packages above, whose alarm nothing here can arm.
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { clearIfDone, keptAfter } from "./remains.ts";
+import { clearCopies, clearIfDone, isCopyNoted, keptAfter } from "./remains.ts";
 import { keep, type State } from "./state.ts";
 import { accept, must } from "./values.ts";
 
@@ -22,7 +23,7 @@ const later = (from: Instant, by: number): Instant => instantAt(Date.parse(from)
 function wanted(state: State, now: Instant): Instant | null {
   const until = state.kept("until");
   if (state.kept("removed") !== null) return (until as Instant | null) ?? now;
-  if (keptAfter(state, 0, 1).length === 0) return null;
+  if (keptAfter(state, 0, 1).length === 0 && !isCopyNoted(state)) return null;
   if (until !== null) return until as Instant;
   const looked = state.kept("looked");
   return state.kept("reached") !== null || looked === null ? now : later(looked as Instant, DAY);
@@ -51,7 +52,10 @@ export const clearConsumer = (state: State): ConsumerSpec => ({
       const cleared = share.filter((removal) => clearIfDone(state, tx, removal)).length;
       const isWhole = share.length < BATCH;
       keep(tx, "reached", isWhole ? null : (share.at(-1) ?? null));
-      if (isWhole) keep(tx, "looked", state.instant());
+      if (isWhole) {
+        clearCopies(state, tx);
+        keep(tx, "looked", state.instant());
+      }
       keep(tx, "until", null);
       return accept(cleared);
     });

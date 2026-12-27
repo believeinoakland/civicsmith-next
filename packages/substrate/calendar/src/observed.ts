@@ -2,7 +2,7 @@
 // timed from, what stands against its being overdue, and beside each who could see it that day. And the
 // one reading of a stage's rows, by which a call is told what was raised for it and what of that has ended.
 import { overdueOn } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Id, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -39,13 +39,19 @@ type When = OverdueDerivation["fromWhen"];
  *  sees it the stage was undetermined and not overdue, and to nobody else.
  *  `documents` are those the day rests on, not held of one raised before they were. Once one of them is expunged and the
  *  event holds that day no more, the day and the due day are gone, and `gone` stands for the two, the same number
- *  wherever they were the same among the stage's rows, so that what was raised and what has ended is read as before. */
+ *  wherever they were the same among the stage's rows, so that what was raised and what has ended is read as before.
+ *  `read` is when a scan first read it so; it goes along wherever the event is held again unchanged. `substrate/time`
+ *  answers no day that was read in a file its document has no more, so a day whose `read` is before that file gave way
+ *  was read in it, and one after was read in the copy. One held before `read` was says nothing of it, and was read
+ *  before any file gave way. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type Anchor = {
   readonly item: Id<string>;
   readonly when: When | null;
   readonly governing: AttestationId | null;
   readonly limited: LimitedTo | null;
   readonly documents?: readonly string[];
+  readonly read?: Instant;
   readonly due: OverdueDerivation["due"] | null;
   readonly passed: boolean;
   readonly norm?: Id<string>;
@@ -128,6 +134,7 @@ function anchorOf(
     governing,
     limited: governing === null ? null : limitedTo(state.time, governing),
     documents: restsOf(state, ctx, event),
+    read: state.now(),
     due,
     passed,
     ...(unsettled ? { norm: cites.norm } : {}),
@@ -141,6 +148,15 @@ function shownBy(state: CalendarState, ctx: CallContext, item: Id<string>): Held
     eventIdOf(item) === null ? [item] : (eventListed(state.time, ctx, item)?.attestations ?? []).map(({ id }) => id);
   return ids.map((id) => ({ id, limited: limitedTo(state.time, id) }));
 }
+
+/** Whether two findings are the same, whenever each event in them was read. */
+const isSame = (one: Observed | null, other: Observed): boolean => {
+  const found = (of: Observed) => ({ ...of, anchors: of.anchors.map(({ read: _, ...anchor }) => anchor) });
+  return (
+    one !== null &&
+    canonicalJson(found(one) as unknown as JsonValue) === canonicalJson(found(other) as unknown as JsonValue)
+  );
+};
 
 /** What was placed in an instance, in the order placed. */
 export const placedIn = (state: CalendarState, progression: string, entity: string): readonly Row[] =>
@@ -179,9 +195,7 @@ export function observe(
   if (last === null && !anchors.some(({ passed }) => passed)) return null;
   const held = inPlace.map((one) => ({ ...one, by: one.open ? [] : shownBy(state, ctx, one.item) }));
   const found: Observed = { timing, anchors, held, excused: isExcused, scanned: true };
-  return last !== null && canonicalJson(last as unknown as JsonValue) === canonicalJson(found as unknown as JsonValue)
-    ? null
-    : found;
+  return isSame(last, found) ? null : found;
 }
 
 /** What a scan found, as it is held: a row for each event whose due day has passed since the last, in the order placed,
@@ -197,8 +211,7 @@ export function apart(last: Observed | null, found: Observed): readonly Observed
   };
   const rows = came.map((_, at) => upTo(at + 1));
   const rest = upTo(0);
-  const same = canonicalJson(last as unknown as JsonValue) === canonicalJson(rest as unknown as JsonValue);
-  return last === null || same ? rows : [rest, ...rows];
+  return last === null || isSame(last, rest) ? rows : [rest, ...rows];
 }
 
 /** Whether a row is the one at which an event's due day was found to have passed, given the row before it. */
@@ -244,7 +257,7 @@ function withoutDays(
       if (!goes(one)) return one;
       const event = eventListed(state.time, ctx, one.item);
       if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when))
-        return { ...one, documents: restsOf(state, ctx, event) };
+        return { ...one, documents: restsOf(state, ctx, event), read: state.now() };
       emptied.push(one.item);
       counted ||= cameDue(before, one);
       return { ...one, when: null, due: null, documents: [], gone: numbered(one) };

@@ -31,7 +31,7 @@ import { ATTESTATION, DATED_FACT, RELATION } from "./tables.ts";
 function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readonly string[] {
   return state
     .rows(
-      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
+      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${event} AND r.kind = 'answers' AND r.withdrawn_at IS NULL`,
     )
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.to_event));
@@ -72,14 +72,16 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: read
 function documentIn(open: OpenToTeam, ctx: CallContext, document: Id<string>): TeamDocument | null {
   if (!open.sees(ctx, document)) return null;
   const published = open
-    .rows(
-      sql`SELECT value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published' ORDER BY id`,
+    .standing(
+      open.rows(
+        sql`SELECT document, made_at, value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published' ORDER BY id`,
+      ),
     )
     .map((row) => ({ value: text(row.value), precision: text(row.precision), zone: text(row.zone) }));
   // Each half is looked up by its own index, since a reading may ask this of thousands of documents.
   const attests = open
     .rows(
-      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.passage IS NOT NULL AND json_extract(a.passage, '$.document') = ${document} AND a.event IS NOT NULL`,
+      sql`SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${DATED_FACT} f JOIN ${ATTESTATION} a ON a.dated_fact = f.id WHERE f.document = ${document} AND a.event IS NOT NULL UNION SELECT a.event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.passage IS NOT NULL AND json_extract(a.passage, '$.document') = ${document} AND a.event IS NOT NULL`,
     )
     .filter((row) => attestationSeen(open, ctx, row))
     .flatMap((row) => standing(open, row.event) ?? []);

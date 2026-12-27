@@ -3,6 +3,7 @@
 import { bounds, compare, type DateTime, type Precision, type Validity } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { ClauseRef, Period, PeriodBound } from "../contract.ts";
 import { isObject } from "./passages.ts";
@@ -89,13 +90,29 @@ export function periodOf(start: PeriodBound, end: PeriodBound, longestExtension:
 /** The period of a contract none of whose bounds is stated. */
 export const UNSTATED: Period = periodOf({ stated: false }, { stated: false }, { stated: false });
 
-/** The period as a call reads it: each stated bound whose clause it may not see withheld, and the validity form made
- *  again from the bounds it reads, so a withheld bound's value and clause reach no "as of" read. */
+/** Each bound's name, as what went from it is told by. */
+export type BoundName = "start" | "end" | "longest_extension";
+
+/** The period as a call reads it: each stated bound whose clause it may not see withheld, with what it is told went
+ *  there; one not stated withheld too where the call is told that something went from it, since what stated it then isn't
+ *  there to be read; and the validity form made again from the bounds it reads, so a withheld bound's value and clause
+ *  reach no "as of" read. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function periodSeen(period: Period, sees: (clause: ClauseRef) => boolean): Period {
-  const seen = (bound: PeriodBound): PeriodBound =>
-    bound.stated === true && !sees(bound.cites) ? { stated: "withheld" } : bound;
-  const [start, end, extension] = [seen(period.start), seen(period.end), seen(period.longestExtension)];
+export function periodSeen(
+  period: Period,
+  sees: (clause: ClauseRef) => boolean,
+  removed: (name: BoundName, clause: ClauseRef | null) => readonly RemovedNote[],
+): Period {
+  const seen = (name: BoundName, bound: PeriodBound): PeriodBound => {
+    if (bound.stated === true)
+      return sees(bound.cites) ? bound : { stated: "withheld", removed: removed(name, bound.cites) };
+    const told = bound.stated === false ? removed(name, null) : [];
+    return told.length === 0 ? bound : { stated: "withheld", removed: told };
+  };
+  const start = seen("start", period.start);
+  const end = seen("end", period.end);
+  const extension = seen("longest_extension", period.longestExtension);
   if (start === period.start && end === period.end && extension === period.longestExtension) return period;
   return periodOf(start, end, extension);
 }

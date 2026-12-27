@@ -6,9 +6,12 @@
 // 1. What is kept beside a removal (`remains.ts`): its row of `REMAINS`, and its rows of `HELD`, or of `HELD_CONFIDED`
 //    where it was removed as confidential. The removal itself, in `REMOVED`, has no states, and nothing changes it.
 //      none               -> kept       a document is expunged (`remove`) whose bytes another document or a waiting copy
-//                                       holds, or of which a file waits outside the record
+//                                       holds, or of which a file waits outside the record; or a passage goes, on any
+//                                       ground but the confidential, from one whose bytes another document holds
 //      kept               -> kept       one that held them is expunged or purged, and its rows go; or a waiting copy is
 //                                       approved, and its row names the document it became (`copyFiled`)
+//      kept               -> kept       a passage goes from one that held them, whose file gives way: its rows go, and
+//                                       provenance names it no more
 //      kept               -> none       `withholding-clear` finds that nothing named there holds them, and no file waits
 //      kept               -> partly     the team's copy is put back: `REMAINS` and `HELD_CONFIDED` stayed behind
 //      partly             -> none       as from kept
@@ -23,17 +26,19 @@
 //                                       more; one it became that was purged has no `APPROVAL`, and is told no more either
 //      any                -> none       the original is expunged; a waiting copy's file is let go, and the `APPROVAL` of a
 //                                       copy that is a document stays with that
+//      waiting            -> none       a passage goes from the original, which stays (`removePassage`): the file is let go;
+//                                       one approved or gone stays as it is
 //
 // 3. A flagged place, in `CANDIDATE.state`.
 //      none               -> open       `flagForRedaction`: none at a place that stands open, nor, by a machine, at one that
 //                                       a member took or passed over
 //      open               -> taken      `redactDocument` removes that very place
 //      open               -> passed     `passOverCandidates`
-//      any                -> none       the document is expunged
+//      any                -> none       the document is expunged, or a passage goes from it
 //
 // 4. A member's last try to have a copy made here, in `COPY_REFUSED`.
 //      any                -> none       a try to have a copy made here begins, whatever becomes of it; a copy so asked for is
-//                                       made; or the document is expunged
+//                                       made; the document is expunged; or a passage goes from it
 //      any                -> refused    the redactor refuses; it takes the place of an earlier one
 //
 // 5. The round of `withholding-clear` (`clearing.ts`), in `KEPT`. It is due while a removal is `kept` or `partly`.
@@ -42,6 +47,20 @@
 //      claimed            -> resting    every removal was looked at: `looked` is written, `reached` and `until` go
 //      claimed            -> under way  a run's share was looked at: `reached` is written and `until` goes
 //      under way          -> claimed    at the next firing
+//
+// 6. A passage of an expunged document in a letter that was sent, which stays, in `PASSAGE` (`passages.ts`).
+//      none               -> gone       `removePassage`: the file of the letter gives way to a copy
+//      gone               -> gone       it is asked for again: nothing changes, and the day stays
+//      gone               -> none       the letter is expunged or purged
+//
+// 7. A letter's file, and what is kept of one that went. The first is known on by its digest, in `intake/capture`, the
+//    register, its receipts and the head of each copy, until the letter goes; a copy, in `COPY_WENT` (`remains.ts`).
+//      as it came         -> a copy     a passage goes: the digest and the size of what came stay
+//      a copy             -> a copy     another goes, and nothing else holds the copy that gives way: nothing of it stays
+//      a copy             -> a copy     another goes, and something else holds it: noted
+//      noted              -> none       `withholding-clear` finds that nothing holds it; or the letter is expunged or purged,
+//                                       or a team's copy is put back
+//      any                -> none       the letter is expunged: the digest it came by goes too
 //
 // Which one place answers each fact:
 //   what was removed, on what ground, by whom and when, and its place in the feeds   `REMOVED`, by `gone.ts`
@@ -56,6 +75,11 @@
 //   which files an archive holds, and so what goes with it                           `filesInArchive` of `intake/gathering`
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
 //   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
+//   whether a document is a letter that the team sent                                the reader of `registerSentLetters`
+//   how a document came whose file gave way, and what it holds                       `cameAs`, `capturesOf` of `intake/capture`
+//   of which files that went from it nobody was told                                `untoldOf` (`remains.ts`)
+//   when a file gave way, and by which act                                          `originalsOf` of `kernel/record`
+//   when a passage of which document was taken out of another                       `PASSAGE`
 //   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
 //   at which address an arrival came                                                 `addressOf` (`cutting.ts`)
@@ -88,6 +112,7 @@ export class State {
   readonly forgetters = new Map<PackageName, C.DocumentForgetter>();
   readonly resting = new Map<PackageName, C.RestingReader>();
   published: C.PublishedReader | null = null;
+  sentLetters: C.SentLetterReader | null = null;
   constructor(given: C.WithholdingStart) {
     this.given = given;
   }

@@ -5,7 +5,15 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { bundleHeld, heldAndVisible, type RecordHold, readBundle } from "@civicsmith/kernel-record";
+import { readBefore } from "@civicsmith/kernel-passages";
+import {
+  bundleHeld,
+  heldAndVisible,
+  originalsOf,
+  type RecordHold,
+  readBundle,
+  type VersionKey,
+} from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -125,6 +133,43 @@ export class TimeState {
   captured(ctx: CallContext, id: string): boolean {
     const held = readBundle(this.record, ctx, id as Id<string>);
     return held.ok && held.value.capture !== null;
+  }
+
+  /** Whether something made of a document at that instant was read in a file of it that has given way since, the document
+   *  staying; from that commit on it counts for nobody, though a hold keeps its row. It applies no sight. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  wentBefore(document: string, at: unknown): boolean {
+    if (typeof at !== "string") throw new TypeError("time: a row was read without when it was made");
+    return readBefore(this.record, document as Id<string>, at as Instant);
+  }
+
+  /** Of rows that each name the document they were read in and when they were made, those that count (`wentBefore`). A
+   *  document of which nothing here went is asked about once, whatever is held of it. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  standing(rows: readonly Row[]): readonly Row[] {
+    const first = new Map<string, string>();
+    for (const row of rows) {
+      const [document, at] = [String(row.document), String(row.made_at)];
+      const held = first.get(document);
+      if (held === undefined || Date.parse(at) < Date.parse(held)) first.set(document, at);
+    }
+    const touched = new Set([...first].filter(([document, at]) => this.wentBefore(document, at)).map(([one]) => one));
+    if (touched.size === 0) return rows;
+    return rows.filter(
+      (row) => !touched.has(String(row.document)) || !this.wentBefore(String(row.document), row.made_at),
+    );
+  }
+
+  /** From when the document's present file stands, where another gave way to it; else `null`. */
+  fileSince(document: string): Instant | null {
+    return originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null;
+  }
+
+  /** The version of the document that the call sees now, or `null` where it sees none. */
+  versionOf(ctx: CallContext, document: string): VersionKey | null {
+    const held = readBundle(this.record, ctx, document as Id<string>);
+    return held.ok ? held.value.version : null;
   }
 
   /** The present, to the millisecond. */

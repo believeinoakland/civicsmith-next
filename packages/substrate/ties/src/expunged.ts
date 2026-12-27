@@ -91,6 +91,7 @@ export const tiesExpunged = (state: TiesState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "ties-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    files: false,
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
     remove: (tx, _ctx, { document }) => takeWords(tx, document),
