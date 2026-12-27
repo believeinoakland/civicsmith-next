@@ -28,12 +28,16 @@ export const legsSeen = (state: State, ctx: CallContext, legs: readonly HeldLeg[
     legs.map(({ target, stood }) => ({ target, stood })),
   ).map((one) => one === "seen");
 
+/** Whether whoever asks keeps a leg from its own reader besides, by what the leg names. */
+type Keeps = (target: LegTarget) => boolean;
+const keepsNone: Keeps = () => false;
+
 /** Of each finding of a walk, by its question's id: the question as the call reads it, or `null` where it may not see it
  *  or no leg that it may see leads there; and which of its legs the call may see. What is told of a finding beneath goes
  *  by the way down to it, since else it would tell what a withheld leg above it rests on. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type Sight = ReadonlyMap<string, { readonly known: HeldQuestion | null; readonly legs: readonly boolean[] }>;
-export function sightOf(state: State, ctx: CallContext, walked: Walked): Sight {
+export function sightOf(state: State, ctx: CallContext, walked: Walked, keeps: Keeps = keepsNone): Sight {
   const { root, findings } = walked;
   const sight = new Map(
     [...findings].map(([id, one]) => [
@@ -46,7 +50,8 @@ export function sightOf(state: State, ctx: CallContext, walked: Walked): Sight {
     const { id } = one.question;
     const known = one === root ? one.question : orNull(heldQuestion(state.given.held, ctx, id));
     if (known === null) continue;
-    const legs = legsSeen(state, ctx, one.basis.legs);
+    const seen = legsSeen(state, ctx, one.basis.legs);
+    const legs = one.basis.legs.map(({ target }, place) => seen[place] === true && !keeps(target));
     sight.set(id, { known, legs });
     for (const [place, { facts }] of one.legs.entries()) {
       const beneath = legs[place] && facts.inherits?.from === "finding" ? findings.get(facts.inherits.finding) : null;
@@ -146,15 +151,15 @@ export async function basisShown(
   };
 }
 
-/** What the call is told went of all that a walk read, by the legs it may see, those beneath too. */
+/** What the call is told went of all that a walk read, by the legs it may see and is not kept from, those beneath too. */
 export async function goneIn(
   state: State,
   ctx: CallContext,
   walked: Walked,
-  gone: Gone = new Gone(state, ctx),
+  { gone = new Gone(state, ctx), keeps }: { readonly gone?: Gone; readonly keeps?: Keeps } = {},
 ): Promise<C.LegShown["removed"]> {
   const told: C.LegShown["removed"][number][] = [];
-  for (const [id, { known, legs }] of sightOf(state, ctx, walked))
+  for (const [id, { known, legs }] of sightOf(state, ctx, walked, keeps))
     for (const [place, leg] of (walked.findings.get(id)?.legs ?? []).entries())
       if (known !== null && legs[place]) told.push(...(await gone.ofLeg(known, leg)));
   return oneEach(told);
