@@ -37,7 +37,7 @@ export const PAIR = table(
   ],
   "exported",
 );
-/** A member's act: `did` is `lay`, `leave_out` or `ask`. */
+/** A member's act: `did` is `lay`, `leave_out`, `say_of_sums` or `ask`. */
 export const ACT = table(
   "answers_act",
   (t) => [
@@ -45,7 +45,7 @@ export const ACT = table(
   ],
   "exported",
 );
-/** The words of a reason: the only thing here that a member writes. */
+/** The words of a reason, or of what a sum is: the only things here that a member writes. */
 export const WORDS = table(
   "answers_words",
   (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT NOT NULL, words TEXT NOT NULL)`],
@@ -92,6 +92,17 @@ export const LEFT_OUT_PIECE = table(
   "answers_left_out_piece",
   (t) => [
     sql`CREATE TABLE ${t} (act TEXT NOT NULL, n INTEGER NOT NULL, project TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (act, n))`,
+  ],
+  "exported",
+);
+/** What a member said of another sum of money in a document, by the act that holds the words: `sum` is the amount
+ *  (`sums.ts`), empty once the document is gone. */
+export const SUM = table(
+  "answers_sum",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, act TEXT NOT NULL, document TEXT NOT NULL, sum TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question, n)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   "exported",
 );
@@ -163,6 +174,6 @@ export const KEPT = table(
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, REMOVED, HAD, ASKED, GONE],
+  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, SUM, REMOVED, HAD, ASKED, GONE],
   ...[NOTED, FOUND, CHANGED, KEPT],
 ]);

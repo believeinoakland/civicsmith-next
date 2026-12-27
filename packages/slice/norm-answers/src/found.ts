@@ -52,14 +52,13 @@ export const searchedIn = (state: State, document: string): Searched =>
     return { reading, units, through: !isWhole ? "part" : units.some((one) => one.machine) ? "unchecked" : "whole" };
   });
 
+/** Whether a phrase stands in a text. */
+type Stands = (text: string, phrase: string) => boolean;
 type Stretch = { readonly start: number; readonly end: number };
 /** What a text is asked, with the name under which what it finds is kept: a list's digest with a question, or a term. */
 export type Asks = { readonly key: string; readonly find: (text: string) => readonly Stretch[] };
-/** Where it stands: `[unit, start, end]` of each place, and how many stand only where units are joined. */
-type Places = { readonly places: readonly (readonly [number, number, number])[]; readonly joined: number };
-
-function search(units: readonly Unit[], { find }: Asks): Places {
-  const places = units.flatMap(({ text }, n) => find(text).map(({ start, end }) => [n, start, end] as const));
+/** The offset in the joined text at which each unit begins, and the number of the unit that holds an offset. */
+function joinedUnits(units: readonly Unit[]) {
   const starts: number[] = [];
   let length = 0;
   for (const { text } of units) {
@@ -75,10 +74,19 @@ function search(units: readonly Unit[], { find }: Asks): Places {
     }
     return low;
   };
-  const over = find(units.map(({ text }) => text).join("\n")).filter(
-    ({ start, end }) => unitAt(start) !== unitAt(Math.max(start, end - 1)),
-  );
-  return { places, joined: over.length };
+  return { text: units.map(({ text }) => text).join("\n"), unitAt };
+}
+/** What stands only where units are joined, by its place in the joined text. */
+function overUnits(units: readonly Unit[], { find }: Asks): readonly Stretch[] {
+  const { text, unitAt } = joinedUnits(units);
+  return find(text).filter(({ start, end }) => unitAt(start) !== unitAt(Math.max(start, end - 1)));
+}
+/** Where it stands: `[unit, start, end]` of each place, and how many stand only where units are joined. */
+type Places = { readonly places: readonly (readonly [number, number, number])[]; readonly joined: number };
+
+function search(units: readonly Unit[], asks: Asks): Places {
+  const places = units.flatMap(({ text }, n) => asks.find(text).map(({ start, end }) => [n, start, end] as const));
+  return { places, joined: overUnits(units, asks).length };
 }
 /** What stands in a document of what is asked, as it reads now: kept from the last search of this very reading, or else
  *  searched. */
@@ -90,6 +98,41 @@ export function placesIn(state: State, document: string, asks: Asks): Places & {
   );
   if (row !== null) return { places: readAs(row.places), joined: Number(row.joined), in: all };
   return { ...search(all.units, asks), in: all };
+}
+/** Words laid of a document. */
+type LaidThere = Pick<WordsRead<Id<string>>, "passage" | "words" | "text">;
+/** What stands of what is asked only where units are joined: each such place that words laid hold whole, as a part of
+ *  these; and whether there is one that none does. */
+export function overUnitsBy(state: State, document: string, asks: Asks, laid: readonly LaidThere[]) {
+  const { joined, in: all } = placesIn(state, document, asks);
+  if (joined === 0) return { held: [], isOther: false };
+  const { text } = joinedUnits(all.units);
+  const spans = laid.flatMap((read) => {
+    const at: (Stretch & { readonly read: LaidThere })[] = [];
+    for (let start = text.indexOf(read.words); start >= 0 && read.words !== ""; start = text.indexOf(read.words, start + 1))
+      at.push({ start, end: start + read.words.length, read });
+    return at;
+  });
+  const each = overUnits(all.units, asks).map(({ start, end }) => {
+    const by = spans.find((one) => one.start <= start && end <= one.end);
+    return by === undefined ? null : { ...by.read, words: text.slice(start, end) };
+  });
+  return { held: each.filter((one) => one !== null), isOther: each.includes(null) };
+}
+/** Whether a term runs over from one unit to the next, or further where those between are short, though it may stand
+ *  whole in another as well. */
+export function runsOver(units: readonly { readonly text: string }[], term: string, stands: Stands): boolean {
+  const spaced = (text: string) => text.replace(/\s+/g, " ").trim();
+  const texts = units.map(({ text }) => spaced(text)).filter((text) => text !== "");
+  // More than the term is long, so that no word is taken for whole that is cut there.
+  const reach = 2 * spaced(term).length + 16;
+  return texts.some((text, n) => {
+    let next = "";
+    for (let on = n + 1; on < texts.length && next.length < reach; on++)
+      next += `${next === "" ? "" : "\n"}${(texts[on] ?? "").slice(0, reach)}`;
+    const end = text.slice(-reach);
+    return next !== "" && stands(`${end}\n${next}`, term) && !stands(end, term) && !stands(next, term);
+  });
 }
 /** The row by which what was found is kept, for whoever writes. */
 export const placesRow = (
@@ -105,7 +148,6 @@ export const wordsIn = (document: string, unit: Unit, start = 0, end = unit.text
   words: unit.text.slice(start, end),
   text: unit.machine ? "machine" : "own",
 });
-type Stands = (text: string, phrase: string) => boolean;
 /** Whether every phrase stands somewhere in what was read of a document. */
 export function holdsAll(state: State, document: string, phrases: readonly string[], stands: Stands): boolean {
   const joined = searchedIn(state, document)

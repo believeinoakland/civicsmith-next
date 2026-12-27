@@ -23,4 +23,4 @@ export const NORM_ANSWERS_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
   ),
 }) as PackageDeclaration<MeaningScope>;
 
-export const NORM_ANSWERS_MAX = Object.freeze({ laid: 200, leftOut: 1000, asked: 30, reason: 2000 } as const);
+export const NORM_ANSWERS_MAX = Object.freeze({ laid: 200, leftOut: 1000, asked: 30, reason: 2000, sums: 1000 } as const);

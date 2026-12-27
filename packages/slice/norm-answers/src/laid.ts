@@ -23,7 +23,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, earnedBy, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { type Asks, placesIn, searchedIn, wordsIn } from "./found.ts";
+import { type Asks, overUnitsBy, placesIn, runsOver, searchedIn, wordsIn } from "./found.ts";
 import type { ListHeld } from "./list.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
@@ -167,16 +167,22 @@ function hadFrom(state: State, { list, place }: ListHeld, document: string): Doc
   };
   return fetched.ok && fetched.value.some(({ servedFrom }) => isOwn(servedFrom)) ? "from_body" : "otherwise";
 }
-/** The words by which a document gives its own day, `null` where none were given or they don't give one day. */
-export function datedBy(state: State, held: ListHeld, { pieces }: Slot): Read | null {
+/** What a copy of a document is worth as evidence, by its letter; `null` for one without, as a member's own account. */
+const letterOf = (state: State, document: string): DocumentLaid["copy"] => {
+  const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(document));
+  return grade.ok ? grade.value.letter : null;
+};
+/** The words by which a document gives its own day, `null` where none were given or they don't give one day, where a
+ *  machine read them and nobody checked them, and of a copy without a letter: these count for nothing. */
+export function datedBy(state: State, held: ListHeld, { document, pieces }: Slot): Read | null {
   const read = pieceRead(state, pieces.get("dated"));
-  return oneDay(held, read?.words) === null ? null : read;
+  const isEvidence = read !== null && read.text !== "machine" && letterOf(state, document) !== null;
+  return isEvidence && oneDay(held, read.words) !== null ? read : null;
 }
 /** A document as it is laid. `byThen` says that its kind shows a thing only by a day: that of its copy, where it gives
  *  none itself. */
 function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean): DocumentLaid<Id<string>> {
-  const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(slot.document));
-  const letter = grade.ok ? grade.value.letter : null;
+  const letter = letterOf(state, slot.document);
   const given = oneDay(held, datedBy(state, held, slot)?.words);
   return {
     document: idOf(slot.document),
@@ -186,7 +192,7 @@ function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean)
     ),
     copy: letter,
     had: hadFrom(state, held, slot.document),
-    dated: given ?? (byThen ? hadOn(state, held, slot.document) : null),
+    dated: given ?? (byThen && letter !== null ? hadOn(state, held, slot.document) : null),
   };
 }
 
@@ -198,48 +204,70 @@ export const asksOf = ({ ref, list, place }: ListHeld, question: string): Asks =
   find: (text) => standsIn(list, question, text, place),
 });
 
-/** Every sum of money in a document from which an amount is laid, whatever it is called. No op takes yet what a member
- *  says of one, so each but those laid is unanswered, and leaves the question not known. */
+/** An amount of money as it is read. */
+export type Sum = NonNullable<ReturnType<typeof sumsIn>[number]["figure"]>;
+/** What is given of a document that several passages of it share: the words of each laid before the question, and what a
+ *  member said of each sum in it. */
+export type OfDocument = {
+  readonly laid: readonly Read[];
+  readonly said: (sum: Sum) => string | null;
+};
+/** Every sum of money in a document from which an amount is laid, whatever it is called, with what a member said that it
+ *  is. One that stands only where units are joined, as a sign in one cell and its digits in the next, and that nothing
+ *  laid holds whole, leaves the document read in part. */
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
-function sumsLaid(state: State, { place }: ListHeld, document: string): Laid<Id<string>>["sums"] {
+function sumsLaid(
+  state: State,
+  { place }: ListHeld,
+  document: string,
+  { laid, said }: OfDocument,
+): Laid<Id<string>>["sums"] {
   const { units, through } = searchedIn(state, document);
-  const each = units.flatMap((unit) =>
-    sumsIn(unit.text, place).map(({ start, end }) => ({ read: wordsIn(document, unit, start, end), said: null })),
+  const find = (text: string) => sumsIn(text, place);
+  const within = units.flatMap((unit) =>
+    find(unit.text).map(({ start, end }) => wordsIn(document, unit, start, end)),
   );
-  return { each, through };
+  const { held, isOther } = overUnitsBy(state, document, { key: "sums", find }, laid);
+  const each = [...within, ...held].map((read) => {
+    const [{ figure = null } = {}] = find(read.words);
+    return { read, said: figure === null ? null : said(figure) };
+  });
+  return { each, through: isOther ? "part" : through };
 }
-/** Something laid as a passage, `null` where its words are not there. A document of one act alone is searched whole; one
- *  in which something stands only where units are joined was read in part, unless the passage laid holds it. */
+/** The words that a passage shows, widened to whole sentences, `null` where they are not there, or where another piece
+ *  that a member gave with it, as of its day or a count, can't be read. */
+export const shownIn = (state: State, held: ListHeld, question: string, { pieces }: Slot): Read | null =>
+  [...pieces].every(([part, piece]) => part.startsWith("mark:") || pieceRead(state, piece) !== null)
+    ? sentencesRead(state, held, question, pieceRead(state, pieces.get("shows")))
+    : null;
+/** Something laid as a passage, whose words are there. A document of one act alone is searched whole; one in which
+ *  something stands only where units are joined was read in part, unless a passage laid holds it. */
 export function passageLaid(
   state: State,
   held: ListHeld,
   question: RuleQuestion,
-  laid: string,
-  slot: Slot,
-): Laid<Id<string>> | null {
+  { laid, slot, shows, of }: { laid: string; slot: Slot; shows: Read; of: OfDocument },
+): Laid<Id<string>> {
   const at = (part: string): Read | null => pieceRead(state, slot.pieces.get(part));
-  const widened = (part: string) => sentencesRead(state, held, question.question, at(part));
-  const shows = widened("shows");
-  if (shows === null) return null;
   const kind = question.settledBy.find(({ document }) => document === slot.as);
   const [inFavor, against] = [at("inFavor"), at("against")];
   const base = {
     laid,
     of: documentLaid(state, held, slot, kind?.gives === "by_then"),
     shows,
-    day: widened("day"),
+    day: sentencesRead(state, held, question.question, at("day")),
     votes: inFavor === null || against === null ? null : { inFavor, against, present: at("present") },
+    sums: question.takes.kind === "figure" ? sumsLaid(state, held, slot.document, of) : null,
   };
-  const sums = question.takes.kind === "figure" ? sumsLaid(state, held, slot.document) : null;
-  if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null, sums };
+  if (kind?.ofOneAct !== true) return { ...base, elsewhere: [], through: null };
   const asks = asksOf(held, question.question);
   const found = placesIn(state, slot.document, asks);
   const elsewhere = found.places.flatMap(([n, start, end]) => {
     const unit = found.in.units[n];
     return unit === undefined ? [] : [wordsIn(slot.document, unit, start, end)];
   });
-  const over = asks.find(shows.words).filter(({ start, end }) => shows.words.slice(start, end).includes("\n"));
-  return { ...base, elsewhere, through: found.joined > over.length ? "part" : found.in.through, sums };
+  const { isOther } = overUnitsBy(state, slot.document, asks, of.laid);
+  return { ...base, elsewhere, through: isOther ? "part" : found.in.through };
 }
 
 // ---- a look ----
@@ -258,6 +286,18 @@ function yearRead(document: string, units: ReturnType<typeof searchedIn>["units"
   return first !== undefined && new Set(naming.flatMap(({ years }) => years)).size === 1
     ? wordsIn(document, first.unit)
     : null;
+}
+/** Whether a text names a day, or one that can't be told and may be that by its numbers. */
+function namesDay(units: ReturnType<typeof searchedIn>["units"], day: string, { place }: ListHeld): boolean {
+  const [year = 0, , date = 0] = day.split("-").map(Number);
+  return units.some(({ text }) =>
+    daysIn(text, place).some((one) => {
+      if (one.day !== null) return one.day === day;
+      const numbers = (text.slice(one.start, one.end).match(/\d+/g) ?? []).map(Number);
+      const [years, others] = [numbers.filter((n) => n > 999), numbers.filter((n) => n <= 999)];
+      return (years.length === 0 || years.includes(year)) && (others.length === 0 || others.includes(date));
+    }),
+  );
 }
 /** A look through a record. The terms are as the act's own documents write them; the days listed, how far a list reaches
  *  and the items that name the act are found here. A list begins by the first day it lists and reaches the last, but
@@ -307,13 +347,13 @@ export function lookLaid(
   const heldDays = of("held").map((slot) => {
     const { units, through } = searchedIn(state, slot.document);
     const named = units.filter(({ text }) => isNamed(text)).map((unit) => wordsIn(slot.document, unit));
-    // A term may run over two units. Which items it names is then not told, so the document was read in part.
-    const joined = units.map(({ text }) => text).join("\n");
-    const isOver = sought.some(
-      (words) => termStands(joined, words) && !units.some(({ text }) => termStands(text, words)),
-    );
+    // Where a term runs over two units the items that name it aren't told by themselves, and a paper that names days and
+    // not this one isn't shown to be of it: neither was read whole for what is asked.
+    const isOver = sought.some((words) => runsOver(units, words, termStands));
+    const day = slot.day ?? "";
+    const isOfDay = absence?.listed === null || namesDay(units, day, held);
     const as = documentLaid(state, held, slot, false);
-    return { day: slot.day ?? "", of: as, through: isOver ? ("part" as const) : through, named };
+    return { day, of: as, through: isOver || !isOfDay ? ("part" as const) : through, named };
   });
   return { looked, listed, held: heldDays, terms };
 }

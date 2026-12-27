@@ -84,6 +84,7 @@ export const PARSE = {
     says: wording,
     shownBy: listOf(piece),
   }),
+  sums: parser<ArgsOf<typeof C.sayOfSums>>({ ...ASKED, document: text, sums: listOf(text), is: wording }),
   ask: parser<ArgsOf<typeof C.askForMissing>>({
     ...OF,
     needs,
@@ -181,7 +182,7 @@ export const readNormAnswers: typeof C.readNormAnswers = look("read_norm_answers
 });
 export const readBeforeLaying: typeof C.readBeforeLaying = look("read_before_laying", PARSE.before, {
   purpose:
-    "Tries what a passage or a look would read as before one question of a norm's list, and what the norm would then come to. It writes nothing: a member lays it.",
+    "Tries what a passage or a look would read as before one question of a norm's list, and what the norm would then come to. `sums` holds every other sum of money in the document, each of which a member lays too or says what it is. It writes nothing: a member lays it.",
   args: taking("The question, and what would be laid before it.", {
     ...OF_SHAPE,
     question: word("The question's key in the list."),
@@ -190,4 +191,5 @@ export const readBeforeLaying: typeof C.readBeforeLaying = look("read_before_lay
 });
 export const lay: typeof C.lay = act("lay", PARSE.lay, "reversible");
 export const leaveOut: typeof C.leaveOut = act("leave_out", PARSE.leave, "reasoned");
+export const sayOfSums: typeof C.sayOfSums = act("say_of_sums", PARSE.sums, "reversible");
 export const askForMissing: typeof C.askForMissing = act("ask_for_missing", PARSE.ask, "reversible");

@@ -1,10 +1,11 @@
 // What the cases do again and again: the bylaw on contracts, in force and binding on the city; the signing of a contract,
 // dated by a paper; and the papers laid before the questions of its list.
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { askForDate, attest, holdEventFound } from "@civicsmith/substrate-time";
 import { TIPS, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { lay, readNormAnswers } from "../../contract.ts";
@@ -70,6 +71,8 @@ export async function begun(w: World, paper: string = contract("£72,000")) {
   const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
   return { of, contract: document as string, text: text as string, adoption: adoption as string };
 }
+/** The things of a project as they are held in another. */
+export const inProject = <O extends { readonly project: string }>(of: O, project: string): O => ({ ...of, project });
 export type Of = Awaited<ReturnType<typeof begun>>["of"];
 /** A passage of a document as it is laid. */
 export const laying = async (w: World, document: string, as: string, para: number, marks: readonly number[] = []) => ({
@@ -86,3 +89,30 @@ export const read = async (w: World, of: Of, who: Who = "ann") => (await w.done(
 /** The reading of one question. */
 export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   norm.answers.find((one) => one.question === question);
+/** What a member writes, with no draft behind it. */
+export const says = (words: string) => ({ words, drafted: null });
+export const leaving = (of: Of, question: string, what: object, why: string, words = "It says so itself.") =>
+  ({ ...of, question, what, why, says: says(words), shownBy: [] }) as never;
+/** Why a question isn't known, `null` where it is or that is withheld. */
+export const whyOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
+  questionOf(norm, question)?.reads?.why ?? null;
+/** The clerk's own certificate, that no vote was taken and no emergency order made, as what the keeper wrote. */
+export async function certified(w: World) {
+  const { document } = await capture(
+    w,
+    "https://minutes.port-ellery.example/entry/7",
+    "10 March 2026.\n\nI certify:\n\nNo vote was taken.\n\nNo emergency order was made.",
+  );
+  const its = async (para: number) => {
+    const lays = await laying(w, document, "clerks_certificate", para, [1]);
+    return { ...lays, lays: "keeper", of: { ...lays.of, dated: await passage(w, document, 0) } } as never as Lays;
+  };
+  return { document: document as string, noVote: await its(2), noOrder: await its(3) };
+}
+/** Removes a document from the record for good. */
+export const expunge = (w: World, document: string) =>
+  w.done("ann", expungeDocument, {
+    document,
+    ground: { ground: "unlawful_to_hold" },
+    reason: "It may not be held.",
+  } as never);

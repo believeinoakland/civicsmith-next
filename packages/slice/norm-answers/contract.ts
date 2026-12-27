@@ -102,8 +102,11 @@
 //
 // Rule: every sum is answered for. Of a document from which an amount is laid each sum of money in its current reading
 // is handed on (`sumsIn` of `found/rule-questions`, `Laid.sums`), and while one is neither laid as an amount too nor
-// said by a member to be something else, or can't be read, the question isn't known (`sum_unanswered`). No act takes yet
-// what a member says of a sum: until one does, a document that names another sum gives no outcome, and never a wrong one.
+// said by a member to be something else (`sayOfSums`), or can't be read, the question isn't known (`sum_unanswered`). A sum
+// that stands there often, however written, is one, and is answered for once, before that question alone. What was said of
+// it holds in each later reading of the document, and a sum that such a reading brings is unanswered. Said anew, the later
+// holds. A sign of money and its digits that stand in two units, held whole by nothing laid, make the document read in
+// `part`. Where the words are removed for good the sum stays answered for within the team, and outside it no more.
 //
 // Rule: the day of the act. For the outcome, the first and the last day that the event's attestations by documents
 // give, of those that count here: every one of them and not the one that governs, since which governs is a member's
@@ -301,12 +304,14 @@ export const startNormAnswers: (
 export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuilt.normAnswersRebuild;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
- *  that are open, as many as an outcome can miss; and the characters of a reason. */
+ *  that are open, as many as an outcome can miss; the characters of a reason, or of what a sum is; and the sums of one
+ *  document of which it is said before one question. */
 export const NORM_ANSWERS_MAX: {
   readonly laid: 200;
   readonly leftOut: 1000;
   readonly asked: 30;
   readonly reason: 2000;
+  readonly sums: 1000;
 } = declared.NORM_ANSWERS_MAX;
 
 // ---- the act and the norm ----
@@ -512,10 +517,23 @@ export type LeftOut = {
   readonly by: Actor;
   readonly at: Instant;
 };
+/** A sum of money in a document, of which nobody laid it as an amount: `sum`, its amount by which it is named to an act,
+ *  `null` where that can't be read, which no act answers for; its words where it stands first; and what a member said that
+ *  it is, by whom and when, each `null` where nobody did. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+export type SumShown = {
+  readonly document: Id<string>;
+  readonly sum: string | null;
+  readonly read: string;
+  readonly said: AnswerWritten | null;
+  readonly by: Actor | null;
+  readonly at: Instant | null;
+};
 /** One question of a norm's list as it is read: its key and what it asks; how it reads, `null` where something that
  *  counts is withheld; what was laid, and what was left out; the documents that bear on it by the record and that
- *  nobody laid or left out; and the last day on which something laid was removed for good, though that changed nothing.
- *  A document that the call may not see is no entry in any of the three, and sets `withheld`. */
+ *  nobody laid or left out; of each document from which an amount is laid, every other sum of money (rule: every sum is
+ *  answered for); and the last day on which something laid was removed for good, though that changed nothing.
+ *  A document that the call may not see is no entry in any of the four, and sets `withheld`. */
 export type QuestionShown = {
   readonly question: string;
   readonly asks: string;
@@ -523,6 +541,7 @@ export type QuestionShown = {
   readonly laid: readonly LaidShown[];
   readonly leftOut: readonly LeftOut[];
   readonly unread: readonly Id<string>[];
+  readonly sums: readonly SumShown[];
   readonly removed: string | null;
   readonly withheld: boolean;
 };
@@ -545,13 +564,15 @@ export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
 
 /** Takes a question of a norm and what would be laid before it, and answers what would be read there and what the norm
  *  would then read. `outcome` is `null` where none would be stated, and where something that counts is withheld from
- *  the call, so that nobody learns by trying what such a document says. It writes nothing. */
+ *  the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
+ *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. It writes nothing. */
 export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
     readonly question: AsJson<QuestionRead> | null;
     readonly reads: ReadsAs | null;
     readonly outcome: OutcomeKind | null;
+    readonly sums: readonly SumShown[];
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,
   "look"
@@ -596,6 +617,20 @@ export const leaveOut: Op<
   ActRefused | NothingAsked | NothingToLeaveOut | ReadsThere | WordsAccuse | PieceRefused | TooMany,
   "authored"
 > = ops.leaveOut;
+/** A sum named isn't one of the other sums of that document before the question, for the call (`QuestionShown.sums`), or
+ *  none is named. */
+export type NoSuchSum = "no_such_sum";
+/** Takes a question of a norm that asks for an amount, a document from which one is laid there, some of the other sums of
+ *  money in it, each by its `sum`, and what they are in the member's words, one text for them all, as for those of one
+ *  table; and records it as the member's word, printed as such wherever the outcome is published. It says nothing of
+ *  which amount is the one asked for. Rung: reversible. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+export const sayOfSums: Op<
+  QuestionOfNorm & { readonly document: string; readonly sums: readonly string[]; readonly is: Wording },
+  { readonly norm: NormRead },
+  ActRefused | NothingAsked | NoSuchSum | WordsAccuse | TooMany,
+  "authored"
+> = ops.sayOfSums;
 /** Nothing is missing there now. */
 export type NothingMissing = "nothing_missing";
 /** The question named is answered, set aside or divided. It is reopened first, or another is asked. */
@@ -679,7 +714,8 @@ export const normsHeld: (
  *  for each document laid that gives its own day the words that do (`datedBy`), so that a reader can hold both to them
  *  (`daysIn` of `found/rule-questions`); what was worked out; what was left out, of which question; and the last day of
  *  each record. Of one thing left out more than once the last alone is told, and none that was laid again since. No
- *  member's words are in it but those on what was left out, marked as theirs. */
+ *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
+ *  they were removed for good or are kept from the call), each a member's word and no finding. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
@@ -723,7 +759,8 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  - nothing before a question is unread, and no removal holds one or the act's days;
  *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
- *    (rule: a removal gives no outcome). Where the words went, it is laid again and left out anew.
+ *    (rule: a removal gives no outcome). Where the words went, it is laid again and left out anew;
+ *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.
  *
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
  *  stand in the way. So nothing that speaks otherwise is passed over in silence, and no published answer tells that something was removed
@@ -780,8 +817,8 @@ export const answersWrote: (
 ) => { readonly of: ActAndNormRead; readonly stands: boolean } | null = expunging.answersWrote;
 /** Takes the handle, a transaction, the call's context, acts of one project and the ground, with what the hold's check
  *  answered of that project (`askHold`), and removes for good the words that these acts wrote, on why something was
- *  left out, leaving a tombstone; or answers why the store refused. What was left out
- *  stays so. It joins the transaction. `slice/determinations` alone asks it, within its own expunging, which judged the
+ *  left out or on what a sum of money is, leaving a tombstone; or answers why the store refused. What was left out or
+ *  answered for stays so. It joins the transaction. `slice/determinations` alone asks it, within its own expunging, which judged the
  *  caller and asked the holds. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

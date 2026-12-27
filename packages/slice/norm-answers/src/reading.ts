@@ -1,6 +1,6 @@
 // An act and a norm as a call reads them: what the evidence shows, worked out for the project, less whatever would tell the
 // call of a document that it may not see.
-import { type AnswerGiven, readLaid, sayings } from "@civicsmith/found-rule-questions";
+import { type AnswerGiven, type RuleQuestion, readLaid, sayings } from "@civicsmith/found-rule-questions";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -13,6 +13,7 @@ import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
+import { sumsShown } from "./sums.ts";
 import { ACT, ASKED, HAD, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { normTold } from "./then.ts";
 import { accept, dayOfInstant, orNullText, readAs } from "./values.ts";
@@ -103,7 +104,8 @@ export const documentsOfOut = (state: State, { laid }: Rows, one: LeftOutRow): r
 type Told = { readonly shown: C.QuestionShown; readonly withheld: boolean };
 /** One question. What a document that the call isn't told of was laid for, or left out of, is no entry. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string, asks: string): Told {
+function questionShown(state: State, eyes: Eyes, working: WorkedOut, question: RuleQuestion): Told {
+  const { question: key, asks } = question;
   const { rows, parts } = working;
   const part = parts.get(key);
   const removedRows = rows.removed.filter((one) => one.key === key);
@@ -151,6 +153,7 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string
           at,
         };
       }),
+    sums: sumsShown(state, eyes, working, question),
     unread: (part?.unread ?? []).filter((one) => told.has(one)).map(idOf),
     removed: last === undefined ? null : dayOfInstant(last, working.list.zone),
     withheld: !tellsAll(told, all),
@@ -227,8 +230,8 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
   const isKept = isWithheld(state, eyes, working);
   const questions = "none" in working ? [] : working.list.list.questions;
   const each =
-    "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one.question, one.asks));
-  const days = "none" in working || !eyes.gate.acts.may ? null : working.act.days;
+    "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one));
+  const since = "none" in working || !eyes.gate.acts.may || working.act.days === null ? null : working;
   const { had, withheld: lacksHad } = hadOf(state, eyes, pair);
   const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
   const asked = spellingsOf(state, pair)
@@ -245,7 +248,8 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     had,
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),
-    removedSince: days === null ? null : goneSince(state, eyes, days.first),
+    removedSince:
+      since === null ? null : goneSince(state, eyes, since.act.days?.first ?? "", since.list.zone),
     withheld:
       isKept ||
       lacksHad ||

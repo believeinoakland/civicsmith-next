@@ -18,14 +18,16 @@ import { seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
-import { lookLaid, passageLaid } from "./laid.ts";
+import { searchedIn } from "./found.ts";
+import { lookLaid, passageLaid, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
 import { onceIn } from "./once.ts";
 import { holds, type Lost, lostOf } from "./removed.ts";
 import type { Pair } from "./spelling.ts";
-import { type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
+import { isTerm, type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
+import { saidOf } from "./sums.ts";
 import { type Tied, tiedTo, unreadFor } from "./unread.ts";
 
 /** The keys under which a removal is noted beside the questions': of the act's days, and of how the rule stood. No
@@ -83,7 +85,8 @@ function readBy(state: State, { office }: Pair, { list, place }: ListHeld, { day
 }
 
 /** What was laid before one question and counts, and what nobody laid. Of a look a document that counts no more is left
- *  out, and the look counts on with the rest. A passage whose words can't be read now is as good as unread. */
+ *  out, and the look counts on with the rest. A passage whose words can't be read now is as good as unread, and so is a
+ *  document of a look of which not every page was read. */
 function answerOf(
   state: State,
   within: CallContext | null,
@@ -98,25 +101,32 @@ function answerOf(
   const passages = still.flatMap((row) => {
     const [slot] = row.slots;
     if (row.lays === "look" || slot === undefined || !counts(slot.document)) return [];
-    return [{ row, slot, read: passageLaid(state, held, question, row.laid, slot) }];
+    return [{ row, slot, shows: shownIn(state, held, question.question, slot) }];
   });
-  const of = (lays: LaidRow["lays"]) => passages.flatMap(({ row, read }) => (row.lays === lays && read ? [read] : []));
-  const unread = passages.flatMap(({ slot, read }) => (read === null ? [slot.document] : []));
+  const read = passages.flatMap(({ row, slot, shows }) => {
+    if (shows === null) return [];
+    const { document } = slot;
+    const laid = passages.flatMap((one) => (one.slot.document === document ? (one.shows ?? []) : []));
+    const of = { laid, said: saidOf(state, rows, question.question, document) };
+    return [{ row, read: passageLaid(state, held, question, { laid: row.laid, slot, shows, of }) }];
+  });
+  const of = (lays: LaidRow["lays"]) => read.flatMap((one) => (one.row.lays === lays ? [one.read] : []));
+  // A look is of the documents that count: one that has none left is none, as nothing here tells that it was made.
+  const looks = still
+    .filter(({ lays }) => lays === "look")
+    .map(({ laid, slots }) => ({ laid, slots: slots.filter(({ document }) => counts(document)) }))
+    .filter(({ slots }) => !slots.every(isTerm));
+  const inLooks = looks.flatMap(({ slots }) => slots.filter((slot) => !isTerm(slot)).map(({ document }) => document));
+  const unread = [
+    ...passages.flatMap(({ slot, shows }) => (shows === null ? [slot.document] : [])),
+    // What the pages that nobody read list or name isn't known, though another document of the record covers its days.
+    ...inLooks.filter((document) => searchedIn(state, document).through === "part"),
+  ];
   return {
     question: question.question,
     laid: of("passage"),
     keeper: of("keeper"),
-    looks: still
-      .filter(({ lays }) => lays === "look")
-      .map(({ laid, slots }) =>
-        lookLaid(
-          state,
-          held,
-          question,
-          laid,
-          slots.filter(({ document }) => counts(document)),
-        ),
-      ),
+    looks: looks.map(({ laid, slots }) => lookLaid(state, held, question, laid, slots)),
     unread: [...new Set([...unread, ...unreadFor(state, within, pair, question, rows, tied)])].sort().map(idOf),
     removed: false,
   };

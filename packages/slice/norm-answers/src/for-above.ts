@@ -13,7 +13,7 @@ import { allCount } from "./counts.ts";
 import { forceOn, forceTold, onBoth } from "./list.ts";
 import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
-import { notedOf } from "./noted-row.ts";
+import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { outcomeOf, workingOf } from "./outcome.ts";
 import { normShown } from "./reading.ts";
 import { type Pair, pairNow, spellingsOf } from "./spelling.ts";
@@ -85,7 +85,7 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 const BROKEN = "not_followed";
 /** Whether a norm ever read so, by its history and by what was noted last. */
 const wasBroken = (state: State, pair: Pair): boolean =>
-  notedOf(state, pair)?.outcome === BROKEN ||
+  eachNotedOf(state, pair).some(({ outcome }) => outcome === BROKEN) ||
   spellingsOf(state, pair).some(
     (one) => state.row(sql`SELECT 1 AS one FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN} LIMIT 1`) !== null,
   );

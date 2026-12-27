@@ -10,6 +10,7 @@ import { runLeave } from "./leaving.ts";
 import * as ops from "./ops.ts";
 import { runReadNormAnswers } from "./reading.ts";
 import { State } from "./state.ts";
+import { runSayOfSums } from "./sums.ts";
 import { accept, refuse } from "./values.ts";
 
 export const startNormAnswers: typeof C.startNormAnswers = (start) => {
@@ -23,6 +24,7 @@ export const startNormAnswers: typeof C.startNormAnswers = (start) => {
     provide(state, ops.readBeforeLaying, ops.PARSE.before, runReadBeforeLaying),
     provide(state, ops.lay, ops.PARSE.lay, runLay),
     provide(state, ops.leaveOut, ops.PARSE.leave, runLeave),
+    provide(state, ops.sayOfSums, ops.PARSE.sums, runSayOfSums),
     provide(state, ops.askForMissing, ops.PARSE.ask, runAsk),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

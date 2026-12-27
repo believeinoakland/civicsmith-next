@@ -50,6 +50,8 @@ export type ListHeld = {
   readonly zone: string;
   /** The lines `part_of` with no end recorded that were taken to hold on the act's day (`bodiesOf`). */
   readonly stillPartOf: readonly LineId[];
+  /** The documents that show which bodies the office is part of. */
+  readonly shownBy: readonly string[];
 };
 
 /** The words of a norm, or of its portion, and its citation, by documents that count in the project. */
@@ -83,14 +85,17 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
 
 type Body = Parameters<typeof ruleListFor>[1]["bodies"][number];
 const LINES = 1000;
+/** The documents that a line rests on, those of its events among them; `null` for one not held. */
+function lineDocuments(state: State, line: Line): readonly string[] | null {
+  const seenBy = lineSeenBy(state.given.organisations, line.id);
+  return seenBy === null
+    ? null
+    : [...seenBy.documents, ...seenBy.events.flatMap((event) => eventDocuments(state, event))];
+}
 /** Whether a line counts in the project, by what it rests on. */
 function lineCounts(state: State, within: CallContext | null, project: string, line: Line): boolean {
-  const seenBy = lineSeenBy(state.given.organisations, line.id);
-  return (
-    seenBy !== null &&
-    allCount(state, within, project, seenBy.documents) &&
-    seenBy.events.every((event) => allCount(state, within, project, eventDocuments(state, event)))
-  );
+  const documents = lineDocuments(state, line);
+  return documents !== null && allCount(state, within, project, documents);
 }
 type Bound = Validity["valid"]["from"];
 const isUnstated = (bound: Bound): boolean =>
@@ -132,6 +137,7 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const zone = zoneOf(state);
   const days = zone === null ? null : actHeld(state, within, { project, event }, zone).days;
   const still: LineId[] = [];
+  const shownBy = new Set<string>();
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   const all = new Set<EntityId>([office]);
   if (days !== null)
@@ -141,6 +147,7 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
       for (const { line, still: isStill } of linesThen(state, lines, days)) {
         if (isStill) still.push(line.id);
         all.add(line.to.entity);
+        for (const one of lineDocuments(state, line) ?? []) shownBy.add(one);
       }
     }
   const bodies = [...all].flatMap((body): readonly Body[] => {
@@ -148,7 +155,7 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
     const seeded = seededOffice(organisations, whole(), body);
     return held.ok ? [{ name: held.value.label, seeded: seeded === null ? null : seeded.rule }] : [];
   });
-  return { bodies, still };
+  return { bodies, still, shownBy: [...shownBy] };
 }
 
 /** The list of a norm, or why it has none that could be read by. */
@@ -160,7 +167,7 @@ export function listOf(
 ): ListHeld | { readonly none: C.NotStated } {
   const rule = ruleWords(state, within, pair);
   if (rule === null) return { none: "words_unread" };
-  const { bodies, still: stillPartOf } = bodiesOf(state, within, pair);
+  const { bodies, still: stillPartOf, shownBy } = bodiesOf(state, within, pair);
   const found = ruleListFor(state.given.view(), { ...rule, bodies });
   if (found.found !== "list") return { none: found.found === "none" ? "no_list" : found.found };
   const { list, version, sha256, holds } = found.held;
@@ -170,7 +177,7 @@ export function listOf(
   const zone = (given.place.view.time_zone as { readonly value?: unknown } | null | undefined)?.value;
   if (!read.ok || typeof zone !== "string") return { none: "no_list" };
   const ref = { list, version, sha256: sha256 as Sha256Hex };
-  return { ref, list: read.list, place: given.place, placeSha: given.sha256, zone, stillPartOf };
+  return { ref, list: read.list, place: given.place, placeSha: given.sha256, zone, stillPartOf, shownBy };
 }
 
 // ---- how the rule stood ----
@@ -419,12 +426,12 @@ export function standsThen(
 }
 
 /** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it in time or
- *  overrides it, of what makes it bind, and of the list's other laws. */
+ *  overrides it, of what makes it bind, of the list's other laws, and of the bodies by which the list was found. */
 export function ruleDocuments(
   state: State,
   within: CallContext | null,
   { project, norm, portion, office }: Pair,
-  { list }: ListHeld,
+  { list, shownBy }: ListHeld,
   days: Days | null,
 ): readonly string[] {
   const { norms, bindings, whole } = state.given;
@@ -436,6 +443,7 @@ export function ruleDocuments(
   const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
   const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law).map((rule) => rule.norm));
   const all = [
+    ...shownBy,
     ...[...new Set([norm, ...laws])].flatMap((one) => [
       ...documentsOf(state, one),
       ...[...factsOf(state, one).values()].flat(),

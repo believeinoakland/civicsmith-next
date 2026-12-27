@@ -2,7 +2,6 @@
 // reason is one of three, two of which the copy looks into itself: it refuses what it finds otherwise, and says of the rest
 // whether it found it so or has only the member's word.
 import {
-  accusingWords,
   type RuleQuestion,
   readLaid,
   type Settling,
@@ -18,7 +17,7 @@ import { countsHere, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
 import { holdsAll, placesIn, searchedIn } from "./found.ts";
 import { asksOf } from "./laid.ts";
-import { acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
+import { accuses, acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
 import type { Named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
 import { type WorkedOut, workingOf } from "./outcome.ts";
@@ -27,7 +26,7 @@ import { isTerm, type LaidRow, laidStill } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { LEFT_OUT, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { kindsOf, mayBe } from "./unread.ts";
-import { accept, atField, overBound, refuse } from "./values.ts";
+import { accept, overBound, refuse } from "./values.ts";
 import { type Text, textOf } from "./wording.ts";
 
 type Refusing<T, K extends string> = Outcome<T, K, OffendingItems>;
@@ -138,15 +137,6 @@ const finds = (state: State, why: C.LeftOutWhy, leaving: Leaving): Finds =>
 
 // ---- the op ----
 
-/** The words of a text that accuse, as the refusal names them, or `null` for none. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
-function accuses({ list }: WorkedOut, { words }: Text): OffendingItems | null {
-  const found = accusingWords(words, list.place) ?? [];
-  const [first] = found;
-  if (first === undefined) return null;
-  const { facts = [] } = atField("says");
-  return { facts: [...facts, { name: "words", value: first.words }] };
-}
 type Judged = { readonly leaving: Leaving; readonly checked: boolean };
 type LeaveRefused = C.NothingAsked | C.NothingToLeaveOut | C.ReadsThere | C.WordsAccuse | C.PieceRefused | "too_many";
 function judged(
@@ -159,7 +149,7 @@ function judged(
   const leaving = leavingOf(state, at, question, what);
   if (!leaving.ok) return leaving;
   const { working } = leaving.value;
-  const accusing = accuses(working, text);
+  const accusing = accuses(working, "says", text.words);
   if (accusing !== null) return refuse("words_accuse", accusing);
   const may = piecesMay(state, at, [...new Set(shownBy.map(({ document }) => document))], shownBy, taken);
   if (!may.ok) return may;

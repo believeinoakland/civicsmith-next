@@ -88,9 +88,15 @@ function clockNames(zone: unknown): ReadonlySet<string> {
   return names;
 }
 
-/** Makes the readings of a place, once for all the texts of one call. Where no words are held for its language nothing
- *  is found. */
+const readers = new WeakMap<Jurisdiction, Reader>();
+/** The readings of a place, made once for each: a document is asked unit by unit. */
 export function readerOf(place: Jurisdiction): Reader {
+  const known = readers.get(place) ?? makeReader(place);
+  readers.set(place, known);
+  return known;
+}
+/** Makes the readings of a place. Where no words are held for its language nothing is found. */
+function makeReader(place: Jurisdiction): Reader {
   const made = matchersOf(place.view);
   const found = languageWords(place.view);
   const words = found.ok ? found.words.words : null;

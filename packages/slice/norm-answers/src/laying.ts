@@ -1,7 +1,7 @@
 // Laying something before a question, and trying what it would read as. A member says which document, which kind and which
 // piece, and never what it comes to. An act judges first, waits for what must be waited for, and judges again in the
 // transaction that writes.
-import { type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
+import { accusingWords, type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -18,6 +18,7 @@ import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts
 import { isWithheld, normShown } from "./reading.ts";
 import { type LaidRow, laidStill, type Rows } from "./standing.ts";
 import { idOf, runIn, State } from "./state.ts";
+import { sumsShown } from "./sums.ts";
 import { ACT, LAID, LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
 import { accept, atField, overBound, refuse, written } from "./values.ts";
 
@@ -35,6 +36,15 @@ export function acted(state: State, ctx: CallContext, of: C.ActAndNorm) {
   if (!read.ok) return read;
   const { acts } = read.value.eyes.gate;
   return acts.may ? read : refuse(acts.why);
+}
+
+/** The words of a text that accuse, as the refusal names them with the field they stand in, or `null` for none. */
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+export function accuses({ list }: WorkedOut, field: string, words: string): OffendingItems | null {
+  const [first] = accusingWords(words, list.place) ?? [];
+  if (first === undefined) return null;
+  const { facts = [] } = atField(field);
+  return { facts: [...facts, { name: "words", value: first.words }] };
 }
 
 // ---- the pieces ----
@@ -217,6 +227,7 @@ type Tried = {
   readonly question: C.QuestionShown["reads"];
   readonly reads: C.ReadsAs | null;
   readonly outcome: C.NormRead["reads"];
+  readonly sums: readonly C.SumShown[];
 };
 export async function runReadBeforeLaying(
   state: State,
@@ -237,7 +248,11 @@ export async function runReadBeforeLaying(
   const own = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find(({ laid }) => laid === TRIED);
   const read = own === undefined ? null : readLaid(tried.asked.list, question, own, tried.asked.by);
   const reads = tried.worked?.reads.find((one) => one.question === question) ?? null;
+  const takes = questionIn(tried, question);
+  const from = lays.lays === "passage" ? lays.of.document : null;
+  const sums = takes === null ? [] : sumsShown(state, at.value.eyes, tried, takes);
   return accept({
+    sums: sums.filter(({ document }) => document === from),
     question: isKept ? null : (reads as C.QuestionShown["reads"]),
     reads: read === null ? null : ((read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs),
     outcome: isKept ? null : outcomeOf(tried),
@@ -254,7 +269,7 @@ export function keepAct(
   state: State,
   tx: Transaction,
   { eyes, pair }: Named,
-  did: "lay" | "leave_out" | "ask",
+  did: "lay" | "leave_out" | "say_of_sums" | "ask",
   drafted: DraftMark | null,
 ): string {
   const act = state.drawn();

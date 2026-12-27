@@ -21,10 +21,9 @@ export type NotedRow = {
   readonly each: EachNoted;
   readonly documents: readonly string[];
 };
-/** Where an act was noted under two spellings, as two events that were merged since, the documents of both are asked
- *  after, and the digest of neither is compared with. */
-export function notedOf(state: State, pair: Pair): NotedRow | null {
-  const [own, ...others] = spellingsOf(state, pair)
+/** Every noting of an act and a norm, one for each spelling under which it was noted. */
+export const eachNotedOf = (state: State, pair: Pair): readonly NotedRow[] =>
+  spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT * FROM ${NOTED} WHERE pair = ${one}`))
     .map((row) => ({
       list: orNullText(row.list),
@@ -36,6 +35,10 @@ export function notedOf(state: State, pair: Pair): NotedRow | null {
       each: readAs<EachNoted>(row.each),
       documents: readAs<readonly string[]>(row.documents),
     }));
+/** Where an act was noted under two spellings, as two events that were merged since, the documents of both are asked
+ *  after, and the digest of neither is compared with. */
+export function notedOf(state: State, pair: Pair): NotedRow | null {
+  const [own, ...others] = eachNotedOf(state, pair);
   if (own === undefined || others.length === 0) return own ?? null;
   const all = [own, ...others];
   const keys = [...new Set(all.flatMap(({ each }) => Object.keys(each)))];

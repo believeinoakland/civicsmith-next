@@ -5,7 +5,7 @@ import type * as C from "../contract.ts";
 import { type Slot, slotsHeld } from "./laid.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { State } from "./state.ts";
-import { LAID, LEFT_OUT, REMOVED } from "./tables.ts";
+import { LAID, LEFT_OUT, REMOVED, SUM } from "./tables.ts";
 import { orNullText } from "./values.ts";
 
 export type LaidRow = {
@@ -33,10 +33,18 @@ export type RemovedRow = {
   readonly place: number;
   readonly holds: boolean;
 };
+/** What was said of a sum in a document, before a question; `sum` is empty once the document is gone. */
+export type SumRow = {
+  readonly question: string;
+  readonly act: string;
+  readonly document: string;
+  readonly sum: string;
+};
 export type Rows = {
   readonly laid: readonly LaidRow[];
   readonly leftOut: readonly LeftOutRow[];
   readonly removed: readonly RemovedRow[];
+  readonly sums: readonly SumRow[];
 };
 
 const laidIn =
@@ -65,6 +73,12 @@ const removedIn = (row: Row): RemovedRow => ({
   place: Number(row.place ?? 0),
   holds: row.holds === 1,
 });
+const sumIn = (row: Row): SumRow => ({
+  question: String(row.question),
+  act: String(row.act),
+  document: String(row.document),
+  sum: String(row.sum),
+});
 /** All that is held for an act and a norm, under each spelling of it, in the order it was written. */
 export function rowsOf(state: State, pair: Pair): Rows {
   const each = spellingsOf(state, pair);
@@ -73,7 +87,12 @@ export function rowsOf(state: State, pair: Pair): Rows {
       .flatMap((one) => state.rows(sql`SELECT * FROM ${table} WHERE pair = ${one}`))
       .sort((one, other) => Number(one.n) - Number(other.n))
       .map(read);
-  return { laid: of(LAID, laidIn(state)), leftOut: of(LEFT_OUT, leftOutIn), removed: of(REMOVED, removedIn) };
+  return {
+    laid: of(LAID, laidIn(state)),
+    leftOut: of(LEFT_OUT, leftOutIn),
+    removed: of(REMOVED, removedIn),
+    sums: of(SUM, sumIn),
+  };
 }
 
 /** What was laid before a question, was neither left out nor gave way, whether or not its documents still count. */

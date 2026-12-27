@@ -3,6 +3,7 @@
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { Passage } from "@civicsmith/found-passages";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
+import { gradeOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@civicsmith/substrate-time";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
-import type { State } from "./state.ts";
+import { idOf, type State } from "./state.ts";
 
 export type Days = { readonly first: string; readonly last: string };
 /** The act's days for the outcome, `null` where no document that counts gives one; the passages that give them; and each
@@ -44,8 +45,11 @@ function restingOn(state: State, { by }: Attestation, zone: string) {
   const fact = datedFactOf(state.given.time, state.given.whole(), by.datedFact);
   if (fact === null) return null;
   const documents = [fact.passage.document, ...(by.passage === null ? [] : [by.passage.document])].map(String);
-  const ends = fact.stale ? null : endsOf(fact.value as Parameters<typeof bounds>[0], zone);
-  return { documents, ends, fact };
+  const letter = gradeOf(state.given.capturing, state.given.whole(), idOf(fact.passage.document));
+  // A member's own account of the day, and a copy without a letter, are evidence of nothing.
+  const isEvidence = letter.ok && letter.value.letter !== null;
+  const ends = fact.stale || !isEvidence ? null : endsOf(fact.value as Parameters<typeof bounds>[0], zone);
+  return { documents, ends, fact, isEvidence };
 }
 /** Of the days given, those that say something of their own: one less exact, within which a more exact one lies, adds
  *  nothing. */
@@ -87,6 +91,11 @@ export function actHeld(
   const past = new Set(
     dayTexts(teamTime(state.given.time, state.given.whole(), [zone]).event(read.value.id)?.putOffFrom),
   );
+  // Of a document whose text was read anew and no longer gives the day, the day isn't known until it attests the act anew.
+  const isRead = (document: string) =>
+    each.some(({ fact }) => !fact.stale && String(fact.passage.document) === document);
+  if (each.some(({ fact, isEvidence }) => isEvidence && fact.stale && !isRead(String(fact.passage.document))))
+    return { days: null, shownBy: [], documents };
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
     if (ends === null || (ends.first === ends.last && past.has(ends.first))) return [];
     const shown = textAt(state, fact.passage as Passage<Id<string>>);

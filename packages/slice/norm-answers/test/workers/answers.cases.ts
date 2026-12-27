@@ -1,7 +1,6 @@
 // What the evidence shows of an act and a norm, as papers are laid before the questions of its list, left out of them and
 // removed; what is stated of it; and what a member asks for where something is missing.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
 import { askHold, type Transaction, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -23,14 +22,10 @@ import {
   readBeforeLaying,
   removeAnswers,
 } from "../../contract.ts";
-import { begun, contract, eventAlso, laid, laying, type Of, questionOf, read } from "./support.ts";
+import { begun, certified, contract, eventAlso, expunge, laid, laying, leaving, questionOf, read, says } from "./support.ts";
 import { answersOf, storeOf, world } from "./world.ts";
 
 const told = (w: Parameters<typeof answersOf>[0]) => normAnswersChangedAfter(answersOf(w), null, 100).changes;
-const says = (words: string) => ({ words, drafted: null });
-const leaving = (of: Of, question: string, what: object, why: string, words = "It says so itself.") =>
-  ({ ...of, question, what, why, says: says(words), shownBy: [] }) as never;
-
 export const Cases = casesObject({
   // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
   "a contract below the limit is laid, the norm asked nothing of it, and the statement gives what that rests on":
@@ -82,18 +77,9 @@ export const Cases = casesObject({
     const { of, contract: paper } = await begun(w);
     await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
     await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
-    const { document } = await capture(
-      w,
-      "https://minutes.port-ellery.example/entry/7",
-      "10 March 2026.\n\nI certify:\n\nNo vote was taken.\n\nNo emergency order was made.",
-    );
-    const keeper = async (question: string, para: number) => {
-      const lays = await laying(w, document, "clerks_certificate", para, [1]);
-      const dated = await passage(w, document, 0);
-      return (await laid(w, of, question, { ...lays, lays: "keeper", of: { ...lays.of, dated } } as never)).norm;
-    };
-    assert.equal((await keeper("approved_first", 2)).reads, "undetermined");
-    const norm = await keeper("named_in_order", 3);
+    const { noVote, noOrder } = await certified(w);
+    assert.equal((await laid(w, of, "approved_first", noVote)).norm.reads, "undetermined");
+    const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
     assert.equal(normsHeld(answersOf(w), [of], null)[0]?.wasBroken, true);
   },
@@ -138,11 +124,7 @@ export const Cases = casesObject({
     const { document: amendment } = await bring(w, "Signed again.\n\nThe total price is £72,000.");
     const { norm } = await laid(w, of, "over_limit", await laying(w, amendment, "signed_contract", 1, [0]));
     assert.equal(norm.reads, "undetermined");
-    await w.done("ann", expungeDocument, {
-      document: amendment,
-      ground: { ground: "unlawful_to_hold" },
-      reason: "It may not be held.",
-    } as never);
+    await expunge(w, amendment);
     const gone = await read(w, of);
     assert.equal(gone.reads, "undetermined");
     assert.equal(questionOf(gone, "over_limit")?.reads?.why.includes("evidence_removed"), true);

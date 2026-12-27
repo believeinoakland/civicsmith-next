@@ -9,7 +9,7 @@ import { countsHere, isGone } from "./counts.ts";
 import { placesIn, placesRow } from "./found.ts";
 import { asksOf } from "./laid.ts";
 import { stoodThen } from "./list.ts";
-import { type EachNoted, type NotedRow, notedOf } from "./noted-row.ts";
+import { type EachNoted, eachNotedOf, type NotedRow, notedOf } from "./noted-row.ts";
 import { ACT_DAYS, outcomeOf, type Part, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
@@ -24,6 +24,7 @@ import {
   NOTED,
   PAIR,
   REMOVED,
+  SUM,
   WORDS,
 } from "./tables.ts";
 import { zoneOf } from "./then.ts";
@@ -80,6 +81,7 @@ function behind(state: State, working: Working): string {
   const held = {
     laid: rows.laid.map(({ act, gaveWay }) => [act, gaveWay]),
     leftOut: rows.leftOut.map(({ act, checked }) => [act, checked, hasWords(act)]),
+    sums: rows.sums.map(({ act }) => [act, hasWords(act)]),
   };
   if (!("none" in working)) {
     // What went reads alike before it is noted and after.
@@ -118,6 +120,11 @@ function clearGone(state: State, tx: Transaction, { rows }: Working, at: Instant
     for (const row of state.rows(sql`SELECT DISTINCT document FROM ${LEFT_OUT_PIECE} WHERE act = ${act}`))
       if (isGone(state, String(row.document)))
         runIn(tx, sql`DELETE FROM ${LEFT_OUT_PIECE} WHERE act = ${act} AND document = ${String(row.document)}`);
+}
+/** Clears the amounts of a document gone for good, of which a member said what they are. */
+function clearSums(state: State, tx: Transaction, { rows }: Working): void {
+  for (const document of new Set(rows.sums.filter(({ sum }) => sum !== "").map((one) => one.document)))
+    if (isGone(state, document)) runIn(tx, sql`UPDATE ${SUM} SET sum = '' WHERE document = ${document}`);
 }
 /** Notes each removal once, with whether it holds; and drops what was noted of a document that counts again. */
 function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }: WorkedOut, at: Instant): void {
@@ -180,16 +187,20 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   const list = "none" in working ? null : working.list.ref;
   if (!("none" in working)) noteRemovals(state, tx, working, at);
   clearGone(state, tx, working, at);
+  clearSums(state, tx, working);
   const [outcome, stood] = [outcomeOf(working), stoodBy(state, working)];
+  // Of two events that were merged since, each had an outcome of its own.
+  const others = eachNotedOf(state, pair).filter((one) => one.outcome !== outcome);
   const isOther = before !== null && before.outcome !== outcome;
-  if (isOther) {
-    const { moved, by: what } = movedBy(working, before);
+  for (const one of others) {
+    const { moved, by: what } = movedBy(working, { ...one, each: before?.each ?? one.each });
     runIn(
       tx,
-      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${before.outcome}, ${before.list}, ${before.version}, ${before.since}, ${at}, ${moved}, ${written(what)}, ${written(before.documents)})`,
+      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(one.documents)})`,
     );
-    tell(state, tx, pair, { did: "restated", had: before.outcome, by }, at);
-  } else if (did || (before !== null && before.stood !== stood))
+    tell(state, tx, pair, { did: "restated", had: one.outcome, by }, at);
+  }
+  if (others.length === 0 && (did || (before !== null && before.stood !== stood)))
     tell(state, tx, pair, { did: "answered", had: null, by }, at);
   // While a norm has no list nothing is compared, and what was noted of its answers stays to be compared with later.
   const parts = "none" in working ? null : [...working.parts.values()];

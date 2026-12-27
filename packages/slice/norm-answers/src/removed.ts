@@ -4,6 +4,7 @@
 import type { AbsenceFrom, RuleQuestion } from "@civicsmith/found-rule-questions";
 import { digestsOf, documentFacts } from "@civicsmith/intake-capture";
 import { searchedIn } from "./found.ts";
+import { wentAt } from "./gone.ts";
 import type { ListHeld } from "./list.ts";
 import type { NotedRow } from "./noted-row.ts";
 import { isTerm, laidStill, type RemovedRow, type Rows } from "./standing.ts";
@@ -87,10 +88,11 @@ function textOf(state: State, document: string): string | null {
 export function isEnded(
   state: State,
   { key, all, counts, rows, list }: Pick<Given, "key" | "all" | "counts" | "rows" | "list">,
-  held: readonly Pick<RemovedRow, "at" | "place">[],
+  held: readonly Pick<RemovedRow, "document" | "at" | "place">[],
 ): boolean {
+  // An act or a firing may note a removal long after it was: a document that came between is one that came after it.
   const last = held
-    .map(({ at }) => at)
+    .map(({ document, at }) => [at, wentAt(state, document) ?? at].sort()[0] ?? at)
     .sort()
     .at(-1);
   if (last === undefined) return true;

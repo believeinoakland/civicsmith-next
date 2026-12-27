@@ -1,18 +1,19 @@
 // Civicsmith's statement of a norm and an act, for whoever puts it into words. Where it is to stand outside the team it is
 // worked out from the documents that may go alone, and is given only where they show what all that counts shows.
-import type { QuestionRead, ValueRead, WordsRead } from "@civicsmith/found-rule-questions";
+import { daysIn, type QuestionRead, type ValueRead, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, toldOf } from "./counts.ts";
+import { placesIn } from "./found.ts";
 import { wentAt } from "./gone.ts";
-import { datedBy } from "./laid.ts";
+import { asksOf, datedBy } from "./laid.ts";
 import { named } from "./named.ts";
 import { markOf } from "./noted.ts";
 import { RULE, type WorkedOut, workingOf } from "./outcome.ts";
 import { isWithheld, reachesOf, wordsOf } from "./reading.ts";
 import { isEnded, placeOf } from "./removed.ts";
-import { documentsLaid, type LeftOutRow, laidStill } from "./standing.ts";
+import { documentsLaid, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
 import { idOf, State } from "./state.ts";
 import { WORDS } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -42,18 +43,25 @@ function outsOf(state: State, { rows, list, pair }: WorkedOut): readonly Out[] {
 const hasWords = (state: State, act: string): boolean =>
   state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
 /** Whether what was left out holds a statement back from outside: a member's word alone that the reader couldn't be
- *  shown; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
+ *  shown, or that it says nothing where by its text as it reads now it does; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
  *  holds nothing back. */
 function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out, mayGo: (id: Id<string>) => boolean) {
-  if (one.checked) return false;
   const counts = (document: string) => countsHere(state, null, working.pair.project, document);
+  // Its text may have been read anew since it was found to say nothing.
+  const asks = asksOf(working.list, one.question);
+  const speaks = (id: string) => {
+    const { places, joined } = placesIn(state, id, asks);
+    return places.length > 0 || joined > 0;
+  };
+  if (one.why === "says_nothing" && documents.some((id) => counts(id) && speaks(id))) return true;
+  if (one.checked) return false;
   if (documents.every(counts)) return !documents.every((id) => mayGo(idOf(id))) || !hasWords(state, one.act);
   const place = placeOf(
     working.list.list.questions.find(({ question }) => question === one.question),
     as,
   );
-  const went = documents.filter((id) => !counts(id)).map((id) => ({ at: wentAt(state, id), place }));
-  const known = went.flatMap(({ at, place: its }) => (at === null ? [] : [{ at, place: its }]));
+  const went = documents.filter((id) => !counts(id)).map((id) => ({ document: id, at: wentAt(state, id), place }));
+  const known = went.flatMap(({ at, ...one }) => (at === null ? [] : [{ ...one, at }]));
   const given = { key: one.question, all: [], counts, rows: working.rows, list: working.list };
   return known.length < went.length || !isEnded(state, given, known);
 }
@@ -111,8 +119,34 @@ function datesOf(state: State, working: WorkedOut): C.NormStatement["datedBy"] {
     }
   return [...all.values()];
 }
+/** The evidence with the words that a member wrote of each sum, `null` where they were removed for good or are kept from
+ *  the call, since they would tell of a source. */
+function spoken(state: State, eyes: Eyes, rows: Rows, asked: WorkedOut["asked"]): WorkedOut["asked"] {
+  const kept = new Set(
+    rows.sums.flatMap(({ act }) => {
+      const { words } = wordsOf(state, eyes, act);
+      return words ?? [];
+    }),
+  );
+  return {
+    ...asked,
+    answers: asked.answers.map((answer) => ({
+      ...answer,
+      laid: answer.laid.map((laid) => ({
+        ...laid,
+        sums:
+          laid.sums === null
+            ? null
+            : {
+                ...laid.sums,
+                each: laid.sums.each.map((one) => (one.said === null || kept.has(one.said) ? one : { ...one, said: null })),
+              },
+      })),
+    })),
+  };
+}
 function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out[]): C.NormStatement {
-  const { pair, list, act, asked, worked } = working;
+  const { pair, list, act, asked, worked, rows } = working;
   if (worked === null) throw new TypeError("norm-answers: a statement of no outcome");
   return {
     event: pair.event,
@@ -121,7 +155,7 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
     portion: pair.portion,
     by: list.ref,
     place: { profile: list.list.place, sha256: list.placeSha },
-    from: asked,
+    from: spoken(state, eyes, rows, asked),
     actShownBy: act.shownBy,
     datedBy: datesOf(state, working),
     worked,
@@ -139,6 +173,12 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
     reaches: reachesOf(working),
     stillPartOf: list.stillPartOf,
   };
+}
+/** Whether the act's first and last day stand in the words that give them, as whoever reads the statement finds days
+ *  (`daysIn`): "February 2026" gives both within the team, and is no day that a reader finds. */
+function isActShown({ act: { days, shownBy }, list }: WorkedOut): boolean {
+  const read = new Set(shownBy.flatMap(({ words }) => daysIn(words, list.place).map(({ day }) => day)));
+  return days === null || (read.has(days.first) && read.has(days.last));
 }
 /** Whether something stands in the way of stating outside the team what is stated within it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -172,6 +212,6 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) =>
   if (isHeldBack(state, all, outs, mayGo)) return refuse("not_publishable");
   const narrowed = state.narrowed(mayGo);
   const may = workingOf(narrowed, null, pair);
-  if ("none" in may || may.worked === null || readingsOf(may) !== readingsOf(all)) return refuse("not_publishable");
+  if ("none" in may || !isActShown(may) || may.worked === null || readingsOf(may) !== readingsOf(all)) return refuse("not_publishable");
   return accept({ states: stated(narrowed, eyes, may, outs), mark });
 };
