@@ -1,8 +1,8 @@
 # Claims: nobody is asked whether a rule was broken
 
-27 December 2026, for the builders of job 7 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from `determinations-answers.md` (newest on `claude/br-3b`), whose names hold, and takes the place of its rows 7a, 7b and 12b and of what its §7 says of `slice/citing`, `slice/basis` and the four packages below them. What a member concludes says what happened and what shows it. Whether a rule was followed the evidence decides, and Civicsmith states it in a determination (`ghfdbc`, `kg2pxq`, `c02xkd`). Nothing was built or run; the contracts type-check, their code doesn't yet.
+27 December 2026, for the builders of job 7 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from `determinations-answers.md` (newest on `claude/br-3b`), whose names hold, and takes the place of its rows 7a, 7b and 12b and of what its §7 says of `slice/citing`, `slice/basis` and the four packages below them. What a member concludes says what happened and what shows it. Whether a rule was followed the evidence decides, and Civicsmith states it in a determination (`ghfdbc`, `kg2pxq`, `c02xkd`). 
 
-**The contracts stand as code on `claude/br-7`,** each to go to `main` only with its code. New functions stand as `declare const`; the builder binds them. A builder takes the sections named in §3 onto the package as it then is. The text for `slice/case-checks` and `slice/case-check-forms` stands here (§4), since those are being cut.
+**What is built,** 27 December: 7c, 7a-0, 7a-1a and 7a-1b are on `main`, and 7a-2 comes with this page. For those the contracts and the code govern, and what building changed is said in each unit's row (§2). 7b and 12b are open; the contracts of 7b stand as code on `claude/br-7`, to go to `main` only with their code.
 
 ## 1. The hard points, settled
 
@@ -22,18 +22,19 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 12. **That a rule *was* followed is refused alike.** Raised with Bob on `c02xkd` and decided meanwhile as option 1, for him to overturn. A second list for each language, `followed_words`, found by the same two functions, told by the same code `words_accuse`, spared in quotations by the same rule: so every caller has it with no change of its own. It takes such a verb only beside the name of a rule, a duty or the law; "followed the usual procedure", "the vote followed a hearing", "complied with our request" and "must comply with the Act" pass (§2). *To undo it:* that kind of word comes out, before a first case is signed. *Cost:* now and then a harmless sentence ("the bidder met the requirements").
 13. **Whether.** "It isn't known whether the mayor violated the charter" says nothing of what happened, and is just what a member should be able to say. Both lists pass over words behind "whether" in the same clause. A denial and a plain question stay refused.
 14. **What an ordinary sentence meets.** "The clerk failed to post the agenda" is refused, and "The clerk did not post the agenda" isn't: the refusal says so by that example. An allegation told without quotation marks ("The complaint alleges a violation") is refused, and is quoted from the complaint. So are a private person's failing and a title with such a word in it.
-15. **For which office a leg on a rule is measured** (`np67qm`), once no yes names one. The office of the determinations that the case states on the finding, where they name one alone. Where they name several, the one of them that the question is about, if that is one. Where there is none, the one body the question is about, as today. Else it is undetermined, as today (`BODY_UNTOLD`). So a leg and the determination beside it never speak of two offices.
-16. **Whom a case concerns.** `concernedBy` of `slice/case-checks` takes an office from the yes too, and by it a member's tie is disclosed (`1ttscf`). With the yes gone in silence, a tie to the very office that a case is about could stay untold. So it takes each office whose act a stated determination is of.
+15. **For which office a leg on a rule is measured** (`np67qm`), once no yes names one. The office of the determinations that the case states on the finding, where they name one alone. Where they name several, the one of them that the question is about, if that is one. Where there is none, the one body the question is about, as today. Else it is undetermined, as today (`BODY_UNTOLD`). So where they name one alone, a leg and the determination beside it speak of the same office. As built, where they name several and the question is about none or several of those, the leg is undetermined, and says so in words of its own (`BODIES_SEVERAL`).
+16. **A set of reasons that the member can't see** (found in building 7a-2). A set whose legs are all withheld from a member is left out of what they read, so its words that accuse are told to them by nobody. It is judged all the same, since a case would state it and be refused for good: their conclusion is refused by `words_accuse` with no word named, and `accuses` of a version leaves it out for them. *Cost:* such a member learns only at the act that somebody who sees more has to write the other version.
+17. **Whom a case concerns.** `concernedBy` of `slice/case-checks` takes an office from the yes too, and by it a member's tie is disclosed (`1ttscf`). With the yes gone in silence, a tie to the very office that a case is about could stay untold. So it takes each office whose act a stated determination is of.
 
 ## 2. The units
 
 | Unit | Changes | Waits for |
 |---|---|---|
-| **7c. The docket finds the office** | `slice/docket`, `tools/world-docket` | **nothing** |
-| **7a-0. A case states no member's yes** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records`, `ui/case`, `edge/words` | pull request 1032 on `main`, for `slice/success-records`; 7c. The cut of `slice/case-checks` (1030) is in |
-| **7a-1a. Both kinds of word, one rule for quotation marks** | `found/rule-questions`, `found/jurisdictions` | 1a, 1b on `main` |
-| **7a-1b. The case goes by it** | `slice/case-judging` | 4b, 7a-1a |
-| **7a-2. Nobody is asked** | `slice/question-reading`, `slice/citing`, `slice/project-stances`, `slice/contradiction-acts`, `ui/question`, `ui/document`, `edge/words`, `app/plane` | 7a-0, 7a-1a |
+| **7c. The docket finds the office** | `slice/docket`, `tools/world-docket` | on `main` |
+| **7a-0. A case states no member's yes** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records`, `ui/case`, `edge/words` | on `main`. As built also the worlds of `slice/case-preparation` and `slice/case-signing`, and `substrate/organisations`, by which a tie to an office corrected since is told |
+| **7a-1a. Both kinds of word, one rule for quotation marks** | `found/rule-questions`, `found/jurisdictions` | on `main` |
+| **7a-1b. The case goes by it** | `slice/case-judging` | on `main` |
+| **7a-2. Nobody is asked** | `slice/question-reading`, `slice/citing`, `slice/project-stances`, `slice/contradiction-acts`, `ui/question`, `ui/document`, `edge/words`, `app/plane` | with this page |
 | **7b. The answer leaves what is kept** | `slice/basis`, `slice/question-keeping`, `slice/question-reading`, `slice/citing` (one line), `edge/words` | 7a-2 |
 | 12b. The last names | the argument in the three acts and whoever sends it; `ChainFinding.againstOffice`, `AgainstOffice`, `officeTexts`, `office_finding_unsupported` in `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` | 7b, 10 |
 
@@ -42,10 +43,11 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 - **7a doesn't wait for 6b.** `slice/case-checks` imports `againstOffice` and `judgeOfficeAnswer`, so no test fixture frees 7a-2: it wouldn't compile. But taking the yes out of a case needs nothing of what 6b waits for (3b-4, 4b, 6a, 6b-1). So that part is a unit of its own, 7a-0, and 6b-2, the largest unit of the rebuild, has that much less. Between 7a-0 and 6b-2 a case is against no office in a member's words, and states determinations as it does today; nothing is installed.
 - **7a-1 is two.** 7a-2 needs only the function, not `slice/case-judging`, so it doesn't wait for 4b.
 - **Eight packages in 7a-2.** An act that asks and a screen that asks can't part company: with the screens first, an act refuses for an answer nobody gave, or a "no" is written in a member's name (`s8y2p6`); with the acts first, `ui/question` still offers a yes that nobody keeps. Six of the eight lose code and gain a few lines; `slice/question-reading` gains one function. `app/plane` was missing from the table: it fills the finder's slot, and its test concludes with a yes.
+- **7a-2 was built whole,** over the five packages a unit usually has. It could have been cut only by letting an act ask what no screen answers, or a screen offer a yes that nobody keeps.
 - **`slice/basis` goes in 7b,** since after 7a-2 only the two keepers and `edge/words` read its form.
 - **7c is new, and first.** `subjectsNamed` of `slice/docket` takes the offices a response can be from as its subject from `chain[].againstOffice` alone (`src/judge.ts`, `subjectsOf`). From 7a-0 on that is `null` in every case, and the office would no longer be offered (`ta9082`). It reads besides `determinations[].act.office`, which the form of a case has on `main` today, whatever was stated of the act; each name once.
 
-**The builders' order.** One worker each for 7c, 7a-0 and 7a-1a, beside each other as far as the table lets them; one for 7a-2; the same or another for 7b. 7a-1b goes with whoever has 4b, or after it.
+**The builders' order.** 7b is next, for one worker; it waits for 7a-2 alone.
 
 | Unit | Files | What |
 |---|---|---|
@@ -66,11 +68,12 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 **Words.** Out in 7a-2: `office_answer_missing`, `office_answer_malformed`, `office_duty_unnamed`, `office_duty_benchmark`, `basis.office-answer-part` where it is told, and the sentences `screen.contradiction.office-*` and `screen.question.office*` that nothing uses then. `not_an_office` stays (`slice/norm-answers`). Out in 7a-0: `office_answered`, `cause_not_established`, `effect_left_out`. Out in 7b: `basis.office-kept`, `basis.office-answer-part`. In:
 
 - `words_accuse`, for all who refuse by it: "These words say whether somebody followed a rule: {words}. No member says that: the evidence decides it, and Civicsmith states it in a determination." "Say what happened and what shows it: not 'the clerk failed to post it' but 'the clerk did not post it'. To quote a document, cite the passage that the words stand in."
+  As built the words found are told as facts beneath the sentence, `in` and `words` for each, since a refusal's sentence takes no values.
 - `accuses`, at a version: "Nobody can conclude on this reading as it is worded: {words}." The act: "Write another reading from this one".
 - `AccusingIn`: "What the reading says", "A set of reasons", "What would change it", "What is said beside it".
 - To `screen.question.conclude-takes`: "Say what happened and what shows it, not whether a rule was followed or broken."
 
-**The words that a rule was followed, for English.** Tried by themselves on the sentences below; the builder has each pattern stand as those of `en-accusing.ts` do. `KEPT` leaves out "procedure", "protocol" and "guideline", and an order, act or resolution without a word that makes it a rule.
+**The words that a rule was followed, for English.** *As first drawn; `languages/en-followed.ts` of `found/jurisdictions` governs, which finds more ("The city complied", "as required by the Brown Act", "within policy") and lets the bidder's requirements and the protest that followed a court's order pass.* Tried by themselves on the sentences below; the builder has each pattern stand as those of `en-accusing.ts` do. `KEPT` leaves out "procedure", "protocol" and "guideline", and an order, act or resolution without a word that makes it a rule.
 
 ```ts
 const NUMBERED = R`(?:§{1,2}|(?:sections?|sec\.|articles?)\s)\s?\d[\w.:-]*(?:\(\w+\))*`;
@@ -107,6 +110,8 @@ const FOLLOWED = [
 - **`slice/norm-answers`** (3b-1, whose builder has it): in the comment of `WordsAccuse`, "(`accusingWords` of `found/rule-questions`)" becomes "(`accusingUnlessGiven` of `found/rule-questions`; a quotation is given by the pieces that the member shows with these words, a member's own account excepted, and one that can't be read gives nothing), and "or that they followed one" is added to what these words say". The same holds for the cause and the notes of `slice/determinations`. Until 7a-1a is in they ask `accusingWords`, and a case refuses what slipped by.
 
 ## 4. 7a-0: what goes from a case, and what 6b then finds
+
+*Built, and so `main` governs. It differs from this text in one thing that 6b-2 meets: a case is stated in two passes. Each finding is stated first, whose fingerprint says nothing of what binds whom; then `offices` is asked with that, by the same choice as `read`; then each rule is measured. Where `offices` can't be told, the part `determinations` is unread and nothing is signed.*
 
 **`slice/case-check-forms`:** the want `office_answered` goes, its comment with it, and from the wants of `chain_incomplete` (there and in `src/checked.ts`); the notices `cause_not_established` and `effect_left_out` go, comments too. In `ConcernsShown` "an office a finding is against" becomes "an office whose act it sets beside a rule".
 
