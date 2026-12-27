@@ -205,7 +205,7 @@ export const CHECKER = {
   "stated.list_not_ours":
     "determination {determination} (rule {rule}) goes by a list of questions that Civicsmith is not known to have published",
   "stated.words_accuse":
-    "a member's own words say that somebody broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
+    "a member's own words say whether somebody followed or broke a rule, which only Civicsmith says, from the evidence: “{words}”, at {at}",
   "rule.reads.followed": "the rule was followed",
   "rule.reads.not_followed": "the rule was not followed",
   "rule.reads.asked_nothing": "the rule asked nothing of this act",
