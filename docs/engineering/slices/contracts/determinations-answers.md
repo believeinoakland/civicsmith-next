@@ -23,7 +23,7 @@ Each with what it costs. Where the canon settles it, the entry is named; where n
 
 **What the first twelve lists showed** (`rule-lists.md`). 13. A page captured, or a record of the last publication, shows that a thing was there by a day and not since when. The list says so of the kind (`gives`), and a late capture then leaves the question not known; it never shows that something came late. 14. Where the law can be read in more ways than one, or asks what this form can't ask, the question is `open`: the outcome that turns on it is `undetermined`, never `no_measure`.
 
-**What reading the cut showed.** 15. **The answers belong to no determination,** so they are a package of their own (§2). 16. **Two determinations of one act can't differ.** A new one in an old one's place reads each norm as the old one did, whatever is laid. So the way of ending an escalation "by a new determination in the old one's place that shows the norm complied with now" (`v2vz12`) shows only that there was no breach; compliance after a breach is another act, a cure. The code of that way stays; the entry's words are for the architecture session. 17. **A harm outlives its outcome.** Where the evidence comes to show no breach, what members recorded of the harm stays and says so, and can't be added to. *Cost:* while a document is held out of use, a harm can't be corrected. 18. **An office's former id.** `binds` doesn't count what was recorded for an office before it was corrected to another: an adoption then reads as none, and a benchmark isn't seen. It never gives a false "not followed". It is mended in `substrate/norm-binding` (unit 3c), where every reader gains, and not here, where it would be the second walk beside that of `slice/case-checks`. A flaw notice stands on `binds`.
+**What reading the cut showed.** 15. **The answers belong to no determination,** so they are a package of their own (§2). 16. **Two determinations of one act can't differ.** A new one in an old one's place reads each norm as the old one did, whatever is laid. So the way of ending an escalation "by a new determination in the old one's place that shows the norm complied with now" (`v2vz12`) shows only that there was no breach; what puts a breach right is a cure (§3.3). The entry says so now (item 1010): that way is no way of "restored" any more, and shows "no breach". 17. **A harm outlives its outcome.** Where the evidence comes to show no breach, what members recorded of the harm stays and says so, and nothing is added; it can still be settled, as measuring zero (item 763 (e)), without which an escalation over that norm and another that was put right could never end. *Cost:* while a document is held out of use, a harm can be corrected to nothing else. 18. **An office's former id.** `binds` doesn't count what was recorded for an office before it was corrected to another: an adoption then reads as none, and a benchmark isn't seen. It never gives a false "not followed". It is mended in `substrate/norm-binding` (unit 3c), where every reader gains, and not here, where it would be the second walk beside that of `slice/case-checks`. A flaw notice stands on `binds`.
 
 ## 2. What goes, what stays, what is new
 
@@ -55,7 +55,7 @@ Read against the cut of Port B #6 (commit 68e383ef4 of `claude/sm-b6-effects`, w
 | for the packages above | 1004 to 1196 | Stays: `judgeFinding`, `findingStands`, `figureNow`, `determinationsOnFindings`, the feed. `BreachStands` in new words; new: the statement, `determinationsSeen`, `determinationsHeld` (F) |
 | for what a breach did, and what cured it | 1197 to the end | Stays: `EffectsOfBreach`, `registerBreachEffects`. A line tells how a norm reads (G) |
 
-**`slice/breach-effects`:** no op, no refusal and no table changes. A breach was what a member found, and stayed; now it is what the evidence shows, and can come and go. So where a breach is read goes by which determination names the norm, not by what was found; a part of a harm says how the norm reads now; and nothing is added to a harm while it doesn't read `not_followed` (§3.3).
+**`slice/breach-effects`:** no op and no table more; `linkCure` takes a second kind of cure, with one refusal's reasons, and `CureShown` tells which it is. A breach was what a member found, and stayed; now it is what the evidence shows, and can come and go. So where a breach is read goes by which determination names the norm, not by what was found; a part of a harm says how the norm reads now; and nothing is added to a harm while it doesn't read `not_followed`, though it can be settled as zero (§3.3).
 
 ## 3. The exact text
 
@@ -465,7 +465,7 @@ export type DeterminationInLine = Pick<DeterminationListed, "determination" | "p
 
 ### 3.3 `slice/breach-effects`
 
-In the head, "The breach itself is a norm that a determination of `slice/determinations` finds noncompliant" becomes "The breach itself is a norm of a determination of `slice/determinations` that Civicsmith states was not followed". The rule "where a breach is read" becomes two; its table stays under the first:
+In the head, "The breach itself is a norm that a determination of `slice/determinations` finds noncompliant" becomes "The breach itself is a norm of a determination of `slice/determinations` that Civicsmith states was not followed". The rule "where a breach is read" becomes three; its table stays under the first:
 
 ```text
 // Rule: where a breach is read. A breach is one norm, and one portion of it or the whole, of which Civicsmith states, or
@@ -476,9 +476,31 @@ In the head, "The breach itself is a norm that a determination of `slice/determi
 //
 // Rule: a breach that reads so no more. The evidence, the norm or its list may come to show something else. The harm and
 // the cures stay as they are and say how the norm reads now (`breachReads`). A part can be read, said to be addressed and
-// removed, and a cure ended; none is recorded, revised or linked until the norm reads `not_followed` again
-// (`not_a_breach`). No case states either of them meanwhile (`outcomeStands`).
+// removed, and a cure ended; and a part can be revised, where the norm reads `followed` or `asked_nothing`, to one that
+// measures zero, which settles it: nothing broke the norm, so nothing was done by it. No other part is recorded or
+// revised, and no cure linked, until the norm reads `not_followed` again (`not_a_breach`). No case states either of
+// them meanwhile (`outcomeStands`).
+//
+// Rule: what cures a breach. This rule alone says it, and `cures.ts` alone judges it; every other place asks whether a
+// cure stands.
+//
+// | A cure is | Shown by | Stands while | Told as |
+// |---|---|---|---|
+// | `followed_later`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm | it does | the norm was followed later |
+// | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read | the act was undone, and never that the norm was followed |
+//
+// Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
+// cure. Neither says anything of the harm.
 ```
+
+**The second kind of cure** was decided by the discussion session while Bob is away and is asked of him (`qxq2d4wdk`, on `vs0tsj`); the entry doesn't say it yet. If he answers otherwise, the second row, `undone` below and the note beside them come out, and nothing else moves.
+
+```ts
+/** What a member gives as the cure, unchecked (rule: what cures a breach). */
+export type CureAsked = { readonly by: string } | { readonly undone: PieceAsked };
+```
+
+`linkCure` takes `readonly cure: CureAsked` in place of `by`. `NotACure` is refused for `undone` too, by the reasons `not_the_office` (the document isn't the office's own, or the record doesn't tell that it is), `not_after` and `order_untold`; a piece that can't be cited, by the codes of `slice/content`. In `slice/determinations`, `CureShown.by` becomes `{ readonly followed: DeterminationId } | { readonly undone: PieceNamed }`: the package that keeps a cure tells which it is, and whoever words it takes the kind from there. That the document says the act was undone is the member's word, open to every reader, as that a document is about an act is. *Tables:* the row of a cure holds one or the other; an expunging takes the piece with its document, and the cure then stands no more.
 
 `ConsequenceShown` gets, after `portion`:
 
@@ -490,7 +512,7 @@ In the head, "The breach itself is a norm that a determination of `slice/determi
 
 A part, and a cure, say by being there that the norm once read `not_followed`. So where anything of that norm's answers is withheld from the call (`NormRead.withheld`), each is left out whole, of every list and total too, and the determination says that something is withheld.
 
-In comments alone: `NotABreach`, "The norm doesn't read `not_followed` there now; a consequence belongs to a breach alone." `NotACure`, "does not find its act compliant with that norm" becomes "does not read `followed` for that norm" (the reason stays `not_compliant`). `outcomeStands`, a part `stands` only while its norm reads `not_followed` too, and a cure while the norm of its breach does. `BreachRestored`, `determination` is "that the newest determination of the line is live and the norm reads `followed` there", which, a line being of one act, means that the evidence shows no breach any more; and in `breachEnded`, "found broken" becomes "names, and that reads or ever read as not followed" (`wasBroken`).
+In comments alone: `NotABreach`, "The norm doesn't read `not_followed` there now; a consequence belongs to a breach alone, but that one recorded while it did may be revised to measure zero where the norm reads `followed` or `asked_nothing`." `reviseConsequence` gains `NotABreach` and says the same. `NotACure`, "does not find its act compliant with that norm" becomes "does not read `followed` for that norm" (the reason stays `not_compliant`). `outcomeStands`, a part `stands` only while its norm reads `not_followed` too, and a cure while the norm of its breach does. `BreachRestored`, `determination` is "that the evidence now shows no breach: the newest determination of the line is live and the norm reads `followed` or `asked_nothing` there", and `cure` "that a cure of the breach stands, of either kind"; the code of the first stays, and it settles a norm but never by itself makes an ending "restored" (`v2vz12`). In `breachEnded`, "found broken" becomes "names, and that reads or ever read as not followed" (`wasBroken`).
 
 ## 4. The tables
 
@@ -554,16 +576,16 @@ export declare const onceInCall: <T>(ops: PackageOps, within: CallContext | null
 |---|---|
 | the member who began the determination or last looked, by the rule of today's To-do, where neither the outcome it had nor the one it has is withheld from them | a To-do, `outcome_moved`, naming the determination; gone as the other is, by `reevaluate` or `supersede`, since opening a page writes nothing. Not for a change that this member made |
 | `slice/determinations` | the feed of `slice/norm-answers`; it tells every determination of that act in the project, and all below hear of it from its own |
-| `slice/breach-effects` | the feed. Harm and cures stay where they are and can be read; no act on the breach is taken while the norm doesn't read `not_followed`; a cure stands only while the later act reads `followed` |
+| `slice/breach-effects` | the feed. Harm and cures stay where they are and can be read; while the norm doesn't read `not_followed` no act on the breach is taken but to settle a harm as zero; a cure stands by its rule (§3.3) |
 | `slice/action-keeping`, `slice/action` | the feed. A draft with the statement shows that it moved and can't be approved before the new one is placed; what was sent stays as sent, and shows what the statement is now |
-| `slice/escalation` | the feed. Nothing further is proposed where no norm reads `not_followed`; ending with "no breach" names which answer changed, by which document and since when (`kx7enk`), from `OutcomeHad.by`. To a call from which that norm's answers are withheld, an escalation says that something is, as a harm does |
+| `slice/escalation` | the feed. Nothing further is proposed where no norm reads `not_followed`; ending with "no breach" needs every norm pursued to read `followed` or `asked_nothing`, and names which answer changed, by which document and since when (`kx7enk`), from `OutcomeHad.by`. To a call from which that norm's answers are withheld, an escalation says that something is, as a harm does |
 | a case being prepared, or checked and held | `determination_changed`: the check is void (`4v8k5m`) |
 | a signed case | never altered. Its owners are told; the next edition states the new outcome and says that it changed |
 | the other team | nobody tells them (`bcw5xd`) |
 
 **An answer corrected** is one thing left out and another laid; a slip in laying, as the wrong words for a day, is the same passage laid anew, which takes the other's place. All stay readable. **A list corrected** comes with a release: on its first firing the consumer of `slice/norm-answers` takes each act and norm whose noted version isn't the shipped one, a batch at a time; a read doesn't wait for it, and answers by the new list at once. An administrator learns of the release as of any change in a shipped layer (`e9s7mm`).
 
-**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a norm not in force on the act's day can't be named (as today); no outcome can be given or changed by hand; accusing words in a cause, a note or a reason are refused; no document can be left out as wrong, nor as saying nothing where the copy reads in it what is asked; at most 200 things laid before one question; a document limited to other projects can't be laid here, though the member sees it; one that attests the act can't be left out as being about another; an outcome isn't stated while a document tied to the act is unread; nothing is added to the harm of a breach that reads so no more; none is stated to somebody who may not see a document it rests on.
+**What a member is refused, or meets as a limit,** for Bob to know of (contracts' rule 4): a norm not in force on the act's day can't be named (as today); no outcome can be given or changed by hand; accusing words in a cause, a note or a reason are refused; no document can be left out as wrong, nor as saying nothing where the copy reads in it what is asked; at most 200 things laid before one question; a document limited to other projects can't be laid here, though the member sees it; one that attests the act can't be left out as being about another; an outcome isn't stated while a document tied to the act is unread; nothing is added to the harm of a breach that reads so no more, though it can be settled as zero; none is stated to somebody who may not see a document it rests on.
 
 ## 6. `substrate/norm-binding`
 
@@ -602,13 +624,13 @@ Take these as they stand. A package that needs another name asks here first.
 | `slice/case-judging` | `workOut`, `readList`, `accusingWords`, `termStands`, `standsIn`, `ruleListKnown` | `determination_overstated`: what is stated isn't what `workOut` gives from the answers, or `says` isn't `civicsmithSays`. New checks: `words_accuse`; `rule_words_differ`, the rule's words in its document aren't the list's (`sameRuleText`); `answer_words_differ`, an answer's words aren't in the document's text, or the text holds a place that `standsIn` or `termStands` finds and the answer doesn't give; `list_not_ours`. `office_finding_unsupported` goes by `RuleStated` |
 | `tool/case-checker` | the same, and `ruleListKnown` | Works each outcome out again and says so. It says of each list `current`, `corrected` (by which, and what changed) or `not_known`; and that how the rule stood, the office's level, that each document is about this act, or about another where it was left out, and that nothing else was held, are the team's word. Where part of a document is covered it says that the whole couldn't be searched |
 | `slice/case-checks` | `statementOf` with `mayGo` from what the case may carry, `statementStands` | `determination_misstated` by the mark. What stands in the way of a statement is told to owners who may see it. The question whether a conclusion is against an office, unanswered, is no fault any more |
-| `slice/success-records` | `statementOf`, `NormShown.reads` | `determinationsForCases` gives `RuleStated`. A cure is an act that reads `followed`. `moved.ts` hears `restated` |
-| `slice/breach-effects` | `DeterminationInLine` (`reads`, `wasBroken`) | Acts on a breach need `not_followed` now; the harm says how the norm reads now (`breachReads`) |
+| `slice/success-records` | `statementOf`, `NormShown.reads` | `determinationsForCases` gives `RuleStated`. A cure is by its rule (§3.3), and one that is `undone` is worded so. `moved.ts` hears `restated` |
+| `slice/breach-effects` | `DeterminationInLine` (`reads`, `wasBroken`) | Acts on a breach need `not_followed` now, but the settling of a harm as zero; the harm says how the norm reads now (`breachReads`) |
 | `slice/basis` | nothing | `OfficeAnswer`, `OfficeKept`, `readOfficeAnswer` and their codes come out, last (12b) |
 | `slice/citing` | `accusingWords` | `againstOffice`, the finder's part in it and `office_*` come out; a conclusion with accusing words is refused, `words_accuse` |
 | `slice/action-keeping` | `Statement`, `StatementMark`, `statementStands`, `determinationsSeen` | An action carries statements, each by determination, norm, portion and mark; `OverrideGround`, `OverrideShown` and the disclosure `override` come out; `claimStands` answers `stands`, `moved` or `gone` |
 | `slice/action` | the same | `claims_breach` becomes `states`: which statements it carries. `BreachUngrounded` and the grounds come out |
-| `slice/escalation` | `BreachStands`, `OutcomeHad`, `determinationsHeld` | Hears `restated`. Opens on `not_followed`; "no breach" is refused while a norm pursued reads `not_followed`, and names what changed |
+| `slice/escalation` | `BreachStands`, `OutcomeHad`, `determinationsHeld` | Hears `restated`. Opens on `not_followed`; Ends by `v2vz12`: "no breach" is refused unless every norm pursued reads `followed` or `asked_nothing`, so on `undetermined`, `no_measure` and where none is stated too, and names what changed; "restored" needs each norm pursued to have a standing cure or to read so, one cure at least, and the consequences addressed, the harm of a norm never broken settled as zero first |
 | `slice/filings` | `civicsmithSays`, `Statement`, `accusingWords` | A block that is a statement goes in whole, can't be edited, and is marked Civicsmith's; approving is refused by `words_accuse`, or while a mark `moved`. Its own list of assertion words comes out |
 | `slice/project-stances`, `slice/contradiction-acts`, `slice/question-keeping`, `slice/question-reading`, `ui/document` | nothing | The answer on an office is no more asked, kept or shown (§8, 7b) |
 | `slice/action-dates` | nothing | Its word for `claims_breach` becomes one for `states` |
@@ -690,7 +712,7 @@ One worker each for 3b-1 and 3b-3, one for both pull requests of 3b-2, one for 3
 
 - 3b-1: each thing that may not be known, one at a time, leaves an outcome of the list undetermined and names it. Every order of laying gives the same. Nothing laid or limited in another project moves an outcome, a refusal, a count or a page, for whoever sees it and whoever doesn't. Of two documents that say the same and go in one act, with a third that says otherwise, no outcome comes. After an expunging, a fresh copy of what was left gives none; a cleared copy that reads as before does, and so does a document never held. One that goes and changes nothing holds nothing, and what is laid later counts. A project tells by nothing that another laid a document. A slip laid anew counts once. A reader who may not see a document that was left out sees no outcome it once gave. A day that a member alone states isn't the act's. A declared benchmark is undetermined, and its difference stands beside it; an unrecorded one the same, with none declared. A clause laid as "$48,000" where another says "$72,000" reads both. An amount in a table's cell is `read_in_part`. `normStatement`: a confidential paper that shows the adoption, the emergency or the day of the act gives `not_publishable` to who may see it and `withheld` to who may not; the same contract from the city's site gives the outcome.
 - 3b-3: a determination of one act reads as another of it does, a new one in its place too; `undetermined` while a finding fell, and by itself again; the feed tells each determination of the act once; the member whose act it was gets no To-do; a statement moves with an answer put back.
-- 3b-4: harm and cures go on to the newest that names the norm; nothing is recorded while it reads otherwise; a cure falls with the outcome of the later act, and stands again with it.
+- 3b-4: harm and cures go on to the newest that names the norm; nothing is recorded while it reads otherwise, and a harm can be revised to zero alone, not while it is undetermined; a cure falls with the outcome of the later act, and stands again with it; one that is undone falls with its document, and is never told as followed.
 
 **Who uses what changes,** by `canon uses` and a search of the code on this branch. `slice/breach-effects`' own users are still imported from `slice/determinations` until 2 is finished.
 
