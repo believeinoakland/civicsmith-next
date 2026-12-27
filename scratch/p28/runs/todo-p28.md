@@ -48,3 +48,4 @@
 - 12:31 1087: ci failed once on norm-answers' lasting.cases.ts 'one more than may stand...' (storage timeout); rerun, merge26.sh runs; the case is mended by 3b-3's third writer.
 - 12:34 1087 MERGED (substrate/organisation-forms).
 - 12:37 br-3b3-r read (d7077046d, 6a913fca8): who sees one of a paper's projects sees it, but not the assistant where the other says no AI; third writer told to merge. Blind reader of br-8a STARTED.
+- 12:48 1091 (case-signing's two cases) read by me; merge26.sh runs. Handoff worker STARTED (claude/p28-handoff).
