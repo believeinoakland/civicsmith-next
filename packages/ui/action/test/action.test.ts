@@ -7,6 +7,7 @@ import * as instance from "@civicsmith/kernel-instance";
 import * as acting from "@civicsmith/slice-action";
 import * as dates from "@civicsmith/slice-action-dates";
 import * as keeping from "@civicsmith/slice-action-keeping";
+import * as preparation from "@civicsmith/slice-case-preparation";
 import * as determining from "@civicsmith/slice-determinations";
 import * as filing from "@civicsmith/slice-filings";
 import * as finding from "@civicsmith/slice-find";
@@ -16,6 +17,7 @@ import * as holds from "@civicsmith/slice-litigation-holds";
 import * as replies from "@civicsmith/slice-plan-replies";
 import * as plans from "@civicsmith/slice-plans";
 import * as stances from "@civicsmith/slice-project-stances";
+import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as successes from "@civicsmith/slice-success-records";
 import * as entities from "@civicsmith/substrate-entities";
@@ -46,6 +48,8 @@ test("each op is asked for by its own name", () => {
     ...holds,
     ...replies,
     ...plans,
+    ...preparation,
+    ...publicRead,
     ...questionReading,
     ...stances,
     ...successes,

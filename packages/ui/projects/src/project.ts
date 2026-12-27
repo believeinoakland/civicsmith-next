@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { AT, PROJECT_AI, wordsOf } from "./parts.ts";
 import { told } from "./project-accounts.ts";
+import { actionsHere } from "./project-actions.ts";
 import { cases, metSince } from "./project-cases.ts";
 import { flags, milestones, watching } from "./project-dates.ts";
 import { barSetting, kindsOfWork, outlook, stake, ways } from "./project-ground.ts";
@@ -119,6 +120,7 @@ export const project: Screen<Reads, Memory> = {
       questions(view),
       cases(view),
       metSince(view),
+      actionsHere(view),
       reruns(view),
       milestones(view),
       stake(view),

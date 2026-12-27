@@ -222,14 +222,30 @@ function comparing(view: DashboardView, item: Item, question: string): View {
 const isHere = (project: string, { homes }: Item): boolean =>
   homes.cases.some(({ kind, id }) => kind === "project" && id === project);
 
+/** The page of the action that an item is about, or, for a text approved and not sent, of what that action sends. */
+const actionOf = ({ subject, basis }: Item): string | null => {
+  const action = [subject, ...basis.rests].find(({ kind }) => kind === "action");
+  return action === undefined
+    ? null
+    : `/app/${subject.kind === "outgoing_text" ? "start-and-send" : "action"}/${encodeURIComponent(action.id)}`;
+};
+
 /** Where an item is seen to when it isn't here: what it is about, opened from this project; else the project itself. */
-function whereOf(project: string, { subject: { kind, id } }: Item): string {
+function whereOf(project: string, item: Item): string {
+  const { kind, id } = item.subject;
+  // A legal threat waits for an answer where a hold is placed, whatever it came with.
+  if (String(item.kind) === "hold_unsaid") return `/app/litigation-hold/${encodeURIComponent(project)}`;
   switch (kind) {
     case "question":
     case "document":
       return from(kind, project, id);
     case "contradiction":
       return `/app/contradiction/${encodeURIComponent(id)}`;
+    case "action":
+    case "outgoing_text":
+      return actionOf(item) ?? from("project", project);
+    case "litigation_hold":
+      return `/app/litigation-hold/${encodeURIComponent(id)}`;
     case "standing_act":
       return `/app/watched/${encodeURIComponent(id)}`;
     default:

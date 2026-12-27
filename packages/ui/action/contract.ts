@@ -12,6 +12,8 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { action as actionImpl } from "./src/action.ts";
 import { actions as actionsImpl } from "./src/actions.ts";
+import { litigationHold as litigationHoldImpl } from "./src/hold.ts";
+import { holdNotice as holdNoticeImpl } from "./src/hold-notice.ts";
 import { requestRecords as requestRecordsImpl } from "./src/request.ts";
 import { startAndSend as startAndSendImpl } from "./src/send.ts";
 import { startAction as startActionImpl } from "./src/start-action.ts";
@@ -67,3 +69,22 @@ export const startAndSend: AnyScreen = defineScreen(startAndSendImpl);
  *  action. What the rules don't say is said to be not known. */
 // canon:ktjrgt — Request records
 export const requestRecords: AnyScreen = defineScreen(requestRecordsImpl);
+
+// ---- keeping what a dispute may reach ----
+
+/** The litigation holds on one thing, at `/app/litigation-hold/<which>`: a hold's own id, an action's, a case's or a
+ *  project's; or, with none, every hold the reader may see. Each says what it is on, why, by whom, what prompted it, the
+ *  notices sent and how it was released; that there may be one the reader can't see is said whatever they see. Under them
+ *  stand the legal threats that wait for an answer, wherever they came, each to place a hold for or to say, with a reason,
+ *  that none is needed; placing one; and pressure recorded outside any action, with recording more, marking it otherwise and
+ *  asking about it. Releasing a hold is offered only once what that lets go again was shown. The page of one hold shows that
+ *  hold alone, and leads to the rest. */
+// canon:7vkb7r — Litigation hold
+export const litigationHold: AnyScreen = defineScreen(litigationHoldImpl);
+
+/** The notice that tells members what to keep outside Civicsmith, at `/app/hold-notice/<hold>`: words put together from what
+ *  the record says of a hold that stands, which the member keeps or changes; the stamped file they take away, which is kept
+ *  nowhere; and the record that they sent it, on which day, by a copy or their own account. No member it went to is named
+ *  or asked for, and nobody's reading of it is recorded. Of a hold that was released it prepares none. */
+// canon:c0p1qh — Hold notice
+export const holdNotice: AnyScreen = defineScreen(holdNoticeImpl);

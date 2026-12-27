@@ -16012,6 +16012,9 @@ importers:
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
+      '@civicsmith/slice-case-preparation':
+        specifier: workspace:*
+        version: link:../../slice/case-preparation
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
@@ -16039,6 +16042,9 @@ importers:
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
@@ -16834,6 +16840,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../../slice/action-dates
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations

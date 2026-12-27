@@ -6,6 +6,7 @@ import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
+import * as actionDates from "@civicsmith/slice-action-dates";
 import * as aspirationsOf from "@civicsmith/slice-aspirations";
 import * as bias from "@civicsmith/slice-bias";
 import * as caseDrafts from "@civicsmith/slice-case-drafts";
@@ -36,6 +37,7 @@ import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
+    actions: actionDates.actions,
     ...{ ...review, ...authority, ...instance, ...aspirationsOf, ...bias, ...caseDrafts, ...docketSigning, ...find },
     ...{ ...inquiry, ...journal, ...stancesOf, ...projectsOf, ...reading, ...stepsOf, ...entities, ...ties },
     ...{ readProgression: calendar.readProgression, timeline: time.timeline, readFeed: feed.readFeed },

@@ -6,6 +6,7 @@ import type * as instance from "@civicsmith/kernel-instance";
 import type * as action from "@civicsmith/slice-action";
 import type * as dates from "@civicsmith/slice-action-dates";
 import type * as keeping from "@civicsmith/slice-action-keeping";
+import type * as preparation from "@civicsmith/slice-case-preparation";
 import type * as determinationsOf from "@civicsmith/slice-determinations";
 import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
@@ -15,6 +16,7 @@ import type * as holds from "@civicsmith/slice-litigation-holds";
 import type * as replies from "@civicsmith/slice-plan-replies";
 import type * as plans from "@civicsmith/slice-plans";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
+import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as successes from "@civicsmith/slice-success-records";
 import type * as entities from "@civicsmith/substrate-entities";
@@ -74,6 +76,7 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "beforeApproving"
     | "beforePreparing"
     | "compareCopy"
+    | "holdNotice"
     | "openFilingsProposals"
     | "prepareText"
     | "readOutgoing"
@@ -90,10 +93,24 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "writeTemplate"
   > &
   Pick<typeof guides, "procedureGuides"> &
-  Pick<typeof holds, "litigationHolds"> &
+  Pick<
+    typeof holds,
+    | "askFromPressure"
+    | "beforeReleasing"
+    | "litigationHolds"
+    | "markRecordedPressure"
+    | "placeHold"
+    | "pressures"
+    | "recordHoldNotice"
+    | "recordPressure"
+    | "releaseLitigationHold"
+    | "sayNoHoldNeeded"
+  > &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof keeping, "correspondence" | "projectActions"> &
   Pick<typeof plans, "beforeStartingOption" | "readActionPlan" | "startOption"> &
+  Pick<typeof preparation, "preparedCases"> &
+  Pick<typeof publicRead, "listCases"> &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<typeof replies, "beforeReply" | "startedByReply"> &
   Pick<typeof review, "heldDocument"> &
@@ -115,8 +132,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   askAboutAction: opRef("ask_about_action"),
   askForFilings: opRef("ask_for_filings"),
   askFromAction: opRef("ask_from_action"),
+  askFromPressure: opRef("ask_from_pressure"),
   beforeApproving: opRef("before_approving"),
   beforePreparing: opRef("before_preparing"),
+  beforeReleasing: opRef("before_releasing"),
   beforeReply: opRef("before_reply"),
   beforeStarting: opRef("before_starting"),
   beforeStartingOption: opRef("before_starting_option"),
@@ -136,10 +155,13 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expungeFromAction: opRef("expunge_from_action"),
   heldDocument: opRef("held_document"),
   holderAt: opRef("holder_at"),
+  holdNotice: opRef("hold_notice"),
   joinProject: opRef("join_project"),
   labelsOf: opRef("labels_of"),
   layOutReply: opRef("lay_out_reply"),
+  listCases: opRef("list_cases"),
   litigationHolds: opRef("litigation_holds"),
+  markRecordedPressure: opRef("mark_recorded_pressure"),
   markReplyPressure: opRef("mark_reply_pressure"),
   moveAction: opRef("move_action"),
   officesAsHeld: opRef("offices_as_held"),
@@ -147,7 +169,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openFilingsProposals: opRef("open_filings_proposals"),
   ownProjects: opRef("own_projects"),
   personsNamed: opRef("persons_named"),
+  placeHold: opRef("place_hold"),
+  preparedCases: opRef("prepared_cases"),
   prepareText: opRef("prepare_text"),
+  pressures: opRef("pressures"),
   procedureGuides: opRef("procedure_guides"),
   projectActions: opRef("project_actions"),
   proposeForAction: opRef("propose_for_action"),
@@ -159,17 +184,21 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readQuestion: opRef("read_question"),
   readSuccess: opRef("read_success"),
   readTemplate: opRef("read_template"),
+  recordHoldNotice: opRef("record_hold_notice"),
   recordNoResponse: opRef("record_no_response"),
+  recordPressure: opRef("record_pressure"),
   recordPromise: opRef("record_promise"),
   recordReceipt: opRef("record_receipt"),
   recordReceived: opRef("record_received"),
   recordSent: opRef("record_sent"),
   recordSignatory: opRef("record_signatory"),
   recordTextSent: opRef("record_text_sent"),
+  releaseLitigationHold: opRef("release_litigation_hold"),
   remindMe: opRef("remind_me"),
   retireTemplate: opRef("retire_template"),
   reviewTemplate: opRef("review_template"),
   reviseText: opRef("revise_text"),
+  sayNoHoldNeeded: opRef("say_no_hold_needed"),
   sayNotQuotable: opRef("say_not_quotable"),
   search: opRef("search"),
   setActionProposalAside: opRef("set_action_proposal_aside"),

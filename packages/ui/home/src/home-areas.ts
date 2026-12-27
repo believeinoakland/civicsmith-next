@@ -40,6 +40,7 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "action_date_passed",
     "action_date_reminder",
     "action_dates_left",
+    "approved_unsent",
     "determination_undetermined",
     "escalation_stage_proposed",
     "hold_told",
@@ -147,6 +148,7 @@ function investigation({ readings: { documents, cases } }: HomeView): Shown {
 function action({ readings: { actions } }: HomeView): Shown {
   const all = valueOf(actions);
   return {
+    to: "/app/actions",
     isMissing: failed(actions),
     ...(all !== null && {
       readings: [

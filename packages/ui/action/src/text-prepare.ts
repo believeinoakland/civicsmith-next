@@ -170,6 +170,8 @@ function answering(view: TextView, action: Action, text: Text | null, isAsked: b
 }
 
 const LANGUAGES = ["en", "es", "zh", "vi", "tl"] as const;
+/** The languages a field for one is filled with, each by its name. */
+export const languages = () => LANGUAGES.map((value) => ({ value, words: said(`screen.send.language-${value}`) }));
 /** The language it is written in, and whether it names a measure or a candidate. */
 const aboutIt = (text: Text | null): View =>
   together(
@@ -180,7 +182,7 @@ const aboutIt = (text: Text | null): View =>
       takes: "line",
       most: 35,
       ...(text !== null && { starts: text.language }),
-      suggests: LANGUAGES.map((value) => ({ value, words: said(`screen.send.language-${value}`) })),
+      suggests: languages(),
     }),
     field({
       name: `ballot-${fieldKey(text)}`,

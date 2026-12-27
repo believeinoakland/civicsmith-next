@@ -17,10 +17,10 @@
       "path": "../../kernel/authority"
     },
     {
-      "path": "../../kernel/store"
+      "path": "../../kernel/instance"
     },
     {
-      "path": "../../kernel/instance"
+      "path": "../../kernel/store"
     },
     {
       "path": "../../slice/action"
@@ -30,6 +30,9 @@
     },
     {
       "path": "../../slice/action-keeping"
+    },
+    {
+      "path": "../../slice/case-preparation"
     },
     {
       "path": "../../slice/determinations"
@@ -57,6 +60,9 @@
     },
     {
       "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/question-reading"

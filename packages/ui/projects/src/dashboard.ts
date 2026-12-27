@@ -25,6 +25,7 @@ import { asks, type DashboardView, isUnread, type Memory, NOTHING, type Reads, v
 import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
 import { AT, line, questionsIn, wordsOf } from "./parts.ts";
+import { whoseMove } from "./project-actions.ts";
 import { isClosedTo, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
 
@@ -281,6 +282,15 @@ export const dashboard: Screen<Reads, Memory> = {
           ? layout("note", said("screen.bias.no-project"))
           : refusal({ refusal: work.refusal, op: work.op }),
       );
-    return together(pressing(view), top(view), next(view), glance(view), stage(view), story(view), working(view));
+    return together(
+      pressing(view),
+      top(view),
+      next(view),
+      whoseMove(view),
+      glance(view),
+      stage(view),
+      story(view),
+      working(view),
+    );
   },
 };

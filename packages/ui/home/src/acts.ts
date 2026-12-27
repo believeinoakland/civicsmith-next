@@ -303,15 +303,32 @@ const onQuestion =
         : `${page("question", question.id)}/${encodeURIComponent(project)}`;
   };
 
+/** The page of the action an item is about or rests on; or of what that action sends, where `screen` says so. */
+const onAction =
+  (screen: "action" | "start-and-send" = "action") =>
+  ({ subject, options, basis }: Item): string | null => {
+    const action = [subject, ...options.map(({ on }) => on), ...basis.rests].find((one) => one?.kind === "action");
+    return action == null ? null : page(screen, action.id);
+  };
+/** The page of the hold an item is about; or, of a legal threat, that of its project, or of every hold where it has none:
+ *  the threats that wait for an answer stand on each, wherever they came. */
+const onHold = (item: Item): string =>
+  item.subject.kind === "litigation_hold"
+    ? page("litigation-hold", item.subject.id)
+    : page("litigation-hold", projectOf(item));
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
   ask_for_check: onQuestion(),
+  ask_from_action: onAction(),
   ask_to_resolve: onIt("contradiction"),
   capture_address: at("add"),
+  change_action: onAction(),
   change_password: at("account"),
   change_standing: onIt("ask"),
+  change_with_reason: onAction(),
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
@@ -321,25 +338,31 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   conclude_for_project: onQuestion("project"),
   connect_register_alerts: at("registers"),
   deactivate_member: onMember,
-  disclose_tie: at("ties"),
   discard_items: onIt("inbox"),
+  disclose_tie: at("ties"),
   end_sign_in: at("account"),
+  export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
-  export_log: at("team"),
   file_safety_of: onDocument("file"),
   hold_hypothesis: onQuestion("project"),
   import_register: at("registers"),
   judge_step_outcome: onQuestion(),
+  litigation_holds: onHold,
   lock_my_part: at("team"),
   looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
+  move_action: onAction(),
   open_question: onProject("project"),
+  place_hold: onHold,
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
+  record_no_response: onAction(),
+  record_received: onAction(),
   record_reevaluation: onQuestion("project"),
+  record_text_sent: onAction("start-and-send"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),
   rescue_project: onProject("project"),
@@ -347,6 +370,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   // A capture that waits for the member's login goes on where that is typed.
   retry_capture_request: ({ summary }) => (summary.code === "needs_login" ? page("add") : null),
   say_how_they_differ: onIt("contradiction"),
+  say_no_hold_needed: onHold,
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
   set_capabilities: onMember,
@@ -360,6 +384,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   state_objective: onProject("objective"),
   stop_standing: onIt("ask"),
   sweep_runs: onIt("watched"),
+  take_back_approval: onAction("start-and-send"),
   take_off_milestone: onProject("project"),
   take_up_candidate: onIt("contradiction"),
   take_up_for_team: onQuestion(),
@@ -369,6 +394,11 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   withdraw_invitation: at("members"),
   withdraw_project_conclusion: onQuestion("project"),
   withdraw_website_key: at("members"),
+};
+
+/** The same for a kind of item that names no act, though one is waited for: a text somebody approved and did not send. */
+const NAMELESS: Readonly<Record<string, (item: Item) => string | null>> = {
+  approved_unsent: onAction("start-and-send"),
 };
 
 // ---- an item's acts ----
@@ -413,7 +443,10 @@ export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   }
   end();
   // Several acts may be taken on one page, which is led to once.
-  const pages = new Set(all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []));
+  const pages = new Set([
+    ...all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []),
+    ...[NAMELESS[item.kind]?.(item) ?? []].flat(),
+  ]);
   return [
     ...drawn,
     DUTIES.includes(item.kind) ? layout("small", said("screen.queue.duty-leaves")) : null,

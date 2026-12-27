@@ -6,6 +6,7 @@ import { codeWord, say } from "@civicsmith/edge-words";
 import type { FaceLine } from "@civicsmith/slice-filings";
 import { called, day, expunged, moment, type Phrase, said, together, type View, written } from "@civicsmith/ui-shell";
 import type { DueTold } from "./due.ts";
+import type { Answer } from "./ops.ts";
 import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
@@ -216,8 +217,23 @@ export function fileText(approval: Approval, named: Named, isRequest = false): s
       : [plain("screen.letter.exhibits"), ...file.exhibits.map((one) => `- ${lineTold(exhibitLine(one, named))}`)],
     [...stamped(approval).slice(-1).map(lineTold), plain("screen.letter.stamped-text"), text],
   ];
-  return parts
+  return inParts(parts);
+}
+const inParts = (parts: readonly (readonly string[])[]): string =>
+  parts
     .filter((one) => one.length > 0)
     .map((one) => one.join("\n"))
     .join("\n\n");
+
+/** The file of a hold's notice, in the same form: whose it is, its words, and the exact text that the stamp is of. */
+// canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
+export function noticeText(words: string, { text, stamp }: NonNullable<Answer<"holdNotice">["file"]>): string {
+  const printed = stamped({ stamp }).map(lineTold);
+  return inParts([
+    printed.slice(0, -1),
+    ["—"],
+    [words],
+    ["—"],
+    [...printed.slice(-1), plain("screen.letter.stamped-text"), text],
+  ]);
 }

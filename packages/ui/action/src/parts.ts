@@ -36,6 +36,7 @@ export const AT = {
   startAndSend: ["app", "start-and-send", ":subject", ":within"],
   action: ["app", "action", ":subject"],
   hold: ["app", "litigation-hold", ":subject"],
+  holdNotice: ["app", "hold-notice", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */

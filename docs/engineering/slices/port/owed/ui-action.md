@@ -1,13 +1,15 @@
 # `ui/action`
 
-Being built in five parts. This page holds what the first four parts, the Action dashboard, Start an action, Action, Start and send, and Request records, met and leave.
+Seven of its eight screens: the Action dashboard, Start an action, Request records, Start and send, Action, Litigation hold and Hold notice. The eighth, Brief counsel, waits for the code of `slice/counsel-packets`.
 
 ## Met
 
-- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these five screens that is met first here.
-- The screens, in this order: `ui/action`, its first five screens.
+- `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of these seven screens that is met first here.
+- The screens, in this order: `ui/action`, all but Brief counsel.
 - The screens: that an immediate disclosure request's first words stand at the top of the page. The line that a records request begins with by itself stands above everything else in its file, and is shown first on the page; the label of a starter template no lawyer has reviewed is there since Start and send.
-- `ui/action`: the kind `action` opens at `/app/action/<action>`, so its names in Find are links. The kind `plan` is `ui/matter`'s.
+- `ui/action`: the kind `action` opens at `/app/action/<action>`, so its names in Find are links. The kind `litigation_hold` opens at `/app/litigation-hold/<hold>`. The kind `plan` is `ui/matter`'s.
+- `ui/projects` had, of `ui/action`: Project has its actions and records requests, with starting one; its dashboard, whose move each action is, with its next date, and the way to it from an item of the feed.
+- `ui/home` had, of `ui/action`: Action's name leads to `/app/actions`; "An action" is among the places of "What happened?"; the queue leads to the text approved and not sent, to an action, and to a hold or a threat that waits.
 
 ## Owed by others
 
@@ -15,6 +17,10 @@ Being built in five parts. This page holds what the first four parts, the Action
 
 ## Owes
 
+- Brief counsel (`n7d7y9`) at `/app/brief-counsel/<project | action | packet>`: `slice/counsel-packets`, whose code on `claude/six-counsel-packets` rests on the contract of `slice/filings` on `claude/six-filings`, and doesn't type-check over the one here. With it, a way there from an action of the third tier, from a letter that offers a packet, and from a legal threat; and its row in this package's entry of the canon (`ntnpmt`).
+- Of `slice/litigation-holds`: removing the words of a hold, of recorded pressure or of why none was needed (`expungeFromHolds`), which the canon gives to no act of Litigation hold.
+- Litigation hold, a case prepared for publication: it is called "A case", since no list gives the title of one prepared.
+- Help me write this, on Litigation hold and Hold notice: as below.
 - Help me write this, on Start an action, on Action, on Start and send and on Request records: `slice/assistant`, with `ui/ai`.
 - "Show me how" beside the headings: `ui/wizards`, by `Guide.walks`.
 - Eight weeks of work beside the dashboard's numbers: no op gives them.
@@ -33,3 +39,5 @@ Being built in five parts. This page holds what the first four parts, the Action
 ## Must act
 
 - `ui/action` * -> none: the package is new.
+- `ui/projects` * -> none: its contract is unchanged.
+- `ui/home` * -> none: its contract is unchanged.

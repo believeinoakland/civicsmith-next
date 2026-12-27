@@ -39,6 +39,7 @@ export type Reads = {
   readonly askedHere: Answer<"questions">;
   readonly cases: Beside<Answer<"caseReadiness">, Answer<"docketOwes">>;
   readonly drafts: Answer<"drafts">;
+  readonly actions: Answer<"actions">;
   readonly published: Answer<"listCases">;
   readonly selection: Beside<Answer<"selection">, Answer<"heldDocument"> | Answer<"labelsOf">>;
   readonly marks: Answer<"projectMarks">;
@@ -82,6 +83,7 @@ export type Memory = {
   readonly evidenceOn: Turned;
   readonly raisedOn: Turned;
   readonly casesOn: Turned;
+  readonly actionsOn: Turned;
   readonly selectedOn: Turned;
   readonly flagsOnPage: Turned;
   readonly milestonesOn: Turned;
@@ -118,6 +120,7 @@ export const NOTHING: Memory = {
   evidenceOn: [],
   raisedOn: [],
   casesOn: [],
+  actionsOn: [],
   selectedOn: [],
   flagsOnPage: [],
   milestonesOn: [],
@@ -194,6 +197,12 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       ),
     ),
     drafts: look(OPS.drafts, { project, after: null, limit: MOST }),
+    actions: refreshed(
+      look(OPS.actions, {
+        ...{ project: project as never, kind: null, state: null, to: null, restsOn: null, move: null },
+        ...{ basisMoved: false, after: pageAt(memory.actionsOn), limit: PAGE },
+      }),
+    ),
     published: look(OPS.listCases, { project, after: null, limit: PAGE }),
     selection: each(look(OPS.selection, page(memory.selectedOn)), ({ items }) =>
       namesOf(items.map(({ selected }) => String("piece" in selected ? selected.piece.document : selected.record))),

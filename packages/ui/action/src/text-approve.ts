@@ -33,6 +33,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { labelsHere } from "./action-says.ts";
 import type { Action } from "./action-seen.ts";
+import { creditField, creditGiven } from "./credit.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
 import { creditSaid, fileText, lineShown, printed, stamped } from "./outgoing.ts";
@@ -83,32 +84,6 @@ function refused(view: TextView, action: Action, { code, sentences, blanks }: Ju
   );
 }
 
-const LEVELS = ["team", "project", "cover", "name"] as const;
-/** How the member who approves it is credited in its stamp. */
-function creditField({ me }: TextView, { project }: Action): View {
-  return field({
-    name: "credit",
-    label: "screen.send.credit",
-    help: "screen.send.credit-help",
-    takes: {
-      one: LEVELS.filter(
-        (level) => (level !== "project" || project !== null) && (level !== "cover" || me?.cover != null),
-      ).map((value) => ({
-        value,
-        words:
-          value === "cover" || value === "name"
-            ? together(
-                said(codeWord("basis", value)),
-                called(": "),
-                called(String(value === "cover" ? me?.cover : me?.member)),
-              )
-            : said(codeWord("basis", value)),
-      })),
-    },
-    choices: "plain",
-  });
-}
-
 /** Approving the latest version, by the member who will send it. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -137,20 +112,15 @@ export function approving(view: TextView, action: Action, text: Text): View | nu
                 )
               : form(
                   small(said("screen.send.nothing-stops")),
-                  creditField(view, action),
+                  creditField(view, action.project !== null, "screen.send.credit", "screen.send.credit-help"),
                   before.note,
                   act(OPS.approveText, {
                     tone: "primary",
-                    args: ({ chosen }) => {
-                      const level = LEVELS.find((one) => one === chosen("credit"));
-                      const name = level === "cover" ? me?.cover : me?.member;
-                      if (level === undefined || (level === "cover" && name == null))
-                        return missing("screen.send.credit-needed");
-                      return {
-                        text: String(text.text),
-                        seen: text.seen,
-                        credit: level === "team" || level === "project" ? { level } : { level, name: String(name) },
-                      };
+                    args: (given) => {
+                      const credit = creditGiven(view, given);
+                      return credit === null
+                        ? missing("screen.send.credit-needed")
+                        : { text: String(text.text), seen: text.seen, credit };
                     },
                     ...before.after,
                     then: () => remember({ ...TURNED, text: String(text.text) }),

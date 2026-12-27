@@ -37,12 +37,12 @@ const WATCH = way("/app/watched", "clock", "screen.home.way-watch", "screen.home
 const DOCUMENT = way("/app/add", "add", "screen.home.way-document", "screen.home.way-document-says");
 const PERSON = way("/app/people", "subject", "screen.home.way-person", "screen.home.way-person-says");
 const STEP = way("/app/find", "next", "screen.home.way-step", "screen.home.way-step-says");
+const ACTION = way("/app/start-action", "outward", "screen.home.way-action", "screen.home.way-action-says");
 const HELD = way("/app/find", "search", "screen.home.way-find", "screen.home.way-find-says");
 const REGISTERS = way("/app/registers", "money", "screen.home.way-registers", "screen.home.way-registers-says");
 
 /** What a member may come with, and the places it may lead to beside a project of its own, the likeliest first. A step is
- *  planned on the page of the question it serves, which Find leads to. An action is among the six that `p7434p` names, and
- *  has no screen yet. */
+ *  planned on the page of the question it serves, which Find leads to. */
 // canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
 const STARTS: readonly {
   readonly of: Happened;
@@ -54,27 +54,27 @@ const STARTS: readonly {
     of: "problem",
     name: "screen.home.problem",
     says: "screen.home.problem-says",
-    ways: [EXISTING, DOCUMENT, LEAD, WATCH, STEP],
+    ways: [EXISTING, DOCUMENT, LEAD, WATCH, STEP, ACTION],
   },
   {
     of: "person",
     name: "screen.home.person",
     says: "screen.home.person-says",
-    ways: [PERSON, EXISTING, LEAD, WATCH, STEP],
+    ways: [PERSON, EXISTING, LEAD, WATCH, STEP, ACTION],
   },
   {
     of: "payment",
     name: "screen.home.payment",
     says: "screen.home.payment-says",
-    ways: [HELD, REGISTERS, DOCUMENT, EXISTING, LEAD, STEP],
+    ways: [HELD, REGISTERS, DOCUMENT, EXISTING, LEAD, STEP, ACTION],
   },
   {
     of: "read",
     name: "screen.home.read",
     says: "screen.home.read-says",
-    ways: [DOCUMENT, WATCH, EXISTING, LEAD, STEP],
+    ways: [DOCUMENT, WATCH, EXISTING, LEAD, STEP, ACTION],
   },
-  { of: "tip", name: "screen.home.tip", says: "screen.home.tip-says", ways: [LEAD, DOCUMENT, EXISTING, STEP] },
+  { of: "tip", name: "screen.home.tip", says: "screen.home.tip-says", ways: [LEAD, DOCUMENT, EXISTING, STEP, ACTION] },
 ];
 
 const wayRow = ({ to, icon, name, says }: Way): View =>

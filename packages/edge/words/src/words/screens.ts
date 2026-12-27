@@ -6473,6 +6473,11 @@ export const SCREEN_WORDS = {
   "screen.themes.test-needed": { en: "Say what belongs in it first." },
   "screen.themes.title": { en: "Themes" },
   "screen.themes.words": { en: "Words in a theme's name or test" },
+  "screen.project-dashboard.actions-means": {
+    en: "The actions that go on: those that wait for this team first, then those that wait for somebody else.",
+  },
+  "screen.project-dashboard.actions-more": { en: "More are on the page of all actions." },
+  "screen.project-dashboard.actions-unread": { en: "The actions could not be read just now." },
   "screen.project-dashboard.compare": { en: "Compare the two" },
   "screen.project-dashboard.compare-close": { en: "Leave it for now" },
   "screen.project-dashboard.compare-close-means": { en: "Closes this without changing the citation." },
@@ -6756,6 +6761,12 @@ export const SCREEN_WORDS = {
   "screen.objective.worked-out": { en: "Worked out" },
   "screen.project.a-passage": { en: "(a passage of it)" },
   "screen.project.a-step": { en: "A step" },
+  "screen.project.action-day-untold": { en: "its day isn't settled" },
+  "screen.project.actions": { en: "Actions" },
+  "screen.project.actions-means": {
+    en: "What this project asked of offices and others, records requests among them, and whose move each is.",
+  },
+  "screen.project.to-actions": { en: "See every action and date" },
   "screen.project.add-document": { en: "Add a document" },
   "screen.project.an-account": { en: "What a member recalled or reported" },
   "screen.project.answered-by": { en: "Answered by {member}" },
@@ -10786,6 +10797,187 @@ export const SCREEN_WORDS = {
   "screen.request.wanted-line": { en: "What records you want, in plain words" },
   "screen.request.wanted-needed": { en: "Say what records you want first." },
 
+  // Litigation hold and Hold notice (`ui/action`).
+  "screen.hold.a-case": { en: "A case" },
+  "screen.hold.an-action": { en: "An action" },
+  "screen.hold.ask": { en: "Ask about this" },
+  "screen.hold.ask-help": { en: "Such as: who sent it, and has the same been done to others?" },
+  "screen.hold.ask-means": {
+    en: "Opens a question of its own from what was recorded, to look into. Nothing is opened until you write it.",
+  },
+  "screen.hold.ask-no-project": {
+    en: "This was recorded for the whole team, so the question is opened in no project.",
+  },
+  "screen.hold.came-filing": { en: "Something filed for the docket of" },
+  "screen.hold.came-outside": { en: "Recorded outside any action" },
+  "screen.hold.came-reply": { en: "A reply to" },
+  "screen.hold.case-card": { en: "A case your team published, or one prepared for it." },
+  "screen.hold.case-untold": {
+    en: "Which project this case belongs to can't be told here, so a hold can't be placed on it from this page. Place one on its project.",
+  },
+  "screen.hold.case-waiting": { en: "Finding out which project this case belongs to." },
+  "screen.hold.for": { en: "What the hold is for" },
+  "screen.hold.for-help": { en: "What made your team think of a hold. The hold keeps it too, with its document." },
+  "screen.hold.for-needed": { en: "Say what the hold is for, or that nothing recorded prompted it, first." },
+  "screen.hold.for-none": { en: "Nothing that was recorded" },
+  "screen.hold.for-this": { en: "Place a hold for this" },
+  "screen.hold.for-this-means": {
+    en: "Chooses it below, as what the hold is for. Nothing is placed until you say on what, and why.",
+  },
+  "screen.hold.frees": { en: "Unless another hold keeps it, this can be removed again once the hold is released:" },
+  "screen.hold.frees-inbox": { en: "Discarded items in the inbox can be cleared again too." },
+  "screen.hold.frees-none": {
+    en: "Every hold you can see on the same things would still keep all that this one keeps.",
+  },
+  "screen.hold.frees-unseen": {
+    en: "A hold you can't see may still keep some of it. Whether one does isn't told here.",
+  },
+  "screen.hold.go-place": { en: "All holds and pressure on" },
+  "screen.hold.gone": { en: "No such hold is known here, or it is on something you can't see." },
+  "screen.hold.gone-here": { en: "The hold isn't on this page of the list. Look on the next one." },
+  "screen.hold.here": { en: "Holds here" },
+  "screen.hold.here-means": {
+    en: "Each hold on this, on what it belongs to and on what belongs to it, those released too.",
+  },
+  "screen.hold.is-released": { en: "Released" },
+  "screen.hold.join-first": {
+    en: "You are invited to this project and haven't joined it. Join it to see and place holds on it:",
+  },
+  "screen.hold.mark-again": { en: "Say what this is" },
+  "screen.hold.mark-again-means": { en: "Opens a form to say that it is pressure of another kind, or none after all." },
+  "screen.hold.marks-before": { en: "What it was said to be before" },
+  "screen.hold.none": { en: "You can see no litigation hold here." },
+  "screen.hold.none-here": { en: "There is no hold here on this page of the list." },
+  "screen.hold.notice-says": {
+    en: "A hold keeps what is inside Civicsmith. Members also have messages, notes and files outside it, and a notice tells them what to keep.",
+  },
+  "screen.hold.notice-sent": { en: "{member} sent members a notice of what to keep on" },
+  "screen.hold.on": { en: "What the hold is on" },
+  "screen.hold.on-action": { en: "The action: " },
+  "screen.hold.on-case": { en: "The case: " },
+  "screen.hold.on-help": {
+    en: "A hold on a project covers its actions and its cases. To cover something else as well, place another hold there.",
+  },
+  "screen.hold.on-needed": { en: "Say what the hold is on first." },
+  "screen.hold.on-none": {
+    en: "There is nothing here that a hold can be put on. Open the action, the case or the project it is about, and place the hold there.",
+  },
+  "screen.hold.on-project": { en: "The project: " },
+  "screen.hold.on-reply": { en: "Placed on one of its letters, which covers the whole action." },
+  "screen.hold.on-unread": { en: "What a hold can be put on couldn't be read just now." },
+  "screen.hold.only-reading": {
+    en: "You take no part in this project. If you can read it only because a case was published from it, ask one of its members: the hold is theirs to place or release.",
+  },
+  "screen.hold.opened": { en: "Asked about it:" },
+  "screen.hold.outside": { en: "Pressure from elsewhere" },
+  "screen.hold.outside-means": {
+    en: "Pressure that came to your team or its supporters by any way but a reply to an action or a filing on a docket.",
+  },
+  "screen.hold.outside-none": { en: "Nothing that you can see was recorded here." },
+  "screen.hold.outside-none-here": { en: "Nothing on this page of the list was recorded outside an action." },
+  "screen.hold.outside-says": {
+    en: "A letter, a call or a visit can be pressure too. Record it as evidence, wherever it came. A legal threat recorded here can have a hold placed for it.",
+  },
+  "screen.hold.place": { en: "Place a hold" },
+  "screen.hold.place-means": {
+    en: "A hold keeps what a legal dispute may reach. You place it yourself, and nobody has to agree.",
+  },
+  "screen.hold.place-says": {
+    en: "Your reason is kept with the hold, and every member who can see what it is on can read it.",
+    protected: true,
+  },
+  "screen.hold.press-day": { en: "The day it came" },
+  "screen.hold.press-for": { en: "Whom it concerns" },
+  "screen.hold.press-for-help": {
+    en: "What is recorded for a project is seen by whoever sees that project's work. For the whole team, every member sees it.",
+    protected: true,
+  },
+  "screen.hold.press-for-needed": { en: "Say whether it concerns a project or the whole team first." },
+  "screen.hold.prompted-by": { en: "Placed for:" },
+  "screen.hold.purpose": { en: "Keep everything a legal dispute may reach." },
+  "screen.hold.release": { en: "Release this hold" },
+  "screen.hold.release-means": {
+    en: "Shows first what could be removed again. Nothing is released until you give a reason.",
+  },
+  "screen.hold.release-not": { en: "Keep the hold" },
+  "screen.hold.release-not-means": { en: "Closes this. The hold stands as it did." },
+  "screen.hold.stands": { en: "On hold" },
+  "screen.hold.threats": { en: "Legal threats that wait for an answer" },
+  "screen.hold.threats-means": {
+    en: "Every legal threat that members marked or recorded and for which nobody has placed a hold or said that none is needed, wherever it came.",
+  },
+  "screen.hold.threats-none": { en: "No legal threat that you can see waits for an answer." },
+  "screen.hold.threats-none-here": { en: "None waits on this page of the list." },
+  "screen.hold.title": { en: "Litigation hold" },
+  "screen.hold.to-notice": { en: "Prepare the hold notice" },
+  "screen.hold.unseen": { en: "There may be a hold that you can't see, on something that isn't yours to see." },
+  "screen.hold.unseen-by": { en: "Holds stand on things you can't see. Ask whoever placed them:" },
+  "screen.hold.was-none": { en: "No pressure" },
+  "screen.hold.while": {
+    en: "While a hold stands, what it covers can't be purged, removed as confidential or published at a set time, and discarded items in the inbox stay.",
+  },
+  "screen.hold.whole-team": { en: "The whole team" },
+  "screen.hold.why": { en: "Why:" },
+  "screen.hold.why-released": { en: "Why it was released:" },
+  "screen.hold-notice.credit": { en: "How the notice names you" },
+  "screen.hold-notice.credit-help": { en: "This stands in the stamp of the notice, for whoever gets it to read." },
+  "screen.hold-notice.credit-needed": { en: "Choose how the notice names you first." },
+  "screen.hold-notice.draft": { en: "Put together from your team's record, with no AI" },
+  "screen.hold-notice.file-says": {
+    en: "Copy it or save it, and send it yourself: by email, in a message or on paper. It isn't kept here, so take it before you leave this page.",
+  },
+  "screen.hold-notice.for": { en: "This notice is for the hold on" },
+  "screen.hold-notice.go-hold": { en: "See the hold" },
+  "screen.hold-notice.language-help": {
+    en: "The language the notice is written in, as a short code, such as en for English.",
+  },
+  "screen.hold-notice.language-needed": { en: "Say which language the notice is written in first." },
+  "screen.hold-notice.name-nobody": { en: "Say in your account how you sent it, and name nobody you sent it to." },
+  "screen.hold-notice.not-recorded": {
+    en: "The record says that you sent the notice, on which day, with your copy or account of it. Nothing says who received it, read it or followed it.",
+  },
+  "screen.hold-notice.notice": { en: "The notice" },
+  "screen.hold-notice.notice-means": { en: "What members are asked to keep that isn't in Civicsmith, in plain words." },
+  "screen.hold-notice.outward": {
+    en: "The notice goes to the members you choose, by your own message. What it says of the matter leaves Civicsmith with it.",
+    protected: true,
+  },
+  "screen.hold-notice.over": { en: "This hold was released, so there is nothing to ask members to keep for it." },
+  "screen.hold-notice.prepare": { en: "Prepare the notice" },
+  "screen.hold-notice.prepare-means": {
+    en: "Puts your words together with the stamp that says where they come from. Nothing is sent and nothing is recorded.",
+  },
+  "screen.hold-notice.purpose": {
+    en: "Tell your team's members what to keep outside Civicsmith while a litigation hold stands.",
+  },
+  "screen.hold-notice.reading": { en: "Reading what the record says of the hold." },
+  "screen.hold-notice.sends-nothing": {
+    en: "Civicsmith sends nothing. You send the notice yourself.",
+    protected: true,
+  },
+  "screen.hold-notice.sent": { en: "Sent by your own hand" },
+  "screen.hold-notice.sent-means": { en: "What members said of sending this notice, and saying it of your own." },
+  "screen.hold-notice.sent-says": { en: "Send it by whatever means your team uses. Then say here that you did." },
+  "screen.hold-notice.title": { en: "Hold notice" },
+  "screen.hold-notice.withheld": {
+    en: "Something about this hold isn't yours to see, so the words below leave it out.",
+  },
+  "screen.hold-notice.words": { en: "What the notice says" },
+  "screen.hold-notice.words-about": { en: "It is about: {about}" },
+  "screen.hold-notice.words-help": {
+    en: "These words come from the hold. Change them until they are yours, or keep them as they are.",
+  },
+  "screen.hold-notice.words-keep": {
+    en: "Please keep everything you have outside Civicsmith that has to do with this: emails, messages, notes, photos, recordings and files, on paper too. Don't delete, change or throw away any of it until you are told that the hold is released.",
+  },
+  "screen.hold-notice.words-needed": { en: "Keep these words or write your own first." },
+  "screen.hold-notice.words-reason": {
+    en: "The reason given for the hold is among them. Take it out if members shouldn't read it outside Civicsmith.",
+  },
+  "screen.hold-notice.words-since": { en: "The hold was placed on {day}." },
+  "screen.hold-notice.words-title": { en: "Hold notice: please keep what you have" },
+  "screen.hold-notice.words-why": { en: "Why: {why}" },
+
   // Beside the litigation holds on a plan, an empty list too, to every member alike (`WhereItStands` of `slice/plans`).
   "screen.plan.other-holds": { en: "There may be other litigation holds, which you can't see.", protected: true },
   // Beside a plan whose run a reply was to start, where nothing was answered (`ReplyRun` of `slice/plan-replies`).
@@ -11129,6 +11321,10 @@ export const SCREEN_WORDS = {
   "screen.home.way-registers": { en: "Look in the public registers" },
   "screen.home.way-registers-says": {
     en: "See which lists of payments, contracts or filings your team has brought in.",
+  },
+  "screen.home.way-action": { en: "Ask or tell an office something" },
+  "screen.home.way-action-says": {
+    en: "Start an action: a letter, a request for records, a complaint. Civicsmith helps you prepare it, and you send it yourself.",
   },
   "screen.home.way-step": { en: "Plan a step to learn more" },
   "screen.home.way-step-says": {

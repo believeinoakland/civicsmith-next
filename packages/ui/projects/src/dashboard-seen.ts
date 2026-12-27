@@ -16,6 +16,7 @@ export type Reads = {
   readonly evidence: Answer<"whereEvidenceStands">;
   readonly cases: Answer<"caseReadiness">;
   readonly selection: Answer<"selection">;
+  readonly actions: Answer<"actions">;
   readonly milestones: Answer<"milestones">;
   readonly court: Answer<"courtNotice">;
   /** The zone the team reads its days in. */
@@ -66,6 +67,12 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     evidence: look(OPS.whereEvidenceStands, whole),
     cases: look(OPS.caseReadiness, whole),
     selection: look(OPS.selection, whole),
+    actions: refreshed(
+      look(OPS.actions, {
+        ...{ project: project as never, kind: null, state: null, to: null, restsOn: null, move: null },
+        ...{ basisMoved: false, after: null, limit: MOST },
+      }),
+    ),
     milestones: look(OPS.milestones, whole),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),
