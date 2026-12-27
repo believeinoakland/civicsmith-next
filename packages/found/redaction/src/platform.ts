@@ -12,16 +12,17 @@ type Globals = {
     readonly readable: { getReader(): { read(): Promise<ReadResult> } };
     readonly writable: { getWriter(): { write(chunk: Uint8Array): Promise<void>; close(): Promise<void> } };
   };
+  readonly DecompressionStream: new (format: "deflate") => Recoder;
+  readonly crypto: { readonly subtle: { digest(name: "SHA-256", data: Uint8Array): Promise<ArrayBuffer> } };
   readonly TextDecoder: new (label: string) => { decode(bytes: Uint8Array): string };
   readonly TextEncoder: new () => { encode(text: string): Uint8Array };
 };
 
 const globals = (): Globals => globalThis as unknown as Globals;
 
-/** `bytes` compressed: a zlib stream (`deflate`) or a bare one (`deflate-raw`). */
-export async function deflate(bytes: Uint8Array, format: "deflate" | "deflate-raw"): Promise<Uint8Array> {
-  const Compressor = globals().CompressionStream;
-  const stream = new Compressor(format);
+type Recoder = InstanceType<Globals["CompressionStream"]>;
+
+async function through(stream: Recoder, bytes: Uint8Array): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
   const read = async (): Promise<Uint8Array[]> => {
@@ -37,10 +38,28 @@ export async function deflate(bytes: Uint8Array, format: "deflate" | "deflate-ra
   return concat(parts);
 }
 
+/** `bytes` compressed: a zlib stream (`deflate`) or a bare one (`deflate-raw`). */
+export async function deflate(bytes: Uint8Array, format: "deflate" | "deflate-raw"): Promise<Uint8Array> {
+  const Compressor = globals().CompressionStream;
+  return through(new Compressor(format), bytes);
+}
+
+/** The bytes that `deflate` made a zlib stream of here; of no other's, since nothing bounds them. */
+export async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
+  const Inflater = globals().DecompressionStream;
+  return through(new Inflater("deflate"), bytes);
+}
+
 /** The UTF-8 bytes of `text`. */
 export function utf8(text: string): Uint8Array {
   const Encoder = globals().TextEncoder;
   return new Encoder().encode(text);
+}
+
+/** What tells `text` from any other, in place of the text. */
+export async function digestOf(text: string): Promise<string> {
+  const digest = new Uint8Array(await globals().crypto.subtle.digest("SHA-256", utf8(text)));
+  return `${text.length} ${latin1(digest)}`;
 }
 
 /** `bytes` as text in the encoding `label` names, a malformed sequence replaced. */

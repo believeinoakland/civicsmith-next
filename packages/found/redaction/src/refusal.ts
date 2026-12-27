@@ -21,3 +21,25 @@ export const unproven = (detail: RedactDetail, place: number | null = null): Ref
 
 /** A file that cannot be read. */
 export const unreadable = (detail: RedactDetail): Refused => new Refused("file_unreadable", detail);
+
+/** What one use may still hold of a file, by its weight in memory, in bytes about; past that the file is too large. */
+export class Room {
+  private left: number;
+  constructor(most: number) {
+    this.left = most;
+  }
+
+  take(weight: number): void {
+    this.left -= weight;
+    if (this.left < 0) throw unreadable("too_large");
+  }
+
+  give(weight: number): void {
+    this.left += weight;
+  }
+
+  /** Whether `weight` would still fit. */
+  fits(weight: number): boolean {
+    return weight <= this.left;
+  }
+}

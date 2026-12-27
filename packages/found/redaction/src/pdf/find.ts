@@ -4,7 +4,7 @@ import { readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
 import type { CellBeside, FoundPlace, LookedAt, Place, PlacesFound, Stretch } from "../../contract.ts";
 import { pause } from "../reading.ts";
-import { unreadable } from "../refusal.ts";
+import { Refused, unreadable } from "../refusal.ts";
 import { fold } from "../words.ts";
 import { type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { Graph, isStream } from "./graph.ts";
@@ -21,23 +21,22 @@ export async function findInPdf<T extends Stretch>(
   yieldNow: (() => unknown) | undefined,
 ): Promise<Found<T>> {
   const g = await Graph.open(bytes);
+  g.release();
   const read = await readPdf(bytes);
   if (!read.ok) throw unreadable(read.code === "too-large-to-read" ? "too_large" : "damaged");
   const found: FoundPlace<T>[] = [];
   const unread: Extent[] = [];
-  const walk = new Walk(g, null);
+  let walk = new Walk(g, null);
   for (const [i, page] of g.pages.entries()) {
     await pause(yieldNow);
-    const [pictures, isPartial] = [walk.pictures, walk.partial];
-    walk.partial = false;
-    const shown = new Shown(true);
-    const plain = await contentOf(g, page);
-    if (plain !== null) await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], shown);
-    const here = [...look(shown.text, "passage", null, place(i))].map((of): FoundPlace<T> => {
-      const words = shown.text.slice(of.from, of.to);
-      return { of, words, at: place(i), places: linesAt(shown, of).map((rect) => areaOf(i, rect)) };
-    });
-    for (const a of annotationsOf(g, page)) here.push(...(await onAnnotation(g, a, i, look, walk)));
+    let onPage = await unlessHeavy(() => lookThrough(g, page, i, look, walk));
+    if (onPage === null) {
+      // What earlier pages left held may be what was too much. A page too heavy alone is told as one not read.
+      walk = new Walk(g, null);
+      onPage = await unlessHeavy(() => lookThrough(g, page, i, look, walk));
+      if (onPage === null) walk = new Walk(g, null);
+    }
+    const here = [...(onPage?.found ?? [])];
     // The reader sets a page's words in their order where its content draws them in another.
     const said = new Set(here.map(({ words }) => fold(words).letters));
     const text = read.text.pages[i]?.text ?? "";
@@ -46,11 +45,41 @@ export async function findInPdf<T extends Stretch>(
       if (!said.has(fold(words).letters)) here.push({ of, words, at: place(i), places: [] });
     }
     found.push(...here);
-    if (isCutShort(read) || plain === null || walk.partial || walk.pictures > pictures || UNKNOWN_WORD.test(shown.text))
-      unread.push(place(i));
-    walk.partial ||= isPartial;
+    if (isCutShort(read) || !onPage?.isRead) unread.push(place(i));
   }
   return { found, unread };
+}
+
+/** What `look` finds in what a page draws and in what is laid on it, and whether all of that was read. */
+async function lookThrough<T extends Stretch>(
+  g: Graph,
+  page: number,
+  i: number,
+  look: Look<T>,
+  walk: Walk,
+): Promise<{ readonly found: readonly FoundPlace<T>[]; readonly isRead: boolean }> {
+  const { pictures } = walk;
+  walk.partial = false;
+  const shown = new Shown(true);
+  const plain = await contentOf(g, page);
+  if (plain !== null) await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], shown);
+  const found = [...look(shown.text, "passage", null, place(i))].map((of): FoundPlace<T> => {
+    const words = shown.text.slice(of.from, of.to);
+    return { of, words, at: place(i), places: linesAt(shown, of).map((rect) => areaOf(i, rect)) };
+  });
+  for (const a of annotationsOf(g, page)) found.push(...(await onAnnotation(g, a, i, look, walk)));
+  const isRead = plain !== null && !walk.partial && walk.pictures === pictures && !UNKNOWN_WORD.test(shown.text);
+  return { found, isRead };
+}
+
+/** What `read` answers, or null where that would hold too much, or cost too much to read. */
+async function unlessHeavy<R>(read: () => Promise<R>): Promise<R | null> {
+  try {
+    return await read();
+  } catch (e) {
+    if (e instanceof Refused && e.refusal.detail === "too_large") return null;
+    throw e;
+  }
 }
 
 /** What a comment, a field or a stamp laid on a page says, which goes whole with it. */
