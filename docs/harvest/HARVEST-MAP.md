@@ -1880,6 +1880,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1013** [Whether a policy or a standard binds a body is undetermined where nothing is recorded](rulings/1013.md). 27 December, a session, under Bob's delegation
 - **1014** [An act that the office itself undid is a cure too, told as "undone" and never as "followed"](rulings/1014.md). 27 December, a session, while Bob is away; his answer is open
 - **1015** [What a letter carries of Civicsmith's statement, and to whom; and the templates are a package of their own](rulings/1015.md). 27 December, a session, under Bob's delegation
+- **1016** [The checks a case is held to are two packages: what they find is worded in `slice/case-check-forms`](rulings/1016.md). 27 December, a session, under Bob's delegation
+- **1017** [What a case carries for the outcomes it states, and what voids it while held](rulings/1017.md). 27 December, a session, under Bob's delegation
+- **1018** [A member's own words never say whether an office or an official followed a rule](rulings/1018.md). 27 December, a session, under Bob's delegation; his answer on "followed" is open
 
 ### Leaning, not yet firm
 
