@@ -21,7 +21,7 @@ import { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { newerDocuments, registerContested } from "@civicsmith/intake-review";
 import { registerTextIndex, textReader } from "@civicsmith/intake-text";
-import { registerRestingReader } from "@civicsmith/intake-withholding";
+import { passageToldOf, registerRestingReader } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -49,7 +49,12 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  readPassage,
+  registerNewerDocumentsReader,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -735,6 +740,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerPassageReader(record, passageReader(contents)));
+  value(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const { sources } = startSourcesFamily({
     holds,
     recordOf: corpus,

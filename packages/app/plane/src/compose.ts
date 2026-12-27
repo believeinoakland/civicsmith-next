@@ -1753,6 +1753,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
+      record: recordOf(CONTRADICTION_ACTS_PACKAGE),
       work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
       items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
       acting,

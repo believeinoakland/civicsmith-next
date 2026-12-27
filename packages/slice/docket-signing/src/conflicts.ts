@@ -11,6 +11,7 @@ import {
   conflictsGone,
   conflictsToDisclose,
   contradictionsChangedAfter,
+  passagesNow,
   type Side,
   type SideNamed,
   type ToDisclose,
@@ -23,6 +24,7 @@ import {
   type Known,
   knownBy,
   meaningOf,
+  type Names,
   namesIn,
   placesOf,
   RULE_ANYWHERE,
@@ -349,12 +351,13 @@ function disclosedByEdition(
   finding: Id<"INQ">,
   stated: readonly Stated[],
   { conflicts: shown, sides, isWhole, seen }: Read,
+  named: Names,
 ): { readonly certain: ReadonlySet<string>; readonly possible: ReadonlySet<string> } {
   const { document } = edition.document;
   const owed = new Set(shown.map((one) => one.candidate));
   const stoodIn = (candidate: string, [from, to]: readonly [Instant, Instant]) =>
     standings.stoodThrough(candidate, from, to, owed.has(candidate) || (isWhole ? false : null));
-  const held = sidesHeld(document, chained(document, finding));
+  const held = sidesHeld(document, chained(document, finding), named);
   standings.hearGone([...namesIn(document), ...sides]);
   const read = shown.flatMap((one) => one.ways.map((way) => way.held.key));
   const keys = new Set([...held.flatMap((one) => one.keys), ...read]);
@@ -390,7 +393,7 @@ function disclosedByEdition(
       };
     });
     return stated.map((one, i) => {
-      const { may, whole } = meaningOf(document, held, one, [...known, ...others]);
+      const { may, whole } = meaningOf(document, held, one, [...known, ...others], named);
       const when = acknowledgedIn(one.acknowledged.at, edition);
       const stood = may.filter((of) => stoodIn(of, when) !== false);
       return { may: [...stood, ...standings.unknownAt(i, when[0])], whole };
@@ -479,10 +482,18 @@ export async function undisclosedPage(
   const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
   const isAll = after === null && next === null;
   const standings = new Standings(state);
+  const named: Names = (passage) => passagesNow(state.given.contradictions, passage);
   const disclosed =
     stated.length === 0
       ? null
-      : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
+      : disclosedByEdition(
+          standings,
+          edition,
+          finding,
+          stated,
+          await readTold(state, ctx, pinned, page.value, isAll),
+          named,
+        );
   const unsure = ctx === null ? Unsure.of(state, ref.case) : await Unsure.seenBy(state, ctx, ref.case);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;

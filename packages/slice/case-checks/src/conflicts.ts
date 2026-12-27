@@ -4,7 +4,13 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CarriedSide, Cite } from "@civicsmith/slice-case-document";
 import type { WordsAbsent } from "@civicsmith/slice-content";
 import { contentNamed } from "@civicsmith/slice-content";
-import { conflictsToDisclose, type Side, type SideShown, type ToDisclose } from "@civicsmith/slice-contradiction";
+import {
+  conflictsToDisclose,
+  passagesNow,
+  type Side,
+  type SideShown,
+  type ToDisclose,
+} from "@civicsmith/slice-contradiction";
 import type { FindingResolved } from "@civicsmith/slice-question-reading";
 import type { CopyContradiction } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -187,7 +193,10 @@ function placeOf(making: Making, { side, document }: SideShown): Cite | null {
     for (const { question, legs } of chain.findings.values()) {
       const leg = legs.find(
         ({ target }) =>
-          (target.kind === "content" && sideKey({ passage: target }) === key) ||
+          (target.kind === "content" &&
+            passagesNow(making.state.given.contradictions, target as never).some(
+              (passage) => sideKey({ passage }) === key,
+            )) ||
           (target.kind === "standard" && ruleKey(target.norm, target.portion) === key),
       );
       const place = leg === undefined ? undefined : making.places.get(JSON.stringify(["leg", question, leg.leg]));
