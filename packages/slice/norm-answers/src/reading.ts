@@ -12,6 +12,7 @@ import { goneSince } from "./gone.ts";
 import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
 import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { outsOf, outsStated } from "./outs.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
@@ -67,10 +68,12 @@ function bearing(working: WorkedOut, key: string): readonly string[] {
 const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]): boolean =>
   documents.every((document) => told.has(document));
 
+/** Every document that an outcome turns on, by whichever of its questions. */
+export const bearingOnAny = (working: Working): readonly string[] =>
+  "none" in working ? [] : [...working.parts.keys()].flatMap((key) => bearingOn(working, key));
 /** Whether anything that counts, or by its going holds something, is withheld from the call. */
 export function isWithheld(state: State, eyes: Eyes, working: Working): boolean {
-  if ("none" in working) return false;
-  const all = [...working.parts.keys()].flatMap((key) => bearingOn(working, key));
+  const all = bearingOnAny(working);
   return !tellsAll(toldOf(state, eyes, all), all);
 }
 
@@ -203,7 +206,20 @@ export function reachesOf({
   }
   return [...last].map(([record, to]) => ({ record, to })).sort((a, b) => (a.record < b.record ? -1 : 1));
 }
-function showsOf(working: Working, withheld: boolean): C.Shows {
+/** How many documents a statement within the team would say were left out as about another act, of those alone that the call
+ *  is told were left out: any other is counted for nobody. */
+// canon:m3nb22 — A count is a disclosure
+function aboutOthers(state: State, eyes: Eyes, working: WorkedOut): number {
+  const outs = outsStated(state, working.pair, outsOf(state, working)).filter(({ one }) => one.why === "another_act");
+  const all = outs.map((out) => ({ out, named: [...out.documents, ...documentsOfOut(state, working.rows, out.one)] }));
+  const told = toldOf(
+    state,
+    eyes,
+    all.flatMap(({ named: each }) => each),
+  );
+  return new Set(all.filter(({ named: each }) => tellsAll(told, each)).flatMap(({ out }) => out.documents)).size;
+}
+function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean): C.Shows {
   if ("none" in working) return { none: working.none };
   if (withheld) return { none: "withheld" };
   if (working.worked === null) return { none: "overridden" };
@@ -214,6 +230,7 @@ function showsOf(working: Working, withheld: boolean): C.Shows {
     sayings: sayings(list.list, worked) as unknown as Extract<C.Shows, { by: unknown }>["sayings"],
     reaches: reachesOf(working),
     stillPartOf: list.stillPartOf,
+    aboutOthers: aboutOthers(state, eyes, working),
   };
 }
 /** The outcomes it had, each but one that rested on a document of which the call isn't told. */
@@ -262,7 +279,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     norm: pair.norm,
     portion: pair.portion,
     reads: isKept ? null : outcomeOf(working),
-    shows: showsOf(working, isKept),
+    shows: showsOf(state, eyes, working, isKept),
     had,
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),

@@ -1,74 +1,25 @@
 // Civicsmith's statement of a norm and an act, for whoever puts it into words. Where it is to stand outside the team it is
 // worked out from the documents that may go alone, and is given only where they lead to what all that counts leads to.
-import { daysIn, type RuleQuestion, type WordsRead } from "@civicsmith/found-rule-questions";
+import { daysIn, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { countsHere, type Eyes, isGone, toldOf } from "./counts.ts";
+import { countsHere, type Eyes, toldOf } from "./counts.ts";
 import { wentAt } from "./gone.ts";
 import { datedBy } from "./laid.ts";
 import { named } from "./named.ts";
 import { markOf } from "./noted.ts";
 import { type WorkedOut, workingOf } from "./outcome.ts";
+import { type Out, outsOf, outsStated } from "./outs.ts";
 import { isWithheld, reachesOf, wordsOf } from "./reading.ts";
 import { endersOf, placeOf } from "./removed.ts";
-import { documentsLaid, type LaidRow, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
+import { laidStill, type Rows } from "./standing.ts";
 import { idOf, State } from "./state.ts";
 import { WORDS } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
-// ---- what was left out ----
+// ---- what holds one back ----
 
-/** One thing left out, with the documents of it and the kind it was laid as. */
-type Out = { readonly one: LeftOutRow; readonly documents: readonly string[]; readonly as: string | null };
-const WHOLE = "whole";
-/** How much of its documents a thing laid says: a document of one act alone the `whole`; a passage of one of many acts
- *  itself, and a look what it was searched for. Each is left out by itself, since what else is laid of the document says
- *  nothing of it. */
-function partOf({ lays, slots: [slot] }: LaidRow, { settledBy }: RuleQuestion): string {
-  if (lays === "look" || slot === undefined) return "look";
-  if (settledBy.some((kind) => kind.ofOneAct && kind.document === slot.as)) return WHOLE;
-  return `at ${slot.pieces.get("shows")?.address ?? ""}`;
-}
-/** What was left out of each question and not laid again since: of one left out more than once, the last alone. One that
- *  is gone, and that the copy itself had found to be beside the point, is none any more. */
-function outsOf(state: State, { rows, list, pair }: WorkedOut): readonly Out[] {
-  const counts = (document: string) => countsHere(state, null, pair.project, document);
-  return list.list.questions.flatMap((question) => {
-    // Of a document that nobody laid, `null`, whatever is laid of it since is all that there is to say.
-    const key = (document: string, part: string | null) => canonicalJson([document, part]);
-    const still = laidStill(rows, question.question);
-    const laidNow = new Set([
-      ...documentsLaid(still).map((document) => key(document, null)),
-      ...still.flatMap((row) => documentsLaid([row]).map((document) => key(document, partOf(row, question)))),
-    ]);
-    const isLaid = (document: string, part: string | null) =>
-      laidNow.has(key(document, part)) || laidNow.has(key(document, WHOLE));
-    const last = new Map<string, Out>();
-    for (const one of rows.leftOut.filter((each) => each.question === question.question)) {
-      const laid = rows.laid.find((row) => row.laid === one.laid);
-      const documents = one.document === null ? documentsLaid(laid === undefined ? [] : [laid]) : [one.document];
-      const as = laid?.slots[0]?.as ?? null;
-      const part = laid === undefined ? null : partOf(laid, question);
-      for (const document of documents) {
-        const its = key(document, part);
-        last.delete(its);
-        if (!isLaid(document, part)) last.set(its, { one, documents: [document], as });
-      }
-    }
-    return [...last.values()].filter(({ one, documents }) => !one.checked || documents.every(counts));
-  });
-}
-/** Each document once of a question, as it is told: by what a member alone says of one of its passages, before what the
- *  copy found of another. */
-function onceEach(outs: readonly Out[]): readonly Out[] {
-  const each = new Map<string, Out>();
-  for (const out of outs) {
-    const its = canonicalJson([out.one.question, ...out.documents]);
-    if (each.get(its)?.one.checked !== false || !out.one.checked) each.set(its, out);
-  }
-  return [...each.values()];
-}
 const hasWords = (state: State, act: string): boolean =>
   state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
 /** Whether what was left out holds a statement back from outside: a member's word alone that the reader couldn't be
@@ -156,22 +107,15 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
     actShownBy: act.shownBy,
     datedBy: datesOf(state, working),
     worked,
-    leftOut: onceEach(outs)
-      // Within the team one that is gone for good is told too, by its id: the member's word is all that is left of it.
-      .filter(({ documents }) =>
-        documents.every(
-          (id) => countsHere(state, null, pair.project, id) || (state.mayGo === null && isGone(state, id)),
-        ),
-      )
-      .flatMap(({ one, documents }) =>
-        documents.map((document) => ({
-          question: one.question,
-          document: idOf(document),
-          why: one.why,
-          checked: one.checked,
-          says: wordsOf(state, eyes, one.act),
-        })),
-      ),
+    leftOut: outsStated(state, pair, outs).flatMap(({ one, documents }) =>
+      documents.map((document) => ({
+        question: one.question,
+        document: idOf(document),
+        why: one.why,
+        checked: one.checked,
+        says: wordsOf(state, eyes, one.act),
+      })),
+    ),
     reaches: reachesOf(working),
     stillPartOf: list.stillPartOf,
   };
