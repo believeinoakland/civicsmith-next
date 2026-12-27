@@ -33,8 +33,16 @@ import {
   valueOf,
   wordsOf,
 } from "./parts.ts";
-import type { Rest, StartView } from "./start-seen.ts";
+import type { Memory, Rest, StartView } from "./start-seen.ts";
 import { breachSaid, strengthOf } from "./worth.ts";
+
+type Kept = Pick<Memory, "rests" | "looking" | "texts">;
+/** What a screen on which it is chosen reads and keeps. */
+export type RestsView = {
+  readonly memory: Kept;
+  readonly remember: (some: Partial<Pick<Memory, "rests" | "looking">>) => void;
+  readonly readings: Pick<StartView["readings"], "evidence" | "judged" | "determined" | "successes" | "held">;
+};
 
 const KIND = {
   question: "screen.find.kind-question",
@@ -50,8 +58,8 @@ const nameOf = ({ id, kind, name }: Rest): View => {
 
 /** What one is worth as it stands: from the project's own reading of a question, and from what starting would find of a
  *  determination. What can't be told is said. */
-// canon:jehzrp — An action cites what it rests on, and its kind and tier are stated
-function worthOf({ readings, memory }: StartView, { kind, id }: Rest): ViewPart {
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+function worthOf({ readings, memory }: RestsView, { kind, id }: Rest): ViewPart {
   if (kind === "question") {
     const drawn = valueOf(asked(readings.evidence))?.items.find(({ question }) => String(question) === id);
     if (drawn !== undefined) return strengthOf(drawn.reading);
@@ -80,7 +88,7 @@ const outcomes = ({ norms }: Listed): View =>
   joined([...new Set(norms.map(({ outcome }) => outcome))].map((one) => said(codeWord("determinations", one))));
 
 /** The project's determinations and success records, each to be taken with a press; whatever is there already is left out. */
-function ofProject(view: StartView, take: (rest: Omit<Rest, "as">) => void): View | null {
+function ofProject(view: RestsView, take: (rest: Omit<Rest, "as">) => void): View | null {
   const { readings, memory } = view;
   if (readings.determined === undefined) return null;
   const { determined, successes } = readings;
@@ -130,7 +138,7 @@ function ofProject(view: StartView, take: (rest: Omit<Rest, "as">) => void): Vie
 }
 
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
-export function restsOn(view: StartView): View {
+export function restsOn(view: RestsView): View {
   const { memory, readings, remember } = view;
   const take = (rest: Omit<Rest, "as">): void =>
     remember({

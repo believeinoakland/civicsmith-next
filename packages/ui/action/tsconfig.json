@@ -11,7 +11,13 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/store"
     },
     {
       "path": "../../kernel/instance"
@@ -23,13 +29,34 @@
       "path": "../../slice/action-dates"
     },
     {
+      "path": "../../slice/action-keeping"
+    },
+    {
       "path": "../../slice/determinations"
     },
     {
       "path": "../../slice/find"
     },
     {
+      "path": "../../slice/guides"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/litigation-holds"
+    },
+    {
+      "path": "../../slice/plan-replies"
+    },
+    {
+      "path": "../../slice/plans"
+    },
+    {
       "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/question-reading"
     },
     {
       "path": "../../slice/success-records"
@@ -42,6 +69,9 @@
     },
     {
       "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../feed"

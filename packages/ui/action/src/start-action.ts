@@ -22,17 +22,14 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { choosingSubject, chosenShown, officeStands, officesSuggested } from "./choosing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
   asked,
   choicesOf,
   courtBefore,
-  givenOf,
   joined,
   mayAct,
-  maybe,
   note,
   projectNamed,
   small,
@@ -41,40 +38,23 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { kindSaid, tierSaid } from "./shown.ts";
-import { datesBefore, judged, paused } from "./start-judged.ts";
+import { datesBefore, judged } from "./start-judged.ts";
 import { restsOn } from "./start-rests.ts";
 import {
   asks,
   EMPTY,
   isRecords,
   type Memory,
-  MOST,
   projectOf,
   type Reads,
   type StartView,
   standingIn,
   statesOf,
-  type Whom,
 } from "./start-seen.ts";
 import { started } from "./started.ts";
+import { SOUGHT, textField, whomTo } from "./whom.ts";
 
 type Kind = Answer<"actionKinds">["kinds"][number];
-const text = (
-  view: StartView,
-  name: keyof typeof MOST,
-  label: Phrase,
-  options: { readonly help?: Phrase; readonly takes?: "lines" } = {},
-): View =>
-  field({
-    name,
-    label,
-    takes: options.takes ?? "line",
-    most: MOST[name],
-    ownWords: true,
-    ...(options.help !== undefined && { help: options.help }),
-    paused: (words) => paused(view, name, words),
-  });
-
 // ---- its kind ----
 
 const because = (untold: ForOfficeUntold): View => undetermined(said(codeWord("action", untold)));
@@ -146,107 +126,6 @@ function ofKind(view: StartView): View {
   );
 }
 
-// ---- whom it goes to ----
-
-const WHOM = ["office", "press", "organization", "civic_team", "audience", "undetermined"] as const;
-const isWhom = (given: string): given is Whom => (WHOM as readonly string[]).includes(given);
-/** What each may be, as the registry has it, and as what a new one is entered. */
-const SOUGHT = {
-  office: { kinds: ["office"], enters: ["office"], label: "screen.start-action.which-office" },
-  press: {
-    kinds: ["institution", "body", "movement", "source"],
-    enters: ["institution", "source"],
-    label: "screen.start-action.which-outlet",
-  },
-  organization: {
-    kinds: ["institution", "body", "movement"],
-    enters: ["institution", "body", "movement"],
-    label: "screen.start-action.which-organization",
-  },
-  civic_team: {
-    kinds: ["institution", "body", "movement"],
-    enters: ["movement", "institution"],
-    label: "screen.start-action.which-team",
-  },
-} as const;
-
-// canon:01a54q — An action is addressed to a role, never to a private individual
-// canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-function whomTo(view: StartView): View {
-  const { memory, readings, remember } = view;
-  const { whom, to, about } = memory;
-  const sought = whom === "" || whom === "audience" || whom === "undetermined" ? null : SOUGHT[whom];
-  const holder = valueOf(readings.holder);
-  const take = (chosen: { readonly id: string; readonly name: string }): void =>
-    remember({ to: chosen, about: null, looking: null });
-  return section(
-    "screen.start-action.whom",
-    layout(
-      "stack",
-      field({
-        name: "whom",
-        label: "screen.start-action.whom-kind",
-        takes: {
-          one: WHOM.map((value) => ({
-            value,
-            words: said(
-              value === "undetermined" ? "screen.start-action.whom-not-yet" : codeWord("action-keeping", value),
-            ),
-            ...(value === "undetermined" && { means: "screen.start-action.whom-not-yet-means" as const }),
-          })),
-        },
-        atOnce: {
-          stands: whom,
-          choose: (value) => remember({ whom: isWhom(value) ? value : "", to: null, about: null, looking: null }),
-        },
-      }),
-      small(said("screen.start-action.never-a-person")),
-      sought === null
-        ? null
-        : to !== null
-          ? chosenShown(
-              "whom",
-              sought.label,
-              called(to.name),
-              whom !== "office"
-                ? null
-                : officeStands({
-                    stands: maybe(readings.office),
-                    holder: givenOf(readings.holder),
-                    labels: holder?.each[0],
-                  }),
-              () => remember({ to: null }),
-            )
-          : choosingSubject({
-              ...{ name: "whom", label: sought.label, kinds: sought.kinds, enters: sought.enters },
-              help: whom === "office" ? "screen.start-action.office-help" : "screen.start-action.named-help",
-              looking: memory.looking,
-              look: (looking) => remember({ looking, about: null }),
-              found: maybe(readings.subjects),
-              court: readings.court,
-              choose: take,
-              ...(whom === "office" && { keeps: (chosen) => remember({ about: chosen }) }),
-            }),
-      about === null || to !== null || whom !== "office"
-        ? null
-        : officesSuggested(about, givenOf(readings.suggested), valueOf(readings.suggested)?.each[0], take),
-      sought === null || whom === "office"
-        ? null
-        : text(view, "role", "screen.start-action.role", { help: "screen.start-action.role-help" }),
-      whom !== "press"
-        ? null
-        : text(view, "holder", codeWord("action", "holder"), { help: "screen.start-action.reporter-help" }),
-      whom !== "audience" ? null : text(view, "described", codeWord("action", "described")),
-      whom !== "undetermined"
-        ? null
-        : together(
-            text(view, "why", "screen.start-action.whom-why", { takes: "lines" }),
-            note(said("screen.start-action.not-sent-while")),
-          ),
-    ),
-  );
-}
-
 // ---- what it asks, and what it claims ----
 
 /** Whether its text says that a rule was broken: the member's own word for what they will write. */
@@ -282,8 +161,8 @@ function whatItAsks(view: StartView): View {
     "screen.start-action.asks",
     layout(
       "stack",
-      text(view, "name", "screen.start-action.name", { help: "screen.start-action.name-help" }),
-      text(view, "asks", "screen.start-action.asks-line", { takes: "lines" }),
+      textField(view, "name", "screen.start-action.name", { help: "screen.start-action.name-help" }),
+      textField(view, "asks", "screen.start-action.asks-line", { takes: "lines" }),
       field({
         name: "owed",
         label: "screen.start-action.reply-owed",
@@ -347,7 +226,7 @@ function starting(view: StartView): View {
   const before = courtBefore(readings.court, OPS.createAction.name);
   const chosen = chosenKind(view);
   return together(
-    whomTo(view),
+    section("screen.start-action.whom", whomTo(view)),
     whatItAsks(view),
     section(
       "screen.start-action.careful",

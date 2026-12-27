@@ -1,9 +1,9 @@
 // What Start an action reads and remembers, and what the action states so far, as it would be started.
 
-import { type Ask, each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import { each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
 import { askHeld, askSubjects, type Looking, type Named, type Passage } from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { worded } from "./parts.ts";
+import { labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
 
 export type States = Taken<"createAction">;
@@ -26,6 +26,7 @@ export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly kinds: Answer<"actionKinds">;
   readonly court: Answer<"courtNotice">;
+  readonly zone: Answer<"teamZone">;
   /** Asked where there is something to ask it of. */
   readonly subjects?: Answer<"subjectsNamed">;
   readonly suggested?: Suggested;
@@ -57,7 +58,10 @@ export type Memory = {
   readonly owed: string;
   readonly follows: string;
   /** The day a rule is counted from, as the member tries it, and what that is the day of. */
-  readonly from: { readonly starts: string; readonly at: string } | null;
+  readonly from: {
+    readonly starts: string;
+    readonly at: { readonly value: string; readonly precision: "day"; readonly zone: string };
+  } | null;
   readonly started: string | null;
   readonly basis: string;
   readonly cites: Passage | null;
@@ -112,7 +116,8 @@ export const MOST = {
 } as const;
 
 type Text = (name: string) => string;
-const whomOf = ({ whom, to }: Memory, text: Text): States["to"] | null => {
+/** Whom the fields name, or `null` while something of it is lacking. */
+export const whomOf = ({ whom, to }: Pick<Memory, "whom" | "to">, text: Text): States["to"] | null => {
   switch (whom) {
     case "":
       return null;
@@ -172,11 +177,6 @@ export function statesOf(view: Pick<StartView, "address" | "memory">, given?: Gi
   };
 }
 
-const labelled = <T>(ask: Ask<T>, ids: (answer: T) => readonly string[]) =>
-  each(ask, (answer) => {
-    const all = [...new Set(ids(answer))];
-    return all.length === 0 ? [] : [look(OPS.labelsOf, { ids: all })];
-  });
 const PAGE = 200;
 
 export function asks(
@@ -189,6 +189,7 @@ export function asks(
   const always = {
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
+    zone: look(OPS.teamZone, {}),
     kinds: look(OPS.actionKinds, { office: memory.whom === "office" ? (memory.to?.id ?? null) : null }),
   };
   const { started } = memory;
@@ -196,7 +197,9 @@ export function asks(
   if (started !== null)
     return {
       ...always,
-      started: labelled(refreshed(look(OPS.readAction, { action: started })), ({ action }) => subjectsOf(action.to)),
+      started: labelledEach(refreshed(look(OPS.readAction, { action: started })), ({ action }) =>
+        subjectsOf(action.to),
+      ),
       proposed: look(OPS.clocksProposed, { action: started }),
       clocks: look(OPS.clocks, {
         ...{ project: null, action: started, owedBy: null, stands: null, after: null, limit: PAGE },
@@ -212,13 +215,13 @@ export function asks(
     ...always,
     ...(subjects !== null && { subjects }),
     ...(memory.about !== null && {
-      suggested: labelled(look(OPS.suggestOffices, { about: memory.about.id }), ({ offices }) =>
+      suggested: labelledEach(look(OPS.suggestOffices, { about: memory.about.id }), ({ offices }) =>
         offices.map((one) => String(one.office)),
       ),
     }),
     ...(office !== null && {
       office: look(OPS.officesAsHeld, { offices: [office.id] }),
-      holder: labelled(
+      holder: labelledEach(
         look(OPS.holderAt, { office: office.id, at: new Date(now()).toISOString().slice(0, 10) }),
         (told) => (told.holder === null ? [] : [String(told.holder)]),
       ),
@@ -230,7 +233,7 @@ export function asks(
     }),
     ...(project !== null && {
       evidence: look(OPS.whereEvidenceStands, { project, after: null, limit: PAGE }),
-      determined: labelled(
+      determined: labelledEach(
         look(OPS.determinations, {
           ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
           ...{ superseded: false, after: null, limit: PAGE },

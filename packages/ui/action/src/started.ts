@@ -140,7 +140,7 @@ function laws(view: StartView, action: Action): View | null {
 
 export function started(view: StartView): View {
   const { readings, memory, remember } = view;
-  const { court, proposed, clocks } = readings;
+  const { court, proposed, clocks, zone } = readings;
   return state(asked(readings.started), ({ given: { action }, each }) => {
     const subject = String(action.action);
     const dates = valueOf(asked(clocks));
@@ -162,10 +162,10 @@ export function started(view: StartView): View {
           state(asked(clocks), ({ items }) => (items.length === 0 ? null : datesStanding(items))),
           dates?.next == null ? null : small(said("screen.start-action.dates-more")),
           state(asked(proposed), (told) =>
-            proposals({ action: subject, dates: told.dates, laws: action.laws, needsLaw: false, court }),
+            proposals({ action: subject, dates: told.dates, laws: action.laws, needsLaw: false, court, zone }),
           ),
           statingDate({
-            ...{ action: subject, laws: action.laws, court, remember },
+            ...{ action: subject, laws: action.laws, court, zone, remember },
             ...{ basis: memory.basis, cites: memory.cites, looking: memory.looking, found: maybe(readings.held) },
           }),
         ),

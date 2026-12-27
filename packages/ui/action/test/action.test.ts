@@ -1,36 +1,55 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as acting from "@civicsmith/slice-action";
 import * as dates from "@civicsmith/slice-action-dates";
+import * as keeping from "@civicsmith/slice-action-keeping";
 import * as determining from "@civicsmith/slice-determinations";
 import * as finding from "@civicsmith/slice-find";
+import * as guides from "@civicsmith/slice-guides";
+import * as inquiry from "@civicsmith/slice-inquiry";
+import * as holds from "@civicsmith/slice-litigation-holds";
+import * as replies from "@civicsmith/slice-plan-replies";
+import * as plans from "@civicsmith/slice-plans";
 import * as stances from "@civicsmith/slice-project-stances";
+import * as questionReading from "@civicsmith/slice-question-reading";
 import * as successes from "@civicsmith/slice-success-records";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
+import * as time from "@civicsmith/substrate-time";
 import * as feed from "@civicsmith/ui-feed";
 import { misnamed } from "@civicsmith/ui-shell";
 import { actions } from "../src/actions.ts";
 import { OPS } from "../src/ops.ts";
+import { whenDay } from "../src/parts.ts";
 import { startAction } from "../src/start-action.ts";
 import { action, clock, drawn, OWN, page, UNREAD, yes } from "./drawn.ts";
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const owners = {
+    ...review,
     ...authority,
     ...instance,
     ...acting,
+    ...keeping,
     ...dates,
     ...determining,
     ...finding,
+    ...guides,
+    ...inquiry,
+    ...holds,
+    ...replies,
+    ...plans,
+    ...questionReading,
     ...stances,
     ...successes,
     ...entities,
     ...organisations,
+    ...time,
     ...feed,
   };
   const ops = Object.fromEntries(Object.keys(OPS).map((name) => [name, owners[name as keyof typeof owners]]));
@@ -183,4 +202,12 @@ test("once it is started, how careful to be and each date is the member's own ac
   assert.ok(says("screen.start-action.nothing-sent"));
   assert.ok(says("screen.action.start-wanted"));
   assert.deepEqual(acts, ["change_with_reason", "state_clock", "state_clock"]);
+});
+
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+test("a day a member gives goes with the time zone of the team's place, and never without one", () => {
+  assert.deepEqual(whenDay(yes({ zone: "America/Los_Angeles" }), "2026-10-13"), {
+    at: { value: "2026-10-13", precision: "day", zone: "America/Los_Angeles" },
+  });
+  assert.deepEqual(whenDay(yes({ zone: null }), "2026-10-13"), { missing: "screen.subject.zone-needed" });
 });

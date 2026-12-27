@@ -10,19 +10,24 @@ import {
   field,
   fold,
   form,
+  type Given,
   layout,
+  type Missing,
   type Phrase,
   paragraph,
+  press,
   type Reading,
   row,
   said,
+  state,
+  together,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
 import { choosingPassage, chosenShown, type Looking, type Passage, placeSaid } from "./choosing.ts";
-import { type DueTold, dueInLine, startWanted, workedOut } from "./due.ts";
+import { type DueTold, dateShown, dueInLine, startWanted, workedOut } from "./due.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { courtBefore, small, space, worded, wordsOf } from "./parts.ts";
+import { courtBefore, joined, small, space, whenDay, worded, wordsOf, type Zone } from "./parts.ts";
 import { clockSaid } from "./shown.ts";
 
 type Basis = Taken<"stateClock">["states"]["basis"];
@@ -67,9 +72,12 @@ export function proposals(given: {
   readonly dates: readonly ClockProposed[];
   readonly laws: readonly LawShown[];
   readonly needsLaw: boolean;
+  /** What the letter that a date is counted from is called, where the screen has the letters. */
+  readonly letter?: (entry: string) => View | null;
   readonly court: Court;
+  readonly zone: Zone;
 }): View | null {
-  const { action, dates, laws, needsLaw } = given;
+  const { action, dates, laws, needsLaw, zone } = given;
   const before = courtBefore(given.court, OPS.stateClock.name);
   if (dates.length === 0) return null;
   return layout(
@@ -83,6 +91,7 @@ export function proposals(given: {
         return row({
           key: one.proposed,
           words: proposedSaid(one.proposed, one),
+          beneath: one.entry === null ? null : (given.letter?.(String(one.entry)) ?? null),
           says: form(
             wanted === null
               ? null
@@ -101,7 +110,9 @@ export function proposals(given: {
                 const at = typed(dayIn);
                 if (wanted !== null && at === "") return { missing: "screen.due-date.day-needed" };
                 if (needsLaw && law === null) return { missing: "screen.action.law-needed" };
-                const basis = wanted === null ? one.states.basis : { ...one.states.basis, anchor: { at } };
+                const starts = wanted === null ? null : whenDay(zone, at);
+                if (starts !== null && "missing" in starts) return starts;
+                const basis = starts === null ? one.states.basis : { ...one.states.basis, anchor: starts };
                 return {
                   action,
                   entry: one.entry,
@@ -127,25 +138,102 @@ export function proposals(given: {
 
 /** Where a day that a member gives comes from. Every one but the team's own is stated by a passage that the record holds. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
-const BASES = ["window", "commitment", "report", "contract", "law"] as const;
+const BASES = ["window", "commitment", "report", "contract", "law", "dependency", "them"] as const;
 type ByHand = (typeof BASES)[number];
 const isBasis = (given: string): given is ByHand => (BASES as readonly string[]).includes(given);
-const basisOf = (from: ByHand, day: string, cited: Passage | null): Basis | null => {
-  if (from === "window") return { basis: "window", date: day } as unknown as Basis;
-  if (cited === null) return null;
-  const cites = { document: cited.id, extent: cited.place };
-  return (from === "commitment"
-    ? { basis: "commitment", date: day, cites }
-    : from === "law"
-      ? { basis: "rule", statedBy: "law", anchor: { at: day }, cites }
-      : { basis: "commitment", statedBy: from, date: day, cites }) as unknown as Basis;
+/** Those that a passage of a document states. */
+const isStated = (from: ByHand | null): boolean =>
+  from !== null && from !== "window" && from !== "dependency" && from !== "them";
+const WORDS = {
+  window: ["screen.due-date.by-window", "screen.due-date.by-window-means"],
+  commitment: ["screen.due-date.by-commitment", "screen.due-date.by-commitment-means"],
+  report: ["screen.due-date.by-report", "screen.due-date.by-report-means"],
+  contract: ["screen.due-date.by-contract", "screen.due-date.by-contract-means"],
+  law: ["screen.due-date.by-law", "screen.due-date.by-law-means"],
+  dependency: ["screen.due-date.by-dependency", "screen.due-date.by-dependency-means"],
+  them: ["screen.action.by-them", "screen.action.by-them-means"],
+} as const satisfies Readonly<Record<ByHand, readonly Phrase[]>>;
+
+type Event = Answer<"eventsFor">["items"][number];
+/** An event in a line: its kind and its day, since it has no name in the record. */
+const eventSaid = ({ kind, when, putOff }: Event): View =>
+  joined([
+    said(codeWord("time", kind)),
+    putOff
+      ? undetermined(said("screen.person.event-put-off"))
+      : when === null
+        ? undetermined(said("screen.person.event-undated"))
+        : dateShown(when.precision === "edtf" ? when.value : when.value.slice(0, 10)),
+  ]);
+/** The events that a date may have to come before: those of whoever the action speaks to. */
+export type Events = {
+  readonly found: Reading<Answer<"eventsFor">>;
+  readonly ask: () => void;
+  readonly isAsked: boolean;
 };
+
+/** The basis as its fields give it, or what is missing of it. */
+function basisGiven(
+  { zone, cites }: { readonly zone: Zone; readonly cites: Passage | null },
+  from: ByHand,
+  { typed, chosen }: Given,
+): { readonly basis: Basis } | Missing {
+  if (from === "dependency") {
+    const [event, lead, why] = [chosen("date-event"), typed("date-lead").trim(), typed("date-why").trim()];
+    if (event === null) return { missing: "screen.action.event-needed" };
+    if (!/^\d{1,4}$/.test(lead)) return { missing: "screen.due-date.lead-needed" };
+    if (why === "") return { missing: "screen.due-date.why-needed" };
+    return { basis: { basis: from, precedes: event, lead: Number(lead), why } as unknown as Basis };
+  }
+  if (isStated(from) && cites === null) return { missing: "screen.action.cites-needed" };
+  const day = typed("date-day");
+  if (day === "") return { missing: "screen.due-date.day-needed" };
+  const when = whenDay(zone, day);
+  if ("missing" in when) return when;
+  const date = when.at;
+  if (from === "window") return { basis: { basis: "window", date } as unknown as Basis };
+  if (from === "them") {
+    const by = chosen("date-said");
+    return by === null
+      ? { missing: "screen.action.reply-needed" }
+      : { basis: { basis: "other_side", date, said: by } as unknown as Basis };
+  }
+  const passage = { document: cites?.id, extent: cites?.place };
+  return {
+    basis: (from === "commitment"
+      ? { basis: "commitment", date, cites: passage }
+      : from === "law"
+        ? { basis: "rule", statedBy: "law", anchor: { at: date }, cites: passage }
+        : { basis: "commitment", statedBy: from, date, cites: passage }) as unknown as Basis,
+  };
+}
+
+const eventsToChoose = (found: Events["found"]): View =>
+  state(
+    found,
+    ({ items, next }) =>
+      together(
+        field({
+          name: "date-event",
+          label: "screen.action.which-event",
+          takes: { one: items.map((one) => ({ value: String(one.id), words: eventSaid(one) })) },
+          choices: "menu",
+        }),
+        next === null ? null : small(said("screen.project.choices-part")),
+      ),
+    { none: ({ items }) => items.length === 0, empty: small(said("screen.action.events-none")) },
+  );
 
 /** Stating a date by hand: what is due, whose it is, the day, and where that comes from. */
 export function statingDate(given: {
   readonly action: string;
   readonly laws: readonly LawShown[];
   readonly court: Court;
+  readonly zone: Zone;
+  /** The replies that may state a day themselves, and the events a date may have to come before, where the screen has
+   *  them. */
+  readonly replies?: readonly { readonly value: string; readonly words: View }[];
+  readonly events?: Events;
   readonly basis: string;
   readonly cites: Passage | null;
   readonly looking: Looking;
@@ -156,10 +244,11 @@ export function statingDate(given: {
     readonly looking?: Looking;
   }) => void;
 }): View {
-  const { action, laws, basis, cites, remember } = given;
+  const { action, laws, basis, cites, remember, replies = [], events } = given;
   const before = courtBefore(given.court, OPS.stateClock.name);
   const from = isBasis(basis) ? basis : null;
-  const isCited = from !== null && from !== "window";
+  const isCited = isStated(from);
+  const bases = BASES.filter((one) => (one !== "them" || replies.length > 0) && (one !== "dependency" || events));
   return fold(
     "own-date",
     "screen.action.own-date",
@@ -170,11 +259,7 @@ export function statingDate(given: {
         name: "date-from",
         label: "screen.due-date.what-sets-it",
         takes: {
-          one: BASES.map((value) => ({
-            value,
-            words: said(`screen.due-date.by-${value}`),
-            means: `screen.due-date.by-${value}-means`,
-          })),
+          one: bases.map((value) => ({ value, words: said(WORDS[value][0]), means: WORDS[value][1] })),
         },
         atOnce: { stands: basis, choose: (value) => remember({ basis: value }) },
       }),
@@ -197,9 +282,29 @@ export function statingDate(given: {
               found: given.found,
               choose: (passage) => remember({ cites: passage, looking: null }),
             }),
+      from !== "dependency" || events === undefined || events.isAsked
+        ? null
+        : layout(
+            "acts",
+            press({
+              key: "events",
+              label: "screen.action.events-show",
+              means: "screen.action.events-show-means",
+              does: events.ask,
+            }),
+          ),
       form(
         field({ name: "date-says", label: "screen.action.what-is-due", takes: "line", most: 500, ownWords: true }),
-        field({ name: "date-day", label: "screen.due-date.stated-day", takes: "day" }),
+        from !== "dependency"
+          ? field({ name: "date-day", label: "screen.due-date.stated-day", takes: "day" })
+          : together(
+              events?.isAsked !== true ? null : eventsToChoose(events.found),
+              field({ name: "date-lead", label: "screen.due-date.lead", takes: "number" }),
+              field({ name: "date-why", label: "screen.due-date.why", takes: "lines", most: 2_000, ownWords: true }),
+            ),
+        from !== "them"
+          ? null
+          : field({ name: "date-said", label: "screen.action.which-reply", takes: { one: replies }, choices: "menu" }),
         field({
           name: "date-owed",
           label: "screen.action.whose-date",
@@ -220,12 +325,13 @@ export function statingDate(given: {
         act(OPS.stateClock, {
           key: "own",
           label: "screen.action.state-date",
-          args: ({ typed, chosen }) => {
-            const [says, day, owedBy] = [typed("date-says").trim(), typed("date-day"), chosen("date-owed")];
+          args: (all) => {
+            const { typed, chosen } = all;
+            const [says, owedBy] = [typed("date-says").trim(), chosen("date-owed")];
             if (from === null) return { missing: "screen.due-date.basis-needed" };
-            if (isCited && cites === null) return { missing: "screen.action.cites-needed" };
             if (says === "") return { missing: "screen.action.what-is-due-needed" };
-            if (day === "") return { missing: "screen.due-date.day-needed" };
+            const why = basisGiven(given, from, all);
+            if ("missing" in why) return why;
             if (owedBy !== "them" && owedBy !== "us" && owedBy !== "undetermined")
               return { missing: "screen.action.whose-date-needed" };
             const law = from === "law" ? chosen("date-law") : null;
@@ -233,7 +339,7 @@ export function statingDate(given: {
             return {
               action,
               entry: null,
-              states: { says: worded(says), basis: basisOf(from, day, cites) as Basis, owedBy, law, proposed: null },
+              states: { says: worded(says), basis: why.basis, owedBy, law, proposed: null },
             };
           },
           ...before.after,

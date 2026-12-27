@@ -3,16 +3,22 @@
 
 import type { Written } from "@civicsmith/slice-action";
 import {
+  type Ask,
   called,
+  each,
   expunged,
   gap,
   layout,
   loading,
+  look,
+  type Missing,
+  moment,
   type Phrase,
   press,
   type Reading,
   type SendStep,
   said,
+  taken,
   thing,
   together,
   undetermined,
@@ -29,6 +35,7 @@ export const AT = {
   requestRecords: ["app", "request-records", ":subject"],
   startAndSend: ["app", "start-and-send", ":subject", ":within"],
   action: ["app", "action", ":subject"],
+  hold: ["app", "litigation-hold", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
@@ -49,6 +56,47 @@ export const givenOf = <G>(reading: Reading<{ readonly given: G } | undefined> |
       : { is: "read", value: reading.value.given }
     : reading;
 
+/** An answer with what was asked by it: each read, refused or still coming by itself. */
+export type Bundle<T, R extends object> = {
+  readonly given: T;
+  readonly more: { readonly [K in keyof R]: Reading<R[K]> };
+};
+/** Asks for one thing, and then, by its answer, for several more under names of their own. */
+export function bundled<T, R extends object>(
+  ask: Ask<T>,
+  then: (given: T) => { readonly [K in keyof R]: Ask<R[K]> },
+): Ask<Bundle<T, R>> {
+  const asks = (given: T): readonly Ask<unknown>[] => Object.values(then(given));
+  return taken(each(ask, asks), ({ given, each: came }) => ({
+    given,
+    more: Object.fromEntries(Object.keys(then(given)).map((name, nth) => [name, came[nth]])) as Bundle<T, R>["more"],
+  }));
+}
+
+/** An ask with what the ids its answer names are called. */
+export const labelledEach = <T>(ask: Ask<T>, ids: (answer: T) => readonly string[]) =>
+  each(ask, (answer) => {
+    const all = [...new Set(ids(answer))];
+    return all.length === 0 ? [] : [look(OPS.labelsOf, { ids: all })];
+  });
+
+export type Zone = Reading<Answer<"teamZone">> | undefined;
+/** A day that a member gave, as an act on an action takes one: with the time zone of the team's place, without which a day
+ *  is no moment; or why it can't be told yet. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export function whenDay(
+  zone: Zone,
+  day: string,
+): { readonly at: { value: string; precision: "day"; zone: string } } | Missing {
+  const held = valueOf(zone)?.zone ?? null;
+  return held !== null
+    ? { at: { value: day, precision: "day", zone: held } }
+    : {
+        missing:
+          zone === undefined || zone.is === "waiting" ? "screen.subject.zone-waiting" : "screen.subject.zone-needed",
+      };
+}
+
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */
 export const joined = (all: readonly (View | null)[], by = ", "): View => {
@@ -62,8 +110,14 @@ export const sentences = (...all: readonly (View | null)[]): View => joined(all,
 export const small = (...given: readonly ViewPart[]): View => layout("small", ...given);
 export const note = (...given: readonly ViewPart[]): View => layout("note", ...given);
 
+/** By whom something was done, where that is told, and when. */
+export const byAndWhen = ({ by, at }: { readonly by: string | null; readonly at: string }): View =>
+  line(by === null ? null : said({ key: "screen.project.by", values: { member: by } }), moment(at));
+
 /** Words as an act takes them, a member's own. */
 export const worded = (words: string) => ({ words: words.trim(), drafted: null });
+/** The same where they may be left out: `null` for none. */
+export const wordedOrNone = (words: string) => (words.trim() === "" ? null : worded(words));
 /** Words a member wrote on an action, or that they were removed for good. */
 // canon:2fvj3r — Expunging
 export const wordsOf = ({ words }: Pick<Written, "words">): View => (words === null ? expunged : written(words));

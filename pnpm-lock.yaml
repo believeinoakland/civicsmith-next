@@ -15816,27 +15816,54 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../../slice/action
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../../slice/action-dates
+      '@civicsmith/slice-action-keeping':
+        specifier: workspace:*
+        version: link:../../slice/action-keeping
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find
+      '@civicsmith/slice-guides':
+        specifier: workspace:*
+        version: link:../../slice/guides
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../slice/inquiry
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../../slice/litigation-holds
+      '@civicsmith/slice-plan-replies':
+        specifier: workspace:*
+        version: link:../../slice/plan-replies
+      '@civicsmith/slice-plans':
+        specifier: workspace:*
+        version: link:../../slice/plans
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
       '@civicsmith/slice-success-records':
         specifier: workspace:*
         version: link:../../slice/success-records
@@ -15849,6 +15876,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed

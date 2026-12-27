@@ -75,7 +75,7 @@ function wordsOf(item: Item): View {
 }
 
 /** Answering a reminder: asking for it on a later day, or that it isn't needed again. */
-// canon:dt26kx — A member sets a reminder on a dated entry, and only they see it
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 function answering(view: DashboardView, clock: string): View {
   const name = `again-${clock}`;
   const before = courtBefore(view.readings.court, OPS.remindMe.name);
@@ -101,7 +101,7 @@ function answering(view: DashboardView, clock: string): View {
 }
 
 /** What can be done of an item here, and the way to the rest of it. */
-// canon:mfwwz0 — An item leads to its act
+// canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 function actsOf(view: DashboardView, item: Item): View {
   const leads = [...(Array.isArray(item.door) ? item.door : []), ...item.options];
   const reminded = leads.find(({ op }) => op.name === OPS.remindMe.name)?.on?.id ?? null;

@@ -10,6 +10,7 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { action as actionImpl } from "./src/action.ts";
 import { actions as actionsImpl } from "./src/actions.ts";
 import { startAction as startActionImpl } from "./src/start-action.ts";
 
@@ -30,3 +31,13 @@ export const actions: AnyScreen = defineScreen(actionsImpl);
  *  and the dates it is due with, each where it comes from, and leads to the action. */
 // canon:hm51ea — Start an action
 export const startAction: AnyScreen = defineScreen(startActionImpl);
+
+// ---- one action ----
+
+/** One action, at `/app/action/<action>`: first what it says without anything established behind it, where that is so;
+ *  whose move it is and its next date; what it says, of whom it asks and what it rests on; every letter that went out, came
+ *  back or never came; its dates with how each was worked out, its laws, how careful to be, its promises and its history;
+ *  and every act on it. What a reply would start is said before it is recorded, and what it started after. Somebody
+ *  invited to its project who has not joined finds it in short form, with joining. */
+// canon:xh9rrm — Action
+export const action: AnyScreen = defineScreen(actionImpl);

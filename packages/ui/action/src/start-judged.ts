@@ -25,13 +25,13 @@ import {
 import { proposedSaid, wantedBy } from "./dating.ts";
 import { startSaid } from "./due.ts";
 import { OPS } from "./ops.ts";
-import { asked, maybe, note, small, space, valueOf, wordsOf } from "./parts.ts";
+import { asked, maybe, note, small, space, valueOf, whenDay, wordsOf } from "./parts.ts";
 import { actionNamed, kindSaid } from "./shown.ts";
-import { MOST, projectOf, type StartView } from "./start-seen.ts";
+import { type Memory, MOST, projectOf, type StartView } from "./start-seen.ts";
 
 /** What stands on every text prepared from the action, as it would be started. */
-// canon:mdja54 — What an action rests on without a determination, or on another team's word, is disclosed on it and on everything prepared from it
-const discloses = (one: Disclosure): View =>
+// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+export const discloses = (one: Disclosure): View =>
   one.discloses === "override"
     ? together(
         said("screen.action.discloses-override"),
@@ -44,36 +44,19 @@ const discloses = (one: Disclosure): View =>
       ? together(said("screen.action.discloses-unpublished"), space, moment(one.checkedAt))
       : said("screen.action.discloses-another-team");
 
-/** The ways on where the text would say that a rule was broken and no determination says so: leave that out, have it
- *  determined, or go on by one of two grounds, with the member's reason. */
+/** A screen that keeps what stands in its fields as the typing pauses. */
+export type Texted = {
+  readonly memory: Pick<Memory, "texts">;
+  readonly remember: (some: Partial<Pick<Memory, "texts" | "ground">>) => void;
+};
+/** The two grounds on which a claim goes on with no determination, and what each has to name; with the member's reason
+ *  where the act that takes them asks for none itself. */
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
-export function breachWays(view: StartView): View {
+export function groundFields(view: Texted & { readonly memory: Pick<Memory, "ground"> }, withReason: boolean): View {
   const { memory, remember } = view;
-  const project = projectOf(view);
   const text = (name: "cites" | "what" | "when", label: Parameters<typeof field>[0]["label"], most: number): View =>
     field({ name, label, takes: "line", most, ownWords: true, paused: (words) => paused(view, name, words) });
-  return layout(
-    "box",
-    said("screen.start-action.breach-ways"),
-    layout(
-      "acts",
-      press({
-        label: "screen.start-action.breach-leave",
-        means: "screen.start-action.breach-leave-means",
-        does: () => remember({ claims: false, ground: "" }),
-      }),
-    ),
-    project === null
-      ? null
-      : layout(
-          "links",
-          link(
-            `/app/project/${encodeURIComponent(project)}`,
-            withIcon("next", said("screen.start-action.breach-determine")),
-          ),
-        ),
-    small(said("screen.start-action.breach-determine-says")),
+  return together(
     field({
       name: "ground",
       label: "screen.start-action.ground",
@@ -106,7 +89,7 @@ export function breachWays(view: StartView): View {
             text("when", codeWord("action", "when"), MOST.name),
           )
         : null,
-    memory.ground === ""
+    !withReason || memory.ground === ""
       ? null
       : field({
           name: "ground-reason",
@@ -119,8 +102,40 @@ export function breachWays(view: StartView): View {
         }),
   );
 }
+
+/** The ways on where the text would say that a rule was broken and no determination says so: leave that out, have it
+ *  determined, or go on by one of two grounds, with the member's reason. */
+// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+export function breachWays(view: StartView): View {
+  const { memory, remember } = view;
+  const project = projectOf(view);
+  return layout(
+    "box",
+    said("screen.start-action.breach-ways"),
+    layout(
+      "acts",
+      press({
+        label: "screen.start-action.breach-leave",
+        means: "screen.start-action.breach-leave-means",
+        does: () => remember({ claims: false, ground: "" }),
+      }),
+    ),
+    project === null
+      ? null
+      : layout(
+          "links",
+          link(
+            `/app/project/${encodeURIComponent(project)}`,
+            withIcon("next", said("screen.start-action.breach-determine")),
+          ),
+        ),
+    small(said("screen.start-action.breach-determine-says")),
+    groundFields(view, true),
+  );
+}
 /** Remembers what stands in a field as its typing pauses, so that what starting would do is asked of it. */
-export const paused = ({ memory, remember }: StartView, name: string, words: string): void => {
+export const paused = ({ memory, remember }: Texted, name: string, words: string): void => {
   if ((memory.texts[name] ?? "") !== words) remember({ texts: { ...memory.texts, [name]: words } });
 };
 
@@ -224,6 +239,8 @@ export function datesBefore(view: StartView): View {
               ),
               ...starts.map((from) => {
                 const name = `from-${from}`;
+                const zone = whenDay(view.readings.zone, "");
+                if ("missing" in zone) return small(said(zone.missing));
                 return layout(
                   "columns",
                   field({
@@ -240,7 +257,9 @@ export function datesBefore(view: StartView): View {
                       label: "screen.start-action.try",
                       means: "screen.start-action.try-means",
                       does: ({ typed }) =>
-                        remember({ from: typed(name) === "" ? null : { starts: from, at: typed(name) } }),
+                        remember({
+                          from: typed(name) === "" ? null : { starts: from, at: { ...zone.at, value: typed(name) } },
+                        }),
                     }),
                   ),
                 );
