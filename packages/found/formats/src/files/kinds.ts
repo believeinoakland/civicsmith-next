@@ -34,7 +34,7 @@ export const LEAST = 256;
 /** Words that nothing declares are a file from so many bytes, */
 const WORDS = 768;
 /** and what an address declares, from so many. */
-const SAID = 1024;
+export const SAID = 1024;
 /** A small PDF, or the picture of a page, takes more bytes than these: what nothing tells may be one from here on. Fewer
  * are a key, a signature or a setting. */
 export const MIGHT = 6144;
@@ -43,7 +43,7 @@ const SIDE = 500;
 /** Nor is one of so few bytes, whose sheet is as good as empty; */
 const SHEET = 1024;
 /** and where its sides are not told, it is judged by more of them. */
-const PICTURE = 4096;
+export const PICTURE = 4096;
 /** Below so many bytes a drawing by lines, a sound, a film or a film's captions are a page's mark or signal, and a key or
  * a certificate is only that. */
 export const LARGE = 16_384;
@@ -173,22 +173,34 @@ function isUtf8(bytes: Uint8Array): boolean {
 export const PAGE = 65_536;
 /** Whether markup shows words that somebody has to read: what no frame of a page's own dressing has. */
 export function showsWords(markup: string): boolean {
+  // What is never closed goes on to the end, as a browser has it.
   const words = markup
-    .replace(/<!--[\s\S]*?-->|<(style|script|title)\b[\s\S]*?<\/\1\s*>|<[^>]*>|&\w+;/gi, " ")
+    .replace(
+      /<!--[\s\S]*?(?:-->|$)|<(style|script|title)\b[\s\S]*?(?:<\/\1\s*>|$)|<(?=[a-z/!?])[^>]*(?:>|$)|&\w+;/gi,
+      " ",
+    )
     .match(/[\p{L}\p{N}]/gu);
   return (words?.length ?? 0) >= LEAST;
 }
 
-/** A drawing's root, after what may stand before one. */
+/** A drawing's root, after what may stand before one. A comment is read in one way alone, up to its first end: more than
+ * one would double the time with each comment. */
 const DRAWING =
-  /^(?:\s|\uFEFF|\u00ef\u00bb\u00bf|<\?[^>]*>|<!--[\s\S]*?-->|<!doctype\s[^>[]*(?:\[[^\]]*\])?>)*<(?:\w+:)?svg[\s>]/i;
+  /^(?:\s|\u00ef\u00bb\u00bf|<\?[^>]*>|<!--(?:(?!-->)[\s\S])*-->|<!doctype\s[^>[]*(?:\[[^\]]*\])?>)*<(?:\w+:)?svg[\s>]/i;
 /** A program's own map of its lines, for whoever mends it. */
 const MAP = /^\s*\{(?=[\s\S]*"version"\s*:\s*3\b)(?=[\s\S]*"(?:sources|mappings|sections)"\s*:)/;
 /** Whether words follow each other as they do where somebody wrote them to be read. */
 export const hasSentence = (text: string): boolean =>
-  /(?:[^\s{}<>"=]{1,40}\s{1,3}){20}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]{40}/u.test(
+  /(?<![^\s{}<>"=])(?:[^\s{}<>"=]{1,40}\s{1,3}){20}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]{40}/u.test(
     text,
   );
+/** Whether a list of numbers is one of bytes, by its first 4,096: they are the head of a file that is known, or take more
+ * than 200 of the 256 values that a byte has, or are letters in a sentence. Amounts lie nearer each other. */
+export function areBytes(first: Uint8Array, known: boolean): boolean {
+  if (known || new Set(first).size > 200) return true;
+  const words = decoder(isUtf8(first) ? "utf-8" : "windows-1252")?.decode(first) ?? "";
+  return (words.match(/\p{L}/gu)?.length ?? 0) > words.length * 0.6 && hasSentence(words);
+}
 /** A program's settings or its state. */
 const SETTINGS = /^\s*(?:\{\s*(?:["}]|$)|\[\s*(?:[[{"\]\d-]|$))/;
 
@@ -203,8 +215,9 @@ const base64Of = (bytes: readonly number[]): string => {
 };
 const BEGINNINGS = [
   ...BINARY_SIGNATURES,
-  ...["{\\rtf", "<!DO", "<!do", "<htm", "<HTM", "<?xm", "<svg", "RIFF"].map(letters),
+  ...["{\\rtf", "<!DO", "<!do", "<htm", "<HTM", "<?xm", "<svg", "<!--", "RIFF"].map(letters),
   [0x1f, 0x8b, 8],
+  [0, 0, 2, 0],
 ];
 /** How the files begin that are known by three bytes and more, as digits. */
 const BEGINS = new RegExp(
@@ -213,6 +226,8 @@ const BEGINS = new RegExp(
     // A bitmap's two letters stand four bytes before four that are 0, and a film's or a photo's four after its length.
     "Qk[0-3].{5}AAAA",
     "AAAA..Z0eX",
+    "424[dD].{8}0{8}",
+    "0{6}..66747970",
     ...BEGINNINGS.flatMap((bytes) => {
       const hex = bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
       return [hex, hex.toUpperCase()];

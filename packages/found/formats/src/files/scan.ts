@@ -7,9 +7,23 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { ActivePart, DocumentFormat, Unread } from "../../contract.ts";
 import { decodeAddress, decodeReferences } from "../html/entities.ts";
 import { stating } from "../units.ts";
-import { beginsFile, hasSentence, type Judged, judged, LARGE, LEAST, MIGHT, PAGE, showsWords } from "./kinds.ts";
+import {
+  areBytes,
+  beginsFile,
+  hasSentence,
+  type Judged,
+  judged,
+  LARGE,
+  LEAST,
+  MIGHT,
+  PAGE,
+  PICTURE,
+  SAID,
+  showsWords,
+} from "./kinds.ts";
 import { isEncoded, SEAL } from "./mail.ts";
 
+const MORE = /[a-z0-9+/_-]{40}/i;
 /** What of a stretch is looked at to tell what it is, and what is kept in hand so that it and its length are: more than
  * the longest thing a camera writes before its photo's sides. */
 const BEGINS = 4096;
@@ -41,7 +55,13 @@ const COMMA = /,|&comma;|&#0*44;?|&#x0*2c;?|\\u002c|\\x2c/i;
 
 const TAG = "<(?<tag>[a-z][\\w.:-]{0,127})";
 const KEY = '"(?<key>[^"\\\\\\n]{1,64})"\\s*:';
-const RUN = "(?<run>(?:[a-z0-9+/_-]|\\\\/){40})";
+/** The two digits of base64 that a program may write by number: in a string, once or in a string within a string, in
+ * markup and in an address. */
+const PLUS = "(?:\\\\{1,8}u002b|&(?:amp;){0,2}#(?:x0*2b|0*43);|%(?:25){0,2}2b)";
+const SLASH = "(?:\\\\{1,8}(?:/|u002f)|&(?:amp;){0,2}#(?:x0*2f|0*47);|%(?:25){0,2}2f)";
+const RUN = `(?<run>(?:[a-z0-9+/_-]|${PLUS}|${SLASH}){40})`;
+/** A line's end, as each format writes one. */
+const LINE_END = "\\\\{1,8}(?:[nrt]|u000[ad]|\\r?\\n)|&#(?:0*1[03]|x0*[ad]);";
 /** A page within a page, as its element has it, where the attribute may follow another's mark with nothing between, or as
  * a program writes it. */
 const WITHIN_PAGE = "[\\s\"'/.]srcdoc(?:\\s*=|[\"']\\s*[,:])\\s*(?<page>\\\\?[\"'`]?)";
@@ -65,10 +85,15 @@ const HANDLER =
 const MACRO = "(?<macro>editdata\\.mso|vbaProject\\.bin)[\"']";
 const OFFICE =
   "mimetype\\s*=\\s*[\"']application/(?:x-)?vnd\\.(?:oasis\\.opendocument|sun\\.xml)\\.(?<office>[\\w.-]+)";
+/** The first two lines of a file printed for whoever mends programs, each after how many bytes stand before it: `xxd`,
+ * `hexdump`, `od` and others write one so. */
+const DUMP =
+  "(?<![^\\n])0{4,16}:?[ \\t]+(?:[0-9a-f]{2,8}(?:[ \\t-]{1,3}|(?=\\r?\\n))){8}[^\\n]{0,160}\\n0{2,14}[12]0:?[ \\t]";
 /** Bytes written as characters before base64 was, at a line's beginning, one that is quoted or stands in a string too;
  * and what stands between the marks of a key, a certificate or an encrypted message. */
 const PACKED =
   "(?<packed>begin(?<=(?:^|[\\n>\"'`|;]|\\\\[nr])[ \\t]{0,8}begin)(?: [0-7]{3,4} (?=\\S)|-base64 [0-7]{3,4} )|=ybegin |" +
+  `GIT binary patch(?:\\r?\\n|\\\\r\\\\n|\\\\n)(?:literal|delta) \\d{1,12}|<~(?=[!-uz]{60})|${DUMP}|` +
   "-----BEGIN [a-z0-9 #]{2,40}-|\\(This file must be converted with BinHex)";
 /** What the head of a letter's part says of how it is written, where a program keeps the head as names and values too. */
 const WRITTEN =
@@ -80,7 +105,7 @@ const PAIR = "[0-9a-f]{2}[ :]";
 const LISTED = `(?<list>(?<![\\w.%#-])(?:${VALUE}${SPACES}[,;]${SPACES}){16}|(?<![\\w:])(?:${PAIR}){16})`;
 /** A byte written by its number, as an address, a string or markup writes one. */
 const NUMBERED = "(?:%[0-9a-f]{2}|\\\\{1,2}(?:x|u00)[0-9a-f]{2}|&#(?:x0*[0-9a-f]{2}|0*\\d{2,3});)";
-const PLAIN = "[\\w.~!*():;@+$,/?#=[\\]-]";
+const PLAIN = "(?:[\\w.~!*():;@+$,/?#=[\\]-]|&(?!#))";
 const ESCAPED = `(?<escaped>(?:${NUMBERED}${PLAIN}{0,16}){12})`;
 
 const patternOf = (format: DocumentFormat): RegExp => {
@@ -94,15 +119,17 @@ const patternOf = (format: DocumentFormat): RegExp => {
 
 // ---- a stretch of base64 ----
 
-/** Digits, a slash among them as JSON may write it, and what an address writes by number. */
-const DIGITS = /(?:[A-Za-z0-9+/_-]+|\\\/|%2[bf])+/iy;
+/** Digits, however each is written. */
+const DIGITS = new RegExp(`(?:[A-Za-z0-9+/_-]+|${PLUS}|${SLASH})+`, "iy");
+const [PLUSES, SLASHES] = [new RegExp(PLUS, "gi"), new RegExp(SLASH, "gi")];
+const plainDigits = (text: string): string =>
+  /[\\&%]/.test(text) ? text.replace(PLUSES, "+").replace(SLASHES, "/") : text;
 /** What a program writes between two strings that it joins. */
 const JOINED = "\\\\?[\"'`]\\s*[+.&]\\s*(?:_\\s*)?b?\\\\?[\"'`]";
 /** What may stand between two lines of one stretch, as each format writes a line's end, and what a line begins with that
  * is quoted or stands in a remark. An empty line ends it. */
 const BREAK = new RegExp(
-  "(?![ \\t\\r]*\\n[ \\t\\r]*\\n)(?:\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);|<br ?/?>)+(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)?|" +
-    JOINED,
+  `(?![ \\t\\r]*\\n[ \\t\\r]*\\n)(?:\\s|${LINE_END}|<br ?/?>)+(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)?|${JOINED}`,
   "iy",
 );
 
@@ -112,7 +139,7 @@ const sticky = (of: RegExp, text: string, at: number): number => {
 };
 
 /** The same within the marks that an address stands between, where a browser drops all white space. */
-const SPACE = new RegExp(`(?:\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);)+|${JOINED}`, "iy");
+const SPACE = new RegExp(`(?:\\s|${LINE_END})+|${JOINED}`, "iy");
 /** More white space than this is no line's end. */
 const GAP = 1024;
 /** A line of so many digits is a stretch by itself: nothing breaks its lines there. */
@@ -127,9 +154,10 @@ type Run = { readonly to: number; readonly digits: number; readonly longest: num
 function runFrom(text: string, from: number, marked: boolean): Run {
   let [digits, longest, before] = [0, 0, 0];
   for (let at = from; ; ) {
-    const n = sticky(DIGITS, text, at);
+    const to = at + sticky(DIGITS, text, at);
+    const n = plainDigits(text.slice(at, to)).length;
     digits += n;
-    at += n;
+    at = to;
     longest = Math.max(longest, n);
     const run = (goesOn: boolean): Run => ({ to: at, digits, longest, goesOn });
     if (at >= text.length) return run(true);
@@ -171,12 +199,12 @@ const fromHex = (digits: string): Uint8Array =>
   Uint8Array.from({ length: digits.length >> 1 }, (_, i) => Number.parseInt(digits.slice(i * 2, i * 2 + 2), 16));
 
 const LINE_ENDS = new RegExp(
-  `(?<=\\n[ \\t]*)(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)|${JOINED}|<br ?/?>|\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);`,
+  `(?=[>/*#])(?<=\\n[ \\t]*)(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)|${JOINED}|<br ?/?>|\\s|${LINE_END}`,
   "gi",
 );
 /** The digits a text begins with, its line ends aside. */
 const digitsOf = (text: string): string =>
-  /^[A-Za-z0-9+/_-]*/.exec(text.replaceAll("\\/", "/").replace(LINE_ENDS, ""))?.[0] ?? "";
+  /^[A-Za-z0-9+/_-]*/.exec(plainDigits(text).replace(LINE_ENDS, ""))?.[0] ?? "";
 
 // ---- an address ----
 
@@ -218,9 +246,17 @@ const NEXT_PAIR = /([0-9a-f]{2})(?:[ :]|(?![\w]))/iy;
 /** Whether a list is one of pairs of hexadecimal digits. */
 const isPair = (text: string, at: number): boolean => /^[0-9a-f]{2}[ :](?!\s*[,;])/i.test(text.slice(at, at + 80));
 const NEXT_PLAIN = new RegExp(`(${NUMBERED})|${PLAIN}+|'(?=[\\w%\\\\])`, "iy");
+/** The same in a program's string, which writes by number only what doesn't print. */
+const NEXT_IN_STRING = new RegExp(
+  `(${NUMBERED})|\\\\{1,2}[0abfnrtv'"\\\\]|[ !#-&(-\\[\\]-~]+|["'](?=[^\\s,;)\\]}]|[^\\n\\\\]{1,16}\\\\{1,2}(?:x|u00))`,
+  "iy",
+);
 /** The bytes that sums of them have, in hexadecimal digits: lines of such a length are a list of sums. */
 const SUMS: ReadonlySet<number> = new Set([32, 40, 48, 56, 64, 96, 128]);
 
+const ASCII85 = /[!-uz\s]+/y;
+/** A place in a file at the beginning of a line that prints it. */
+const PLACE = /([0-9a-f]{4,16}):?[ \t]/iy;
 /** What follows the line `begin 644 name`, up to that line's end, and a line of data after it: how many bytes it has, and
  * the digits, each three of them in four. */
 const NAMED = /[^\r\n\\]{1,255}?(?=\r?\n|(?:\\r)?\\n)/y;
@@ -450,6 +486,17 @@ export class Files<P> {
     if (is.picture && this.format !== "html") this.tellAt("picture", at);
     return isTold;
   }
+  /** Tells that a file wasn't read whose first piece ends before `to` and is known, or shows a picture of a page: fewer
+   * bytes than any such file has, with more digits soon after them. */
+  private breaksOff(is: Judged, size: number, at: number, to: number): boolean {
+    const isPiece =
+      is.known &&
+      size < LEAST &&
+      (is.from === LEAST || (is.picture && is.from <= PICTURE)) &&
+      MORE.test(this.text.slice(to, to + 512));
+    if (isPiece) this.tellAt("unread", at);
+    return isPiece;
+  }
   /** Looks for a file in a text that is itself encoded and isn't told, `whole` being whether all of it is in hand. */
   private within(bytes: Uint8Array, whole: boolean, at: number): void {
     if (bytes.length < LEAST) return;
@@ -491,6 +538,7 @@ export class Files<P> {
       const more = () => fromBase64(digitsOf(percented(text.slice(from, run.to))));
       const is = judged(fromBase64(digits), type, inPage, more);
       const size = Math.max(run.digits, digits.length) * 0.75;
+      if (this.breaksOff(is, size, at, run.to)) return run.to;
       if (!this.judge(is, size, at) && is.text) this.within(more(), !run.goesOn, at);
       return run.to;
     }
@@ -532,9 +580,18 @@ export class Files<P> {
     }
     const first = digitsOf(text.slice(at, Math.min(to, at + BEGINS)));
     // Its first line may be a short one, after a name, as a calendar's is.
-    const led = /(?<![A-Za-z0-9+/])([A-Za-z0-9+/]{4,})(?:\s|\\[nrt]|&#(?:10|13|x[ad]);)+$/i.exec(
+    const led = /(?<![A-Za-z0-9+/])([A-Za-z0-9+/]{4,39})(?:\s|\\[nrt]|&#(?:10|13|x[ad]);)+$/i.exec(
       text.slice(Math.max(0, start - BEHIND), start),
     );
+    // A sum, a key or a name: shorter than any bound, and beginning as no file does.
+    if (
+      length + (led?.[1]?.length ?? 0) < LEAST &&
+      (this.coded === null || start > this.coded.to) &&
+      !HOLDS_BYTES.test(this.holder ?? "") &&
+      !beginsFile(text, at) &&
+      (led === null || !beginsFile(`${led[1]}${first}`, 0))
+    )
+      return to;
     const isHex = /^[0-9a-f]+$/i.test(first);
     const all = () => digitsOf(text.slice(at, to));
     const inPage = this.format === "html";
@@ -565,6 +622,7 @@ export class Files<P> {
         return to;
       }
     } else if (size >= 96) this.coded = null;
+    if (this.breaksOff(is, size, start, to)) return to;
     if (is.kind === "unread") {
       // Lines of few kinds of digit are a list, of sums or of what a laboratory read, and each stands by itself.
       const isMixed = /[g-z]/.test(first) && /[G-Z]/.test(first) && /\d/.test(first);
@@ -604,6 +662,18 @@ export class Files<P> {
         : { to, from: LARGE, kind: "unread", at: null };
       return after;
     }
+    if (mark.startsWith("git")) {
+      // The first is the whole file, the second what changed in one.
+      if (Number(/\d+$/.exec(mark)?.[0]) >= LEAST)
+        this.tellAt(mark.includes("literal") ? "embedded-file" : "unread", index);
+      return after;
+    }
+    if (mark === "<~") {
+      const size = sticky(ASCII85, text, after);
+      if (size >= SAID) this.tellAt("unread", index);
+      return after + size;
+    }
+    if (mark.startsWith("0")) return this.dumped(index);
     if (mark.startsWith("begin-")) {
       this.coded = { to, from: LEAST, kind: "embedded-file", at: index };
       return after;
@@ -631,9 +701,38 @@ export class Files<P> {
     const isFile = mark.startsWith("=y")
       ? Number(/^[^\r\n]{0,255}?\bsize=(\d{1,15})/.exec(near)?.[1] ?? 0) >= LEAST &&
         /^[^\r\n]*\r?\n(?:=ypart[^\n]*\n)?[^\n]{100}/.test(near)
-      : /^[^:]{0,64}:(?:\s|\\[nr])*(?:[!-r]{40,}(?:\s|\\[nr])*){5}/.test(near);
+      : /^[^:]{0,64}:(?:\s|\\[nr])*(?:[!-r]{40,80}(?:\s|\\[nr])+){5}/.test(near);
     if (isFile) this.tellAt("embedded-file", index);
     return after;
+  }
+
+  /** Goes past a file printed by lines of sixteen bytes, each after its place in the file. */
+  private dumped(index: number): number {
+    const { text } = this;
+    let [to, lines, before, base] = [index, 0, 0, 16];
+    for (; ; lines++) {
+      PLACE.lastIndex = to;
+      const digits = PLACE.exec(text)?.[1];
+      if (digits === undefined) break;
+      if (lines === 1 && /20$/.test(digits)) base = 8;
+      const place = Number.parseInt(digits, base);
+      // Lines that say what the one before them does are left out, with a star in their place.
+      if (
+        lines > 0 &&
+        place !== before + 16 &&
+        !(place > before && /\n\*\r?\n$/.test(text.slice(Math.max(0, to - 4), to)))
+      )
+        break;
+      before = place;
+      const end = text.indexOf("\n", to);
+      if (end < 0) {
+        to = text.length;
+        break;
+      }
+      to = text.startsWith("*", end + 1) ? text.indexOf("\n", end + 1) + 1 || text.length : end + 1;
+    }
+    if (before >= SAID) this.tellAt("unread", index);
+    return Math.max(to, index + 1);
   }
 
   /** Goes past a list of bytes from `at`, and gives the first `most` of them. */
@@ -662,14 +761,11 @@ export class Files<P> {
   private list(at: number): number {
     const { to, size, first } = this.listed(at, BEGINS);
     const bytes = Uint8Array.from(first);
-    // Small numbers alone are counts or marks, and numbers of two digits an amount each.
+    // Pairs of digits alone are an amount each.
     const isPairs = isPair(this.text, at);
-    if (
-      first.every((value) => value < 32) ||
-      (isPairs && !/[a-f]/i.test(this.text.slice(at, Math.min(to, at + BEGINS))))
-    )
-      return Math.max(to, at + 1);
-    this.judge(judged(bytes, null, this.format === "html"), size, at);
+    const is = judged(bytes, null, this.format === "html");
+    if ((!isPairs || /[a-f]/i.test(this.text.slice(at, Math.min(to, at + BEGINS)))) && areBytes(bytes, is.known))
+      this.judge(is, size, at);
     return Math.max(to, at + 1);
   }
 
@@ -679,13 +775,14 @@ export class Files<P> {
     most: number,
   ): { readonly to: number; readonly size: number; readonly by: number; readonly begins: string } {
     let [to, size, by] = [at, 0, 0];
+    const next = this.text[at] === "\\" ? NEXT_IN_STRING : NEXT_PLAIN;
     for (;;) {
-      NEXT_PLAIN.lastIndex = to;
-      const found = NEXT_PLAIN.exec(this.text);
+      next.lastIndex = to;
+      const found = next.exec(this.text);
       if (found === null) break;
       if (found[1] !== undefined) by++;
       size += found[1] === undefined ? found[0].length : 1;
-      to = NEXT_PLAIN.lastIndex;
+      to = next.lastIndex;
     }
     this.inRun = to > this.text.length - HEADER && !this.isLast ? "escaped" : null;
     return { to, size, by, begins: numbered(this.text.slice(at, Math.min(to, at + most))) };

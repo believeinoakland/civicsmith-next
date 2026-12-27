@@ -1098,8 +1098,10 @@ export type EnvelopeRead = {
  * characters. Each is an `embedded-file`, and nothing of it is opened: its first bytes are decoded, by which it is told.
  * One pass over the characters, whatever the format makes of them, looks for an address of its own (`data:`), in a tag, a
  * style, a script or a comment; a page within a page (`srcdoc`); base64 and hexadecimal digits, as office programs,
- * databases and others write a file; bytes written by number (`%25`, `\x25`, `&#37;`) or as a list of numbers; what
- * older mail writes (uuencode, yEnc, BinHex); an encrypted message; and the digits after a `Content-Transfer-Encoding`.
+ * databases and others write a file, whichever digits and line ends a program wrote by number (`\u002B`, `&#x2B;`,
+ * `%2B`); bytes written by number (`%25`, `\x25`, `&#37;`) or as a list of numbers; what older mail writes (uuencode,
+ * yEnc, BinHex); an encrypted message; a binary file in a patch of Git's; and the digits after a
+ * `Content-Transfer-Encoding`.
  * In a mailbox or the body of a letter each part is told that is no words, is named as a file, or is encoded. `part` is
  * the paragraph it stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
  * (`¶12 (embed)`, `csv!4:4`). In XML a document within the document is an `object`, and its macros are `macros`, not
@@ -1120,6 +1122,12 @@ export type EnvelopeRead = {
  * - 16,384: a drawing by lines (SVG), a sound, a film or its captions; as an `unread`, a key or a certificate.
  * - 96, the digits after a `Content-Transfer-Encoding`, but a signature's; any, an element of an office file that holds
  *   bytes, and a part of a mailbox.
+ * - Any, as an `unread`: the first piece, under 256 bytes, of a file in pieces, where it begins as one told from 256
+ *   does, or as a photo, and 40 digits more stand within 512 characters after it.
+ * - 1,024, as an `unread`: a file printed with the place of each line's bytes before it (`xxd`, `hexdump`, `od`), and
+ *   ascii85 between its marks (`<~`). From 256, what a patch of Git's changes in a file.
+ * - A list of numbers is one of bytes only where its first 4,096 are the head of a file that is known, take more than 200 of
+ *   the 256 values, or are letters in a sentence; then the bounds above hold. Any other is of amounts, and not told.
  * - A picture of points from 1,024, or 4,096 where its first bytes don't give its sides, and none with a side under 500
  *   points. A small one may have words too, as a strip cut from a page has: each is stated among what was not read
  *   (`picture-unread`), but one of a single point, and in a web page one in a style, a script or a comment.
@@ -1130,8 +1138,11 @@ export type EnvelopeRead = {
  * XML file the words are among its text, and it is not listed.
  *
  * Of one text 200,000 are told, and an `unread` after them where there are more. No sign shows a file that a program puts
- * together or decrypts as it runs, or that stands in pieces shorter than these or in lines of fewer than 40 digits with no
- * address; nor one within a picture, or in the place of a page's own state behind that state's header.
+ * together or decrypts as it runs, or that stands in lines of fewer than 40 digits with no address, or in pieces shorter
+ * than these of which the first isn't known; nor one within a picture, or in the place of a page's own state behind that
+ * state's header. Not looked for, and so not told: ascii85 without its marks and other codes of 85 or more characters;
+ * bytes by number to the base eight (`\045`), or in base sixteen between commas (a Windows registry's `hex:`) or in lines
+ * of pairs with no place before them; quoted-printable outside a letter; and raw bytes put as characters.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only

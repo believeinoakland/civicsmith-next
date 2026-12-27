@@ -106,11 +106,10 @@ export function opensMail({ text }: Head): boolean {
   return false;
 }
 
-// The line that begins each letter of a mailbox: who sent it, and the day it came, as programs write a day.
-const POSTMARK =
-  /^From [^\r\n]*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? [^\r\n]*\d{4}[^\r\n]*(?:\r\n|\r|\n)>?[!-9;-~]+[ \t]*:/;
-/** The same without a weekday, where it says an address and a time. */
-const SENT = /^From \S*@\S*[ \t][^\r\n]*(?:\d{4}|\d{1,2}:\d{2})[^\r\n]*(?:\r\n|\r|\n)>?[!-9;-~]+[ \t]*:/;
+// The line that begins each letter of a mailbox, which is no long one, before a name of the letter's head.
+const FIRST = /^(From [^\r\n]{1,500})(?:\r\n|\r|\n)>?[!-9;-~]{1,200}[ \t]*:/;
+/** Who sent a letter, and the day it came, as programs write a day; or without a weekday, an address and a time. */
+const POSTMARK = /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? .*\d{4}|^From \S*@\S*[ \t].*(?:\d{4}|\d{1,2}:\d{2})/;
 /** The marks of two older kinds of mailbox. */
 const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
 
@@ -119,7 +118,7 @@ const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 export function lettersIn(text: string): "mbox" | "emlx" | null {
   const opens = text.trimStart();
-  if (POSTMARK.test(opens) || SENT.test(opens) || MAILBOX.test(opens)) return "mbox";
+  if (POSTMARK.test(FIRST.exec(opens)?.[1] ?? "") || MAILBOX.test(opens)) return "mbox";
   const first = /^(?:\d{1,12}[ \t]*|From [^\r\n]*)(?:\r\n|\r|\n)/.exec(opens)?.[0];
   if (first === undefined) return null;
   const letter = opens.slice(first.length);

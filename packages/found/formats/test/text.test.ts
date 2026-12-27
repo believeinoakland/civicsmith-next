@@ -557,6 +557,101 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
   for (const [text, format, want] of cases) assert.deepEqual(await activeIn(text, format), want, text.slice(0, 60));
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a file is told however a program wrote its characters, and one in pieces or printed is said to be unread", async () => {
+  // A ZIP, whose bytes give each digit of base64, the two that programs write by number among the first.
+  const zip = Buffer.concat([Buffer.from("PK\u0003\u0004\u0014\0\b\b\b\0"), mixed(3000)]);
+  const digits = base64(zip);
+  const as = (plus: string, slash: string, end = ""): string =>
+    lines(digits, end === "" ? digits.length : 76)
+      .replaceAll("+", plus)
+      .replaceAll("/", slash)
+      .replaceAll("\n", end);
+  for (const [plus, slash, end] of [
+    ["\\u002B", "/"],
+    ["\\\\u002B", "\\\\\\/"],
+    ["+", "\\u002f"],
+    ["+", "\\/", "\\r\\n"],
+    ["+", "/", "\\\\r\\\\n"],
+    ["+", "/", "\\u000d\\u000a"],
+    ["%2B", "%2F"],
+    ["%252B", "%252F"],
+  ] as const)
+    assert.deepEqual(await activeIn(`{"f":"${as(plus, slash, end)}"}`, "json"), ["embedded-file ¶1 (f)"], plus + slash);
+  for (const [plus, slash, end] of [
+    ["&#x2B;", "/"],
+    ["&#43;", "&#x2F;"],
+    ["&amp;#43;", "&#47;"],
+    ["+", "/", "&#x0D;&#x0A;"],
+  ] as const)
+    for (const format of ["html", "xml"] as const)
+      assert.deepEqual(await activeIn(`<f>${as(plus, slash, end)}</f>`, format), ["embedded-file ¶1 (f)"], plus);
+
+  const pieces = lines(digits).split("\n");
+  const inPieces: [string, C.DocumentFormat, string][] = [
+    [JSON.stringify({ f: pieces }), "json", "¶1 (f)"],
+    [`x = (b'${pieces.join("'\n     b'")}')`, "text", "¶1"],
+    [pieces.map((piece) => `s = s & "${piece}"`).join("\n"), "text", "¶1"],
+    [`<table>${pieces.map((p, i) => `<tr><td>${i}<td>${p}`).join("")}</table>`, "html", "¶1 (td)"],
+    [`One\n\n${pieces.join("\n\n")}`, "text", "¶2"],
+    [`n,d\n${pieces.map((p, i) => `${i},${p}`).join("\n")}`, "delimited", "csv!2:2"],
+    [`u = "data:application/zip;base64,${pieces.join('", "')}"`, "text", "¶1"],
+  ];
+  for (const [text, format, at] of inPieces) assert.deepEqual(await activeIn(text, format), [`unread ${at}`], text);
+
+  // As programs print bytes.
+  const hex = (n: number, width: number, base = 16): string => n.toString(base).padStart(width, "0");
+  const printed = (line: (row: Buffer, at: number) => string): string =>
+    Array.from({ length: Math.ceil(zip.length / 16) }, (_, i) => line(zip.subarray(i * 16, i * 16 + 16), i * 16)).join(
+      "\n",
+    );
+  const string = Array.from(zip, (b) =>
+    b === 10 ? "\\n" : b < 32 || b > 126 || b === 92 ? `\\x${hex(b, 2)}` : String.fromCharCode(b),
+  );
+  for (const text of [
+    `${string.join("").replaceAll("'", "\\'").repeat(3)}`,
+    printed((row, at) => `${hex(at, 8)}: ${row.toString("hex").replace(/.{4}/g, "$& ")} ................`),
+    printed((row, at) => `${hex(at, 8)}  ${row.toString("hex").replace(/../g, "$& ")} |................|`),
+    printed(
+      (row, at) => `${hex(at, 7, 8)} ${Array.from({ length: 8 }, (_, i) => hex(row[2 * i] ?? 0, 6, 8)).join(" ")}`,
+    ),
+    `<~${'87cURD]i,"Ebo80'.repeat(100)}~>`,
+  ])
+    assert.match((await activeIn(`One\n\n${text}`, "text")).join(), /^unread ¶2(?:,unread ¶2)*$/, text.slice(0, 80));
+  const patch = "diff --git a/a.pdf b/a.pdf\nGIT binary patch\nliteral 3010\nzcmV+&?EB}\n";
+  assert.deepEqual(await activeIn(patch, "text"), ["embedded-file ¶2"]);
+  assert.deepEqual(await activeIn(patch.replace("literal", "delta"), "text"), ["unread ¶2"]);
+
+  // What begins with many remarks costs no more than its length.
+  const remarks = `<?xml version="1.0"?>${"<!-- a -->".repeat(300)}<r>${prose(900)}</r>`;
+  assert.deepEqual(await activeIn(JSON.stringify({ f: base64(remarks) }), "json"), ["embedded-file ¶1 (f)"]);
+});
+
+test("a list of amounts or of sums is no file, whatever its length", async () => {
+  const some = (low: number, high: number): string =>
+    JSON.stringify(Array.from(mixed(8000), (b, i) => low + ((b * 256 + i) % (high - low + 1))));
+  for (const [low, high] of [
+    [55, 120],
+    [0, 100],
+    [-5, 35],
+    [25, 33],
+    [97, 122],
+  ] as const) {
+    assert.deepEqual(await activeIn(some(low, high), "json"), [], `${low} to ${high}`);
+    assert.deepEqual(await activeIn(`<p>One</p><b data-x="${some(low, high)}">`, "html"), []);
+  }
+  const words = JSON.stringify([...Buffer.from(`§ é ${prose(900)}`, "latin1")]);
+  assert.deepEqual(await activeIn(words, "json"), ["embedded-file ¶1"]);
+  const sums = Array.from({ length: 400 }, (_, i) => Buffer.from(mixed(32 * 400)).subarray(i * 32, i * 32 + 32));
+  assert.deepEqual(await activeIn(sums.map((sum, i) => `${sum.toString("hex")}  file${i}`).join("\n"), "text"), []);
+  // Hours, each in ten minutes, are no places in a file.
+  const hours = Array.from(
+    { length: 900 },
+    (_, i) => `${`${Math.floor(i / 6)}`.padStart(2, "0")}${i % 6}0 ${"12 ".repeat(9)}`,
+  );
+  assert.deepEqual(await activeIn(hours.join("\n"), "text"), []);
+});
+
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("a picture whose bytes stand in a text is said to be unread where it stands, however small", async () => {
   const strip = png(1700, 480, 60_000);
