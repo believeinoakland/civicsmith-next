@@ -10,12 +10,16 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 - **An act that reads as kept shows no harm.** What was recorded stays and says how the rule reads now; no total or count takes it in, and no letter, escalation or case takes it as harm. The one change it still takes, once the rule reads as followed or as asking nothing, is to be settled as measuring zero. If the evidence shows the breach again, that zero reads undetermined until a member revises it. Nothing else is recorded or revised until the rule reads "not followed" again.
 - **Whoever isn't told how a rule reads** is told of no harm and no cure of it, and never that there is none.
 
+- **An outcome carried to a case still rests on what showed it.** Once the evidence shows the breach or its cure no more, and another determination has taken the place of the one that did, whoever may not see a paper of the earlier one is still not told of the outcome.
+- **A rule that the last determination leaves out** is still pursued by an escalation, and counts as shown followed where the evidence shows that for the act.
+
 **Decided here, technical,** each under "As built" in §3.3:
 
 - *Whose document it is, the record has to tell.* An event is held of the document that states directly that the office is its author, sender or signatory. *Tradeoff:* one act more before the link; a paper from the office's own site isn't enough by itself, since others' papers stand there too.
 - *A day shared with the act tells no order,* so a contract canceled on the day it was signed can't be shown undone this way.
 - *The paper would have hidden harm from anybody from whom any paper on the rule is kept,* also where they read plainly that it wasn't followed. They would then have been refused as if there were no breach. They now see it.
 - *No case carries a cure by undoing yet,* since the form of a case has no words for it (unit 6c): carrying one is refused.
+- *Such an outcome rests on the determination that stood when it was carried and on each since,* because how a rule read as one was made isn't kept with it. *Tradeoff:* an outcome that no longer holds may be kept from a reader for a paper that never showed it; none that holds is.
 - *After a document is removed for good, no address of a passage in it stays here,* in a harm, in what was said of it or in a cure. An address is a digest by which somebody could test that the team had held the document.
 
 - *An account for a filing* called every rule uncertain since a row carries no reading any more, one that the evidence shows was not followed too. It goes by how the rule reads.
