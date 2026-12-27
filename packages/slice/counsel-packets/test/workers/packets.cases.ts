@@ -52,10 +52,9 @@ async function hiddenFinding(w: World, one: OneOfEach) {
       return { ...found, held: found.held.map((finding) => ({ ...finding, finding: asked as never })) };
     },
   };
-  const says = await passage(w, one.document, 0);
   const did = await passage(w, one.document, 1);
   const findings = [{ from: "held", ...HELD, finding: question }] as const;
-  const on = { event: one.event, office: one.office, rule: one, requires: says, shownBy: [did] };
+  const on = { event: one.event, office: one.office, rule: one.rule, shownBy: [did] };
   return { finding: question, determination: await judged(w, { ...on, findings }, "noncompliant") };
 }
 /** A determination of the same act by a norm whose own words are these. */
