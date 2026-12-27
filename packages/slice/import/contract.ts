@@ -102,6 +102,7 @@ import {
 import {
   acceptImported as acceptImportedImpl,
   clearFlag as clearFlagImpl,
+  editionNamed as editionNamedImpl,
   editionsOfDocument as editionsOfDocumentImpl,
   expungeImported as expungeImportedImpl,
   fileMaterials as fileMaterialsImpl,
@@ -489,6 +490,27 @@ export const importedFindings: Op<
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
 > = importedFindingsImpl;
+/** What an edition's own id leads to: the team that the case names as its publisher, by its slug and the name it goes by,
+ *  as `ImportedCase` has them; the edition as a list shows it; and the finding asked for, `null` where none was. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export type EditionNamed = {
+  readonly team: TeamSlug;
+  readonly displayName: string | null;
+  readonly edition: EditionListed;
+  readonly finding: ImportedFinding | null;
+};
+/** Takes an edition by its own id (`EditionListed.id`), which with the finding is all that a leg on one keeps
+ *  (`LegTarget`, `imported_finding`); and one of its findings, by the other team's id of its question, or `null`. It
+ *  answers which case and edition that is, and the finding as `importedFindings` does. An id that no edition here has
+ *  is `edition_not_held`. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+// canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+export const editionNamed: Op<
+  { readonly id: string; readonly finding: string | null },
+  EditionNamed,
+  ArgumentsMalformed | EditionRefused | ImportedFindingUnknown,
+  "look"
+> = editionNamedImpl;
 /** Takes an edition not `shown` to be the named team's, or whose filing stopped as the member it was done for left, and
  *  a reason, and has its documents filed with capture all the same, in the caller's name. Each says in its provenance
  *  that whose the edition is was not shown. Rung: reasoned. */

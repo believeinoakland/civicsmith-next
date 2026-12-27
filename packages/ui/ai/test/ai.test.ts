@@ -20,6 +20,7 @@ import { connect } from "../src/connect.ts";
 import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
 import { isReached, panel } from "../src/panel.ts";
+import { fieldsOf } from "../src/parts.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
 import { results } from "../src/results.ts";
@@ -160,6 +161,7 @@ test("how an account stands is said with what to do about it", () => {
     { connection: "awaited" },
     { connection: "refused" },
     { stopped: { since: AT, charged: null } },
+    { plan: "south-free", ais: ["south-1"], warningAccepted: { version: "1", by: "ana", at: AT } },
   ]) {
     const { says } = team(true, teamsAi([account(over)]));
     assert.ok(says("screen.ai-providers.troubled") && !says("screen.ai-providers.all-answer"), JSON.stringify(over));
@@ -200,6 +202,20 @@ test("what waits has its own act or way, and what is of an account that isn't th
   });
   assert.ok(!waiting(ending("north-1")).says("screen.ai-providers.waits-elsewhere"));
   assert.ok(waiting(ending("south-1")).says("screen.ai-providers.waits-elsewhere"));
+});
+
+// canon:a77h97 — AI providers
+test("two forms saved at the same moment both begin anew", () => {
+  let memory = {};
+  const remember = (some: object): void => {
+    memory = { ...memory, ...some };
+  };
+  // Both acts were pressed on one drawing, so each is answered with the memory of then.
+  const pressed = fieldsOf({ memory, remember });
+  pressed.saved("one");
+  pressed.saved("other");
+  const now = fieldsOf({ memory, remember });
+  for (const form of ["one", "other"]) assert.notEqual(now.mark(form), pressed.mark(form), form);
 });
 
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
@@ -497,6 +513,8 @@ test("what came back is finished by whoever began it: a key by the account that 
   assert.deepEqual(cameBack("signIn=s-1&given=true").acts, [OPS.finishSignIn.name]);
   const ofOne = { administrator: true, readings: { tests: yes([ofTest({ test: "t-1" })]) } };
   assert.ok(cameBack("test=t-1&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
+  const stopping = { ...ofOne, readings: { tests: yes([ofTest({ test: "t-1", state: "stopping" })]) } };
+  assert.ok(!cameBack("test=t-1&given=true", stopping).says("screen.ai-connected.test-goes-on"));
   // Anybody may have written the address.
   assert.ok(!cameBack("test=t-9&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
   assert.ok(cameBack(null).says("screen.ai-connected.nothing-came"));
@@ -583,6 +601,13 @@ test("a member sees what serves them, by part, or why nothing does, and sets wha
     assert.ok(acts.includes(name), name);
   assert.ok(says("screen.your-ai.served-by") && says("ai-use.limit_reached"));
   assert.ok(says("screen.ai.no-money"));
+  // The team's account on an administrator's own list is taken off it there, and switched or removed on the team's page.
+  const listed = myAi(
+    { accounts: [], order: { owner: ME, accounts: ["AIACCT-1"] } },
+    { administrator: true, readings: { team: yes(teamsAi([account()])) } },
+  );
+  assert.ok(listed.says("screen.ai.take-off"));
+  assert.ok(!listed.acts.includes(OPS.switchAccount.name) && !listed.acts.includes(OPS.removeAccount.name));
   // One told of the provider already is asked nothing more of it.
   const told = myAi({ told: [{ provider: "north", host: "north" }] });
   assert.ok(!told.acts.includes(OPS.agreeToRecipient.name));

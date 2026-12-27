@@ -16,6 +16,7 @@ import {
   type Missed,
   type Paragraph,
   Piece,
+  repeated,
   unsigned,
   Walk,
 } from "../odf/walk.ts";
@@ -57,11 +58,6 @@ const SHAPES: ReadonlySet<string> = new Set([
  * its paragraph whatever else hangs there. */
 const CITED_FIRST: ReadonlySet<string> = new Set(["text:note", "office:annotation", "draw:text-box"]);
 
-// A repeat as a file states it; one it states wrongly is one.
-const repeated = (value: string | null): number => {
-  const n = value !== null && /^\d{1,15}$/.test(value.trim()) ? Number(value) : 1;
-  return n > 0 ? n : 1;
-};
 // A figure repeats have carried past what a number holds exactly is no figure.
 const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : null);
 
@@ -271,10 +267,9 @@ export class TextBody extends Walk {
       this.frames.enter(name);
       const { holder } = this;
       if (holder instanceof Piece && name.startsWith("draw:") && this.behind(name, attrs)) holder.picture = true;
-      const href = name === "draw:object" || name === "draw:object-ole" ? attrs.get("href") : null;
-      // What a deletion drew is at the paragraph it is marked at, known at the end.
-      if (href !== null && holder instanceof Piece)
-        this.drawn(href, () => (holder.para === null ? null : paraPlace(holder.para)));
+      if ((name === "draw:object" || name === "draw:object-ole") && holder instanceof Piece)
+        // What a deletion drew is at the paragraph it is marked at, known at the end.
+        this.object(attrs.get("href"), () => (holder.para === null ? null : paraPlace(holder.para)));
       return;
     }
     if (name === "text:tracked-changes") {
@@ -407,13 +402,7 @@ export class TextBody extends Walk {
     this.frames.enter(name);
     if ((name.startsWith("draw:") || name === "text:section") && this.behind(name, attrs)) this.pictures();
     if (name === "draw:object" || name === "draw:object-ole") {
-      const href = attrs.get("href");
-      const at = this.place();
-      if (href === null) {
-        if (!this.asked) return;
-        this.gathered.object();
-        this.missed.push({ code: "part-not-opened", at });
-      } else this.drawn(href, at);
+      this.object(attrs.get("href"), this.place());
       return;
     }
     if (!SHAPES.has(name)) return;
@@ -422,6 +411,14 @@ export class TextBody extends Walk {
     this.opens(name, box);
   }
 
+  /** An object drawn: one with no address is written in the markup itself. */
+  private object(href: string | null, at: Drawn["at"]): void {
+    if (href !== null) this.drawn(href, at);
+    else if (this.asked) {
+      this.gathered.object();
+      this.missed.push({ code: "part-not-opened", at });
+    }
+  }
   private drawn(href: string, at: Drawn["at"]): void {
     if (this.objects.has(href)) return;
     this.keeps(href);

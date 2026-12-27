@@ -126,6 +126,7 @@
     "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
+    "@civicsmith/slice-wizard-scripts": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
@@ -152,6 +153,7 @@
     "@civicsmith/ui-feed": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-seal-format": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

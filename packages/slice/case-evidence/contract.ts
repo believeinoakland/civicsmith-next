@@ -401,7 +401,8 @@ export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsk
 
 /** Takes the handle and a document or an observation, and answers what stands behind it, as `reachOf` does of one that a
  *  case reaches (`MaterialReached.behind`), one expunged since included. Internal: it applies no sight, and what it
- *  tells is shown to nobody. For `slice/case-checks`, which is asked of a document in no case. */
+ *  tells is shown to nobody. For `slice/case-checks`, which answers `slice/docket` of a document in no case
+ *  (`registerSoldTexts`). */
 export const materialBehind: (evidencing: Evidencing, material: Id<string>) => readonly Id<string>[] =
   materialBehindImpl;
 
@@ -962,6 +963,7 @@ export type ShownMoved = "shown_moved";
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
+ *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
  *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
  *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
@@ -974,6 +976,7 @@ export type HomeDetailsShown = {
   readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
   readonly marked: readonly ToCover[];
   readonly unread: AsData<PrintedDetails["unread"]>;
+  readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
   readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
   readonly checked: { readonly by: Actor; readonly at: Instant } | null;

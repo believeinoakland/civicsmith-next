@@ -30,6 +30,7 @@ import {
   registerTextsRead,
   relationsOf,
   roleKinds,
+  textsTogether,
   versionInForce,
   versionsOf,
   withdrawFact,
@@ -499,9 +500,10 @@ export const Cases = casesObject({
 
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a text read only after its norm was declared is known again once its document is expunged, by marks nobody can test without their secret, and without it every document may hold it but one declared free":
+  "a text read only after its norm was declared is known again once its document is expunged, by marks nobody can test without their secret, and without it every document may hold it but one declared free; and while it is held, a whole copy is told from a part":
     async (s) => {
       const texts = new Map<string, string>();
+      const read = new Map<string, number>();
       const w: World = await world(s, {
         before: (norms) =>
           value(
@@ -510,7 +512,11 @@ export const Cases = casesObject({
               isAllText: () => true,
               randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
               readingOf: (document) => (texts.has(document) ? "first" : null),
-              wordsOf: (document) => (texts.has(document) ? [texts.get(document) ?? ""] : null),
+              wordsOf: (document, place) => {
+                const says = texts.get(document);
+                read.set(document, (read.get(document) ?? 0) + 1);
+                return says === undefined ? null : [place?.kind === "pdf-page" ? says.slice(0, 600) : says];
+              },
             }),
           ),
       });
@@ -522,13 +528,63 @@ export const Cases = casesObject({
       for (const one of [doc, again]) texts.set(one, "Every pier is inspected.");
       texts.set(other, "Every lamp is lit.");
       await w.fireOnce();
+
+      const letters = (length: number) =>
+        Array.from({ length }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+      const [sold, paged, most, few] = [captured(w), captured(w), captured(w), captured(w)];
+      const [reader, chapter] = [captured(w), captured(w)];
+      const [text, beside] = [letters(1200), letters(1200)];
+      const says = {
+        [sold]: text,
+        [paged]: [
+          "A cover.",
+          text.slice(0, 500),
+          "1 A head",
+          text.slice(500, 1000),
+          "2 A head",
+          text.slice(1000),
+        ].join(),
+        [most]: text.slice(0, 900),
+        [few]: `${text.slice(300, 420)}${letters(80)}`,
+        [reader]: beside,
+        [chapter]: beside.slice(0, 600),
+      };
+      for (const [document, its] of Object.entries(says)) texts.set(document, its);
+      const room = { kind: "standard", detail: { access: "reading_room" } };
+      await norm(w, { ...room, citation: "MHS 201" }, sold);
+      await norm(w, { ...room, citation: "MHS 202", held: { state: "text", text: [page(reader, 0)] } }, reader);
+      const wholes = () => {
+        const told = normsByDocument(w.norms, w.ctx.scheduler, Object.keys(says));
+        return Object.keys(says).map((document) => (told.get(document) ?? []).map(({ by, whole: is }) => [by, is]));
+      };
+      assert.deepEqual(wholes(), [
+        [["document", true]],
+        [["likeness", true]],
+        [["likeness", null]],
+        [["likeness", false]],
+        // Nothing says whether some passages are a whole standard.
+        [["document", null]],
+        [["text", null]],
+      ]);
+      assert.equal(normsByDocument(w.norms, w.ctx.ann, [sold]).get(sold)?.[0]?.whole, null);
+      // However often it is asked of with others, each is read once, and what is out already is added by nobody.
+      const { told: tells, together } = textsTogether(w.norms, w.ctx.scheduler);
+      tells([paged, most, few]);
+      read.clear();
+      const added = (out: string[], going: string[]) =>
+        [...together(out, going).values()].map(({ whole, brings, among }) => [whole, brings, among]);
+      assert.deepEqual(added([few], [paged]), [[true, true, [few]]]);
+      assert.deepEqual([added([paged], [few]), added([], [few])], [[], [[false, false, []]]]);
+      assert.deepEqual(added([], [most, few]), [[null, false, []]]);
+      for (const one of [paged, most, few]) assert.ok(!read.has(one), "it is read once");
+
       await expunged(w, doc, { ground: "confidential" });
       texts.delete(doc);
       await w.fireOnce();
       const told = () => Object.fromEntries(normsByDocument(w.norms, w.ctx.scheduler, [doc, again, other, open]));
-      const held = (by: string) => [{ id: code.id, kind: "standard", kept: true, stands: true, by }];
-      const { [open]: law, ...sold } = told();
-      assert.deepEqual(sold, { [doc]: held("document"), [again]: held("undetermined") });
+      const held = (by: string) => [{ id: code.id, kind: "standard", kept: true, stands: true, by, whole: null }];
+      const { [open]: law, ...unfree } = told();
+      assert.deepEqual(unfree, { [doc]: held("document"), [again]: held("undetermined") });
       // What the expunged document held is told to no member.
       assert.equal(normsByDocument(w.norms, w.ctx.ann, [doc, again]).size, 0);
       const { sql } = s.storage;
@@ -668,9 +724,9 @@ export const Cases = casesObject({
       const told = normsByDocument(w.norms, w.ctx.scheduler, [doc, own, other]);
       const lies = { kind: "standard", by: "document" };
       assert.deepEqual(Object.fromEntries(told), {
-        [doc]: [{ ...lies, id: wrong.id, kept: true, stands: false }],
-        [own]: [{ ...lies, id: mended.id, kept: false, stands: true }],
-        [other]: [{ ...lies, id: cleared.id, kept: true, stands: true }],
+        [doc]: [{ ...lies, id: wrong.id, kept: true, stands: false, whole: true }],
+        [own]: [{ ...lies, id: mended.id, kept: false, stands: true, whole: null }],
+        [other]: [{ ...lies, id: cleared.id, kept: true, stands: true, whole: true }],
       });
     },
 

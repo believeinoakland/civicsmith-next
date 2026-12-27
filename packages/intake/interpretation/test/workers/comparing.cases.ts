@@ -65,7 +65,7 @@ export const Cases = casesObject({
       ]);
       assert.deepEqual([change.confirmed?.kind, change.pages, change.readersDiffer], ["type_confirmed", [2], true]);
     },
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a change in a telephone number alone is told without it": async (state, env) => {
     const w = await world(state, env, { text: true });
     const calling = (phone: string) => ({ words: [HEAD, item(`Paving, call ${phone}`, "25-0457")] });

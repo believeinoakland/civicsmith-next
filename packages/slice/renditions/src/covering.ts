@@ -1,6 +1,6 @@
 // What of a person stands in a document, and the copy in which a case covers it: found by shape in the file and in what
 // a machine read of its pictures, taken out by `found/redaction`, and read back before it is kept.
-import { officeFlavours } from "@civicsmith/found-formats";
+import { detectFormat, officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
 import { type ContactFinder, contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
@@ -26,6 +26,7 @@ import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
+import { Unheaded } from "./figures.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
 import { bare, type Letters, mayHold } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -81,11 +82,17 @@ function toldBeside(finder: ContactFinder, cell: string, beside: CellBeside): re
   leads.delete("");
   const asked = [...leads].map((lead) => [lead, lead + cell] as const);
   if (after !== "") asked.push(["", `${cell}\t${after}`]);
-  return asked.flatMap(([lead, text]) =>
-    contactsIn(finder, text)
-      .map(({ from, to, what }) => ({ from: from - lead.length, to: to - lead.length, what }))
-      .filter(({ from, to, what }) => what === "phone_number" && from >= 0 && to <= cell.length),
-  );
+  const found: Found[] = [];
+  for (const [lead, text] of asked) {
+    found.push(
+      ...contactsIn(finder, text)
+        .map(({ from, to, what }) => ({ from: from - lead.length, to: to - lead.length, what }))
+        .filter(({ from, to, what }) => what === "phone_number" && from >= 0 && to <= cell.length),
+    );
+    // One that takes all the figures of the cell leaves nothing for another word to tell.
+    if (found.some(({ from, to }) => !/\d/.test(cell.slice(0, from) + cell.slice(to)))) break;
+  }
+  return found;
 }
 
 /** What was found, in order and apart: those that share a character are one, taken for what the longest is. */
@@ -102,13 +109,34 @@ function apart(found: readonly Found[]): readonly Found[] {
   return all;
 }
 
+/** Where the figures that no heading was told for are gathered, and whether the file is a plain text, or JSON or XML. */
+type Gathering = { readonly in: Unheaded; readonly isText: boolean; readonly isData: boolean };
+/** Columns that a paragraph sets by its blanks alone. */
+const COLUMNS = /\S(?:\t| {3,})\S/;
+function gather(
+  { in: unheaded, isText, isData }: Gathering,
+  text: string,
+  beside: CellBeside | null,
+  at: Extent,
+): void {
+  if (isData) {
+    if (beside !== null) unheaded.addValue(at, text);
+  } else if (beside !== null) {
+    // A cell under no heading is settled by nothing.
+    if (beside.column.length > 0) unheaded.settle(at, text);
+  }
+  // Of a page's menus no place is told, and a picture's words are gathered as they are read.
+  else if (at.kind === "pdf-page" || (at.kind !== "document" && (isText || COLUMNS.test(text)))) unheaded.add(at, text);
+}
+
 /** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a
  *  table's cell besides that whatever it finds there by what stands beside the cell. Of a table's row itself only an
  *  address is told, as its house number and its street stand in two cells. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
-  (finder: ContactFinder) =>
-  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null): readonly Found[] => {
+  (finder: ContactFinder, unheaded: Gathering | null = null) =>
+  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null, at: Extent = WHOLE): readonly Found[] => {
+    if (unheaded !== null && of === "passage") gather(unheaded, text, beside, at);
     const found = contactsIn(finder, text);
     if (of === "row")
       return found.filter(({ what, from, to }) => what === "home_address" && text.slice(from, to).includes("\t"));
@@ -141,13 +169,23 @@ const TOO_LARGE: RedactRefusal = {
   place: null,
   shownAt: [],
 };
-/** Looks through a file. */
+/** Looks through a file, and gathers where it tells no headings, where that is asked. */
 const looked = async (
   finder: ContactFinder,
   file: Uint8Array | null,
   declaredType: string | null,
-): Promise<PlacesFound<Found> | RedactRefusal> =>
-  file === null ? TOO_LARGE : findPlaces(file, lookingBy(finder), { declaredType });
+  unheaded: Unheaded | null = null,
+): Promise<PlacesFound<Found> | RedactRefusal> => {
+  if (file === null) return TOO_LARGE;
+  const read = unheaded === null ? null : await detectFormat(file, declaredType);
+  const format = read?.ok === true ? read.format : null;
+  const gathering = unheaded && {
+    in: unheaded,
+    isText: format === "text",
+    isData: format === "json" || format === "xml",
+  };
+  return findPlaces(file, lookingBy(finder, gathering), { declaredType });
+};
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
 function readIn(
@@ -179,6 +217,7 @@ function gathered(
   document: Id<string>,
   finder: ContactFinder,
   { found, unread }: PlacesFound<Found>,
+  unheaded: Unheaded | null = null,
 ): { readonly details: ReadonlyMap<string, Detail>; readonly unread: C.PrintedDetails["unread"] } {
   const details = new Map<string, Detail>();
   const add = (what: HomeDetail, words: string, at: Extent, places: readonly Place[]): void => {
@@ -190,6 +229,7 @@ function gathered(
   for (const { of, words, at, places } of found) add(of.what, words, at, places);
   const pictures = unread.map((at) => {
     const { text, isAll } = readIn(state, ctx, document, at);
+    if (text !== null) unheaded?.add(at, text);
     for (const { from, to, what } of text === null ? [] : lookingBy(finder)(text)) {
       const words = (text ?? "").slice(from, to);
       const known = details.get(keyOfDetail(what, bare(words)));
@@ -213,13 +253,15 @@ export const printedDetails: typeof C.printedDetails = async (renditions, ctx, d
   const finder = finderOf(state);
   const { readsStreets } = finder;
   const { isPhoto, file } = opened.value;
-  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }] });
-  const found = await looked(finder, file, usable.value.held.mediaType);
+  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }], unheaded: [] });
+  const gathering = new Unheaded(finder);
+  const found = await looked(finder, file, usable.value.held.mediaType, gathering);
   const still = inUse(state, ctx, document);
   if (!still.ok) return still;
   if (!found.ok) return refuse("not_looked_through", { why: found.detail });
-  const { details, unread } = gathered(state, ctx, document, finder, found);
-  return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread });
+  const { details, unread } = gathered(state, ctx, document, finder, found, gathering);
+  const unheaded = gathering.without([...details.values()].map(({ words }) => words));
+  return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread, unheaded });
 };
 
 // ---- covering ----

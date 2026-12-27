@@ -78,7 +78,7 @@ type Reads = {
   };
   readonly estimate: Answer<"estimateTest">;
 };
-type Memory = {
+type Memory = Saved & {
   readonly stated: Stated;
   /** The parts to test, once they were chosen. */
   readonly parts: readonly AiPart[];
@@ -87,7 +87,6 @@ type Memory = {
   /** The test looked at, where it isn't the newest. */
   readonly looked: AiTestId | null;
   readonly removed: RemovedAi | null;
-  readonly saved: Saved;
 };
 type Testing = ScreenView<Reads, Memory>;
 
@@ -642,7 +641,7 @@ export const testing: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.test-ai.title",
   place: "settings",
-  memory: { stated: NOTHING_STATED, parts: [], give: null, looked: null, removed: null, saved: {} },
+  memory: { stated: NOTHING_STATED, parts: [], give: null, looked: null, removed: null },
   asks: ({ subject }, { parts, looked }, me) =>
     ({
       // Another member is refused these.

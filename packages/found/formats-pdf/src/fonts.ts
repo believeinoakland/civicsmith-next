@@ -309,9 +309,11 @@ function cidWidths(doc: PdfDoc, map: PdfDictMap): Widths {
       const third = items[i + 2];
       const w = typeof third === "number" ? third : null;
       if (last !== null && w !== null && last >= c) {
-        budget -= last - c + 1;
-        if (budget < 0) return { widths: null, why: "widths-over-bound" };
-        for (let code = c; code <= last; code++) table.set(code, w);
+        const codes = last - c + 1;
+        budget -= codes;
+        // Figures too large to be told apart leave no number of codes.
+        if (!(budget >= 0)) return { widths: null, why: "widths-over-bound" };
+        for (let k = 0; k < codes; k++) table.set(c + k, w);
         i += 3;
         continue;
       }

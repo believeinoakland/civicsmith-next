@@ -32,7 +32,7 @@ import {
   parseValueSafe,
 } from "./values.ts";
 import { writeDict, writeValue } from "./write.ts";
-import { OBJ_WINDOW, type StreamData, type XrefEntry } from "./xref.ts";
+import { OBJ_WINDOW, type StreamData, shortFilter, type XrefEntry } from "./xref.ts";
 
 export class PageFallback {
   readonly why: PageSourceWhy;
@@ -411,7 +411,7 @@ export class RangeXref {
 
   async streamData(st: PdfStream, max: number): Promise<StreamData> {
     const raw = await this.rawStream(st);
-    const f = await this.deref(st.dict.Filter);
+    const f = (await this.deref(st.dict.Filter)) ?? shortFilter(await this.deref(st.dict.F));
     const names: (string | null)[] =
       f === null
         ? []

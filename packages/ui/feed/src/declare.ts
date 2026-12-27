@@ -1,7 +1,14 @@
 // What the feed declares: itself, and its ops with the parsers their arguments enter by. Every op admits a member's
 // session alone, so no assistant reads a member's feed or handles an item.
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op, type RungOrGround } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  declareOp,
+  type ItemOutcome,
+  type LookNature,
+  type Op,
+  type RungOrGround,
+} from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
@@ -97,6 +104,8 @@ export const PARSE = {
     as: oneOf("deferred", "dismissed"),
     reason: text,
   }),
+  markItemsDone: parser<ArgsOf<typeof C.markItemsDone>>({ items: listOf(name, SET_MAX) }),
+  takeBackDone: parser<ArgsOf<typeof C.takeBackDone>>({ item: name }),
   takeBackSettingAside: parser<ArgsOf<typeof C.takeBackSettingAside>>({ project: name, item: name, reason: text }),
   task: parser<{ readonly task: string }>({ task: name }),
   forwardTask: parser<ArgsOf<typeof C.forwardTask>>({ task: name, to: name, note: orNull(text) }),
@@ -118,23 +127,29 @@ export const endSnooze: typeof C.endSnooze = act("end_snooze", PARSE.endSnooze, 
 export const lookedAtCase: typeof C.lookedAtCase = act("looked_at_case", PARSE.lookedAtCase, OWN);
 export const whatIQuieted: typeof C.whatIQuieted = look("what_i_quieted", PARSE.none);
 
-type SetAside =
-  typeof C.setItemsAside extends Op<infer A, infer T, infer K, infer _N>
-    ? { readonly args: A; readonly answer: T; readonly codes: K }
-    : never;
+/** An act on several items, each of which succeeds or is refused by itself. */
 // canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
-export const setItemsAside: typeof C.setItemsAside = must(
-  declareOp<SetAside["args"], "item_by_item", SetAside["answer"], SetAside["codes"], AuthoredNature>({
-    ...base,
-    name: "set_items_aside",
-    target: null,
-    applies: "item_by_item",
-    nature: "authored",
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
-    parse: PARSE.setItemsAside as unknown as (input: unknown) => Outcome<SetAside["args"], SetAside["codes"]>,
-  }),
-  "the op set_items_aside",
-);
+const actOnItems = <A, V extends JsonValue, K extends string, E extends string>(
+  name: string,
+  parse: Parser<A>,
+  rung: "reversible" | "reasoned",
+): Op<A, readonly ItemOutcome<V, K>[], E, AuthoredNature> =>
+  must(
+    declareOp<A, "item_by_item", readonly ItemOutcome<V, K>[], E, AuthoredNature>({
+      ...base,
+      name,
+      target: null,
+      applies: "item_by_item",
+      nature: "authored",
+      weight: { rung, neverUndone: false, effectOutside: false },
+      parse: parse as unknown as (input: unknown) => Outcome<A, E>,
+    }),
+    `the op ${name}`,
+  );
+export const markItemsDone: typeof C.markItemsDone = actOnItems("mark_items_done", PARSE.markItemsDone, "reversible");
+export const takeBackDone: typeof C.takeBackDone = act("take_back_done", PARSE.takeBackDone, { rung: "reversible" });
+
+export const setItemsAside: typeof C.setItemsAside = actOnItems("set_items_aside", PARSE.setItemsAside, "reasoned");
 export const takeBackSettingAside: typeof C.takeBackSettingAside = act(
   "take_back_setting_aside",
   PARSE.takeBackSettingAside,

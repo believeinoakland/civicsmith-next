@@ -233,6 +233,12 @@ import {
 } from "@civicsmith/slice-understanding";
 import { WATCHES_PACKAGE, WATCHES_READINGS, type Watches, watchesRebuild } from "@civicsmith/slice-watches";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
+import {
+  WIZARD_SCRIPTS_PACKAGE,
+  WIZARD_SCRIPTS_READINGS,
+  type WizardScripts,
+  wizardScriptsRebuild,
+} from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
@@ -365,6 +371,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PLANS_PACKAGE,
   PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
+  WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
   ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
@@ -472,6 +479,7 @@ export const READINGS: readonly OwnerReadings[] = [
   PLANS_READINGS,
   PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
+  WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
   ASSISTANT_READINGS,
   EXPORT_READINGS,
@@ -571,6 +579,7 @@ export const rebuildsOf = (made: {
   readonly citing: Citing;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
+  readonly scripts: WizardScripts;
   readonly understanding: Understanding;
   readonly aspiring: Aspiring;
   readonly acts: StandingActs;
@@ -620,6 +629,7 @@ export const rebuildsOf = (made: {
   citingRebuild(made.citing),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
+  wizardScriptsRebuild(made.scripts),
   understandingRebuild(made.understanding),
   aspirationsRebuild(made.aspiring),
   standingActsRebuild(made.acts),

@@ -8,6 +8,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../edge/words"
+    },
+    {
       "path": "../../kernel/members"
     },
     {
@@ -333,6 +336,9 @@
     },
     {
       "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../slice/wizard-scripts"
     },
     {
       "path": "../../substrate/analysis"

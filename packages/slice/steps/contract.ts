@@ -1121,12 +1121,14 @@ export const askForSteps: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | QuestionUnknown | QuestionDivided | ForeignCode,
   "authored"
 > = askForStepsImpl;
-/** Answers the proposals no member has decided on that name nothing the call may not see. */
+/** Takes a question, or `null` for any place, and what is asked of open proposals, and answers those that no member has
+ *  decided on and that name nothing the call may not see: of a question, the steps to be taken on it, on others too it
+ *  may be, and that it refer to a step there is. */
 // canon:3c03sk — Proposal
 export const openStepProposals: Op<
-  OpenProposalsAsked,
+  OpenProposalsAsked & { readonly question: string | null },
   readonly OpenProposal<StepProposal>[],
-  ArgumentsMalformed,
+  ArgumentsMalformed | QuestionUnknown,
   "look"
 > = openStepProposalsImpl;
 /** The proposal is not held, was decided on already, or names something the call may not see; all alike. */

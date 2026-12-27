@@ -931,11 +931,12 @@ export const Cases = casesObject({
         await Promise.all(
           [
             { KEYHOLDER, KEYHOLDER_ADDRESS },
-            { KEYHOLDER, KEYHOLDER_ADDRESS: `${KEYHOLDER_ADDRESS}; script-src *` },
+            { KEYHOLDER, KEYHOLDER_ADDRESS: "https://*.example.org" },
+            { KEYHOLDER, KEYHOLDER_ADDRESS: `${KEYHOLDER_ADDRESS};sandbox` },
             { KEYHOLDER: undefined, KEYHOLDER_ADDRESS },
           ].map(formsTo),
         ),
-        [`form-action 'self' ${KEYHOLDER_ADDRESS}`, "form-action 'none'", "form-action 'none'"],
+        [`form-action 'self' ${KEYHOLDER_ADDRESS}`, ...Array(3).fill("form-action 'none'")],
         "a page sends a form to the keyholder alone, and only where the installation names one",
       );
       assert.deepEqual(

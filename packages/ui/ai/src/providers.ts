@@ -43,12 +43,11 @@ type Reads = {
   readonly used: Used;
   readonly changes: Changes;
 };
-type Memory = {
+type Memory = Saved & {
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly key: KeyMemory;
   readonly turned: Turned;
-  readonly saved: Saved;
 };
 type Providers = ScreenView<Reads, Memory>;
 type TeamsAi = Reads["ai"];
@@ -66,11 +65,11 @@ const knownOf = ({ readings: { catalog, waits }, liking }: Providers): Known => 
 // ---- how things stand ----
 
 /** Which accounts are on, in order, and which of them something keeps from working as it should. */
-function stands(ai: TeamsAi): View {
+function stands(ai: TeamsAi, known: Known): View {
   const accounts = inOrder(ai);
   const on = accounts.filter((one) => one.on);
-  const troubled = on.filter((one) => isWhole(one) && isTroubled(one));
-  const known = on.length > 0 && on.every(isWhole);
+  const troubled = on.filter((one) => isWhole(one) && isTroubled(one, known));
+  const allTold = on.length > 0 && on.every(isWhole);
   return layout(
     "sheet",
     on.length === 0
@@ -90,7 +89,7 @@ function stands(ai: TeamsAi): View {
         words: said({ key: "screen.ai-providers.troubled", values: { name } }),
       }),
     ),
-    known && troubled.length === 0
+    allTold && troubled.length === 0
       ? row({ mark: withIcon("accepted"), words: said("screen.ai-providers.all-answer") })
       : null,
   );
@@ -238,7 +237,7 @@ export const providers: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ai-providers.title",
   place: "settings",
-  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [], saved: {} },
+  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [] },
   asks: (_address, memory, me, _beside, now) =>
     ({
       ai: look(OPS.ownersAi, { of: TEAM }),
@@ -256,7 +255,7 @@ export const providers: Screen<Reads, Memory> = {
     together(
       heading("screen.ai-providers.purpose", "screen.ai-providers.title", said("screen.ai-providers.says")),
       state(view.readings.ai, (ai) =>
-        together(keptShown(ai.keptAway, "team"), stands(ai), waiting(view, ai), accounts(view, ai)),
+        together(keptShown(ai.keptAway, "team"), stands(ai, knownOf(view)), waiting(view, ai), accounts(view, ai)),
       ),
       adding(view),
       state(view.readings.ai, (ai) => binding(view, ai)),

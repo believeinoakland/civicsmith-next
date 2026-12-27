@@ -38,6 +38,7 @@ export const Cases = casesObject({
       const first = ["subject_is_listed", "withdrawal_is_told", "stays_listed", "tell_us_to_take_back"];
       assert.deepEqual(door.told.slice(0, 4), first);
       assert.ok(door.told.includes("home_details"));
+      assert.ok(door.told.includes("sold_standard"));
       assert.equal(await w.refused("stranger", docketDoor, { case: NO_CASE }), "case_unknown");
       for (const who of ["dee", "run"] as const) {
         const { subjects, told } = await w.done(who, subjectsOf, { case: of, edition: 1 });
