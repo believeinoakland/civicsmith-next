@@ -57,3 +57,6 @@
 - 13:13 1088 (c6effad61) all read (40a3d44b1 by me); merge26.sh runs with its sixteen notices.
 - 13:28 MERGED: 1088 (claude/br-7a2: 7a-2). 7b is wholly free.
 - 14:28 ARCH: nothing counts but 3b-3 and 8a; one line to Arch the moment each pull request is open (Arch then holds all other merges with code). 3b-3's rest split: third writer keeps escalation, filings, papers, PR; a SECOND runs the other users on claude/br-3b3-r; a reader reads the third writer's commits. Both STARTED.
+- 14:47 3b-3 = 1104 OPEN; Arch told. 8978783f8 read by me. Merge when: ci green, second worker's mends in, all commits read.
+- 1104's notices: nb2wezbkq,n0wf1ydqm,n2x0gkgyk,n3kcmn1fv,n3yqyrr8t,n7qt2qngn,n97sr8wkz,n9jbayphy,na6245p6b,naavfsffn,nepp9kx2q,nggxe1dwd,nhyrrgj65,nj383w1q7,nk1m58zgw,ns2d70v3n,nteeyxs43,nv3ewn1xg,nx79cy5se,nxr72ma52,nzf31wrww,nzmwvavzz,n4sn2jpr7,n08w1pk91,n0gmmc9yt,n7ewe699k,ngkkfta1z,nxwtyatjb,nytj0r2hv,nr5fbeh18,n2t50n1fb,nz4fdt4qp,nhcspfyt8,naefwfmw2,npgkmvmt2,n4qt4bmk6,n06b9qf4c,nn1knshbb. OPEN after it, PORT #29's: nch7epqhw (norm-answers, reads_there names nothing), n3e2qxnzh, a new flaw on slice/escalation ExitShown (8b).
+- 14:48 1104 (0469cb85b): all read; every other user green at 77140dbe5; merge26.sh runs with its notices. 8a's LANDER STARTED on claude/br-8a: takes br-3b3 in, checks, opens its PR once 1104 is on main; then a line to Arch.

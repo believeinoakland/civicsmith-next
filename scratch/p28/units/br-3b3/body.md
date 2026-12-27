@@ -15,12 +15,14 @@ Unit 3b-3 of `docs/engineering/slices/contracts/determinations-answers.md` (item
 - **A piece of a document that was removed for good is named by its document alone,** since its address is a digest of what it held. This closes `npgkmvmt2`.
 - **Two laws that overrode a rule on the same day are both asked about.** Before, only one was, and an act could read "not followed" though the other law excused it. *Tradeoff:* where the list names one of them alone, no outcome is stated.
 - **An escalation whose evidence comes to show no breach ends as "no breach",** and a rule that once read "not followed" is pursued until somebody ends it.
-- **What a rule comes to is worked out once while a page is made,** and not anew at each asking: a case's page took 58 seconds of processor time in its test, and now takes 23.
+- **What a rule comes to is worked out once while a page is made,** and not anew at each asking: the test of what a case is given took 58 seconds of processor time, and now takes 23.
 - **One act that keeps one rule and breaks another** is in the tests through a third list for the place of tests, Port Ellery.
 
 **Until later units:** the older names (`outcome`, `determined`, `questions`) stay beside the new ones, for the packages that read them. **No case may be published from a copy that has this unit and not 6b-2**: a case still takes the older name, and doesn't ask which documents may go with a statement. No copy is installed today. The unit's page, `docs/engineering/slices/port/owed/br-3b3.md`, says who must act.
 
-**Checked:** @@
+**A flaw it brings to light, with its notice:** an escalation tells somebody let in only by a published case how a rule reads, though the determination's own page withholds it from them. Unit 8b mends it; the unit's page names it.
+
+**Checked:** the suites of `slice/norm-answers`, `slice/determinations`, `slice/breach-effects`, `slice/success-records`, `slice/escalation`, `slice/filings`, `slice/action`, `slice/action-keeping`, `slice/counsel-packets` and `edge/words`, and the types of everything. The code was read by three readers who didn't write it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
