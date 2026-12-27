@@ -1070,9 +1070,10 @@ export type TextListed = {
  *  shown once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document
  *  sent holds the words approved, as `compareCopy` tells it: `true` where its own text has them, else `undetermined`,
  *  as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged;
- *  which other documents that the call may see might still hold a passage taken out of the letter sent, as told when it
- *  went, each of which goes only by an act of its own; whether something it rests on moved
- *  since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads
+ *  which documents that the call may see might still hold some of a passage taken out of the letter sent, as told when it
+ *  went, each of which goes only by an act of its own: the letter's own document is among them where a few of the
+ *  passage's words stand once more in it, or a machine read pages beneath a typed letter; whether something it rests on
+ *  moved since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads
  *  `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it again. What it says
  *  stays a draft until a member approves it. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record

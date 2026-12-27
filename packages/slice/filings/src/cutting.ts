@@ -113,12 +113,14 @@ export type Found = Stretch & {
   readonly isRest: boolean;
   readonly isNote?: true;
 };
-/** What was found, in order; the passages, those not `others`, that have no place in the text; and those that are to go
- *  of which it can't be told how far they reach there, those without a place among them. */
+/** What was found, in order; the passages, those not `others`, that have no place in the text; those that are to go of
+ *  which it can't be told how far they reach there, those without a place among them; and whether some of one that is to
+ *  go is known to stand where it stays: a few words of it, or all of one that is no more than that. */
 export type Located = {
   readonly found: readonly Found[];
   readonly missing: readonly Place[];
   readonly unsure: readonly Place[];
+  readonly isSomeLeft: boolean;
 };
 
 type Note = Stretch & { readonly start: number; readonly end: number };
@@ -1080,7 +1082,9 @@ const ALONE = 16;
 const LONGEST = 4_000_000;
 /** Every place of blanks in a text, in order, and what isn't there; `null` for a text too long to be looked through.
  *  `own` is what the letters say themselves, between their blanks: the same words there are nobody's passage. Of a text
- *  that a machine read (`isRead`), `unsure` has those too of which some may stand elsewhere otherwise than they were. */
+ *  that a machine read (`isRead`), `unsure` has those too of which some may stand elsewhere otherwise than they were.
+ *  `machine` is where in the words those stand that a machine read: there a few words of a passage may be all that was
+ *  read of it, and go, with as much beside them as two stretches. */
 export function located(...given: Parameters<typeof locatedBy>): Located | null {
   try {
     return locatedBy(...given);
@@ -1095,6 +1099,7 @@ function locatedBy(
   own: readonly string[],
   days: readonly string[],
   isRead = false,
+  machine: readonly Stretch[] = isRead ? [{ from: 0, to: text.words.length }] : [],
 ): Located | null {
   const { bare, words } = text;
   if (bare.length > LONGEST) return null;
@@ -1317,6 +1322,8 @@ function locatedBy(
     like: Math.max(0, ...waysOf((place) => keyOf(place) === span.key, span).map((one) => sum(one.like))),
   }));
   const likely = new Set(likes.flatMap(({ span, like }) => (like > 0 ? [span.key] : [])));
+  /** Those of a few words that stay where they stand once more. */
+  const few = new Set<string>();
   const told = likes
     .filter(({ span, like }) => {
       if (likeOwn(span) > like) return false;
@@ -1334,7 +1341,9 @@ function locatedBy(
       const isKnown = blanks.some(
         (one) => one.others !== true && one.places.some((place) => keyOf(place) === span.key),
       );
-      return isKnown && isWords(span) && !likely.has(span.key);
+      if (!isKnown || !isWords(span)) return false;
+      if (likely.has(span.key)) few.add(span.key);
+      return !likely.has(span.key);
     })
     .sort(
       (one, other) =>
@@ -1444,6 +1453,11 @@ function locatedBy(
     if (last !== undefined && going.has(one.key) && missing >= 0 && missing <= HIDDEN) parts.add(last).add(one);
   }
   const leftOver = loose.filter((one) => (isLeftOver(one) || parts.has(one)) && !isOfPages(one));
+  // The rest of it there may be what the machine missed, as at the foot of a page.
+  const isMachines = ({ stands }: Loose): boolean =>
+    machine.some(({ from, to }) => from <= (text.at[stands.from] ?? 0) && (text.at[stands.to - 1] ?? 0) < to);
+  const names = loose.filter((one) => going.has(one.key) && !leftOver.includes(one) && !isOfPages(one));
+  const cut = [...leftOver, ...names.filter(isMachines)];
   for (const span of placed.toSorted((one, other) => one.from - other.from)) giveSpan(span);
   const noted = notes.map((note) => {
     const ways = waysOf((place) => place.is !== "stays", note);
@@ -1483,7 +1497,7 @@ function locatedBy(
         isMisread(keyOf(place), place.length)),
   );
   // They are no place of the passage, which is as little known as without them.
-  for (const one of leftOver) {
+  for (const one of cut) {
     const span = one.span();
     const rest = span === null ? null : untaken(span);
     if (rest === null) continue;
@@ -1497,7 +1511,8 @@ function locatedBy(
     till = Math.max(start, one.end);
     return { ...one, start, end: till };
   });
-  return { found: ordered, missing, unsure };
+  const isSomeLeft = names.some((one) => !isMachines(one)) || [...few].some((key) => going.has(key));
+  return { found: ordered, missing, unsure, isSomeLeft };
 }
 /** What is left of words: some of the letter's own, some that a machine read, and the place of a passage. */
 export type Left = string | { readonly of: Id<string>; readonly again?: true } | { readonly machineRead: string };

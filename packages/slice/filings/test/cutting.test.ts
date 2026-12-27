@@ -155,6 +155,19 @@ test("of what a machine read it is said where some of a passage may stand misrea
   // Its own words were read badly, and there is more than those say.
   const poor = clean.replace("Dear Clerk", "Daer C1erk").replace("answer", "answar").replace("follows", "fo11ows");
   assert.deepEqual([read(poor, true)?.unsure, read(poor, false)?.unsure], [[place], []]);
+  // The first line of it once more, the rest being lost at the foot of a page: in typed text that may be a name alone.
+  const cut = `${before}${PASSAGE}${after}\n\n${exhibit}\n${PASSAGE.slice(0, 45)}`;
+  const once = (isRead: boolean) => {
+    const got = located(bared(cut), [LETTER], [before, after], [], isRead);
+    return [got?.found.length, got?.isSomeLeft];
+  };
+  assert.deepEqual(
+    [once(true), once(false)],
+    [
+      [2, false],
+      [1, true],
+    ],
+  );
   const same: Blank = { before, places: [placed("a".repeat(300))], after };
   assert.equal(located(bared(`${before}${"a".repeat(200_000)}${after}`), [same], [before, after], []), null);
 });
