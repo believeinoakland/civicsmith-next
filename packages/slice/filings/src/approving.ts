@@ -21,8 +21,8 @@ import { type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts
 import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { LONG, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
+import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
 
 type Refusal = {

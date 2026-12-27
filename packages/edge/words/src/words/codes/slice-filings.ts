@@ -6,19 +6,12 @@ import type * as Filings from "@civicsmith/slice-filings";
 import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** What the contract has no code of: which part of what was given a refusal is about, told as a fact; and the label of a
- *  template that isn't Civicsmith's own and began as one of its starter templates, and of a text begun from such a one,
- *  which their answers tell as `needsReview`. */
+ *  text begun from a template that began as one of Civicsmith's starter templates, which its answer tells as
+ *  `needsReview`. */
 type Told =
   | "words"
-  | "title"
-  | "notes"
   | "reason"
   | "why"
-  | "named"
-  | "of"
-  | "credential"
-  | "looked"
-  | "says"
   | "stands"
   | "cites"
   | "fills"
@@ -30,11 +23,6 @@ type Told =
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Told
-  | Filings.TemplateUse
-  | Filings.TemplateOrigin
-  | At<Filings.TemplateReview, "found">
-  | At<Filings.TextPurpose, "for">
-  | At<Filings.TextPurpose, "audience">
   | At<Filings.BlankFilled, "why">
   | Filings.PassageRemoved["why"]
   | At<Filings.AccountPoint, "point">
@@ -61,25 +49,8 @@ const UNMET = {
 } as const satisfies Unworded<Met>;
 
 export const filings = vocabulary<Met, typeof UNMET>()({
-  send: "Words to send or file",
-  brief: "A briefing for a lawyer",
-  starter:
-    "One of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
-  team: "Your team's own",
   needs_review:
     "It began as one of Civicsmith's starter templates. It needs competent review before filing, until a lawyer has reviewed it.",
-  no_concerns: "No concerns",
-  concerns: "Concerns",
-  changes_asked: "Asks for changes",
-  comment: "A comment",
-  action: "For an action",
-  account: "An account of what was found",
-  chance_to_fix: "A chance to put it right",
-  the_office: "The office",
-  members: "Members",
-  oversight: "An oversight body",
-  public: "The public",
-  anyone: "Anyone",
   not_recorded: "It isn't recorded.",
   undetermined: "Undetermined",
   withheld: "It is withheld.",
@@ -126,15 +97,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   privileged: "Between a lawyer and a client",
 
   words: "Words",
-  title: "Title",
-  notes: "Notes",
   reason: "Reason",
   why: "Why it reads so",
-  named: "Who made the review",
-  of: "Their organization",
-  credential: "Their credential",
-  looked: "What was looked at",
-  says: "What the review says",
   stands: "Why the sentence stands",
   cites: "What a sentence cites",
   fills: "What fills a blank",

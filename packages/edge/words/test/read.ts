@@ -272,6 +272,10 @@ export const READ_AS: Readonly<
       "PartFault",
     ],
   },
+  // What `slice/filings` refuses a text with, of a version it is to begin from.
+  "slice/filing-templates": {
+    refusal: ["TemplateNotOffered"],
+  },
   "slice/filings": {
     "action-dates": ["FaceDisclosure"],
     "project-journal": ["checkOwnWords"],
