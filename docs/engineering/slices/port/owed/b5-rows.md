@@ -11,4 +11,5 @@ Takes the flaw notices `nv1vmzgtd` and `n45qf3qcc`, and the second report of `nq
 - `found/jurisdictions` `telephoneHeadings`, `TelephoneHeadings` -> none: `inRows` is new; what the others answer is as it was.
 - `found/jurisdictions` `LanguageWord` -> none: three values more of `list_heading_words`, which `telephoneHeadings` alone reads.
 - `found/register-files` `rowCutter`, `PHONE_LEFT_OUT` -> none: the mark and the call are as they were; `slice/registers` gives it the kept columns alone, so a kind that no kept column holds says nothing.
-- `substrate/datasets` `declareTable` and `substrate/analysis` `addWorkbook` -> none: more is left out of a cell, by the marks their users know.
+- `substrate/datasets` `declareTable` -> none: more is left out of a cell, by the marks its users know.
+- `substrate/analysis` `addWorkbook` -> none: the same.
