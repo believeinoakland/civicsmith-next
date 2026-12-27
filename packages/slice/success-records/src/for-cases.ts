@@ -22,6 +22,7 @@ import {
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath, removedUnder } from "./removed.ts";
 import { determinationRests, outcomeRests } from "./rests.ts";
+import { showedBy } from "./showed.ts";
 import { State } from "./state.ts";
 import {
   causeStated,
@@ -303,17 +304,12 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
   if (one === null || one.project !== project || reads === null) return false;
   const showing = new Showing(state, ctx, project, reads);
   if (showing.tells(one.carried) || outcomeSeen(state, showing, one) === null || showing.withheld) return false;
-  const { effects } = state.given;
-  if (one.of.kind === "success") return true;
-  if (one.of.kind === "addressed") {
-    const part = consequenceOf(effects, ctx, one.of.id);
-    return part.ok && isDeterminationTold(state, ctx, project, part.value.determination);
-  }
-  const cure = cureOf(effects, ctx, one.of.id);
-  if (!cure.ok || !isDeterminationTold(state, ctx, project, cure.value.breach)) return false;
-  const { by } = cure.value;
   // What cured a breach may have been found in another project. A document that shows the act undone was seen above.
-  return "undone" in by || isDeterminationTold(state, ctx, null, by.followed);
+  const { breach, cured } = showedBy(state, one);
+  return (
+    breach.every((id) => isDeterminationTold(state, ctx, project, id)) &&
+    cured.every((id) => isDeterminationTold(state, ctx, null, id))
+  );
 }
 
 export const determinationsForCases: typeof C.determinationsForCases = (successes) => {
