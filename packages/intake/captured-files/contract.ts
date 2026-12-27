@@ -33,6 +33,7 @@ import { filesTaken as filesTakenImpl } from "./src/feed.ts";
 import { keptFiles as keptFilesImpl, rawFiles as rawFilesImpl } from "./src/keep.ts";
 import { CAPTURE_LIMITS as CAPTURE_LIMITSImpl } from "./src/kinds.ts";
 import {
+  filesNamed as filesNamedImpl,
   letFilesGo as letFilesGoImpl,
   nameFile as nameFileImpl,
   namingOf as namingOfImpl,
@@ -406,6 +407,10 @@ export const partsNamed: (
   hold: FileHold,
   documents: readonly Id<string>[],
 ) => readonly { readonly document: Id<string>; readonly source: Id<string> }[] = partsNamedImpl;
+/** Takes the hold and a page or an archive, and returns the digest of each file it names as its part or its entry,
+ *  whether or not a document is that file. By the keeping rule. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const filesNamed: (hold: FileHold, document: Id<string>) => readonly Sha256Hex[] = filesNamedImpl;
 /** Takes the hold and a digest, and answers whether a file of those bytes waits outside the record (`waitingFiles` of
  *  `intake/capture`). By the keeping rule. */
 export const waitsOutside: (hold: FileHold, capture: Sha256Hex) => boolean = waitsOutsideImpl;

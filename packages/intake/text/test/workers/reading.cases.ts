@@ -497,7 +497,7 @@ export const Cases = casesObject({
       // A document that a page names as its part, and that came in by itself; its redacted copy, once it is gone.
       const served = await w.fetched("<!doctype html><title>t</title><p>a page with a part");
       const part = await w.brought("a part with a name");
-      w.namedAsPart(served, "a part with a name");
+      await w.namedAsPart(served, "a part with a name");
       const covered = await w.redacted(part, "a part with [removed]");
       declare(served);
       assert.deepEqual(await extents(part, covered), ["whole", "whole"]);
@@ -507,7 +507,7 @@ export const Cases = casesObject({
       assert.deepEqual(await extents(served), ["whole"]);
       declare(served);
       const beside = await w.brought("another part");
-      w.namedAsPart(served, "another part");
+      await w.namedAsPart(served, "another part");
       await w.expunged(served);
       assert.deepEqual(await extents(beside, covered), ["whole", "whole"]);
 
@@ -535,6 +535,31 @@ export const Cases = casesObject({
       putBack(state);
       declare(kept);
       assert.deepEqual(await extents(kept, past), ["by place", "whole"]);
+
+      // The same file brought in again stands where the one that went did, and what was made of that goes by it.
+      const standard = await w.brought("a rule of its own");
+      const cleaned = await w.redacted(standard, "a rule of [removed] own");
+      await w.expunged(standard);
+      const again = await w.brought("a rule of its own");
+      for (const [from, to] of [
+        [again, cleaned],
+        [cleaned, again],
+      ] as const) {
+        declare(from);
+        assert.deepEqual(await extents(to, from), ["whole", "by place"]);
+      }
+
+      // A picture that a page has, which came in by itself only once the page was gone.
+      const words = "<!doctype html><title>t</title><p>a page with a picture";
+      const holding = await w.fetched(words);
+      const shown = await w.redacted(holding, "<!doctype html><title>t</title><p>a [removed]");
+      await w.namedAsPart(holding, "a picture");
+      await w.expunged(holding);
+      const picture = await w.brought("a picture");
+      declare(holding);
+      assert.deepEqual(await extents(picture, shown, again), ["whole", "whole", "open"]);
+      declare(picture);
+      assert.deepEqual(await extents(picture, shown, again), ["by place", "whole", "open"]);
 
       // As many files as an archive holds, and none closed for their number.
       const many = Object.fromEntries(Array.from({ length: 510 }, (_, n) => [`${n}.txt`, `file ${n}`]));

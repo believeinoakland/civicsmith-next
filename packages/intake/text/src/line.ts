@@ -23,7 +23,7 @@
 //
 // No line is cut short, however long: what stands next to a document is read once, and for as many at once as are met;
 // and what two forms of an archive don't have in common is worked out once, for all the files that stand in the same ones.
-import { digestsOf, holdersOf, tiesOf } from "@civicsmith/intake-capture";
+import { digestsOf, filesIn, holdersOf, tiesOf } from "@civicsmith/intake-capture";
 import { type Id, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { joinTransaction, run as runAs, type Statement, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -61,7 +61,7 @@ const AT_ONCE = 5000;
 export class Line {
   private readonly state: State;
   private seal: Seal | null | undefined;
-  /** The files that a register's rows were read from, each by its mark. */
+  /** The files of the documents held and those that a register's rows were read from, each by its mark. */
   private files: ReadonlyMap<string, Sha256Hex> | null = null;
   private readonly known = new Map<string, Beside>();
   private readonly kin = new Map<string, ReadonlySet<string>>();
@@ -71,7 +71,7 @@ export class Line {
     this.state = state;
   }
 
-  private read(documents: Iterable<string>): void {
+  read(documents: Iterable<string>): void {
     const fresh = [...documents].filter((one) => !this.known.has(one));
     if (fresh.length === 0) return;
     for (const one of fresh)
@@ -92,7 +92,7 @@ export class Line {
     }
   }
   /** What was written down of these as one of a tie was expunged. */
-  private leftOf(asked: readonly string[]): readonly Tie[] {
+  leftOf(asked: readonly string[]): readonly Tie[] {
     if (this.seal === undefined) this.seal = sealHeld(this.state);
     const { seal } = this;
     if (seal === null) return [];
@@ -121,15 +121,19 @@ export class Line {
               ties.push(tie.document === file ? { ...tie, document: one } : { ...tie, source: one });
         }
     }
-    // What a mark stands for is told of a register's file alone, since those are listed.
+    // A mark leads to the file that came in again: only by the mark of each file held is it known which.
     for (const one of asked) {
-      const sha = markIn(one) === null ? undefined : this.filesRead(seal).get(String(markIn(one)));
+      const mark = markIn(one);
+      const sha = mark === null ? undefined : this.filesHeld(seal).get(mark);
       if (sha !== undefined) ties.push({ document: one, source: fileOf(sha), way: "same_bytes" });
     }
     return ties;
   }
-  private filesRead(seal: Seal): ReadonlyMap<string, Sha256Hex> {
-    this.files ??= new Map((this.state.read?.files() ?? []).map((sha) => [seal.markOf(fileOf(sha)), sha]));
+  private filesHeld(seal: Seal): ReadonlyMap<string, Sha256Hex> {
+    if (this.files !== null) return this.files;
+    const held = digestsOf(this.state.given.capturing, null).values();
+    const files = new Set([...held, ...(this.state.read?.files() ?? [])]);
+    this.files = new Map([...files].map((sha) => [seal.markOf(fileOf(sha)), sha]));
     return this.files;
   }
   /** Whether something is written here that can't be read, so that no document can be told not to stand in it. */
@@ -175,9 +179,12 @@ export class Line {
   /** All that is tied to a document in any way, itself among them, or `null` as soon as one of them is held. */
   wholeOf(document: string, isHeld: (one: string) => boolean): ReadonlySet<string> | null {
     const all = new Set([document]);
-    for (const one of all) {
-      if (isDocument(one) && isHeld(one)) return null;
-      for (const others of Object.values(this.at(one))) for (const other of others) all.add(other);
+    for (let ahead = [document]; ahead.length > 0; ) {
+      if (ahead.some((one) => isDocument(one) && isHeld(one))) return null;
+      this.read(ahead);
+      const next = ahead.flatMap((one) => Object.values(this.at(one)).flatMap((others) => [...others]));
+      ahead = [...new Set(next)].filter((one) => !all.has(one));
+      for (const one of ahead) all.add(one);
     }
     return all;
   }
@@ -289,27 +296,31 @@ function tiesHeld(state: State, asked: readonly string[]): readonly Tie[] {
 }
 
 /** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from,
- *  who has its bytes, which files it named that no arrival says came out of it, and, by its mark, its file. Each is
- *  written with the one it is of and by its way, so that what goes on is judged as it was while the document stood. */
+ *  who has its bytes, and, by their marks, its own file and those it named, a document or not, where no arrival held
+ *  says that they came out of it. Each is written with the one it is of and by its way, so that what goes on is judged
+ *  as it was while the document stood. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function leaveLine(w: Writing): void {
   const { document, state } = w;
-  const own = digestsOf(state.given.capturing, [document]).get(document);
-  const ties: readonly Tie[] = [
-    ...tiesHeld(state, [document]),
-    ...(own === undefined ? [] : [{ document, source: fileOf(own), way: "same_bytes" } as const]),
-  ];
+  const { capturing } = state.given;
+  const own = digestsOf(capturing, [document]).get(document);
+  const held = tiesHeld(state, [document]);
+  const came = held.filter((tie) => tie.source === document && sidesOf(tie.way)[1] === "within" && tie.way !== "part");
   const told = new Set(
-    ties.flatMap((tie) =>
-      tie.source === document && sidesOf(tie.way)[1] === "within" && tie.way !== "part" ? [tie.document] : [],
-    ),
+    digestsOf(
+      capturing,
+      came.map((tie) => tie.document),
+    ).values(),
   );
+  const ties: Tie[] = held.filter((tie) => tie.document === document || !isDocument(tie.document));
+  if (own !== undefined && isFileNeeded(state, document, held))
+    ties.push({ document, source: fileOf(own), way: "same_bytes" });
+  for (const sha of filesIn(capturing, document))
+    if (!told.has(sha)) ties.push({ document: fileOf(sha), source: document, way: "part" });
   const lost = new Map<string, readonly Tie[]>();
   for (const tie of ties) {
-    const isUp = tie.document === document;
-    if (!isUp && (tie.way !== "part" || told.has(tie.document))) continue;
-    const other = isUp ? tie.source : tie.document;
+    const other = tie.document === document ? tie.source : tie.document;
     lost.set(other, [...(lost.get(other) ?? []), tie]);
   }
   if (lost.size > 0) {
@@ -325,6 +336,25 @@ export function leaveLine(w: Writing): void {
   if (seal !== null) for (const mark of marksDone(state, seal, [document], document)) dropMark(w.run.bind(w), mark);
 }
 
+/** Whether the same file, come in again, has to be known for that of a document that goes. It hasn't where nothing is
+ *  declared from the document and it stood only in pages and archives that are held and name the file themselves, which
+ *  then tell of it as they did, and write its mark down as they go. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function isFileNeeded(state: State, document: string, held: readonly Tie[]): boolean {
+  const naming = new Set(held.flatMap((tie) => (tie.document === document && tie.way === "part" ? [tie.source] : [])));
+  return (
+    held.some((tie) => tie.document !== document || !naming.has(tie.source)) ||
+    keptIn(state)(document) ||
+    new Line(state).leftOf([document]).length > 0
+  );
+}
+/** Tells whether a text is declared from a document as kept; of any, until something tells which are. */
+const keptIn = (state: State): ((document: string) => boolean) => {
+  if (state.kept === null) return () => true;
+  const read = state.kept();
+  return (document) => (read?.(document) ?? null) !== null;
+};
+
 // ---- when it goes ----
 
 const dropMark = (run: (statement: Statement) => unknown, mark: string): void => {
@@ -336,8 +366,8 @@ const dropMark = (run: (statement: Statement) => unknown, mark: string): void =>
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function marksDone(state: State, seal: Seal, from: Iterable<string>, going: string | null): readonly string[] {
   const line = new Line(state);
-  const read = state.kept === null ? null : state.kept();
-  const isKept = (one: string): boolean => state.kept === null || (read?.(one) ?? null) !== null;
+  const isKept = keptIn(state);
+  line.read(from);
   const [looked, done] = [new Set<string>(), new Set<string>()];
   for (const document of from) {
     if (looked.has(document)) continue;

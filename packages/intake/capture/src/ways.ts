@@ -1,7 +1,7 @@
 // How a document came, for whoever asks: each arrival as the packages above are told it, what was observed of its
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { partsNamed } from "@civicsmith/intake-captured-files";
+import { filesNamed, partsNamed } from "@civicsmith/intake-captured-files";
 import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
@@ -77,10 +77,14 @@ export const digestsOf: typeof C.digestsOf = (capturing, documents) =>
   new Map(
     State.of(capturing)
       .rows(
-        sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${canonicalJson(documents)}))`,
+        documents === null
+          ? sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL`
+          : sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${canonicalJson(documents)}))`,
       )
       .map((row) => [String(row.document), String(row.capture) as Sha256Hex]),
   );
+export const filesIn: typeof C.filesIn = (capturing, document) =>
+  filesNamed(State.of(capturing).given.fileHold, document);
 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const arrivalNamed: typeof C.arrivalNamed = (capturing, arrival) => {

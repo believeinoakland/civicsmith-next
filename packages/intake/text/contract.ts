@@ -989,9 +989,13 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *
  *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put back.
  *  What the one that went was tied to is kept until no document of its line is held and no text declared from one, or a
- *  day more (`tiesKept`): by ids, and its file by a digest that a secret of this copy keys. It travels sealed, with its
- *  key, for administrators alone: whoever opens that part can read which removed documents were copies of which, and test
- *  whether a file at hand was one. No answer, search, screen or refusal tells anybody of it, an administrator included.
+ *  day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file, unless a page or an
+ *  archive that is held tells of that, and those it named. It is kept of every document expunged, since a text may be
+ *  declared from its line later. It travels sealed, with its key, for administrators alone: whoever opens that part can
+ *  read which removed documents were copies of which or came out of which, those removed as confidential and those that
+ *  never had to do with a standard among them, and test whether a file at hand was one or stood in one. No answer,
+ *  search, screen, log or refusal tells anybody of it, or whether a digest matches, an administrator included; but whoever
+ *  brings in such a file again finds its text kept, and so may tell. Without the key all is kept.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.
@@ -1000,9 +1004,9 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  then, and in one captured later, whatever was held in between. What of it is kept is still for what tells of
  *  kept texts (`KeptTexts`) to say, of the expunged document's id. Once an entry holds that id alone and no place in
  *  the document, each copy is kept whole, a place that a correction had opened too, until that says that nothing of
- *  the expunged document is kept. What is declared only from a file that came again isn't kept in what came of the one
- *  expunged, unless something held joins the two: nothing leads from that one to a file that came later. A purge of one
- *  document tells nothing here, so what was known by that one alone is known no more.
+ *  the expunged document is kept. A document that is the same file, come again, stands in the line of the one expunged: what is
+ *  declared from it is kept in what came of that one, and the other way. A purge of one document tells nothing here, so
+ *  what was known by that one alone is known no more.
  *
  *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are
  *  of: what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the
@@ -1204,7 +1208,7 @@ export const readingsAfter: (
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
  *  present. Written down first is what only the document told of the line it stood in, sealed: what it was made
- *  from, who has its bytes and which files it named, by ids and ways, and its file by its mark, so that `keptFrom`
+ *  from and who has its bytes, by ids and ways, and its file and those it named by their marks, so that `keptFrom`
  *  answers as before.
  *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the

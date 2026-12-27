@@ -7,7 +7,7 @@ import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { arrivalsOf, captureHold, fileDocument, readyFile } from "@civicsmith/intake-capture";
-import { fileHold, nameFile } from "@civicsmith/intake-captured-files";
+import { fileHold, keptFiles, nameFile } from "@civicsmith/intake-captured-files";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -625,8 +625,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       archivedAt: null,
     });
   };
-  /** Has a page name a held document's file as its part, as gathering does for one that no filing brought. */
-  const namedAsPart = (page: Id<string>, words: string): true => {
+  /** Has a page name a file as its part, as gathering does for one that no filing brought; it may be no document. */
+  const namedAsPart = async (page: Id<string>, words: string): Promise<true> => {
+    value(await keptFiles(fileHold(keeping)).keep(new Blob([words]).stream(), sha256(words)));
     const named = { as: "part", document: page, name: null, mediaType: null, fetched: true } as const;
     return value(
       inTx((tx) => {

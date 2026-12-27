@@ -105,9 +105,10 @@ export const ENDED = table("ended", ["position"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, document TEXT NOT NULL, reading TEXT, before TEXT, at TEXT NOT NULL, asked TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
-/** What an expunged document came out of, who had its bytes, which page or archive named its file, and that file, each by
- *  its way as `tiesOf` of `intake/capture` tells it: by it a line of copies holds where one of it goes, and the same file
- *  is known again. A row is of one that went and one other, of a file by a digest keyed by the secret alone; it has the mark of each and is sealed (`sealing.ts`), so that the open part of a copy doesn't tell that
+/** What an expunged document came out of, who had its bytes, which page or archive named its file, that file, and the
+ *  files it named, each by its way as `tiesOf` of `intake/capture` tells it: by it a line of copies holds where one of it
+ *  goes, and the same file is known again. A row is of one that went and one other, of a file by a digest keyed by the
+ *  secret alone; it has the mark of each and is sealed (`sealing.ts`), so that the open part of a copy doesn't tell that
  *  the bytes of a document removed as confidential are held elsewhere. Whoever can open the administrators' part has the
  *  secret there too, and can read which removed documents were tied to which, and how. `under` tells by which secret. It
  *  goes once no document of its line is held and no text declared from one (`leaveLine`, `tiesKept`). */

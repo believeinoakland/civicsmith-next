@@ -181,6 +181,7 @@ import {
   broughtByMember as broughtByMemberImpl,
   digestsOf as digestsOfImpl,
   documentsAt as documentsAtImpl,
+  filesIn as filesInImpl,
   madeFrom as madeFromImpl,
   tiesOf as tiesOfImpl,
   transportOf as transportOfImpl,
@@ -1474,9 +1475,11 @@ export const tiesOf: (
   readonly source: InformationId;
   readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
 }[] = tiesOfImpl;
-/** Gives the digest of each document held. No sight. */
-export const digestsOf: (capturing: Capturing, documents: readonly string[]) => ReadonlyMap<string, Sha256Hex> =
+/** Gives the digest of each of these documents that is held, or with `null` of all that are. No sight. */
+export const digestsOf: (capturing: Capturing, documents: readonly string[] | null) => ReadonlyMap<string, Sha256Hex> =
   digestsOfImpl;
+/** Gives the digest of each file a page or an archive names, whether or not a document is that file. No sight. */
+export const filesIn: (capturing: Capturing, document: Id<string>) => readonly Sha256Hex[] = filesInImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the

@@ -79,6 +79,14 @@ export const partsNamed: typeof C.partsNamed = (hold, documents) => {
     .map((row) => ({ document: String(row.document) as Id<string>, source: String(row.source) as Id<string> }));
 };
 
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const filesNamed: typeof C.filesNamed = (hold, document) =>
+  Hold.of(hold)
+    .rows(
+      sql`SELECT DISTINCT capture FROM ${NAMED} WHERE document = ${document} AND named_as IN ('part', 'entry') ORDER BY capture`,
+    )
+    .map((row) => String(row.capture) as Sha256Hex);
+
 export const waitsOutside: typeof C.waitsOutside = (hold, capture) =>
   Hold.of(hold).rows(sql`SELECT 1 FROM ${OUTSIDE} WHERE capture = ${capture}`).length > 0;
 

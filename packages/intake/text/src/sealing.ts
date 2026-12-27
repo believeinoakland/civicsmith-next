@@ -1,7 +1,7 @@
 // What is kept of an expunged document's line, sealed by a secret of the package's own. Rows and secret travel together,
 // in the part of a team's copy that is for administrators alone: whoever can open that part can read, by their ids, which
-// removed documents were copies of which, or came out of which, those removed as confidential among them, and can test
-// whether a file they have was one of those. Whoever can't open it learns nothing. The program alone uses it: no read,
+// removed documents were copies of which, or came out of which, those removed as confidential among them and those that
+// never had to do with a standard, and can test whether a file they have was one of those or stood in one. Whoever can't open it learns nothing. The program alone uses it: no read,
 // search, refusal or log hands out any of it.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
