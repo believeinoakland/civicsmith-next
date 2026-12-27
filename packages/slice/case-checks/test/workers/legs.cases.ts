@@ -199,7 +199,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const [port, other] = [await portOf(w), await portOf(w, "Pier Office")];
-      const { document, norm } = await normOf(w, { kind: "standard", citation: "PC 7-2020" });
+      const { document, norm } = await normOf(w, {});
       await w.done("ann", declareBenchmark, { norm, body: other, reason: "Others follow it." });
       await w.pass(SECOND);
       const answer = (of: C.CaseComposed) =>
