@@ -30,7 +30,7 @@ Mended on the way: a document or an observation that was expunged or purged coun
 ## How it was checked
 
 - Blind checks of the package and of its passages found 33 things; each was mended, or is stated in the contract or in the pages. What was built after them for the letters sent was read by a second session, commit by commit, up to 0ade4dea1.
-- @@CHECK@@
+- `pnpm check` of `slice/filings`, `app/plane`, `edge/words`, `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/escalation`, `slice/litigation-holds` and `tools/world-stances` passed whole on f3ea50946, joined to `main` at 23dbbbe7b; Biome too. `ci` runs the rest.
 - `canon package-keys --check --since origin/main` and `canon merged --dry-run` pass: the merge raises no contract notice.
 
 ## What no test tries
@@ -51,7 +51,7 @@ Mended on the way: a document or an observation that was expunged or purged coun
 
 ## Notices
 
-- Met here, to be closed at the merge: @@IDS@@.
+- Met here, to be closed at the merge: nycr84pmv, nn26qb5gn, nd769mwqm, npkrne1nr, n4n4mt5xs, nb42zqkk4, nhhkz177h, ny5y1n583, n04wdshqh, nt6ptzn01, n0eydwcsg, ntgfk1rjj, naxjzfdbt, n3tfw8vcm, nvq71ak2d, np1zjfj2e, n7dqkpw8z, n792h6817 (`slice/filings`); n4fh9ga3g, n576e1czc, ncg7qyzzt (`slice/action`).
 - Those that `canon notices --below` names on packages this doesn't write, or asks for something else of `app/plane`, stand as they are on `main`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

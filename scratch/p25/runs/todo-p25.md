@@ -51,3 +51,9 @@
 - 04:12 995 = sm-25-e at b28b6e851, its mends being READ; then merged.sh 995 nd714y6ks,n2t4060ah,n8ktbs4rk,n91r8aqhn,nejg6d53w,nqq5m0skj,n9jefnqcn,n5mayh94h,ntw0mneq2,n61qk3w8z,nz9rx56r7,n10jhcbnm,nv1kf7zmy,nww87b3tp,nsxfmdfsz. slice/case-checks' contract is at 99,771 bytes: units 8 and 10 of held-to.md add nothing to it.
 - 04:19 995 at d874bc728 all read; merged.sh runs. Question to Bob raised on ghfdbc (a no beside a claim that accuses); nothing waits.
 - 04:21 ui-case WRITTEN and checked (7baccbf62); its reader and lander STARTED (reads fb943e740; closes njmnczmqp). RUNNING: filings, sm-25-d, ui-action (check), ui-case. NEXT: screens-matter, sm-25-b (nw7g5vgd9), sm-25-j (handon.md).
+- 04:26 995 (item 976) MERGED. Since lines of 938, 943, 960, 976: the records worker.
+- 04:26 998 = FILINGS at f3ea50946, last reading STARTED; then merged.sh 998 nycr84pmv,nn26qb5gn,nd769mwqm,npkrne1nr,n4n4mt5xs,nb42zqkk4,nhhkz177h,ny5y1n583,n04wdshqh,nt6ptzn01,n0eydwcsg,ntgfk1rjj,naxjzfdbt,n3tfw8vcm,nvq71ak2d,np1zjfj2e,n7dqkpw8z,n792h6817,n4fh9ga3g,n576e1czc,ncg7qyzzt. Keep nwx14fh45, n3127b7gv open. Packets: src/show.ts action?.action ?? null to exhibitsFor; its and plans' test worlds give withholding.
+- 04:32 sm-25-d WRITTEN at 03243e9d3; its reader STARTED, who also makes slice/case-judging and three others act (else a case is refused) and nzwepzb6f if small. A fold to razm7v is Arch's (owed/fl25-d.md).
+- 04:33 999 = ui-case at 6f8d485dc: a5373c300, 6f8d485dc being READ; then merged.sh 999 njmnczmqp.
+- 04:38 999 at 23471a242 (read by me); two leftovers being mended by the same worker, slice/case-judging among them; then read, merged.sh.
+- 04:43 999 at 7cd7be02d all read; merged.sh runs. STARTED screens-matter = ui-matter (4 parts, on six-assistant). RUNNING: 998's reading, sm-25-d, ui-action (fix), ui-matter.

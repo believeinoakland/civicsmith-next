@@ -49,3 +49,6 @@ Part 5:
 - The notice's words are plain text in the member's own language, begun from the record as a template's draft. Its file, like a letter's, ends in the stamped text.
 - ui/home counts "approved_unsent" under Action, and leads from it to Start and send though the item names no act (`NAMELESS` in acts.ts).
 Possible questions for Bob: none.
+
+After the blind check (c415b81c4): all findings mended but V3's half that lies in slice/counsel-packets: `PacketShown` (packages/slice/counsel-packets/contract.ts, `holds.theories`) gives no `proposal`, so a machine theory loses its label from the next version on. Flaw notice nmhcyeg4s. Once it gives it, `nextOf` (counsel-making.ts, `proposal: null`) passes it on.
+Probes: fix/p1.ts (V1, V5), p2.ts and p3.ts (V2), p4.ts (V7), p5.ts (A1); run there with `node --conditions=browser`.
