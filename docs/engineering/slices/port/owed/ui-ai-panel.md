@@ -23,6 +23,8 @@
 - A wizard's steps in the panel: `ui/wizards`.
 - Letting a run use a sign-in at a source (`directRunLogin`) and opening it for the run from the member's page (`openRunLogin`): both wait for `ui/intake` to begin a sign-in and keep its secret on the page, which it can't yet (`src/came.ts` there). Until then the panel tells of the wait, with the address and how to add the page oneself.
 
+- How long a member's device keeps what was said: 30 days are built, and Bob is asked in the viewer (`qjkha8p9e`, on `7z23py`). Another length changes `KEPT_DAYS` in `src/keeper.ts` and the comment of `assistant`.
+
 ## What no screen gives
 
 - `slice/assistant`: `expungeFromAssistant`, for a run's words or a find's; `answersJudged`; `proposedAndCited`; `runOfRequest`, which `ui/home` may ask for a member's list of work.
