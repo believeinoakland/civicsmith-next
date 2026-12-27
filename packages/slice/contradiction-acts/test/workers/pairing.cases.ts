@@ -607,6 +607,47 @@ export const Cases = casesObject({
     assert.deepEqual(await counted(), [1, 0, [{ went: "passage", document: letter, on }]]);
   },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what pairs are formed from keeps nothing read in a letter's old file, nor in a document expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("office", "HARBOR-7")];
+    const source = await w.read("The harbor office was paid.\n");
+    const letter = await w.read("The harbor office was paid.\n\nYours, the clerk.\n");
+    const other = await w.read("The harbor office was paid twice.\n");
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const question = await w.open("Who was paid?");
+    for (const document of [letter, other]) {
+      await w.names(document, "harbor office", "HARBOR-7");
+      await w.paid(document, "$1,204", town, firm);
+      await w.cite(question, { document, place: null });
+    }
+    await w.settle();
+    const kept = (document: string) =>
+      ["held_leg", "held_concern", "held_amount"].filter((name) => {
+        const [table] = state.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ?", `%contradiction_acts%${name}`)
+          .toArray();
+        const rows = state.storage.sql.exec(`SELECT * FROM "${table?.name}"`).toArray();
+        return rows.some((row) => Object.values(row).includes(document));
+      });
+    const all = ["held_leg", "held_concern", "held_amount"];
+    assert.deepEqual([kept(letter), kept(other)], [all, all]);
+    const why = { ground: { ground: "unlawful_to_hold" }, reason: "It is of her health." } as const;
+    await w.done("ann", expungeDocument, { document: source, ...why });
+    const words = [{ of: source }, "\n\nYours, the clerk.\n"];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    await w.settle();
+    assert.deepEqual([kept(letter), kept(other)], [[], all]);
+    await w.done("ann", expungeDocument, { document: other, ...why });
+    await w.settle();
+    assert.deepEqual(kept(other), []);
+  },
+
   // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
   // canon:m3nb22 — A count is a disclosure
   "a claim kept to a private matter changes no answer of anybody who may not see it": async (state, env) => {

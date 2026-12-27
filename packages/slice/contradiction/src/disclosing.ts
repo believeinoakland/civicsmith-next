@@ -10,18 +10,18 @@ import { type LegKey } from "@civicsmith/slice-inquiry";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import {
-  actsSeen,
   type Candidate,
   candidateHeld,
   candidatesIn,
   isMembersOnly,
+  removedSeen,
   type Standing,
   seesWhole,
   standingOf,
 } from "./candidate.ts";
-import { isGone, removedOf, togetherOf } from "./given-way.ts";
+import { isGone, togetherOf } from "./given-way.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
-import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
+import { amountsOn, lostOn, type Met, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { differenceOf } from "./reading.ts";
@@ -131,10 +131,10 @@ async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Pro
 /** What went of a conflict that the call sees whole, and of the standing of its sides, for whoever prepares the case. No
  *  item says it, since a case keeps a digest of each. */
 // canon:tnxf4b — The removal of cited material is never silent
-function removedFrom(eyes: Eyes, { one }: HeldIn): readonly RemovedNote[] {
+function removedFrom(eyes: Eyes, { one }: Pick<HeldIn, "one">): readonly RemovedNote[] {
   if (!seesWhole(eyes, one)) return [];
   return togetherOf([
-    removedOf(eyes, one.id, actsSeen(eyes, one.id)),
+    removedSeen(eyes, one.id),
     ...[one.a, one.b].map((side) => ("amount" in side ? (eyes.fact(side.amount)?.standingRemoved ?? []) : [])),
   ]);
 }
@@ -180,7 +180,16 @@ export async function conflictsToDisclose(
   }
   const last = page.at(-1);
   const next = last === undefined || page.length === all.length ? null : positionAt(state, list, last.one.n);
-  const removed = togetherOf(page.map((one) => removedFrom(eyes, one)));
+  // Of what a leg cites and that went, a conflict that it is found by no more is told by the note alone, once.
+  const met = [...found.values()];
+  const lost = (after === null ? pinned.value.legs : []).flatMap(({ target }) =>
+    target.kind === "content"
+      ? lostOn(eyes, passageSide(target.document, target.address), met, true).filter(
+          ({ one }) => !one.hides && isOwed(standingOf(eyes, one)),
+        )
+      : [],
+  );
+  const removed = togetherOf([...page, ...lost].map((one) => removedFrom(eyes, one)));
   return accept({ items, next, whole, ...(removed.length > 0 && { removed }) });
 }
 

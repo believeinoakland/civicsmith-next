@@ -7,16 +7,16 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
-  actsSeen,
   type Candidate,
   candidateHeld,
   candidatesIn,
   isNoConflict,
+  removedSeen,
   seesWhole,
   standingOf,
   textsOf,
 } from "./candidate.ts";
-import { removedOf, standsFor, togetherOf } from "./given-way.ts";
+import { isGone, namesOf, togetherOf } from "./given-way.ts";
 import { holdersOf } from "./holders.ts";
 import { MARKED_MAX, MARKS_MOST } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -50,12 +50,14 @@ export function sidedBy(eyes: Eyes, side: C.Side): readonly Met[] {
   if ("passage" in side) {
     const { document, address } = side.passage;
     // One that went with the letter's old file is known by what stands for its address, whether or not that is kept yet.
-    const its = new Set([address, standsFor(state, address)]);
+    const its = new Set(namesOf(state, side.passage).map((one) => one.address));
+    const namedAs = (held: string): boolean =>
+      namesOf(state, { ...side.passage, address: held as typeof address }).some((one) => one.address === address);
     for (const row of state.rows(
       sql`SELECT DISTINCT side_key, address FROM ${SIDE} WHERE kind = 'passage' AND document = ${document}`,
     )) {
       const held = String(row.address);
-      if (its.has(held as typeof address) || standsFor(state, held) === address) keys.push(String(row.side_key));
+      if (its.has(held as typeof address) || namedAs(held)) keys.push(String(row.side_key));
       else if (eyes.isWithin(passageSide(document, held), side)) keys.push(String(row.side_key));
     }
   }
@@ -73,6 +75,25 @@ export function amountsOn(eyes: Eyes, passage: C.Side): readonly Met[] {
     eyes,
     on.map((row) => String(row.side_key)),
   );
+}
+/** The conflicts of a letter that whoever cites a passage of its old file may have rested on, and that nothing tells any
+ *  more: on another passage that went with it, which may have overlapped, or, with `amounts`, on an amount. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function lostOn(eyes: Eyes, cited: C.Side, met: readonly Met[], amounts: boolean): readonly Met[] {
+  const { state, whole } = eyes;
+  if (!("passage" in cited) || whole.placeOf(cited) !== null) return [];
+  const { document } = cited.passage;
+  const known = new Set(met.map(({ one }) => one.id));
+  return candidatesIn(state, [document]).flatMap((id): readonly Met[] => {
+    const one = candidateHeld(state, id);
+    if (one === null || known.has(one.id) || isNoConflict(one) || !isGone(state, document, one.at)) return [];
+    const name = (["a", "b"] as const).find((each) => {
+      const side = one[each];
+      const isKind = "passage" in side || (amounts && "amount" in side);
+      return isKind && whole.documentOf(side) === document && !whole.isHeld(side);
+    });
+    return name === undefined || !seesWhole(eyes, one) ? [] : [{ one, name }];
+  });
 }
 /** The conflicts on any portion of a norm, on which whoever cites the whole of it rests. */
 export const portionsOf = (eyes: Eyes, norm: string): readonly Met[] =>
@@ -147,7 +168,12 @@ const RANK: Readonly<Record<C.SideMark["mark"], number>> = {
 
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 // canon:8ghvb1 — Undetermined is a first-class answer
-function marksOf(eyes: Eyes, side: C.SideRestedOn | null, conflicts: readonly Met[]): C.SideMarks {
+function marksOf(
+  eyes: Eyes,
+  side: C.SideRestedOn | null,
+  conflicts: readonly Met[],
+  lost: readonly Met[],
+): C.SideMarks {
   const isWholeNorm = side !== null && "rule" in side && side.rule.portion === null;
   const isInKept = side !== null && !isWholeNorm && eyes.isInKept(side as C.Side);
   const removed: (readonly RemovedNote[])[] = [];
@@ -155,9 +181,10 @@ function marksOf(eyes: Eyes, side: C.SideRestedOn | null, conflicts: readonly Me
     if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
     const mark = markOf(eyes, one);
     if (mark === null) return [];
-    removed.push(removedOf(eyes, one.one.id, actsSeen(eyes, one.one.id)));
+    removed.push(removedSeen(eyes, one.one.id));
     return [mark];
   });
+  for (const one of lost) if (markOf(eyes, one) !== null) removed.push(removedSeen(eyes, one.one.id));
   const went = togetherOf(removed);
   // A passage in which both sides of one candidate lie has a mark that is the same of either once.
   const marks = [...new Map(met.map((mark) => [canonicalJson(plain(mark)), mark])).values()];
@@ -180,7 +207,8 @@ export async function marksRun(
   return accept(
     sides.map((asked) => {
       const side = eyes.named(asked);
-      return marksOf(eyes, side, side === null ? [] : sidedBy(eyes, side));
+      const met = side === null ? [] : sidedBy(eyes, side);
+      return marksOf(eyes, side, met, side === null ? [] : lostOn(eyes, side, met, false));
     }),
   );
 }
@@ -202,5 +230,8 @@ export function tensionsOn(
   if (sides.length > MARKED_MAX)
     throw new TypeError("contradiction: more sides were asked about than one asking takes");
   const eyes = new Eyes(ContradictionState.of(contradictions), ctx);
-  return sides.map((side) => marksOf(eyes, side, restedOn(eyes, side)));
+  return sides.map((side) => {
+    const met = restedOn(eyes, side);
+    return marksOf(eyes, side, met, "passage" in side && eyes.sees(side) ? lostOn(eyes, side, met, true) : []);
+  });
 }

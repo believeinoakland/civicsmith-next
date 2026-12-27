@@ -20,7 +20,7 @@ import type {
   SideRole,
   Weight,
 } from "../contract.ts";
-import { isEvidenceGone, sideNamed, wentOf } from "./given-way.ts";
+import { isEvidenceGone, removedOf, sideNamed, sidesWent, wentOf } from "./given-way.ts";
 import { candidateId } from "./ids.ts";
 import { isPlural, isTeams, pairKey } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
@@ -228,7 +228,7 @@ export function seesThrough(eyes: Eyes, through: Joining["through"]): boolean {
 // canon:m3nb22 — A count is a disclosure
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export const joiningSeen = (eyes: Eyes, { id, at, joined }: Candidate): Joining | null =>
-  joined !== null && seesThrough(eyes, joined.through) && !("entity" in joined.through && wentOf(eyes.state, id, at))
+  joined !== null && seesThrough(eyes, joined.through) && !("entity" in joined.through && sidesWent(eyes.state, id, at))
     ? joined
     : null;
 export const joinedShown = ({ key, through, roles }: Joining): JoinedBy => ({ key, through: asData(through), roles });
@@ -301,6 +301,19 @@ export function actsSeen(eyes: Eyes, candidate: string): readonly Act[] {
     return held !== null && seesRecommendation(eyes, held);
   });
 }
+
+/** What the call, which sees a candidate, is told went from it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+export const removedSeen = (eyes: Eyes, candidate: string, acts = actsSeen(eyes, candidate)) =>
+  removedOf(
+    eyes,
+    candidate,
+    acts,
+    eyes.state
+      .rows(sql`SELECT * FROM ${RECOMMENDATION} WHERE candidate = ${candidate}`)
+      .filter((row) => seesRecommendation(eyes, row)),
+  );
 
 type Texts = { readonly words: string | null; readonly a: string | null; readonly b: string | null };
 /** What an act wrote, or, by a candidate's own id, why it was raised: each text `null` where none was written or it

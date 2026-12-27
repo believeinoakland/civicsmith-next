@@ -40,6 +40,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -196,6 +197,7 @@ export type ContradictionActs = Branded<object, "ContradictionActs">;
 export type ContradictionActsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
+  readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
@@ -215,7 +217,7 @@ export type ContradictionActsStart = {
 };
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
-/** Takes what this package is given; registers its producer of items and its consumer; provides every op below; and
+/** Takes what this package is given; registers its producer of items and its consumers; provides every op below; and
  *  returns the handle, or refuses. Called once by the composition root, at startup, after `startContradiction` of
  *  `slice/contradiction`. Every op that looks admits a member's session and the assistant; both that propose admit the
  *  two; every authored op admits a session of a member who holds contribute; and none admits a caller with no
@@ -224,7 +226,8 @@ export type RegistrationRefused = "registration_refused";
  *  **Consumer.** `contradiction-pairs` keeps what pairs are formed from in step with what is held, in bounded batches,
  *  by the feeds of the packages the sides are of: questions and what projects make of them, whom a document concerns,
  *  money facts (`factsChangedAfter` of `substrate/money`), and documents and observations expunged (`documentsGone` of
- *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. It keeps its own
+ *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. `contradiction-pairs-expunged` makes anew each row made
+ *  from a letter whose file gave way, so that none keeps what was read in the old one. It keeps its own
  *  position in each, does its work before it marks it done, and wants no wake with nothing to do. It looks at nothing
  *  once a day: a pair is judged as its sides stand when it is asked for, so what no feed tells can make it miss a pair
  *  for a while, and never show a wrong one. It hands back each question that `questionsToHandBack` of
@@ -714,7 +717,7 @@ export type EvidenceAsked =
 
 /** What was named to show a difference is not held, or the call may not see it; is a question with no conclusion of
  *  its own that stands, or the question one of the two sides is of; or is a fact the record does not state for both
- *  sides, or that is the same on both. */
+ *  sides, or that is the same on both; or its file or document went while the act was made. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type ShowsNothing = "shows_nothing";
 
@@ -937,7 +940,7 @@ export type TurnedOut =
       readonly reason: string;
       readonly error: "misquoted" | "misread" | null;
     };
-/** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one,
+/** A leg named to show a difference is not in the version, names a passage that is held no more, or is one of the two sides, or rests on the same as one,
  *  where the respect is neither `standing` nor `time_or_occasion`. A fact names each `leg`. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type LegShowsNothing = "leg_shows_nothing";

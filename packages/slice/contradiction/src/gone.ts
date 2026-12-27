@@ -13,6 +13,7 @@ import {
   seesWhole,
   standingOf,
 } from "./candidate.ts";
+import { namesOf as passageNames } from "./given-way.ts";
 import { isPlural, isTeams } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runIn } from "./state.ts";
@@ -97,7 +98,13 @@ export function conflictsGone(
   named: readonly C.SideNamed[],
 ): readonly C.ConflictGone[] {
   const state = ContradictionState.of(contradictions);
-  const byText = new Map(named.map((name) => [nameText(name), name]));
+  // A passage that went with a letter's file before the letter did is kept by the name that stood for it.
+  const byText = new Map(
+    named.flatMap((name) => {
+      const all = "passage" in name ? passageNames(state, name.passage).map((passage) => ({ passage })) : [name];
+      return all.map((one) => [nameText(one), name] as const);
+    }),
+  );
   const secret = state.secretHeld();
   // With no secret nothing was ever kept of a conflict that went.
   const byDigest = new Map(secret === null ? [] : [...byText].map(([text, name]) => [digestOf(secret, text), name]));

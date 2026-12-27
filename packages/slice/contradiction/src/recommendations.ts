@@ -25,6 +25,7 @@ import { REASONS, RECOMMENDATION, RUN } from "./tables.ts";
 import { respectTold } from "./told.ts";
 import { asData, bit, json, limitOf, plain, textOrNull } from "./values.ts";
 import { WAYS } from "./ways.ts";
+import { keepBeside } from "./write.ts";
 
 type Recommended = C.RecommendationShown & {
   readonly request: WorkRequestId | null;
@@ -59,7 +60,7 @@ const isUndecided = (acts: readonly Act[], proposal: string): boolean =>
  *  and a member's are their own. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const isWordless = (state: ContradictionState, row: Row): boolean =>
-  bit(row.machine) && wentOf(state, String(row.candidate), String(row.at));
+  bit(row.machine) && wentOf(state, String(row.candidate), String(row.at), String(row.proposal));
 
 /** The recommendations on a candidate that no member has decided on and the call may see, in the order made. One whose
  *  words were expunged is gone. */
@@ -106,6 +107,7 @@ export function holdRecommendation(
   }
   const respects = canonicalJson(plain(given.map(({ respect }) => respect).sort()));
   const run = runOf(state, ctx);
+  const beside = ctx.class === "interface" ? [] : [...eyes.settledIn(one.a), ...eyes.settledIn(one.b)];
   // One that only a hidden project sees gives no answer to a call outside it, whose own is held beside it.
   const held = state
     .rows(sql`SELECT * FROM ${RECOMMENDATION} WHERE candidate = ${one.id} AND respects = ${respects} ORDER BY n`)
@@ -115,12 +117,13 @@ export function holdRecommendation(
   if (held !== undefined) return accept({ proposal: String(held.proposal) as WorkProposalId });
   runIn(
     tx,
-    sql`INSERT INTO ${RECOMMENDATION} (proposal, candidate, request, respects, by_actor, machine, hides, at) VALUES (${proposal}, ${one.id}, ${request}, ${respects}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run?.hides === true ? 1 : 0}, ${readAt(state, documentsRead(state, one.id))})`,
+    sql`INSERT INTO ${RECOMMENDATION} (proposal, candidate, request, respects, by_actor, machine, hides, at) VALUES (${proposal}, ${one.id}, ${request}, ${respects}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run?.hides === true ? 1 : 0}, ${readAt(state, [...documentsRead(state, one.id), ...beside])})`,
   );
   runIn(
     tx,
     sql`INSERT INTO ${REASONS} (proposal, candidate, reasons) VALUES (${proposal}, ${one.id}, ${canonicalJson(plain(reasons))})`,
   );
+  keepBeside(tx, proposal, one.id, beside);
   if (run !== null)
     runIn(
       tx,

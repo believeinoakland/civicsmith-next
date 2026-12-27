@@ -12,7 +12,7 @@ import { must } from "./outcome.ts";
 import { kindOf, pairKey, questionIn, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { type ContradictionState, nextPosition, runIn } from "./state.ts";
-import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
+import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, READ_BESIDE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
 import { plain } from "./values.ts";
 import type { Did } from "./ways.ts";
 
@@ -115,6 +115,15 @@ function keepEvidence(
   );
 }
 
+/** Keeps what else the machine went by for a candidate, or for a recommendation on it. */
+export function keepBeside(tx: Transaction, thing: string, candidate: string, documents: readonly string[]): void {
+  for (const document of new Set(documents))
+    runIn(
+      tx,
+      sql`INSERT INTO ${READ_BESIDE} (thing, candidate, document) VALUES (${thing}, ${candidate}, ${document})`,
+    );
+}
+
 export type Raising = {
   readonly a: Side;
   readonly b: Side;
@@ -136,7 +145,9 @@ export function raise(state: ContradictionState, tx: Transaction, ctx: CallConte
   const { a, b, joined, label, machine, reason, quoted, proposal, run } = given;
   const whole = Eyes.whole(state);
   const joining = joined !== null && "passage" in joined.through ? [joined.through.passage.document] : [];
-  const at = readAt(state, [...whole.documentsOf(a), ...whole.documentsOf(b), ...joining]);
+  const eyes = new Eyes(state, ctx);
+  const beside = machine ? [...eyes.settledIn(a), ...eyes.settledIn(b)] : [];
+  const at = readAt(state, [...whole.documentsOf(a), ...whole.documentsOf(b), ...joining, ...beside]);
   const hides = run?.hides ?? false;
   const pair = pairKey(a, b);
   const id: CandidateId = must(allocateId(tx, CANDIDATE_ID, Number(at.slice(0, 4)), null), "a candidate's id");
@@ -162,6 +173,8 @@ export function raise(state: ContradictionState, tx: Transaction, ctx: CallConte
       sql`INSERT INTO ${SIDE} (candidate, side, side_key, kind, question, version, project, document, address, norm, fact, data_table) VALUES (${id}, ${name}, ${sideKey(side)}, ${kindOf(side)}, ${questionIn(side)}, ${version}, ${project}, ${whole.documentOf(side)}, ${address}, ${norm}, ${fact}, ${whole.tableKeptBy(side)})`,
     );
   }
+  keepBeside(tx, id, id, beside);
+  if ("passage" in a || "passage" in b) state.drawPassageKey(tx);
   if (run !== null)
     runIn(
       tx,

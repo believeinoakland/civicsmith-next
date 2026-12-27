@@ -151,6 +151,18 @@ export const REASONS = table(
   { key: ["proposal", "candidate"] },
 );
 
+/** The documents beside those of the sides that the machine went by as it raised a candidate or recommended (`thing`): where
+ *  how settled an amount is was read. Its words go with them. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const READ_BESIDE = table(
+  "read_beside",
+  (t) => [
+    sql`CREATE TABLE ${t} (thing TEXT NOT NULL, candidate TEXT NOT NULL, document TEXT NOT NULL, PRIMARY KEY (thing, document))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  { ...OF_CANDIDATE, bundle: "document" },
+);
+
 /** The projects that asked to resolve a conflict, and those named to each other since, which stay named. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 export const ASKING = table(
@@ -279,12 +291,23 @@ export const SECRET = table("secret", (t) => [sql`CREATE TABLE ${t} (one INTEGER
   exportClass: "never",
 });
 
+/** The secret under which a digest stands for the address of a passage that went, drawn as the first passage is made a side
+ *  and told in no answer. It goes along in a team's copy, for administrators alone, since by it a leg that has the old
+ *  address is known there again (Bob, item 936). */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const PASSAGE_KEY = table(
+  "passage_key",
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  { exportClass: "administrators_only" },
+);
+
 /** The tables by which this package follows the files that give way under a letter that stays (`src/files-gone.ts`). */
 export const EXPUNGED: ExpungedTables = declareExpungedTables();
 
 /** The tables whose rows are one candidate's and go with it, each by its column `candidate`. */
 export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
-  ...[STANDS_ON, SIDE, RUN, ACT, WORDS, EVIDENCE, TAKEN, RECOMMENDATION, REASONS],
+  ...[STANDS_ON, SIDE, RUN, ACT, WORDS, EVIDENCE, TAKEN, RECOMMENDATION, REASONS, READ_BESIDE],
   ...[ASKING, ASKED_WORDS, NAMED, RESPONSE, RESPONSE_WORDS, EXCHANGE_GONE, GONE_WHY, CHANGED, CANDIDATE],
 ]);
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -296,6 +319,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HAND_BACK,
   REACHED,
   SECRET,
+  PASSAGE_KEY,
   EXPUNGED.read,
   EXPUNGED.gone,
   EXPUNGED.gaveWay,

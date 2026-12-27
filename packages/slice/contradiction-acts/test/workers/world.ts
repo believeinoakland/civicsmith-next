@@ -1011,6 +1011,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const given: ContradictionActsStart = {
     store: bound(CONTRADICTION_ACTS_PACKAGE),
     ops: holdOf(CONTRADICTION_ACTS_PACKAGE),
+    record: meaning(CONTRADICTION_ACTS_PACKAGE),
     scheduler: schedulerOf(CONTRADICTION_ACTS_PACKAGE),
     work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
     items: value(bindItemPackage(catalog, CONTRADICTION_ACTS_PACKAGE.name, [...CONTRADICTION_ITEMS])),

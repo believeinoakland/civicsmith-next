@@ -2,6 +2,7 @@
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isInKept, isOf } from "./about.ts";
@@ -15,6 +16,7 @@ import {
   isNoConflict,
   joinedShown,
   joiningSeen,
+  removedSeen,
   type Standing,
   type Stretch,
   seesWhole,
@@ -23,7 +25,7 @@ import {
   whyRaised,
 } from "./candidate.ts";
 import { factsOn } from "./facts.ts";
-import { removedOf, wentOf } from "./given-way.ts";
+import { isGone } from "./given-way.ts";
 import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
@@ -36,11 +38,17 @@ import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
 import { CANDIDATE } from "./tables.ts";
 import { askingsOf } from "./unseen.ts";
-import { asData, limitOf } from "./values.ts";
+import { asData, idOf, limitOf } from "./values.ts";
 
 /** Whether the call may see what was given to show a difference. */
 function seesEvidence(eyes: Eyes, evidence: C.Evidence): boolean {
   if ("passage" in evidence) return eyes.thing(evidence.passage.document);
+  // A fact stated elsewhere than in a side, as how settled an amount is may be, is told to who sees what states it.
+  if ("fact" in evidence)
+    return [evidence.fact.a, evidence.fact.b].every(
+      (one) =>
+        !("from" in one) || wholeRestriction(eyes.state.given.record, idOf(one.from)) === null || eyes.thing(one.from),
+    );
   return !("question" in evidence) || eyes.thing(evidence.question);
 }
 
@@ -94,7 +102,12 @@ function quotedIn(words: string | null, [from, to, digest]: Stretch): string | n
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
-  const quoted = wentOf(eyes.state, one.id, one.at) ? null : one.quoted;
+  const { state } = eyes;
+  const isOld = [one.a, one.b].some((side) => {
+    const document = eyes.whole.documentOf(side);
+    return document !== null && isGone(state, document, one.at);
+  });
+  const quoted = isOld ? null : one.quoted;
   const [a, b] =
     quoted === null
       ? [null, null]
@@ -151,7 +164,7 @@ export async function shownOf(stated: Stated, one: Candidate, standing = standin
         : [],
     facts: await factsOn(stated, one.a, one.b),
     waitsFor: waitsFor(eyes, one, standing),
-    removed: removedOf(eyes, one.id, standing.acts),
+    removed: removedSeen(eyes, one.id, standing.acts),
     asking: askingsOf(eyes, one),
     firstActOpens: one.hides,
   };

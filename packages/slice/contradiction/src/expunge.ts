@@ -7,9 +7,7 @@ import {
   type Actor,
   askHold,
   type ExpungeGround,
-  expunge,
   type GroundIncomplete,
-  type HoldAnswer,
   type HoldInPlace,
   type HoldUnknown,
   type Row,
@@ -30,13 +28,14 @@ import {
   seesWhole,
   whyRaised,
 } from "./candidate.ts";
+import { type Clearing, clear, keepHold } from "./clearing.ts";
 import { wentOf } from "./given-way.ts";
 import { noteLost } from "./gone.ts";
 import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
-import { actRefused, ContradictionState, nextPosition, runIn } from "./state.ts";
+import { actRefused, ContradictionState, runIn } from "./state.ts";
 import {
   ACT,
   ASKED_WORDS,
@@ -53,6 +52,7 @@ import {
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
+import { leftOf, takeOut } from "./taking-out.ts";
 import { idOf, json, limitOf, textOrNull } from "./values.ts";
 import { lookAgain, openToAll, tell, writeAct } from "./write.ts";
 
@@ -64,44 +64,6 @@ function groundRefused(state: ContradictionState, ground: ExpungeGround): Ground
   if (ground.ground !== "lawful_demand") return null;
   if (ground.demand.trim() === "" || ground.demandKind.trim() === "") return "ground_incomplete";
   return state.given.demandKinds().includes(ground.demandKind) ? null : "demand_kind_unlisted";
-}
-
-export type Clearing = {
-  readonly tx: Transaction;
-  readonly by: Actor;
-  readonly ground: ExpungeGround;
-  readonly hold: HoldAnswer;
-};
-/** Removes the rows of a key, a tombstone in their place; what is not there is gone already. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export function clear(
-  { tx, by, ground, hold }: Clearing,
-  table: TableDeclaration,
-  key: Row,
-): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
-  const left = expunge(tx, table, key, ground, by, hold);
-  if (left.ok || left.code === "nothing_to_expunge") return accept(true);
-  const { code } = left;
-  if (code === "hold_in_place" || code === "hold_unknown" || code === "ground_incomplete") return refuse(code);
-  throw new TypeError(`contradiction: an expunging was refused (${code})`);
-}
-
-/** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked, and what
- *  that was asked of. */
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export function keepHold(
-  state: ContradictionState,
-  tx: Transaction,
-  { by, ground, hold }: Clearing,
-  candidate: string,
-): void {
-  if (hold.stands === false) return;
-  const over = hold.over.form === "bundle" ? hold.over.bundle : null;
-  runIn(
-    tx,
-    sql`INSERT INTO ${UNDER_HOLD} (position, candidate, over, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${candidate}, ${over}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
-  );
 }
 
 // ---- a member's act ----
@@ -185,7 +147,7 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
     );
     if (held === null || !seesRecommendation(eyes, held)) return null;
     // What went with a letter's old file is there for nobody, though a hold may keep its row.
-    if (Number(held.machine) === 1 && wentOf(state, candidate, String(held.at))) return null;
+    if (Number(held.machine) === 1 && wentOf(state, candidate, String(held.at), proposal)) return null;
     const through = { question: null, recommendation: String(held.proposal) as WorkProposalId };
     return { table: REASONS, key: { proposal, candidate }, through };
   }
@@ -385,10 +347,15 @@ function forget(
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);
   const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
   if (!cleared.ok) return cleared;
+  // So does a fact it stated of a side that is in another document, and what the machine wrote by it.
+  const beside = leftOf(state, { document: idOf(document), until: state.instant() });
+  if (beside.length > 0 && clearing.ground.ground === "confidential" && clearing.hold.stands !== false)
+    return refuse(clearing.hold.stands === null ? "hold_unknown" : "hold_in_place");
+  for (const left of beside) takeOut(state, clearing, idOf(document), left);
   lookAgain(
     Eyes.whole(state),
     tx,
-    showed.map((row) => String(row.candidate)),
+    [...showed, ...beside].map((row) => String(row.candidate)),
   );
   for (const { candidate } of showed) keepHold(state, tx, clearing, String(candidate));
   runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);

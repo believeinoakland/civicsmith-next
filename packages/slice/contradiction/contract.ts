@@ -114,6 +114,7 @@ import {
   contestedReader as contestedReaderImpl,
 } from "./src/disclosing.ts";
 import { contradictionsExpungedUnderHold as contradictionsExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { passagesNow as passagesNowImpl } from "./src/given-way.ts";
 import { conflictsGone as conflictsGoneImpl } from "./src/gone.ts";
 import {
   contradictionsChangedAfter as contradictionsChangedAfterImpl,
@@ -232,16 +233,16 @@ export type RegistrationRefused = "registration_refused";
  *  `slice/content`): the consumer removes, on its ground and in the name of the member who expunged it, every candidate
  *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words are its, with every reason,
  *  quotation, recommendation, asking and response on it, since any may repeat it; and it from what shows a difference;
- *  leaving a tombstone for each table, all in one transaction. However late that comes, nobody is answered any of it
- *  from the moment the thing is gone, since no candidate is answered a side of which isn't there to be seen. Where it
- *  was confidential and a litigation hold stands by then, the removal waits for the hold's release. A document taken
- *  out of use, or an observation only withdrawn, removes nothing: its candidates stay, the side held no longer.
+ *  leaving a tombstone for each table, all in one transaction. Nobody is answered any of it from the
+ *  moment the thing is gone, since both sides must be there to be seen. Where it was confidential and a litigation hold
+ *  stands by then, the removal waits for its release. A document taken out of use, or an observation only withdrawn,
+ *  removes nothing: its candidates stay, the side held no longer.
  *
  *  **A letter that stays while its file gives way** (`originalsOf` of `kernel/record`): its candidates stay as they stood,
  *  with all that members did and wrote. What was read in the old file is told to nobody from that commit on, and
  *  `contradiction-expunged` removes it: the words quoted, what the machine wrote, what showed a difference, and the entity
  *  or passage by which it joined two sides. Such a side is held no longer, a passage's address being a digest under a
- *  secret, by which the marks of what cites the old one are found. */
+ *  secret, by which what cites the old one finds its marks, in a copy put back too. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
@@ -861,7 +862,7 @@ export const MARKED_MAX: 200 = MARKED_MAXImpl;
 export type SidesOver = "sides_over";
 /** The marks of one side: at most 20, those a duty makes first; whether there are more; and `membersOnly`, as
  *  `CandidateShown` says, of a side in such a document, which has none for a caller that is no member. `removed` is what
- *  went of the conflicts marked, left out where nothing did. */
+ *  went of the conflicts marked, and of any a passage that went may have rested on, left out where nothing did. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type SideMarks = {
   readonly marks: readonly SideMark[];
@@ -1035,7 +1036,11 @@ export const candidatesToTell: (
 export type DifferenceToKeep = {
   readonly respects: readonly (Pick<RespectSaid, "respect" | "accepted"> & { readonly shownBy: readonly Evidence[] })[];
   readonly said: Difference["said"];
+  /** When what shows it was read, where the act waited since. */
+  readonly asOf?: Instant;
 };
+/** What shows a difference is of a file or a document that went since it was read. */
+export type EvidenceGone = "evidence_gone";
 /** What was done on a candidate, to be kept, by the names of `CandidateAct`, with what it decided and the member's
  *  words. What a question concluded that something doesn't show is kept as `said_to_differ`. */
 export type ActToKeep =
@@ -1057,9 +1062,9 @@ export type ActToKeep =
     };
 /** Takes the hold, the open transaction, the context of the member's act, a candidate and what was done, and keeps it
  *  as that member's: the act, its words, what shows each respect, and which recommendations were open then; and answers
- *  it; or refuses, where the call sees no such candidate or a text can't be held. Which earlier act gives way is read
- *  from the rows, by `CandidateState`, and never given; how the candidate then stands, `candidateToActOn` answers.
- *  Whether the act may be made is judged before, by whoever calls, in the same transaction. */
+ *  it; or refuses, where the call sees no such candidate, a text can't be held or what shows a respect went. Which act
+ *  gives way is read from the rows, by `CandidateState`; how the candidate then stands, `candidateToActOn` answers.
+ *  Whether the act may be made is judged by whoever calls, in the same transaction. */
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export const keepAct: (
   acting: CandidatesHold,
@@ -1067,8 +1072,11 @@ export const keepAct: (
   ctx: CallContext,
   candidate: CandidateId,
   act: ActToKeep,
-) => Outcome<{ readonly act: Sha256Hex; readonly at: Instant }, CandidateUnknown | TextMalformed, OffendingItems> =
-  keepActImpl;
+) => Outcome<
+  { readonly act: Sha256Hex; readonly at: Instant },
+  CandidateUnknown | TextMalformed | EvidenceGone,
+  OffendingItems
+> = keepActImpl;
 /** A question a candidate was taken up as, and which of its legs each side is. */
 export type TakenUpAs = {
   readonly question: QuestionId;
@@ -1189,9 +1197,9 @@ export type UnseenConflict = ConflictAsking & {
   readonly standing: "stands" | "side_found_wrong" | "ended";
 };
 /** Takes a project the member takes part in, a position (or `null`) and a limit, and answers the conflicts of what
- *  it rests on with a record the member may not see, newest first. One whose both sides they see is `candidates`' to
- *  answer, with the same asking (`CandidateShown`). The answer is the same however many projects hold
- *  the other side, and whether or not one of them is hidden, but for what `UnseenConflict` says. */
+ *  it rests on with a record the member may not see, newest first. One whose both sides they see `candidates` answers,
+ *  with the same asking. The answer is the same however many projects hold the other side, hidden or not, but for what
+ *  `UnseenConflict` says. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:m3nb22 — A count is a disclosure
 // canon:4f53bk — Sight is asked before position
@@ -1216,7 +1224,7 @@ export type ConflictEnded = "conflict_ended";
  *  who sees both sides may ask as one who sees one does, for each of their projects by itself. The other projects learn
  *  that one has asked. When every project holding a side has, each is named to the members of the others, a hidden one
  *  among them, and nothing of what it holds is; the screen says so first. A project that has asked is answered as it
- *  did. Rung: terminal; it can never be undone, since what others were told cannot be. */
+ *  did. Rung: terminal; it can never be undone. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export const askToResolve: Op<
@@ -1416,8 +1424,8 @@ export type ToDisclose = {
 /** One page of a finding's conflicts, at most 200, each a duty not resolved or a conflict held irreconcilable; the
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
  *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed,
- *  so no case is signed until it is. `removed` is what went of these conflicts, for whoever prepares: no item says it, and
- *  no case may keep or state it. */
+ *  so no case is signed until it is. `removed` is what went of these conflicts, or, on the first page, of one that a leg's
+ *  passage is found to be in no more: for whoever prepares, and no item, and no case, may keep or state it. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type Disclosures = ContradictionPage<ToDisclose> & {
   readonly whole: boolean;
@@ -1489,6 +1497,13 @@ export const contradictionsChangedAfter: (
   limit: number,
 ) => { readonly changes: readonly ContradictionChanged[]; readonly next: ContradictionPosition | null } =
   contradictionsChangedAfterImpl;
+
+/** Takes the handle and a passage that a leg or an edition cites, and returns every name by which a side at it is told
+ *  here: that one, and another once its letter's file gave way. Whoever tells whether a side is one cited goes by these.
+ *  Internal: it applies no sight. */
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+export const passagesNow: (contradictions: Contradictions, passage: PieceNamed) => readonly PieceNamed[] =
+  passagesNowImpl;
 
 /** What a side is known by to whoever cites it: itself, a conclusion by its project, question and version; or what it is
  *  in: the document of a passage; a document that an amount was read from; or the norm of a rule, or the document that
