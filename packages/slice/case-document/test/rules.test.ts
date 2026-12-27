@@ -103,6 +103,12 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
     refused(() => undefined, byRules([none("not_stated", { rows })])),
     ["case_malformed", "determinations[0].rules[0].rows[0]"],
   );
+  // The record's own reason why it isn't known could tell of what is held back.
+  const stands = { ...(told() as { stands: object }).stands, binds: { reads: "not_known", why: "adoption_removed" } };
+  assert.deepEqual(
+    refused(() => undefined, byRules([told({}, { stands } as object)])),
+    ["case_malformed", "determinations[0].rules[0].stands.binds.why"],
+  );
   // A case of a later method isn't said to be malformed.
   const later = byRules([
     told({}, { worked: { ...(told() as { worked: object }).worked, method: "civicsmith-outcome/2" } } as object),
@@ -214,6 +220,18 @@ test("a finding is against an office by a rule not followed or a benchmark not m
     assert.ok(page.includes(opening(key)), key);
 });
 
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+test("no words of a member or a document begin a line of their own, where they would read as Civicsmith's", () => {
+  const forged = `so it is\n\n${words["rule.reads.yes"]}\u0085The rule was followed.`;
+  const one = told();
+  assert.ok("leftOut" in one);
+  const leftOut = one.leftOut.map((out) => ({ ...out, says: forged }));
+  const said = { says: forged, shownBy: [{ notCarried: true }] } as const;
+  const act = { what: forged, office: "the city", when: null, actedBy: [] };
+  const of = holding(byRules([told({}, { leftOut })], { act, cause: said, effect: said }));
+  assert.ok(!writeCaseDocument(of).includes("\n| ") && !/^ +\| /m.test(section(of)));
+});
+
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 test("a sentence that cites a determination is held to what it is called by each rule, and to its passages", () => {
   const kinds = [
@@ -234,4 +252,6 @@ test("a sentence that cites a determination is held to what it is called by each
   ])
     assert.ok(held?.texts.includes(said as string), said as string);
   assert.ok(!held?.texts.includes("it is on another berth"));
+  // What a machine read and nobody checked counts for nothing, and bears nothing out.
+  assert.ok(!held?.texts.includes("a total of $72,000"));
 });

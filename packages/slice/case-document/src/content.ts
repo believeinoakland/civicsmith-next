@@ -79,7 +79,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, type RuleTeller, ruleItem } from "./rules.ts";
+import { againstBlocks, inOneLine, type RuleTeller, ruleItem } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -1049,7 +1049,7 @@ function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (strin
   const { norms, rules, cause, effect } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
   const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
-    item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
+    item(say(key, { says: inOneLine(says) }), [paragraph(teller.shown(shownBy))]);
   return [
     ...(cause !== "not_established"
       ? [said("determination.cause", cause)]
@@ -1076,7 +1076,11 @@ function determinations(teller: Teller): readonly Block[] {
       return [
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
-          say("determination.act", { office: act.office, what: act.what, when: whenWords(say, act.when) }),
+          say("determination.act", {
+            office: inOneLine(act.office),
+            what: inOneLine(act.what),
+            when: whenWords(say, act.when),
+          }),
           say("label.record_id", { document: determination }),
           ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),
@@ -1096,8 +1100,8 @@ function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): 
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,
-    office: judged?.act.office ?? say("label.not_stated"),
-    what: judged?.act.what ?? say("label.not_stated"),
+    office: judged === undefined ? say("label.not_stated") : inOneLine(judged.act.office),
+    what: judged === undefined ? say("label.not_stated") : inOneLine(judged.act.what),
     title: by?.title ?? say("label.not_stated"),
     norm: by?.norm ?? say("label.not_stated"),
   };

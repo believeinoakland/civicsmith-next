@@ -27,6 +27,7 @@ const STYLE = [
   ":root{color-scheme:light}",
   "body{font:1rem/1.5 Georgia,serif;color:#1b1b1b;background:#fff;max-width:46rem;margin:0 auto;padding:1rem}",
   "h1{font-size:1.7rem}h2{font-size:1.35rem;border-bottom:1px solid #767676;margin-top:2.5rem}h3{font-size:1.1rem}",
+  "li ul{padding-left:1.1rem}",
   "h1,h2,h3,p,li,blockquote{white-space:pre-line;overflow-wrap:anywhere}",
   "blockquote{margin:.75rem 0;padding-left:.75rem;border-left:3px solid #767676}",
   ".highlighted{border:2px solid #1b1b1b;padding:.5rem}",

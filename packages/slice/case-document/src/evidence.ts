@@ -159,8 +159,11 @@ function determinedOnTexts(
   ];
 }
 
-/** The words of every passage that a rule gives of documents. */
-const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
+/** The words of every passage that a rule gives of documents, but for what a machine read and nobody checked: as it
+ *  counts for nothing in the outcome, it bears out no sentence. */
+const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] =>
+  passagesOf(rule).filter(({ text }) => text !== "machine");
+const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
   ...rule.answers.flatMap(({ laid, looks, keeper }) => [
     ...[...laid, ...keeper].flatMap(({ of, shows, day, votes, elsewhere }) => [
       shows,

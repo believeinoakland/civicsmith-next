@@ -22,7 +22,8 @@
    | the mark of a statement, a look, a member who laid something | the team's inner work | they have no field |
    | the digests of the list and of the place's profile | nothing | both are Civicsmith's own |
    | that a document gives its own day | that the team holds it, where no question has it | `dated` holds only the days of documents in the answers |
-   | the act and the office, in a member's words, within Civicsmith's statement | nothing; but words that closed their own quotation would go on in Civicsmith's voice | `civicsmithSays` makes every quotation mark in them a single one |
+   | the record's own reason why it isn't known whether the rule was in force or bound the office | a paper held back or removed | `stands` has one word for it, whatever the reason (`rule_untold`, `law_untold`) |
+| the act and the office, in a member's words, within Civicsmith's statement | nothing; but words that closed their own quotation would go on in Civicsmith's voice | `civicsmithSays` makes every quotation mark in them a single one |
    | a member's words on why something was left out | a source, if written so | `source_not_consented` and `person_without_basis` cover every text, these too; `hour_told` judges them (§4) |
 
    After an expunging nothing of the document is in any later case, since nothing is stated. A signed edition keeps what it quoted, as it does of every passage (`693q64`): its file goes, and the checker says that it is missing.
@@ -196,6 +197,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.nothing_laid` | No document was laid before this question. |
 | `rule.laid` | {calls}, {document} |
 | `rule.source_unnamed` | Its source is not named. |
+| `rule.had_from_body` | This copy was had from the body itself. |
 | `rule.read_at` | Read in {document}, at {place}, labeled {label}: {quoted} |
 | `rule.read_by_machine` | Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted} |
 | `rule.laid_day` | For its day: |
@@ -229,7 +231,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `against.compared_with` | Against {office}, compared with {cited_as}, and not as something it had to do: {words} |
 | `against.condition` | What was done: {what} |
 
-A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that.
+A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that. `{term}` is the words that were looked for, and not the list's key. Words of a member or a document stand in one line, since after a line break they would read as Civicsmith's.
 
 Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a finding against an office: `office.cause`, `office.cause_not_established`, `office.effect`, since beside a standard that it is only compared with nothing fell short. Reused for a rule: `label.held_in`, `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
 

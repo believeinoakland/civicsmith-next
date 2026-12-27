@@ -755,7 +755,8 @@ export const capturesOf: (lists: CaseLists, leg: CaseLeg) => readonly Sha256Hex[
  *  such line. For each rule it prints Civicsmith's sentences first, marked as Civicsmith's; then each question with
  *  what it asks, the passages laid before it and what was looked through, where each stands, and whether its source is
  *  unnamed; what was left out, in the member's words, marked as theirs; the list and the calendar by which it was
- *  worked out, with their fingerprints; and what is the team's word (`rule.teams_word`). It writes a case that would
+ *  worked out, with their fingerprints; and what is the team's word (`rule.teams_word`). Words of a member or a document
+ *  stand there in one line, so that none after a line break reads as Civicsmith's. It writes a case that would
  *  fail a check, so an owner can see what is not ready. */
 // canon:4qwpn4 — Case document
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
@@ -870,7 +871,7 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
  *    sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a
- *    keeper among them. */
+ *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1314,6 +1315,7 @@ export type FixedWordKey =
   | "rule.nothing_laid"
   | "rule.laid"
   | "rule.source_unnamed"
+  | "rule.had_from_body"
   | "rule.read_at"
   | "rule.read_by_machine"
   | "rule.laid_day"

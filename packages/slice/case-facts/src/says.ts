@@ -4,7 +4,9 @@
 import type { Figure } from "@civicsmith/found-calc";
 import {
   type AskedNothing,
+  type DayFrom,
   type Missing,
+  type NotReadCode,
   type RuleList,
   type RuleQuestion,
   type Saying,
@@ -15,11 +17,15 @@ import {
 } from "@civicsmith/found-rule-questions";
 import type { ActSaid } from "../contract.ts";
 
+// Every mark that is drawn as a double quotation mark or can be taken for one, and two single ones together.
+const QUOTATION = /["“”„‟«»＂ʺˮ״❝❞❠〝〞〟⹂]|['‘’‚‛＇`´]{2,}/gu;
+
 /** Words of somebody else's, in quotation marks that nothing in them can end. */
 const quoted = (words: string): string =>
   `“${words
-    .replace(/["“”„‟«»＂]/gu, "'")
-    .replace(/\s+/gu, " ")
+    .replace(QUOTATION, "'")
+    .replace(/'{2,}/gu, "'")
+    .replace(/[\s\u0085]+/gu, " ")
     .trim()}”`;
 
 const MONTHS = "January February March April May June July August September October November December".split(" ");
@@ -84,25 +90,83 @@ function questionSaid(question: RuleQuestion, { says, blanks }: Saying): string 
   return `${question.asks} ${reads ?? "The evidence shows that it is so."}`;
 }
 
-/** What it would take to tell, for one thing missing; `null` where its question has said it. */
+/** The questions whose days a day is counted from. */
+function countedFrom(from: DayFrom): readonly string[] {
+  if (from.the === "question") return [from.question];
+  if (from.the === "either") return from.of.flatMap(countedFrom);
+  return from.the === "deadline" ? countedFrom(from.from) : from.the === "before" ? countedFrom(from.of) : [];
+}
+
+/** The reasons that no document for the question itself would take away. */
+const TOLD_APART: ReadonlySet<NotReadCode> = new Set([
+  "act_undated",
+  "shown_both_ways",
+  "against_unknown",
+  "same_day",
+  "calendar_unsettled",
+  "judgment",
+  "left_open",
+] as const);
+
+/** Why the day that a question is held against isn't known: a document for the question itself wouldn't tell it. */
+function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): readonly string[] {
+  const absence = "absence" in takes ? takes.absence : null;
+  const from = [
+    ...("test" in takes && takes.test !== null ? [takes.test.than] : []),
+    ...(absence ? [absence.from] : []),
+  ];
+  const said = [...new Set(from.flatMap(countedFrom))].flatMap((key) => {
+    const question = list.questions.find((one) => one.question === key);
+    const read = reads.find((one) => one.question === key);
+    if (question === undefined || read === undefined) return [];
+    const days = new Set(read.shown.map(({ day }) => day));
+    if (days.size > 1) return [`The day that this is held against is given in two ways: ${question.asks}`];
+    if (days.size === 1 && read.why.every((code) => TOLD_APART.has(code))) return [];
+    const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
+    return [`The day that this is held against isn't known: ${question.asks} Needed to tell: ${calls}.`];
+  });
+  return said.length > 0 ? said : ["The day that this is held against can be counted in more ways than one."];
+}
+
+/** What is said of such a reason where it has a sentence of its own. */
+const NO_DOCUMENT_FOR: Partial<Record<NotReadCode, string>> = {
+  same_day: "The two days are one, and which came first isn't known.",
+  calendar_unsettled: "The calendar doesn't settle the days to be counted.",
+};
+
+/** What it would take to tell, for one thing missing; none where its question has said it. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
-function neededWords(list: RuleList, { needs, why, days, calls }: Missing): string | null {
-  if (why.includes("act_undated")) return "Needed to tell: a document that gives the day of the act.";
-  if (needs === "in_force") return "Whether the rule was in force on the day of the act isn't known.";
-  if (needs === "binds") return "Whether the rule binds the office isn't known.";
-  if (needs === "overridden") return "Whether another rule took the place of this one that day isn't known.";
-  if ("law" in needs) {
+function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }: Missing): readonly string[] {
+  const act = why.includes("act_undated") ? ["Needed to tell: a document that gives the day of the act."] : [];
+  if (typeof needs === "string" || "law" in needs) {
+    if (act.length > 0) return act;
+    if (needs === "in_force") return ["Whether the rule was in force on the day of the act isn't known."];
+    if (needs === "binds") return ["Whether the rule binds the office isn't known."];
+    if (needs === "overridden") return ["Whether another rule took the place of this one that day isn't known."];
     const law = list.laws.find((one) => one.law === needs.law);
-    return `Whether ${law?.citation ?? needs.law} was in force on the day of the act isn't known.`;
+    return [`Whether ${law?.citation ?? needs.law} was in force on the day of the act isn't known.`];
   }
   const question = list.questions.find((one) => one.question === needs.question);
-  // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
-  if (why.length === 1 && why[0] === "shown_both_ways")
-    return `The evidence answers this in two ways, which lead to different outcomes: ${question?.asks}`;
-  const absence = question !== undefined && "absence" in question.takes ? question.takes.absence : null;
-  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
-  if (days.length > 0 && absence !== null) return `Needed to tell: ${absence.each.calls} of ${daysWords(days)}.`;
-  return calls.length === 0 ? null : `Needed to tell: ${joined(calls, "or")}.`;
+  if (question === undefined) return act;
+  const absence = "absence" in question.takes ? question.takes.absence : null;
+  const wanting = why.some((code) => !TOLD_APART.has(code));
+  return [
+    ...act,
+    // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+    ...(why.includes("shown_both_ways")
+      ? [`The evidence answers this in two ways, which lead to different outcomes: ${question.asks}`]
+      : []),
+    ...(why.includes("against_unknown") ? dayNeeded(list, worked, question) : []),
+    ...why.flatMap((code) => NO_DOCUMENT_FOR[code] ?? []),
+    // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+    ...(!wanting
+      ? []
+      : days.length > 0 && absence !== null
+        ? [`Needed to tell: ${absence.each.calls} of ${daysWords(days)}.`]
+        : calls.length > 0
+          ? [`Needed to tell: ${joined(calls, "or")}.`]
+          : []),
+  ];
 }
 
 function nothingAsked(list: RuleList, because: AskedNothing): string {
@@ -114,10 +178,11 @@ function nothingAsked(list: RuleList, because: AskedNothing): string {
 }
 
 /** What leads to the outcome besides the sentences of the questions. */
-function reasons(list: RuleList, states: Stated): readonly (string | null)[] {
+function reasons(list: RuleList, worked: Worked): readonly (string | null)[] {
+  const { states } = worked;
   switch (states.is) {
     case "undetermined":
-      return states.missing.map((one) => neededWords(list, one));
+      return states.missing.flatMap((one) => neededWords(list, worked, one));
     case "asked_nothing":
       return states.because.map((one) => nothingAsked(list, one));
     case "no_measure":
@@ -162,7 +227,7 @@ export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): st
     ...states.bothWays.map(
       (key) => `The evidence answers this in two ways, and the outcome is the same by each: ${asked.get(key)?.asks}`,
     ),
-    ...reasons(list, states),
+    ...reasons(list, worked),
     states.compares === null ? null : COMPARED[states.compares],
     // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
     ...act.reaches.map(({ record, to }) => `Looked through: ${record}, whose days are known up to ${dayWords(to)}.`),

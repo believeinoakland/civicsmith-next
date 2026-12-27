@@ -25,6 +25,9 @@ export type RuleTeller = {
   readonly place: (extent: Extent) => string;
   readonly shown: (by: readonly ShownBy[]) => string;
 };
+/** Somebody else's words in one line, after what says whose they are: a line break in them would begin one that reads as
+ *  Civicsmith's. The case's facts hold them as they were written. */
+export const inOneLine = (words: string): string => words.replace(/[\s\u0085]+/gu, " ").trim();
 type Read = WordsRead<Sha256Hex>;
 type Document = DocumentLaid<Sha256Hex>;
 
@@ -34,8 +37,15 @@ const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: 
     document: document(passage.document),
     place: place(passage.extent),
     label: passage.extent.ref,
-    quoted: words,
+    quoted: inOneLine(words),
   });
+/** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+const readAlone = (teller: RuleTeller, read: Read): Item =>
+  item(
+    readAt(teller, read),
+    teller.unnamed(read.passage.document) ? [paragraph(teller.say("rule.source_unnamed"))] : [],
+  );
 const readItem = (teller: RuleTeller, text: string, all: readonly Read[]): readonly Item[] =>
   all.length === 0 ? [] : [item(text, [list(all.map((one) => readAt(teller, one)))])];
 
@@ -49,7 +59,8 @@ const calledIn = ({ titled }: RuleTeller, { calls }: Asked, { as, document }: Do
 const readThrough = ({ say }: RuleTeller, through: ReadThrough | null): readonly string[] =>
   through === null || through === "whole" ? [] : [say(`rule.through.${through}`)];
 
-/** What is told of a document beside its words: that its source is not named, and its day. */
+/** What is told of a document beside its words: that its source is not named, that its copy was had from the body itself,
+ *  and its day. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): readonly (string | Item)[] {
   const { say } = teller;
@@ -62,10 +73,17 @@ function documentLines(teller: RuleTeller, { dated }: Asked, of: Document): read
         : readItem(teller, say("rule.dated", { day: of.dated }), own);
   return [
     ...(teller.unnamed(of.document) ? [say("rule.source_unnamed")] : []),
+    ...(of.had === "from_body" ? [say("rule.had_from_body")] : []),
     ...readItem(teller, say("rule.laid_marks"), of.marks),
     ...day,
   ];
 }
+
+/** That what was laid answered nothing, or counts after something else. */
+const countedLines = ({ say }: RuleTeller, read: QuestionRead | undefined, id: string): readonly string[] => [
+  ...(read?.gave.some(({ by }) => by === id) ? [say("rule.gave_nothing")] : []),
+  ...(read?.outranked.includes(id) ? [say("rule.outranked")] : []),
+];
 
 function laidLines(
   teller: RuleTeller,
@@ -85,8 +103,7 @@ function laidLines(
       ...readItem(teller, say("rule.laid_elsewhere"), one.elsewhere),
       ...documentLines(teller, asked, one.of),
       ...readThrough(teller, one.through),
-      ...(read?.gave.some(({ by }) => by === one.laid) ? [say("rule.gave_nothing")] : []),
-      ...(read?.outranked.includes(one.laid) ? [say("rule.outranked")] : []),
+      ...countedLines(teller, read, one.laid),
     ]),
   ];
 }
@@ -95,35 +112,37 @@ function laidLines(
 function lookLines(
   teller: RuleTeller,
   asked: Asked,
-  { listed: lists, held, terms }: RecordLooked<Sha256Hex>,
+  read: QuestionRead | undefined,
+  { looked, listed: lists, held, terms }: RecordLooked<Sha256Hex>,
 ): readonly Block[] {
   const { say } = teller;
   const days = new Set(held.map((one) => one.day));
   const missing = [...new Set(lists.flatMap((one) => one.days.map(({ day }) => day)))].filter((day) => !days.has(day));
-  return [
-    list([
-      ...terms.map(({ term, read }) => item(say("rule.looked_for", { term }), [list([readAt(teller, read)])])),
-      ...lists.map((one) =>
-        item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
-          list([
-            ...one.days.map(({ read }) => readAt(teller, read)),
-            ...documentLines(teller, asked, one.of),
-            ...readThrough(teller, one.through),
-          ]),
+  return listed([
+    ...countedLines(teller, read, looked),
+    ...terms.map(({ read }) =>
+      item(say("rule.looked_for", { term: inOneLine(read.words) }), [list([readAlone(teller, read)])]),
+    ),
+    ...lists.map((one) =>
+      item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
+        list([
+          ...one.days.map(({ read }) => readAt(teller, read)),
+          ...documentLines(teller, asked, one.of),
+          ...readThrough(teller, one.through),
         ]),
-      ),
-      ...held.map(({ day, of, through, named }) =>
-        item(say("rule.looked_day", { day, ...calledIn(teller, asked, of) }), [
-          list([
-            ...readItem(teller, say("rule.looked_named"), named),
-            ...documentLines(teller, asked, of),
-            ...readThrough(teller, through),
-          ]),
+      ]),
+    ),
+    ...held.map(({ day, of, through, named }) =>
+      item(say("rule.looked_day", { day, ...calledIn(teller, asked, of) }), [
+        list([
+          ...readItem(teller, say("rule.looked_named"), named),
+          ...documentLines(teller, asked, of),
+          ...readThrough(teller, through),
         ]),
-      ),
-      ...(missing.length === 0 ? [] : [say("rule.looked_not_held", { days: missing.sort().join("; ") })]),
-    ]),
-  ];
+      ]),
+    ),
+    ...(missing.length === 0 ? [] : [say("rule.looked_not_held", { days: missing.sort().join("; ") })]),
+  ]);
 }
 
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
@@ -142,7 +161,10 @@ function questionItem(teller: RuleTeller, told: OutcomeTold, question: QuestionA
         item(say("rule.laid", calledIn(teller, asked, one.of)), laidLines(teller, asked, read, one)),
       ),
       ...looks.map((one) =>
-        item(say("rule.looked", { record: question.record ?? say("label.not_stated") }), lookLines(teller, asked, one)),
+        item(
+          say("rule.looked", { record: question.record ?? say("label.not_stated") }),
+          lookLines(teller, asked, read, one),
+        ),
       ),
       ...keeper.map((one) =>
         item(say("rule.keeper", calledIn(teller, asked, one.of)), laidLines(teller, asked, read, one)),
@@ -151,7 +173,12 @@ function questionItem(teller: RuleTeller, told: OutcomeTold, question: QuestionA
       // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
       ...told.leftOut
         .filter((one) => one.question === question.question)
-        .map((one) => say(`rule.left_out.${one.why}`, { document: teller.titled(one.document), says: one.says })),
+        .map((one) =>
+          item(
+            say(`rule.left_out.${one.why}`, { document: teller.titled(one.document), says: inOneLine(one.says) }),
+            teller.unnamed(one.document) ? [paragraph(say("rule.source_unnamed"))] : [],
+          ),
+        ),
     ]),
   ]);
 }
@@ -167,7 +194,7 @@ function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string |
         : say("rule.act_days", act);
   return [
     ...told.questions.map((question) => questionItem(teller, told, question)),
-    item(day, listed(actShownBy.map((one) => readAt(teller, one)))),
+    item(day, listed(actShownBy.map((one) => readAlone(teller, one)))),
     ...(corrected.length === 0 ? [] : [say("rule.corrected_days", { days: corrected.join("; ") })]),
     say("rule.by_list", { ...told.list, place: place.profile, place_sha256: place.sha256 }),
     say("rule.teams_word"),
@@ -193,14 +220,17 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
       words === null ? say("rule.words_not_given") : say("rule.words", { words }),
       ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
       // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-      say(`force.${inForce.answer}`, { because: inForce.because }),
-      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      say(`force.${inForce.answer}`, { because: inOneLine(inForce.because) }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: inOneLine(binding.because) }),
       ...rows.map(({ requires, did }) =>
         item(
-          say("rule.requires", { requires }),
+          say("rule.requires", { requires: inOneLine(requires) }),
           did === null
             ? [paragraph(say("determination.done_not_shown"))]
-            : [paragraph(say("determination.done", { says: did.says })), paragraph(teller.shown(did.shownBy))],
+            : [
+                paragraph(say("determination.done", { says: inOneLine(did.says) })),
+                paragraph(teller.shown(did.shownBy)),
+              ],
         ),
       ),
       ...("none" in rule ? [] : outcomeLines(teller, rule)),
@@ -219,14 +249,14 @@ export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): rea
     paragraph(say(`against.${as}`, { office, cited_as: citedAs, words: words ?? say("label.not_stated") })),
     list([
       ...(portion === null ? [] : [say("label.portion", { portion })]),
-      say("against.condition", { what: condition }),
+      say("against.condition", { what: inOneLine(condition) }),
       say("rule.states", { says }),
       cause === "not_established"
         ? say("office.cause_not_established")
-        : item(say("office.cause", { says: cause.says }), [paragraph(shown(cause.shownBy))]),
+        : item(say("office.cause", { says: inOneLine(cause.says) }), [paragraph(shown(cause.shownBy))]),
       effect === null
         ? say("office.effect", { says: say("label.not_stated") })
-        : item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))]),
+        : item(say("office.effect", { says: inOneLine(effect.says) }), [paragraph(shown(effect.shownBy))]),
     ]),
   ];
 }

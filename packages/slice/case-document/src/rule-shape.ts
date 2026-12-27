@@ -138,22 +138,26 @@ function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
 
 // ---- how the rule stood, and what was worked out ----
 
-const told: Shape<Told> = tagged<Told, "reads">("reads", {
-  yes: object({ reads: word("yes") }),
-  no: object({ reads: word("no") }),
-  not_known: object({ reads: word("not_known"), why: text }),
-});
+/** Whether something is so; and where that isn't known no more than that, by one word: the record's own reason could tell
+ *  of what is held back. */
+const told = (untold: "rule_untold" | "law_untold"): Shape<Told> =>
+  tagged<Told, "reads">("reads", {
+    yes: object({ reads: word("yes") }),
+    no: object({ reads: word("no") }),
+    not_known: object({ reads: word("not_known"), why: word<string>(untold) }),
+  });
+const lawTold = told("law_untold");
 const laws: Shape<RuleStands["laws"]> = (value, at) => {
   if (!isRow(value)) return at;
   for (const [law, one] of Object.entries(value)) {
-    const bad = told(one, `${at}.${law}`);
+    const bad = lawTold(one, `${at}.${law}`);
     if (bad !== null) return bad;
   }
   return null;
 };
 const stands: Shape<RuleStands> = object<RuleStands>({
-  inForce: told,
-  binds: told,
+  inForce: told("rule_untold"),
+  binds: told("rule_untold"),
   overriding: orNull(list(object({ law: orNull(text), citation: text }))),
   laws,
 });

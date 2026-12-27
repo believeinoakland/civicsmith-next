@@ -369,6 +369,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.nothing_laid": "No document was laid before this question.",
   "rule.laid": "{calls}, {document}",
   "rule.source_unnamed": "Its source is not named.",
+  "rule.had_from_body": "This copy was had from the body itself.",
   "rule.read_at": "Read in {document}, at {place}, labeled {label}: {quoted}",
   "rule.read_by_machine":
     "Read by a machine in {document}, at {place}, labeled {label}, and checked by nobody: {quoted}",

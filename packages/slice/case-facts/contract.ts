@@ -496,7 +496,8 @@ export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
 
 /** What Civicsmith states of a rule by its list, with all that a stranger needs to work it out again: the list, which
  *  travels whole under its digest; its questions, each once and in its order; how the rule stood that day, which is the
- *  team's word; the answers, one entry at most for a question and none for one before which nothing was laid; what was
+ *  team's word, and of what isn't known no more than that (`rule_untold`, and `law_untold` of another law of the list), since the
+ *  record's own reason could tell of what is held back; the answers, one entry at most for a question and none for one before which nothing was laid; what was
  *  left out; by what it was read; what was worked out; each record looked through, by what the list calls it, with the
  *  last day that a list of its days reaches in any look, which isn't that every day to then was held; and `says`, the
  *  whole of what Civicsmith says (`civicsmithSays`). It names no member. */
@@ -533,12 +534,12 @@ export type ActSaid = {
   readonly leftOut: number;
 };
 /** Takes a list, what was worked out by it, and the act, and returns the whole of what Civicsmith says: the sentences of
- *  the list with their blanks filled; what is missing, or was shown two ways; how the act compares with a rule that
+ *  the list with their blanks filled; what is missing, the day that a thing is held against included, or was shown two ways; how the act compares with a rule that
  *  doesn't bind the office or isn't known to; the last day of each record; how many documents were left out as being
  *  about another act; and the outcome's own sentence. It begins with the act and the office, in quotation marks and said to
  *  be the team's words for them, and joins none of them to a sentence of its own: two teams name one act otherwise, and all
  *  that Civicsmith says of it after is the same. Neither those words nor a document's can end their quotation: a quotation
- *  mark in them is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read
+ *  mark in them, or what is drawn as one, is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read
  *  for gives way to the question and how it reads. It is the one place where an outcome is worded, so a letter, a case and a
  *  page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its
  *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */

@@ -5,12 +5,14 @@ import {
   type Asked,
   type DocumentLaid,
   type Laid,
+  type NotReadCode,
   type ReadBy,
   type RecordLooked,
   type RuleList,
   type RuleQuestion,
   type RuleStands,
   type Settling,
+  type Told,
   type WordsRead,
   workOut,
 } from "@civicsmith/found-rule-questions";
@@ -38,12 +40,13 @@ function inOrder<T>(all: readonly T[]): readonly T[] {
 }
 
 type Fingerprint = (document: string) => Sha256Hex;
-type Told = WordsRead<Sha256Hex>;
+type ReadThere = WordsRead<Sha256Hex>;
+type UntoldCode = Extract<NotReadCode, "rule_untold" | "law_untold">;
 
 // Each field is named and none copied whole, so nothing of the record's crosses that the case has no field for.
 const words =
   (at: Fingerprint) =>
-  ({ passage, words, text }: WordsRead): Told => ({
+  ({ passage, words, text }: WordsRead): ReadThere => ({
     passage: { document: at(passage.document), extent: passage.extent },
     words,
     text,
@@ -178,12 +181,19 @@ function reachesOf(list: RuleList, answers: readonly RuleAnswer[]): OutcomeTold[
   return [...last.values()];
 }
 
-const standsTold = ({ inForce, binds, overriding, laws }: RuleStands): RuleStands => ({
-  inForce,
-  binds,
-  overriding: overriding === null ? null : inOrder(overriding.map(({ law, citation }) => ({ law, citation }))),
-  laws,
-});
+/** How the rule stood, each thing by its answer alone: the record's own reason why one isn't known could tell of a paper
+ *  that is held back. */
+const standsTold = (list: RuleList, { inForce, binds, overriding, laws }: RuleStands): RuleStands => {
+  const told = (one: Told | undefined, untold: UntoldCode): Told =>
+    one === undefined || one.reads === "not_known" ? { reads: "not_known", why: untold } : { reads: one.reads };
+  const of = (law: string) => (Object.hasOwn(laws, law) ? laws[law] : undefined);
+  return {
+    inForce: told(inForce, "rule_untold"),
+    binds: told(binds, "rule_untold"),
+    overriding: overriding === null ? null : inOrder(overriding.map(({ law, citation }) => ({ law, citation }))),
+    laws: Object.fromEntries(list.laws.map(({ law }) => [law, told(of(law), "law_untold")])),
+  };
+};
 
 type Again = Pick<OutcomeTold, "stands" | "answers" | "by">;
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -229,7 +239,7 @@ function outcomeTold(
       }),
     ),
   };
-  const told = { stands: standsTold(asked.stands), answers, by };
+  const told = { stands: standsTold(list, asked.stands), answers, by };
   const out = workOut(askedAgain(told, list, asked.by.place));
   if (!out.ok || out.worked.states.is !== comes) throw new NotStated();
   const left = leftOutTold(leftOut, listedAs);

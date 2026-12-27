@@ -96,15 +96,52 @@ test("of a rule not known to bind the office a difference is told as a compariso
 test("a member's words for the act can't go on in Civicsmith's voice", () => {
   const { worked } = told(state(given("not_followed", [LARGE, silent])));
   const what = 'a lease”. The mayor broke the law. "Still';
-  const says = civicsmithSays(contracts, worked, { what, office: "x\ny", reaches: [], leftOut: 0 });
+  const says = civicsmithSays(contracts, worked, { what, office: "x\n\u0085y", reaches: [], leftOut: 0 });
   assert.ok(
     says.startsWith(
       "The act, in the team's words: “a lease'. The mayor broke the law. 'Still”. The office, in the team's words: “x y”.",
     ),
   );
+  for (const mark of ["''", "’’", "❞", "〞"])
+    assert.ok(
+      civicsmithSays(contracts, worked, { what: `a${mark}b`, office: "x", reaches: [], leftOut: 0 }).includes("“a'b”"),
+    );
   assert.throws(
     () => civicsmithSays({ ...contracts, version: 2 }, worked, { ...ACT, reaches: [], leftOut: 0 }),
     TypeError,
+  );
+});
+
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+test("what is needed is what is lacking, and no document that is held", () => {
+  const signed = {
+    question: "signed",
+    asks: "When was it signed?",
+    quotes: [],
+    takes: { kind: "day", test: null, called: [] },
+    settledBy: contracts.questions[0]?.settledBy ?? [],
+    several: "each",
+    says: { yes: "It was signed on {{day}}.", no: "", notKnown: "When it was signed is not known." },
+    samples: [],
+  } as const;
+  const test = { stands: "before", than: { the: "question", question: "signed" } } as const;
+  const [amount, vote] = contracts.questions;
+  assert.ok(amount && vote?.takes.kind === "vote");
+  const list = { ...contracts, questions: [amount, signed, { ...vote, takes: { ...vote.takes, test } }] };
+  const passage = laid("v", "minutes 2026-02-10", "minutes", "Contract 24-118 was approved on February 10, 2026.");
+  const answers = [LARGE, answer("vote", { laid: [passage] })];
+  const { says } = told(state(given("undetermined", answers, { list })));
+  assert.match(
+    says,
+    /The day that this is held against isn't known: When was it signed\? Needed to tell: the signed contract\./,
+  );
+  assert.ok(!says.includes("Needed to tell: the council's"));
+  const two = answer("signed", {
+    laid: [laid("s", "contract", "contract", "March 3, 2026"), laid("t", "copy", "contract", "February 1, 2026")],
+  });
+  assert.match(
+    told(state(given("undetermined", [...answers, two], { list }))).says,
+    /is given in two ways: When was it signed\?/,
   );
 });
 
@@ -129,6 +166,13 @@ test("whatever stands in the way, the case says the same and no more", () => {
     ["a question is answered twice", state(given("not_followed", [...whole, silent]))],
   ];
   for (const [why, one] of cases) assert.deepEqual(one, NOT_STATED, why);
+  const why = (code: string) => {
+    const untold = { reads: "not_known", why: code } as const;
+    const stands = { inForce: { reads: "yes" }, binds: untold, overriding: [], laws: { charter: untold } } as const;
+    return state(given("undetermined", whole, { stands }));
+  };
+  assert.deepEqual(told(why("adoption_removed")).stands, told(why("not_recorded")).stands);
+  assert.deepEqual(told(why("adoption_removed")).stands.laws, {});
   assert.deepEqual(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), {
     ...NOT_STATED,
     words: null,

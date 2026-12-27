@@ -67,7 +67,7 @@ export const told = (
     ],
     stands: {
       inForce: { reads: "yes" },
-      binds: { reads: "not_known", why: "not_recorded" },
+      binds: { reads: "not_known", why: "rule_untold" },
       overriding: [{ law: "charter", citation: "Charter, section 3" }],
       laws: { charter: { reads: "no" } },
     },
@@ -184,7 +184,10 @@ export const told = (
             },
           ],
           missing: ["2026-02-24"],
-          gave: [{ by: "laid-3", why: "says_nothing" }],
+          gave: [
+            { by: "laid-3", why: "says_nothing" },
+            { by: "looked-1", why: "record_incomplete" },
+          ],
         }),
         reads("hour", { why: ["left_open"] }),
         reads("notice", { why: ["nothing_laid"] }),
