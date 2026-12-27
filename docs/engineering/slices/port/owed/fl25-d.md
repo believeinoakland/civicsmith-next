@@ -1,11 +1,6 @@
 # `fl25-d`: a register's expunged file leaves no fingerprint, a number named by the cell before it stays out, and three acts that could do nothing
 
-Mends the flaw notices `nkw8ahdeq`, `nch41e74t`, `n90cjhnrm`, `nppyv3ydv` and `nb9gm35mw`.
-
-## Owed by others
-
-- `slice/register-imports`: it keeps the same plain digest of a file whose document was expunged, in `got` of `reading_file` and `count_file` and in `asked` (its flaw notice `nzwepzb6f`).
-- `slice/case-judging`, `slice/case-document`: until they act as below, a case that cites a row of a register whose file was expunged is refused as `extract_differs`. Nothing false is published meanwhile.
+Mends the flaw notices `nkw8ahdeq`, `nch41e74t`, `n90cjhnrm`, `nppyv3ydv`, `nb9gm35mw` and `nzwepzb6f`.
 
 ## For the canon
 
@@ -13,12 +8,13 @@ Mends the flaw notices `nkw8ahdeq`, `nch41e74t`, `n90cjhnrm`, `nppyv3ydv` and `n
 
 ## Must act
 
-- `slice/registers` `FileTraveling`, `RowExtract` -> `slice/case-judging`: `sha256` and `bytes` are both `null` too of a `file` or a `file_in_archive` whose document was expunged; `isFileMisstated` (`src/extracts.ts`) must take that for sound, and `extract_differs` say so.
-- `slice/registers` `FileTraveling`, `RowExtract` -> `slice/case-document`: where they are `null` and `of` is no `answer`, `register.digest.not_stated` is untrue: say that the document the file was held as has been removed from the team's record, so that its fingerprint isn't stated.
-- `slice/registers` `FileTraveling`, `RowExtract` -> `slice/case-facts`: the comment of an extract's file gives an answer's left out part as the one cause of `null`; it has this second.
-- `slice/registers` `FileTraveling`, `RowExtract` -> `tool/case-checker`: `extract_differs` in `src/specification.ts` calls a file that states neither `sha256` nor `bytes` wrong; it goes with the change of `slice/case-judging`.
-- `slice/registers` `SourceFile` -> none: `sha256` may be `null`; `ui/find` and its words are brought into step here, and `slice/register-imports` hands it on.
+- `slice/registers` `FileTraveling`, `RowExtract` -> none: `sha256` and `bytes` are both `null` too of a file whose document was expunged; `slice/case-judging`, `slice/case-document`, `slice/case-facts` and `tool/case-checker` are brought into step here, and `slice/case-checks` hands both on as they come.
+- `slice/registers` `SourceFile` -> none: `sha256` may be `null`; `ui/find` and its words are brought into step here.
+- `slice/registers` `FileOnceGone`, `sourceFileIdOf`, `sourceFileOf` -> none: `slice/register-imports` alone uses them, and is brought into step here.
 - `slice/registers` * -> none: comments, and `FileReadFrom` is as it was.
+- `slice/case-facts` `RegisterFile`, `RegisterExtract` -> none: a comment; the fields are as they were.
+- `slice/case-judging` `DocumentCheck` -> none: `extract_differs` passes a file whose document was expunged; its words say it still.
+- `slice/case-document` `FixedWordKey`, `fixedWords` -> none: one more fixed word, `register.digest.removed`, which `writeCaseDocument` and `writeCompleteEdition` alone use.
 - `intake/text` `FilesRead`, `keptFrom` -> none: `slice/registers` gives it and nobody else.
 - `intake/interpretation` `ReadingProposed` -> none: `by` is given to the run that proposed it, by which `app/plane`'s tools go as they stand.
 - `intake/attestations` `retryAttestations` -> none: it does more for a file whose containers are gone, and is called as before.
