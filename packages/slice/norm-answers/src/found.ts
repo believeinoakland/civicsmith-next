@@ -1,26 +1,57 @@
 // How a document is searched: each unit of its current reading by itself, in the text's order, and then the units joined,
 // each by one line break. What is found is kept by its place in that reading, never in words; another reading is searched
 // anew, and until it was, whoever meets it searches.
-import type { Extent, Passage } from "@civicsmith/found-passages";
+import { type Extent, extentCovers, type Passage } from "@civicsmith/found-passages";
 import type { ReadThrough, WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText, textsHeld, unitsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { CONTENT_PAGE_MAX, contentNamed, contentWhere, type PieceNamed } from "@civicsmith/slice-content";
 import { onceIn } from "./once.ts";
 import { idOf, type State } from "./state.ts";
 import { FOUND } from "./tables.ts";
 import { readAs, written } from "./values.ts";
 
-/** The words at a place of a document as it reads now, `null` where they can't be read. `checked` is said by who knows it
- *  of a piece (`laid.ts`): here words are the file's own or a machine's. */
+/** A place whose words, read by a machine, a member checked against the page, with those words. */
+type Checked = { readonly place: Extent; readonly words: string };
+const NOWHERE = { place: null, stale: null, madeBy: null, cap: null, how: null, cited: null, words: null };
+/** Each such place of a document as it reads now. A piece whose words are of more than its place tells of none. */
+// canon:4s7mpn — Attestation is verification: outside the cap arithmetic, scoped to its extent, and a member's act
+const checkedIn = (state: State, document: string): readonly Checked[] =>
+  onceIn(state, null, `held checked ${document}`, () => {
+    const { contents, whole } = state.given;
+    const pieces: PieceNamed[] = [];
+    let after: string | null = null;
+    do {
+      const page = contentWhere(contents, whole(), { ...NOWHERE, document: idOf(document) }, after, CONTENT_PAGE_MAX);
+      if (!page.ok) return [];
+      for (const { piece } of page.value.items)
+        if (piece.standing.attested && piece.current && !piece.typed && !piece.wordsWider)
+          pieces.push({ document: idOf(document), address: piece.address });
+      after = page.value.next;
+    } while (after !== null);
+    const checked: Checked[] = [];
+    for (let at = 0; at < pieces.length; at += CONTENT_PAGE_MAX)
+      for (const held of contentNamed(contents, whole(), pieces.slice(at, at + CONTENT_PAGE_MAX)))
+        if (held !== null && !held.withdrawn && held.text.words !== null && held.text.whole)
+          checked.push({ place: held.place, words: spaced(held.text.words) });
+    return checked;
+  });
+export const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
+/** Whether a member checked the words that a machine read at a place: by a place that holds it whole, and these words. */
+export const isChecked = (state: State, document: string, place: Extent, words: string): boolean =>
+  checkedIn(state, document).some((one) => extentCovers(one.place, place) && one.words.includes(spaced(words)));
+
+/** The words at a place of a document as it reads now, `null` where they can't be read. */
 export function textAt(state: State, passage: Passage<Id<string>>): WordsRead<Id<string>> | null {
   const read = passageText(state.given.text, state.given.whole(), passage.document, passage.extent);
   if (!read.ok || read.value.read !== "whole" || read.value.parts.length === 0) return null;
   const words = read.value.parts.map(({ text }) => text).join("\n");
-  return { passage, words, text: read.value.machineRead ? "machine" : "own" };
+  if (!read.value.machineRead) return { passage, words, text: "own" };
+  return { passage, words, text: isChecked(state, passage.document, passage.extent, words) ? "checked" : "machine" };
 }
 
-type Unit = { readonly place: Extent; readonly text: string; readonly machine: boolean };
+type Unit = { readonly place: Extent; readonly text: string; readonly read: WordsRead["text"] };
 /** A document as it is searched: its reading, the units of its own text, and how far it was read. */
 export type Searched = {
   readonly reading: string;
@@ -45,11 +76,17 @@ export const searchedIn = (state: State, document: string): Searched =>
       reading = batch.value.reading;
       for (const unit of batch.value.units)
         if (unit.says === "document" && !unit.hidden)
-          units.push({ place: unit.place, text: unit.text, machine: unit.machineRead });
+          units.push({ place: unit.place, text: unit.text, read: unit.machineRead ? "machine" : "own" });
       after = batch.value.next;
     } while (after !== null);
     const isWhole = held.stands === "read" && held.complete === "whole";
-    return { reading, units, through: !isWhole ? "part" : units.some((one) => one.machine) ? "unchecked" : "whole" };
+    const read = units.map((unit) =>
+      unit.read === "machine" && isChecked(state, document, unit.place, unit.text)
+        ? { ...unit, read: "checked" as const }
+        : unit,
+    );
+    const isUnchecked = read.some((one) => one.read === "machine");
+    return { reading, units: read, through: !isWhole ? "part" : isUnchecked ? "unchecked" : "whole" };
   });
 
 /** Whether a phrase stands in a text. */
@@ -129,19 +166,20 @@ export function runningOver<T extends Stretch>(units: readonly Unit[], find: (te
   const { text, unitAt } = joinedUnits(units);
   let from = 0;
   const within = units.flatMap((unit) => {
-    const starts = find(unit.text).map(({ start }) => from + start);
+    const each = find(unit.text).map(({ start, end }) => ({ start: from + start, end: from + end }));
     from += unit.text.length + 1;
-    return starts;
+    return each;
   });
-  return find(text).filter(
-    ({ start, end }) =>
-      unitAt(start) !== unitAt(Math.max(start, end - 1)) && !within.some((one) => one >= start && one < end),
-  );
+  return find(text)
+    .filter(
+      ({ start, end }) =>
+        unitAt(start) !== unitAt(Math.max(start, end - 1)) && !within.some((one) => one.start < end && start < one.end),
+    )
+    .map((one) => ({ ...one, words: text.slice(one.start, one.end) }));
 }
 /** Whether a term runs over from one unit to the next, or further where those between are short, though it may stand
  *  whole in another as well. */
 export function runsOver(units: readonly { readonly text: string }[], term: string, stands: Stands): boolean {
-  const spaced = (text: string) => text.replace(/\s+/g, " ").trim();
   const texts = units.map(({ text }) => spaced(text)).filter((text) => text !== "");
   // More than the term is long, so that no word is taken for whole that is cut there.
   const reach = 2 * spaced(term).length + 16;
@@ -168,7 +206,7 @@ export const placesRow = (
 export const wordsIn = (document: string, unit: Unit, start = 0, end = unit.text.length): WordsRead<Id<string>> => ({
   passage: { document: idOf(document), extent: unit.place },
   words: unit.text.slice(start, end),
-  text: unit.machine ? "machine" : "own",
+  text: unit.read,
 });
 /** Whether every phrase stands somewhere in what was read of a document. */
 export function holdsAll(state: State, document: string, phrases: readonly string[], stands: Stands): boolean {

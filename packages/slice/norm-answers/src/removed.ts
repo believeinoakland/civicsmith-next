@@ -110,7 +110,8 @@ export function isEnded(
   });
   const placeNow = (document: string): number =>
     question === undefined ? 0 : placeOf(question, slots.find((slot) => slot.document === document)?.as ?? null);
-  if (since.some((document) => question !== undefined && placeNow(document) < most)) return true;
+  const isWhole = (document: string) => searchedIn(state, document).through !== "part";
+  if (since.some((document) => question !== undefined && placeNow(document) < most && isWhole(document))) return true;
   const able = since.filter((document) => placeNow(document) <= most);
   const texts = able.map((document) => textOf(state, document)).filter((text) => text !== null);
   if (texts.length === 0) return false;

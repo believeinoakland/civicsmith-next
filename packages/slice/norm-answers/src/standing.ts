@@ -100,11 +100,11 @@ export const laidStill = ({ laid, leftOut }: Rows, question: string): readonly L
   const out = new Set(leftOut.map((one) => one.laid));
   return laid.filter((one) => one.question === question && one.gaveWay === null && !out.has(one.laid));
 };
-/** The documents that were left out of a question though nobody laid them, and are not laid there now. */
-export const leftOutUnlaid = (rows: Rows, question: string): ReadonlySet<string> =>
-  new Set(rows.leftOut.flatMap((one) => (one.question === question && one.document !== null ? [one.document] : [])));
 /** The documents of what was laid, but for those of the act that only give the terms a record is searched by. */
 export const documentsLaid = (laid: readonly LaidRow[]): readonly string[] => [
   ...new Set(laid.flatMap(({ slots }) => slots.filter((one) => !isTerm(one)).map(({ document }) => document))),
 ];
+/** The documents of one thing left out: what was laid, or the one that nobody laid. */
+export const documentsLeft = ({ laid }: Rows, one: LeftOutRow): readonly string[] =>
+  one.document === null ? documentsLaid(laid.filter((row) => row.laid === one.laid)) : [one.document];
 export const isTerm = ({ slot }: Slot): boolean => slot.startsWith("term:");

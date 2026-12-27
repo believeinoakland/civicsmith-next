@@ -1,16 +1,15 @@
 // Civicsmith's statement of a norm and an act, for whoever puts it into words. Where it is to stand outside the team it is
-// worked out from the documents that may go alone, and is given only where they show what all that counts shows.
-import { daysIn, type QuestionRead, type ValueRead, type WordsRead } from "@civicsmith/found-rule-questions";
+// worked out from the documents that may go alone, and is given only where they lead to what all that counts leads to.
+import { daysIn, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { countsHere, type Eyes, toldOf } from "./counts.ts";
-import { placesIn } from "./found.ts";
 import { wentAt } from "./gone.ts";
-import { asksOf, datedBy } from "./laid.ts";
+import { datedBy } from "./laid.ts";
 import { named } from "./named.ts";
 import { markOf } from "./noted.ts";
-import { RULE, type WorkedOut, workingOf } from "./outcome.ts";
+import { type WorkedOut, workingOf } from "./outcome.ts";
 import { isWithheld, reachesOf, wordsOf } from "./reading.ts";
 import { isEnded, placeOf } from "./removed.ts";
 import { documentsLaid, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
@@ -43,17 +42,10 @@ function outsOf(state: State, { rows, list, pair }: WorkedOut): readonly Out[] {
 const hasWords = (state: State, act: string): boolean =>
   state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
 /** Whether what was left out holds a statement back from outside: a member's word alone that the reader couldn't be
- *  shown, or that it says nothing where by its text as it reads now it does; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
+ *  shown; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
  *  holds nothing back. */
 function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out, mayGo: (id: Id<string>) => boolean) {
   const counts = (document: string) => countsHere(state, null, working.pair.project, document);
-  // Its text may have been read anew since it was found to say nothing.
-  const asks = asksOf(working.list, one.question);
-  const speaks = (id: string) => {
-    const { places, joined } = placesIn(state, id, asks);
-    return places.length > 0 || joined > 0;
-  };
-  if (one.why === "says_nothing" && documents.some((id) => counts(id) && speaks(id))) return true;
   if (one.checked) return false;
   if (documents.every(counts)) return !documents.every((id) => mayGo(idOf(id))) || !hasWords(state, one.act);
   const place = placeOf(
@@ -68,41 +60,13 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
 
 // ---- whether two workings read alike ----
 
-/** What was read, less the words themselves and how an amount is written, which another document puts otherwise. */
-function valueOf(value: ValueRead | null): JsonValue {
-  if (value === null || "words" in value) return value === null ? null : "words";
-  if (!("figure" in value)) return value as unknown as JsonValue;
-  const { asRead: _, ...amount } = value.figure as unknown as Readonly<Record<string, JsonValue>>;
-  return amount;
-}
-/** How a question reads: which way, by which amounts and days, for which reasons, and by which days of a record missing;
- *  never by which document. */
-const readingOf = ({ reads, why, missing, shown }: QuestionRead): string =>
-  canonicalJson({
-    reads,
-    why: [...why].sort(),
-    missing: [...missing].sort(),
-    shown: [
-      ...new Set(
-        shown.map((one) =>
-          canonicalJson({
-            reads: one.reads,
-            value: valueOf(one.value),
-            day: one.day,
-            against: one.against as unknown as JsonValue,
-          }),
-        ),
-      ),
-    ].sort(),
-  });
-const readingsOf = ({ act, asked, worked, list }: WorkedOut): string =>
+/** What is stated, by which list: the outcome, with what is missing of it, why the rule asked nothing, or the judgments it
+ *  turns on, and how the act compares. By which documents and days, and whether one that makes no difference says
+ *  otherwise, is no part of it. */
+const statesOf = ({ worked, list }: WorkedOut): string =>
   canonicalJson({
     by: list.ref,
-    act: act.days,
-    stands: asked.stands as unknown as JsonValue,
-    is: worked?.states.is ?? null,
-    compares: worked?.states.compares ?? null,
-    reads: (worked?.reads ?? []).map(readingOf),
+    states: { ...worked?.states, restsOn: null, bothWays: null } as unknown as JsonValue,
   });
 
 // ---- the statement ----
@@ -188,14 +152,9 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
   const parts = [...all.parts.values()];
   // Each document that counts is asked after, one already refused or not: whoever gave `mayGo` tells by it which stand in
   // the way.
-  const counted = [...new Set(parts.flatMap((one) => one.counted))];
-  const barred = new Set(counted.filter((id) => !mayGo(idOf(id))));
-  const outsBarred = outs.filter((one) => isBarred(state, all, one, mayGo));
-  return (
-    parts.some(({ held, unread }) => held || unread.length > 0) ||
-    all.parts.get(RULE)?.counted.some((id) => barred.has(id)) !== false ||
-    outsBarred.length > 0
-  );
+  for (const id of new Set(parts.flatMap((one) => one.counted))) mayGo(idOf(id));
+  const barred = outs.filter((one) => isBarred(state, all, one, mayGo));
+  return parts.some(({ held, unread }) => held || unread.length > 0) || barred.length > 0;
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) => {
@@ -214,7 +173,7 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) =>
   if (isHeldBack(state, all, outs, mayGo)) return refuse("not_publishable");
   const narrowed = state.narrowed(mayGo);
   const may = workingOf(narrowed, null, pair);
-  if ("none" in may || !isActShown(may) || may.worked === null || readingsOf(may) !== readingsOf(all))
+  if ("none" in may || !isActShown(may) || may.worked === null || statesOf(may) !== statesOf(all))
     return refuse("not_publishable");
   return accept({ states: stated(narrowed, eyes, may, outs), mark });
 };

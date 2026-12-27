@@ -145,12 +145,12 @@ function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }
 /** What is noted of each thing: how it reads now, and of one that is held as it read before. */
 const eachOf = (parts: Iterable<Part>, before: NotedRow | null): EachNoted =>
   Object.fromEntries(
-    [...parts].map(({ key, digest, counted, unread, held }) => {
+    [...parts].map(({ key, digest, counted, untold, held }) => {
       const was = before?.each[key];
-      if (!held) return [key, { d: digest, c: counted, u: unread }];
+      if (!held) return [key, { d: digest, c: counted, u: untold }];
       const join = (one: readonly string[] = [], other: readonly string[] = []) =>
         [...new Set([...one, ...other])].sort();
-      return [key, { d: was?.d ?? "", c: join(was?.c, counted), u: join(was?.u, unread) }];
+      return [key, { d: was?.d ?? "", c: join(was?.c, counted), u: join(was?.u, untold) }];
     }),
   );
 
@@ -175,6 +175,18 @@ function movedBy(working: Working, before: NotedRow): Moved {
   return by.length === 0 ? { moved: "norm", by } : { moved: "answer", by };
 }
 
+/** The documents that came or went by which the act's days, or how the rule stood, came to be told otherwise: they made
+ *  the outcome another too, and nobody else is told of them. */
+const turnedBy = (working: Working, before: NotedRow): readonly string[] =>
+  "none" in working
+    ? []
+    : [ACT_DAYS, RULE].flatMap((key) => {
+        const [part, was] = [working.parts.get(key), before.each[key]];
+        if (part === undefined || (was?.d === part.digest && !part.held)) return [];
+        const [now, then] = [new Set(part.counted), new Set(was?.c ?? [])];
+        return [...now, ...then].filter((one) => now.has(one) !== then.has(one));
+      });
+
 /** Whose act it is and whether it did something that the feed tells of even where nothing reads otherwise. */
 export type Doing = { readonly by: Actor | null; readonly did: boolean };
 /** Notes how things stand in this transaction, and tells what is new. */
@@ -193,10 +205,12 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   const others = eachNotedOf(state, pair).filter((one) => one.outcome !== outcome);
   const isOther = before !== null && before.outcome !== outcome;
   for (const one of others) {
-    const { moved, by: what } = movedBy(working, { ...one, each: before?.each ?? one.each });
+    const stoodSo = { ...one, each: before?.each ?? one.each };
+    const { moved, by: what } = movedBy(working, stoodSo);
+    const documents = [...new Set([...one.documents, ...turnedBy(working, stoodSo)])].sort();
     runIn(
       tx,
-      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(one.documents)})`,
+      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)})`,
     );
     tell(state, tx, pair, { did: "restated", had: one.outcome, by }, at);
   }

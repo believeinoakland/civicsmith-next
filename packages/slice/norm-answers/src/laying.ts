@@ -172,6 +172,13 @@ function givesWay(row: LaidRow, lays: C.LaidAsked, slots: readonly Slot[]): bool
   return was !== undefined && now !== undefined && key(was) === key(now);
 }
 
+/** Whether a look that stands holds each document and term of one laid now, of the same kinds, days and marks: it was
+ *  laid already then, in whichever order the two came. */
+function isWithin(row: LaidRow, slots: readonly Slot[]): boolean {
+  const held = new Set(row.slots.map((slot) => spellingOf([slot])));
+  return row.lays === "look" && slots.every((slot) => held.has(spellingOf([slot])));
+}
+
 type Judged = {
   readonly at: Named;
   readonly working: WorkedOut;
@@ -194,7 +201,9 @@ function judged(state: State, at: Named, asked: string, lays: C.LaidAsked, taken
   const stands = still.filter((row) =>
     row.slots.every(({ document }) => countsHere(state, null, at.pair.project, document)),
   );
-  if (stands.some((row) => row.lays === lays.lays && spellingOf(row.slots) === spellingOf(slots)))
+  const isSame = (row: LaidRow) =>
+    lays.lays === "look" ? isWithin(row, slots) : row.lays === lays.lays && spellingOf(row.slots) === spellingOf(slots);
+  if (stands.some(isSame))
     return refuse("laid_already");
   const gaveWay = still.filter((row) => givesWay(row, lays, slots));
   const size = stands.filter((row) => !gaveWay.includes(row)).length + 1;

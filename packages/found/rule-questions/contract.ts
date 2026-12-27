@@ -211,6 +211,7 @@ import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./sr
 import { termStands as termStandsImpl } from "./src/phrases.ts";
 import {
   daysIn as daysInImpl,
+  mayBeDay as mayBeDayImpl,
   sameSum as sameSumImpl,
   standsIn as standsInImpl,
   sumsIn as sumsInImpl,
@@ -750,13 +751,19 @@ export const wholeSentences: (
 ) => { readonly start: number; readonly end: number } = wholeSentencesImpl;
 
 /** Takes a text, and the place by whose language it is read, and returns each day that stands in it, by offset, in the
- *  order of the text; `null` for one that can't be told, as without its year, without its day ("March 2026") or by an
- *  hour of another zone. A list of a record's days in which one can't be told was read only in `part`. By it a
+ *  order of the text; `null` for one that can't be told, as without its year, without its day ("March 2026"), without
+ *  its month, which the next one has ("10 and 24 February 2026"), or by an hour of another zone. A list of a record's days in which one can't be told was read only in `part`. By it a
  *  checker reads the days of the act (`ReadBy.act`) again in the words of the documents that give them. */
 export const daysIn: (
   text: string,
   place: Jurisdiction,
 ) => readonly { readonly start: number; readonly end: number; readonly day: Day | null }[] = daysInImpl;
+
+/** Takes the words of a day that can't be told, as `daysIn` finds them, a day, and the place by whose language they are
+ *  read, and returns whether they may be for that day: with the year or the date that they lack they are read as it, or,
+ *  where they can't be read so either, no number in them says otherwise. So "10 March" may be 10 March 2026 and not 10
+ *  February. A copy tells by it whether a paper names the day that it is held for, and a checker the same. */
+export const mayBeDay: (words: string, day: Day, place: Jurisdiction) => boolean = mayBeDayImpl;
 
 // ---- what the record says of the rule itself ----
 

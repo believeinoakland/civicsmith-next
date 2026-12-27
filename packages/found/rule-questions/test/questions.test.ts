@@ -719,4 +719,17 @@ test("what can't be read is never told as what isn't there", () => {
     daysIn("Meetings: 2 March, 16 March 2026", place).map((d) => d.day),
     [null, "2026-03-16"],
   );
+  // One that takes its month from the next is a day that can't be told, and a room's or an item's number is none.
+  for (const words of ["3, 10 and 24", "3-24", "The 3rd and the 24th of", "Meetings: 3, 24"])
+    assert.deepEqual(
+      daysIn(`${words} February 2026`, place).map((d) => d.day),
+      [null, "2026-02-24"],
+      words,
+    );
+  for (const words of ["Room 4,", "Item 4 \u2013", "Resolution 24-118,"])
+    assert.deepEqual(
+      daysIn(`${words} 24 February 2026`, place).map((d) => d.day),
+      ["2026-02-24"],
+      words,
+    );
 });

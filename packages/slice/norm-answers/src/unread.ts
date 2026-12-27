@@ -5,10 +5,11 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { ActHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
-import { mayHold } from "./found.ts";
+import { holdsAll, mayHold, placesIn } from "./found.ts";
+import { asksOf, lookLaid } from "./laid.ts";
 import type { ListHeld } from "./list.ts";
 import { type Pair, pairsOfAct } from "./spelling.ts";
-import { documentsLaid, laidStill, leftOutUnlaid, type Rows } from "./standing.ts";
+import { documentsLaid, documentsLeft, isTerm, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
 import type { State } from "./state.ts";
 import { LAID, LAID_DOCUMENT } from "./tables.ts";
 
@@ -44,25 +45,64 @@ export function tiedTo(state: State, { project, event }: Pair, { ref, list }: Li
     ]),
   ];
 }
-/** The documents tied to the act that bear on a question, count here, and were neither laid nor left out. */
+/** Whether what was left out is otherwise now than was said: of `says_nothing`, what the question asks stands in it as it
+ *  reads now, or of a look a paper names the act; of `other_kind`, it holds the words of the kind it was laid as, or of one
+ *  that the question names; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
+ *  is what `leaving.ts` refuses, asked again: a text may be read anew, an event attested or merged since. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export function isOverruled(
+  state: State,
+  held: ListHeld,
+  question: RuleQuestion,
+  { laid }: Rows,
+  act: ActHeld,
+  { laid: id, why }: LeftOutRow,
+  document: string,
+): boolean {
+  const row = laid.find((one) => one.laid === id);
+  const as = row?.slots.find((slot) => slot.document === document && !isTerm(slot))?.as;
+  const kinds = kindsOf(question).filter((kind) => as === undefined || kind.document === as);
+  if (why === "other_kind")
+    return kinds.some(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
+  if (why === "another_act")
+    return (
+      act.documents.includes(document) &&
+      (as === undefined || question.settledBy.some((kind) => kind.ofOneAct && kind.document === as))
+    );
+  if (row?.lays === "look")
+    return lookLaid(state, held, question, row.laid, row.slots).held.some(
+      ({ of, named }) => of.document === document && named.length > 0,
+    );
+  const { places, joined } = placesIn(state, document, asksOf(held, question.question));
+  return places.length > 0 || joined > 0;
+}
+/** The documents tied to the act that bear on a question, count here, and were neither laid nor left out; one left out
+ *  for what isn't so any more is as one that nobody did. */
 export function unreadFor(
   state: State,
   within: CallContext | null,
   { project }: Pair,
+  held: ListHeld,
   question: RuleQuestion,
   rows: Rows,
   tied: Tied,
+  act: ActHeld,
 ): readonly string[] {
   const kinds = kindsOf(question);
   const { question: key } = question;
   if (kinds.length === 0) return [];
-  const byLaid = new Set(rows.leftOut.map(({ laid }) => laid));
-  const done = new Set([
-    ...documentsLaid(laidStill(rows, key)),
-    ...documentsLaid(rows.laid.filter((one) => one.question === key && byLaid.has(one.laid))),
-    ...leftOutUnlaid(rows, key),
-  ]);
-  return tied(key)
-    .filter((one) => !done.has(one) && countsHere(state, within, project, one) && mayBe(state, one, kinds))
+  const laid = new Set(documentsLaid(laidStill(rows, key)));
+  const outs = rows.leftOut
+    .filter((one) => one.question === key)
+    .map((one) => ({ one, documents: documentsLeft(rows, one) }));
+  const counts = (document: string) => countsHere(state, within, project, document);
+  // Of one left out more than once the last holds.
+  const isOut = (document: string): boolean => {
+    const last = outs.filter(({ documents }) => documents.includes(document)).at(-1);
+    return last !== undefined && !isOverruled(state, held, question, rows, act, last.one, document);
+  };
+  // What was laid and left out is tied to the act by that, whatever tied it before.
+  return [...new Set([...tied(key), ...outs.flatMap(({ documents }) => documents)])]
+    .filter((one) => !laid.has(one) && counts(one) && mayBe(state, one, kinds) && !isOut(one))
     .sort();
 }

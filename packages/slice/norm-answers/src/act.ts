@@ -91,10 +91,11 @@ export function actHeld(
   const past = new Set(
     dayTexts(teamTime(state.given.time, state.given.whole(), [zone]).event(read.value.id)?.putOffFrom),
   );
-  // Of a document whose text was read anew and no longer gives the day, the day isn't known until it attests the act anew.
-  const isRead = (document: string) =>
-    each.some(({ fact }) => !fact.stale && String(fact.passage.document) === document);
-  if (each.some(({ fact, isEvidence }) => isEvidence && fact.stale && !isRead(String(fact.passage.document))))
+  // Of a document whose text was read anew and no longer gives the day, the day isn't known until it attests the act anew,
+  // which it does after that one.
+  const isRead = (document: string, after: number) =>
+    each.some(({ fact }, n) => n > after && !fact.stale && fact.passage.document === document);
+  if (each.some(({ fact, isEvidence }, n) => isEvidence && fact.stale && !isRead(fact.passage.document, n)))
     return { days: null, shownBy: [], documents };
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
     if (ends === null || (ends.first === ends.last && past.has(ends.first))) return [];

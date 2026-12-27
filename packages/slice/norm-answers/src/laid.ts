@@ -10,6 +10,7 @@ import {
   type DocumentLaid,
   daysIn,
   type Laid,
+  mayBeDay,
   type RecordLooked,
   type RuleQuestion,
   standsIn,
@@ -21,9 +22,20 @@ import {
 import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import { contentNamed, earnedBy, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
+import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { type Asks, overUnitsBy, placesIn, runningOver, runsOver, searchedIn, wordsIn } from "./found.ts";
+import {
+  type Asks,
+  isChecked,
+  overUnitsBy,
+  placesIn,
+  runningOver,
+  runsOver,
+  searchedIn,
+  spaced,
+  textAt,
+  wordsIn,
+} from "./found.ts";
 import type { ListHeld } from "./list.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
@@ -93,20 +105,20 @@ export function slotsHeld(state: State, laid: string): readonly Slot[] {
 
 // ---- words and documents as they are read ----
 
-/** The words of a piece, `null` where they aren't there whole: the file's own, a machine's, or a machine's that a member
+/** The words of a piece, `null` where they aren't there whole, or no more as its document reads now: the file's own, a machine's, or a machine's that a member
  *  checked against the page. */
 export function pieceRead(state: State, piece: PieceAsked | undefined): Read | null {
   if (piece === undefined) return null;
   const { contents, whole } = state.given;
-  const named = [piece as unknown as PieceNamed];
-  const [held = null] = contentNamed(contents, whole(), named);
+  const [held = null] = contentNamed(contents, whole(), [piece as unknown as PieceNamed]);
   if (held === null || held.withdrawn || held.text.words === null || !held.text.whole) return null;
   const passage: Passage<Id<string>> = { document: held.document, extent: held.place };
   const { words, stretches } = held.text;
+  // A piece keeps the words it was made with: where its document reads otherwise there now, it can't be read.
+  const now = textAt(state, passage);
+  if (now === null ? !held.current : !spaced(now.words).includes(spaced(words))) return null;
   if (!stretches.some(({ machineRead }) => machineRead)) return { passage, words, text: "own" };
-  const [earned = null] = earnedBy(contents, whole(), named);
-  const isChecked = earned?.capture.some(({ kind }) => kind === "attested_text") === true;
-  return { passage, words, text: isChecked ? "checked" : "machine" };
+  return { passage, words, text: isChecked(state, held.document, held.place, words) ? "checked" : "machine" };
 }
 /** The words of a piece widened to the whole sentences of the text it stands in, as a member can't cut away what makes
  *  them doubtful. Where the words stand there more than once, all that lies between is taken with them; `null` where they
@@ -125,7 +137,7 @@ function sentencesRead(state: State, { list, place }: ListHeld, question: string
   );
   const [start, end] = [Math.min(...whole.map((one) => one.start)), Math.max(...whole.map((one) => one.end))];
   // What is added may have been read by a machine where the piece itself was checked.
-  const isMachine = end - start > read.words.length && units.some(({ machine }) => machine);
+  const isMachine = end - start > read.words.length && units.some((unit) => unit.read === "machine");
   return { ...read, words: text.slice(start, end), text: isMachine ? "machine" : read.text };
 }
 /** The one day that a text gives, `null` for none, several or one that can't be told. */
@@ -285,18 +297,16 @@ function yearRead(document: string, units: ReturnType<typeof searchedIn>["units"
     ? wordsIn(document, first.unit)
     : null;
 }
-/** Whether a text names a day, or one that can't be told and may be that by its numbers. */
+/** Whether a paper laid as a list of a record's days gives none, whatever it says of them. */
+export const listsNoDay = (state: State, { place }: ListHeld, { slot, document }: Slot): boolean =>
+  slot.startsWith("listed:") &&
+  !searchedIn(state, document).units.some(({ text }) => daysIn(text, place).some(({ day }) => day !== null));
+/** Whether a text names a day, or one that can't be told and may be that. */
 function namesDay(units: ReturnType<typeof searchedIn>["units"], day: string, { place }: ListHeld): boolean {
-  const [year = 0, , date = 0] = day.split("-").map(Number);
-  const isOver = runningOver(units, (text) => daysIn(text, place)).some((one) => one.day === day);
-  if (isOver) return true;
-  return units.some(({ text }) =>
-    daysIn(text, place).some((one) => {
-      if (one.day !== null) return one.day === day;
-      const numbers = (text.slice(one.start, one.end).match(/\d+/g) ?? []).map(Number);
-      const [years, others] = [numbers.filter((n) => n > 999), numbers.filter((n) => n <= 999)];
-      return (years.length === 0 || years.includes(year)) && (others.length === 0 || others.includes(date));
-    }),
+  const isIt = (one: string | null, words: string) => (one === null ? mayBeDay(words, day, place) : one === day);
+  return (
+    units.some(({ text }) => daysIn(text, place).some((one) => isIt(one.day, text.slice(one.start, one.end)))) ||
+    runningOver(units, (text) => daysIn(text, place)).some((one) => isIt(one.day, one.words))
   );
 }
 /** A look through a record. The terms are as the act's own documents write them; the days listed, how far a list reaches
@@ -325,7 +335,7 @@ export function lookLaid(
     // So may one that runs over two units, as a month in one cell and its day in the next.
     const isUntold =
       found.some((one) => one.days.some(({ day }) => day === null)) ||
-      runningOver(units, (text) => daysIn(text, held.place)).some(({ day }) => day !== null);
+      runningOver(units, (text) => daysIn(text, held.place)).length > 0;
     const days = found.flatMap(({ unit, days: all }) =>
       all.flatMap(({ start, end, day }) =>
         day === null ? [] : [{ day, read: wordsIn(slot.document, unit, start, end) }],
@@ -333,6 +343,7 @@ export function lookLaid(
     );
     const sorted = days.map(({ day }) => day).sort();
     const [begins, last, made] = [sorted[0], sorted.at(-1), document.dated ?? hadOn(state, held, slot.document)];
+    // One that lists no day tells nothing here, and stands unread before the question (`outcome.ts`).
     if (begins === undefined || last === undefined || made === null) return [];
     return [
       {
