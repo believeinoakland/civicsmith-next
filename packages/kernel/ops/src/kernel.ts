@@ -31,8 +31,10 @@ import type {
   SourceKeyMalformed,
   SourceKeyRegistered,
   StandingCheck,
+  WriteCountRegistered,
 } from "../contract.ts";
 import type { DeclaredOp } from "./declare.ts";
+import { Call, Keeping } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 
 /** What the door read from the request itself, beside the credential: where it came from, the browser it names and
@@ -64,11 +66,18 @@ export class Kernel {
   passwords: PasswordCheck<string> | null = null;
   /** The secret the door digests a request's address under; never answered. */
   sourceKey: string | null = null;
+  /** What tells whether anything was written: a number that has grown wherever something was. */
+  writeCount: (() => number) | null = null;
   readonly packages = new Map<string, Hold>();
   /** Every provided op by name, in the order provided. */
   readonly provided = new Map<string, Provided>();
   // The contexts this kernel made, so a context it did not make is told apart at once.
   readonly #contexts = new WeakSet<object>();
+  // What is kept for the call each context is of. The scheduler's has none: its one context serves many runs. It goes
+  // with the context, and nothing else holds it.
+  // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+  readonly #calls = new WeakMap<object, Call>();
+  readonly #keeping = new Keeping();
   // The assistant's contexts handed to a handler once its gate has passed the call, so what the handler calls is not
   // judged as calls of their own.
   readonly #judged = new WeakSet<object>();
@@ -100,6 +109,12 @@ export class Kernel {
     if (!this.#contexts.has(ctx)) throw new TypeError("ops: a call's context is made only by admitCaller");
   }
 
+  /** The call a context is of, or `null` for one nothing is kept under. A context made elsewhere is a defect. */
+  callOf(ctx: CallContext): Call | null {
+    this.vouch(ctx);
+    return this.#calls.get(ctx) ?? null;
+  }
+
   /** Whether the context is one a handler was given for a call the assistant's gate passed. */
   judged(ctx: CallContext): boolean {
     return this.#judged.has(ctx);
@@ -111,6 +126,8 @@ export class Kernel {
     if (ctx.class !== "assistant" || this.#judged.has(ctx)) return ctx;
     const inner = Object.freeze({ ...ctx }) as unknown as CallContext;
     this.#contexts.add(inner);
+    const call = this.#calls.get(ctx);
+    if (call !== undefined) this.#calls.set(inner, call);
     this.#judged.add(inner);
     return inner;
   }
@@ -161,6 +178,7 @@ export class Kernel {
       away,
     });
     this.#contexts.add(ctx);
+    if (callerClass !== "scheduler") this.#calls.set(ctx, new Call(this.#keeping));
     return accept(ctx as unknown as CallContext);
   }
 }
@@ -260,6 +278,16 @@ export function registerPasswordCheck<R extends string, P extends string, K exte
   const kernel = Kernel.of(ops);
   if (kernel.passwords !== null) return refuse("password_check_registered");
   kernel.passwords = check;
+  return accept(true);
+}
+
+export function registerWriteCount<R extends string, P extends string>(
+  ops: Ops<R, P>,
+  count: () => number,
+): Outcome<true, WriteCountRegistered> {
+  const kernel = Kernel.of(ops);
+  if (kernel.writeCount !== null) return refuse("write_count_registered");
+  kernel.writeCount = count;
   return accept(true);
 }
 

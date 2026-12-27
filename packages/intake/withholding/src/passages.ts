@@ -31,8 +31,8 @@ declare const TextDecoder: new () => {
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 const headOf = (document: string, came: Sha256Hex | null): string =>
   came === null
-    ? `This is Civicsmith's own copy of document ${document}. A passage was removed from it for good, so this is not the file as it came: that file is no longer held, and these are its words without the passage.`
-    : `This is Civicsmith's own copy of document ${document}. A passage was removed from it for good, so this is not the file as it was sent or received: that file is no longer held, and these are its words without the passage. The fingerprint (SHA-256) of the file as it was: ${came}`;
+    ? `This is Civicsmith's own copy of document ${document}. A passage was removed from it for good, so this is not the file as it came: that file is no longer held, and these are its words without the passage. Where it says the same in other words, or a few of the same words once more, that may still stand here.`
+    : `This is Civicsmith's own copy of document ${document}. A passage was removed from it for good, so this is not the file as it was sent or received: that file is no longer held, and these are its words without the passage. Where it says the same in other words, or a few of the same words once more, that may still stand here. The fingerprint (SHA-256) of the file as it was: ${came}`;
 const goneOn = (day: string): string => `[A passage was removed here on ${day}.]`;
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const MACHINE_BEGINS: typeof C.MACHINE_BEGINS = "[A machine read what follows, to the next such note.]";
