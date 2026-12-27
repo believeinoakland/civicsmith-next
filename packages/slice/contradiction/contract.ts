@@ -226,14 +226,15 @@ export type RegistrationRefused = "registration_refused";
  *  questions and what projects make of them from `slice/inquiry`; of money facts, norms and documents going out of use
  *  or coming back by `factsChangedAfter` of `substrate/money`, `normsChangedAfter` of `substrate/norms` and
  *  `useChangesAfter` of `intake/file-safety`; and of what was expunged as below. Once a day it looks again for what a
- *  purge cleared, of which nobody tells. It works in bounded batches and does its work before it marks it done.
+ *  purge cleared, of which nobody tells. It works in bounded batches, does its work before it marks it done, and wants
+ *  no wake with nothing to do.
  *
  *  **A document or an observation expunged** (`documentsGone` of `intake/withholding`, `observationsChangedAfter` of
  *  `slice/content`): the consumer removes, on its ground and in the name of the member who expunged it, every candidate
  *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words are its, with every reason,
  *  quotation, recommendation, asking and response on it, since any may repeat it; and it from what shows a difference;
  *  leaving a tombstone for each table, all in one transaction. Nobody is answered any of it from the
- *  moment the thing is gone; a member who saw both sides is told, at the one that stands, that something went. Where it was confidential and a litigation hold
+ *  moment the thing is gone; a member who saw both sides is told so at one that stands. Where it was confidential and a litigation hold
  *  stands by then, the removal waits for its release. A document taken out of use, or an observation only withdrawn,
  *  removes nothing: its candidates stay, the side held no longer.
  *
