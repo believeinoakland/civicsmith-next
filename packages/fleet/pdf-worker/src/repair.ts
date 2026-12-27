@@ -77,7 +77,7 @@ function securityOf(document: PdfDocument, trailer: PdfDictMap): Security | null
 /** Whether the file says that it is encrypted and has lost what its key is made from. */
 export async function hasLostKey(bytes: Uint8Array): Promise<boolean> {
   const document = await openPdf(bytes);
-  return document?.isEncrypted() === true && securityOf(document, document.objects()?.trailer ?? {}) === null;
+  return document?.isEncrypted() === true && securityOf(document, document.revision()?.trailer ?? {}) === null;
 }
 
 /** The catalog's entries, when `value` leads to one that names a page tree; else null. */
@@ -133,7 +133,7 @@ export async function repaired(bytes: Uint8Array, size: number): Promise<Uint8Ar
   const document = await openPdf(file);
   if (document === null) return null;
   const cutShort = isCutShort(file);
-  const trailer = document.objects()?.trailer ?? {};
+  const trailer = document.revision()?.trailer ?? {};
   const security = securityOf(document, trailer);
   let root = catalogAt(document, trailer.Root) === null ? lastCatalog(document, file) : (trailer.Root as PdfValue);
   if (security === null || root === null) return null;

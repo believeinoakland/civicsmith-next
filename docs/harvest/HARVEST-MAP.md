@@ -1888,6 +1888,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1021** [Every answer of the substrate says when something it rests on went with a letter's old file](rulings/1021.md). 27 December, a session, under Bob's delegation
 - **1022** [A PDF is redacted with its objects read as they are asked for, and what is held of it has a bound](rulings/1022.md). 27 December, a session, under Bob's delegation
 - **1023** [A case is silent about a rule only where something that counts for its own project, and can't be published, matters to the outcome](rulings/1023.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8` and `qfyvrj1mv` are open
+- **1024** [The team's templates are kept by `slice/filing-templates`, and nobody is told or refused anything else than before](rulings/1024.md). 27 December, a session, under Bob's delegation
+- **1025** [A rule finds its list of questions by its exact words and its citation, and a list judges only the bodies it was made for](rulings/1025.md). 27 December, a session, under Bob's delegation; `qfa275cgc` is open
+- **1026** [Within one call each thing is worked out once, and any write empties what was kept](rulings/1026.md). 27 December, a session, under Bob's delegation
+- **1027** [A passage goes from a sent letter wherever it stands, changed or misread too, and a scan that can't tell gives way to the approved words](rulings/1027.md). 27 December, a session, under Bob's delegation; `qvd0sm1xw` is open
+- **1028** [A document limited to named projects never goes into a case uncited, and an outcome that needs it isn't stated](rulings/1028.md). 27 December, a session, under Bob's delegation; `q37s8m4vz`, `qfyvrj1mv` and `qkm4h3vs8` are open
+- **1029** [The docket offers, as the one responding, each office whose act a case states a determination of](rulings/1029.md). 27 December, a session, under Bob's delegation
+- **1030** [Whoever presses a breach is told what went of it, and whoever prepares a case, what went of an event](rulings/1030.md). 27 December, a session, under Bob's delegation
+- **1031** [A case states a rule's outcome in Civicsmith's own sentences with all it was worked out from, and of a missing outcome only that there is none](rulings/1031.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` and `qk0wcfwf2` are open
+- **1032** [Three of the templates' six entries leave `slice/filings`; the three it still carries out stay](rulings/1032.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

@@ -115,7 +115,8 @@ test("the protective figures hold their stated values", () => {
     sheet: { columns: 16_384, cell_chars: 32_767, cell_kept_chars: mib, sheets: 1000 },
     archive: { members: 10_000, depth: 3, ratio: 1100, directory: 16 * mib, name: 4096 },
     pdf: {
-      page_content: 64 * mib,
+      page_content: 24 * mib,
+      picture_stream: 64 * mib,
       object_stream: 32 * mib,
       cmap: mib,
       embedded_file: 64 * mib,
@@ -142,6 +143,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["archive", "window_bytes", 2 * gib, 32 * mib, 2 * gib],
     ["office", "decoded_chars", 64 * mib, 64 * mib, 64 * mib],
     ["image", "working_set", 61_300_000, 61_300_000, 61_300_000],
+    ["image", "bitmaps", 84 * mib, 84 * mib, 84 * mib],
     ["image", "retained_objects", 250_000, 250_000, 250_000],
     ["scan", "max_bytes", 524_288_000, 256 * mib, 524_288_000],
     ["scan", "time_ms", 900_000, 900_000, 900_000],

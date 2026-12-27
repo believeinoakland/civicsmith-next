@@ -4,14 +4,7 @@
 // heavy ones doesn't fill the memory. One that was changed or added is held for good, and never read again; all of these
 // together, and what a file costs to read, have a bound, past which the file is too large.
 
-import {
-  openPdf,
-  type PdfDocument,
-  type PdfRevision,
-  type PdfValue,
-  pdfRevision,
-  pdfWeight,
-} from "@civicsmith/found-formats-pdf";
+import { openPdf, type PdfDocument, type PdfRevision, type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { bytesOf, concat, decodeAs, deflate, inflate, latin1, utf8 } from "../platform.ts";
 import { Room, unreadable } from "../refusal.ts";
@@ -61,7 +54,7 @@ export const copyOf = (d: Readonly<Record<string, PdfValue>>): Dict => Object.as
 const CHANGED_MOST = 2 * boundOf("pdf", "object_weight");
 /** The same of the bytes of the streams made for the copy. */
 const MADE_MOST = 32 * 1024 * 1024;
-/** The streams of the file kept as they are through their filters, in bytes. */
+/** The streams of the file kept as they are through their filters, in bytes; one that is longer is inflated each time. */
 const PLAIN_MOST = 16 * 1024 * 1024;
 
 /** Tells `take` of each object that a value names. */
@@ -170,7 +163,7 @@ export class Graph {
   private next: number;
 
   private constructor(doc: PdfDocument, bytes: Uint8Array) {
-    const file = pdfRevision(doc);
+    const file = doc.revision();
     if (!file) throw unreadable("damaged");
     this.file = file;
     const trailer = file.trailer.Root ? file.trailer : statedIn(bytes);
@@ -290,6 +283,7 @@ export class Graph {
       return had;
     }
     const plain = await this.decoded(s.from, null);
+    if (plain && plain.length > PLAIN_MOST) return plain;
     this.plains.set(s.from, plain);
     this.plainsHeld += plain?.length ?? 0;
     for (const [n, one] of this.plains) {
