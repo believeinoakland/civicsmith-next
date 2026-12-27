@@ -555,6 +555,60 @@ test("a form of a picture is known wherever its drawing leads, and pictures of o
   assert.equal(refused(await redactFile(made, [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
 });
 
+test("an object's picture in a slide's older drawing is known by its shape's number, and what else stands there stays", async () => {
+  const [marked, form, other, shape] = [1, 2, 3, 4].map((n) => png(20, 10, (x) => [x * n, 90, 200]));
+  const v = 'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"';
+  const older = (number: number, id: string): string =>
+    `<v:shape id="_x0000_s${number}"><v:imagedata o:relid="${id}"/></v:shape>`;
+  const pic = (id: string): string => `<p:pic><a:blip r:embed="${id}"/></p:pic>`;
+  const slide = "ppt/slides/slide1.xml";
+  const file = (thing: string, to: string): Uint8Array =>
+    changed(fixture("deck.pptx"), {
+      "ppt/media/i1.png": marked!,
+      "ppt/media/i2.png": form!,
+      "ppt/media/i3.png": other!,
+      "ppt/media/i4.png": shape!,
+      "[Content_Types].xml": PNG_TYPE,
+      "ppt/activeX/activeX1.xml": '<ax:ocx xmlns:ax="ax"/>',
+      "ppt/drawings/vmlDrawing1.vml": `<xml ${v}>${older(1026, "rId2")}${older(1027, "rId4")}</xml>`,
+      "ppt/drawings/_rels/vmlDrawing1.vml.rels": `<Relationships>${[2, 4]
+        .map((n) => `<Relationship Id="rId${n}" Type="image" Target="../media/i${n}.png"/>`)
+        .join("")}</Relationships>`,
+      "ppt/slides/_rels/slide1.xml.rels": (s) =>
+        [
+          ["rId91", "../media/i1.png"],
+          ["rId93", "../media/i3.png"],
+          ["rId94", "../drawings/vmlDrawing1.vml"],
+          ["rId95", to],
+        ].reduce((all, [id, target]) => relates(id!, target!)(all), s),
+      [slide]: (s) =>
+        s.replace(
+          "</p:spTree>",
+          `<p:graphicFrame><mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice Requires="v"><p:${thing} spid="_x0000_s1026" r:id="rId95"><p:link/></p:${thing}></mc:Choice><mc:Fallback><p:${thing} r:id="rId95"><p:link/>${pic("rId91")}</p:${thing}></mc:Fallback></mc:AlternateContent></p:graphicFrame>${pic("rId93")}</p:spTree>`,
+        ),
+    });
+  // An object that is linked: its two pictures go, by either; the slide's other and the other shape's stay.
+  const linked = file("oleObj", "#");
+  const black = async (of: Uint8Array, one: Uint8Array): Promise<boolean[]> => {
+    const now = unzip(copied(await redactFile(of, [pictureOf(one)])).bytes);
+    return [marked!, form!, other!, shape!].map((b, i) => !Buffer.from(now[`ppt/media/i${i + 1}.png`]!).equals(b));
+  };
+  for (const one of [marked!, form!]) assert.deepEqual(await black(linked, one), [true, true, false, false]);
+  // One that isn't shown to have a shape of its own may have any that nothing explains: it says no number, or one that
+  // two shapes have.
+  for (const [part, from, to] of [
+    [slide, ' spid="_x0000_s1026"', ""],
+    ["ppt/drawings/vmlDrawing1.vml", "_s1027", "_s1026"],
+  ] as const) {
+    const unshown = changed(linked, { [part]: (s) => s.replace(from, to) });
+    assert.deepEqual(await black(unshown, marked!), [true, true, false, true]);
+  }
+  // A control is drawn again by the program, whichever of its pictures is marked.
+  const control = file("control", "../activeX/activeX1.xml");
+  for (const one of [marked!, form!])
+    assert.equal(refused(await redactFile(control, [pictureOf(one)])), "removal_unproven/picture_unread/0");
+});
+
 // ---- cells ----
 
 const row = async (b: Uint8Array, format: "xlsx" | "ods"): Promise<string[]> => (await said(b, format))[0]!.split("\n");
