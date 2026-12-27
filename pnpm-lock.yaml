@@ -18415,6 +18415,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../packages/kernel/grammar
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../packages/kernel/store
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../packages/slice/content

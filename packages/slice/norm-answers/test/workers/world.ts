@@ -2,6 +2,7 @@
 // the calendar are those of Port Ellery, the made-up place of tests.
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -59,6 +60,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       },
       place: { shipped, corrected: () => correctedDays.get(w) ?? [] },
       whole: w.whole,
+      writes: () => writesSoFar(w.store),
       clock: w.clock,
       randomness: w.randomness,
     }),

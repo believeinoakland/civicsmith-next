@@ -330,6 +330,15 @@ export const Cases = casesObject({
     const broken = [...documents, ...norms, found].sort();
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [broken]);
 
+    const shown = await piece(w, "The minutes: the lease was put to a vote.");
+    const { success, says: told } = await recorded(w, stating({ determination: its.id }, [shown.given]));
+    const part = await harm(w, its);
+    await putRight(w, its, part);
+    const later = await event(w, day("2024-09-10"));
+    const cure = await cured(w, its, await its.determined("compliant", later));
+    const carried: { carried: string }[] = [];
+    for (const what of [{ success }, { addressed: part }, { cure }])
+      carried.push({ carried: (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried });
     // A day that a document gives rests on that one too.
     const { document } = await bring(w, "The lease was signed on 5 June 2024.");
     const on = { document, extent: paragraph(0) };
@@ -338,31 +347,24 @@ export const Cases = casesObject({
     await governs(w, its.act, { datedFact, passage: on });
     const now = [...broken, document as string].sort();
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
-
-    const shown = await piece(w, "The minutes: the lease was put to a vote.");
-    const { success, says: told } = await recorded(w, stating({ determination: its.id }, [shown.given]));
-    const part = await harm(w, its);
-    await putRight(w, its, part);
-    const cure = await cured(w, its, await its.kept());
-    const carried: { carried: string }[] = [];
-    for (const what of [{ success }, { addressed: part }, { cure }])
-      carried.push({ carried: (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried });
-    assert.deepEqual(rests(...carried), [[shown.document], now, now]);
+    const both = [...now, ...its.dating(later)].sort();
+    assert.deepEqual(rests(...carried), [[shown.document], now, both]);
     assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
     // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
     const ground = { ground: "unlawful_to_hold" } as const;
     const reason = "It named a witness.";
     await w.done("ann", expungeFromSuccessRecords, { acts: [told.act], ground, reason });
     const removed = [shown.document as string, JSON.stringify({ removed: true })].sort();
-    assert.deepEqual(rests(...carried), [removed, now, now], "a sentence may repeat the success's own words");
+    assert.deepEqual(rests(...carried), [removed, now, both], "a sentence may repeat the success's own words");
     const acts = carried.slice(0, 1).map((one) => one.carried);
     await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason });
-    assert.deepEqual(rests(...carried), [null, now, now]);
+    assert.deepEqual(rests(...carried), [null, now, both]);
 
     // canon:fef1ad — The outside reviewer
     // A determination whose cause was removed, and an outcome of it, may be repeated in a sentence.
     const cause = { says: says("The clerk was away."), shownBy: [shown.given.piece] };
-    const determination = await its.determined("noncompliant", its.act, its.findings, { cause });
+    const other = await event(w, day("2024-07-01"));
+    const determination = await its.determined("noncompliant", other, its.findings, { cause });
     const isRemoved = () =>
       slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
     assert.equal(isRemoved(), false);

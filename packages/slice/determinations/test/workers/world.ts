@@ -2,6 +2,7 @@
 // cases, whose package has no code yet, are stood in for here by what a test sets.
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
 import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
@@ -71,6 +72,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       },
       place: { shipped, corrected: () => [] },
       whole: w.whole,
+      writes: () => writesSoFar(w.store),
       clock: w.clock,
       randomness: w.randomness,
     }),
