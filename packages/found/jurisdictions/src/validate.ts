@@ -109,6 +109,7 @@ import {
 import { addressFormFaults, areasFaults, pointsFaults, sourceFaults, townFacts, townNames } from "./localities.ts";
 import { tableNamed } from "./places/table.ts";
 import { registerLists } from "./registers.ts";
+import { isListHeld } from "./rule-lists.ts";
 
 /** Judges a profile, reporting every fault found; never throws. */
 export function validate(profile: unknown): Validation {
@@ -2073,6 +2074,18 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         });
       }
     }
+  }
+
+  if (own(p, "rule_lists")) {
+    const seen = new Set<Raw>();
+    list("rule_lists", p.rule_lists).forEach((e: Raw, i: Raw) => {
+      const at = `rule_lists[${i}]`;
+      if (!entry(at, e)) return;
+      fields(at, e, ["list", "basis"]);
+      if (!isListHeld(e.list) || seen.has(e.list)) err(`${at}.list`, "value_invalid");
+      seen.add(e.list);
+      basis(at, e);
+    });
   }
 }
 
