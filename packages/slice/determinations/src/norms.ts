@@ -1,4 +1,5 @@
-import { type Id } from "@civicsmith/kernel-grammar";
+// The day of an act, what a norm said on it, and what whom it binds turns on.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { daysOfAct } from "@civicsmith/slice-norm-answers";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
@@ -50,16 +51,9 @@ export function textKept(state: State, ctx: CallContext, norm: string): readonly
   const told = normDocuments(norms, ctx, norm as NormId);
   return told.ok ? held.value.filter((one) => !told.value.includes(one) && isSeen(state, ctx, one)) : [];
 }
+
 // ---- what the answers turn on ----
 
-/** Every id of a kind that stands anywhere in an answer. */
-function idsIn(answer: unknown, prefix: string, found: Set<string> = new Set()): ReadonlySet<string> {
-  if (typeof answer === "string") {
-    if (answer.startsWith(`${prefix}-`)) found.add(answer);
-  } else if (typeof answer === "object" && answer !== null)
-    for (const one of Object.values(answer)) idsIn(one, prefix, found);
-  return found;
-}
 /** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
  *  nothing binds: `by` each norm that leads to that, the facts, the laws and the events by which it is put in force for
  *  the office; and `owns`, what bounds each of these norms and laws, each once. */
@@ -86,25 +80,4 @@ export function incorporationsOf(
   const { incorporates } = roleKinds(norms);
   const relations = relationsAt(norms, ctx, norm, "referential");
   return relations.ok ? relations.value.filter(({ kind, to }) => kind === incorporates && to.norm === norm) : [];
-}
-/** The norms that a norm's answers name: the versions of its instrument between which it can't be told, and each by
- *  whose binding it binds. By id alone, so that it may be kept: a day that an answer gives may be one that a document
- *  states, which is not to outlast it. */
-// canon:2fvj3r — Expunging
-export type Naming = { readonly versions: readonly NormId[]; readonly binding: readonly string[] };
-export const namingOf = ({ inForce: { reason }, binds: said }: NormThen): Naming => ({
-  versions:
-    "versionsCover" in reason ? reason.versionsCover : "noVersionDecides" in reason ? reason.noVersionDecides : [],
-  binding: [...idsIn(said, "STD")].sort(),
-});
-/** The other versions of a norm's instrument by which its answers can't be told, and whether one of the answers leaves
- *  the norm itself out: then what the others are decides whether another was in force in its place. */
-export function versionsIn(
-  { norm }: { readonly norm: NormId },
-  answers: readonly Naming[],
-): { readonly others: readonly NormId[]; readonly isAnother: boolean } {
-  const named = answers.map(({ versions }) => versions);
-  const others = new Set(named.flat());
-  others.delete(norm);
-  return { others: [...others], isAnother: named.some((each) => each.length > 0 && !each.some((one) => one === norm)) };
 }

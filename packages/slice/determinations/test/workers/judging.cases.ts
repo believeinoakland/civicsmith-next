@@ -1,8 +1,7 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
 import { expungeDocument, openToTeam } from "@civicsmith/intake-withholding";
-import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { readBundle } from "@civicsmith/kernel-record";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -10,7 +9,7 @@ import { aiIn, DUES, keptOf, MINE, SCHEDULER, SECOND, TIPS, value, type Who, typ
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { inquiriesOf, opened } from "@civicsmith/world/slice-inquiry";
+import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   beginDetermination,
   type DeterminationAsked,
@@ -54,14 +53,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { of } = await begun(w);
     const [one, other] = [await norm(w, "LP 405"), await norm(w, "LP 406")];
-    const outcome = "compliant" as const;
-    const { norms, ...stated } = await stating(w, {
-      ...of,
-      norms: [
-        { ...one, outcome },
-        { ...other, outcome },
-      ],
-    });
+    const { norms, ...stated } = await stating(w, { ...of, norms: [one, other] });
     const words = ["On the first.", "On the second."];
     const noted = norms.map((its, n) => ({
       ...its,
@@ -84,13 +76,12 @@ export const Cases = casesObject({
   },
 
   // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-  // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
-  "a determination keeps an outcome for each norm, its cause, and the questions it opens in its project": async (
+  "a determination keeps its norms with what is set beside each, and states nothing of one that has no list": async (
     state,
     env,
   ) => {
     const w = world(state, env);
-    const { of, its, breach, found } = await begun(w);
+    const { of, its, breach } = await begun(w);
     const other = await norm(w, "LP 202");
     const { norms } = await stating(w, { ...of, norms: [{ ...other }] });
     const noted = breach.norms.map((one) => ({
@@ -102,23 +93,17 @@ export const Cases = casesObject({
       ...breach,
       findings: [...breach.findings, ...breach.findings],
       norms: [...noted, ...norms],
-      cause: { says: says(" Nobody told the clerk. "), shownBy: [{ question: found.question }] },
     });
     const read = await held(w, determination);
-    assert.equal(read.by, "bo");
-    assert.equal(read.rests.length, 1);
+    assert.deepEqual([read.by, read.rests.length, read.cause], ["bo", 1, null]);
     assert.deepEqual(
-      read.norms.map((one) => [one.norm, one.outcome, one.binds?.answer, one.questions.length, one.disagrees]),
+      read.norms.map((one) => [one.norm, one.reads, one.says, one.binds?.answer]),
       [
-        [its.norm, "noncompliant", "binds", 0, true],
-        [other.norm, "unclear", "undetermined", 1, false],
+        [its.norm, null, null, "binds"],
+        [other.norm, null, null, "undetermined"],
       ],
     );
     assert.equal(read.norms[0]?.rows[0]?.note?.words, "Item 4.");
-    assert.equal(read.cause?.says.words, "Nobody told the clerk.");
-    assert.deepEqual(read.cause?.shownBy, [{ question: found.question }]);
-    const question = value(questionOf(inquiriesOf(w), await w.as("bo"), read.norms[1]?.questions[0]));
-    assert.deepEqual([question.state, question.words], ["open", "Was there a quorum that day?"]);
   },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -156,19 +141,12 @@ export const Cases = casesObject({
       ["norm_unknown", one({ norm: "STD-nothing" })],
       ["portion_unknown", one({ portion: "3 (b)" })],
       ["norm_not_in_force", one({ norm: ended.norm })],
-      ["norm_not_binding", one({ norm: benchmark.norm })],
-      ["norm_binding_undetermined", { act: { ...breach.act, event: undated } }],
       ["portion_not_in_text", one({ rows: [{ ...row, requires: breach.act.shownBy[0] ?? row.requires }] })],
       ["calculation_unknown", one({ rows: [{ ...row, did: { calculation: "CALC-nothing" } }] })],
       ["text_malformed", one({ rows: [{ ...row, note: says("  ") }] })],
-      ["rows_missing", one({ rows: [] })],
-      ["rows_missing", one({ rows: [{ ...row, did: null }] })],
-      ["questions_missing", one({ outcome: "unclear" })],
-      ["question_not_open", one({ outcome: "unclear", questions: [{ question: found.question }] })],
-      ["arguments_malformed", one({ questions: [{ question: unanswered }] })],
-      ["cause_unshown", { cause: { ...cause, shownBy: [] } }],
-      ["question_unknown", { cause: { ...cause, shownBy: [{ question: unanswered }] } }],
-      ["cause_of_no_breach", { cause, ...one({ outcome: "compliant" }) }],
+      ["arguments_malformed", one({ outcome: "noncompliant" } as never)],
+      ["words_accuse", one({ rows: [{ ...row, note: says("The board broke the policy.") }] })],
+      ["cause_of_no_breach", { cause }],
       ["comparison_unknown", { comparison: "nothing" }],
       ["too_many", one({ rows: Array.from({ length: 201 }, () => row) })],
     ];
@@ -181,12 +159,11 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("dee", beginDetermination, { project: TIPS, ...breach }), "not_a_participant");
     assert.equal(await w.refused("bo", beginDetermination, { project: MINE, ...breach }), "project_absent");
-    // An act with no date binds nobody, and what is unclear may be said of it all the same.
-    const unclear = one({ outcome: "unclear", questions: [{ question: unanswered }] });
+    // One set beside a benchmark is taken, and so is an act with no date, and a norm that nothing is set beside.
     const made = await w.ask("ann", beginDetermination, {
       project: TIPS,
       ...breach,
-      ...unclear,
+      ...one({ norm: benchmark.norm, rows: [] }),
       act: { ...breach.act, event: undated },
     });
     assert.equal(codeOf(made), "accepted");
@@ -217,11 +194,14 @@ export const Cases = casesObject({
         project: TIPS,
         event: of.event,
         office,
-        norms: norms.map(({ norm: one, portion, rows }) => ({ norm: one, portion, rows })),
+        norms: norms.map(({ norm: one, portion, rows }) => ({
+          ...{ norm: one, portion, found: [] },
+          rows: rows.map((row) => ({ ...row, reading: "diverges" as const })),
+        })),
         unanswered: [],
       },
     });
-    const [within, astray] = [askedOf({ reading: "diverges" }), askedOf({ requires: minutes })];
+    const [within, astray] = [askedOf({}), askedOf({ requires: minutes })];
     const assistant = aiIn(TIPS);
 
     // Nothing binds the office to it yet. One that names where in the text a row points is shown to a member alone.
@@ -270,13 +250,11 @@ export const Cases = casesObject({
     // An act with no date asks the portion nothing, so nothing of that is withheld.
     const said = async (who: Who, id: string) =>
       (await held(w, id, who)).norms.map(({ inForce, binds }) => [inForce, binds]);
-    const ask = { ask: { words: "On what day?", drafted: null }, acknowledged: [] };
-    const unclear = within.map((one) => ({ ...one, outcome: "unclear" as const, questions: [ask] }));
     const undated = await event(w, null);
     const dayless = await w.done("ann", beginDetermination, {
       ...asked,
       act: { ...act, event: undated },
-      norms: unclear,
+      norms: within,
     });
     const nothing = [
       { answer: "undetermined", reason: { eventUndated: undated }, version: null },
@@ -389,7 +367,7 @@ export const Cases = casesObject({
     // The norm binds the office from the day between the two.
     const later = await norm(w, "LP 402");
     await adopts(w, later, office, { date: "2024-06-04" });
-    const onThat = { ...of, event: signed.event, norms: [{ ...later, outcome: "compliant" as const }] };
+    const onThat = { ...of, event: signed.event, norms: [later] };
     const onDay = await determined(w, onThat);
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");
@@ -424,8 +402,8 @@ export const Cases = casesObject({
     await compares(w, parted, office);
     const second = { passage: { document, extent: paragraph(0) }, requires: [] };
     await w.done("ann", holdPortion, { norm: parted.norm, path: "3 (b)", ...second });
-    const rows = [{ requires: await passage(w, document, 0), did: null, reading: "diverges" as const, note: null }];
-    const [, on] = unclear.map((one) => ({ ...one, norm: parted.norm, rows }));
+    const rows = [{ requires: await passage(w, document, 0), did: null, note: null }];
+    const [, on] = within.map((one) => ({ ...one, norm: parted.norm, rows }));
     assert.ok(on !== undefined);
     const { determination: gone } = await w.done("ann", beginDetermination, {
       ...asked,
@@ -437,33 +415,14 @@ export const Cases = casesObject({
     for (const who of ["ann", assistant]) {
       const { norms } = await held(w, gone, who);
       assert.deepEqual(
-        norms.map(({ inForce, binds, rows: [one] }) => [inForce?.answer, binds?.answer, one?.reading]),
+        norms.map(({ inForce, binds }) => [inForce?.answer, binds?.answer]),
         [
-          ["in_force", "benchmark", "below_benchmark"],
-          ["undetermined", "benchmark", "below_benchmark"],
+          ["in_force", "benchmark"],
+          ["undetermined", "benchmark"],
         ],
       );
     }
     assert.deepEqual((await compared("ann")).at(-1), ["below_benchmark"]);
-  },
-
-  // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-  "a determination refused opens none of the questions it asks": async (state, env) => {
-    const w = world(state, env);
-    const { breach } = await begun(w);
-    const [first] = breach.norms;
-    assert.ok(first !== undefined);
-    const ask = { ask: says("What did the harbour master know of it?"), acknowledged: [] };
-    const norms = [{ ...first, questions: [ask] } as const];
-    const cause = { says: says("Haste."), shownBy: [] };
-    assert.equal(
-      await w.refused("ann", beginDetermination, { project: TIPS, ...breach, norms, cause }),
-      "cause_unshown",
-    );
-    const kept = () => w.keeps(RECORD_PACKAGE as never, "harbour master").length;
-    assert.equal(kept(), 0);
-    await w.done("ann", beginDetermination, { project: TIPS, ...breach, norms });
-    assert.notEqual(kept(), 0);
   },
 
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -481,7 +440,7 @@ export const Cases = casesObject({
     const [first, second] = [await held(w, id), await held(w, again)];
     assert.deepEqual(first.standing, { is: "superseded", by: again });
     assert.deepEqual([second.supersedes?.determination, second.supersedes?.why.words], [id, "Anew."]);
-    assert.deepEqual([first.norms[0]?.determined, first.act.office], ["noncompliant", office]);
+    assert.deepEqual([first.norms[0]?.norm, first.act.office], [its.norm, office]);
   },
 
   // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
@@ -497,25 +456,24 @@ export const Cases = casesObject({
     const did = { piece: await passage(w, document) };
     await limit(w, document, [DUES]);
     const requires = await passage(w, its.document, 0);
-    const rows = [{ requires, did, reading: "diverges", note: null }] as const;
+    const rows = [{ requires, did, note: null }] as const;
     const id = await determined(w, { ...of, norms: [{ ...its, rows }] });
     const { seen } = await seenBy(w, id);
     await withdraw();
     const reason = says("It is as we found it.");
     const stale = { determination: id, seen, findings: null, reason };
     assert.equal(await w.refused("ann", reevaluate, stale), "determination_moved");
-    assert.equal(codeOf(await looked(w, id)), "norm_binding_undetermined");
     await adopts(w, its, office);
     await placed(w, act, day("2024-06-04"));
     const before = await seenBy(w, id, "bo");
-    assert.deepEqual([before.standing.is, before.stirred.includes("event_moved")], ["undetermined", true]);
+    assert.deepEqual([before.standing.is, before.stirred.includes("event_moved")], ["live", true]);
     await w.pass(SECOND);
     const other = await finding(w, "Was the tenant told?");
     const anew = { from: "published", ...(await other.publish()), finding: other.question } as const;
     const answer = await looked(w, id, [...of.findings, anew], "bo");
     assert.ok(answer.ok, JSON.stringify(answer));
-    const { standing, stirred, lookedAgain, norms } = answer.value.determination;
-    assert.deepEqual([standing, stirred, norms[0]?.outcome], [{ is: "live" }, [], "noncompliant"]);
+    const { standing, stirred, lookedAgain } = answer.value.determination;
+    assert.deepEqual([standing, stirred], [{ is: "live" }, []]);
     assert.deepEqual(
       lookedAgain.map((look) => [look.by, look.why.words]),
       [["bo", "It is as we found it."]],

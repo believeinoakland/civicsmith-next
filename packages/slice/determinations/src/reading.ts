@@ -291,10 +291,9 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
     ...both
       .flatMap(({ owns }) => owns)
       .flatMap((its) =>
-        changed.own(
+        changed(
           stood.bound.owns.find(({ norm }) => norm === its.norm),
           its,
-          true,
         ),
       ),
     ...since(state, "dates", stood.mark)
@@ -315,8 +314,7 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
  *  were put back: the words of its questions; whom its norms bind; and what is said of another team's work it rests on.
- *  One whose act was dated, or whose norm was in force, otherwise for a while reads undetermined, as a breach does by
- *  whom its norm binds; and a participant corrected twice is another than the first. */
+ *  A participant corrected twice is another than the first. */
 function putBackSince(state: State, kept: DeterminationKept, asked: readonly string[]): readonly unknown[] {
   const pins = stoodOf(state, kept.determination)?.pins ?? [];
   const stood = kept.norms.flatMap((one) => {

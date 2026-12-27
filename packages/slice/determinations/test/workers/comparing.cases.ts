@@ -34,7 +34,7 @@ async function begun(w: World) {
   await w.done("ann", holdPortion, { norm: benchmark.norm, path: "3 (b)", passage: part, requires: [] });
   const compared = async (one: typeof its, portion: string | null = null) => ({
     norm: one.norm,
-    portion,
+    ...{ portion, found: [] },
     rows: [{ requires: await passage(w, one.document, 0), did, reading: "diverges", note: null } as const],
   });
   const proposal: ComparisonProposal = {
@@ -95,7 +95,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused(aiIn(DUES), proposeComparison, again), "project_absent");
     const twice = { ...proposal, norms: [...norms, ...norms] };
     assert.equal(await w.refused("bo", proposeComparison, { ...again, proposal: twice }), "arguments_malformed");
-    const outcome = { ...proposal };
+    const outcome = { ...proposal, norms: norms.map((one) => ({ ...one, outcome: "noncompliant" })) } as never;
     assert.equal(await w.refused("bo", proposeComparison, { ...again, proposal: outcome }), "arguments_malformed");
   },
 
@@ -107,7 +107,7 @@ export const Cases = casesObject({
       const { office, its, act, proposal } = await begun(w);
       const found = await finding(w);
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-      const states = { event: act, office, findings: [asked], norms: [{ ...its, outcome: "noncompliant" as const }] };
+      const states = { event: act, office, findings: [asked], norms: [its] };
       const by = await stating(w, states);
       const id = await sent(w, aiIn(TIPS), proposal);
       const elsewhere = { ...by.act, event: await event(w, day("2024-07-01")) };
@@ -117,7 +117,7 @@ export const Cases = casesObject({
       assert.equal(await determining({ act: elsewhere }), "comparison_unknown");
       const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...drawing });
       const read = (await w.done("ann", readDetermination, { determination })).determination;
-      assert.deepEqual(read.comparison, { proposal: id, machine: true });
+      assert.deepEqual(read.comparison, { proposal: id, machine: true, found: [] });
       assert.deepEqual(await open(w, "ann"), []);
       assert.equal(await determining({}), "comparison_unknown");
       const aside = { proposal: id, reason: null } as never;

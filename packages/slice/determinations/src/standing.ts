@@ -9,13 +9,12 @@ import { type BodiesPin, bodiesPinned } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
-import { type Force, forceOf } from "./forces.ts";
 import type { Cause, StandingOf, StandingShown, StoodNow } from "./forms.ts";
 import { goneFacts } from "./gone.ts";
 import { type Grounds, groundsOf } from "./grounds.ts";
 import { type DeterminationKept, latestLook, type Pinned, restsAt, type StoodWhat, supersededBy } from "./kept.ts";
 import { type Mark, mark } from "./moves.ts";
-import { actDay, type Bound, boundBy, type Naming, namingOf, normThenWhole, versionsIn } from "./norms.ts";
+import { actDay, type Bound, boundBy } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
 import { isOurs, normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -29,9 +28,7 @@ import type { State } from "./state.ts";
  *  feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
 // canon:2fvj3r — Expunging
 export type NormPin = {
-  readonly named: Naming | null;
   readonly mark: Mark;
-  readonly forces: readonly Force[];
   readonly bound: Bound;
   readonly grounds: Grounds;
   readonly offices: BodiesPin;
@@ -59,11 +56,6 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
   );
   return [
     ...stated.norms.map((one) => {
-      const then = normThenWhole(state, eyes.ctx, stated, one);
-      const named = then === null ? null : namingOf(then);
-      const forces = [one.norm, ...versionsIn(one, named === null ? [] : [named]).others].map((version) =>
-        forceOf(state, version, one.portion, day),
-      );
       const bound = boundBy(state, one, stated, day);
       const grounds = groundsOf(state, state.given.whole(), one, stated.office);
       const leads = [...new Set(grounds.grounds.map(({ lead }) => lead))];
@@ -72,7 +64,7 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
       return {
         what: "norm" as const,
         name: normKey(one.norm, one.portion),
-        pin: jsonOf({ named, mark: marked, forces, bound, grounds, offices, gone }),
+        pin: jsonOf({ mark: marked, bound, grounds, offices, gone }),
       };
     }),
     ...answersPinned(state, eyes.ctx, stated, stated.norms),

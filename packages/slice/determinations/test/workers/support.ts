@@ -1,6 +1,9 @@
 // What the cases do again and again: an event, a norm that binds an office, a published finding; and a determination,
 // as a member states one.
+
+import { ruleList } from "@civicsmith/found-jurisdictions";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { lay } from "@civicsmith/slice-norm-answers";
 import { recordFact } from "@civicsmith/substrate-money";
 import {
   declareBenchmark,
@@ -12,7 +15,7 @@ import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring, limit } from "@civicsmith/world/intake-capture";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -276,4 +279,81 @@ export async function begun(w: World) {
   const of = { event: act, office, findings: [asked] };
   const breach = await stating(w, { ...of, norms: [{ ...its }] });
   return { office, its, withdraw, act, found, edition, of, breach };
+}
+
+/** The bylaw on contracts of the place of tests, which has a list, in force and adopted by the city; the signing of a
+ *  contract at a price, which its paper dates; and a published finding. `asked` is all that a determination of it is made
+ *  of; `lays` puts a paragraph of a paper before a question; and by `contracted` and then `certified` the evidence comes
+ *  to show that nobody voted on it. */
+export async function bylaw(w: World, price = "£72,000") {
+  const office = await entity(w, "office", "City of Port Ellery");
+  const list = ruleList("port-ellery-contracts-over-50000");
+  const { rule } = list?.holds as unknown as { readonly rule: { readonly text: string; readonly citation: string } };
+  const text = await bring(w, rule.text);
+  const cites = { document: text.document, extent: paragraph(0) };
+  const held = (value: string) => ({ stated: true, date: day(value), cites });
+  const { id } = await w.done("ann", declareNorm, {
+    ...{ citation: rule.citation, kind: "policy", issuer: { name: "The Selectboard" } },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: held("2019-05-01"), end: held("2027-12-31") },
+    ...{ basis: null, supersedes: null, reason: "It is the bylaw.", inquiry: null, restrictedTo: null, detail: null },
+  } as never);
+  await adopts(w, { norm: String(id), kind: "policy" }, office);
+  const words = `Signed on 3 March 2026.\n\nThe total price is ${price}.\n\nThe Supplier is a private company.`;
+  const { document: paper } = await bring(w, words);
+  const its = { document: paper, extent: paragraph(0) };
+  const { id: signing } = await w.done("ann", holdEventFound, {
+    ...{ kind: "signing", status: "scheduled", passage: its, directness: "direct", where: null, concerns: [] },
+    ...{ within: null, date: { passage: its, kind: "signed", value: day("2026-03-03"), method: "read" } },
+  } as never);
+  const found = await finding(w);
+  const edition = await found.publish();
+  const at = { from: "published", ...edition, finding: found.question } as const;
+  const shows = await passage(w, paper, 1);
+  const act = { project: TIPS, event: String(signing), office, norm: String(id), portion: null };
+  const asked = {
+    act: { event: act.event, office, shownBy: [shows] },
+    ...{ findings: [at], norms: [{ norm: act.norm, portion: null, rows: [] }], cause: null, comparison: null },
+  };
+  type By = { readonly as: string; readonly mark: number; readonly dated?: number };
+  const laying = async (document: string, para: number, { as, mark, dated }: By) => ({
+    lays: dated === undefined ? ("passage" as const) : ("keeper" as const),
+    of: {
+      ...{ document, as, marks: [await passage(w, document, mark)] },
+      dated: dated === undefined ? null : await passage(w, document, dated),
+    },
+    ...{ shows: await passage(w, document, para), day: null, votes: null },
+  });
+  const lays = async (question: string, document: string, para: number, by: By, who: Who = "ann") =>
+    w.done(who, lay, { ...act, question, lays: await laying(document, para, by), drafted: null });
+  const signed = { as: "signed_contract", mark: 0 };
+  const contracted = async (who: Who = "ann") => {
+    await lays("over_limit", paper, 1, signed, who);
+    await lays("with_public_body", paper, 2, signed, who);
+  };
+  const certified = async (who: Who = "ann") => {
+    const { document } = await capture(
+      w,
+      "https://minutes.port-ellery.example/entry/7",
+      "10 March 2026.\n\nI certify:\n\nNo vote was taken.\n\nNo emergency order was made.",
+    );
+    const by = { as: "clerks_certificate", mark: 1, dated: 0 };
+    await lays("named_in_order", document, 3, by, who);
+    await lays("approved_first", document, 2, by, who);
+    return document as string;
+  };
+  return {
+    office,
+    act,
+    asked,
+    found,
+    edition,
+    paper: paper as string,
+    text: text.document,
+    laying,
+    contracted,
+    certified,
+    signed,
+  };
 }

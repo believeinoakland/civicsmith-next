@@ -41,7 +41,9 @@ export const Cases = casesObject({
       project: TIPS,
       event: act,
       office,
-      norms: [{ norm: its.norm, portion: null, rows }],
+      norms: [
+        { norm: its.norm, portion: null, found: [], rows: rows.map((row) => ({ ...row, reading: "open" as const })) },
+      ],
       unanswered: [],
     };
     const sent = async () => (await w.done("bo", proposeComparison, { request: null, proposal })).proposal as string;
@@ -58,7 +60,7 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, [{ comparison: left }]), "accepted");
     assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, SECRET), []);
     assert.equal(await expunge(w, [...named, { comparison: left }]), "accepted", "what is gone is passed over");
-    assert.deepEqual((await seenBy(w, determination)).comparison, { proposal: drawn, machine: false });
+    assert.deepEqual((await seenBy(w, determination)).comparison, { proposal: drawn, machine: false, found: [] });
     assert.equal(
       await w.refused("ann", setComparisonAside, { proposal: open, reason: null } as never),
       "comparison_unknown",
