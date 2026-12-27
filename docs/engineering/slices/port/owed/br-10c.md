@@ -8,3 +8,4 @@
 - `slice/case-document` `againstOfficeStated` -> none: it takes less than it did, so every call stands.
 - `slice/public-read` `CasePage`, `PulledPage` -> none: two fields more, `listsCorrected` and `againstOffice`, which `ui/published` reads here, and which may be absent from a page that is pulled.
 - `slice/review-copies` `CopyForReader`, `openReviewCopy` -> none: one field more, `againstOffice`, which `ui/published` reads here.
+- `ui/published` `publishedCase` -> none: its comment tells what the page holds now.
