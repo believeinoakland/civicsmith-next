@@ -1,5 +1,5 @@
 # br-3b-1 after the blind check (Port #27's worker, 27 December; replaces the fourth builder's)
-Pull request open, ready; not merged. **It goes after 1052**: claude/br-4b is merged in (slice/case-facts and case-document of 1048 don't compile with `Laid.sums` without it).
+Pull request 1060 open, ready; not merged. **It goes after 1052**: claude/br-4b is merged in (slice/case-facts and case-document of 1048 don't compile with `Laid.sums` without it).
 
 ## Faults found in the blind reading, mended, each with a test unless it says so
 1. `part_of` lines were never read: `validAt` refuses a bare day, the refusal passed for "doesn't hold". No office that is part of the city had a list (false silence). moved.cases, sixth.

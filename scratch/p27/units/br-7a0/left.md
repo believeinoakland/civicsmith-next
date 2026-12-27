@@ -22,3 +22,7 @@ Done by this: n38v5nvnb (ghfdbc, slice/case-checks). nv691neya (nh6ewp, slice/ca
 ## Weak points
 - What a case is kept by (`Pins`) is of form 2, so a case prepared by an earlier program can't be looked at and is prepared again. No copy is installed.
 - `offices` and `read` are asked at two moments: a determination made between them gives a leg and a determination that differ, and is told as moved (`determination_changed`), since the feeds' places are taken before either.
+
+## Passed
+pnpm check of the eight packages, 27 December: slice/case-check-forms (types alone), slice/success-records, ui/case in the first run; edge/words, slice/case-checks, case-preparation, case-signing, app/plane in a second, since the first ran out of memory beside other workers (30-second limit on storage), and edge/words lacked a line for FindingStatedAs.
+After those passes origin/main was merged once more (1052 and the handoffs; no conflict): types checked, tests not run again; ci runs them.

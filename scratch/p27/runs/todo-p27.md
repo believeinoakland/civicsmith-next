@@ -62,3 +62,8 @@
 - 09:27 CONTEXT 37%. Keep every branch pushed.
 - 09:29 ARCH: push at every step; land 1052, 1056, 3b-1, 6a before opening more; the handover on main NOW, brought up to date at each merge. A handoff worker STARTED (claude/p27-handoff; documents only). No new units (3c, 6b-2) until those four are in.
 - 09:29 1056 READ whole, nothing to mend; merges after 1052 (so that 1052 needn't run ci again).
+- 09:31 1060 = br-3b (norm-answers), after 1052. Its checker's 7af9ebbf9, bd464890f, 31067feee, 16ddf96b7, c012d12e5 being read by a second checker (STARTED), with what was left (stopped consumer, purge, bounds). Then merge26.sh 1060 nggt5vc7n. br-6a's reader at the next place.
+- 09:34 1052 MERGED (4b).
+- 09:34 1061 = the handoff, read by me, merges. br-7a0 is built and pushed (75bf55be5), its worker not ended. br-6a's blind reader STARTED, who opens its PR.
+- 09:36 1061 MERGED: the handoff is on main.
+- 09:41 br-7a0 WRITTEN (980fbee60; fa38cf08b, 5fa756351, 75bf55be5 unread; closes n38v5nvnb): its blind reader at the next place; lands after 6a (both change case-checks, ui/case).
