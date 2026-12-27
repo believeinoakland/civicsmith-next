@@ -84,7 +84,7 @@ const work = (life: Life = { is: "open" }, untold = false) => ({
   withheld: untold,
 });
 const whoWith = (active: boolean) => ({
-  given: [{ member: "dev", owner: true, joined: true, leaving: null }],
+  given: [{ member: "dev", owner: true, joined: true, leaving: null, ownership: null }],
   each: [yes({ member: "dev", active })],
 });
 const who = whoWith(true);
@@ -237,11 +237,11 @@ const placement = (standing: "member" | "hunch", byHandle: string, proposal: str
   at: AT,
   proposal,
 });
-const oneWith = (members: readonly object[], hunches: readonly object[]) =>
-  drawn(themes, {
-    subject: theme.id,
-    readings: { one: yes({ given: { theme, members, hunches, truncated: false }, each: [] }) },
-  });
+const oneWith = (members: readonly object[], hunches: readonly object[], placements: readonly object[] = []) => {
+  const takenOut = { placements, truncated: false };
+  const given = { theme, members, hunches, truncated: false, takenOut };
+  return drawn(themes, { subject: theme.id, readings: { one: yes({ given, each: [] }) } });
+};
 
 // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
 test("each theme is listed with its test and who declared it, and is said never to be evidence", () => {
@@ -272,4 +272,20 @@ test("what is placed is taken out by whoever placed it alone", () => {
   const others = oneWith([placement("member", "dev")], []);
   assert.ok(!others.says("screen.themes.not-placed"));
   assert.deepEqual(others.acts, []);
+});
+
+// canon:s58h2s — Themes
+test("what was taken out of a theme stands apart, with who did it and why, and nothing is offered on it", () => {
+  const out = (standing: "member" | "hunch", ended: string, reason: string | null) => ({
+    ...{ placement: placement(standing, "ana"), ended, endedByHandle: "ana", endedAt: AT, reason },
+  });
+  const { says, acts } = oneWith(
+    [],
+    [],
+    [out("member", "withdrawn", "It fails the test."), out("hunch", "rejected", null)],
+  );
+  for (const key of ["taken-out", "taken-out-by", "rejected-by", "taken-out-no-reason"])
+    assert.ok(says(`screen.themes.${key}`), key);
+  assert.deepEqual(acts, []);
+  assert.ok(!oneWith([], []).says("screen.themes.taken-out"));
 });

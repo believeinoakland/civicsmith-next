@@ -6464,10 +6464,17 @@ export const SCREEN_WORDS = {
   },
   "screen.themes.placed-least": { en: "Placed: {count} or more" },
   "screen.themes.purpose": { en: "Your team's themes, and what belongs in each." },
+  "screen.themes.rejected-by": { en: "Rejected by {member}" },
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
-  "screen.themes.taken-out-unshown": { en: "What was taken out of this theme, and why, isn't shown here." },
+  "screen.themes.taken-out": { en: "Taken out" },
+  "screen.themes.taken-out-by": { en: "Taken out by {member}" },
+  "screen.themes.taken-out-cut": { en: "More was taken out than is shown here. These are the latest." },
+  "screen.themes.taken-out-means": {
+    en: "What a member took out of this theme, and the hunches a member rejected, latest first, with who did it, when and why. Documents you can't see are left out.",
+  },
+  "screen.themes.taken-out-no-reason": { en: "No reason was given." },
   "screen.themes.test-help": {
     en: "What a document or a passage must meet to be placed in it, in one sentence that a member who didn't write it could apply.",
   },
@@ -7048,7 +7055,18 @@ export const SCREEN_WORDS = {
     en: "The bias it is read through, declared so that a reader can allow for it, and what it works toward in the long run.",
   },
   "screen.project.own-date": { en: "The project's own date" },
+  "screen.project.owner-agreed": { en: "Agreed:" },
+  "screen.project.owner-again": { en: "That is enough. It takes effect once one of these does the same again:" },
+  "screen.project.owner-awaits": { en: "Still to act:" },
+  "screen.project.owner-cannot": {
+    en: "Too few of its owners can act now for this to take effect as things stand.",
+  },
+  "screen.project.owner-proposed": { en: "{by} proposed {member} as an owner. {acted} of {needed} have agreed." },
+  "screen.project.owner-removal": {
+    en: "{by} voted that {member} no longer be an owner. {acted} of {needed} have voted for it.",
+  },
   "screen.project.owner-since": { en: "Owner since" },
+  "screen.project.owner-voted": { en: "Voted for it:" },
   "screen.project.ownerless-says": {
     en: "Everybody who owns this project is inactive, so nobody can invite, remove or close. An administrator can give it one more owner. Nothing else about it changes.",
   },
@@ -7057,7 +7075,6 @@ export const SCREEN_WORDS = {
   "screen.project.owners-rule": {
     en: "One owner alone can add a second. After that, every owner has to agree before a member becomes one, and more than half of them before one stops being one. Where there are two, both have to. Each does so here, and finds it in their queue.",
   },
-  "screen.project.owners-waits": { en: "Yours is counted, for {member}. It takes {count} in all, and waits for:" },
   "screen.project.proceedings": { en: "Proceedings" },
   "screen.project.progress-untold": { en: "because part of what it needs couldn't be read" },
   "screen.project.purpose": { en: "One project: how far it has come, what it works on and who works on it." },
