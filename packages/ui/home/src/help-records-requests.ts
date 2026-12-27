@@ -66,7 +66,7 @@ const kindsAsked = (): Ask<readonly Kind[]> =>
   );
 const isOf =
   ({ kind }: Kind) =>
-  ({ appliesTo }: DeadlineRule): boolean =>
+  ({ appliesTo }: Pick<DeadlineRule, "appliesTo">): boolean =>
     appliesTo.what === "action_kind" && appliesTo.kind === (kind as string);
 
 /** A law by its citation, and how current what is said of it is. */
@@ -288,14 +288,23 @@ const lawsOf = ({ laws }: Kind): View =>
 /** What the places give of one kind of request: for the kind a team usually makes, and apart for any other. */
 function kindShown(kind: Kind, guide: Reading<ProcedureGuides> | undefined, rules: Reads["rules"], to: Told): View {
   const those = rules.rules.filter(isOf(kind));
+  // A rule that shares its name with one for something else is passed over, and only where it stands is told.
+  const passed = rules.rules.flatMap(({ passedOver }) => passedOver.filter(isOf(kind)));
   const label = those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ?? null;
   return section({ thing: label === null ? said("screen.help-records-requests.a-request") : called(label) }, [
     subsection("screen.help-records-requests.laws", lawsOf(kind)),
     subsection(
       "screen.help-records-requests.time",
-      those.length === 0
-        ? layout("note", said("screen.help-records-requests.no-time"))
-        : layout("sheet", ...those.map((one) => ruleRow(one, to))),
+      those.length + passed.length === 0 ? layout("note", said("screen.help-records-requests.no-time")) : null,
+      those.length === 0 ? null : layout("sheet", ...those.map((one) => ruleRow(one, to))),
+      ...passed.map(({ citation, bases }) =>
+        layout(
+          "note",
+          said("screen.help-records-requests.time-passed-over"),
+          space,
+          cited(citation, bases, to.language),
+        ),
+      ),
     ),
     subsection(
       "screen.help-records-requests.steps",

@@ -449,8 +449,8 @@ const WORDED = [
 ] as const;
 export const wordedOf = (items: readonly Item[]): readonly { readonly name: string }[] => {
   const names = new Set<string>(items.flatMap((item) => leadsTo(item).map(({ op }) => op.name)));
-  return [
-    ...WORDED.filter(({ name }) => names.has(name)),
-    ...(items.some(({ setAside }) => setAside.may) ? [OPS.setItemsAside] : []),
-  ];
+  return WORDED.filter(({ name }) => names.has(name));
 };
+/** The same of setting these items aside, for a screen that draws `asideOf` or `settingAside`. */
+export const asidesOf = (items: readonly Item[]): readonly { readonly name: string }[] =>
+  items.some(({ setAside }) => setAside.may) ? [OPS.setItemsAside] : [];

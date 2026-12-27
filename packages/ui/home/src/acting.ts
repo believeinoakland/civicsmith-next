@@ -119,10 +119,13 @@ export const leadsTo = ({ door, options }: Pick<FeedItem, "door" | "options">) =
 
 const isUntold = ({ court }: ActsView["readings"], { name }: { readonly name: string }): boolean =>
   court.is === "read" && court.value.tell === true && !court.value.told.some(({ occasion }) => occasion === name);
-/** That a court can reach what is not public, once above several acts, while the member did one of them never yet. */
+/** That a court can reach what is not public, once above several acts, while the member did one of them never yet. An act
+ *  that isn't offered to them isn't drawn, and tells nothing here. */
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 export const courtBefore = (view: ActsView, ops: readonly { readonly name: string }[]): View | null =>
-  ops.some((op) => isUntold(view.readings, op)) ? layout("note", said("screen.setup.court-says")) : null;
+  ops.some((op) => view.offers(op) && isUntold(view.readings, op))
+    ? layout("note", said("screen.setup.court-says"))
+    : null;
 const telling = async ({ name }: { readonly name: string }, send: SendStep): Promise<void> => {
   await send(OPS.toldOfCourt as RefOf<never>, { occasion: name } as never);
 };

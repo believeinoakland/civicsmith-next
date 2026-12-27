@@ -105,10 +105,10 @@ export type HomeScreen = Screen<Reads, Memory>;
 
 /** Whether something waits for this member: a to-do of theirs, alone or among others; or what was noticed and told to them
  *  by name, and leads to an act, such as a passage they cited that now reads otherwise. */
-export const isYours = (item: Item): boolean =>
+export const isYours = (item: Item, me: HomeView["me"]): boolean =>
   item.class === "to_do"
     ? item.whose !== "nobody_yet"
-    : item.class === "noticed" && isTold(item) && leadsTo(item).length > 0;
+    : item.class === "noticed" && isTold(item, me) && leadsTo(item).length > 0;
 
 export type Waiting = {
   /** What waits for this member. */
@@ -121,13 +121,14 @@ export type Waiting = {
 };
 /** The items of the feed as the home lists them, less what the member put off, each in one place alone. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
-export function waiting({ items }: Answer<"readFeed">): Waiting {
+export function waiting({ items }: Answer<"readFeed">, me: HomeView["me"]): Waiting {
+  const isMine = (item: Item) => isYours(item, me);
   const shown = items.filter(({ snoozed }) => snoozed === null);
-  const isTeams = (item: Item) => !isYours(item) && (waits(item) || (!isTold(item) && item.class !== "status"));
+  const isTeams = (item: Item) => !isMine(item) && (waits(item) || (!isTold(item, me) && item.class !== "status"));
   return {
-    you: shown.filter(isYours),
+    you: shown.filter(isMine),
     team: shown.filter(isTeams),
-    news: shown.filter((item) => item.new && !isYours(item) && !isTeams(item)),
+    news: shown.filter((item) => item.new && !isMine(item) && !isTeams(item)),
   };
 }
 /** Whether the feed gave everything it holds, so that what is counted of it is all there is. */

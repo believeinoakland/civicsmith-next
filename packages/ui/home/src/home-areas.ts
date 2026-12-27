@@ -82,11 +82,11 @@ function isWholeOf(page: Answer<"readFeed">, of: Area): boolean {
  *  does; `undefined`, which says nothing of it, while that is being read, and where nothing of this area is known to be
  *  missing but the feed lacks something. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
-function needsIn({ readings: { feed, own } }: HomeView, of: Area): View | null | undefined {
+function needsIn({ readings: { feed, own }, me }: HomeView, of: Area): View | null | undefined {
   if (feed.is === "waiting" || (of === "members" && own.is === "waiting")) return undefined;
   if (feed.is !== "read" || (of === "members" && own.is !== "read")) return said("screen.home.needs-untold");
   const invited = of === "members" && own.is === "read" ? invitedTo(own.value.given).length : 0;
-  const count = waiting(feed.value).you.filter(({ kind }) => areaOf(kind) === of).length + invited;
+  const count = waiting(feed.value, me).you.filter(({ kind }) => areaOf(kind) === of).length + invited;
   if (count > 0)
     return isWholeOf(feed.value, of)
       ? said({ key: "screen.home.need-you", values: { count } })
@@ -100,7 +100,7 @@ function needsIn({ readings: { feed, own } }: HomeView, of: Area): View | null |
 type Shown = {
   readonly to?: string;
   readonly readings?: readonly { readonly value: number | View; readonly words: View }[];
-  /** What else is known, a line each; and how much of a limit is used. */
+  /** What else is known, a line each; and how much of a limit is used, with the way to all of the use. */
   readonly body?: readonly View[];
   readonly meters?: readonly View[];
   readonly isMissing: boolean;
@@ -239,6 +239,7 @@ const uses = ({ readings: { ai }, liking }: HomeView): readonly View[] =>
 function administration(view: HomeView): Shown {
   const { level, parts, ai } = view.readings;
   const picture = level?.is === "read" ? level.value : undefined;
+  const used = uses(view);
   const build = valueOf(parts)?.find(({ part }) => part === "main")?.build ?? null;
   return {
     to: "/app/settings",
@@ -249,7 +250,8 @@ function administration(view: HomeView): Shown {
         ? []
         : [{ value: said(codeWord("credentials", picture.level)), words: said("screen.home.level") }]),
     ],
-    meters: uses(view),
+    meters:
+      used.length === 0 ? [] : [...used, layout("links", link("/app/ai-providers", said("screen.ai-providers.title")))],
   };
 }
 

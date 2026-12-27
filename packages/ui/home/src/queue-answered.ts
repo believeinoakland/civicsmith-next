@@ -17,7 +17,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { courtBefore, toldOf } from "./acting.ts";
-import { kindNamed } from "./item.ts";
+import { caseNamed, kindNamed } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, line, space, titled, turning } from "./parts.ts";
 import type { QueueView } from "./queue-seen.ts";
@@ -72,7 +72,7 @@ function didRow(view: QueueView, one: Did, at: number): View {
       return row({
         key,
         mark: withIcon("clock"),
-        words: [did, space, titled(one.case)],
+        words: [did, space, caseNamed(one.case)],
         beneath: together(said("screen.queue.until-then"), space, moment(one.until)),
         end,
       });

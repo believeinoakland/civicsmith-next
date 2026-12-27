@@ -80,7 +80,7 @@ export const home: HomeScreen = {
       urgent(view),
       headed(view),
       who === "new_member" ? welcome(view) : who === "new_team" ? firstSteps(view) : null,
-      layout("stack", told(view)),
+      layout("stack", told(view, who === "new_team")),
       state(feed, (page) =>
         together(
           layout("stack", before(page)),
@@ -88,6 +88,8 @@ export const home: HomeScreen = {
           who === "new_team" ? null : needsTeam(view, page),
         ),
       ),
+      // An invitation is told by the projects, and stands though the feed could not be read.
+      feed.is === "refused" || feed.is === "unreached" ? needsYou(view, null, isMember) : null,
       who === "new_team" ? null : areas(view),
       isMember || who === null
         ? state(own, ({ given }) => (isMember ? projects(view, given) : null))

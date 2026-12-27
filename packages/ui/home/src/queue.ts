@@ -24,7 +24,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { AT_NO_ACT, courtBefore } from "./acting.ts";
-import { actsOf, asideOf, wordedOf } from "./acts.ts";
+import { actsOf, asideOf, asidesOf, wordedOf } from "./acts.ts";
 import { type Case, type Item, itemRow, raisedByMachine } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, joined, space, titled, turning } from "./parts.ts";
@@ -121,7 +121,7 @@ function waiting(view: QueueView, page: Answer<"readFeed">): View {
   return together(
     unanswered(page),
     items.length > 0 && memory.choosing ? layout("note", said("screen.queue.choose-says")) : null,
-    courtBefore(view, wordedOf(items)),
+    courtBefore(view, [...wordedOf(items), ...asidesOf(items)]),
     items.length === 0
       ? nothing(page, memory.only, memory.turned.length === 0, page.items.length > 0)
       : memory.choosing

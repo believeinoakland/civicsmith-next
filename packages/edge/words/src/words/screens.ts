@@ -9667,7 +9667,7 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
   "screen.help-records-requests.no-guide": { en: "Your places give no steps for this, so they aren't known here." },
   "screen.help-records-requests.no-law": {
-    en: "Your places give no records law for this, so the law it goes under isn't known here.",
+    en: "No records law for this can be told from what your places give, so the law it goes under isn't known here.",
   },
   "screen.help-records-requests.no-place": {
     en: "Your team has chosen no place, so what the law asks of an office isn't known here. An administrator can choose one under Places and offices.",
@@ -9683,6 +9683,9 @@ export const SCREEN_WORDS = {
   },
   "screen.help-records-requests.steps": { en: "What to do, and what to expect" },
   "screen.help-records-requests.time": { en: "How long there is to answer" },
+  "screen.help-records-requests.time-passed-over": {
+    en: "Your places give a rule on time for this under a name that another rule has too, so how long it gives can't be told here. The law it stands in:",
+  },
   "screen.help-records-requests.title": { en: "How a records request works" },
   "screen.help-records-requests.unknown": { en: "What this page can't tell you" },
   "screen.help-records-requests.unknown-cost": { en: "What a copy may cost." },
@@ -9949,6 +9952,7 @@ export const SCREEN_WORDS = {
   "screen.queue.met-on": { en: "The day it was done, or the answer came" },
   "screen.queue.met-on-help": { en: "The day it really happened, though that was late." },
   "screen.queue.move-administrators": { en: "The administrators' move" },
+  "screen.queue.move-member": { en: "{member}'s move" },
   "screen.queue.move-owners": { en: "The project owners' move" },
   "screen.queue.muted-in": { en: "under" },
   "screen.queue.muted-item": { en: "this one alone:" },

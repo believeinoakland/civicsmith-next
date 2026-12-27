@@ -29,8 +29,12 @@ import { daysWritten, joined, line, space, titled } from "./parts.ts";
 
 export type Item = Answer<"readFeed">["items"][number];
 export type Case = Pick<Item["homes"]["cases"][number], "kind" | "id" | "title" | "state">;
-/** What an item's words turn on beside it: the member's language, and the clock. */
-export type Reader = { readonly liking: { readonly language: string }; readonly now: () => number };
+/** What an item's words turn on beside it: who reads them and in which language, and the clock. */
+export type Reader = {
+  readonly me: { readonly member: string } | null;
+  readonly liking: { readonly language: string };
+  readonly now: () => number;
+};
 
 // ---- its words ----
 
@@ -176,17 +180,20 @@ const UNFINISHED = [
 /** Whether an item says that something waits for somebody, whoever is told of it: by its kind, its day or its words. */
 export const waits = (item: Item): boolean =>
   UNFINISHED.includes(item.kind) || item.deadline !== null || moveOf(item) !== null;
-/** Whether an item is told to members by name and to nobody else. */
-export const isTold = ({ addressed }: Item): boolean =>
-  typeof addressed !== "string" && addressed.length > 0 && addressed.every(({ to }) => to === "member");
+type Named = Exclude<Item["addressed"], string>[number];
+const membersOf = ({ addressed }: Item): readonly string[] =>
+  typeof addressed === "string" ? [] : addressed.flatMap((one) => (one.to === "member" ? [one.member] : []));
+/** Whether an item is told to this member by name. The feed gives one that is no to-do to all who may see it, so it may
+ *  name others alone. */
+export const isTold = (item: Item, me: Reader["me"]): boolean => me !== null && membersOf(item).includes(me.member);
 /** The kinds whose day the team set, and no law. The day of a reminder is the member's own, and is none of these. */
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 const OWN_DAY = ["milestone_overdue", "milestone_reminder", "step_overdue"];
 
-/** Whose move an item is that is no to-do: by its kind or its words, else that of whom it is told to; nothing of one that
- *  asks nothing of anybody. */
+/** Whose move an item is that is no to-do: by its kind or its words, else that of each whom it is told to; nothing of one
+ *  that asks nothing of anybody. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
-function movesOn(item: Item): ViewPart {
+function movesOn({ me }: Reader, item: Item): ViewPart {
   const { addressed } = item;
   const [move, isAsked] = [moveOf(item), leadsTo(item).length > 0 || waits(item)];
   if (move === "ours" || move === "theirs")
@@ -194,29 +201,35 @@ function movesOn(item: Item): ViewPart {
       as: move === "ours" ? "strong" : "faint",
     });
   if (move === "administrators") return said("screen.queue.move-administrators");
-  if (isTold(item) && move === null) return isAsked ? tag(codeWord("feed", "mine"), { as: "strong" }) : null;
-  if (!isAsked && item.class === "status") return null;
+  if (!isAsked && (item.class === "status" || membersOf(item).length > 0)) return null;
   if (move === "nobody" || typeof addressed === "string") return tag(codeWord("feed", "nobody_yet"));
-  return line(
-    ...[...new Set(addressed.map(({ to }) => to))].map((to) =>
-      to === "administrators"
-        ? said("screen.queue.move-administrators")
-        : to === "owners"
-          ? said("screen.queue.move-owners")
-          : null,
+  const isMine = isTold(item, me);
+  return [
+    isMine ? tag(codeWord("feed", "mine"), { as: "strong" }) : null,
+    line(
+      ...[...new Set(addressed.map(({ to }) => to))].map((to) =>
+        to === "administrators"
+          ? said("screen.queue.move-administrators")
+          : to === "owners"
+            ? said("screen.queue.move-owners")
+            : null,
+      ),
+      ...membersOf(item)
+        .filter((member) => member !== me?.member)
+        .map((member) => said({ key: "screen.queue.move-member", values: { member } })),
+      ...addressed.map(fieldAsked),
     ),
-    ...addressed.map(fieldAsked),
-  );
+  ];
 }
 /** Whom an item asks by what they know, `null` for anybody else. */
-const fieldAsked = (one: Exclude<Item["addressed"], string>[number]): View | null =>
+const fieldAsked = (one: Named): View | null =>
   one.to === "expertise" ? said({ key: "screen.queue.asked-field", values: { expertise: one.label } }) : null;
 
 /** Whose an item is: of a to-do, the member's, several members' or nobody's; of any other, whose move. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
-function whose(item: Item): ViewPart {
+function whose(reader: Reader, item: Item): ViewPart {
   const { whose: held, addressed } = item;
-  if (held === null) return movesOn(item);
+  if (held === null) return movesOn(reader, item);
   const others =
     held !== "shared" || typeof addressed === "string"
       ? []
@@ -249,8 +262,8 @@ export function dueOf(reader: Reader, item: Item): View | null {
 
 /** The other questions and projects an item is under, and why there may be more. */
 // canon:kv0wer — An ancestor walk that cannot be completed is stated as undetermined, never silently shortened
-const alsoUnder = ({ homes }: Item, within: string | null): ViewPart => {
-  const others = homes.cases.filter(({ id }) => id !== within);
+const alsoUnder = ({ subject, homes }: Item, within: string | null): ViewPart => {
+  const others = homes.cases.filter(({ id }) => id !== within && id !== subject.id);
   return [
     others.length === 0
       ? null
@@ -264,25 +277,33 @@ const alsoUnder = ({ homes }: Item, within: string | null): ViewPart => {
 };
 
 /** Which values of an item name what it is about, by its kind, where that has no title of its own and its sentence doesn't
- *  hold the name. */
+ *  hold the name; none where its values don't tell. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 const NAMED_BY: Readonly<Record<string, readonly string[]>> = {
+  bringing_ended: ["team", "from"],
+  bringing_paused: ["team", "from"],
   capture_ended: ["address"],
   capture_request_paused: ["address"],
   copy_left_behind: ["tool", "name"],
+  follow_changed: [],
+  hold_told: [],
+  hold_unsaid: [],
   register_alert_came: ["docket", "host"],
   register_alerts_unread: ["host"],
   register_import_ended: ["register"],
   register_standing_paused: ["of"],
 };
-/** What an item says that names that already in its sentence. */
+/** What an item says of something that has no page, and that its sentence names. */
 const NAMES_IT = ["brought_nothing"];
 /** What an item is about, beside its sentence: by its title, what its kind is called, or the name its values hold, or that
- *  this isn't told; `null` where it is the case it stands under already. */
-function subjectOf({ kind, subject, summary, detail }: Item, within: string | null): View | null {
-  if (subject.id === within) return null;
+ *  this isn't told; `null` where its sentence names it, or where it is the case it stands under already. */
+function subjectOf({ kind, subject, homes, summary, detail }: Item, within: string | null): View | null {
+  if (subject.id === within || NAMES_IT.includes(summary.code)) return null;
   const named = NAMED_BY[kind];
-  if (named === undefined || subject.title !== null || NAMES_IT.includes(summary.code)) return titled(subject);
+  if (named === undefined || subject.title !== null) {
+    const under = homes.cases.find(({ kind: of, id }) => of === subject.kind && id === subject.id);
+    return under === undefined ? titled(subject) : caseNamed({ ...under, title: subject.title ?? under.title });
+  }
   const names = named
     .map((name) => summary.values[name] ?? detail.values[name])
     .filter((name) => typeof name === "string" && name !== "")
@@ -290,12 +311,22 @@ function subjectOf({ kind, subject, summary, detail }: Item, within: string | nu
   return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
 }
 /** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
-const PAGELESS = ["milestone", "wait"];
+const PAGELESS = ["engine", "jurisdiction_profile", "milestone", "security_tool", "team_domain", "wait"];
 
 /** What an item is called where it is spoken of apart from its row, such as in a refusal. */
 export const itemNamed = (reader: Reader, item: Item): View =>
   joined([sentence(reader, item.kind, item.summary) ?? kindNamed(item.kind), subjectOf(item, null)], " ") ??
   kindNamed(item.kind);
+
+/** Why it isn't known since when an item stands, as its kind says it; that alone where the kind only says there again what
+ *  the item says. */
+function sinceUntold(reader: Reader, { kind, summary, detail, raisedUnknown: why }: Item): View {
+  const isSaid = why === null || why === summary.code || why === detail.code;
+  const values = { ...summary.values, ...detail.values };
+  return undetermined(
+    (isSaid ? null : sentence(reader, kind, { code: why, values })) ?? said("screen.queue.since-untold"),
+  );
+}
 
 export type ItemDrawn = {
   /** The question or project the row stands under, which it then doesn't name again. */
@@ -337,14 +368,12 @@ export function itemRow(
       about === null || (isSaid ? PAGELESS.includes(subject.kind) : subject.title !== null)
         ? null
         : together(said("screen.queue.about"), space, about),
-      ...[whose(item)].flat(),
+      ...[whose(reader, item)].flat(),
       OWN_DAY.includes(kind)
         ? said(wordsOf("action_date_passed")?.says("own_window") ?? "screen.queue.how-untold")
         : null,
       ...[alsoUnder(item, within)].flat(),
-      item.raised === null
-        ? undetermined(said(wordsOf(kind)?.says(item.raisedUnknown ?? "") ?? "screen.queue.since-untold"))
-        : age(item.raised),
+      item.raised === null ? sinceUntold(reader, item) : age(item.raised),
     ],
     says: [
       acts ?? null,

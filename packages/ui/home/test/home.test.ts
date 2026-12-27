@@ -331,6 +331,25 @@ test("what a court can reach is said before a member's first act of a kind that 
   assert.ok(
     !drawn(queue, { readings: { feed, court: court([{ occasion: "record_check" }]) } }).says("screen.setup.court-says"),
   );
+  // Setting aside is an act of the queue alone, so the home doesn't warn of it.
+  const readings = { feed: page({ items: [NOTICED] }), court: court([]) };
+  assert.ok(drawn(queue, { readings }).says("screen.setup.court-says"));
+  assert.ok(!drawn(home, { mayStart: false, readings }).says("screen.setup.court-says"));
+});
+
+// canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+test("an item of which it isn't known since when it stands says so, and not again what it says", () => {
+  const says = { code: "dates_of_one_who_left", values: { member: "bo", dates: 2 } };
+  const left = item({
+    kind: "action_dates_left",
+    class: "status",
+    subject: { kind: "member", id: "bo", title: "bo" },
+    ...{ summary: says, detail: says, door: null, addressed: [{ to: "administrators" }], whose: null },
+    ...{ raised: null, raisedUnknown: "dates_of_one_who_left" },
+  });
+  const { keys } = drawn(queue, { readings: { feed: page({ items: [left] }) } });
+  assert.ok(keys.includes("screen.queue.since-untold"));
+  assert.equal(keys.filter((key) => key === "item.action_dates_left.says.dates_of_one_who_left").length, 1);
 });
 
 // canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
@@ -447,6 +466,21 @@ test("what waits for somebody stands under what needs the team, with whose move 
     const { says } = atHome({ readings: { feed: page({ items: [one] }) } });
     assert.ok(says("screen.home.needs-team") && says(move), move);
   }
+  // What was noticed is given to all who may see it, and is this member's only where it names them.
+  const passed = (member: string) => {
+    const said = { code: "date_passed", values: { day: "2026-10-01" } };
+    const one = item({
+      kind: "action_date_passed",
+      class: "noticed",
+      subject: { kind: "action", id: "ACT-1", title: "Ask" },
+      ...{ summary: said, detail: said, door: null, addressed: [{ to: "member", member }], whose: null },
+      options: [{ op: { name: "settle_clock" }, on: { kind: "action_date", id: "d-1" } }],
+    });
+    return atHome({ readings: { feed: page({ items: [one] }) } }).says;
+  };
+  assert.ok(passed("ana")("screen.home.needs-you") && passed("ana")(codeWord("feed", "mine")));
+  assert.ok(passed("bo")("screen.home.needs-team") && passed("bo")("screen.queue.move-member"));
+  assert.ok(!passed("bo")("screen.home.needs-you") && !passed("bo")(codeWord("feed", "mine")));
 });
 
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
@@ -469,6 +503,11 @@ test("where a source failed or a read was refused, the home says so, and never t
   });
   assert.ok(says("screen.queue.not-whole") && says("screen.project-dashboard.glance-unread"));
   assert.ok(!says("screen.shell.block-quiet"));
+  // An invitation is told by the projects, and stands though the feed can't be read.
+  const unread = atHome({
+    readings: { feed: { is: "unreached" }, own: owns(own("joined"), own("invited", "PROJ-2")) },
+  });
+  assert.ok(unread.acts.includes("join_project"));
 });
 
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
@@ -602,6 +641,11 @@ test("the help on a records request tells what the places give, and says of the 
     assert.ok(differs.says(key), key);
   const monday = shows([PLACE], [ASKING], [{ ...RULE, onlyOn: ["mon"] }], missing);
   assert.ok(monday.says("screen.due-date.rule-only-on") && monday.says(codeWord("instance", "mon")));
+  // A time that stands under another rule's name is not a time the places don't give.
+  const other = { ...RULE, appliesTo: { what: "claim" }, passedOver: [RULE] };
+  const passedOver = shows([PLACE], [ASKING], [other], missing);
+  assert.ok(passedOver.says("screen.help-records-requests.time-passed-over"));
+  assert.ok(!passedOver.says("screen.help-records-requests.no-time"));
   const unneeded = shows([PLACE], [ASKING], [RULE], { profiles: { state: "none_needed" } });
   assert.ok(unneeded.says("screen.help-records-requests.no-procedure"));
   assert.ok(!unneeded.says("screen.help-records-requests.no-guide"));

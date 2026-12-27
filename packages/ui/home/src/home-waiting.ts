@@ -41,7 +41,7 @@ function pressing(view: HomeView, item: Item): Phrase | null {
   const move = moveOf(item);
   if (move === "ours") return "screen.project-dashboard.days-passed";
   if (move === "theirs") return "screen.home.no-reply";
-  if (!isYours(item)) return null;
+  if (!isYours(item, view.me)) return null;
   if (isNear(view, item)) return "screen.home.due-soon";
   return ASKED.includes(item.kind) ? "screen.home.waits-for-answer" : null;
 }
@@ -118,25 +118,30 @@ export const invitations = (view: HomeView): readonly View[] => {
 };
 
 /** What is the member's to do, soonest first. An invitation stands first where they are in a project already; where they
- *  are in none, it stands with the ways into one. */
-export const needsYou = (view: HomeView, page: Page, isInOne: boolean): ViewPart => {
-  const { you } = waiting(page);
+ *  are in none, it stands with the ways into one. Without a page, where the feed could not be read, it stands alone. */
+export const needsYou = (view: HomeView, page: Page | null, isInOne: boolean): ViewPart => {
+  const you = page === null ? [] : waiting(page, view.me).you;
   return listed(view, "screen.home.needs-you", "screen.home.needs-you-means", you, isInOne ? invitations(view) : []);
 };
 
 export const needsTeam = (view: HomeView, page: Page): ViewPart =>
-  listed(view, "screen.home.needs-team", "screen.home.needs-team-means", waiting(page).team);
+  listed(view, "screen.home.needs-team", "screen.home.needs-team-means", waiting(page, view.me).team);
 
 /** What came since the member last looked, as far as the feed says: what members did is in no read. */
 export const news = (view: HomeView, page: Page): ViewPart =>
-  listed(view, "screen.home.news", "screen.home.news-means", waiting(page).news);
+  listed(view, "screen.home.news", "screen.home.news-means", waiting(page, view.me).news);
 
-/** What stands once above every act of the home that is not public: what a court can reach. */
-export function told(view: HomeView): View | null {
+/** What stands once above every act of the home that is not public: what a court can reach. A new team's home has the
+ *  member's own items alone. */
+export function told(view: HomeView, isNewTeam: boolean): View | null {
   const { feed, own, listed: open } = view.readings;
-  const { you, team, news: came }: Waiting = feed.is === "read" ? waiting(feed.value) : { you: [], team: [], news: [] };
+  const {
+    you,
+    team,
+    news: came,
+  }: Waiting = feed.is === "read" ? waiting(feed.value, view.me) : { you: [], team: [], news: [] };
   return courtBefore(view, [
-    ...wordedOf([you, team, came].flatMap((items) => items.slice(0, ROWS))),
+    ...wordedOf((isNewTeam ? [you] : [you, team, came]).flatMap((items) => items.slice(0, ROWS))),
     ...(own.is === "read" && invitedTo(own.value.given).length > 0 ? [OPS.joinProject] : []),
     ...(open.is === "read" && open.value.entries.some(({ request }) => request !== "open") ? [OPS.requestToJoin] : []),
   ]);
