@@ -682,6 +682,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     text,
     landing,
     capturing,
+    withholding,
+    /** The captured files as they are. */
+    files: keptFiles(fileHold(keeping)),
     /** Runs the work with what the litigation hold's check answers of a document. */
     holding: <T>(document: Id<string>, work: (hold: HoldAnswer) => T): Promise<T> =>
       askHold(own.store, { form: "bundle", bundle: document }, work),

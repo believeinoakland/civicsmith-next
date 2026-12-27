@@ -20,7 +20,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
-import { captureCame, hasGivenWay } from "./giving-way.ts";
+import { captureCame, hasGivenWay, markOf } from "./giving-way.ts";
 import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
@@ -199,7 +199,7 @@ function homesOf(state: State, capture: string, sight: Sight) {
   // be its own as they came, and nothing brings them back into it.
   const homes = state
     .rows(
-      sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture}) ORDER BY holds DESC, n`,
+      sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture} OR (covered = 1 AND capture = ${markOf(state, capture)})) ORDER BY holds DESC, n`,
     )
     .map((row) => ({
       document: String(row.document) as C.InformationId,

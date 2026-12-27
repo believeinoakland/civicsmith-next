@@ -145,6 +145,7 @@ import { forgetCaptured as forgetCapturedImpl } from "./src/forgetting.ts";
 import {
   cameAs as cameAsImpl,
   capturesOf as capturesOfImpl,
+  coverCame as coverCameImpl,
   replaceFile as replaceFileImpl,
 } from "./src/giving-way.ts";
 import { gradeOf as gradeOfImpl } from "./src/grade.ts";
@@ -1341,12 +1342,14 @@ export const passDocuments: (
   to: Actor,
   reason: string,
 ) => void = passDocumentsImpl;
-/** The digest and the size of the file a document came as, which gave way since (`replaceFile`) and is held no more. */
-export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number };
+/** The digest and the size of the file a document came as, which gave way since (`replaceFile`) and is held no more; both
+ *  `null` once they may not be told (`coverCame`). */
+export type CameAs =
+  { readonly capture: Sha256Hex; readonly bytes: number } | { readonly capture: null; readonly bytes: null };
 /** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
-/** The digest of the file a document came as, where that gave way, and last that of the one it holds; none of what holds
+/** The digest of the file a document came as, where that gave way and is told, and last that of the one it holds; none of what holds
  *  and held none. */
 export const capturesOf: (hold: CaptureHold, document: Id<string>) => readonly Sha256Hex[] = capturesOfImpl;
 /** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
@@ -1381,6 +1384,15 @@ export const replaceFile: (
   document: Id<string>,
   replaced: FileReplaced,
 ) => void = replaceFileImpl;
+/** Takes the hold, the open transaction, a document whose file gave way though nothing was sent after all, and what the
+ *  hold's check answered of it; and puts a mark, under a secret of the team's copy, in the place of the digest it came
+ *  by, whose size and attestations go. By it the same bytes brought in again are this document's as before, with no
+ *  receipt; answers such as `AddressServed` give the mark, the digest of no file. The secret is in no answer. The copy
+ *  states the digest still, and gives way next (`replaceFile`). One whose digest stands plain no more is a defect and
+ *  throws. For `forgetAsItCame` of `intake/withholding` alone. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const coverCame: (hold: CaptureHold, tx: Transaction, document: Id<string>, answer: HoldAnswer) => void =
+  coverCameImpl;
 /** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones, the names of its arrivals (`arrivalNamed`)
