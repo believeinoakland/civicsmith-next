@@ -57,6 +57,7 @@ import {
   fold as foldImpl,
   heading as headingImpl,
   layout as layoutImpl,
+  linkBeside as linkBesideImpl,
   link as linkImpl,
   list as listImpl,
   paragraph as paragraphImpl,
@@ -355,6 +356,11 @@ export const link: (
   words: ViewPart,
   options?: { readonly as?: "button" | "primary" | "door" },
 ) => View = linkImpl;
+/** Leads to a page of somebody else's that is read or worked on beside this one, such as the page where an account is
+ *  signed up for: it opens in a tab of its own, so that what stands on the screen stays, and is told nothing of where it
+ *  was opened from. `as` draws it as a button. */
+export const linkBeside: (address: string, words: ViewPart, options?: { readonly as?: "button" }) => View =
+  linkBesideImpl;
 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */
@@ -1313,6 +1319,12 @@ export type ScreenDesk<M> = {
  *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it; `landmark`, which of
  *    the screens the frame leads to it is.
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
+ *  - `takesBrought`, for the one screen that finishes what a member began with the program that keeps keys and sign-ins
+ *    (`fleet/keyholder`). That program sends the browser to `/` with a query (its `Returned`, `KeyReturned` or
+ *    `ProgramReturned`): the shell takes it out of the address and history at once, and opens this screen with that query,
+ *    without its `?`, as the address's `secret`. Where nobody is signed in it waits in the page's memory alone, for whoever
+ *    signs in next, and is gone once they leave. It is told by its names alone: anybody can write such an address, so the
+ *    screen takes nothing in it for true. Any other query changes nothing.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
  *  - `foot`, what stands at the foot of a published page, beside the credit: who signed it, and by which key.
@@ -1333,6 +1345,7 @@ export type Screen<R, M> = {
   readonly opensPlace?: true;
   readonly landmark?: Landmark;
   readonly opens?: readonly string[];
+  readonly takesBrought?: true;
   readonly path?: (view: ScreenView<R, M>) => readonly PathStep[];
   readonly band?: (view: ScreenView<R, M>) => Band;
   // canon:0wgzgq — The frames differ at a glance by ground, masthead and band

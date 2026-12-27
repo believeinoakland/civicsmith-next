@@ -8,6 +8,8 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { back as backImpl } from "./src/back.ts";
+import { connect as connectImpl } from "./src/connect.ts";
 import { forProject as forProjectImpl } from "./src/project.ts";
 import { providers as providersImpl } from "./src/providers.ts";
 
@@ -29,3 +31,20 @@ export const aiProviders: AnyScreen = defineScreen(providersImpl);
  *  same, with who decides, and may add a team's account that is opened to projects. */
 // canon:s8y8kv — AI for this project
 export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
+
+// ---- connecting an AI ----
+
+/** The steps by which an account is connected, at `/app/connect-ai/<plan>/<whose>`, `<whose>` being `team`, `mine` or a
+ *  project's id; or, with an account's id in the plan's place, by which that one is connected again: who receives what is
+ *  sent, with the provider's terms to read or not; signing up with the provider; each way the plan offers of giving its
+ *  key or signing in, with the keyholder's limits told first; the warning to accept, where the provider may train on what
+ *  is sent; and turning it on in its place. A key, a token or a code goes from the browser straight to the program that
+ *  keeps it. Whoever may not set that owner's accounts is told who does, with no act. */
+// canon:7gsw18 — Connect an AI
+export const connectAi: AnyScreen = defineScreen(connectImpl);
+
+/** Where the browser comes back to from the program that keeps keys and sign-ins, at `/app/ai-connected`, by the shell
+ *  alone (`Screen.takesBrought` of `ui/shell`): it finishes what its reader began, by their press, or says why nothing
+ *  came of it, with the way to begin again. What somebody else began is refused, and connects nothing. */
+// canon:7gsw18 — Connect an AI
+export const aiConnected: AnyScreen = defineScreen(backImpl);

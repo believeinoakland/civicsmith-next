@@ -9,6 +9,9 @@ import * as use from "@civicsmith/slice-ai-use";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as webSearch from "@civicsmith/slice-web-search";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { back } from "../src/back.ts";
+import { connect } from "../src/connect.ts";
+import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
@@ -32,12 +35,13 @@ type Given = {
   readonly administrator?: boolean;
   readonly subject?: string | null;
   readonly within?: string | null;
+  readonly secret?: string | null;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
 function drawn<R, M>(screen: Screen<R, M>, given: Given = {}) {
-  const { readings = {}, memory, administrator = false, subject = null, within = null } = given;
+  const { readings = {}, memory, administrator = false, subject = null, within = null, secret = null } = given;
   const view = screen.draw({
-    address: { subject, within, secret: null },
+    address: { subject, within, secret },
     beside: null,
     me: { ...MEMBER, administrator },
     // What a test doesn't give is still being asked for.
@@ -286,4 +290,148 @@ test("a check the team requires can be made stricter for a project, and never le
   assert.ok(required("team").says("screen.ai.check-tighten") && required("team").says("screen.ai.check-locked"));
   assert.ok(!required("team").says("screen.ai.check-leave-off"));
   assert.ok(required("project").says("screen.ai.check-leave-off"));
+});
+
+// ---- Connect an AI ----
+
+const connecting = (over: object = {}, more: Given = {}) =>
+  drawn(connect, {
+    administrator: true,
+    subject: "north-api",
+    within: "team",
+    ...more,
+    readings: {
+      catalog: yes(catalog({ plans: [plan(over), ...catalog().plans.slice(1)] })),
+      owned: yes({ accounts: [], order: [], federated: [{ name: "north-org", provider: "north" }], decide: ["ana"] }),
+      ...more.readings,
+    },
+  });
+const ownedBy = (accounts: readonly ReturnType<typeof account>[]) =>
+  yes({ accounts, order: accounts.map((one) => one.account), federated: [], decide: ["ana"] });
+
+// canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
+test("each way of connecting has its own act, after what is told of it, and none is chosen beforehand", () => {
+  const cases = {
+    key: "connectAccount",
+    key_at_gateway: "connectAccount",
+    federated: "connectAccount",
+    reference: "connectAccount",
+    built_in: "connectAccount",
+    program: "beginSignIn",
+    program_key: "beginSignIn",
+    keyholder: "beginSignIn",
+    keyholder_token: "beginSignIn",
+  } as const satisfies Record<aiCatalog.ConnectWay, string>;
+  for (const [name, op] of Object.entries(cases)) {
+    const way = name as aiCatalog.ConnectWay;
+    const { acts, says } = connecting({ ways: [way] });
+    assert.deepEqual(acts, [OPS[op].name], way);
+    // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+    assert.deepEqual(limitsFor(way), aiCatalog.wayLimits(way), way);
+    assert.equal(says("keyholder.replaceable-by-hosting-account"), limitsFor(way).length > 0, way);
+  }
+  const ways = { ways: ["key", "reference"] };
+  assert.deepEqual(connecting(ways).acts, []);
+  assert.deepEqual(connecting(ways, { memory: { way: "reference" } }).acts, [OPS.connectAccount.name]);
+  assert.ok(connecting().says("screen.ai.terms") && connecting().says("screen.ai.goes-to"));
+});
+
+// canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
+test("a sign-in is finished on the page only where nothing is to be given or sent back", () => {
+  const form = { action: "https://keys.example/give", ticket: "one", ticketField: "ticket", givenField: "token" };
+  const cases = [
+    ["code_pasted", form, null, false],
+    ["address_pasted", form, null, false],
+    ["token_entered", form, null, false],
+    ["returned", null, null, false],
+    ["code_shown", null, "WXYZ", true],
+    ["page_only", null, null, true],
+  ] as const;
+  for (const [ends, give, codeToType, isFinished] of cases) {
+    const page = ends === "token_entered" ? null : "https://north.example/sign-in";
+    const signIn = { signIn: "one", ends, page, codeToType, give, lapses: AT };
+    const { acts } = connecting({}, { memory: { ...NOT_BEGUN, signIn } });
+    assert.deepEqual(acts, isFinished ? [OPS.finishSignIn.name] : [], ends);
+  }
+});
+
+// canon:7gsw18 — Connect an AI
+test("an account goes from its key to its warning to being switched on, a step at a time", () => {
+  const stands = (over: object) => {
+    const one = account({ on: false, ...over });
+    return connecting(
+      {},
+      { subject: one.account, readings: { owned: ownedBy([one, account({ account: "AIACCT-2" })]) } },
+    );
+  };
+  const free = { plan: "south-free", ais: ["south-1"] };
+  assert.ok(stands({ connection: "awaited", keyDue: "place-2" }).acts.includes(OPS.confirmKeyEntered.name));
+  assert.ok(!stands({ connection: "awaited", keyDue: "place-2" }).acts.includes(OPS.switchAccount.name));
+  // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
+  assert.ok(stands(free).acts.includes(OPS.acceptWarning.name) && !stands(free).acts.includes(OPS.switchAccount.name));
+  const { acts } = stands({ ...free, warningAccepted: { version: "2", by: "ana", at: AT } });
+  assert.ok(acts.includes(OPS.switchAccount.name) && acts.includes(OPS.orderAccounts.name));
+  assert.ok(!acts.includes(OPS.acceptWarning.name));
+});
+
+// canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
+test("whoever may not set an owner's accounts is told who does, and connects none", () => {
+  const theirs = connecting({}, { administrator: false });
+  assert.deepEqual(theirs.acts, []);
+  assert.ok(theirs.says("screen.connect-ai.decide"));
+  const mine = { owned: yes({ accounts: [], order: [], federated: null, decide: null }) };
+  const own = connecting({ ways: ["program"] }, { administrator: false, within: "mine", readings: mine });
+  assert.deepEqual(own.acts, [OPS.beginSignIn.name]);
+  assert.ok(own.says("screen.connect-ai.own-only"));
+});
+
+// ---- the way back ----
+
+const waitsFor = account({ connection: "awaited", keyDue: "place-2" });
+const cameBack = (secret: string | null, more: Given = {}) =>
+  drawn(back, {
+    secret,
+    ...more,
+    readings: { own: yes([]), team: yes([waitsFor]), projects: yes([]), ...more.readings },
+  });
+
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+test("what came back is finished by whoever began it: a key by the account that waits for it, a sign-in by its receipt", () => {
+  assert.deepEqual(cameBack("place=place-2&given=true").acts, [OPS.confirmKeyEntered.name]);
+  const another = cameBack("place=place-9&given=true");
+  assert.deepEqual(another.acts, []);
+  assert.ok(another.says("screen.ai-connected.none-waits"));
+  // While a project's accounts can't be read, nothing says that none waits.
+  assert.ok(
+    !cameBack("place=place-9&given=true", { readings: { projects: yes([WAITING]) } }).says(
+      "screen.ai-connected.none-waits",
+    ),
+  );
+  assert.deepEqual(cameBack("connection=c-1&receipt=r-1").acts, [OPS.finishSignIn.name]);
+  assert.deepEqual(cameBack("connection=c-1&receipt=r-1", { administrator: true }).acts, [
+    OPS.finishSignIn.name,
+    OPS.finishSearchKey.name,
+  ]);
+  assert.deepEqual(cameBack("signIn=s-1&given=true").acts, [OPS.finishSignIn.name]);
+  assert.ok(cameBack("test=t-1&given=true").says("screen.ai-connected.test-goes-on"));
+  assert.ok(cameBack(null).says("screen.ai-connected.nothing-came"));
+});
+
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+test("what came to nothing says why, with the way to begin again, and finishes nothing", () => {
+  const cases = [
+    [
+      "place=place-2&refused=store-refused",
+      "keyholder.key-returned.refused.store-refused",
+      "screen.connect-ai.begin-again",
+    ],
+    ["connection=c-1&refused=declined", "keyholder.declined", "screen.ai-connected.yours"],
+    ["refused=ticket-unknown", "keyholder.ticket-unknown", "screen.ai-connected.yours"],
+    ["refused=anything-at-all", "screen.ai-connected.nothing-done", "screen.ai-connected.yours"],
+  ] as const;
+  for (const [secret, why, way] of cases) {
+    const { acts, says } = cameBack(secret);
+    assert.deepEqual(acts, [], secret);
+    assert.ok(says("screen.ai-connected.nothing-done") && says(why) && says(way), secret);
+  }
 });

@@ -177,7 +177,8 @@ type OnPlan = {
   readonly prices: Parameters<typeof factShown<readonly PriceLine[]>>[0];
   readonly checks: Extract<AnyAi, { readonly checks: unknown }>["checks"];
 };
-const onPlan = (ai: AnyAi, plan: string): OnPlan | null =>
+/** What a plan says of an AI, or an AI of the team's own of itself; `null` where the plan doesn't reach it. */
+export const onPlan = (ai: AnyAi, plan: string): OnPlan | null =>
   isOwn(ai) ? ai : (ai.plans.find((one) => one.plan === plan) ?? null);
 
 /** What each thing the provider meters costs. */
@@ -409,7 +410,7 @@ export const trainingWarning = ({ trainsOnContent }: ListedPlan, language: strin
     : turnedAway(strong(said("screen.ai.trains")), space, written(inLanguage(trainsOnContent.warning, language)));
 
 /** Whether a plan can be connected now. */
-const connectable = ({ standing, ways }: ListedPlan): boolean =>
+export const connectable = ({ standing, ways }: ListedPlan): boolean =>
   ways.length > 0 && (standing.standing === "listed" || standing.standing === "watch");
 
 /** One plan: what is paid and how, what it binds to, the AIs it reaches, and the way to connect it for `whose`, `null`

@@ -10,7 +10,7 @@ import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as webSearch from "@civicsmith/slice-web-search";
 import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
-type Owned = Pick<typeof authority, "projectStanding"> &
+type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "teamZone" | "toldOfCourt"> &
   Pick<
     typeof accounts,
@@ -101,6 +101,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openAccount: opRef("open_ai_account"),
   orderAccounts: opRef("order_ai_accounts"),
   ownersAi: opRef("owners_ai"),
+  ownProjects: opRef("own_projects"),
   payPastFree: opRef("pay_past_free_ai_amount"),
   preferAi: opRef("prefer_ai"),
   projectStanding: opRef("project_standing"),

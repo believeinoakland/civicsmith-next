@@ -40,6 +40,7 @@ import type { Answer } from "./ops.ts";
 export const AT = {
   providers: ["app", "ai-providers"],
   connect: ["app", "connect-ai", ":subject", ":within"],
+  back: ["app", "ai-connected"],
   yours: ["app", "your-ai"],
   project: ["app", "project-ai", ":subject"],
   test: ["app", "test-ai", ":subject"],
@@ -53,6 +54,13 @@ export const whoseOf = (owner: AccountOwner): Whose =>
 /** Where a plan is connected; or, given an account's id in the plan's place, where that account is connected again. */
 export const connectAt = (planOrAccount: string, whose: Whose): string =>
   screenAddress(AT.connect, { subject: planOrAccount, within: whose });
+/** The page where the accounts of whoever an account belongs to are set. */
+export const setAt = (whose: Whose): string =>
+  whose === "team"
+    ? screenAddress(AT.providers)
+    : whose === "mine"
+      ? screenAddress(AT.yours)
+      : screenAddress(AT.project, { subject: whose });
 /** Whether an address names an account to connect again, and not a plan. */
 export const isAccount = (id: string): boolean => id.startsWith("AIACCT-");
 
