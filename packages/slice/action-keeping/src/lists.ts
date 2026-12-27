@@ -15,6 +15,7 @@ import { Eyes, holderToday } from "./eyes.ts";
 import { STATES } from "./fold.ts";
 import { type HeldAction, heldAction, standingOf } from "./held.ts";
 import { mayGoOut } from "./judged.ts";
+import { kindNow } from "./kinds.ts";
 import { readAs } from "./letters.ts";
 import type { ActionParts } from "./parts.ts";
 import { briefShown, statesOf } from "./shown.ts";
@@ -176,7 +177,8 @@ export async function projectActionsRun(
       const stands = standingOf(state, held.action)?.state ?? "planned";
       const to = held.part("to")?.value;
       if (stands === "planned" || to === undefined || !mayGoOut(state, held.action)) return null;
-      return { action: held.action, kind: held.kind, to: outlineOf(state, ctx, to, tells), state: stands };
+      const label = kindNow(state, held.kind)?.label ?? null;
+      return { action: held.action, kind: held.kind, label, to: outlineOf(state, ctx, to, tells), state: stands };
     },
   );
 }
