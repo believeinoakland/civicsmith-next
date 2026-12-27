@@ -233,7 +233,8 @@ export const expand = (s: string): string =>
 const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
 
 /** The declaration a part begins with, saying no more than one does. */
-const DECLARATION = /^<\?xml(?:\s+(?:version|encoding|standalone)\s*=\s*(?:"[\w.-]*"|'[\w.-]*'))*\s*\?>/;
+const DECLARATION =
+  /^<\?xml(?:\s+(?:version\s*=\s*["'][\d.]+["']|encoding\s*=\s*["'][\w.-]+["']|standalone\s*=\s*["'](?:yes|no)["']))*\s*\?>/;
 
 const NAME = /[^\s/>=]+/y;
 const SPACE = /\s*/y;

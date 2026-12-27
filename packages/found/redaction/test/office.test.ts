@@ -617,3 +617,78 @@ test("a removed name goes from a package's own lists, an instruction, and wherev
   assert.doesNotMatch(holds(r.bytes), /Mari|Gonzalez/);
   assert.ok(r.leftOut.includes("hidden_words"));
 });
+
+test("a passage allowed where a cell shows it still refuses the copy where another cell states it unshown", async () => {
+  const [cell, allow] = [cells("Payments", "A2"), { shownElsewhere: "allow" }] as const;
+  const row = (c: string) => ({
+    "xl/worksheets/sheet2.xml": (s: string) => s.replace("</sheetData>", `<row r="50">${c}</row></sheetData>`),
+  });
+  const again = '<c r="B50" t="inlineStr"><is><t>Maria Gonzalez</t></is></c>';
+  const shown = copied(await redactFile(changed(fixture("payments.xlsx"), row(again)), [cell], allow));
+  assert.equal(shown.stillShown.length, 1);
+  const beside = `<c r="A50"><v>5</v><is><t>To Maria Gonzalez, 12 May</t></is></c>${again}`;
+  const file = changed(fixture("payments.xlsx"), row(beside));
+  assert.equal(refused(await redactFile(file, [cell], allow)), "removal_unproven/still_hidden/null");
+});
+
+test("a figure shown rounded, and a cell's text that says its shown value again, are no hidden words", async () => {
+  const add = '<row r="50"><c r="A50"><v>9876.54</v></c><c r="B50" s="1"><v>9876.54</v></c></row></sheetData>';
+  const sheet = changed(fixture("payments.xlsx"), {
+    "xl/worksheets/sheet2.xml": (s) => s.replace("</sheetData>", add),
+    "xl/styles.xml": (s) => s.replace(/(<cellXfs[^>]*>\s*<xf [^]*?<xf [^>]*?numFmtId=")\d+"/, '$13"'),
+  });
+  copied(await redactFile(sheet, [cells("Other", "A50")], { shownElsewhere: "allow" }));
+  const value =
+    '<table:table-cell office:value-type="float" office:value="98765"><text:p>98,765</text:p></table:table-cell>';
+  const r = copied(
+    await redactFile(
+      changed(fixture("payments.ods"), { "content.xml": odsRow(value + value) }),
+      [cells("Other", "A1")],
+      {
+        shownElsewhere: "allow",
+      },
+    ),
+  );
+  assert.match(holds(r.bytes), />98,765</);
+  assert.ok(!r.leftOut.includes("hidden_words"));
+});
+
+test("a removed name that names an element or an attribute, in no namespace of the format's or as none of it is, refuses the copy", async () => {
+  const styled = (x: string) =>
+    changed(fixture("payments.xlsx"), { "xl/styles.xml": (s) => s.replace("</styleSheet>", `${x}</styleSheet>`) });
+  for (const x of [
+    "<Maria_Gonzalez/>",
+    '<c:case xmlns:c="http://example.com/case" MariaGonzalez="1"/>',
+    '<c:MariaGonzalez xmlns:c="http://example.com/case"/>',
+  ])
+    assert.equal(
+      refused(await redactFile(styled(x), [cells("Payments", "A2")])),
+      "removal_unproven/still_hidden/null",
+      x,
+    );
+  // A name of the format's own that says the same is not looked for.
+  const own = changed(fixture("report.docx"), {
+    "word/document.xml": (s) => s.replace("<w:sectPr", "<w:p><w:r><w:t>Table properties</w:t></w:r></w:p><w:sectPr"),
+    "word/styles.xml": (s) => s.replace("</w:styles>", "<w:tableProperties/></w:styles>"),
+  });
+  const at = (await said(own, "docx")).indexOf("Table properties");
+  copied(await redactFile(own, [para(at)]));
+  const r = copied(
+    await redactFile(styled('<x xmlns:q="http://example.com/Maria-Gonzalez"/>'), [cells("Payments", "A2")]),
+  );
+  assert.doesNotMatch(holds(r.bytes), /Maria/);
+});
+
+test("a workbook's header or footer goes whole", async () => {
+  const file = changed(fixture("payments.xlsx"), {
+    "xl/worksheets/sheet2.xml": (s) =>
+      s.replace(
+        /<headerFooter[^]*<\/headerFooter>|(?=<\/worksheet>)/,
+        "<headerFooter><oddHeader>&amp;CMaria Gonzalez</oddHeader><oddFooter>&amp;LOakland</oddFooter></headerFooter>",
+      ),
+  });
+  const units = await read(file, "xlsx");
+  const header = units.find((u) => u.text === "Maria Gonzalez" && u.kind === "header")!;
+  const r = await redactFile(file, [{ at: "extent", extent: header.place }], { shownElsewhere: "allow" });
+  assert.doesNotMatch(holds(copied(r).bytes), /CMaria/);
+});

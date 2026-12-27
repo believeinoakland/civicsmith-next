@@ -238,6 +238,17 @@ export class Passages {
     return this.shownIn(text) > 0;
   }
 
+  /** Whether a removed passage stands in what a cell states, as it is or with its codes undone, and is no more than what
+   *  a reader was shown: `shown` are the texts it stands in there. A number may be shown as a date, or rounded. */
+  isUnshown(says: string, shown: readonly Folded[]): boolean {
+    if (!Number.isNaN(Number(says))) return false;
+    const plain = unescaped(says);
+    const both = plain === says ? [says] : [says, plain];
+    if (!both.some((one) => this.inShown(one))) return false;
+    const folds = both.map((one) => fold(one).letters);
+    return !shown.some(({ letters }) => folds.some((one) => letters.includes(one)));
+  }
+
   /** Whether a removed passage, or four of its words together, stands in a text no reader is shown, as it is or with
    *  its escapes undone. Without `figures`, one that is digits alone is not looked for. */
   inHidden(text: string, figures = true): boolean {

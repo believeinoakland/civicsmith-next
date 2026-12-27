@@ -21,7 +21,7 @@ import type { Asked } from "./places.ts";
 import { digestOf } from "./platform.ts";
 import { isWithout, type Piece, pieceWeight, type Reading, readPieces, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
-import { type Copy, type LeftOuts, MARK, type Passages, shownOr, unescaped } from "./words.ts";
+import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
 import {
   type Attr,
   bare,
@@ -573,16 +573,27 @@ export async function redactOffice(
   const { said, kinds, cutPieces, texts, cells, isKept } = made;
   // The copy is read as any file is read, and every element of it held against the original's.
   const shownAt: Extent[] = [];
+  const shown: Folded[] = [];
   const copied: Piece["kind"][] = [];
   let next = 0;
+  // A workbook's header that is a mark alone has no word, and its reader gives none for it.
+  const isGone = (piece: number): boolean => {
+    const list = cutPieces.get(piece);
+    return list !== undefined && /^(?:header|footer)$/.test(kinds[piece]!) && isWithout(texts.get(piece)!, list, MARK);
+  };
   const hold = async (p: Piece): Promise<void> => {
     copied.push(p.kind);
     if (passages.inShown(p.text)) {
       whole.take(TAKEN_WEIGHT);
       shownAt.push(p.place);
+      if (allow) {
+        const text = fold(p.text);
+        whole.take(3 * text.letters.length);
+        shown.push(text);
+      }
     }
     if (!isKept(p)) return;
-    while (said[next] === null) next++;
+    while (said[next] === null || (isGone(next) && !p.text.includes(MARK))) next++;
     const piece = next++;
     const list = cutPieces.get(piece);
     if (kinds[piece] !== p.kind) throw unproven("copy_differs");
@@ -592,9 +603,10 @@ export async function redactOffice(
   const read = await readPieces(made.bytes, format, null, yieldNow, whole, hold).catch((e: unknown) => {
     throw unlike(e);
   });
-  if (said.slice(next).some((one) => one !== null)) throw unproven("copy_differs");
+  if (said.slice(next).some((one, i) => one !== null && !isGone(next + i))) throw unproven("copy_differs");
   if (cells.length) await proveCells(made.bytes, bytes, cells);
-  const proof = { kinds: copied, isShown: shownAt.length > 0 };
+  // Where a passage is shown and may not be, there is no copy whatever its cells state.
+  const proof = { kinds: copied, shown: shownAt.length > 0 && !allow ? null : shown };
   await whole.within((room) => proveHidden(made.bytes, format, proof, passages, room, yieldNow));
   return {
     bytes: made.bytes,
@@ -1147,7 +1159,7 @@ async function clearHidden(
     await parts.read(name, async (m) => {
       const e = parts.edits();
       for (const h of hiddenOf(format, name, m, { known: known.in(name, m), isRead }, parts.room, named)) {
-        if (h.isCells || !passages.inHidden(h.says, h.figures ?? true)) continue;
+        if (h.isCells || !passages.inHidden(h.says, h.figures ?? true) || h.isNone?.()) continue;
         if (h.needed) throw unproven("still_hidden");
         for (const r of h.at()) e.put(r.from, r.to, r.instead);
         leftOut.add("hidden_words");
@@ -1333,6 +1345,9 @@ interface Hidden {
   readonly figures?: boolean;
   /** Whether it is what a workbook's cells show, which a reader was told of already. */
   readonly isCells?: true;
+  /** Asked where a passage stands in it: whether that is no hidden word, but a name of the format's own, or what a cell
+   *  shows said over again. */
+  readonly isNone?: () => boolean;
   readonly says: string;
   at(): readonly { readonly from: number; readonly to: number; readonly instead: string }[];
 }
@@ -1349,8 +1364,45 @@ const OWN_VALUE =
 const ownFigures = (e: Element, a: Attr, local: string): boolean =>
   OWN_FIGURES.test(local) || a.name === "office:value" || (/^val(?:ue)?$/.test(local) && OWN_VALUE.test(e.local));
 
-/** What a package's list of its parts and their relationships say of their own: the names of formats. */
-const FORMAT_NAME = /^(?:https?:\/\/[\w.-]+\/|urn:|application\/|image\/|text\/|audio\/|video\/)[\w.:/+;=-]*$/;
+/** The names that the formats give themselves and their kinds of parts. Any other is of whoever made the file. */
+const FORMAT_NAME = new RegExp(
+  "^(?:https?://(?:schemas\\.(?:openxmlformats\\.org|microsoft\\.com)|purl\\.(?:org|oclc\\.org)|www\\.w3\\.org|(?:www\\.)?openoffice\\.org|" +
+    "docs\\.oasis-open\\.org|customooxmlschemas\\.google\\.com|(?:www|web)\\.wps\\.cn)/|" +
+    "urn:(?:schemas-microsoft-com|oasis:names|openoffice:names|org:documentfoundation:names):|" +
+    "(?:application|image|text|audio|video)/(?:vnd\\.(?:openxmlformats|ms|oasis|sun)|(?:x-)?\\w{1,6}(?:\\+xml|-stream)?$))[\\w.:/+;=#-]*$",
+);
+
+const prefixOf = (name: string): string => name.slice(0, Math.max(0, name.indexOf(":")));
+
+/** The names of a part's elements and attributes. One that is in a namespace of the formats' and is written as they
+ *  write theirs is their own; any other is anybody's, and nothing can stand in its place. */
+function* namesOf(m: Markup): Generator<Hidden> {
+  // The prefixes of other namespaces, "" for what has none.
+  let others: Set<string> | null = null;
+  const othersIn = (): Set<string> => {
+    const out = new Set<string>();
+    let hasDefault = false;
+    let isBare = false;
+    for (const e of m.elements) {
+      if (!e.name.includes(":") && e.name !== "xml") isBare = true;
+      for (const a of e.attrs) {
+        if (!/^xmlns(?::|$)/.test(a.name)) continue;
+        if (a.name === "xmlns") hasDefault = true;
+        // An attribute without a prefix is of its element's.
+        if (!FORMAT_NAME.test(m.source.slice(a.from, a.to))) out.add(a.name.slice(6)).add("");
+      }
+    }
+    return isBare && !hasDefault ? out.add("") : out;
+  };
+  for (const name of m.names) {
+    const isOwn = (): boolean => {
+      if (!/^[A-Za-z0-9:-]+$/.test(name)) return false;
+      others ??= othersIn();
+      return !others.has(name.startsWith("xmlns:") ? name.slice(6) : prefixOf(name));
+    };
+    yield { says: name, figures: false, needed: true, isNone: isOwn, at: () => [] };
+  }
+}
 
 /** Every text and attribute of a part that no place names, and what a workbook's cells show: texts joined by their
  *  paragraph, as a passage may be written in several. `isRead` tells the sheets whose cells are shown. */
@@ -1362,12 +1414,14 @@ function* hiddenOf(
   room: Room,
   named: (says: string) => string,
 ): Generator<Hidden> {
+  yield* namesOf(m);
   if (isPlumbing(name)) {
     for (const e of m.elements)
       for (const a of e.attrs) {
-        if (a.name.startsWith("xmlns")) continue;
         const says = expand(m.source.slice(a.from, a.to));
-        if (!/^(?:Target|Id|PartName|(?:manifest:)?full-path)$/.test(a.name)) {
+        if (a.name.startsWith("xmlns")) {
+          if (!FORMAT_NAME.test(says)) yield spaceOf(a, says, named);
+        } else if (!/^(?:Target|Id|PartName|(?:manifest:)?full-path)$/.test(a.name)) {
           if (!FORMAT_NAME.test(says) && !FORMAT_WORDS.has(says.toLowerCase()))
             yield { says: ownWords(says), figures: false, at: () => [{ from: a.from, to: a.to, instead: "" }] };
         } else if (a.name === "Target" && valueOf(m, e, "TargetMode") === "External")
@@ -1383,6 +1437,7 @@ function* hiddenOf(
   const open: { readonly g: Element | null; readonly isCells: boolean; readonly texts: number[] }[] = [];
   const joined = ({ g, isCells, texts }: (typeof open)[number]): Hidden => ({
     ...(isCells ? { isCells } : {}),
+    ...(format === "ods" ? { isNone: () => isEcho(m, g, texts, above) } : {}),
     says: texts.map((i) => textOf(m, m.texts.at(i)!)).join(""),
     // A formula or a named one is nothing without its text.
     at: () =>
@@ -1416,8 +1471,12 @@ function* hiddenOf(
     const isCell = format === "ods" && name === "content.xml" && ODF_CELL.test(e.local) && above.is(e, IN_ODF_CELL);
     const shown = isCell ? valueShown(m, e) : null;
     for (const a of e.attrs) {
-      const isSpace = a.name.startsWith("xmlns") && FORMAT_NAME.test(m.source.slice(a.from, a.to));
-      if (isSpace || a.to - a.from < 2) continue;
+      if (a.to - a.from < 2) continue;
+      if (a.name.startsWith("xmlns")) {
+        const says = expand(m.source.slice(a.from, a.to));
+        if (!FORMAT_NAME.test(says)) yield spaceOf(a, says, named);
+        continue;
+      }
       const local = a.name.slice(a.name.indexOf(":") + 1);
       if (local === shown) continue;
       if (WORD_ATTRIBUTES[e.local]?.includes(local) && known.attribute(e)) continue;
@@ -1442,6 +1501,26 @@ function* hiddenOf(
   yield* asidesOf(m);
 }
 
+// A namespace that is anybody's, which another name can stand for wherever it is declared.
+const spaceOf = (a: Attr, says: string, named: (says: string) => string): Hidden => ({
+  says,
+  at: () => [{ from: a.from, to: a.to, instead: `urn:${named(says)}` }],
+});
+
+/** How far above its text a cell is looked for. */
+const CELL_WITHIN = 8;
+
+// Whether these texts say what their cell of an OpenDocument sheet shows by its value, and nothing else.
+function isEcho(m: Markup, g: Element | null, texts: readonly number[], above: Above): boolean {
+  if (!above.is(g, IN_UNSHOWN_CELL) || above.is(g, IN_LINKED)) return false;
+  let cell = g;
+  for (let i = 0; i < CELL_WITHIN && cell && !ODF_CELL.test(cell.local); i++) cell = cell.parent;
+  if (!cell || !ODF_CELL.test(cell.local)) return false;
+  const by = valueShown(m, cell);
+  const says = texts.map((i) => textOf(m, m.texts.at(i)!)).join("");
+  return by !== null && fold(valueOf(m, cell, `office:${by}`) ?? "").letters === fold(says).letters;
+}
+
 function* asidesOf(m: Markup): Generator<Hidden> {
   for (const x of m.asides)
     yield { says: m.source.slice(x.from, x.to), at: () => [{ from: x.from, to: x.to, instead: "" }] };
@@ -1464,7 +1543,7 @@ function wholeProperty(m: Markup, g: Element): ReturnType<Hidden["at"]> {
 async function proveHidden(
   copy: Uint8Array,
   format: OfficeFormat,
-  { kinds, isShown }: { readonly kinds: readonly Piece["kind"][]; readonly isShown: boolean },
+  { kinds, shown }: { readonly kinds: readonly Piece["kind"][]; readonly shown: readonly Folded[] | null },
   passages: Passages,
   room: Room,
   yieldNow: (() => unknown) | undefined,
@@ -1482,12 +1561,12 @@ async function proveHidden(
   for (const name of parts.names()) {
     if (passages.inHidden(ownWords(name), false)) throw unproven("still_hidden");
     await parts.read(name, (m) => {
-      // What a cell states and the reader was not told of is hidden too. Its number may be shown as a date.
+      // What a cell states and the reader was not told of is hidden too.
       for (const h of hiddenOf(format, name, m, { known: known.in(name, m), isRead }, room, (s) => s))
         if (
           h.isCells
-            ? !isShown && /[^\d\s]/.test(h.says) && passages.inShown(unescaped(h.says))
-            : passages.inHidden(h.says, h.figures ?? true)
+            ? shown !== null && passages.isUnshown(h.says, shown)
+            : passages.inHidden(h.says, h.figures ?? true) && !h.isNone?.()
         )
           throw unproven("still_hidden");
     });
