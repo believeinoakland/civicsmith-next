@@ -19,6 +19,7 @@ import {
   handOver,
   heading,
   lanes,
+  lit,
   look,
   type OpRef,
   opRef,
@@ -301,6 +302,7 @@ type Kept = {
   readonly sought: string;
   readonly left: boolean;
   readonly saved: number;
+  readonly led: number;
 };
 /** What a press that takes time waits for, let go by a test. */
 let letGo: () => void = () => {};
@@ -308,7 +310,7 @@ const kit = defineScreen<Nothing, Kept>({
   ...usual,
   id: "kit",
   at: ["app", "kit"],
-  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0 },
+  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0, led: 0 },
   draw: ({ memory, remember }) =>
     together(
       heading("screen.shell.path", "screen.shell.path"),
@@ -349,6 +351,14 @@ const kit = defineScreen<Nothing, Kept>({
         means: "screen.shell.sorts",
         does: () => (memory.left ? letGo() : remember({ left: true })),
       }),
+      press({
+        label: "screen.shell.place-more",
+        means: "screen.shell.sorts",
+        does: () => remember({ led: memory.led + 1 }),
+      }),
+      memory.led === 0
+        ? null
+        : lit(row({ key: `led-${memory.led}`, words: called(`Led ${memory.led}`) }), { brings: "keyboard" }),
       pickable({
         name: "list",
         rows: [

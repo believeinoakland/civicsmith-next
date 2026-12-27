@@ -578,6 +578,27 @@ test("what the keeper of the record wrote, and what outranks what", () => {
     reads(vote(), { keeper: [letter("On 24 February 2026 the council took no vote on the contract.", "2026-04-02")] }),
     "other_day",
   );
+  // The act was on the 3rd or the 5th: by the 3rd none was taken, and one on the 4th may have come in time.
+  const by = (words: string, last: string) =>
+    reads(
+      vote(),
+      { keeper: [letter(`The council took no vote on the contract ${words}.`, "2026-04-02")] },
+      { act: { first: "2026-03-03", last } },
+    );
+  assert.equal(by("by 3 March 2026", "2026-03-05"), "other_day");
+  assert.equal(by("by 5 March 2026", "2026-03-05"), "no");
+  // Nor does a stretch that begins after the last day tell of what was done before it.
+  assert.equal(by("between 10 March 2026 and 1 April 2026", "2026-03-03"), "other_day");
+  // A day that no "by" leads to may be a meeting's, unless it is the letter's own, set apart from the rest.
+  const day = (words: string, dated = "2026-04-02") =>
+    reads(vote(), { keeper: [letter(`The council took no vote on the contract${words}.`, dated)] });
+  for (const words of [", 10 March 2026", " (10 March 2026)", " - 10 March 2026", " for 10 March 2026"])
+    assert.equal(day(words), "other_day", words);
+  assert.deepEqual([day(", 2 April 2026"), day(" for 2 April 2026")], ["no", "other_day"]);
+  assert.equal(
+    reads(vote(), { keeper: [letter("By 10 March 2026, the council took no vote on the contract.", "2026-04-02")] }),
+    "no",
+  );
   assert.equal(
     reads(vote(), { keeper: [letter("It took no vote on 24-119, and approved 24-118.", "2026-04-02")] }),
     "says_both",

@@ -31,7 +31,7 @@ import type {
   RangeMalformed,
 } from "@civicsmith/kernel-store";
 import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
-import type { CaseFormat, FindingRole } from "@civicsmith/slice-case-document";
+import type { AgainstOfficePlace, CaseFormat, FindingRole } from "@civicsmith/slice-case-document";
 import type { Credit } from "@civicsmith/slice-case-facts";
 import type { Network } from "@civicsmith/slice-network";
 import type {
@@ -854,6 +854,17 @@ export type EditionShown = Omit<PublishedEdition, "document"> & { readonly docum
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type DocumentTaken = { readonly at: number; readonly deleted: EntryRef };
 
+/** A list of questions by which an edition states an outcome and that a release corrected since: the list and the version
+ *  the edition went by; the newest version; and what each version after its own says it corrects, the oldest first. The
+ *  edition stays as it was signed, and nothing here tells whether the outcome would be another. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export type ListCorrected = {
+  readonly list: string;
+  readonly version: number;
+  readonly by: number;
+  readonly why: readonly string[];
+};
+
 /** A published case as a reader meets it, at one edition: whether that edition was asked for or is the newest; the
  *  edition, with when it was signed and when it was published, its text, its links and its stamps; how each finding
  *  opens, in the case's order; its signatures; the stake the team declares in the case's own matter; every edition; its
@@ -861,7 +872,10 @@ export type DocumentTaken = { readonly at: number; readonly deleted: EntryRef };
  *  each of these by its path, and the entry that deleted it, so that a check that misses it can be told why; how many
  *  entries its docket has; `documentsTaken`, each document to say it of in its place; and `removed`, for whoever would
  *  build on the edition: what was taken from it, by which stamps, that its conclusions weren't changed, and which later
- *  one to rely on instead, or `null` where nothing is. It gives the case no strength of its own, and says nothing of a
+ *  one to rely on instead, or `null` where nothing is; `listsCorrected`, each list of questions corrected since, asked at
+ *  each read, and no part of the signed text: one that this copy doesn't know isn't told of; and `againstOffice`, where
+ *  what Civicsmith states against an office stands in the text, by the finding (`againstOfficePlaces` of
+ *  `slice/case-document`), its words being the text's. It gives the case no strength of its own, and says nothing of a
  *  case prepared or a project hidden. */
 // canon:zxpz05 — Public page
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
@@ -872,6 +886,8 @@ export type DocumentTaken = { readonly at: number; readonly deleted: EntryRef };
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export type CasePage = PageHead & {
   readonly at: "case";
   readonly asked: "this_edition" | "newest";
@@ -879,7 +895,9 @@ export type CasePage = PageHead & {
   readonly documentsTaken: readonly DocumentTaken[];
   readonly removed: RemovedFrom | null;
   readonly laterMissing: LaterMissing | null;
+  readonly listsCorrected: readonly ListCorrected[];
   readonly findings: readonly FindingOpening[];
+  readonly againstOffice: readonly AgainstOfficePlace[];
   readonly signatures: readonly SignedStatement[];
   readonly matterStake: MatterStake;
   readonly editions: readonly EditionListed[];
@@ -1283,9 +1301,10 @@ export const writeFeed: (page: FeedPage, words: FeedWords) => Outcome<string, Or
 // ---- reading another team's pages ----
 
 /** The pages one team's copy, or a directory, takes from another's. A copy of an older release says nothing of what was
- *  taken from an edition beside its stamps (`documentsTaken`, `removed`, `filesDeleted`), nor whether
- *  something later may be missing (`laterMissing`). Its page is read all the same, and what it doesn't say is absent:
- *  untold, which is neither that nothing was taken nor that nothing is missing. */
+ *  taken from an edition beside its stamps (`documentsTaken`, `removed`, `filesDeleted`), nor whether something later may
+ *  be missing (`laterMissing`), whether a list of questions was corrected (`listsCorrected`) or what is stated against an
+ *  office (`againstOffice`). Its page is read all the same, and what it doesn't say is absent: untold, which is never
+ *  that there is none. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export type PulledPage =
   | TeamPage
@@ -1294,10 +1313,12 @@ export type PulledPage =
         readonly laterMissing?: LaterMissing | null;
       })[];
     })
-  | (Omit<CasePage, "documentsTaken" | "removed" | "laterMissing" | "caseFile"> & {
+  | (Omit<CasePage, "documentsTaken" | "removed" | "laterMissing" | "listsCorrected" | "againstOffice" | "caseFile"> & {
       readonly documentsTaken?: CasePage["documentsTaken"];
       readonly removed?: RemovedFrom | null;
       readonly laterMissing?: LaterMissing | null;
+      readonly listsCorrected?: CasePage["listsCorrected"];
+      readonly againstOffice?: CasePage["againstOffice"];
       readonly caseFile: Omit<CasePage["caseFile"], "filesDeleted"> &
         Partial<Pick<CasePage["caseFile"], "filesDeleted">>;
     })

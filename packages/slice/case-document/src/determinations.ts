@@ -2,7 +2,14 @@
 // of two acts came first.
 
 import { compare } from "@civicsmith/found-civil-time";
-import type { AgainstOfficeStated, CaseDocument, CaseOutcome, CaseRule, NormJudged } from "../contract.ts";
+import type {
+  AgainstOfficePlace,
+  AgainstOfficeStated,
+  CaseDocument,
+  CaseOutcome,
+  CaseRule,
+  NormJudged,
+} from "../contract.ts";
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const fellShort = (norms: readonly NormJudged[]): boolean =>
@@ -15,7 +22,7 @@ export const statesNotFollowed = (rules: readonly CaseRule[]): boolean => rules.
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export const againstOfficeStated = (
-  { determinations }: CaseDocument,
+  { determinations }: Pick<CaseDocument, "determinations">,
   finding: string,
 ): readonly AgainstOfficeStated[] =>
   determinations.flatMap(({ act, rests, rules = [], cause, effect = null }, determination) => {
@@ -30,6 +37,14 @@ export const againstOfficeStated = (
       return [{ at: { determination, norm }, office: act.office, criteria, condition: act.what, says, cause, effect }];
     });
   });
+
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+export const againstOfficePlaces = (
+  document: Pick<CaseDocument, "chain" | "determinations">,
+): readonly AgainstOfficePlace[] =>
+  document.chain.flatMap(({ key: finding }) =>
+    againstOfficeStated(document, finding).map(({ at, criteria: { as } }) => ({ finding, at, as })),
+  );
 
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export function cureStands(
