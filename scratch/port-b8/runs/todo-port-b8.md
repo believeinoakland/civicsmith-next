@@ -46,3 +46,7 @@
 - that gap closed by me on sm-b8-like; the paper work is done
 - assistant-paper DONE (p19/b8-assistant/paper.md, contract.diff, new/): the assistant CAN land before plan-replies and the rebuild, without the plan tools. Jobs J1 (contracts), J2 (tools), J3 (theories), J4 (read, land), J5 (analysis cut, needs Arch's fold), J6 (after 3b-3). Rule 14 question raised on mhtmea; 2 flaws on slice/counsel-packets raised -> J3 STARTED sm-b8-theories, own PR
 - force-mend DONE 1089 55571141d (mends +329): second reader STARTED -> p19/b8-force/read2.md. When landed: slice/plans' `limitsOf` must count Rests.force (by, events); like cases unit 2 rule 8 + Derivation comment, unit 3's covered: see p19/b8-force/read.md, pr.md
+- Arch 12:44: YES, assistant lands first without plan tools, same three conditions as counsel-packets; folds a, b within the hour (key of substrate/analysis-proposals comes); c when I write; d after Bob
+- boxes-construct DONE 36c37b4de; pictures-read STARTED (office-drawings.ts) -> read3.md; notice raised on found/redaction redactFile, closed by 1085 too
+- assistant-join DONE: sm-b8-plans 986167730, sm-b8-replies 347977f77, sm-b8-assistant 7feb300b0 over main 4f28fe84f (join.md). J1 STARTED on NEW branch sm-b8-aide (from main: the assistant without the plan tools; that one lands first; sm-b8-assistant keeps the plan parts for plan-replies' lander) -> p19/b8-aide
+- force second reader DONE 74c5a2dfb (+142: ForceRests.apart); force-read3 STARTED -> read3.md; then ready + land6.sh 1089 nqj22ch0p (after 1085)

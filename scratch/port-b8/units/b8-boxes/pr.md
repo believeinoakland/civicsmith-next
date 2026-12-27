@@ -1,4 +1,4 @@
-Closes flaw notices `nh1ktdvhv` (both of its flaws, with their like in `found/formats` and `found/redaction`) and `n2tx4f6wq` (`cleanDocument` of `found/images`). No contract changes.
+Closes flaw notices `nh1ktdvhv` (both of its flaws, with their like in `found/formats` and `found/redaction`) and `n2tx4f6wq` (`cleanDocument` of `found/images`). No type or code of a contract changes; `found/redaction` says in two sentences more of what a copy leaves out.
 
 ## What stands in one another costs its size
 
@@ -33,6 +33,25 @@ The rule is a browser's own, state by state. It stands once in `found/formats` (
 - **`found/redaction`** (`xml.ts`): it judged a tag's end by a looser rule, and would have refused a page that the reader now reads. Its reading of a tag's attributes takes the same white space as a browser too.
 - **`found/images`** (`clean/html.ts`): `cleanDocument` took what follows such a tag for the tag's own, and left a page's author, a comment or a link to its author in the copy. They now go.
 
+## A marked picture stays in no other form
+
+`found/redaction` listed the ways an office file may name another form of a picture (inside its blip, beside it in a frame, another branch), and what was on no list stayed. The rule is turned round (`src/office-drawings.ts`):
+
+- What is listed is what holds things that are all shown, one beside another: a text, a table, a slide, a sheet, by the formats' own names. The outermost thing in one of these is one drawing, whatever it is.
+- All pictures that a drawing names go black with a marked one: by any attribute that holds a relationship's number or a part's path, in any letters, and through any part it leads to (a chart, a diagram and its rendering, a control, an OpenDocument object). So do the older drawings of a slide or sheet, equal bytes elsewhere, and the forms of those forms.
+- A picture that nothing shown names is left out. So is a thumbnail or bound data known only by its relationship's type, one in an object's own folder, and the package an older drawing keeps in `gfxdata`.
+- The copy is refused where another form is no picture (a chart or formula beside its own preview), is written in the markup, or can't be made black.
+- Words removed from a drawing take along the picture that stands for them in another branch or in the same frame.
+
+What follows from it:
+
+- **A group is one drawing.** Marking one of two photos grouped on a slide, or in one text box, blackens both. The copy says so (`drawings`). Pictures in drawings of their own stay.
+- An OpenDocument chart whose preview picture is marked refuses the copy, since the chart would be drawn again.
+- A file with a picture written into its markup as base 64 is refused, whatever is marked: it has no place and nobody was told of it.
+- `unread` now also tells of pictures outside the folder that the reader lists, such as a theme's.
+
+800 random DOCX, PPTX, XLSX, ODT, ODP and ODS files, with one to four other forms of the marked picture nested and named in random ways, left no form in any copy and lost no separate picture. Of 200 of them, `main` left a form in 168 of its 186 copies. Nine ordinary files with five pictures keep the other four, or three where two are grouped.
+
 ## What was decided
 
 - A page read otherwise than before gets a new cursor form (7 to 8), so a cursor from before is refused. The state of a reading in progress in `found/reading` holds one, so its form changes too (8 to 9), and `intake/acquisition` begins such a reading again. Without that, the refused cursor would have ended the reading for good.
@@ -44,8 +63,8 @@ The rule is a browser's own, state by state. It stands once in `found/formats` (
 - 10,000 random Word, OpenDocument and web documents, with all of these in one another, gave the same reading and structure as `main`.
 - 300,000 random tags end where the HTML standard has them end, by each of the three.
 - `pnpm check` of `found/formats`, `found/redaction`, `found/images` and `found/reading` passes, and so do the tests of `run-web`'s pages, `intake/interpretation`, `intake/file-safety`, `intake/acquisition`'s reading and `slice/renditions`.
-- A test of a picture's other forms has a new case: one shown in a drawing and again in the drawing around it is made black in both.
-- Three tests are new. One reads 40,000 boxes in one another beside the same number side by side (1.1 s; it fails on `main`). Another reads stray quotes, one of them across windows. The third cleans pages with stray quotes.
+- A test of a picture's other forms has a new case: one shown in a drawing and again in the drawing around it is made black in both. A new test holds the rule above: a form named by an unknown attribute, through a chart, in `gfxdata`, in a frame's text box; the refusals; words with a picture in their place; and separate pictures that stay.
+- Three more tests are new. One reads 40,000 boxes in one another beside the same number side by side (1.1 s; it fails on `main`). Another reads stray quotes, one of them across windows. The third cleans pages with stray quotes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
