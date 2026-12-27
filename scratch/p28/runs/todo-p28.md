@@ -33,3 +33,6 @@
 - 11:46 br-3b3-r READ BLIND (no false outcome; leaks, lockfile and more mended: e9cbf9ed6, a314a36e0); short reader of those two STARTED. Test writer told to merge it at once.
 - 11:47 ARCH: substrate/organisation-forms = 7vbye9 (item 1053). Builder of sm-28-c STARTED. 3b-3 comes first of all.
 - 11:47 CONTEXT 38%. At 45%: handoff worker (claude/p28-handoff), then Port #29.
+- 11:47 1083 MERGED (nx7zavxde).
+- 11:50 ARCH on ny2tzx20h (slice/success-records), for 6b-2 (the first unit that opens it): a case never states an act, outcome, cure or consequence that no held paper shows any more. Where another held paper still shows it, it is stated from that one. Else the preparer is told what is lacking: "the document that showed this was removed for good; bring in another that shows it", never that some other member might see more. What is kept from the caller for other reasons still reads `unseen`. Put that wording into the contract and send Arch the entry it belongs to; Arch folds it. Published editions don't change.
+- 11:50 br-3b3-r read twice (a1b1ef8dc by me). br-8a (8a) STARTED on its head: writes code, tests once 3b-3 is in.
