@@ -1,5 +1,5 @@
 // How each thing here stands and what moves it, each table once, as data. A text's, an approval's, a sentence's and a
-// blank's are those of the contract's head; a template's, its versions' and a proposal's are stated here. Nothing keeps
+// blank's are those of the contract's head; a proposal's is stated here. Nothing keeps
 // a state beside the rows it follows from: each function below reads it off them. Pure.
 
 /** From each state, what each move comes to; a move that is not named there is refused. */
@@ -36,23 +36,6 @@ export function approvalStates(
     return again ? "replaced" : "standing";
   });
 }
-
-/** A team's template: retired for good, by a member. It is its bundle's state too. */
-// canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
-export type TemplateState = "in_use" | "retired";
-export const TEMPLATE_MOVES: Moves<TemplateState, "retired"> = Object.freeze({
-  in_use: { retired: "retired" },
-  retired: {},
-});
-/** A version of a team's template, while the template is in use. Once its words are expunged it is out for good. */
-export type VersionState = "in_use" | "out" | "expunged";
-export const VERSION_MOVES: Moves<VersionState, "put_in_use" | "taken_out" | "expunged"> = Object.freeze({
-  in_use: { taken_out: "out", expunged: "expunged" },
-  out: { put_in_use: "in_use", expunged: "expunged" },
-  expunged: {},
-});
-export const versionState = (row: { readonly inUse: boolean; readonly held: boolean }): VersionState =>
-  row.held ? (row.inUse ? "in_use" : "out") : "expunged";
 
 /** Whether a sentence is pointed out (rule: how a sentence stands): it is resolved while each reason there is now stood
  *  as the member resolved it. What the check finds of it is another matter, and no mark moves it. */

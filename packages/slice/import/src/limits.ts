@@ -6,3 +6,5 @@ export const PAGE_CHARS = 4_000_000;
 export const FEED_MOST = 500;
 /** How many gaps a finding shows without being asked for the rest. */
 export const GAPS_SHOWN = 20;
+/** How many of the documents a reason rests on are told beside it. */
+export const MATERIALS_SHOWN = 20;

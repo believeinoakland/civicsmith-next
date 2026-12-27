@@ -1017,31 +1017,31 @@ export const proposeAdministrator: Op<
 /** The member is not an administrator. */
 export type NotAdministrator = "not_administrator";
 
-/** The caller is the target of the removal, and the target does not vote on it here. */
-// canon:6gpj97 — Removing an administrator takes a majority of all administrators
-// canon:bwh1tx — Removing an owner takes a majority of all owners
-export type TargetCannotVote = "target_cannot_vote";
-
 /** The caller already voted on this removal, and it hasn't the votes it needs yet. */
 export type AlreadyVoted = "already_voted";
 
-/** A removal's standing: the votes cast, the majority of all administrators needed (the target counted, ties not
- *  removing), and whether the target was removed. */
+/** A removal's standing: the votes cast; how many it needs, which is more than half of all administrators, the one
+ *  concerned counted, a tie not removing; and whether they were removed. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-// canon:x2qz0s — With two administrators, removal is impossible
+// canon:x2qz0s — With two administrators, removing one takes both
 export type RemovalStanding = {
   readonly votes: number;
   readonly needed: number;
   readonly removed: boolean;
 };
 
-/** Takes the administrator to remove and a reason; records the caller's vote, and removes the
- *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand,
- *  recording the deciders and the reason. One who voted already carries a removal that has its majority by voting
- *  again; the reason given then is recorded only where no voter's earlier one is still held. Admitted to an
- *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
+/** Takes the administrator to remove and a reason, and records the caller's vote; the removal takes effect once more than
+ *  half of all administrators have voted for it, the one concerned counted and voting like any other, a tie not
+ *  removing; so of two administrators both must. Only the votes of administrators as they stand count. The team's last
+ *  administrator can't be removed. The person stays a member, and the deciders and the reason are recorded. One who
+ *  voted already carries a removal that has its majority by voting again; the reason given then is recorded only where
+ *  no voter's earlier one is still held. While the vote is open every administrator is told of it, with the reason of
+ *  the first vote that counts (`AdministratorRemoval`). Admitted to an administrator's session, whose password it asks
+ *  for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+// canon:x2qz0s — With two administrators, removing one takes both
+// canon:2yqzb2 — Only the last administrator may not step down
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 // canon:2jsg1h — The system names the voter from the session
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
@@ -1053,12 +1053,12 @@ export const voteAdministratorRemoval: Op<
   | NotAnAdministrator
   | MemberAbsent
   | NotAdministrator
-  | TargetCannotVote
+  | LastAdministrator
   | AlreadyVoted,
   "authored"
 > = voteAdministratorRemovalImpl;
 
-/** The caller is the last administrator. */
+/** The caller is the team's last administrator, who can neither step down nor be removed. */
 // canon:2yqzb2 — Only the last administrator may not step down
 export type LastAdministrator = "last_administrator";
 
@@ -1099,15 +1099,18 @@ export type AdministratorProposed = {
   readonly tally: BallotTally;
 };
 
-/** A vote under way to remove an administrator, who is not among those who may act: whose vote is the first that
- *  counts, and when it was cast. `voteAdministratorRemoval` acts on it. Of the voters' reasons it says nothing. */
+/** A vote under way to remove an administrator, who is among those who may act: whose vote is the first that counts, when
+ *  it was cast, and the reason given with it, which is `null` once it was expunged. `voteAdministratorRemoval` acts on
+ *  it. That others gave reasons too it doesn't say. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-// canon:x2qz0s — With two administrators, removal is impossible
+// canon:x2qz0s — With two administrators, removing one takes both
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 export type AdministratorRemoval = {
   readonly kind: "administrator_removal";
   readonly member: Actor;
   readonly by: Actor;
   readonly at: Instant;
+  readonly reason: Remark | null;
   readonly tally: BallotTally;
 };
 
@@ -1119,6 +1122,7 @@ export type AdministratorBallot = AdministratorProposed | AdministratorRemoval;
  *  again, since nobody can endorse them meanwhile. Admitted to an administrator's session. */
 // canon:3k91tn — Members
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 export const administratorBallots: Op<
   Record<never, never>,
   readonly AdministratorBallot[],
@@ -1129,6 +1133,7 @@ export const administratorBallots: Op<
 /** Answers an administrator what `administratorBallots` does, and any other member none (rule: what waits). A ballot
  *  waits for the caller where its tally's `awaited` names them. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 export type AdministratorBallotsReader = (ctx: CallContext) => readonly AdministratorBallot[];
 
 /** Takes this package's hold, and returns the reader of the open ballots on who administers the team. */
@@ -1373,6 +1378,11 @@ export type NothingToExpunge = "nothing_to_expunge";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
+/** The caller is the one whose removal, as an administrator here or as a project's owner in `kernel/authority`, is being
+ *  voted on, and a reason given in that vote is still held: until the vote is decided or gone, another must do it. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+export type OwnRemovalVoteOpen = "own_removal_vote_open";
+
 /** A position in the feed of the acts that expunged words about a member under a litigation hold, and in no other
  *  feed: `kernel/authority`'s has a type of its own. Positions only increase, and follow the clock, so that none tells
  *  how many there were. */
@@ -1384,6 +1394,9 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
  *  stood beside (rule: words about a member). A vote whose reason went still counts, and which capabilities were set
  *  stays, being no words of anybody's.
  *
+ *  While a vote to remove the caller as an administrator is open and holds a reason, the caller's own act about
+ *  themself is refused whole, their other words with it, since they go together; any other administrator's goes on.
+ *
  *  Admitted to the session of an administrator, who holds contribute always. It asks for the member's password. While
  *  any litigation hold stands in the team, or it can't be told whether one does, the confidential ground is refused
  *  and the other three go on. A lawful demand is only of a kind an active profile lists. An export already taken is
@@ -1392,6 +1405,7 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeMemberWords: Op<
@@ -1402,6 +1416,7 @@ export const expungeMemberWords: Op<
   | CapabilityMissing
   | NotAnAdministrator
   | MemberAbsent
+  | OwnRemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted

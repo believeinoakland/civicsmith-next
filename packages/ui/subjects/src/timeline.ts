@@ -23,7 +23,7 @@ import { chooseWhom, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { AT, after, atTimes, bundled, entityThing, inLine, named, note, placeZone, timelineOf } from "./parts.ts";
 import { recordingOn } from "./timeline-forms.ts";
-import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf } from "./timeline-lanes.ts";
+import { datedOn, factsKey, heldKey, lanesOn, orderKey, ordersOf, wentKey } from "./timeline-lanes.ts";
 import { flowKey, flowsOn, matterOn } from "./timeline-matter.ts";
 import {
   askEventsOf,
@@ -82,6 +82,7 @@ const askDated = (entity: string, limit: number): Ask<DatedRead> =>
         (document): readonly (readonly [string, Ask<FactAsked>])[] => [
           [heldKey(document), askHeld(document)],
           [factsKey(document), taken(look(OPS.datedFactsFor, { document }), (facts): FactAsked => ({ facts }))],
+          [wentKey(document), taken(look(OPS.datesRemoved, { document }), (removed): FactAsked => ({ removed }))],
         ],
       ),
     ),
@@ -206,6 +207,7 @@ export const timeline: Screen<Reads, Memory> = {
       ...(source.words !== "" && source.chosen === null && { source: lookForSource(source.words) }),
       ...(source.chosen !== null && {
         dates: look(OPS.datedFactsFor, { document: source.chosen.passage.document }),
+        datesWent: look(OPS.datesRemoved, { document: source.chosen.passage.document }),
       }),
       ...(whom.words !== "" && whom.chosen === null && { whom: lookForWhom(whom.words, null) }),
     } as ReturnType<Screen<Reads, Memory>["asks"]>;

@@ -12,6 +12,55 @@ const documentsOf = async (w: World, at: C.ImportedRef): Promise<readonly string
   (await w.materials(at)).flatMap(({ held }) => (held.state === "filed" ? [held.document] : []));
 
 export const Cases = casesObject({
+  // canon:cz5tcg — Leg
+  // canon:tnxf4b — The removal of cited material is never silent
+  "each reason of a finding is told by its place, with what it rests on, the words quoted and a document gone": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const key = await newKey();
+    const { document } = await pack(caseOf(), key);
+    const at = await w.kept(await pack(caseOf(), key), key);
+    const read = async (finding: string, limit = 200, after: string | null = null) =>
+      w.done("bo", C.importedReasons, { at, finding, after, limit });
+    const lease = (await w.materials(at)).find(({ sha256 }) => sha256 === LEASE);
+    assert.ok(lease?.held.state === "filed");
+    let rested = 0;
+    for (const { inquiry, legs } of document.chain) {
+      const { items, next } = await read(inquiry);
+      assert.equal(next, null);
+      assert.deepEqual(
+        items.map(({ leg, states }) => [leg, states]),
+        legs.map((leg, place) => [place, leg]),
+      );
+      for (const { states, finding } of items) {
+        const { target } = states;
+        const on = target.kind === "inquiry" ? document.chain.find((one) => one.inquiry === target.inquiry) : undefined;
+        assert.deepEqual([finding?.key, finding?.claim], [on?.key, on?.claim]);
+        rested += on === undefined ? 0 : 1;
+      }
+      const first = await read(inquiry, 1);
+      assert.equal(first.next === null, legs.length === 1);
+      if (first.next !== null) assert.equal((await read(inquiry, 1, first.next)).items[0]?.leg, 1);
+    }
+    assert.ok(rested > 0);
+    const ofLease = async () =>
+      (await Promise.all(document.chain.map(({ inquiry }) => read(inquiry))))
+        .flatMap(({ items }) => items.flatMap(({ materials }) => materials.first))
+        .filter(({ sha256 }) => sha256 === LEASE)
+        .map(({ held }) => held.state);
+    assert.deepEqual([...new Set(await ofLease())], ["filed"]);
+    await w.done("ann", expungeDocument, {
+      document: lease.held.document,
+      ground: { ground: "confidential" },
+      reason: "It gives a tenant's account.",
+    });
+    assert.deepEqual([...new Set(await ofLease())], ["removed"]);
+    const none = { at, finding: "INQ-none", after: null, limit: 5 };
+    assert.equal(await w.refused("ann", C.importedReasons, none), "imported_finding_unknown");
+  },
+
   // canon:bdshj6 — A package from another team proves integrity, not authorship
   "those of a case not shown to be its team's are filed by a member's act alone, which says why": async (
     state,

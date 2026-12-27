@@ -5,9 +5,11 @@
 import type { CellBeside } from "../contract.ts";
 import { Table } from "./beside.ts";
 import { asRead } from "./entities.ts";
+import { codeOf } from "./page.ts";
 import type { Piece } from "./reading.ts";
-import { codeOf, isIn, namedTexts, runsOn, TOKEN } from "./text.ts";
-import { type Element, type Markup, scan } from "./xml.ts";
+import { HELD_MOST, Room } from "./refusal.ts";
+import { isIn, namedTexts, runsOn, TOKEN } from "./text.ts";
+import { type Element, type Markup, scan, type Text } from "./xml.ts";
 
 /** The most columns of a table of which it is told where cells over several rows or columns end. */
 const WIDEST = 256;
@@ -114,9 +116,13 @@ const endsBetween = (source: string, before: WebCell | null, { from }: Element):
   before !== null &&
   /<\/tr\b(?![\s\S]*<\/table\b)/i.test(source.slice(Math.max(before.open, from - ENDS_WITHIN), from));
 
+/** What a cell weighs in memory beside its words, in bytes about. */
+const CELL_WEIGHT = 250;
+
 /** The cells of a page's tables and of its lists of names, or `null` where its markup can't be followed. */
 export function webCellsOf(source: string): WebCells | null {
-  const markup = scan(source, "html");
+  const room = new Room(HELD_MOST);
+  const markup = scan(source, "html", room);
   if (markup === null) return null;
   const code = codeOf(markup);
   const of = new Map<number, WebCell>();
@@ -177,6 +183,7 @@ export function webCellsOf(source: string): WebCells | null {
           columns: spanOf(markup, e, "colspan"),
           rows: spanOf(markup, e, "rowspan"),
         };
+        room.take(CELL_WEIGHT);
         table.add(cell);
         all.push(cell);
         break;
@@ -185,20 +192,22 @@ export function webCellsOf(source: string): WebCells | null {
   };
   const { elements, texts } = markup;
   let [next, before] = [0, -1];
-  for (const [i, text] of texts.entries()) {
-    for (; (elements[next]?.from ?? Number.POSITIVE_INFINITY) < text.from; next++) enter(elements[next] as Element);
+  for (let i = 0; i < texts.length; i++) {
+    const text = texts.at(i) as Text;
+    for (; (elements.at(next)?.from ?? Number.POSITIVE_INFINITY) < text.from; next++)
+      enter(elements.at(next) as Element);
     closeTo(text.from);
     const words = isIn(code, text) ? "" : asRead(source.slice(text.from, text.to));
     if (!/\S/.test(words)) continue;
     last = null;
     const { cell } = top();
     if (cell === null) continue;
-    const isOne = before >= 0 && of.get(before) === cell && runsOn(source.slice(texts[before]?.to, text.from));
+    const isOne = before >= 0 && of.get(before) === cell && runsOn(source.slice(texts.at(before)?.to, text.from));
     cell.words += isOne ? words : ` ${words}`;
     of.set(i, cell);
     before = i;
   }
-  for (; next < elements.length; next++) enter(elements[next] as Element);
+  for (; next < elements.length; next++) enter(elements.at(next) as Element);
   for (const table of open.reverse()) table.endRow();
   return { markup, of, all };
 }

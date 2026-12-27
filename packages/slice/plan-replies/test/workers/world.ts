@@ -22,6 +22,11 @@ import {
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
 import { ESCALATION_ITEMS, ESCALATION_PACKAGE, ESCALATION_TYPES, startEscalation } from "@civicsmith/slice-escalation";
+import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
 import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
@@ -50,6 +55,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import {
+  breachEffectsOf,
   determinationsOf,
   docketOf,
   guidesOf,
@@ -89,6 +95,7 @@ function givenOf(w: World) {
     jurisdiction: () => w.jurisdiction() as never,
     profiles: () => w.jurisdiction(),
     determinations: determinationsOf(w),
+    effects: breachEffectsOf(w),
     stances: stancesOf(w),
     inquiries: inquiriesOf(w),
     reading: questionReadingOf(w),
@@ -220,10 +227,14 @@ export const plansOf = starter("slice-plans", (w) => {
       ...ownOf(w, ESCALATION_PACKAGE, { types: ESCALATION_TYPES, items: ESCALATION_ITEMS }),
     }),
   );
+  const templates = value(
+    startFilingTemplates({ ...gives, ...ownOf(w, FILING_TEMPLATES_PACKAGE, { types: FILING_TEMPLATES_TYPES }) }),
+  );
   const filings = value(
     startFilings({
       ...gives,
       ...ownOf(w, FILINGS_PACKAGE, { types: FILINGS_TYPES, work: [FILINGS_WORK], items: FILINGS_ITEMS }),
+      templates,
       publication: publicationOf(w),
       importing: importingOf(w),
       publicRead: {} as never,

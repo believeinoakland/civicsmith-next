@@ -14,8 +14,8 @@ import { actOnText, type TextSeen, textSeen } from "./sight.ts";
 import { closedNow } from "./standing.ts";
 import { proposalState } from "./stands.ts";
 import type { State } from "./state.ts";
-import { LONG } from "./templates.ts";
 import { accept, refuse, sentenceKey, wordsOf } from "./values.ts";
+import { LONG } from "./wording.ts";
 import { keepProposal } from "./write.ts";
 
 /** A version of a text that can still be revised, or why nothing of it is looked through. */

@@ -71,6 +71,12 @@ import {
 import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_READINGS,
+  type BreachEffects,
+  breachEffectsRebuild,
+} from "@civicsmith/slice-breach-effects";
+import {
   CASE_CHECKS_PACKAGE,
   CASE_CHECKS_READINGS,
   type Checking,
@@ -120,6 +126,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILING_TEMPLATES_PACKAGE, FILING_TEMPLATES_READINGS } from "@civicsmith/slice-filing-templates";
 import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
@@ -143,6 +150,12 @@ import {
 } from "@civicsmith/slice-litigation-holds";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
+import {
+  NORM_ANSWERS_PACKAGE,
+  NORM_ANSWERS_READINGS,
+  type NormAnswers,
+  normAnswersRebuild,
+} from "@civicsmith/slice-norm-answers";
 import {
   OPERATIONS_PACKAGE,
   OPERATIONS_READINGS,
@@ -370,7 +383,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  BREACH_EFFECTS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   ACTION_PACKAGE,
@@ -385,6 +400,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
+  FILING_TEMPLATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
@@ -480,7 +496,9 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  NORM_ANSWERS_READINGS,
   DETERMINATIONS_READINGS,
+  BREACH_EFFECTS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
   ACTION_READINGS,
@@ -495,6 +513,7 @@ export const READINGS: readonly OwnerReadings[] = [
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
+  FILING_TEMPLATES_READINGS,
   FILINGS_READINGS,
   COUNSEL_PACKETS_READINGS,
   PLANS_READINGS,
@@ -618,7 +637,9 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly answering: NormAnswers;
   readonly determining: Determinations;
+  readonly effects: BreachEffects;
   readonly successes: Successes;
   readonly actions: Actions;
   readonly evidencing: Evidencing;
@@ -672,7 +693,9 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  normAnswersRebuild(made.answering),
   determinationsRebuild(made.determining),
+  breachEffectsRebuild(made.effects),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),

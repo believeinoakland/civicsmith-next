@@ -423,7 +423,7 @@ export const entitiesByAlias: Op<{ readonly alias: string }, readonly Entity[], 
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 export const entityByIdentifier: Op<
   { readonly space: string; readonly value: string; readonly at: string },
-  IdentifierFound,
+  IdentifierFound & Removed,
   ArgumentsMalformed | SpaceUnknown,
   "look"
 > = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);

@@ -1,20 +1,12 @@
 // What the cases do again and again: a piece that shows something, an answered question, a success as a member states
 // one, and a breach of a rule with its harm and its cure.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { linkCure, recordConsequence, stateAddressed } from "@civicsmith/slice-breach-effects";
 import { concludeQuestion } from "@civicsmith/slice-citing";
-import {
-  type DeterminationAsked,
-  determine,
-  linkCure,
-  type NormOutcome,
-  recordConsequence,
-  stateAddressed,
-} from "@civicsmith/slice-determinations";
+import type { NormOutcome } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -22,6 +14,7 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { accepted, concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { type Judged, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { type OutcomeCarriedAsked, recordSuccess, type SuccessAsked } from "../../contract.ts";
 
 const ZONE = "America/Halifax";
@@ -158,84 +151,28 @@ export async function foundPublished(w: World, words = "Was the lease put to a v
   return { question: its.question as string, document: paper.document as string, publish, edition: await publish() };
 }
 
-async function norm(w: World, citation: string, office: string | null = null, datedIn: string | null = null) {
-  const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
-  const cites = { document: datedIn ?? document, extent: paragraph(0) };
-  const bound = (date: string) => ({ stated: true, date: day(date), cites });
-  const { id } = await w.done("ann", declareNorm, {
-    citation,
-    kind: "policy",
-    issuer: office === null ? { name: "The League of Ports" } : { entity: office },
-    held: { state: "text", text: [{ document, extent: paragraph(0) }] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: bound("2000-01-01"), end: bound("2030-12-31") },
-    basis: null,
-    supersedes: null,
-    reason: "The port measures itself by it.",
-    inquiry: null,
-    restrictedTo: null,
-    detail: null,
-  } as never);
-  return { norm: id as string, document: document as string };
-}
-
-/** A breach of a rule that binds a board, found on a published finding, and what a later act of the board's is
- *  determined by. A document of its own says when the rule was in force, where one is named. */
+type More = Pick<Judged, "shownBy" | "did" | "asks" | "cause" | "inPlaceOf">;
+/** A breach of a rule that binds an office, found on a published finding, and what a later act of the office's is judged
+ *  by. A document of its own says when the rule was in force, where one is named. */
 export async function breach(w: World, datedIn: string | null = null) {
-  const office = await entity(w, "office", "Port Ellery Board");
-  const its = await norm(w, "LP 101", null, datedIn);
-  const by = await norm(w, "Resolution 7", office);
-  await w.done("ann", recordAdoption, {
-    norm: its.norm,
-    body: null,
-    act: { norm: by.norm },
-    cites: { document: by.document, extent: paragraph(0) },
-    from: { date: "2020-01-01" },
-    detail: null,
-    reason: "The board adopted it.",
-  });
+  const office = await officeOf(w);
+  const its = await ruleOf(w, "contracts", office, { datedIn });
   const found = await foundPublished(w);
   const findings = [{ from: "published", ...found.edition, finding: found.question } as const];
-  const minutes = await passage(w, (await bring(w, "The minutes: the lease was signed.")).document);
+  const minutes = await passage(w, (await bring(w, "The minutes: the contract was signed.")).document);
   const act = await event(w, day("2024-06-03"));
-  /** What a judgment by that rule states, of the act found to break it where no other is given. */
-  const asked = async (
-    outcome: NormOutcome,
-    of = act,
-    on: DeterminationAsked["findings"] = findings,
-  ): Promise<Omit<DeterminationAsked, "project">> => ({
-    act: { event: of, office, shownBy: [minutes] },
-    findings: on,
-    norms: [
-      {
-        norm: its.norm,
-        portion: null,
-        outcome,
-        rows: [{ requires: await passage(w, its.document, 0), did: { piece: minutes }, reading: "aligns", note: null }],
-        questions: [],
-      },
-    ],
-    cause: null,
-    comparison: null,
-  });
-  const determined = async (...of: Parameters<typeof asked>) =>
-    (await w.done("ann", determine, { project: TIPS, ...(await asked(...of)) })).determination as string;
+  /** Judges by that rule the act found to break it, where no other is given. */
+  const determined = async (outcome: NormOutcome, of = act, on: Judged["findings"] = findings, more: More = {}) =>
+    judged(w, { event: of, office, findings: on, rule: its, shownBy: [minutes], ...more }, outcome);
   const id = await determined("noncompliant");
-  /** A later act of the board's that kept the rule, as the team found. */
+  /** A later act of the office's that kept the rule, as the team found. */
   const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
   /** The norm that adopts the rule, and the documents that show the breach by it. */
-  const shown = { adopting: by.norm, documents: [its.document, by.document, minutes.document as string] };
+  const shown = { adopting: its.by.norm, documents: [its.document, its.by.document, minutes.document as string] };
   return {
-    id,
-    act,
-    asked,
-    determined,
-    kept,
-    shown,
-    norm: its.norm,
-    found,
-    case: found.edition.case as string,
-    minutes,
+    office,
+    ...{ id, act, findings, determined, kept, shown, found, minutes },
+    ...{ norm: its.norm, citation: its.citation, case: found.edition.case as string },
   };
 }
 type Breach = Awaited<ReturnType<typeof breach>>;

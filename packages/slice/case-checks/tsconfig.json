@@ -19,9 +19,6 @@
       "path": "../../found/passages"
     },
     {
-      "path": "../../intake/capture"
-    },
-    {
       "path": "../../intake/file-safety"
     },
     {
@@ -47,6 +44,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -92,6 +92,9 @@
     },
     {
       "path": "../bias"
+    },
+    {
+      "path": "../case-check-forms"
     },
     {
       "path": "../case-document"

@@ -11,6 +11,7 @@ import {
   assemblePacket,
   COUNSEL_PACKETS_PACKAGE,
   counselPacketsRebuild,
+  exportPacket,
   expungeFromPackets,
   openTheories,
   packetsExpungedUnderHold,
@@ -78,8 +79,8 @@ export const Cases = casesObject({
     // open, taken: taken, and named again by its packet alone.
     const first = await assembled(w, naming(one, "A writ."));
     assert.deepEqual(
-      holdsOf(first).theories.map(({ by, machine }) => [by, machine]),
-      [["ai-1", true]],
+      holdsOf(first).theories.map(({ by, machine, proposal }) => [by, machine, proposal]),
+      [["ai-1", true, one]],
     );
     assert.deepEqual(await listed("ann"), [third]);
     assert.equal(await w.refused("ann", setTheoryAside, { proposal: one, reason: null }), "proposal_unknown");
@@ -115,10 +116,11 @@ export const Cases = casesObject({
       const question = await opened(w, "Was the lease published?");
       const SECRET = "Zanzibar";
       const said = wrote(`${SECRET} is named here.`);
+      const taken = await proposed(w, AI, question, said.words);
       const packet = await assembled(w, {
         ...{ project: TIPS, for: "defense", about: [{ question }], reason: said, brief: said },
         ...{ challenged: [{ statement: said, findings: [] }], counsel: { ...LAWYER, name: SECRET } },
-        theories: [theory(said.words, { remedy: said })],
+        theories: [theory(said.words, { remedy: said, proposal: taken })],
       });
       const { packet: kept } = await w.done("ann", assemblePacket, next(packet, { about: [{ question }] }));
       const proposal = await proposed(w, AI, question, said.words);
@@ -260,5 +262,55 @@ export const Cases = casesObject({
     const kept = (how: string) => w.keeps(COUNSEL_PACKETS_PACKAGE, how).length > 0;
     assert.deepEqual([kept("as_proposed"), kept("edited")], [false, true]);
     assert.equal(holdsOf(first).theories[0]?.machine, true);
+    // Once taken, a proposal goes by the packet that took it: for whoever may not know of that, it is gone.
+    const open = await proposed(w, "bo", question, "A tort claim.", { project: null });
+    const more = [theory("A writ.", { proposal: one }), theory("A claim in tort.", { proposal: open })];
+    const about = [{ question }];
+    await w.done("ann", assemblePacket, next(first, { about, theories: more }));
+    w.here.hold = true;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const removing = { what: [{ proposal: open }], ground, reason: "It may not be held." };
+    assert.equal(await w.refused("dee", expungeFromPackets, removing), "nothing_there");
+    await w.done("ann", expungeFromPackets, removing);
+    assert.deepEqual(w.keeps(COUNSEL_PACKETS_PACKAGE, "A tort claim."), []);
+    assert.deepEqual(
+      packetsExpungedUnderHold(packetsOf(w), null, 10).removed.map(({ over, project }) => [over, project]),
+      [[first.packet, TIPS]],
+    );
+    // A purge of the packet takes what it took with it, and leaves what waits.
+    w.here.hold = false;
+    await w.purge(first.packet);
+    assert.deepEqual(w.keeps(COUNSEL_PACKETS_PACKAGE, "A writ."), []);
+    assert.ok(w.keeps(COUNSEL_PACKETS_PACKAGE, "A petition.").length > 0);
+    // What it is about is purged: it is still told of, and what it says can still be removed for good.
+    await w.purge(question);
+    assert.deepEqual(
+      (await w.done("dee", openTheories, EVERY)).map(({ id }) => id),
+      [two],
+    );
+    await w.done("dee", expungeFromPackets, { ...removing, what: [{ proposal: two }] });
+    assert.deepEqual(w.keeps(COUNSEL_PACKETS_PACKAGE, "A petition."), []);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a file made while its words are expunged carries none of them": async (state, env) => {
+    const w = world(state, env);
+    const question = await opened(w, "Was the lease published?");
+    const { packet, why } = await assembled(w, { about: [{ question }], reason: wrote("Zanzibar is named here.") });
+    w.here.hold = false;
+    const told = "what_leaves_cannot_be_revoked";
+    const done: string[] = [];
+    const [{ text }] = await Promise.all([
+      w
+        .done("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told })
+        .finally(() => done.push("the file")),
+      w
+        .done("ann", expungeFromPackets, {
+          ...{ what: [{ act: why.act }], ground: { ground: "confidential" }, reason: "It names somebody." },
+        })
+        .finally(() => done.push("the expunging")),
+    ]);
+    assert.deepEqual(done, ["the expunging", "the file"], "the words went while the file was made");
+    assert.doesNotMatch(text, /Zanzibar/);
   },
 });

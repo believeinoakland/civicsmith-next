@@ -142,6 +142,10 @@ test("where a project reads another grade than the team, what sets each is given
   const left = ofProject({ ...own, axes: { ...axes, capture: none, connection: none } });
   assert.ok(left.says("screen.question.carries-nothing") && !ofProject(own).says("screen.question.carries-nothing"));
   assert.ok(!ofProject(own).says("screen.question.project-reads-otherwise"));
+  // It may read another version beneath than the team does, and what went of that is said too.
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-20" }];
+  assert.ok(ofProject({ ...own, reading: { ...own.reading, removed } }).says("screen.subject.removed-with-document"));
+  assert.ok(!ofProject(own).says("screen.subject.removed-with-document"));
 });
 
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
@@ -158,6 +162,16 @@ test("a reason that is enough beside another doesn't take the answer with it, an
   assert.ok(says("screen.question.answer-holds") && !says("screen.question.answer-falls"));
   assert.ok(says("screen.question.shared-origin") && says(codeWord("basis.origin-kind", "issuer")));
   assert.ok(drawn({ readings: read() }).says("screen.question.answer-falls"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a strength says what went of all it was read through, and a thing cited what went of itself", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (given: object) =>
+    drawn({ readings: { ...read(), ...given } }).keys.filter((key) => key === "screen.subject.removed-from-letter")
+      .length;
+  const cited = naming(asked({}, [leg("1", { removed })]));
+  assert.deepEqual([told({}), told({ strength: yes(worth({ removed })) }), told({ question: cited })], [0, 1, 1]);
 });
 
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
@@ -199,6 +213,19 @@ test("two that conflict carry the mark with its clarifier, and one that couldn't
   const shown = (one: Reading<never>) => drawn({ readings: { ...given, question: naming(asked(), each(one)) } });
   assert.ok(shown(marks).says("screen.question.how-differ") && shown(marks).says("screen.question.see-both"));
   assert.ok(shown(UNREAD).says("screen.question.marks-unread"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("what one document took from a rule and from its marks is said once, and still where the marks are unread", () => {
+  const removed = [{ went: "document", document: "INFO-9", on: "2026-12-27" }];
+  const legs = [leg("1", { target: { kind: "standard", norm: "NRM-1", portion: "4.2" } })];
+  const rule = yes({ of: "rule", rule: { norm: { citation: "§ 12", removed } }, words: [] });
+  const marks = yes({ of: "marks", marks: [{ marks: [], more: false, removed }] });
+  const said = (one: Reading<never>) =>
+    drawn({
+      readings: { ...read({}, legs), question: naming(asked({}, legs), [rule, one]) },
+    }).keys.filter((key) => key === "screen.subject.removed-with-document").length;
+  assert.deepEqual([said(marks), said(UNREAD)], [1, 1]);
 });
 
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance

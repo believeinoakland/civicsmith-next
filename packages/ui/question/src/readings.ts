@@ -100,6 +100,14 @@ export function readingIs(view: QuestionView, shown: Shown): View | null {
             ),
           ),
         ),
-    claim === undefined ? null : tensionsOn(shown, shownOf(shown.basis.legs, view.memory.every), claim, "claim"),
+    claim === undefined
+      ? null
+      : tensionsOn(
+          { view, question: String(address.subject) },
+          shown,
+          shownOf(shown.basis.legs, view.memory.every),
+          claim,
+          "claim",
+        ),
   );
 }

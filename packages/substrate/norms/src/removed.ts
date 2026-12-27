@@ -1,15 +1,16 @@
-// What norms tells of what it read in a letter whose file gave way since: that something read there went from a norm, from
+// What norms tells of what it read in a letter whose file gave way since, or in a document that is gone: that something read there went from a norm, from
 // a bound of its period or from what says whether it is in force, and the day. `kernel/passages` judges who is told, and
 // says it. Every row stays with its documents and its time once the words are taken out (`expunged.ts`), so the rows
 // themselves are handed over and no mark of what went is kept.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { eventAttestedOnce, eventOf as eventRead } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { type FactKind, TABLE_OF } from "./facts.ts";
 import { namesOf } from "./named.ts";
 import {
   type BoundHeld,
@@ -23,7 +24,7 @@ import {
 } from "./norms.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { madeAt, type NormsState } from "./state.ts";
-import { KNOWN, OVERRIDE, PORTION, RELATION } from "./tables.ts";
+import { DETAIL_NAMES, FORCE, KNOWN, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 /** Something that a row keeps, as it was read: the documents and the events it takes, all needed, what else it takes to
  *  see it, norms and documents, and when the row was made. */
@@ -60,18 +61,35 @@ function readThen(state: NormsState, ctx: CallContext, { on, events, seenBy, at 
     }));
 }
 
-/** What the call is told went from a field of a norm, which is no person and no organisation. */
+/** The letters of which a file ever gave way, and the documents that are gone. */
+type GaveWay = ReadonlySet<Id<string>>;
+
+/** Whether something was read in one of the letters, itself or by an event that it takes. */
+const isOf = (state: NormsState, gaveWay: GaveWay, { on, events }: Rest): boolean =>
+  on.some((document) => gaveWay.has(document as Id<string>)) ||
+  events.some((event) =>
+    eventAttestedOnce(state.given.time, event as Id<string>).some((documents) =>
+      documents.some((document) => gaveWay.has(document as string as Id<string>)),
+    ),
+  );
+
+/** What the call is told went from a field of a norm, which is no person and no organisation, given how what rests there
+ *  is read, which is done only where a file ever gave way or a document went, by those. */
 const told = (
   state: NormsState,
   ctx: CallContext,
   of: string,
   field: string,
-  what: Pick<NotedField, "holds"> & { readonly rests: readonly Rest[] },
+  what: Pick<NotedField, "holds"> & { readonly rests: (gaveWay: GaveWay) => readonly Rest[] },
 ): readonly RemovedNote[] => {
-  const rests = what.rests.flatMap((one) => readThen(state, ctx, one));
-  // In most norms nothing was read in a file that gave way.
-  if (!rests.some(({ readIn, at }) => readIn.some((document) => state.wentBefore(document, at)))) return [];
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
+  const old = what.rests(gaveWay).filter((one) => isOf(state, gaveWay, one));
+  const rests = old.flatMap((one) => readThen(state, ctx, one));
   const { store, record } = state.given;
+  const went = (document: Id<string>, at: Instant) =>
+    state.wentBefore(document, at) || expungedAt(record, document) !== null;
+  if (!rests.some(({ readIn, at }) => readIn.some((document) => went(document, at)))) return [];
   return removedNotes(
     { store, record, tables: state.expunged, sees: (asked, id) => state.sees(asked, id) },
     ctx,
@@ -102,7 +120,7 @@ export const boundRemoved = (
 ): readonly RemovedNote[] =>
   told(state, ctx, text(norm.id), name, {
     holds: "one",
-    rests: boundRead(norm, json<PeriodHeld>(norm.period)[name]),
+    rests: () => boundRead(norm, json<PeriodHeld>(norm.period)[name]),
   });
 
 function basisRead(norm: Row): readonly Rest[] {
@@ -160,23 +178,42 @@ const overrideRead = (row: Row) => linkRead(row, [row.by_norm, row.target_norm],
 
 const portionRead = (row: Row): Rest => restOf(row, portionPassages(row));
 
-/** What each fact beside the norm rests on, withdrawn or not, as `portionsOf`, `forcesOf`, `knownThroughOf` and the
- *  reads of relations and overrides list them. */
-function besideRead(state: NormsState, ctx: CallContext, norm: Row): readonly Rest[] {
+/** What each fact beside the norm rests on that names one of the letters or an event, withdrawn or not, as `portionsOf`,
+ *  `forcesOf`, `knownThroughOf` and the reads of relations and overrides list them: a norm may have thousands. */
+function besideRead(state: NormsState, ctx: CallContext, norm: Row, gaveWay: GaveWay): readonly Rest[] {
   const id = text(norm.id);
+  const letters = canonicalJson([...gaveWay]);
   const isTold = textKnown(state, ctx, norm);
-  const of = (kind: FactKind) => state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE norm = ${id}`);
   const detailed = (row: Row, itself: Rest) => [itself, ...partsRead(state, row, itself)];
   return [
-    ...(isTold ? of("portion") : []).map(portionRead),
-    ...(isTold ? of("force") : []).flatMap((row) => detailed(row, restOf(row, [json(row.cites)]))),
-    ...of("known_through")
+    ...(isTold
+      ? state.rows(
+          sql`SELECT * FROM ${PORTION} WHERE norm = ${id} AND EXISTS (SELECT 1 FROM json_tree(json_array(json(passage), json(requires))) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${letters})))`,
+        )
+      : []
+    ).map(portionRead),
+    ...(isTold
+      ? state.rows(
+          sql`SELECT * FROM ${FORCE} f WHERE norm = ${id} AND (json_extract(cites, '$.document') IN (SELECT value FROM json_each(${letters})) OR EXISTS (SELECT 1 FROM ${DETAIL_NAMES} n JOIN json_tree(n.names) t WHERE n.subject = f.id AND t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${letters}))))`,
+        )
+      : []
+    ).flatMap((row) => detailed(row, restOf(row, [json(row.cites)]))),
+    ...state
+      .rows(
+        sql`SELECT * FROM ${KNOWN} WHERE norm = ${id} AND json_extract(source, '$.document') IN (SELECT value FROM json_each(${letters}))`,
+      )
       .filter((row) => isTold || !inText(state, norm, row))
       .map((row) => restOf(row, [json(row.source)])),
     ...state
-      .rows(sql`SELECT * FROM ${RELATION} WHERE from_norm = ${id} OR to_norm = ${id}`)
+      .rows(
+        sql`SELECT * FROM ${RELATION} r WHERE (from_norm = ${id} OR to_norm = ${id}) AND (json_extract(cites, '$.document') IN (SELECT value FROM json_each(${letters})) OR json_extract(effective, '$.event') IS NOT NULL OR EXISTS (SELECT 1 FROM ${DETAIL_NAMES} n JOIN json_tree(n.names) t WHERE n.subject = r.id AND (t.key = 'events' OR (t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${letters}))))))`,
+      )
       .flatMap((row) => detailed(row, relationRead(row))),
-    ...state.rows(sql`SELECT * FROM ${OVERRIDE} WHERE by_norm = ${id} OR target_norm = ${id}`).map(overrideRead),
+    ...state
+      .rows(
+        sql`SELECT * FROM ${OVERRIDE} WHERE (by_norm = ${id} OR target_norm = ${id}) AND (json_extract(cites, '$.document') IN (SELECT value FROM json_each(${letters})) OR json_extract(until, '$.event') IS NOT NULL)`,
+      )
+      .map(overrideRead),
   ];
 }
 
@@ -186,8 +223,27 @@ function besideRead(state: NormsState, ctx: CallContext, norm: Row): readonly Re
 export const normRemoved = (state: NormsState, ctx: CallContext, norm: Row): readonly RemovedNote[] =>
   told(state, ctx, text(norm.id), "norm", {
     holds: "several",
-    rests: [...declarationRead(state, ctx, norm), ...besideRead(state, ctx, norm)],
+    rests: (gaveWay) => [...declarationRead(state, ctx, norm), ...besideRead(state, ctx, norm, gaveWay)],
   });
+
+/** What the call is told went of the standing relations of the kinds asked at a norm, or of the events by which they take effect. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationsRemoved(
+  state: NormsState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0 || state.normRow(ctx, node) === null) return [];
+  const rests = state
+    .rows(sql`SELECT * FROM ${RELATION} WHERE from_norm = ${node} OR to_norm = ${node}`)
+    .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
+    .filter((row) => withdrawalOf(state, text(row.id)) === null)
+    .map(relationRead);
+  return [
+    ...told(state, ctx, node, "relations", { holds: "several", rests: () => rests }),
+    ...eventsRemoved(state, ctx, rests),
+  ];
+}
 
 // ---- what bears on whether a norm is in force ----
 
@@ -228,12 +284,12 @@ function bearing(state: NormsState, ctx: CallContext, { norm, path, only }: Bear
   ];
 }
 
-/** What the call is told went of the events that these rest on, where it sees what rests on them: an event that is seen
- *  still may have lost its day. */
+/** What the call is told went of the events that these rest on, where it sees what rests on them, or could as that
+ *  went: an event that is seen still may have lost its day. */
 function eventsRemoved(state: NormsState, ctx: CallContext, rests: readonly Rest[]): readonly RemovedNote[] {
-  const seen = rests.filter(
-    ({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every((id) => state.sees(ctx, id)),
-  );
+  const couldSee = (id: string) =>
+    state.sees(ctx, id) || expungedSeen(state.given.record, ctx, id as Id<string>) !== null;
+  const seen = rests.filter(({ on, events, seenBy }) => events.length > 0 && [...on, ...seenBy].every(couldSee));
   return [...new Set(seen.flatMap(({ events }) => events))].flatMap((event) => {
     const read = eventRead(state.given.time, ctx, event);
     return read.ok ? (read.value.removed ?? []) : [];
@@ -251,19 +307,22 @@ function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 }
 
 /** The answer on whether the version read first, its instrument or a portion is in force, with what the call is told
- *  went of what bears on that; as it is where nothing did. The answer itself stands on what is left. */
+ *  went of what bears on that, which is found only where a file ever gave way or a document went; as it is where nothing did. The answer
+ *  itself stands on what is left. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function withRemoved(
   state: NormsState,
   ctx: CallContext,
-  bears: readonly Bearing[],
+  bearsOn: () => readonly Bearing[],
   answer: C.InForceAnswer,
 ): C.InForceAnswer {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return answer;
+  const bears = bearsOn();
   const [first] = bears;
   if (first === undefined) return answer;
   const rests = bears.flatMap((one) => bearing(state, ctx, one));
   const removed = oneEach([
-    ...told(state, ctx, text(first.norm.id), "in_force", { holds: "several", rests }),
+    ...told(state, ctx, text(first.norm.id), "in_force", { holds: "several", rests: () => rests }),
     ...eventsRemoved(state, ctx, rests),
   ]);
   return removed.length === 0 ? answer : { ...answer, removed };

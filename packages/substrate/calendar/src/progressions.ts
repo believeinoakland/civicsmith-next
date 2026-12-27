@@ -61,7 +61,7 @@ import {
 import { tell } from "./feed.ts";
 import { factReader, jurisdictionGoverned, zoneGoverned } from "./local-facts.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { basisRemoved, oneEach } from "./removed.ts";
+import { basisRemoved, itemRemoved, oneEach } from "./removed.ts";
 import {
   boundIn,
   heldBound,
@@ -501,6 +501,8 @@ function readStages(
 ): { readonly reads: readonly Read[]; readonly items: readonly PlacedItem[] } {
   const placed = new Map<string, PlacedItem[]>();
   const inOrder: PlacedItem[] = [];
+  /** By stage, what went of an event or a document placed there that the call is answered no more. */
+  const gone = new Map<string, readonly RemovedNote[]>();
   // Read once for the instance, and only where a document is placed in it.
   let held: ReadonlyMap<string, Grade> | null = null;
   const grades = () => {
@@ -508,10 +510,14 @@ function readStages(
     return held;
   };
   for (const row of state.rows(
-    sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+    sql`SELECT stage, item, made_at FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   )) {
     const item = placedItem(state, ctx, text(row.item), grades);
-    if (item === null) continue;
+    if (item === null) {
+      const went = itemRemoved(state, ctx, row);
+      if (went.length > 0) gone.set(text(row.stage), [...(gone.get(text(row.stage)) ?? []), ...went]);
+      continue;
+    }
     const list = placed.get(text(row.stage)) ?? [];
     if (list.some((one) => one.id === item.id)) continue;
     list.push(item);
@@ -547,7 +553,11 @@ function readStages(
       derivation: OverdueDerivation | null = null,
       ofNorm: readonly RemovedNote[] = [],
     ): Read => {
-      const removed = oneEach([...[...items, ...anchors].flatMap((item) => item.removed), ...ofNorm]);
+      const removed = oneEach([
+        ...[...items, ...anchors].flatMap((item) => item.removed),
+        ...[stage.key, ...stage.after].flatMap((key) => gone.get(key) ?? []),
+        ...ofNorm,
+      ]);
       return { reading: { ...base, ...reading, removed }, derivation };
     };
     if (items.length > 0) {

@@ -39,6 +39,7 @@ const NAMES = {
   against: "against-office",
   office: "office-found",
   duty: "office-duty",
+  applied: "office-applied",
   did: "office-did",
   cause: "office-cause",
   causeShown: "office-cause-shown",
@@ -118,6 +119,13 @@ function whatYesNames(view: TensionView, { offices }: Asked, names: Answer<"labe
       offers: ({ items }) => items.map(({ id, label }) => ({ id, name: label })),
     }),
     ticks(NAMES.duty, "screen.contradiction.office-duty", legs, "screen.contradiction.office-duty-help"),
+    // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
+    field({
+      name: NAMES.applied,
+      label: "screen.contradiction.office-applied",
+      takes: { any: [{ value: "applied", words: said("screen.contradiction.office-applied-yes") }] },
+      choices: "plain",
+    }),
     ticks(NAMES.did, "screen.contradiction.office-did", legs),
     text(NAMES.cause, "screen.contradiction.office-cause", "screen.contradiction.office-cause-help"),
     ticks(NAMES.causeShown, "screen.contradiction.office-cause-shown", legs),
@@ -196,6 +204,9 @@ export function officeAnswered(view: TensionView, given: Given): Missing | { rea
   if (found !== null && other !== null && found !== other) return missing("screen.contradiction.office-one-needed");
   const office = found ?? other;
   if (office === null) return missing("screen.contradiction.office-which-needed");
+  // canon:wbsmnh — A finding against an office names what the office is measured against
+  const [duty, applied] = [given.ticked(NAMES.duty), given.ticked(NAMES.applied).length > 0];
+  if (duty.length === 0 || !applied) return missing("screen.contradiction.office-duty-needed");
   const did = given.ticked(NAMES.did);
   if (did.length === 0) return missing("screen.contradiction.office-did-needed");
   const part = (says: string, legs: readonly string[]) => (says === "" ? null : { says, legs });
@@ -206,7 +217,7 @@ export function officeAnswered(view: TensionView, given: Given): Missing | { rea
   const action = typed(NAMES.action);
   if (action === "") return missing("screen.contradiction.office-action-needed");
   const answer = {
-    ...{ against: true as const, office, duty: given.ticked(NAMES.duty), did },
+    ...{ against: true as const, office, duty, applied, did },
     ...{ cause: part(cause, causeShown), effect: part(effect, effectShown), action },
   };
   return { answer: answer as OfficeAnswer };

@@ -44,7 +44,7 @@ export const VERSION = table(
   { key: ["packet", "version"], bundleColumn: "packet" },
 );
 /** What a version pins: why (`why`), in which place of its list, under which statement or norm (`under`), the thing by
- *  its id, what names it, whose it was then and how it stood, part by part (`stood.ts`). */
+ *  its id, what names it, a piece's address sealed, whose it was then and how it stood, part by part (`stood.ts`). */
 export const PIN = table(
   "pin",
   (t) => [
@@ -76,22 +76,24 @@ export const WORDS = table(
 export const REMOVED = table("removed", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, what TEXT NOT NULL, over TEXT, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
-/** How a proposed theory stands (`THEORY_MOVES`), and what it names. */
+/** How a proposed theory stands (`THEORY_MOVES`), and what it names (`names`): each matter and norm, with whose it was
+ *  then, by which the proposal is still told of once one is held no longer. Once a packet took it, it goes with that packet in a
+ *  purge, its words too; until then it is of no bundle (`packet` is `NULL`). */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, request TEXT, project TEXT, about TEXT NOT NULL, norms TEXT NOT NULL, state TEXT NOT NULL, packet TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, aside_by TEXT, aside_at TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, request TEXT, project TEXT, names TEXT NOT NULL, state TEXT NOT NULL, packet TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, at TEXT NOT NULL, aside_by TEXT, aside_at TEXT)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
   ],
-  { key: ["proposal"], exportClass: "never" },
+  { key: ["proposal"], exportClass: "never", bundleColumn: "packet" },
 );
 /** What a proposal says, and why it was set aside. */
 export const PROPOSAL_WORDS = table(
   "proposal_words",
   (t) => [
-    sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, slot TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (proposal, slot))`,
+    sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, slot TEXT NOT NULL, packet TEXT, words TEXT NOT NULL, PRIMARY KEY (proposal, slot))`,
   ],
-  { key: ["proposal", "slot"], exportClass: "never" },
+  { key: ["proposal", "slot"], exportClass: "never", bundleColumn: "packet" },
 );
 /** The last position given to an expunging, and the secret that the positions of a page are sealed under. No purge clears it,
  *  so that no position of the feed is given twice. */
@@ -100,7 +102,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
   exportClass: "never",
 });
 
-/** The secret that how a pinned thing stood is kept under (`stood.ts`); no answer, log or refusal tells it. It goes along
+/** The secret that how a pinned thing stood is kept under (`stood.ts`), and that a pinned piece's address is sealed under; no answer, log or refusal tells it. It goes along
  *  in the team's own copy, marked for administrators, or every packet of a copy put back would read as moved. It is no
  *  packet's: a purge of one leaves it, and a purge of all of them clears it with what it was for. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test

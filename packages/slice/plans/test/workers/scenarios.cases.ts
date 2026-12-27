@@ -64,7 +64,7 @@ async function chosen(w: World, plan: string, serves: readonly string[], states:
 }
 /** The plan's own action, started from an option already chosen. */
 async function startedBy(w: World, plan: string, id: string, { office, determination }: deeds.Breach) {
-  const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
+  const says = { rests: [{ on: { determination }, as: "rests_on" }], replyOwed: true } as const;
   await deeds.breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, { is: "office", office }, says))).action;
 }
@@ -376,7 +376,7 @@ export const Cases = casesObject({
     };
     const outward = await chosen(w, plan.plan, [suspected], { to });
     const both = await chosen(w, plan.plan, [broken, suspected], { to });
-    const lobbies = { restores: one.norm };
+    const lobbies = { restores: one.vote };
     const window = { basis: "window", date: on("2026-01-01") };
     const team = [{ date: null, says: words("We look at it"), basis: window }];
     const lobbying = await chosen(w, plan.plan, [broken], { lobbies, dates: team });
@@ -399,11 +399,11 @@ export const Cases = casesObject({
     await deeds.judgedAnew(w, one, { vote: "noncompliant" });
     const cites = { document: one.document, extent: paragraph(0) };
     await w.done("ann", declareNorm, {
-      ...{ citation: "Harbour Ordinance 4", kind: "ordinance", issuer: { entity: one.office } },
+      ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: one.office } },
       held: { state: "text", text: [cites] },
       copy: { declared: "official", saysOfItself: [], currentThrough: null },
       period: { start: { stated: true, date: on("2026-06-01"), cites }, end: { stated: false } },
-      ...{ basis: { enactment: cites }, supersedes: one.norm, reason: "It was enacted anew." },
+      ...{ basis: { enactment: cites }, supersedes: one.vote, reason: "It was enacted anew." },
       ...{ inquiry: null, restrictedTo: null, detail: null },
     } as never);
     await lays(

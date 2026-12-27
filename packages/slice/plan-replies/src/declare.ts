@@ -58,8 +58,8 @@ export const PLAN_REPLIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
   dependsOn: Object.freeze(
     [
       ...["kernel-store", "kernel-ops", "kernel-notice", "kernel-work", "substrate-norms"],
-      ...["slice-inquiry", "slice-question-reading", "slice-project-stances", "slice-determinations"],
-      ...["slice-action", "slice-action-dates", "slice-escalation", "slice-plans"],
+      ...["slice-inquiry", "slice-question-reading", "slice-project-stances", "slice-breach-effects"],
+      ...["slice-determinations", "slice-action", "slice-action-dates", "slice-escalation", "slice-plans"],
     ].map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;

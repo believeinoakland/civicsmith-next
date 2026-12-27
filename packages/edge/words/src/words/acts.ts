@@ -300,15 +300,15 @@ export const ACTS = {
   ],
   step_down: [
     "Step down as administrator",
-    "You stay a member. Another administrator would have to support you to become one again.",
+    "You stay a member. To become one again, you would need the support of every administrator there is then.",
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "They stop being one once more than half of all administrators have voted for it.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
-    "They stop being an owner once more than half of all owners have voted for it.",
+    "Whoever it is about stops being an owner, and stays in the project, once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
   ],
   withdraw_confirmation: ["Take back my confirmation", "It stays readable that you confirmed it and took it back."],
   withdraw_invitation: ["Withdraw this invitation", "Its link no longer works."],
@@ -807,6 +807,22 @@ export const ACTS = {
   state_addressed: [
     "Say whether this was put right",
     "Your statement and what shows it are added to those before it. None is changed.",
+  ],
+  lay: [
+    "Bring this to the question",
+    "You say only that it is about this act and what kind of document it is. What it says is read from its own words.",
+  ],
+  leave_out: [
+    "Leave this out of the question",
+    "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
+  ],
+  say_of_sums: [
+    "Say what this other sum of money is",
+    "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
+  ],
+  ask_for_missing: [
+    "Ask about what is missing",
+    "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",
   ],
   link_cure: [
     "Record what cured this breach",
@@ -1612,7 +1628,7 @@ export const WARNED_ACTS = {
   ],
   grant_review: [
     "Let somebody read this draft",
-    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft changes, is set aside or is published. What they have read can't be called back.",
+    "Whoever has the link can read this draft and comment on it. The link ends when you end it, on the last day you set, and when the draft moves to another case, is set aside or is published. What they have read can't be called back.",
   ],
   revoke_review: [
     "End this invitation",
@@ -1854,6 +1870,6 @@ export const WARNED_ACTS = {
   set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
   expunge_from_packets: [
     "Remove these words for good",
-    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet } from "@civicsmith/slice-bias";
 import { recordObservation } from "@civicsmith/slice-content";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
@@ -14,6 +15,7 @@ import {
   applyStatement,
   concludeQuestion,
   divideQuestion,
+  judgeOfficeAnswer,
   keepCited,
   moveVersion,
   narrowLeg,
@@ -265,14 +267,15 @@ export const Cases = casesObject({
     assert.equal(await refused(null), "office_answer_missing", "what can't be told is asked all the same");
 
     let did: boolean | null = false;
-    let mayBind = false;
+    let mayBind = true;
+    let binds: string | null = null;
     const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
     const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
     const finder = {
       isOffice: (_: unknown, id: string) => id === office,
       bearsThere: () => did,
       found: async () => found,
-      mayBind: () => mayBind,
+      mayBind: (_: unknown, target: LegTarget) => mayBind || (target.kind === "content" && target.document === binds),
     };
     assert.ok(registerOfficeFinder(w.citing, finder).ok);
     assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
@@ -283,18 +286,21 @@ export const Cases = casesObject({
       legs: [{ leg, offices: [office], rule: [], act, bears: [] }],
     });
     const yes = {
-      ...{ against: true, office, duty: [], did: [leg], cause: null },
+      ...{ against: true, office, duty: [leg], applied: true, did: [leg], cause: null },
       ...{ effect: { says: "It paid twice.", legs: [leg] }, action: "Ask for the money back." },
     };
     assert.equal(await refused(null), "office_answer_missing");
     assert.equal(await refused({ ...yes, office: firm }), "not_an_office");
     assert.equal(await refused({ ...yes, duty: ["none"] }), "leg_unknown, leg none");
     assert.match(await refused({ ...yes, action: "a".repeat(2001) }), /^office_answer_malformed/);
-    // A yes that names no rule is asked about again where a leg is on one that binds the office or may.
-    // canon:nh6ewp — The published form of an obligation-against-act finding
-    mayBind = true;
-    assert.equal(await refused(yes), `office_duty_unnamed, leg ${leg}`);
+    // A yes names a rule or a duty that binds the office, or may, and that the member says applied.
+    // canon:wbsmnh — A finding against an office names what the office is measured against
+    // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
+    assert.equal(await refused({ ...yes, duty: [] }), "office_duty_unnamed");
+    assert.equal(await refused({ ...yes, applied: false }), "office_duty_unnamed");
     mayBind = false;
+    assert.equal(await refused(yes), `office_duty_benchmark, leg ${leg}`);
+    mayBind = true;
     const given = { ...(await concluding(w, question, "One")), againstOffice: yes as never };
 
     // A finding that rests on another question's conclusion is asked as that one's own legs are, and told what they are;
@@ -315,6 +321,21 @@ export const Cases = casesObject({
     });
     did = false;
     assert.deepEqual(await above(), { asked: false, offices: [], legs: [], whole: true });
+    // What binds the office by no leg beneath a question isn't what it had to do by way of that question.
+    // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+    mayBind = false;
+    const byWay = { ...yes, duty: [beneath], did: [beneath], effect: null } as never;
+    const upon = { ...(await concluding(w, top, "Top")), againstOffice: byWay };
+    assert.equal(await w.refused("ann", concludeQuestion, upon), `office_duty_benchmark, leg ${beneath}`);
+    // A project may have concluded it on another version that was accepted, so that one counts too.
+    const rule = await w.document("The port is billed once a year.");
+    const binding = await cited(w, question, { document: rule, place: null });
+    await w.done("ann", writeVersion, await writing(w, question, "Ruled", [binding]));
+    binds = rule;
+    assert.equal(await w.refused("ann", concludeQuestion, upon), `office_duty_benchmark, leg ${beneath}`);
+    await w.done("ann", moveVersion, { question, version: "Ruled", to: "accepted", reason: null });
+    assert.ok(judgeOfficeAnswer(w.citing, await w.as("ann"), top as never, "Top", byWay).ok);
+    mayBind = true;
 
     // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept
     // from them whole.
@@ -335,7 +356,7 @@ export const Cases = casesObject({
         [null, 0, false],
       ],
     );
-    const named = { ...yes, did: [hidden], effect: null } as never;
+    const named = { ...yes, duty: [hidden], did: [hidden], effect: null } as never;
     const limited = { ...(await concluding(w, other, "Two", { limited: true })), againstOffice: named };
     await w.done("ann", concludeQuestion, limited);
     const kept = async (who: "ann" | "bo") => (await w.done(who, readQuestion, { question: other })).conclusion;

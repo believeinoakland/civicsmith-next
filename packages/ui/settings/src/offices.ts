@@ -17,9 +17,11 @@ import {
   paragraph,
   press,
   type Reading,
+  removedSaid,
   row,
   type ScreenView,
   said,
+  screenAddress,
   searchBox,
   state,
   strong,
@@ -68,7 +70,7 @@ export type OfficeMemory = {
 };
 type Offices = Pick<
   ScreenView<OfficeReads & { readonly held: Answer<"heldPlaces"> }, OfficeMemory>,
-  "memory" | "readings" | "remember" | "now"
+  "memory" | "readings" | "remember" | "now" | "liking"
 >;
 
 export const OFFICE_MEMORY: OfficeMemory = {
@@ -143,6 +145,17 @@ const holder = ({ given, each: [labels] }: Holding): View =>
           undetermined(said(codeWord("organisations", given.undetermined))),
         )
     : together(said("screen.places.held-by"), space, byName(given.holder, labels));
+/** That something read of who holds it was removed with a passage of a letter. */
+const holderWent = ({ readings, liking }: Offices): View | null => {
+  const holding = asked(readings.holding);
+  return holding.is !== "read"
+    ? null
+    : removedSaid(
+        holding.value.given.removed,
+        (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+        liking.language,
+      );
+};
 
 const today = (now: number): { readonly day: string; readonly zone: string } => ({
   day: new Intl.DateTimeFormat("en-CA", { dateStyle: "short" }).format(now),
@@ -302,11 +315,14 @@ function officeRow(view: Offices, office: Office, stands: Stands | null, adminis
     words: strong(
       thing({ kind: "entity", id, name: called(label), card: [called(label), said("screen.places.an-office")] }),
     ),
-    beneath: line(
-      stand === null ? null : cameFrom(stand, readings.held),
-      stand === null ? null : spokenFor(stand, stands?.each[0]),
-      isAsked ? state(asked(readings.holding), holder) : null,
-    ),
+    beneath: [
+      line(
+        stand === null ? null : cameFrom(stand, readings.held),
+        stand === null ? null : spokenFor(stand, stands?.each[0]),
+        isAsked ? state(asked(readings.holding), holder) : null,
+      ),
+      isAsked ? holderWent(view) : null,
+    ],
     says: administers && stand !== null ? saying(view, office, stand) : null,
     end: isAsked
       ? null

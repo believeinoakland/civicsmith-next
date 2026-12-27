@@ -45,6 +45,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -127,7 +128,8 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
-import { chainOf as chainOfImpl } from "./src/chain.ts";
+import type { Time } from "@civicsmith/substrate-time";
+import { chainOf as chainOfImpl, chainTold as chainToldImpl } from "./src/chain.ts";
 import {
   drawingsOf as drawingsOfImpl,
   hunchesToClear as hunchesToClearImpl,
@@ -222,6 +224,7 @@ export type QuestionReadingStart = {
   readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
+  readonly time: Time;
   readonly analysis: Analysis;
   readonly fence: ProjectFence;
   readonly position: PositionReader;
@@ -644,7 +647,17 @@ export type LegCondition = {
  *  recorded with it; what has become of what it names; and of its passage, as `ContentShown` of `slice/content` has
  *  both, `readInPart`, whether more stands there than was read, or may, and `wordsWider`, whether the words shown for
  *  it are those of a wider place, which no reader may take as the passage's own. A leg that counts for nothing is here
- *  like any other. No leg names who marked a passage, nor whose source or account is withheld. */
+ *  like any other. No leg names who marked a passage, nor whose source or account is withheld.
+ *
+ *  `removed` is what the call is told went, with a passage of a letter, or a document, removed since, of what the leg is read by, and the
+ *  day: of a passage, what its document names or is connected by, a mention that a member chose among them; of a law,
+ *  anything held of it or stated beside it; of an occurrence, its duty, what set it running and what met it; of a
+ *  calculation, whether its threshold was in force or its target binds, and the standing of its figures; and of a
+ *  derived connection, what a document at either end names, or the event and the duty or power that stand there. Of a
+ *  duty that is its words, whether they are in force and whether they bind. The leg is then read by what is left. Each
+ *  owner says who is told (`RemovedNote` of `kernel/passages`); it is empty for anybody else. It is one call's: no
+ *  write keeps it, and no chain or case has it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:cz5tcg — Leg
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:2sj13a — A leg is an edge with a connection grade; a document leg also carries its document's capture grade
@@ -673,6 +686,7 @@ export type LegShown = {
   readonly conditions: readonly LegCondition[];
   readonly readInPart: boolean;
   readonly wordsWider: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** A set of reasons as it is read, with the mark of a machine's draft of its statement. */
@@ -761,7 +775,11 @@ export type OriginsShown = {
  *
  *  Whoever shows this to a member while the structure is `not_stated` first asks, for each supporting leg, whether
  *  their answer would still hold if it were wrong, and writes what they say with `groupLegs` of `slice/citing`; then
- *  the letters are shown. */
+ *  the letters are shown.
+ *
+ *  `removed` is told of every leg that the strength was read through and the call may see, those beneath among them, as
+ *  `LegShown` tells it of one; each letter once, with the last day. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:m3nb22 — A count is a disclosure
@@ -787,6 +805,7 @@ export type StrengthShown = {
   }[];
   readonly exploration: boolean;
   readonly withheld: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes a question, a version of it or `null` for the live basis, and whether to read it as a published case would,
@@ -1193,6 +1212,23 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+/** A chain, and beside it what the call is told went of all it was read through, asked for only by whoever tells it: as
+ *  `StrengthShown.removed` says it, less every leg that the asker keeps from its own reader (`keeps`, by what the leg
+ *  names) and what that leg alone leads to. No chain has it, since cases are made from chains: it is one call's, and
+ *  whoever is given it keeps it nowhere. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type ChainTold = {
+  readonly chain: Chain;
+  readonly removed: (keeps: (target: LegTarget) => boolean) => Promise<readonly RemovedNote[]>;
+};
+/** As `chainOf`, for whoever shows a member a strength worked out from the chain: a project's reading of a question. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const chainTold: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  asked: ChainAsked,
+) => Promise<Outcome<ChainTold, QuestionUnknown | VersionUnknown>> = chainToldImpl;
 
 /** Takes a chain and a question in it, and answers each axis of that question as `strengthOf` answers the team's
  *  (`StrengthShown.axes`), from the facts and the `seen` that the chain given has: for a project, which puts its own lens

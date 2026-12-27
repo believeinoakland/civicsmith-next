@@ -154,9 +154,12 @@ import {
 } from "./src/find.ts";
 import {
   holderOf as holderOfImpl,
+  lastOfficeAct as lastOfficeActImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
   officeReadAs as officeReadAsImpl,
+  officeReadings as officeReadingsImpl,
+  officesReadAlike as officesReadAlikeImpl,
   officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
@@ -312,7 +315,6 @@ export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
  *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
-// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
   readonly entries: readonly RosterEntry[];
@@ -321,9 +323,11 @@ export type RosterAnswer = {
   readonly notRead?: RosterNotReadCode;
 };
 
-/** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
-export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
+/** Each roster a source holds for the units, and each it may not say that of (`RosterNotReadCode`); `removed` is of
+ *  any that named one of them. */
+export type RostersRead = { readonly rosters: readonly RosterAnswer[] } & Removed;
+/** A source of rosters: answers what is asked, or refuses with its owner's code. */
+export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<RostersRead, ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
@@ -884,10 +888,9 @@ export const sectorsOf: Op<
 export const sectorRemoved: Op<{ readonly entity: string }, Removed, ArgumentsMalformed | EntityRefused, "look"> =
   sectorRemovedImpl;
 
-/** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
- *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
- *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
- *  `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
+/** An office seeded from a profile, as organisations' own table holds it (rule: an office): the office entity, the system
+ *  rule that asserts it (the profile and its entry, the key that keeps seeding idempotent), machine-written, and when.
+ *  `rule.entry` is written `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export type SeededOffice = {
   readonly office: EntityId;
@@ -915,8 +918,8 @@ export const seedOffices: Op<
 export const seededOffice: (organisations: Organisations, ctx: CallContext, office: EntityId) => SeededOffice | null =
   seededOfficeImpl;
 
-/** Takes up to 200 offices, and answers how each stands (`OfficeState`), in the order given: for a page of
- *  `substrate/entities`' `entityDirectory`, or for one office. An id that names no office is refused. */
+/** Takes up to 200 offices, and answers how each stands (`OfficeState`), in the order given. An id that names no
+ *  office is refused. */
 // canon:8a58kc — Places and offices
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const officesAsHeld: Op<
@@ -954,14 +957,32 @@ export const correctOffice: Op<
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
+/** Takes the handle and an office, and answers at once every office that `officeReadAs` answers the same for, itself
+ *  among them. Internal: it applies no sight. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officesReadAlike: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadAlikeImpl;
+
 /** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
- *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
- *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
- *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
- *  long it was knows how often that changed since. It applies no sight, since none is hidden (`officesAsHeld`). */
+ *  and last the one `officeReadAs` gives now. An entry is added only where an act made it read as another, so whoever
+ *  keeps how long the list was knows how often that changed since; it is the same in a team's copy put back. It
+ *  applies no sight, since none is hidden (`officesAsHeld`). */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadForImpl;
+
+/** One office read in another's place, and the place, among all acts on offices, of the act that made it so: 0 for an
+ *  office read as itself from the first. Two offices that one act made read as another have one place. */
+export type OfficeReading = { readonly office: EntityId; readonly act: number };
+
+/** What `officesReadFor` answers, each with its act, by which whoever keeps what two offices came to can tell whether
+ *  they were read as one all the while. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officeReadings: (organisations: Organisations, office: EntityId) => readonly OfficeReading[] =
+  officeReadingsImpl;
+
+/** The place of the last act on any office, 0 for none: while it is the same, every office is read as it was. */
+export const lastOfficeAct: (organisations: Organisations) => number = lastOfficeActImpl;
 
 // ---- reads of lines and structure ----
 
@@ -972,7 +993,8 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
  *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as
- *  in each read below, `removed` is of every line at the entity asked, and on a page the first alone gives it. */
+ *  in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page
+ *  the first alone gives it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
@@ -989,7 +1011,7 @@ export const linesOf: Op<
   "look"
 > = linesOfImpl;
 
-/** A read cut at the fan-out bound says so, never hiding what it left out. */
+/** A read cut at the bound says so. */
 // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
 export type Truncated = { readonly truncated: boolean };
 
@@ -1013,9 +1035,9 @@ export const structureAt: Op<
 > = structureAtImpl;
 
 /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
- *  the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither
- *  includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines,
- *  whatever their dates, until one that covers the date is recorded after. */
+ *  the lines it read and why: none covers the date, two do, one may but its validity neither includes nor excludes it
+ *  (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, of any date, until
+ *  one covering the date is recorded after; of an event that bounded one, after the day told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
@@ -1277,7 +1299,8 @@ export const declareTie: Op<
 export const tiesOf: Op<{ readonly member: string | null }, readonly Line[], ArgumentsMalformed, "look"> = tiesOfImpl;
 
 /** Takes the handle, the call's context, a member and entities (a case's subjects and the vendors its money facts
- *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. Read
+ *  name), and answers the member's standing ties to any of them, each with the attribution its disclosure takes. A tie
+ *  declared to an office corrected since, or to the one it really is, is to both; the line names whom it was declared to. Read
  *  by the slice that publishes, to disclose them; answered only where the call may see the member's ties: that member's
  *  or an administrator's, in their own session or made for them while they are away. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses

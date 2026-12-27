@@ -83,6 +83,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -182,7 +183,7 @@ import type {
 import type { AsJson, Entities, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
-import type { EventUnknown } from "@civicsmith/substrate-time";
+import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 
 import {
   actionDeadlines as actionDeadlinesImpl,
@@ -276,6 +277,7 @@ export type ActionDatesStart = {
   readonly steps: Steps;
   readonly norms: Norms;
   readonly calendar: Calendar;
+  readonly time: Time;
   readonly entities: Entities;
   readonly obligations: Obligations;
   readonly contribute: ContributeReader;
@@ -474,7 +476,12 @@ export type ClockStands =
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
  *  its basis cites, `basis` is `null`, and `due` gives the day, which a member stated, with a citation of `null`; where
  *  it is the event the date goes by, `due` is `null` as well, and the date, unless it is settled, reads
- *  `undetermined`. */
+ *  `undetermined`.
+ *
+ *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
+ *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for
+ *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:7gta01 — Clock
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -499,6 +506,7 @@ export type ClockShown = {
   readonly statedBy: Actor;
   readonly at: Instant;
   readonly reminder: string | null;
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
 };
 
@@ -537,7 +545,9 @@ export type DueUntold = {
 /** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: the letter that it
  *  is counted from, or whose start isn't recorded, `null` where it goes by none; what would be stated; and the date as it is now, or that it can't be told to be the office's (`DueUntold`), when a member who knows
  *  that it is may state it. Where the rule counts from a start that nobody recorded, `anchor` is `null`, and `due` is
- *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. */
+ *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. `removed` is
+ *  told of the event it is counted from, as `ClockShown` tells it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -550,6 +560,7 @@ export type ClockProposed = {
     readonly owedBy: OwedBy;
   };
   readonly due: AsJson<DueDate> | DueUntold;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes an action, and answers the dates the active profiles' rules give for its kind that nobody has stated or

@@ -62,6 +62,7 @@ import {
 import { askForTheories, assemblePacket, THEORIES_WORK } from "@civicsmith/slice-counsel-packets";
 import { askForComparison, COMPARISON_WORK } from "@civicsmith/slice-determinations";
 import { askForResponses, RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
+import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import {
   actionOfFiling,
   askForFilings,
@@ -70,7 +71,6 @@ import {
   holdNotice,
   prepareText,
   reviseText,
-  writeTemplate,
 } from "@civicsmith/slice-filings";
 import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";

@@ -26,7 +26,7 @@ function idAt(basis: unknown, ...path: readonly string[]): string | null {
   return typeof at === "string" ? at : null;
 }
 /** The event a basis counts from or comes before. */
-const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
+export const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
 /** The document whose passage states the day, `null` for a basis that cites none. */
 export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
 /** Everything a basis names that a call may not see. */

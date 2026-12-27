@@ -8,11 +8,11 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { unsteadyBodies } from "./bodies.ts";
 import { normChanges } from "./changed.ts";
-import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
-import { calculationRead, calculationUnread } from "./figures.ts";
+import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { changesSince } from "./forces.ts";
 import type { HeldShown, NormThen, NormTold, WholeShown } from "./forms.ts";
@@ -21,6 +21,7 @@ import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKep
 import { since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy, normTold } from "./norms.ts";
 import { causesRead } from "./questions.ts";
+import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -47,6 +48,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     office: officeNow(state, kept.office),
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
+    removed: event === null ? [] : eventGone(showing.eyes, event),
   };
 }
 
@@ -77,14 +79,15 @@ export function rowShown(
   const { eyes } = showing;
   if (showing.piece(requires) === null) return null;
   const isBelow = reading === "diverges" && binds === "benchmark";
-  const read = { requires, reading: isBelow ? ("below_benchmark" as const) : reading };
+  const read = { requires, reading: isBelow ? ("below_benchmark" as const) : reading, removed: [] };
   if (did === null) return { ...read, did };
   if ("piece" in did) return showing.piece(did.piece) === null ? null : { ...read, did };
   const { calculation } = did;
   const found = calculationRead(eyes.state, eyes.ctx, calculation);
   if (eyes.tellsOfSource(calculation) || (!found.ok && found.code === "calculation_unknown")) return showing.leaveOut();
   const { value, outOf, chosen, standings, stale } = found.ok ? found.value : calculationUnread();
-  return { ...read, did: { calculation, value, outOf, chosen, standings, stale } };
+  const removed = calculationGone(eyes, calculation);
+  return { ...read, did: { calculation, value, outOf, chosen, standings, stale }, removed };
 }
 /** Whether the rows a call sees point the other way from the outcome. Rows point to a breach where one diverges, and to
  *  none where every one that is decided aligns; an unclear outcome has no other way. */
@@ -101,7 +104,7 @@ function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): No
   if (showing.thing(eventNow(state, kept.event)) === null) return null;
   const told = normTold(state, ctx, one, kept);
   if (told.inForce === null || told.binds === null) showing.leaveOut();
-  return told;
+  return { inForce: answerTo(showing.eyes, told.inForce), binds: answerTo(showing.eyes, told.binds) };
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
@@ -200,7 +203,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
 };
 const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
   ...apart(showing, kept),
-  ...curesShown(showing.eyes, kept),
+  ...(showing.eyes.state.effects?.cures(showing.eyes.ctx, kept.determination) ?? { curedBy: [], cures: [] }),
 });
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
 /** What has to be waited for is asked first, and all the rest is then read as it stands at one moment. */
@@ -265,8 +268,10 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   };
   const ofFacts = [...factsTold("bindings"), ...factsTold("benchmarks")];
   const incorporations = since(state, "incorporations", stood.mark);
-  const count = moved.size + ofFacts.length + incorporations.of(bound).length;
-  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone)))];
+  // Every office read in the place of this one is told of beside this (`markOf`).
+  const corrected = new Set(unsteadyBodies(state, kept.office, one.norm, stood.offices).flatMap(({ acts }) => acts));
+  const count = moved.size + ofFacts.length + incorporations.of(bound).length + corrected.size;
+  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone))), [...corrected]];
   return count > 1 && told.some((places) => places.length > 0) ? told : [];
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
@@ -299,7 +304,10 @@ const worksOf = (state: State, kept: DeterminationKept) =>
  *  here, with what it names by an id alone and tells no more of: the day and the kind of its event, and the words of
  *  the questions it leaves open; with the stake that another team whose work it rests on declared, and what it took from
  *  that; and with every office read in its office's place. A person and a norm keep their names. It asks nothing of a
- *  prepared case only where none of them rests on a held finding, which whoever asks makes sure of. */
+ *  prepared case only where none of them rests on a held finding, which whoever asks makes sure of.
+ *
+ *  What the reads tell went with a letter's old file (`removed`) is left out: a note changes nothing that a case says,
+ *  and what went shows in the answer itself where it moved that. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function markOf(state: State, all: readonly DeterminationKept[]): C.DeterminationMark {
@@ -312,10 +320,16 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
         return question.ok ? question.value.words : null;
       }),
     );
+    const { act, norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
     // That a norm was changed since the last look is told beside it, and changes nothing that a case says of it.
-    const { norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
+    const judged = norms.map(({ changed: _, inForce, binds, rows, ...norm }) => ({
+      ...norm,
+      rows: rows.map(unnoted),
+      inForce: inForce === null ? null : unnoted(inForce),
+      binds: binds === null ? null : unnoted(binds),
+    }));
     return [
-      { ...held, norms: norms.map(({ changed: _, ...norm }) => norm) },
+      { ...held, act: unnoted(act), norms: judged },
       event.ok ? event.value.kind : null,
       eventDateHeld(time, kept.event),
       words,
@@ -353,7 +367,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since.",
+      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

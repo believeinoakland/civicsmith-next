@@ -2,7 +2,12 @@
 // as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import {
+  declareBenchmark,
+  recordAdoption,
+  recordImposition,
+  withdrawBinding,
+} from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -12,16 +17,13 @@ import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
-  type ConsequenceAsked,
   type DeterminationAsked,
   determine,
   type FindingAsked,
   type NormAsked,
   type RowAsked,
   readDetermination,
-  recordConsequence,
   reevaluate,
-  reviseConsequence,
   supersede,
 } from "../../contract.ts";
 
@@ -148,6 +150,10 @@ export async function begins(w: World, citation: string, start: string, document
   } as never);
   return { norm: id as string, document: text.document as string, kind: "policy" as const };
 }
+/** Declares a norm a benchmark for an office. */
+export const compares = (w: World, its: { readonly norm: string }, office: string) =>
+  w.done("ann", declareBenchmark, { norm: its.norm, body: office, reason: "We compare by it." });
+
 /** Has an office adopt a policy or a standard, by a resolution of its own, from a day or an event on, and answers what
  *  withdraws that. */
 export async function adopts(
@@ -274,21 +280,3 @@ export async function begun(w: World) {
   const breach = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
   return { office, its, withdraw, act, found, edition, of, breach };
 }
-
-/** A part of a harm as a member states it: some 1,000 to 2,500 dollars, over June, of the tenants, and of a cause that
- *  nobody has shown. */
-export const partOf = (its: { readonly norm: string }, given: Partial<ConsequenceAsked> = {}): ConsequenceAsked => ({
-  norm: its.norm,
-  portion: null,
-  affected: { is: "class", says: says("The harbour's tenants."), entity: null },
-  measure: { in: "money", currency: "usd" },
-  extent: { state: "assessed", least: "1000", most: "2500.50", how: says("From the rents."), restsOn: [] },
-  period: { from: "2024-06-01", to: "2024-06-30" },
-  followsBy: null,
-  ...given,
-});
-/** Has a member record a part on a determination, or in another's place, and answers it as it then reads. */
-export const recorded = async (w: World, determination: string, states: ConsequenceAsked, who: Who = "ann") =>
-  (await w.done(who, recordConsequence, { determination, states })).consequence;
-export const revised = async (w: World, consequence: string, states: ConsequenceAsked, who: Who = "ann") =>
-  (await w.done(who, reviseConsequence, { consequence, states, reason: says("It was misread.") })).consequence;

@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { SearchAnswer } from "@civicsmith/slice-find";
-import type { DueAsk } from "@civicsmith/substrate-calendar";
+import type { DueAsk, DueProposed } from "@civicsmith/substrate-calendar";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer } from "@civicsmith/substrate-norms";
@@ -25,6 +25,7 @@ import {
   type Phrase,
   press,
   type Reading,
+  type RemovedFrom,
   row,
   type Screen,
   type ScreenView,
@@ -65,6 +66,7 @@ import {
   note,
   noticed,
   passageNamed,
+  removedSaid,
   standardAt,
   thisMinute,
   timelineOf,
@@ -124,7 +126,7 @@ type Reads = PlacesRead & {
   readonly beside?: Bundle<Obligation, Readonly<Record<string, DutyAsked>>>;
   readonly occurrences?: Occurrences;
   readonly event?: Event;
-  readonly worked?: DueTold;
+  readonly worked?: DueTold & Pick<DueProposed, "removed">;
   /** The rules of the team's places, asked for once a rule is to set the date. */
   readonly rules?: RulesRead;
   readonly facts: FactsRead;
@@ -301,12 +303,25 @@ function lawOfDaySaid(view: DueView, fields: Obligation["fields"]): readonly (re
   ];
 }
 
+/** What went with a passage of a letter, of what one time a duty falls due was worked out from, and of what met it. */
+export const wentOf = ({
+  triggerRemoved,
+  matchRemoved,
+  derivation: { sourceInForce },
+}: Occurrence): readonly RemovedFrom[] => [
+  ...triggerRemoved,
+  ...matchRemoved,
+  ...("answer" in sourceInForce ? (sourceInForce.answer.removed ?? []) : []),
+];
+
 /** One time a duty falls due, and how that was worked out. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
-function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): View {
+function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>, removed: readonly RemovedFrom[]): View {
   const { due, trigger, met, derivation } = one;
   const { given, names } = duty;
   const { due: basis } = given.fields;
+  const dayLaw = besideOf(view, DAY_LAW_HELD);
+  const dayLawWent = dayLaw?.is === "read" && "inForce" in dayLaw.value ? (dayLaw.value.inForce.removed ?? []) : [];
   return together(
     layout(
       "acts",
@@ -314,6 +329,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
     one.state === "overdue" ? noticed() : null,
+    removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
     section(
       "screen.due-date.how",
       together(
@@ -345,6 +361,8 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>): Vi
 /** The times a duty falls due, those past and those to come, each once; and what of them could not be read. */
 function timesOf({ readings }: DueView): Reading<{
   readonly all: readonly Occurrence[];
+  /** What went of what sets, moves or meets any of them. */
+  readonly removed: readonly RemovedFrom[];
   readonly untold: "waiting" | "unread" | null;
 }> {
   const past = atTimes(readings.occurrences) ?? { is: "waiting" };
@@ -358,6 +376,7 @@ function timesOf({ readings }: DueView): Reading<{
     is: "read",
     value: {
       all: every.filter(({ key }, nth) => every.findIndex((one) => one.key === key) === nth),
+      removed: both.flatMap((one) => one.removed),
       untold:
         ahead === undefined || ahead.is === "waiting"
           ? "waiting"
@@ -372,14 +391,18 @@ function timesOf({ readings }: DueView): Reading<{
 const COMING = 12;
 /** What a duty's page shows: one time it falls due, or each of them to open. */
 function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
-  return state(timesOf(view), ({ all, untold }) => {
+  const duty = atTimes(view.readings.duty);
+  const cited = duty?.is === "read" ? duty.value.given.passagesRemoved : [];
+  return state(timesOf(view), ({ all, untold, removed }) => {
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     const cut = untold === null ? null : note(untold === "waiting" ? "screen.shell.loading" : "screen.due-date.unread");
     if (key !== null) {
       const one = all.find((each) => each.key === key);
       return together(
+        // What set it running may have gone, and it with that: then only this says why it isn't there.
+        one === undefined ? removedSaid([...removed, ...cited], view.liking.language) : null,
         one !== undefined
-          ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty))
+          ? state(atTimes(view.readings.duty) ?? { is: "waiting" }, (duty) => occurrence(view, one, duty, removed))
           : untold === null
             ? note("screen.due-date.no-occurrence")
             : null,
@@ -391,6 +414,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
     return section(
       "screen.due-date.falls",
       together(
+        removedSaid([...removed, ...all.flatMap(wentOf), ...cited], view.liking.language),
         shown.length === 0
           ? untold === null
             ? note("screen.due-date.falls-none")
@@ -713,6 +737,7 @@ function working(view: DueView, event: string | null): View {
                       memory.cited.passage.extent.kind === "document" ? null : called(memory.cited.passage.extent.ref),
                     ),
               ),
+              removedSaid(told.removed, view.liking.language),
               memory.cited === null ? null : note("screen.due-date.not-checked"),
               note("screen.due-date.nothing-kept"),
             ),
@@ -783,7 +808,7 @@ export const dueDate: Screen<Reads, Memory> = {
       ),
       held !== null && held.given.withdrawn !== null ? note("screen.due-date.withdrawn") : null,
       event !== undefined
-        ? state(event, ({ id }) => working(view, id))
+        ? state(event, ({ id, removed }) => together(removedSaid(removed, view.liking.language), working(view, id)))
         : subject === null
           ? working(view, null)
           : together(

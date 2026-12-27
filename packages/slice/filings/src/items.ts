@@ -4,7 +4,7 @@ import { declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notic
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { actionOver, basisMoved } from "./basis.ts";
-import { PACKAGE_NAME, recordTextSent, TYPES, takeBackApproval } from "./declare.ts";
+import { PACKAGE_NAME, recordTextSent, TYPE, takeBackApproval } from "./declare.ts";
 import { type ApprovalHeld, approvalsHeld, fileHeld, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
 import { latestOf, upon } from "./outgoing.ts";
@@ -47,7 +47,7 @@ function itemOf(eyes: Eyes, of: VersionOf, { approval, at, by, basis }: Approval
   const code = moved ? "approved_basis_moved" : "approved_unsent";
   const says = { code, values: {} } as const;
   return {
-    ...{ kind: UNSENT, key: approval, subject: { kind: TYPES.text.name, id: text, title: null }, instances: [] },
+    ...{ kind: UNSENT, key: approval, subject: { kind: TYPE.name, id: text, title: null }, instances: [] },
     case: project === null ? null : { kind: "project" as const, id: project },
     ...{ summary: says, detail: says, basis: { rests: [{ kind: "action", id: action }], derivation: null } },
     ...{ door: null, options: [], raised: { at }, deadline: null, addressed: [{ to: "member", member: by }] as const },

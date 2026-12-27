@@ -108,8 +108,8 @@
 // Rule: what a refusal tells. Beyond its code a refusal tells, as facts (`RefusalFact` of `kernel/ops`): which
 // signature is at fault, by its `finding` or by the `file` whose fingerprint it is over, with the `account` where it is
 // a member's; the `state` a prepared case is in, so that one that can't be told is told from one that is void; every
-// check that fails and everything wanted, by their codes (`check`, `want`), and of what the published record would
-// refuse its own reason; which thing given is at fault, from 0 (`place`); of a list over its limit its `size` and the
+// check that fails and everything wanted, by their codes (`check`, `want`), with each of a member's words that accuse
+// (`forbidden_word`), and of what the published record would refuse its own reason; which thing given is at fault, from 0 (`place`); of a list over its limit its `size` and the
 // `bound`. It passes on what the package beneath told, `why`, `version`, `part` and the docket entry of a deletion
 // (`case`, `entry`) among it. All of it is told to the signer, who may see it; nothing in it is of a thing hidden from
 // the caller.
@@ -150,7 +150,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { OpenRequest } from "@civicsmith/slice-action-dates";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-check-forms";
 import type {
   CaseFormatUnknown,
   CaseMalformed,
@@ -185,6 +185,7 @@ import type {
   EvidenceUnsigned,
   FindingUnsigned,
   Publication,
+  RuleFilesOutdated,
 } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import {
@@ -393,12 +394,19 @@ export type ToSign = {
 /** The prepared case is signed already, and is being published (`signings`). */
 export type AlreadySigned = "already_signed";
 
-/** The text can't be published as it was written: this version of Civicsmith reads its form no longer, or it names
- *  another team than this one. A case may be held without limit, and so outlive the program that wrote it. It is
+/** The text can't be published as it was written: this version of Civicsmith reads its form no longer, it names another
+ *  team than this one, or a release has corrected the list of questions or the calendar by which it states what the
+ *  evidence shows of a rule. A case may be held without limit, and so outlive the program that wrote it. It is
  *  prepared again. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 export type TextOutlived =
-  CaseFormatUnknown | CaseTooLarge | CaseMethodUnknown | CaseMalformed | CasePageDiffers | TeamDiffers;
+  | CaseFormatUnknown
+  | CaseTooLarge
+  | CaseMethodUnknown
+  | CaseMalformed
+  | CasePageDiffers
+  | TeamDiffers
+  | RuleFilesOutdated;
 /** The case opens the rest of its project's thinking to the public, and what may be shown of that has moved since it
  *  was prepared: a thing was judged to tell of a source, whatever was judged of it after, or an edition of the project
  *  was published that withholds a source which this case does not. Since then is in or after the instant that `PreparedShown.at` of

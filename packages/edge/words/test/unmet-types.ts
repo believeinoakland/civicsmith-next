@@ -397,6 +397,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LanguageWordsCode",
       "ProfileFaultCode",
       "ProfileId",
+      "RuleListFound",
       "RegisterFileWord",
       "RereadDue",
       "ViewId",
@@ -532,6 +533,39 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "found/row-changes": {
     between_packages: ["NoRows", "RowOver", "RowPlaceMalformed"],
     shape: ["RowForm"],
+  },
+  // What is laid before a rule's questions, and what comes of it, goes to the packages that hold them and state it, whose
+  // own answers a person meets; and a list's form and its faults are for whoever writes one, in this package's tests.
+  "found/rule-questions": {
+    between_packages: [
+      "AnswersMalformed",
+      "Beside",
+      "DocumentLaid",
+      "ListFaultCode",
+      "ListReading",
+      "MethodUnknown",
+      "Needed",
+      "QuestionRead",
+      "ReadBy",
+      "ReadThrough",
+      "RuleOverridden",
+      "Shown",
+      "StoodRead",
+      "Told",
+      "WordsRead",
+    ],
+    names: ["ListForm", "OutcomeMethod", "SayingBlank"],
+    shape: [
+      "DayFrom",
+      "DayTest",
+      "Quoted",
+      "RuleQuestion",
+      "SampleRead",
+      "SettlingInTurn",
+      "Takes",
+      "TextPart",
+      "WorkedExample",
+    ],
   },
   "found/redaction": {
     between_packages: ["LookedAt", "Place", "RedactOptions"],
@@ -686,7 +720,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
-    between_packages: ["DocumentForgetter", "NotASentLetter", "NotExpunged", "PassageRemoved"],
+    between_packages: ["DocumentForgetter", "NotASentLetter", "NotExpunged", "NothingWent", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
@@ -849,6 +883,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResolverRegistered",
       "SourceKeyMalformed",
       "SourceKeyRegistered",
+      "WriteCountRegistered",
       "StandingCheckMismatch",
       "TargetKindMalformed",
     ],
@@ -1180,9 +1215,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-check-forms": {
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+    between_packages: ["FindingStatedAs"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
@@ -1194,8 +1232,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
   },
   "slice/case-evidence": {
-    starting: ["RegistrationRefused"],
+    starting: ["RegistrationRefused", "RuleEvidenceRegistered"],
     between_packages: [
+      "CannotCarry",
       "ConnectionBehind",
       "ConnectionUnderived",
       "ConnectionUnread",
@@ -1215,7 +1254,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-judging": {
     between_packages: [
+      "AnswerTextSearched",
       "ExtractedTextMalformed",
+      "StatedParts",
       "ManifestFaultCode",
       "PassageAddressDiffers",
       "PassageNotFound",
@@ -1243,7 +1284,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/contradiction": {
     starting: ["RegistrationRefused"],
-    between_packages: ["ActToKeep", "SideNamed", "ToDisclose"],
+    between_packages: ["ActToKeep", "EvidenceGone", "SideNamed", "ToDisclose"],
   },
   "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
@@ -1262,6 +1303,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
     between_packages: ["CopyLacks", "CopyUnreadable", "FileEntry", "ReadingFault"],
+  },
+  "slice/filing-templates": {
+    starting: ["SlotFilled"],
+    between_packages: ["TemplateFor"],
   },
   "slice/find": {
     starting: [
@@ -1423,13 +1468,23 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LinkUnstated",
       "Move",
       "PublishedReceipt",
+      "RuleFiles",
+      "RuleFilesOutdated",
     ],
     names: ["PublishedList"],
   },
-  "slice/determinations": {
+  "slice/breach-effects": {
+    between_packages: ["BreachRestored"],
+  },
+  "slice/norm-answers": {
     starting: ["RegistrationRefused"],
+    names: ["NormAnswersConsumer"],
+    between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+  },
+  "slice/determinations": {
+    starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachRestored", "BreachStands", "DeterminationsChanged"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1652,7 +1707,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     programs_own_words: [
       "CheckState",
       "CheckerWordKey",
-      "Difference",
       "DocumentMissing",
       "FileNotListed",
       "FindingCheck",
@@ -1672,12 +1726,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RecordNotInCase",
       "ReweighedFinding",
       "Reweighing",
+      "RuleLimits",
+      "ListStands",
       "SealLimits",
       "SeveralCaseFiles",
-      "SignatureCheck",
-      "SignatureFault",
       "StatementRef",
-      "TimestampFault",
       "UnusedFile",
       "VersionNotHeld",
     ],

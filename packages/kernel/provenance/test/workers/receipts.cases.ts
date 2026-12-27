@@ -111,6 +111,7 @@ export const Cases = casesObject({
         evidence: "document",
         authority: { status: "determined", issuer: "clerk.example.gov", by: SYSTEM, at: AT },
         addressCut: false,
+        madeFrom: [],
       });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [receipt]);
       assert.deepEqual(undeterminedRaised(w.provenance, null, 10), { raised: [], next: null });

@@ -12,6 +12,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { ProjectsUnreadable, ReleaseNotOwner, ReleaseUnrestricted } from "@civicsmith/kernel-record";
 import type { Actor, MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type {
@@ -88,13 +89,13 @@ export type RegistrationRefused = "registration_refused";
  *  validators and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a
  *  discretion's holder, a body), and the document sight (through which its validators judge that a passage a detail
  *  names lies in a document the caller may see); registers with the core the kinds `policy`
- *  and `commitment` (each binds its issuer and is otherwise a benchmark for a body; never imposing; restrictable to
+ *  and `commitment` (each binds its issuer; whether it binds another body is undetermined where nothing recorded says; never imposing; restrictable to
  *  the sight of the confidential material its text was captured from), the role `implements` from a policy or a
  *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
  *  handle, or refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms`
  *  and before `openNorms`. */
 // canon:nyrt0k — A policy binds the body that issued it
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export const startPolicies: (
   ops: PackageOps,
@@ -415,6 +416,14 @@ export const policyDetail: (
   norm: NormId,
 ) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
+/** A provision's discretion, or `null`, and `removed`, what the call is told went from the norm with a letter's file or a document
+ *  (`Norm.removed` of `substrate/norms`), which a confirmed force may be among. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type DiscretionRead = {
+  readonly discretion: DiscretionDetail | null;
+  readonly removed: readonly RemovedNote[];
+};
+
 /** Takes the handle, the call's context, a norm and a portion's path, and answers that provision's discretion: its
  *  holder and criteria (each criterion the context may not see left out by the core's read), or `null` when its
  *  confirmed force is mandatory or none is confirmed, or the norm is not a policy or a commitment. It is answered
@@ -427,4 +436,4 @@ export const discretionOf: (
   ctx: CallContext,
   norm: NormId,
   path: PortionPath,
-) => Promise<Outcome<DiscretionDetail | null, NormUnknown | PortionUnknown>> = discretionOfImpl;
+) => Promise<Outcome<DiscretionRead, NormUnknown | PortionUnknown>> = discretionOfImpl;

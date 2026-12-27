@@ -5,6 +5,7 @@ import type { ReadItem } from "@civicsmith/kernel-notice";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { remindMeOfMilestone, setMilestone } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
+import { occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
@@ -43,6 +44,7 @@ const suspecting = (question: string) => ({ question, infraction: false });
 const breachOf = (one: deeds.Breach) => ({ determination: one.determination, norm: one.norm, portion: null });
 const window_ = (value: string) =>
   ({ basis: "window", date: { value, precision: "day", zone: "America/Los_Angeles" } }) as const;
+const inTown = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
 /** Days pass, one by one as the world runs, and none of the plan's own needs anything to run. */
 const pass = async (w: World, days: number) => {
   await deeds.breathe();
@@ -244,6 +246,36 @@ export const Cases = casesObject({
     ]);
     assert.deepEqual(await to("cy"), [["no_answer", "cy"]]);
   },
+
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a day that hangs on what a duty, written again since, no longer gives goes to no member who may not see the request that set it running":
+    async (state, env) => {
+      const w = world(state, env);
+      const question = await asked(w, "Was the pier leased twice?");
+      const { plan } = await opens(w, { project: null, about: [suspecting(question)] });
+      const one = await deeds.breach(w);
+      const requests = { kind: "source", source: "requests_sent" };
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10", requests);
+      const hidden = await deeds.started(w, one, { kind: "records_request" });
+      const receipt = { at: inTown("2027-01-02"), how: "received", means: null, on: null, held: null } as never;
+      await deeds.recorded(w, hidden, "sent", "2027-01-02", { receipt });
+      await pass(w, 25);
+      await w.settle();
+      const window = { obligation, asOf: "2027-01-16T20:00:00Z", from: null, to: null };
+      const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key ?? assert.fail("none came");
+      const starts = { on: "occurrence", obligation, occurrence, state: "overdue" } as const;
+      const { scenario } = await lays(w, plan.plan, [phase("no_answer", { starts, checkpoint: checkpoint(0) })]);
+      await takes(w, plan.plan, { scenario, phase: "no_answer" }, "cy");
+      const trigger = { kind: "date", date: inTown("2027-01-03") };
+      await w.done("ann", reviseObligation, {
+        obligation,
+        changes: { trigger },
+        reason: "It runs from a day.",
+      } as never);
+      const to = async (who: Who) => (await only(w, "plan_day_due", who)).map(whose);
+      assert.deepEqual([await to("ann"), await to("cy")], [["ann"], []]);
+    },
 
   // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
   // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it

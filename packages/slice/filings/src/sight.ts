@@ -23,12 +23,17 @@ export const actionSeen = (state: State, ctx: CallContext, action: unknown): Act
         return held.ok ? held.value : null;
       });
 
-/** What a call sees through, made once a call for one action, or for templates, which every member sees. Everything
+/** What each call is told in its own way and `withheld` says nothing of: what was removed, and what moved since; and the
+ *  cures, which are records of their own. */
+const APART: ReadonlySet<string> = new Set(["removed", "changed", "stirred", "curedBy", "cures"]);
+const sayingsOf = (read: unknown): string => JSON.stringify(read, (key, one) => (APART.has(key) ? undefined : one));
+
+/** What a call sees through, made once a call for one action, or for words that are of none. Everything
  *  shown goes by it, so that what is left out is told of (`withheld`) and never passed over in silence. */
 export class Eyes {
   readonly state: State;
   readonly ctx: CallContext;
-  /** `null` for the templates. */
+  /** `null` for words of no action. */
   readonly action: ActionHeld | null;
   /** Whether a published case alone lets the call in, from whom what would tell of a source is kept. */
   private readonly opened: boolean;
@@ -49,7 +54,7 @@ export class Eyes {
     const sight = state.once(ctx, `sight ${seen.action}`, () => sightOf(actions, ctx, seen.action));
     return new Eyes(state, ctx, seen, sight !== "sees");
   }
-  static onTemplates(state: State, ctx: CallContext): Eyes {
+  static onNone(state: State, ctx: CallContext): Eyes {
     return new Eyes(state, ctx, null, false);
   }
 
@@ -77,6 +82,12 @@ export class Eyes {
     if (!parseId(INFORMATION_ID, thing).ok && !parseId(OBSERVATION_ID, thing).ok) return null;
     const stands = thingsSeen(this.state.given.stances, this.ctx, [thing])[0];
     return (stands === "gone" || stands === "untold") && !this.tells(thing) ? stands : null;
+  }
+  /** Whether a record that says something of it is withheld keeps that from this call, by the call's read of it and the
+   *  whole record's. What a purge took is in neither, so it is kept from nobody; whatever else is kept shows, since the
+   *  whole record's has it. One whom a published case let in goes on being told, as `went` has it. */
+  keeps(mine: unknown, whole: unknown): boolean {
+    return this.opened || sayingsOf(mine) !== sayingsOf(whole);
   }
   /** What an act gave in a slot, as this call is shown it, or `null` where it gave nothing there. */
   written(act: C.FilingsActId, slot: string): C.Written | null {

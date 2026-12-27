@@ -7,7 +7,6 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 type Met = Codes<
   | CaseFacts.RiskTier
   | CaseFacts.SearchLevel
-  | At<CaseFacts.AgainstOffice, "criteria">
   | At<CaseFacts.AgainstOffice, "cause">
   | CaseFacts.CitedVersion
   | At<CaseFacts.AcceptedWork, "recreated">
@@ -41,6 +40,10 @@ type Met = Codes<
   | At<CaseFacts.WorkbookCheck, "outcome">
   | At<CaseFacts.TimelineItem, "source">
   | At<CaseFacts.OutwardAct, "is">
+  | CaseFacts.WhyNoneStated
+  | At<CaseFacts.RuleStated, "none">
+  | At<CaseFacts.RuleNamed, "inForce.answer">
+  | At<CaseFacts.LeftOutTold, "why">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -61,7 +64,6 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     content: "The words of documents the team holds",
     documents: "Documents the team holds",
     internet: "The internet",
-    none_cited: "No rule or duty is cited",
     not_established: "because it has not been established",
     recreated: "Worked out again",
     recreated_in_part: "Worked out again in part",
@@ -72,6 +74,15 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     benchmark: "Benchmark · not binding on {body}",
     not_stated: "not stated",
     in_force: "In force",
+    not_in_force: "Not in force",
+    no_list: "Civicsmith has published no list of questions for this rule.",
+    other_wording: "The list of questions is for another wording of this rule.",
+    other_body: "The list of questions for this rule isn't known to be for this office.",
+    other_citation: "The citation given doesn't lead to the list of questions for these words.",
+    overridden: "Another rule took the place of this one that day.",
+    another_act: "About another act",
+    other_kind: "Of no kind that the question takes",
+    says_nothing: "Says nothing of what is asked",
     another: "Another version than the one in force now",
     not_published: "not published",
     document: "Document",

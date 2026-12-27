@@ -3,15 +3,27 @@
 import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
 import { derivationCap } from "@civicsmith/found-text-chain";
+import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { recordUncaptured } from "@civicsmith/intake-gathering";
+import { MACHINE_BEGINS, MACHINE_ENDS, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { citedFacts, passageParts, passageText, registerRegisterFiles, textReader } from "../../contract.ts";
+import {
+  beginBody,
+  citedFacts,
+  endBody,
+  landPiece,
+  pagesOf,
+  passageParts,
+  passageText,
+  registerRegisterFiles,
+  textReader,
+} from "../../contract.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { CUT, ENCRYPTED, FILE, one, readOf } from "./one.ts";
 import { OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
 import { chainOf, OCR, PICTURE_CHAIN, PROFILE, paragraphs, reading } from "./pieces.ts";
-import { codeOf, value, type World } from "./world.ts";
+import { codeOf, value, type World, world } from "./world.ts";
 
 const page = (at: number, more = {}): Extent => ({ kind: "pdf-page", ref: `p. ${at + 1}`, page: at, ...more });
 const asText = (picture: Extent): Extent => ({ ...picture, ref: "a picture", citedAs: "text" }) as Extent;
@@ -26,7 +38,10 @@ async function reader({ w, document }: { readonly w: World; readonly document: I
     words: (place: Extent) => {
       const { parts, read: stands } = value(at(place));
       const pieces = value(passageParts(w.text, ctx, document, place));
-      assert.deepEqual([[...pieces].map(({ hidden: _hidden, ...piece }) => piece), pieces.read], [parts, stands]);
+      assert.deepEqual(
+        [[...pieces].map(({ hidden: _hidden, ...piece }) => piece), pieces.read],
+        [parts.map(({ legibility: _legibility, ...part }) => part), stands],
+      );
       return [parts.map(({ text }) => text), stands];
     },
   };
@@ -35,6 +50,43 @@ const line = (text: string, rect: readonly number[], space = "user") =>
   ({ text, confidence: 0.9, source: { kind: "pdf-page", page: 0, rect, space } }) as never;
 
 export const Cases = casesObject({
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "words that a machine read in a letter sent read as a machine's in the copy that its file gave way to, across batches, and none beside them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, letter] = [await w.brought("a line of the lease"), await w.brought("the letter with its scan")];
+      value(registerSentLetters(w.withholding, (document) => document === letter));
+      await w.expunged(lease);
+      const scan = Array.from({ length: 450 }, (_, n) => `scanned ${n}`);
+      const words = [`Dear clerk. ${MACHINE_BEGINS}`, { of: lease }, { machineRead: scan.join("\n\n") }, "Yours."];
+      const ctx = await w.as("scheduler");
+      value(await removePassage(w.withholding, ctx, { document: letter as never, words }));
+      await w.settle();
+
+      const [seen] = documentsSeen(captureHold(w.capturing), await w.as("ann"), [letter]);
+      const capture = seen?.capture ?? assert.fail("no copy");
+      const copy = new TextDecoder().decode(value(await w.files.read(capture, 0, 100_000)));
+      const lines = copy.split(/\n\s*\n/).filter((text) => text.trim() !== "");
+      const { piece, finished } = madeOf("txt" as never, { units: paragraphs(0, lines, 0, 1000).piece.units });
+      const begun = { reads: "first", capture, build: "b1", asked: null, again: null } as const;
+      const id = value(w.inTx((tx) => beginBody(w.landing, tx, ctx, letter, begun)));
+      let landings = 1;
+      while (!value(w.inTx((tx) => landPiece(w.landing, tx, ctx, letter, id, piece))).whole) landings += 1;
+      assert.ok(landings > 1);
+      value(w.inTx((tx) => endBody(w.landing, tx, ctx, letter, id, finished, null)));
+
+      const read = value(passageText(w.text, await w.as("ann"), letter, WHOLE));
+      assert.deepEqual(
+        read.parts.filter(({ machineRead }) => machineRead).map(({ text }) => text),
+        scan,
+      );
+      assert.equal(read.parts.length, scan.length + 5);
+      assert.deepEqual([read.parts.at(-1)?.text, read.parts.at(-2)?.text], ["Yours.", MACHINE_ENDS]);
+      const marked = w.indexed(letter).filter(({ machineRead }) => machineRead);
+      assert.equal(marked.length, scan.length, "a search is told the same");
+    },
+
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
@@ -44,13 +96,22 @@ export const Cases = casesObject({
   ) => {
     const r = await readOf(state, env, [
       { words: ["zero"], pictures: [PLACE] },
-      { words: ["one"], by: OCR },
+      { words: ["one"], by: OCR, more: { legible: 0.5, partlyLegible: true } },
       { unread: "not-reached" },
       { words: ["three a ", "three b"] },
       {},
+      { words: ["five"], by: OCR },
     ]);
     const { w, first } = r;
     const { at, words } = await reader(r);
+    // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+    const shown = (await w.done("ann", pagesOf, { document: r.document, after: null, limit: 9 })).items;
+    const { legible, partlyLegible } = shown[1] ?? assert.fail("no page");
+    const told = value(at(WHOLE)).parts.map(({ text, legibility }) => [text, legibility]);
+    // Of the last page an engine rated no word, which is told as not known.
+    const [zero, ...others] = ["zero", "three a ", "three b", "five"].map((text) => [text, null]);
+    assert.deepEqual(told, [zero, ["one", { legible, partlyLegible }], ...others]);
+    assert.deepEqual([legible, partlyLegible], [0.5, true]);
     assert.deepEqual(words(page(0)), [["zero"], "in_part"]);
     // A rectangle that the unread picture stands apart from lacks nothing; the words there are the whole page's.
     assert.deepEqual(words(page(0, { rect: [200, 200, 300, 300] })), [["zero"], "whole"]);
@@ -59,13 +120,14 @@ export const Cases = casesObject({
     assert.deepEqual(words(page(3)), [["three a ", "three b"], "whole"]);
     assert.deepEqual(words(page(3, { run: 1 })), [["three b"], "whole"]);
     assert.deepEqual(words(page(4)), [[], "whole"]);
-    assert.deepEqual(words(WHOLE), [["zero", "one", "three a ", "three b"], "in_part"]);
+    assert.deepEqual(words(WHOLE), [["zero", "one", "three a ", "three b", "five"], "in_part"]);
 
     const chain = chainOf(
       new Map([
         [0, { words: ["zero"] }],
         [1, { words: ["one"], by: OCR }],
         [3, { words: ["three"] }],
+        [5, { words: ["five"], by: OCR }],
       ]),
     );
     assert(chain !== null);
@@ -91,10 +153,10 @@ export const Cases = casesObject({
     assert.deepEqual(value(at(picture)).cap, derivationCap(PICTURE_CHAIN));
     // Of a place that shows it, how much was read alone has changed.
     assert.deepEqual([words(page(0)), value(at(page(0))).machineRead], [[["zero"], "whole"], false]);
-    assert.deepEqual(words(WHOLE)[0], ["zero", "one", "three a ", "three b"]);
+    assert.deepEqual(words(WHOLE)[0], ["zero", "one", "three a ", "three b", "five"]);
 
     // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-    const past = { ok: false, code: "extent_outside", field: "page", value: 9, figure: 5 };
+    const past = { ok: false, code: "extent_outside", field: "page", value: 9, figure: 6 };
     assert.deepEqual(at(page(9)), { ok: false, code: "place_outside", bounds: past });
     for (const place of [asText(painted(0, OTHER)), para(0), { kind: "page", ref: "x" } as never])
       assert.equal(codeOf(at(place)), "place_outside");

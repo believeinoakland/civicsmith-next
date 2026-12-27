@@ -31,7 +31,7 @@ import { rereadAsked } from "./mending.ts";
 import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
-import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, withProjects } from "./parts.ts";
+import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, wentFrom, withProjects } from "./parts.ts";
 import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
@@ -154,6 +154,10 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     names: each(look(OPS.resolutionsFor, { document }), (names) =>
       names.some(isMatch) ? [look(OPS.labelsOf, { ids: namedIds(names).slice(0, LABELS) })] : [],
     ),
+    namesWent: look(OPS.referencesRemoved, { document }),
+    figuresWent: taken(look(OPS.factsRemoved, { document }), ({ removed }) => removed),
+    tablesWent: taken(look(OPS.tablesRemoved, { document }), ({ removed }) => removed),
+    datesWent: look(OPS.datesRemoved, { document }),
     drawn: each(
       look(OPS.connectionsOf, { of: document, after: pageAt(turnedIn(memory, "drawn")), limit: ASKED_ABOUT }),
       ({ items }) => others(documentsAt(drawnHere(items), document)),
@@ -220,6 +224,20 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     }),
     ...(memory.how === "pages" && { pages: look(OPS.pagesOf, listed("pages")) }),
   };
+}
+
+/** That a figure, a table or a date read from it went. This page lists none of these, so it is told once, at its head. */
+function readingsWent(view: DocumentView): View {
+  const { figuresWent, tablesWent, datesWent } = view.readings;
+  const all = [figuresWent, tablesWent, datesWent];
+  const untold = all.find(({ is }) => is === "refused" || is === "unreached");
+  return together(
+    wentFrom(
+      view,
+      all.flatMap((one) => (one.is === "read" ? one.value : [])),
+    ),
+    untold === undefined ? null : state(untold, () => null),
+  );
 }
 
 /** The document's name, with what it is, when it came in and from where. */
@@ -299,6 +317,7 @@ export const document: Screen<Reads, Memory> = {
           atItsHead(view, held),
           whyHere(view, held),
           howItStands(view, held),
+          readingsWent(view),
           senderWrote(held),
           waysFrom(view),
           readIt(view, held),

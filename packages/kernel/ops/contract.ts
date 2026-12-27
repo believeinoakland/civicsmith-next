@@ -24,7 +24,9 @@ import {
   registerPasswordCheck as registerPasswordCheckImpl,
   registerSightProducer as registerSightProducerImpl,
   registerSourceKey as registerSourceKeyImpl,
+  registerWriteCount as registerWriteCountImpl,
 } from "./src/kernel.ts";
+import { onceInCall as onceInCallImpl } from "./src/once.ts";
 import { shapes as shapesImpl } from "./src/shapes.ts";
 
 // ---- caller classes ----
@@ -291,6 +293,18 @@ export const registerPasswordCheck: <R extends string, P extends string, K exten
   ops: Ops<R, P>,
   check: PasswordCheck<K>,
 ) => Outcome<true, PasswordCheckRegistered> = registerPasswordCheckImpl;
+
+/** A count of writes is already registered. */
+export type WriteCountRegistered = "write_count_registered";
+
+/** Takes the ops kernel and what tells whether anything was written in the storage object the calls run in, a number
+ *  that has grown wherever something was, or was undone (`kernel/store`'s `writesSoFar`), and registers it; there is
+ *  one. Until it is registered nothing is kept for a call (`onceInCall`). */
+// canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+export const registerWriteCount: <R extends string, P extends string>(
+  ops: Ops<R, P>,
+  count: () => number,
+) => Outcome<true, WriteCountRegistered> = registerWriteCountImpl;
 
 /** The class resolver or the sight producer is not registered yet, or, at the door, the key of caller sources, or the
  *  check of the password an act asks for; nothing was asked. */
@@ -800,6 +814,35 @@ export type ActNeeds = { readonly op: OpDescription; readonly refusals: readonly
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 // canon:74nses — An act the caller's class would be refused is not offered to that class
 export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promise<readonly ActNeeds[]> = needsImpl;
+
+// ---- what is worked out once in a call ----
+
+/** Takes a package's hold, the context of the call being answered, a key of that package's own, and work that answers at
+ *  once; and returns what the work answers: the same answer again, without the work, for the same package, call and key,
+ *  while nothing was written since by anybody, in an open transaction either. It only spares work: a package gets the
+ *  same answer with it as without it, and may never rely on one being kept.
+ *
+ *  An answer belongs to the call it was worked out in, a call being one admission of its caller: no other call finds it,
+ *  the same member's included, nor another package. It goes with the call's context, and once the door has answered a
+ *  request nothing is kept under that request's any more. What an op's handler calls under the context it was given is
+ *  the same call. With `null`, and under the scheduler's class, whose one context many runs share, the work is done each
+ *  time. Work that throws keeps nothing.
+ *
+ *  The key names all that the answer turns on beside the record: what was asked, and in whose sight. What is so, what
+ *  this call may see and what another member would see are different answers, and under one key the first would be given
+ *  for the second, which nothing here can tell. So the work reads the record and what its key names; what turns on the
+ *  time of day, on chance or on anything else that changes without a write is not worked out here, which nothing here can
+ *  see either.
+ *
+ *  The answer is plain data: a text, a number, a bigint, a flag, `null` or `undefined`, or a list or a record of such,
+ *  however deep. It is frozen, whether or not it is kept. Anything else in it (a promise, a function, a `Map`, bytes, a
+ *  handle, a value worked out as it is read), and work that writes, is a defect and throws. For all calls together at
+ *  most about 8 MiB is kept: past that all of it is let go and keeping begins anew, and an answer larger than that alone
+ *  is not kept. */
+// canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const onceInCall: <T>(pkg: PackageOps, within: CallContext | null, key: string, work: () => T) => T =
+  onceInCallImpl;
 
 // ---- the door ----
 

@@ -1,6 +1,7 @@
 // The dates an action runs under: what is judged of one, how each stands, whose eyes see what, and a member's reminder.
 import assert from "node:assert/strict";
 import { type ActionPage, actionOf, changeWithReason } from "@civicsmith/slice-action";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, withdrawObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -121,7 +122,18 @@ export const Cases = casesObject({
   // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
   "a rule's date is proposed from the letters, and is stated by a member under a law": async (state, env) => {
     const w = world(state, env);
-    const { office, norm } = await oneOfEach(w);
+    const { office } = await oneOfEach(w);
+    // Only a law can set a day itself, and the rule that `oneOfEach` has is a policy.
+    const enacted = await bring(w, "Harbour Ordinance 4: every request is answered in time.");
+    const cites = { document: enacted.document, extent: paragraph(0) };
+    const { id: norm } = await w.done("ann", declareNorm, {
+      ...{ citation: "Harbour Ordinance 4", kind: "ordinance", issuer: { entity: office } },
+      held: { state: "text", text: [cites] },
+      copy: { declared: "official", saysOfItself: [], currentThrough: null },
+      period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } },
+      ...{ basis: { enactment: cites }, supersedes: null, reason: "It binds the office.", inquiry: null },
+      ...{ restrictedTo: null, detail: null },
+    } as never);
     const law = (citation: string, of: string | null) => ({
       ...{ level: "city" as never, citation: words(citation), norm: of as never },
     });

@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
-import { bundleHeld, heldAndVisible, originalsOf, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, originalsGone, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type BesideHold, BODY_KINDS, type Norm, type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -61,7 +61,7 @@ export class BindingState {
   nowOf(documents: readonly string[]): Instant {
     const now = this.given.clock.now();
     const gone = documents.flatMap((document) =>
-      originalsOf(this.given.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+      originalsGone(this.given.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
     return instantAt(Math.max(now, ...gone), "millisecond");
   }
@@ -139,6 +139,19 @@ export class BindingState {
   body(ctx: CallContext, value: unknown): EntityId | null {
     const entity = entityOf(this.given.entities, ctx, value);
     return entity.ok && BODY_KINDS.includes(entity.value.kind) ? entity.value.id : null;
+  }
+
+  /** What tells whether a body is the one named: an office that was corrected and the one read in its place are one. It
+   *  asks once of each body, so one answer over many norms makes it once. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  isBody(named: string): (body: string) => boolean {
+    const read = new Map<string, EntityId>();
+    const readAs = (body: string): EntityId => {
+      const now = read.get(body) ?? this.given.readAs(body as EntityId);
+      read.set(body, now);
+      return now;
+    };
+    return (body) => body === named || readAs(body) === readAs(named);
   }
 }
 

@@ -101,6 +101,11 @@ export const Cases = casesObject({
     const [one, ...more] = await open(w, "bo", document);
     assert.deepEqual([one?.id, one?.machine, one?.by, one?.grades], [held.proposal, true, null, ["B", "C"]]);
     assert.deepEqual(more, []);
+    // The very run that proposed it is told so, by which it knows its own again.
+    assert.deepEqual(
+      (await open(w, "assistant", document)).map(({ by }) => by),
+      ["assistant"],
+    );
     assert.deepEqual(await open(w, "cy"), []);
     assert.deepEqual(
       told(await w.ask("cy", openReadingProposals, { request: null, document, after: null, limit: 9 })),

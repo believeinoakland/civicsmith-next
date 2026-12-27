@@ -6,9 +6,9 @@
 // its legal options.
 //
 // It decides nothing and changes nothing of a plan: an option comes to be by a member's act alone, and `slice/plans`,
-// beneath, writes and keeps it. How a reply marks a plan, and which plans one reaches, is that package's too; what a
-// run may cost, read and be paid by is `slice/assistant`'s. Nothing here is ever published. It lives in the meaning
-// scope.
+// beneath, writes and keeps it. A proposal has no place for an outcome: whether a norm was followed Civicsmith states, in
+// a determination. How a reply marks a plan, and which plans one reaches, is that package's too; what a run may cost,
+// read and be paid by is `slice/assistant`'s. Nothing here is ever published. It lives in the meaning scope.
 //
 // Rule: who sees what is here. `planAt` of `slice/plans` alone says whether the call sees a plan and may act on it; to
 // any other call all that is here of that plan answers as of none. A proposal is seen by whoever sees its plan and
@@ -100,6 +100,7 @@ import type {
 } from "@civicsmith/slice-action";
 import type { ActionDates, ClockId, ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { Determinations } from "@civicsmith/slice-determinations";
 import type { EscalationEnding, EscalationId, Escalations, PursuitChange, Stage } from "@civicsmith/slice-escalation";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -179,6 +180,7 @@ export type PlanRepliesStart = {
   readonly escalations: Escalations;
   readonly profiles: JurisdictionReader;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly norms: Norms;
@@ -393,10 +395,10 @@ export const legalBeside: Op<
 /** One item of a plan's one line of time: what was done under it, a sending, a reply, silence recorded, or a move of
  *  an action or an escalation, one that suspends it, stops it or takes it up again among them, with which ending where
  *  that was one; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
- *  checkpoint, a review, or a stage proposed, whose day is the one since when it could be. An entry taken back is none,
- *  nor is a date taken back, waived or no longer owed, nor a day of a scenario set aside. `ahead` says that it is still
- *  to come or still waited for, its day passed or not. `when` is a day, of what was recorded the team's own, and `null`
- *  where the day can't be told. */
+ *  checkpoint, a review, or a stage that `slice/escalation` proposes to the call, whose day is the one since when it
+ *  could be. An entry taken back is none, nor is a date taken back, waived or no longer owed, nor a day of a scenario
+ *  set aside. `ahead` says that it is still to come or still waited for, its day passed or not. `when` is a day, of what
+ *  was recorded the team's own, and `null` where the day can't be told. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export type PlanMoment = {
   readonly when: string | null;

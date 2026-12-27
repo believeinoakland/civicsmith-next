@@ -72,7 +72,7 @@ export const Cases = casesObject({
     );
     assert.equal((value(await read(old.key)) as { table: { supersededBy: unknown } }).table.supersededBy, null);
     const at = { vintage: "closed", at: "2025-06-01" };
-    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key });
+    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key, removed: [] });
 
     const ids = [captured(w), captured(w)];
     const set = await wrote(w, freezeSet, { query: "the project's question", ids, ...own });
@@ -278,7 +278,7 @@ export const Cases = casesObject({
       const roster = (ctx = w.ctx.bo) =>
         value(
           rosterSource(w.datasets)(ctx, { organisation: office, units: [], at: day("2025-06-01") as never }),
-        ).flatMap((one) => one.entries.map((entry) => entry.person));
+        ).rosters.flatMap((one) => one.entries.map((entry) => entry.person));
       value(await table(w, csv, columns, { ...HIDDEN, vintage }));
       assert.deepEqual([roster(), roster(w.ctx.ann)], [[], [null]]);
       // The person is registered only now, so what the project's own declaration matched is not what this one does.

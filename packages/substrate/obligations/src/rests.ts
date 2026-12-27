@@ -226,7 +226,7 @@ function restsSeen(
     const { source: name, calculation, ask } = rests.evidence;
     const source = state.slots.evidence.get(name);
     const read = source === undefined ? null : source(ctx, ask);
-    if (read === null || !read.ok || !read.value.some((one) => one.calculation === calculation)) return false;
+    if (read === null || !read.ok || !read.value.evidence.some((one) => one.calculation === calculation)) return false;
   }
   const derivation = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
   for (const id of idsIn(derivation.sourceInForce)) {

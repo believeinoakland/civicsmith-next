@@ -284,6 +284,12 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
+import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_TEAM_TEXTS,
+  BREACH_EFFECTS_TYPES,
+  startBreachEffects,
+} from "@civicsmith/slice-breach-effects";
 import { CASE_CHECKS_PACKAGE, registerDeterminations, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
@@ -371,6 +377,12 @@ import {
   startExport,
 } from "@civicsmith/slice-export";
 import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TEAM_TEXTS,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
+import {
   FILINGS_ITEMS,
   FILINGS_PACKAGE,
   FILINGS_TEAM_TEXTS,
@@ -452,6 +464,7 @@ import {
   type RowsWorked,
   startNetwork,
 } from "@civicsmith/slice-network";
+import { NORM_ANSWERS_PACKAGE, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import {
   actsResting,
   OPERATIONS_ITEMS,
@@ -642,6 +655,7 @@ import {
 } from "@civicsmith/substrate-analysis";
 import {
   CALENDAR_PACKAGE,
+  correctedDays,
   LATE_STAGE,
   lateStage,
   registerGoverningLines,
@@ -755,6 +769,7 @@ import {
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   officeReadAs,
+  officesReadAlike,
   registerHypothesisTest as organisationsHypotheses,
   registerPositionReader as organisationsPositions,
   overlapKinds,
@@ -1100,6 +1115,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       kept(bindSchedulerPackage(bound.schedulerNow(), ENTITIES_PACKAGE)),
       entitiesRecord,
+      randomness,
     ),
   );
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
@@ -1572,6 +1588,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
+      readAs: (body) => officeReadAs(organisations, body),
     }),
   );
   kept(bindingsFollowExpunged(bindings, bindingsHolds.scheduler));
@@ -1772,6 +1789,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       norms,
       obligations,
+      time,
       analysis,
     }),
   );
@@ -1821,6 +1839,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
+      record: recordOf(CONTRADICTION_ACTS_PACKAGE),
       work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
       items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
       acting,
@@ -2167,6 +2186,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     stands: later(() => heldNow()?.stands),
     movedAfter: later(() => heldNow()?.movedAfter),
   };
+  const answering = kept(
+    startNormAnswers({
+      ...holds(NORM_ANSWERS_PACKAGE),
+      ...common,
+      record: recordOf(NORM_ANSWERS_PACKAGE),
+      opener: kept(bindQuestionOpener(citing, NORM_ANSWERS_PACKAGE.name)),
+      inquiries,
+      stances,
+      importing,
+      contents,
+      text,
+      capturing,
+      norms,
+      bindings,
+      time,
+      entities,
+      organisations,
+      place: {
+        shipped: profiles.shipped,
+        corrected: (place, from, to) => correctedDays(calendar, place, from, to),
+      },
+    }),
+  );
   const determining = kept(
     startDeterminations({
       ...holds(DETERMINATIONS_PACKAGE),
@@ -2196,6 +2238,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
+  // Nothing reads or writes a determination before this: the page of one shows what is answered here.
+  const effects = kept(
+    startBreachEffects({
+      ...holds(BREACH_EFFECTS_PACKAGE),
+      ...common,
+      record: recordOf(BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES),
+      determinations: determining,
+      inquiries,
+      stances,
+      contents,
+      reviewing,
+      time,
+      entities,
+      organisations,
+    }),
+  );
   determiningMade = determining;
   const successes = kept(
     startSuccessRecords({
@@ -2203,6 +2261,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES),
       determinations: determining,
+      effects,
       stances,
       inquiries,
       reading,
@@ -2276,6 +2335,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       acquiring,
       contents,
       entities,
+      readAlike: (entity) => officesReadAlike(organisations, entity),
     }),
   );
   const { journal, joining: journalJoining } = kept(
@@ -2449,6 +2509,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       steps,
       norms,
       calendar,
+      time,
       entities,
       obligations,
       stances,
@@ -2465,12 +2526,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
       items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
-      ...{ stances, actions, dates, organisations, entities, time },
+      ...{ stances, actions, dates, organisations, entities, time, effects },
       determinations: determining,
       profiles: jurisdiction,
     }),
   );
   for (const register of escalationReaders(escalations, { dates, time })) kept(register());
+  const templates = kept(
+    startFilingTemplates({
+      ...holds(FILING_TEMPLATES_PACKAGE),
+      ...common,
+      record: recordOf(FILING_TEMPLATES_PACKAGE, FILING_TEMPLATES_TYPES),
+      actions,
+      profiles: jurisdiction,
+    }),
+  );
   const filings = kept(
     startFilings({
       ...holds(FILINGS_PACKAGE),
@@ -2479,9 +2549,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
       ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ norms, time, analysis, obligations, entities, organisations, withholding },
+      ...{ templates, norms, time, analysis, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
+      effects,
       texts: text,
       profiles: jurisdiction,
       stake: stakeReader(projects),
@@ -2510,7 +2581,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
       items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
       ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
-      ...{ obligations, norms, time, calendar },
+      ...{ effects, obligations, norms, time, calendar },
       holds: litigation,
       lastDeparture: lastDepartureReader(members),
       determinations: determining,
@@ -2526,7 +2597,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...common,
       work: workOf(PLAN_REPLIES_PACKAGE, [PLAN_WORK]),
       items: itemsOf(PLAN_REPLIES_PACKAGE, PLAN_REPLIES_ITEMS),
-      ...{ plans, stances, actions, dates, escalations, inquiries, reading, norms },
+      ...{ plans, stances, actions, dates, escalations, effects, inquiries, reading, norms },
       determinations: determining,
       profiles: jurisdiction,
       instructions: later(() => (assistantMade === null ? undefined : runInstructions(assistantMade))),
@@ -2631,6 +2702,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reevaluating,
       stances,
       pursued,
+      answering,
       determining,
       successes,
       copies: reviewCopies,
@@ -2847,9 +2919,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
+    ...BREACH_EFFECTS_TEAM_TEXTS,
     ...SUCCESS_RECORDS_TEAM_TEXTS,
     ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
+    ...FILING_TEMPLATES_TEAM_TEXTS,
     ...FILINGS_TEAM_TEXTS,
     ...PLAN_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
@@ -2937,7 +3011,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    answering,
     determining,
+    effects,
     successes,
     actions,
     evidencing,
@@ -3008,6 +3084,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     safety,
     views,
     renditions,
+    importing,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

@@ -1,14 +1,22 @@
 // Keeping a plan going and reading it: its notes and its history, the lists, where it stands and the copy kept as it
 // closes, each as a member who sees less of it reads it too; and the walk of every table of states.
 import assert from "node:assert/strict";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import { stateClock } from "@civicsmith/slice-action-dates";
-import { endCure } from "@civicsmith/slice-determinations";
+import { endCure } from "@civicsmith/slice-breach-effects";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
 import { linkWatch, unlinkWatch } from "@civicsmith/slice-watches";
-import { declareObligation } from "@civicsmith/substrate-obligations";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { recordLine } from "@civicsmith/substrate-organisations";
+import { askForDate, attest, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
+import { entity } from "@civicsmith/world/substrate-entities";
+import { aboveOf } from "@civicsmith/world-actions";
 import {
   changePlan,
   closePlan,
@@ -81,6 +89,80 @@ const history = async (w: World, plan: string, who: Who = "ann", decisions = fal
   w.done(who, planHistory, { plan, decisions, after, limit: 200 });
 
 export const Cases = casesObject({
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "what went with a letter of an option's date, of who holds an office and of a duty waited on is told once to who sees the letter":
+    async (state, env) => {
+      const w = world(state, env);
+      const question = await asked(w, "Was the pier leased twice?");
+      const { plan } = await opens(w, { about: [suspecting(question)] });
+      const [office, clerk] = [await entity(w, "office", "Harbour Master"), await entity(w, "person", "Sam Roe")];
+      const read = async (says: string, day: string | null = null) => {
+        const passage = { document: (await bring(w, says, { limitedTo: [TIPS] })).document, extent: paragraph(0) };
+        if (day === null) return { passage, by: null };
+        const fact = { passage, kind: "meeting", value: on(day), method: "typed" };
+        const { id: datedFact } = await w.done("ann", askForDate, fact as never);
+        return { passage, by: { datedFact, passage } };
+      };
+      const held = async (kind: string, attestation: unknown, concerns: readonly string[] = []) =>
+        w.done("ann", holdEvent, {
+          kind,
+          status: "scheduled",
+          where: null,
+          concerns,
+          within: null,
+          attestation,
+        } as never);
+      // The day of the board's meeting, which a member said first; the office's holder; and what set the duty running.
+      const [dated, line, came] = [
+        await read("The board meets on the 29th.", "2026-12-29"),
+        await read("Sam Roe took the office over."),
+        await read("They wrote to the office on the 21st.", "2026-12-21"),
+      ];
+      const { id: meeting } = await held("meeting", {
+        testimony: { basis: "The clerk said so.", date: on("2026-12-26") },
+      });
+      await w.done("ann", attest, { event: meeting, attestation: dated.by } as never);
+      await w.done("ann", recordLine, {
+        ...{ kind: "holds", from: clerk, to: office, role: null, capacity: "appointed", title: null },
+        valid: { valid: { from: "2026-03-01", to: "2030-01-01", precision: "day", zone: "America/Los_Angeles" } },
+        basis: { passage: line.passage },
+      } as never);
+      await held("communication", came.by, [office]);
+      const trigger = { kind: "event", eventKind: "communication", entity: office };
+      const obligation = await deeds.duty(w, office, "2026-12-21", "2027-01-10", trigger);
+      const window = { obligation, asOf: "2026-12-22T20:00:00Z", from: null, to: null };
+      const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key ?? assert.fail("none came");
+      const precedes = { basis: "dependency", precedes: meeting, lead: 1, why: "We write before it." } as const;
+      const dates = [{ date: null, says: words("We write"), basis: precedes }];
+      await writes(w, plan.plan, option([firstMatter(plan)], { dates, to: { is: "office", office } }));
+      const waits = (named: string | null) => [
+        phase("late", { starts: { on: "occurrence", obligation, occurrence: named, state: "overdue" } }),
+      ];
+      const { scenario } = await lays(w, plan.plan, waits(occurrence));
+      const { opened, tells } = aboveOf(w);
+      opened.set(TIPS, "team");
+      const removed = async (who: Who = "ann") => (await reads(w, plan.plan, who)).removed;
+      const sorted = (...notes: readonly PlanShown["removed"][number][]) =>
+        notes.toSorted((one, other) => (one.document < other.document ? -1 : 1));
+      assert.deepEqual(await removed(), []);
+      const first = await passageGone(w, dated.passage.document);
+      assert.deepEqual(await removed(), [first]);
+      const second = await passageGone(w, line.passage.document);
+      assert.deepEqual(await removed(), sorted(first, second));
+      const third = await passageGone(w, came.passage.document);
+      const all = sorted(first, second, third);
+      assert.deepEqual(await removed(), all);
+      await lays(w, plan.plan, waits(null), scenario);
+      assert.deepEqual(await removed(), all);
+
+      assert.deepEqual(await removed("cy"), []);
+      await w.done("ann", openToTeam, { documents: [first.document], reason: "It may be seen." });
+      assert.deepEqual(await removed("cy"), [first]);
+      tells.add(first.document);
+      assert.deepEqual(await removed("cy"), []);
+    },
+
   // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
   // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -150,7 +232,6 @@ export const Cases = casesObject({
         ],
         checkpoints: [day("ask", "2026-12-25"), day("sent", "2026-12-27"), day("then", null)],
         holds: [hold.hold],
-        overridden: [],
         declined: [no],
         aside: [other],
         escalations: [{ escalation: pressing.escalation, stage: "documentation", state: "open", ended: null }],

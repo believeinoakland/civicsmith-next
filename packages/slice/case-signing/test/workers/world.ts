@@ -353,8 +353,10 @@ export const checksOf = starter("slice-case-checks", (w) => {
         await once(hooks, "judging");
         return slots.determined;
       },
+      offices: () => [],
       sees: seen,
       restsOn: (_project, named) => named.map(() => []),
+      removed: (_ctx, _project, named) => named.map(() => []),
       published: (project, carried, as) => void slots.published.push([project, carried, as]),
       movedAfter: movedAfter("determined"),
     }),

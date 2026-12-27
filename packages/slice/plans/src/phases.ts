@@ -3,6 +3,7 @@
 // out from the layouts, the judgments and the decisions held and from what matters and duties read, by the door's sight.
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
   type Occurrence,
   occurrenceAt,
@@ -65,12 +66,15 @@ type OccurrenceKnown = {
   readonly setBy: readonly Named[];
   readonly which: readonly [obligation: string, occurrence: string];
 };
-/** The occurrences that a start may go by, the first set running first; whether another may be missing; and whether the
- *  one named is held and the call may not see it. */
+/** The occurrences that a start may go by, the first set running first; whether another may be missing; whether the
+ *  one named is held and the call may not see it; what the call is told went of what these were read by; and the duty of
+ *  one named, of which that read doesn't tell all of it. */
 type DutyRead = {
   readonly occurrences: readonly OccurrenceKnown[];
   readonly whole: boolean;
   readonly unseen: boolean;
+  readonly removed: readonly RemovedNote[];
+  readonly named: string | null;
 };
 export type Waited = {
   readonly duties: ReadonlyMap<string, DutyRead>;
@@ -78,6 +82,8 @@ export type Waited = {
 /** A start to be told, with the day since which it is laid out so. */
 export type Wanted = { readonly starts: C.PhaseStart; readonly from: string | null };
 
+/** A duty of which nothing could be read. */
+const UNREAD: DutyRead = { occurrences: [], whole: false, unseen: false, removed: [], named: null };
 /** What set an occurrence running: an event, or a request sent, as the one source that sets duties running gives them. */
 function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
   if (kind === "event") return [{ kind, id: ref }];
@@ -92,12 +98,23 @@ const known = (obligation: string, occurrence: Occurrence): OccurrenceKnown => (
   setBy: setBy(occurrence.trigger),
   which: [obligation, occurrence.key],
 });
+/** What the call is told went of what set an occurrence running, and of what met it. */
+const goneOf = ({ triggerRemoved, matchRemoved }: Occurrence): readonly RemovedNote[] => [
+  ...triggerRemoved,
+  ...matchRemoved,
+];
 /** One occurrence, named. Where the duty's present terms give it no more, what was recorded of it stands. */
-async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: string, asOf: string) {
+async function readNamed(
+  { state, ctx }: Eyes,
+  obligation: string,
+  occurrence: string,
+  asOf: string,
+): Promise<DutyRead> {
   const { obligations } = state.given;
   const ask = { obligation, occurrence, asOf };
   const read = await occurrenceAt(obligations, ctx, ask);
-  if (read.ok) return { occurrences: [known(obligation, read.value.occurrence)], whole: true, unseen: false };
+  const its = { removed: read.ok ? goneOf(read.value.occurrence) : [], named: obligation };
+  if (read.ok) return { occurrences: [known(obligation, read.value.occurrence)], whole: true, unseen: false, ...its };
   const recorded = (by: typeof ctx) =>
     everyItem((after) =>
       transitionsFor(obligations, by, { obligation, occurrence, knownOn: null, after, limit: PLANS_PAGE_MAX }),
@@ -106,11 +123,11 @@ async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: s
   if (kept !== null && kept.length > 0) {
     const which = [obligation, occurrence] as const;
     const one = { triggered: null, due: null, known: null, changes: kept, state: null, setBy: [], which };
-    return { occurrences: [one], whole: true, unseen: false };
+    return { occurrences: [one], whole: true, unseen: false, ...its };
   }
   const whole = state.given.whole();
   const unseen = (await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0;
-  return { occurrences: [], whole: false, unseen };
+  return { occurrences: [], whole: false, unseen, ...its };
 }
 /** Every occurrence set running from a day on, and those of a year ahead, by which it is told how early one may fall due.
  *  One set running by what gives no day may be the first of them, unless nothing is owed for it. */
@@ -120,14 +137,16 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
   const ahead = await untilYearAfter(state.today() ?? from);
   // What recurs is read for some years back from the last day alone, so a day long past is asked for by itself.
   const near = ahead.ok && ahead.value.from <= from ? ahead : await untilYearAfter(from);
-  if (!near.ok || near.value.from > from) return { occurrences: [], whole: false, unseen: false };
-  const { occurrences, undated, unread } = near.value;
+  if (!near.ok || near.value.from > from) return { ...UNREAD, removed: near.ok ? near.value.removed : [] };
+  const { occurrences, undated, unread, removed } = near.value;
   return {
     occurrences: occurrences
       .map((one) => known(obligation, one))
       .toSorted((one, other) => (one.triggered ?? "").localeCompare(other.triggered ?? "")),
     whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged"),
     unseen: false,
+    removed: [...removed, ...[...occurrences, ...undated].flatMap(goneOf)],
+    named: null,
   };
 }
 const dutyKey = ({ obligation, occurrence }: Start<"occurrence">, from: string | null): string =>
@@ -143,7 +162,7 @@ export async function waitFor({ rows, eyes }: Door, wanted: readonly Wanted[]): 
     const { obligation, occurrence } = starts;
     const key = dutyKey(starts, from);
     if (duties.has(key) || !seesDuty(rows, eyes, obligation)) return;
-    duties.set(key, { occurrences: [], whole: false, unseen: false });
+    duties.set(key, UNREAD);
     if (occurrence !== null) duties.set(key, await readNamed(eyes, obligation, occurrence, asOf));
     else if (from !== null) duties.set(key, await readFrom(eyes, obligation, from, asOf));
   });
@@ -178,6 +197,10 @@ export const wantedOf = (rows: PlanRows, { scenario, phases }: ScenarioHeld): re
     starts: phase.starts,
     from: rows.state.today(laidOf(rows, scenario, phase).so.at),
   }));
+
+/** All that was waited for of a scenario as it is laid out, asked once in a call. */
+export const waitedOf = (door: Door, scenario: ScenarioHeld): Promise<Waited> =>
+  door.eyes.once(`waited ${scenario.scenario}`, () => waitFor(door, wantedOf(door.rows, scenario)));
 
 // ---- when it starts ----
 
@@ -356,6 +379,4 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
 // canon:ztvdcy — Scenario
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const phasesOf: PhasesOf = (door, scenario) =>
-  door.eyes.once(`phases ${scenario.scenario}`, async () =>
-    standing(door, scenario, await waitFor(door, wantedOf(door.rows, scenario))),
-  );
+  door.eyes.once(`phases ${scenario.scenario}`, async () => standing(door, scenario, await waitedOf(door, scenario)));

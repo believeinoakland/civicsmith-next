@@ -6,7 +6,7 @@
 // others. What rests on a document is noted without a time, so of a file only what was made up to when it gave way is
 // taken: a calculation, with its workbook's bindings and what it measures, by when it was made; a proposal by when it
 // was proposed, and what a member put in its place by when they took it up.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
@@ -28,7 +28,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { dutiesOutside, obligationRests } from "@civicsmith/substrate-obligations";
 import type { Analysis, AnalysisProposal, AnalysisUnderHold } from "../contract.ts";
-import { Beneath, isNoted, keepBehind, keepLimits, keepNames } from "./behind.ts";
+import { Beneath, isNoted, keepBehind, keepLimits, keepNames, readAmong } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
 import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
@@ -36,7 +36,7 @@ import { calculationRow, inputsHeld, measureSeen, refLost, THRESHOLD_NAME } from
 import { judgedOtherwise } from "./judged.ts";
 import { must } from "./outcome.ts";
 import { behindProposal, isNamedSeen } from "./proposals.ts";
-import { keepFiles } from "./removed.ts";
+import { keepWent } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState, runIn } from "./state.ts";
 import {
@@ -127,7 +127,9 @@ const proposalsUnseen = (state: AnalysisState, ctx: CallContext) =>
       { holder: heldAs.uptake(id), at: row.taken_at, uptake, content: uptake?.content ?? null },
     ];
     return parts.flatMap(({ content, ...part }) =>
-      content !== null && !isNamedSeen(state, ctx, part.holder, content) ? [{ ...part, row }] : [],
+      content !== null && !isNamedSeen(state, ctx, { ...part, at: text(part.at) as Instant }, content)
+        ? [{ ...part, row }]
+        : [],
     );
   });
 
@@ -139,8 +141,8 @@ const proposalsOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, w
 /** Notes, of documents newly deleted or whose file newly gave way, what can't be told once more has gone: whom each was
  *  limited to, where it stands behind anything here, but not of one that stays, which tells by itself who sees it; and
  *  what went with them unnamed, since an id that is answered to nobody any more doesn't say by which document, as a
- *  duty revised or an event attested after it was counted. Each such id is noted under all of them by which its holder
- *  may have gone, and so whatever rests on it; but not for the sake of a calculation that was stale to everybody
+ *  duty revised or an event attested after it was counted. Each such id is noted under all of them that it may have been
+ *  read in, and so whatever rests on it; but not for the sake of a calculation that was stale to everybody
  *  before, which may have lost it otherwise, as by a purge. */
 function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): void {
   const beneath = new Beneath(state);
@@ -152,8 +154,9 @@ function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
     if (!isLost()) return;
     for (const id of beneath.gone(ctx, holder)) {
       if (isNoted(tx, id)) continue;
-      keepNames(tx, id, documents);
-      for (const document of documents) named.add(document);
+      const readIn = readAmong(state, ctx, id, documents);
+      keepNames(tx, id, readIn);
+      for (const document of readIn) named.add(document);
     }
   };
   for (const row of state.rows(sql`SELECT * FROM ${CALCULATION} ORDER BY seq`))
@@ -234,14 +237,14 @@ async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void
 function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): void {
   const beneath = new Beneath(state);
   const fresh = new Map<string, Row>();
-  /** Of each, the files it went with. */
-  const files = new Map<string, readonly FileWent[]>();
+  /** Of each, what it went with. */
+  const by = new Map<string, readonly Went[]>();
   for (const went of asked)
     for (const row of restingOn(state, ctx, beneath, went)) {
       if (row.gone !== null) continue;
       const id = text(row.id);
       fresh.set(id, row);
-      if (went.went === "file") files.set(id, [...(files.get(id) ?? []), went]);
+      by.set(id, [...(by.get(id) ?? []), went]);
     }
   const told = [...fresh].map(([id, row]) => {
     const lost = refLost(state, ctx, row);
@@ -259,7 +262,7 @@ function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
       sql`INSERT INTO ${STALED} (id, calculation, input, supersession, made_at) VALUES (${staling}, ${id}, ${input}, ${null}, ${state.now()})`,
     );
     runIn(tx, sql`UPDATE ${CALCULATION} SET gone = ${staling} WHERE id = ${id}`);
-    keepFiles(tx, staling, files.get(id) ?? []);
+    keepWent(state, tx, staling, by.get(id) ?? []);
   }
 }
 

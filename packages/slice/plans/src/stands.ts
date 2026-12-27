@@ -43,7 +43,6 @@ export type StoodHeld = {
     readonly stood: readonly Checkpoint[];
   })[];
   readonly holds: Shown["holds"];
-  readonly overridden: Shown["overridden"];
   readonly declined: Shown["declined"];
   readonly aside: Shown["aside"];
   readonly watches: Shown["watches"];
@@ -172,7 +171,6 @@ export async function gathered(door: Door): Promise<StoodHeld> {
       .toSorted(byDay),
     checkpoints: checkpoints.flatMap((of) => of.checkpoints),
     holds: holds?.map(({ hold }) => hold.hold) ?? null,
-    overridden: seen.filter((action) => eyes.action(action)?.override != null),
     declined: rows.options.filter((option) => rows.dispositionOf(option) === "declined").map(({ option }) => option),
     aside: rows.scenarios.filter(({ aside }) => aside !== null).map(({ scenario }) => scenario),
     // One that has ended runs no more.
@@ -254,7 +252,6 @@ export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Wit
     holds:
       held.holds?.filter((hold) => litigationHoldOf(state.given.holds, ctx, hold).ok && !eyes.tellsOfSource(hold)) ??
       null,
-    overridden: withheld.among(held.overridden, (action) => eyes.action(action) !== null),
     declined: held.declined,
     aside: held.aside,
     escalations: [...escalations.values()],

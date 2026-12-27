@@ -234,14 +234,15 @@ export const row = (given: RowParts): View => {
   return made(given.key === undefined ? drawn : placed(given.key, drawn));
 };
 
-export const lit = (given: View): View => {
+export const lit = (given: View, options: { readonly brings?: "keyboard" } = {}): View => {
+  const brought = options.brings === undefined ? {} : { tabindex: "-1", "data-brings": true };
   const lighten = (one: Content): Content =>
     one.is === "placed"
       ? { ...one, content: lighten(one.content) }
       : one.is === "several"
         ? { ...one, parts: one.parts.map(lighten) }
         : one.is === "element"
-          ? { ...one, attributes: { ...one.attributes, "aria-current": "true" } }
+          ? { ...one, attributes: { ...one.attributes, "aria-current": "true", ...brought } }
           : one;
   return made(lighten(contentOf(given)));
 };
@@ -372,6 +373,9 @@ export const picture = (address: string, says: Phrase, options: { readonly small
       loading: "lazy",
     }),
   );
+
+export const sealedPage = (address: string, says: Phrase): View =>
+  made(element("iframe", { class: "mk-sealed", sandbox: "", src: address, title: { words: [sayIt(says)] } }));
 
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export const docked = (given: {

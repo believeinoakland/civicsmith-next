@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { armFollowing, type FollowReliers, stopOrKeep } from "@civicsmith/slice-following";
-import { setWatchEnd } from "@civicsmith/slice-operations";
+import { setWatchEnd, type WatchReliers } from "@civicsmith/slice-operations";
 import { OPERATIONS_PAGE_MAX, stopAct } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { answersNow, answersOf, answersStanding, claim, isCarried, release, settle } from "./answers.ts";
@@ -224,7 +224,7 @@ async function byOwner(state: State, ctx: CallContext, { of, id }: C.WatchRef, a
   return answer === "stop" ? questions.stop(ctx, question) : questions.keep(ctx, question, answer.keep);
 }
 
-// ---- what `slice/following` asks ----
+// ---- what `slice/following` and `slice/operations` ask ----
 
 /** What `registerReliers` is filled with. What is followed is stopped and kept in this package's own transaction, so no
  *  answer on it is ever half done and nothing is waited for. */
@@ -246,3 +246,19 @@ export const reliersOf = (state: State): FollowReliers => {
       }),
   };
 };
+
+/** What `registerWatchReliers` is filled with. An address is stopped and kept by its owner, in a transaction of its own,
+ *  so an answer left half done is looked up first. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const watchReliersOf =
+  (state: State): WatchReliers =>
+  (ctx, watches) =>
+    Promise.all(
+      watches.map(async (id) => {
+        const watch = { of: "address", id } as const;
+        // Most are linked to no plan, and nothing more is read of them.
+        if (linksOfWatch(state, watch).length === 0) return false;
+        const answers = await answersOf(state, ctx, watch);
+        return linksOfWatch(state, watch).some((row) => relies(state, ctx, row, answers));
+      }),
+    );

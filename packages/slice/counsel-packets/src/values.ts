@@ -6,6 +6,7 @@ import {
   type JsonValue,
   type Outcome,
   type Refused,
+  sha256,
 } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { parseDraftMark } from "@civicsmith/kernel-work";
@@ -53,6 +54,16 @@ export function must<T>(
   if (!outcome.ok) throw new TypeError(`counsel-packets: ${what} was refused (${outcome.code})`);
   return outcome.value;
 }
+/** Sixty-four hexadecimal digits sealed under a secret, the same digits always alike: what they are crossed with is drawn
+ *  from the secret and a mark of them, which stands before them. */
+export function sealed(secret: string, digits: string): string {
+  const mark = sha256(`${secret}\nmark\n${digits}`);
+  return `${mark}${crossed(digits, sha256(`${secret}\nseal\n${mark}`))}`;
+}
+export const opened = (secret: string, kept: string): string =>
+  crossed(kept.slice(64), sha256(`${secret}\nseal\n${kept.slice(0, 64)}`));
+const crossed = (one: string, other: string): string =>
+  (BigInt(`0x${one}`) ^ BigInt(`0x${other}`)).toString(16).padStart(64, "0");
 /** The text two equal things share. */
 export const keyOf = (value: unknown): string => canonicalJson(value as JsonValue);
 

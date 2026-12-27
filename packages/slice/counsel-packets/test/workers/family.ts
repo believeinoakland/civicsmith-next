@@ -1,7 +1,6 @@
-// The packages of actions, and `slice/filings` above them, each started over `@civicsmith/world-actions`. Of the
+// The packages of actions, and `slice/filing-templates` and `slice/filings` above them, each started over `@civicsmith/world-actions`. Of the
 // prepared cases only the package itself stands: nothing here prepares one, so what checks a case and copies it are empty handles.
 
-import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
@@ -18,13 +17,11 @@ import {
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
 import {
-  FILINGS_ITEMS,
-  FILINGS_PACKAGE,
-  FILINGS_TYPES,
-  FILINGS_WORK,
-  sentLetters,
-  startFilings,
-} from "@civicsmith/slice-filings";
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
@@ -33,6 +30,7 @@ import {
 import { starter, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { capturingOf, withholdingOf } from "@civicsmith/world/intake-capture";
+import { lettersOf } from "@civicsmith/world/letters";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -44,7 +42,15 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import {
+  breachEffectsOf,
+  determinationsOf,
+  docketOf,
+  importingOf,
+  stancesOf,
+  stepsOf,
+  successesOf,
+} from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 
 /** What every one of them is given alike. */
@@ -149,6 +155,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ record: own.record(), scheduler: own.scheduler, work: own.work([ACTION_WORK]) },
       ...{ items: own.items(ACTION_DATES_ITEMS), actions: actionsOf(w), holds: holdsOf(w), steps: stepsOf(w) },
       ...{ norms: normsOf(w), calendar: calendarOf(w), entities: entitiesOf(w), obligations: obligationsOf(w) },
+      time: timeOf(w),
     }),
   );
 });
@@ -156,16 +163,29 @@ export const datesOf = starter("slice-action-dates", (w) => {
 /** What a project declares to be at stake for the team, which a test changes at any moment. */
 export const stakesOf = starter("the stakes of projects", (): Map<Id<string>, string> => new Map());
 
+const templatesOf = starter("slice-filing-templates", (w) => {
+  const own = w.holds(FILING_TEMPLATES_PACKAGE);
+  return value(
+    startFilingTemplates({
+      ...ownOf(w, FILING_TEMPLATES_PACKAGE),
+      ...{ record: own.record(FILING_TEMPLATES_TYPES), actions: actionsOf(w), profiles: w.jurisdiction },
+      ...{ contribute: w.authority.contribute, jurisdiction: () => w.jurisdiction() },
+      ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const stakes = stakesOf(w);
-  const withholding = withholdingOf(w);
-  const filings = value(
+  // Which documents are letters sent is a test's to say, and not read of any text sent.
+  lettersOf(w);
+  return value(
     startFilings({
       ...ownOf(w, FILINGS_PACKAGE),
       ...alikeOf(w),
       ...{ record: own.record(FILINGS_TYPES), work: own.work([FILINGS_WORK]), items: own.items(FILINGS_ITEMS) },
-      ...{ scheduler: own.scheduler, withholding },
+      ...{ scheduler: own.scheduler, withholding: withholdingOf(w), templates: templatesOf(w) },
       ...{ actions: actionsOf(w), dates: datesOf(w), holds: holdsOf(w), inquiries: inquiriesOf(w) },
       ...{ reading: questionReadingOf(w), publication: publicationOf(w), importing: importingOf(w) },
       ...{ publicRead: publicReadOf(w), capturing: capturingOf(w), texts: textKeepingOf(w), contents: contentsOf(w) },
@@ -175,9 +195,7 @@ export const filingsOf = starter("slice-filings", (w) => {
         const says = stakes.get(project);
         return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
       },
-      cover: w.authority.cover,
+      ...{ cover: w.authority.cover, effects: breachEffectsOf(w) },
     }),
   );
-  value(registerSentLetters(withholding, sentLetters(filings)));
-  return filings;
 });

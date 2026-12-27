@@ -16,7 +16,7 @@ import {
   type FileWent,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { originalsGone } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import { expungeTableFacts } from "@civicsmith/substrate-money";
@@ -24,9 +24,11 @@ import { dutiesOutside, OBLIGATION_ID, obligationRests } from "@civicsmith/subst
 import type { BindingKey, Column, ColumnRole, Datasets, DatasetsUnderHold, TableKey } from "../contract.ts";
 import { declarationsOf, isRead, isReadSeen, usesOf } from "./datasets.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { keepEditionMarks } from "./editions.ts";
 import { crosswalksOf, type Roles } from "./ingest.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
+import { keepRosterNotes } from "./rosters.ts";
 import { emptied, saysOf } from "./said.ts";
 import { json, text } from "./shapes.ts";
 import { holdStandIn, standInOf } from "./stand-in.ts";
@@ -68,7 +70,7 @@ const readFrom = (state: DatasetsState, went: Went): readonly Row[] =>
 /** The frozen tables of uses found to have gone with what went, or with an earlier file of the document. */
 const wentUses = (state: DatasetsState, went: Went): readonly number[] => {
   const { document } = went;
-  const files = originalsOf(state.record, document).gone.filter(({ at }) => goesWith(went, at));
+  const files = originalsGone(state.record, document).filter(({ at }) => goesWith(went, at));
   const lists = [...(went.went === "document" ? [null] : []), ...files.map(({ at }) => at)];
   return lists.flatMap((until) => heldList<number>(state, listOf.went(document, until)));
 };
@@ -353,6 +355,11 @@ function takeFacts(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { own, lost, said, matched } = apartOf(state, ctx, gone);
+  keepRosterNotes(
+    state,
+    tx,
+    matched.map(({ declaration }) => declaration),
+  );
   // Money knows a table's facts by the key, so they go before it does.
   takeFacts(state, tx, ctx, gone);
   takeRows(tx, lost, gone);
@@ -393,7 +400,8 @@ function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { document } = gone;
   takeFacts(state, tx, ctx, gone);
-  const own = canonicalJson(readOf(state, ctx, [gone]).map((row) => Number(row.seq)) as JsonValue);
+  const declarations = readOf(state, ctx, [gone]).map((row) => Number(row.seq));
+  const own = canonicalJson(declarations as JsonValue);
   runIn(
     tx,
     sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${own})) OR declaration IN (SELECT value FROM json_each(${own}))`,
@@ -406,6 +414,8 @@ function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
     took(tx, MONEY_BINDING, { document, declaration }, gone);
   for (const { write_order: _, ...row } of adopted)
     must(append(tx, MONEY_BINDING, { ...row, roles: "{}" } as Row), "an adoption without its roles");
+  keepEditionMarks(state, tx, declarations);
+  keepRosterNotes(state, tx, declarations);
   runIn(
     tx,
     sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,

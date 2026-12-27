@@ -90,6 +90,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type {
+  AgainstOfficePlace,
   CaseDocument,
   Cite,
   DisclosedContradiction,
@@ -128,7 +129,7 @@ import type {
   WordsPlace,
 } from "@civicsmith/slice-case-drafts";
 import type { Credit, HowTheyKnow, Material } from "@civicsmith/slice-case-facts";
-import type { CheckFault, DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
+import type { CheckFault, DocumentCheck, RecordCheck, StatedCheck } from "@civicsmith/slice-case-judging";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
@@ -145,6 +146,7 @@ import {
   grants as grantsImpl,
   openReviewCopy as openReviewCopyImpl,
   REVIEW_COPIES_PACKAGE as REVIEW_COPIES_PACKAGEImpl,
+  readingsWaiting as readingsWaitingImpl,
   readReviewCopy as readReviewCopyImpl,
   recordReading as recordReadingImpl,
   revokeReview as revokeReviewImpl,
@@ -288,7 +290,7 @@ export const startReviewCopies: (
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
-export type MissingCheck = DocumentCheck | RecordCheck | "not_factual" | "not_publishable";
+export type MissingCheck = DocumentCheck | RecordCheck | StatedCheck | "not_factual" | "not_publishable";
 
 /** Who may be told that something is missing: whoever reads the copy; the members who have joined the project; or its
  *  owners alone, where why would tell of a person, a source or a tie. */
@@ -717,14 +719,19 @@ export type LinkUnknown = "link_unknown";
  *  theirs that a member recorded; and whether their acknowledgment of the statement as it now stands was recorded. It
  *  says nothing of other readers, of members or of who acknowledged the statement, and that the comments of others are
  *  left out it says to every reader alike, whether or not there are any. Nor does it say what became of something they
- *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. */
+ *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. `againstOffice` is
+ *  where what Civicsmith states against an office stands in the evidence shown, by the finding (`againstOfficePlaces` of
+ *  `slice/case-document`), its words being those that stand there, as covered as they are; none where the evidence
+ *  doesn't hold the findings or what is stated of rules. */
 // canon:krxpqp — A review copy, from outside
 // canon:bf2v5e — Read and comment on a review copy
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export type CopyForReader = {
   readonly recipient: ReaderName;
   readonly lastDay: string | null;
   readonly copy: ReviewCopy;
+  readonly againstOffice: readonly AgainstOfficePlace[];
   readonly comments: readonly { readonly text: string; readonly on: DraftPart | null; readonly at: Instant }[];
   readonly acknowledged: boolean;
   readonly leftOut: "comments_by_others";
@@ -897,10 +904,38 @@ export const acknowledgeStatement: Op<
   "authored"
 > = acknowledgeStatementImpl;
 
+/** What a reader sent on a draft that waits: the inbox item, by which `recordReading` takes it in and `discardItems` of
+ *  `intake/inbox` puts it away; whether it is a comment, and then the part it is on, or `null` for the whole draft, or
+ *  an acknowledgment; the reader, by the name on their grant, and the grant; their words; and when it came. The name is
+ *  `null` once it was expunged. The words are `null` where the item came back with a part of a team's copy in which they
+ *  couldn't be read: `recordReading` then answers `reading_gone`, and it can only be put away. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+export type ReadingWaiting = {
+  readonly item: InboxId;
+  readonly by: { readonly recipient: ReaderName; readonly grant: GrantId };
+  readonly words: string | null;
+  readonly at: Instant;
+} & ({ readonly is: "comment"; readonly on: DraftPart | null } | { readonly is: "acknowledgment" });
+
+/** Takes a draft, a position (or `null`) and a limit, and answers what its readers sent that waits in the inbox, the
+ *  oldest first: all of it, whatever became of the draft or of the link it came by, and nothing that was recorded,
+ *  discarded or expunged. An item whose recording was stopped before the inbox was told waits until it is recorded
+ *  again. An empty page that has no `next`, asked for from the start, says that nothing waits. Admitted to a session of
+ *  a member who has joined the project, whether or not they may record it. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+export const readingsWaiting: Op<
+  { readonly project: string; readonly draft: string; readonly after: string | null; readonly limit: number },
+  DraftsPage<ReadingWaiting>,
+  ArgumentsMalformed | NotASession | DraftUnknown | PositionMalformed,
+  "look"
+> = readingsWaitingImpl;
+
 /** No inbox item of that id is a reader's, about a draft of that project, that the caller may see. */
 export type ReadingUnknown = "reading_unknown";
 
-/** The item was discarded, or what it held was expunged. */
+/** The item was discarded, or what it held was expunged or didn't come back with a team's copy. */
 export type ReadingGone = "reading_gone";
 
 /** Takes an inbox item a reader sent, and records it as theirs, naming the grant it came through: a comment joins the
@@ -1030,7 +1065,8 @@ export type CopyEvidenceCode = "evidence_no_longer_shown" | "findings_changed";
  *  only by who has joined the project.
  *
  *  A To-do for each thing a reader sent that waits in the inbox, to the project's owners; any member who has joined and
- *  holds contribute may resolve it. It leaves by `recordReading`, or by `discardItems` of `intake/inbox`.
+ *  holds contribute may resolve it. It leaves by `recordReading`, or by `discardItems` of `intake/inbox`. Its subject is
+ *  the draft, and it rests on the inbox item; what waits on one draft is `readingsWaiting`'s to answer.
  *
  *  A To-do for each draft with a live grant whose evidence is `no_longer_shown`, or names a finding in `Drawn.moved`,
  *  to the member whose sight it was drawn with and the owners. It leaves by `drawCopy`, and by itself once no grant is

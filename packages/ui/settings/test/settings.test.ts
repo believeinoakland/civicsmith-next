@@ -405,6 +405,7 @@ const administered = (roster: readonly object[], more: Given = {}) =>
       roster: each(roster),
       keys: yes([]),
       invitations: yes([]),
+      ballots: yes([]),
       ...more.readings,
     },
   });
@@ -445,10 +446,65 @@ test("an administrator is voted out and not deactivated, and only the last can't
 });
 
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-test("the votes it takes are told for the number of administrators there are", () => {
-  const all = ["ana", "ben"].map((one) => inTeam(one, { administrator: true }));
-  assert.equal(administered([FOUNDER, ...all]).says("screen.members.votes-never"), 0);
-  assert.equal(administered([FOUNDER, ...all.slice(1)]).says("screen.members.votes"), 0);
+// canon:x2qz0s — With two administrators, removing one takes both
+test("the votes it takes are told for the number of administrators there are, and only the last can't be voted out", () => {
+  const two = administered([FOUNDER, inTeam("ana", { administrator: true })]);
+  assert.ok(two.says("screen.members.votes") > 0 && !two.says("screen.members.votes-never"));
+  assert.equal(administered([FOUNDER]).says("screen.members.votes-never"), 1);
+});
+
+const REMOVAL = {
+  kind: "administrator_removal",
+  member: "ana",
+  by: "ben",
+  at: AT,
+  reason: "Absent since May.",
+  tally: { acted: ["ben"], awaited: ["ana", "rosa"], needed: 2, eligible: 3 },
+};
+/** One administrator's own page, as rosa has it, with a vote open. */
+const votedOn = (subject: string, ballot: object) =>
+  administered(
+    ["rosa", "ana", "ben"].map((one) => inTeam(one, { administrator: true })),
+    { subject, readings: { ballots: yes([ballot]) } },
+  );
+
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+test("an open vote is told on Members and on the page of whom it is about, also to one who can vote no more", () => {
+  const voted = { ...REMOVAL, tally: { ...REMOVAL.tally, acted: ["rosa"], awaited: ["ana", "ben"] } };
+  for (const at of [administered([FOUNDER], { readings: { ballots: yes([voted]) } }), votedOn("ana", voted)]) {
+    assert.ok(at.says("screen.members.removal-open") && at.text.includes("Absent since May."));
+    assert.ok(at.says("screen.project.owner-voted") && at.says("screen.project.owner-awaits"));
+  }
+  assert.ok(!has(votedOn("ana", voted), OPS.voteAdministratorRemoval));
+  assert.ok(has(votedOn("ana", REMOVAL), OPS.voteAdministratorRemoval));
+  assert.ok(votedOn("ana", { ...REMOVAL, reason: null }).says("screen.shell.expunged"));
+});
+
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("one who isn't a member yet is agreed to on Members by whom it waits for, and the last one is handed the link", () => {
+  const proposed = (awaited: readonly string[]) => ({
+    kind: "administrator_proposed",
+    candidate: { cover: "The surveyor" },
+    by: "ben",
+    at: AT,
+    tally: { acted: ["ben"], awaited, needed: 2, eligible: 2 },
+  });
+  const inVotes = (awaited: readonly string[]) =>
+    administered([FOUNDER], { readings: { ballots: yes([proposed(awaited)]) } }).acts.filter(
+      (name) => name === OPS.endorseAdministrator.name,
+    ).length;
+  assert.equal(inVotes(["rosa"]) - inVotes(["ana"]), 1);
+  const agreed = { outstanding: [], added: null, invitation: { invitation: "i", secret: "s-1" } };
+  assert.equal(administered([FOUNDER], { memory: { agreed } }).says("screen.setup.link-made"), 1);
+});
+
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+test("the one a vote is about may vote too, apart from stepping down, and begins none on themself", () => {
+  const own = votedOn("rosa", { ...REMOVAL, member: "rosa" });
+  assert.ok(has(own, OPS.voteAdministratorRemoval) && has(own, OPS.stepDown));
+  assert.ok(own.says("screen.members.stop-administering") && own.says("screen.members.stop-administering-says"));
+  const none = votedOn("rosa", REMOVAL);
+  assert.ok(!has(none, OPS.voteAdministratorRemoval) && has(none, OPS.stepDown));
 });
 
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now

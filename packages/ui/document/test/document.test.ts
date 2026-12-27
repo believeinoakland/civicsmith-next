@@ -26,8 +26,11 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
+import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
 import * as ties from "@civicsmith/substrate-ties";
+import * as time from "@civicsmith/substrate-time";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { contradiction as tension } from "../src/contradiction.ts";
 import { document } from "../src/document.ts";
@@ -155,6 +158,9 @@ test("each op is asked for by its own name", () => {
     ...inquiry,
     ...find,
     ...operations,
+    ...datasets,
+    ...money,
+    ...time,
     ...entities,
     ...ties,
     ...interpretation,
@@ -670,7 +676,7 @@ test("a page of a list that holds none is not said to be the whole of it", () =>
     readings: {
       document: holding(),
       noticed: yes({ given: more, each: [] }),
-      drawn: yes({ given: { ...more, truncated: false }, each: [] }),
+      drawn: yes({ given: { ...more, truncated: false, removed: [] }, each: [] }),
     },
   });
   for (const none of ["citations-none", "connections-none"]) assert.ok(!keys.includes(`screen.document.${none}`), none);
@@ -785,6 +791,7 @@ const CANDIDATE = {
   recommended: [],
   facts: [],
   waitsFor: [],
+  removed: [],
   asking: [],
   firstActOpens: false,
   standings: [],
@@ -946,9 +953,13 @@ test("whoever concludes says whether it is a finding against an office, where th
   for (const asked of [true, null]) assert.equal(pressed(asked, null), "screen.contradiction.office-needed");
   assert.deepEqual(pressed(true, "no"), { against: false });
   assert.equal(pressed(true, "yes"), "screen.contradiction.office-which-needed", "the office found is not chosen");
-  const said = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
+  const found = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
+  const unnamed = "screen.contradiction.office-duty-needed";
+  assert.equal(pressed(true, "yes", found), unnamed);
+  assert.equal(pressed(true, "yes", { ...found, "office-duty": ["l1"] }), unnamed, "it isn't said to have applied");
+  const said = { ...found, "office-duty": ["l1"], "office-applied": ["applied"] };
   assert.deepEqual(pressed(true, "yes", said), {
-    ...{ against: true, office: "ENT-9", duty: [], did: ["l1"], cause: null, effect: null },
+    ...{ against: true, office: "ENT-9", duty: ["l1"], applied: true, did: ["l1"], cause: null, effect: null },
     action: "Ask for the money back.",
   });
 });
@@ -1033,4 +1044,31 @@ test("a citation can be moved only to a copy in which its words were found", () 
     assert.ok(!asked(gone).includes("adopt_newer_copy"));
     assert.ok(asked(gone).includes("keep_cited"));
   }
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("a letter's own page says that something read from it went, leading nowhere, and says nothing there of another letter's", () => {
+  const SAID = "screen.subject.removed-from-letter";
+  const told = (readings: Readonly<Record<string, Reading<never>>>) =>
+    drawn(document, { readings: { document: holding(), ...readings } });
+  const of = (letter: string) => [{ went: "passage", document: letter, on: "2026-12-20" }];
+  const own = told({ namesWent: yes({ removed: of("INFO-1") }) });
+  assert.ok(own.keys.includes(SAID) && !own.text.includes('"/app/document/INFO-1"'));
+  // A figure and a date of one letter are told in one line.
+  const read = told({ figuresWent: yes(of("INFO-1")), tablesWent: refused("failed"), datesWent: yes(of("INFO-1")) });
+  assert.equal(read.keys.filter((key) => key === SAID).length, 1);
+  assert.ok(read.keys.includes("screen.shell.could-not-read"));
+  const placed = (letter: string) => told({ placed: yes({ given: { removed: of(letter) }, each: [] }) }).keys;
+  assert.ok(placed("INFO-1").includes(SAID) && !placed("INFO-9").includes(SAID));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("two in tension say what went of what they were read by, and a side what went of its standing, once each", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (over: object) =>
+    drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, ...over }) } }).keys.filter(
+      (key) => key === "screen.subject.removed-from-letter",
+    ).length;
+  const a = { ...CANDIDATE.a, standingRemoved: removed };
+  assert.deepEqual([told({}), told({ removed }), told({ a })], [0, 1, 1]);
 });

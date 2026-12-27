@@ -4,12 +4,22 @@
 // order of their old numbers, generation 0, object streams expanded, a classic cross-reference table and a trailer of
 // `/Size` and `/Root` alone. An object the walk no longer reaches (an earlier revision's, `/Info`, an XMP stream) is
 // not written.
+//
+// No object is held but the one in hand, since a small file may hold more of them than a Worker's memory. The walk
+// rewrites each, looks at it, measures what it comes to and lets it go; the writer reads each that is kept once more
+// and rewrites it in the same way, into one array of the size measured.
 
-import type { PdfDocument, PdfOpener, PdfStream, PdfValue } from "../../contract.ts";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { PdfOpener, PdfRevision, PdfStream, PdfValue } from "../../contract.ts";
 import { latin1 } from "../bytes.ts";
 import { utf8 } from "../platform.ts";
-import { refusedAt } from "../refusal.ts";
+import { type Refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, jbig2WithoutComments } from "./images.ts";
+
+/** The most a copy may come to: twice the largest document cleaned, a fourth of a Worker's memory. One whose objects
+ *  were packed tighter than any program packs them comes to more. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const COPY_MOST = 2 * boundOf("document", "clean_bytes");
 
 type Dict = Readonly<Record<string, PdfValue>>;
 
@@ -53,7 +63,79 @@ const isDict = (v: PdfValue | PdfStream | undefined): v is { t: "dict"; map: Dic
 const refNum = (v: PdfValue | undefined): number | null =>
   v !== null && typeof v === "object" && v.t === "ref" ? v.n : null;
 
-type Out = { value: PdfValue } | { dict: Dict; bytes: Uint8Array };
+/** What the walk knows of an object by its number: an annotation, a content whose inline images are read, a page's
+ *  thumbnail, a JBIG2 picture's globals; one that the copy keeps, and one whose stream is not kept as it is. */
+const ANNOT = 1;
+const CONTENT = 2;
+const THUMB = 4;
+const GLOBALS = 8;
+const KEPT = 16;
+const REMADE = 32;
+/** One defined where the file's own definitions are gone through. */
+const DEFINED = 64;
+/** A list, or a dictionary, that was gone through as such: by all that name it once, however many do. */
+const ANNOTS = 128;
+const CONTENTS = 256;
+const PARMS = 512;
+const PROCS = 1024;
+const LOOKS = 2048;
+const STATES = 4096;
+
+/** Marks on the objects of a file, two bytes each. */
+class Marks {
+  readonly numbers: readonly number[];
+  private readonly bits: Uint16Array;
+
+  /** Of the objects of these numbers, in ascending order. */
+  constructor(numbers: readonly number[]) {
+    this.numbers = numbers;
+    this.bits = new Uint16Array(numbers.length);
+  }
+
+  /** Its place among them, or -1. */
+  placeOf(n: number): number {
+    let [lo, hi] = [0, this.numbers.length - 1];
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      const at = this.numbers[m]!;
+      if (at === n) return m;
+      if (at < n) lo = m + 1;
+      else hi = m - 1;
+    }
+    return -1;
+  }
+
+  has(n: number, mark: number): boolean {
+    return this.isAt(this.placeOf(n), mark);
+  }
+
+  isAt(place: number, mark: number): boolean {
+    return place >= 0 && (this.bits[place]! & mark) !== 0;
+  }
+
+  /** Marks the object `n`, where there is one: whether it was not yet marked so. */
+  add(n: number, mark: number): boolean {
+    const place = this.placeOf(n);
+    if (place < 0 || this.isAt(place, mark)) return false;
+    this.bits[place]! |= mark;
+    return true;
+  }
+}
+
+/** Why something of the file was not read: it costs more than a file of its length may, or what `other` says. */
+const unread = (file: PdfRevision, other: Refused): Refused =>
+  file.isSpent() ? refusedAt("document-too-large", "pdf-work") : other;
+
+/** The same of a stream, which may come to more than its ceiling. */
+const undecoded = (file: PdfRevision, other: Refused): Refused =>
+  file.isOver() ? refusedAt("document-too-large", "pdf-stream") : unread(file, other);
+
+/** An object that was there when the file was looked through; never taken for nothing where it can't be read now. */
+function objectOf(file: PdfRevision, num: number): PdfValue | PdfStream {
+  const value = file.object(num);
+  if (value === null) throw unread(file, refusedAt("document-unreadable", "pdf-object-unreadable", { num }));
+  return value;
+}
 
 /** A PDF cleaned: its copy and the images stripped and unchanged, or null when it is one revision carrying nothing to
  *  remove. Throws a refusal. */
@@ -65,32 +147,32 @@ export async function cleanPdf(
   const doc = await openPdf(d);
   if (!doc) throw refusedAt("document-unreadable", "pdf-not-opened");
   if (doc.isEncrypted()) throw refusedAt("encrypted", "pdf-security-handler");
-  const read = doc.objects();
-  if (!read) throw refusedAt("document-unreadable", "pdf-no-trailer");
-  if (read.trailer.Encrypt) throw refusedAt("encrypted", "pdf-trailer-encrypt");
-  const u = read.unresolved[0];
-  if (u) throw refusedAt("document-unreadable", "pdf-object-unreadable", { num: u.num, gen: u.gen });
-  const table = new Map(read.objects.map((o) => [o.num, o.value]));
-  const rootNum = refNum(read.trailer.Root);
-  if (rootNum === null || !isDict(table.get(rootNum))) throw refusedAt("document-unreadable", "pdf-root-not-catalog");
+  const file = doc.revision();
+  if (!file) throw refusedAt("document-unreadable", "pdf-no-trailer");
+  const { trailer } = file;
+  if (trailer.Encrypt) throw refusedAt("encrypted", "pdf-trailer-encrypt");
+  const reached = file.reached({ t: "dict", map: trailer });
+  if (!reached) throw unread(file, refusedAt("document-unreadable", "pdf-object-unreadable"));
+  const { lost } = reached;
+  if (lost) throw refusedAt("document-unreadable", "pdf-object-unreadable", { num: lost.n, gen: lost.g });
+  const rootNum = refNum(trailer.Root);
+  if (rootNum === null || !isDict(objectOf(file, rootNum)))
+    throw refusedAt("document-unreadable", "pdf-root-not-catalog");
 
-  const ctx = context(table);
-  const out = new Map<number, Out>();
+  const marks = marked(file, reached.numbers);
   const images = { stripped: 0, unchanged: 0 };
-  let removed = Boolean(read.trailer.Info || read.trailer.ID);
+  let removed = Boolean(trailer.Info || trailer.ID);
   const queue = [rootNum];
-  const seen = new Set(queue);
+  marks.add(rootNum, KEPT);
   const enqueue = (n: number): void => {
-    if (!seen.has(n)) {
-      seen.add(n);
-      queue.push(n);
-    }
+    if (marks.add(n, KEPT)) queue.push(n);
   };
-
+  // What the copy comes to, each number one more than it was in the file: none is higher in the copy,
+  // where they begin from 1 and an object 0 is one too.
+  const measure = new Sink(null);
   for (let next = 0; next < queue.length; next++) {
     const num = queue[next]!;
-    if (!table.has(num)) throw refusedAt("document-unreadable", "pdf-object-unreadable", { num });
-    const value = table.get(num);
+    const value = objectOf(file, num);
     const ed: Edit = { removed: false, refs: enqueue, num };
     if (isStream(value)) {
       const dict = rewriteDict(value.dict, ed, false);
@@ -98,108 +180,144 @@ export async function cleanPdf(
       if (type === "ObjStm" || type === "XRef")
         throw refusedAt("document-unreadable", "pdf-structural-stream-reached", { num, type });
       if (type === "EmbeddedFile") throw refusedAt("embedded-file", "pdf-embedded-file", { num });
-      const raw = doc.streamRawBytes(value);
-      if (!raw) throw refusedAt("document-unreadable", "pdf-stream-unreadable", { num });
-      let bytes = raw;
-      if (ctx.content.has(num) || nameOf(value.dict.Subtype) === "Form" || value.dict.PatternType === 1)
-        await inlineImages(doc, value, num);
-      const filters = filtersOf(value.dict);
-      const isImage =
-        nameOf(value.dict.Subtype) === "Image" ||
-        ctx.thumbs.has(num) ||
-        filters.includes("DCTDecode") ||
-        filters.includes("DCT") ||
-        filters.includes("JPXDecode");
-      if (isImage) {
-        let changed = Boolean(value.dict.Metadata);
-        const coded = filters.at(-1);
-        if (coded === "JBIG2Decode") {
-          if (filters.length > 1) throw refusedAt("image-not-cleanable", "pdf-jbig2-under-filter", { num });
-          const r = jbig2WithoutComments(bytes, `object-${num}`);
-          if (r.changed) {
-            bytes = r.bytes;
-            changed = true;
-          }
-        }
-        if (coded === "DCTDecode" || coded === "DCT" || coded === "JPXDecode") {
-          if (filters.length > 1)
-            throw refusedAt("image-not-cleanable", "pdf-image-under-filter", { num, filter: coded });
-          const kind = imageKind(bytes);
-          if (!kind) throw refusedAt("image-data-corrupt", "pdf-image-not-image-file", { num, filter: coded });
-          const r = await cleanImage(bytes, kind, `object-${num}`, maxInflated);
-          if (r.changed) {
-            bytes = r.bytes;
-            changed = true;
-          }
-        }
-        if (changed) images.stripped++;
-        else images.unchanged++;
-      }
-      let streamDict = dict;
-      if (ctx.globals.has(num)) {
-        const plain = filters.length ? await doc.streamDecoded(value) : raw;
-        if (!plain) throw refusedAt("image-not-cleanable", "pdf-jbig2-globals-undecodable", { num });
-        const r = jbig2WithoutComments(plain, `object-${num}`);
-        if (r.changed) {
-          bytes = r.bytes;
-          const { Filter: _f, DecodeParms: _p, ...rest } = dict;
-          streamDict = rest;
-        }
-      }
-      if (ed.removed || bytes !== raw) removed = true;
-      out.set(num, { dict: streamDict, bytes });
+      const raw = rawOf(file, value, num);
+      if (marks.has(num, CONTENT) || nameOf(value.dict.Subtype) === "Form" || value.dict.PatternType === 1)
+        await inlineImages(file, value, num);
+      const made = await strippedStream(file, value, raw, num, marks, maxInflated);
+      if (made.image) images[made.image]++;
+      if (made.bytes !== raw) marks.add(num, REMADE);
+      if (ed.removed || made.bytes !== raw) removed = true;
+      writeStream(measure, num, dict, made, NEXT);
     } else {
-      const v = rewrite(value ?? null, ed, ctx.annots.has(num));
+      const v = rewrite(value, ed, marks.has(num, ANNOT));
       if (ed.removed) removed = true;
-      out.set(num, { value: v });
+      writeValue(measure, num, v, NEXT);
     }
+    if (measure.at > COPY_MOST)
+      throw refusedAt("document-too-large", "pdf-copy", { size: measure.at, bound: COPY_MOST });
   }
 
-  if (!removed && (await singleRevision(doc, d, seen))) return null;
-  return { bytes: write(d, out, rootNum), images };
+  if (!removed && (await isSingleRevision(file, d, marks))) return null;
+  file.release();
+  const room = measure.at + ENTRY * queue.length + FRAME;
+  return { bytes: await write(d, file, marks, rootNum, room, maxInflated), images };
+}
+
+function rawOf(file: PdfRevision, value: PdfStream, num: number): Uint8Array {
+  const raw = file.streamRawBytes(value);
+  if (!raw) throw unread(file, refusedAt("document-unreadable", "pdf-stream-unreadable", { num }));
+  return raw;
+}
+
+/** A stream's bytes for the copy, whether they are no longer under its filters, and what became of a picture. */
+interface Made {
+  readonly bytes: Uint8Array;
+  readonly isPlain: boolean;
+  readonly image: "stripped" | "unchanged" | null;
+}
+
+// A stream with its picture's own metadata taken out, or a picture's globals without their comments; the bytes `raw`
+// themselves where nothing of them goes. The same each time it is asked.
+async function strippedStream(
+  file: PdfRevision,
+  value: PdfStream,
+  raw: Uint8Array,
+  num: number,
+  marks: Marks,
+  maxInflated: number,
+): Promise<Made> {
+  const filters = filtersOf(value.dict);
+  const isImage =
+    nameOf(value.dict.Subtype) === "Image" ||
+    marks.has(num, THUMB) ||
+    filters.includes("DCTDecode") ||
+    filters.includes("DCT") ||
+    filters.includes("JPXDecode");
+  let bytes = raw;
+  let image: Made["image"] = null;
+  if (isImage) {
+    let changed = Boolean(value.dict.Metadata);
+    const coded = filters.at(-1);
+    if (coded === "JBIG2Decode") {
+      if (filters.length > 1) throw refusedAt("image-not-cleanable", "pdf-jbig2-under-filter", { num });
+      const r = jbig2WithoutComments(bytes, `object-${num}`);
+      if (r.changed) {
+        bytes = r.bytes;
+        changed = true;
+      }
+    }
+    if (coded === "DCTDecode" || coded === "DCT" || coded === "JPXDecode") {
+      if (filters.length > 1) throw refusedAt("image-not-cleanable", "pdf-image-under-filter", { num, filter: coded });
+      const kind = imageKind(bytes);
+      if (!kind) throw refusedAt("image-data-corrupt", "pdf-image-not-image-file", { num, filter: coded });
+      const r = await cleanImage(bytes, kind, `object-${num}`, maxInflated);
+      if (r.changed) {
+        bytes = r.bytes;
+        changed = true;
+      }
+    }
+    image = changed ? "stripped" : "unchanged";
+  }
+  if (marks.has(num, GLOBALS)) {
+    const plain = filters.length ? await file.streamDecoded(value) : raw;
+    if (!plain) throw undecoded(file, refusedAt("image-not-cleanable", "pdf-jbig2-globals-undecodable", { num }));
+    const r = jbig2WithoutComments(plain, `object-${num}`);
+    if (r.changed) return { bytes: r.bytes, isPlain: true, image };
+  }
+  return { bytes, isPlain: false, image };
 }
 
 // What the walk needs to know of an object before it reaches it: which numbers are annotations, content streams
 // (whose inline images are read), page thumbnails and JBIG2 globals.
-function context(table: ReadonlyMap<number, PdfValue | PdfStream>) {
-  const annots = new Set<number>();
-  const content = new Set<number>();
-  const thumbs = new Set<number>();
-  const globals = new Set<number>();
-  const refsIn = (v: PdfValue | PdfStream | undefined, into: Set<number>): void => {
+function marked(file: PdfRevision, numbers: readonly number[]): Marks {
+  const marks = new Marks(numbers);
+  const refsIn = (v: PdfValue | PdfStream | undefined, mark: number): void => {
     if (v === null || v === undefined || typeof v !== "object") return;
-    if (v.t === "ref") into.add(v.n);
-    else if (v.t === "arr") for (const x of v.items) refsIn(x, into);
+    if (v.t === "ref") marks.add(v.n, mark);
+    else if (v.t === "arr") for (const x of v.items) refsIn(x, mark);
   };
   const deref = (v: PdfValue | undefined): PdfValue | PdfStream | undefined => {
     const n = refNum(v);
-    return n === null ? v : table.get(n);
+    return n === null ? v : objectOf(file, n);
   };
-  for (const v of table.values()) {
+  // Whether what `v` leads to wasn't gone through so before. What stands in the object itself is new each time.
+  const isNew = (v: PdfValue | undefined, mark: number): boolean => {
+    const n = refNum(v);
+    return n === null ? Boolean(v) : marks.add(n, mark);
+  };
+  for (const num of numbers) {
+    const v = objectOf(file, num);
     const map = isDict(v) ? v.map : isStream(v) ? v.dict : null;
     if (!map) continue;
-    if (map.Annots) refsIn(deref(map.Annots), annots);
-    if (nameOf(map.Type) === "Page") {
+    if (isNew(map.Annots, ANNOTS)) refsIn(deref(map.Annots), ANNOT);
+    if (nameOf(map.Type) === "Page" && isNew(map.Contents, CONTENTS)) {
       const c = deref(map.Contents);
-      refsIn(c !== null && typeof c === "object" && c.t === "arr" ? c : map.Contents, content);
+      refsIn(c !== null && typeof c === "object" && c.t === "arr" ? c : map.Contents, CONTENT);
     }
-    if (map.Thumb) refsIn(map.Thumb, thumbs);
-    const parms = deref(map.DecodeParms);
-    const list = parms !== null && typeof parms === "object" && parms.t === "arr" ? parms.items.map(deref) : [parms];
-    for (const p of list) if (isDict(p)) refsIn(p.map.JBIG2Globals, globals);
-    const procs = deref(map.CharProcs);
-    if (isDict(procs)) for (const p of Object.values(procs.map)) refsIn(p, content);
-    const ap = deref(map.AP);
+    // An answer to a comment, and the window it opens in, need stand in no page's list.
+    refsIn(map.IRT, ANNOT);
+    refsIn(map.Popup, ANNOT);
+    if (map.Thumb) refsIn(map.Thumb, THUMB);
+    const parms = isNew(map.DecodeParms, PARMS) ? deref(map.DecodeParms) : null;
+    const list = parms !== null && typeof parms === "object" && parms.t === "arr" ? parms.items : [parms];
+    for (const x of list) {
+      const p = isStream(x) ? null : deref(x);
+      if (isDict(p)) refsIn(p.map.JBIG2Globals, GLOBALS);
+    }
+    const procs = isNew(map.CharProcs, PROCS) ? deref(map.CharProcs) : null;
+    if (isDict(procs)) for (const p of Object.values(procs.map)) refsIn(p, CONTENT);
+    const ap = isNew(map.AP, LOOKS) ? deref(map.AP) : null;
     if (isDict(ap))
       for (const k of ["N", "R", "D"]) {
         const entry = ap.map[k];
+        if (!isNew(entry, STATES)) continue;
         const a = deref(entry);
         const n = refNum(entry);
-        if (n !== null && isStream(a)) content.add(n);
-        else if (isDict(a)) for (const x of Object.values(a.map)) refsIn(x, content);
+        if (n !== null && isStream(a)) marks.add(n, CONTENT);
+        else if (isDict(a)) for (const x of Object.values(a.map)) refsIn(x, CONTENT);
       }
   }
-  return { annots, content, thumbs, globals };
+  return marks;
 }
 
 interface Edit {
@@ -243,7 +361,7 @@ function rewrite(v: PdfValue, ed: Edit, annot = false): PdfValue {
       )
         throw refusedAt("embedded-media", "pdf-media-object", { num: ed.num, subtype: sub, type });
       if (v.map.EF) throw refusedAt("embedded-file", "pdf-file-specification", { num: ed.num });
-      const isAnnot = annot || type === "Annot";
+      const isAnnot = annot || type === "Annot" || sub === "Widget";
       const isSig = type === "Sig" || type === "DocTimeStamp";
       const keys = Object.keys(v.map);
       let map: Record<string, PdfValue> | null = null;
@@ -270,50 +388,126 @@ function rewrite(v: PdfValue, ed: Edit, annot = false): PdfValue {
   }
 }
 
+const isSpace = (c: number | undefined): boolean =>
+  c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0x0b || c === 0xa0;
+const isWord = (c: number | undefined): boolean =>
+  c !== undefined && ((c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x5f);
+/** Where the name `word` that begins at `at` ends, any letter of it by its number too (`/D#43T`), or 0 for another. */
+const endOf = (d: Uint8Array, at: number, word: string): number => {
+  for (let i = 0; i < word.length; i++) {
+    let c = d[at++];
+    if (i > 0 && c === 0x23) {
+      c = Number.parseInt(String.fromCharCode(d[at] ?? 0, d[at + 1] ?? 0), 16);
+      at += 2;
+    }
+    if (c !== word.charCodeAt(i)) return 0;
+  }
+  return isWord(d[at]) || d[at] === 0x23 ? 0 : at;
+};
+const endOfJpegName = (d: Uint8Array, at: number): number => endOf(d, at, "/DCT") || endOf(d, at, "/DCTDecode");
+/** Past the blanks and the comments that stand from `at`. */
+const pastBlanks = (d: Uint8Array, at: number, to: number): number => {
+  for (; at < to; at++) {
+    if (d[at] === 0x25) while (at < to && d[at] !== 0x0a && d[at] !== 0x0d) at++;
+    else if (!isSpace(d[at]) && d[at] !== 0) break;
+  }
+  return Math.min(at, to);
+};
+
+// Whether an inline picture's entries, which stand from `from` to `to`, name JPEG as its filter or as one of a list of
+// them. Read by the byte, since what stands there may be as long as a page's whole content.
+function namesJpeg(d: Uint8Array, from: number, to: number): boolean {
+  let isInList = false;
+  for (let i = from; i < to; i++) {
+    if (d[i] === 0x5d) isInList = false;
+    if (d[i] !== 0x2f) continue;
+    if (isInList && endOfJpegName(d, i)) return true;
+    const end = endOf(d, i, "/Filter") || endOf(d, i, "/F");
+    if (end === 0) continue;
+    const at = pastBlanks(d, end, to);
+    if (endOfJpegName(d, at)) return true;
+    isInList ||= d[at] === 0x5b;
+    i = at - 1;
+  }
+  return false;
+}
+
 // A content stream that paints a JPEG inline is refused, as is one that cannot be decoded and so read for them.
-async function inlineImages(doc: PdfDocument, stream: PdfStream, num: number): Promise<void> {
-  const d = await doc.streamDecoded(stream);
-  if (!d) throw refusedAt("document-unreadable", "pdf-content-undecodable", { num });
+async function inlineImages(file: PdfRevision, stream: PdfStream, num: number): Promise<void> {
+  const d = await file.streamDecoded(stream);
+  if (!d) throw undecoded(file, refusedAt("document-unreadable", "pdf-content-undecodable", { num }));
   const ws = (c: number | undefined): boolean =>
     c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0;
   const delim = (c: number | undefined): boolean => ws(c) || c === 0x5d || c === 0x29 || c === 0x3e || c === 0x7d;
+  const isDataAt = (at: number): boolean => ws(d[at - 1]) && d[at] === 0x49 && d[at + 1] === 0x44 && ws(d[at + 2]);
+  // A page's content may be parted between any two words, so a picture's entries may have begun in a stream before, and
+  // go on in one after. There a filter's name stands before another entry, a list's end or the data; one that content
+  // itself names stands before what is done with it.
+  let isBegun = false;
   for (let i = 0; i + 2 < d.length; i++) {
+    const end = !isBegun && d[i] === 0x2f ? endOfJpegName(d, i) : 0;
+    if (end > 0) {
+      const next = pastBlanks(d, end, d.length);
+      if (next === d.length || d[next] === 0x2f || d[next] === 0x5d || (d[next] === 0x49 && d[next + 1] === 0x44))
+        throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
+      i = next - 1;
+      continue;
+    }
     if (d[i] !== 0x42 || d[i + 1] !== 0x49 || !ws(d[i + 2]) || (i > 0 && !delim(d[i - 1]))) continue;
+    isBegun = true;
     let j = i + 2;
-    while (j + 2 < d.length && !(ws(d[j - 1]) && d[j] === 0x49 && d[j + 1] === 0x44 && ws(d[j + 2]))) j++;
-    const head = latin1(d, i + 2, j - i - 2);
-    if (/\/(?:F|Filter)\s*(?:\[[^\]]*)?\/(?:DCT|DCTDecode)\b/.test(head))
-      throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
+    while (j + 2 < d.length && !isDataAt(j)) j++;
+    if (namesJpeg(d, i + 2, j)) throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
     i = j + 2;
   }
 }
 
-// Whether the original is one revision whose every object the copy keeps: one `startxref`, each object number defined
-// once, and every object (an object stream's included) reached. Any doubt answers false.
-async function singleRevision(doc: PdfDocument, d: Uint8Array, kept: ReadonlySet<number>): Promise<boolean> {
+// Whether the original is one revision whose every object the copy keeps: nothing before its signature or after its end,
+// one `startxref`, each object number defined once, in the file or in an object stream, and every object reached. Any
+// doubt answers false.
+async function isSingleRevision(file: PdfRevision, d: Uint8Array, marks: Marks): Promise<boolean> {
   const s = latin1(d);
-  if ((s.match(/startxref/g) ?? []).length !== 1) return false;
-  const nums = new Set<number>();
+  const end = s.indexOf("startxref");
+  if (end === -1 || s.includes("startxref", end + 1)) return false;
+  if (!s.startsWith("%PDF-") || s.slice(s.lastIndexOf("%%EOF") + 5).trim() !== "") return false;
+  const others = new Set<number>();
+  const isFirst = (n: number): boolean => {
+    if (marks.placeOf(n) >= 0) return marks.add(n, DEFINED);
+    const before = others.size;
+    return others.add(n).size > before;
+  };
   for (const m of s.matchAll(/(?:^|[^\d])(\d+)\s+(\d+)\s+obj\b/g)) {
     const n = Number(m[1]);
-    if (nums.has(n)) return false;
-    nums.add(n);
-  }
-  for (const n of nums) {
-    if (kept.has(n)) continue;
-    const v = doc.resolve({ t: "ref", n, g: 0 });
+    if (!isFirst(n)) return false;
+    if (marks.has(n, KEPT)) continue;
+    const v = file.object(n);
     const type = isStream(v) ? nameOf(v.dict.Type) : null;
     if (type === "XRef") continue;
     if (type !== "ObjStm" || !isStream(v)) return false;
-    const body = await doc.streamDecoded(v);
-    if (!body) return false;
-    const first = Number(v.dict.First);
-    const head = latin1(body, 0, Number.isInteger(first) ? first : 0)
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .map(Number);
-    for (let k = 0; k + 1 < head.length; k += 2) if (!kept.has(head[k]!)) return false;
+    const body = await file.streamDecoded(v);
+    if (!body || typeof v.dict.First !== "number" || !holdsOnlyKept(body, v.dict.First, marks, isFirst)) return false;
+  }
+  return true;
+}
+
+// Whether every object that an object stream's header names, before `first`, is one that the copy keeps, and is defined
+// nowhere else.
+function holdsOnlyKept(body: Uint8Array, first: number, marks: Marks, isFirst: (n: number) => boolean): boolean {
+  let num: number | null = null;
+  for (let i = 0; i < first && i < body.length; ) {
+    if (isSpace(body[i])) {
+      i++;
+      continue;
+    }
+    let v = 0;
+    const from = i;
+    for (; i < first && body[i]! >= 0x30 && body[i]! <= 0x39; i++) v = v * 10 + body[i]! - 0x30;
+    if (i === from) return false;
+    if (num === null) num = v;
+    else {
+      if (!marks.has(num, KEPT) || !isFirst(num)) return false;
+      num = null;
+    }
   }
   return true;
 }
@@ -322,6 +516,45 @@ async function singleRevision(doc: PdfDocument, d: Uint8Array, kept: ReadonlySet
 
 const HEX = "0123456789ABCDEF";
 const DELIM = new Set("()<>[]{}/%#".split(""));
+/** What the table takes for one object, and more than what stands around the objects takes besides. */
+const ENTRY = 20;
+const FRAME = 256;
+
+/** Where the copy is written, or, with no array, where what it comes to is counted. */
+class Sink {
+  at = 0;
+  readonly to: Uint8Array | null;
+  constructor(to: Uint8Array | null) {
+    this.to = to;
+  }
+
+  text(s: string): void {
+    if (this.to) for (let i = 0; i < s.length; i++) this.to[this.at + i] = s.charCodeAt(i);
+    this.at += s.length;
+  }
+
+  bytes(b: Uint8Array): void {
+    this.to?.set(b, this.at);
+    this.at += b.length;
+  }
+
+  // A string written as a hex string of its exact bytes, never rebuilt from its text: a binary string, or a UTF-16
+  // string of odd length, is read back byte for byte.
+  hex(b: Uint8Array): void {
+    this.text("<");
+    if (this.to)
+      for (let i = 0; i < b.length; i++) {
+        this.to[this.at + 2 * i] = HEX.charCodeAt(b[i]! >> 4);
+        this.to[this.at + 2 * i + 1] = HEX.charCodeAt(b[i]! & 15);
+      }
+    this.at += 2 * b.length;
+    this.text(">");
+  }
+}
+
+/** The number an object goes by in the copy, by its number in the file. */
+type Renumber = (n: number) => number;
+const NEXT: Renumber = (n) => n + 1;
 
 function num(n: number): string {
   if (!Number.isFinite(n) || Math.abs(n) >= 1e21) throw refusedAt("document-unreadable", "pdf-number-unwritable");
@@ -340,72 +573,96 @@ function name(v: string): string {
   }
   return s;
 }
-// A string written as a hex string of its exact bytes, never rebuilt from its text: a binary string, or a UTF-16
-// string of odd length, is read back byte for byte.
-function str(raw: Uint8Array): string {
-  if (!(raw instanceof Uint8Array)) throw refusedAt("document-unreadable", "pdf-string-without-bytes");
-  let s = "<";
-  for (const b of raw) s += HEX[b >> 4]! + HEX[b & 15]!;
-  return `${s}>`;
-}
-function ser(v: PdfValue | undefined, renum: ReadonlyMap<number, number>): string {
-  if (v === null || v === undefined) return "null";
-  if (typeof v === "boolean") return String(v);
-  if (typeof v === "number") return num(v);
+function put(to: Sink, v: PdfValue | undefined, renumber: Renumber): void {
+  if (v === null || v === undefined) return to.text("null");
+  if (typeof v === "boolean") return to.text(String(v));
+  if (typeof v === "number") return to.text(num(v));
   switch (v.t) {
     case "name":
-      return name(v.v);
+      return to.text(name(v.v));
     case "str":
-      return str(v.raw);
+      if (!(v.raw instanceof Uint8Array)) throw refusedAt("document-unreadable", "pdf-string-without-bytes");
+      return to.hex(v.raw);
     case "ref":
-      return `${renum.get(v.n)} 0 R`;
+      return to.text(`${renumber(v.n)} 0 R`);
     case "arr":
-      return `[${v.items.map((x) => ser(x, renum)).join(" ")}]`;
+      to.text("[");
+      v.items.forEach((x, i) => {
+        if (i) to.text(" ");
+        put(to, x, renumber);
+      });
+      return to.text("]");
     case "dict":
-      return `<<${Object.entries(v.map)
-        .map(([k, x]) => `${name(k)} ${ser(x, renum)}`)
-        .join(" ")}>>`;
+      return putDict(to, v.map, renumber, null);
   }
 }
 
-// The copy: header, the kept objects renumbered from 1 in the order of their old numbers, the table, the trailer,
-// written into one buffer that grows as it must.
-function write(d: Uint8Array, out: ReadonlyMap<number, Out>, rootNum: number): Uint8Array {
-  const version = /%PDF-(\d\.\d)/.exec(latin1(d, 0, Math.min(d.length, 1024)))?.[1] ?? "1.7";
-  const order = [...out.keys()].sort((a, b) => a - b);
-  const renum = new Map(order.map((n, i) => [n, i + 1]));
-  let buf = new Uint8Array(d.length + (d.length >> 3) + (1 << 12));
-  let at = 0;
-  const need = (k: number): void => {
-    if (at + k > buf.length) {
-      const b = new Uint8Array(Math.max(Math.ceil(buf.length * 1.5), at + k));
-      b.set(buf.subarray(0, at));
-      buf = b;
-    }
+// A dictionary; for a stream's, its length in place of the one it states, and no filter where it is under none now.
+function putDict(to: Sink, map: Dict, renumber: Renumber, stream: Made | null): void {
+  to.text("<<");
+  let isFirst = true;
+  const entry = (k: string, x: PdfValue | undefined): void => {
+    to.text(`${isFirst ? "" : " "}${name(k)} `);
+    isFirst = false;
+    put(to, x, renumber);
   };
-  const put = (s: string): void => {
-    need(s.length);
-    for (let i = 0; i < s.length; i++) buf[at++] = s.charCodeAt(i);
-  };
-  put(`%PDF-${version}\n%\xe2\xe3\xcf\xd3\n`);
-  const offsets: number[] = [];
-  for (const n of order) {
-    offsets.push(at);
-    const o = out.get(n)!;
-    if ("bytes" in o) {
-      const entries = Object.entries(o.dict)
-        .filter(([k]) => k !== "Length")
-        .map(([k, x]) => `${name(k)} ${ser(x, renum)}`);
-      put(`${renum.get(n)} 0 obj\n<<${[...entries, `/Length ${o.bytes.length}`].join(" ")}>>\nstream\n`);
-      need(o.bytes.length);
-      buf.set(o.bytes, at);
-      at += o.bytes.length;
-      put("\nendstream\nendobj\n");
-    } else put(`${renum.get(n)} 0 obj\n${ser(o.value, renum)}\nendobj\n`);
+  for (const k of Object.keys(map)) {
+    if (stream && (k === "Length" || (stream.isPlain && (k === "Filter" || k === "DecodeParms")))) continue;
+    entry(k, map[k]);
   }
-  const start = at;
-  put(`xref\n0 ${order.length + 1}\n0000000000 65535 f\r\n`);
-  for (const o of offsets) put(`${String(o).padStart(10, "0")} 00000 n\r\n`);
-  put(`trailer\n<</Size ${order.length + 1} /Root ${renum.get(rootNum)} 0 R>>\nstartxref\n${start}\n%%EOF\n`);
-  return buf.length - at > at >> 2 ? buf.slice(0, at) : buf.subarray(0, at);
+  if (stream) entry("Length", stream.bytes.length);
+  to.text(">>");
+}
+
+function writeValue(to: Sink, n: number, v: PdfValue, renumber: Renumber): void {
+  to.text(`${renumber(n)} 0 obj\n`);
+  put(to, v, renumber);
+  to.text("\nendobj\n");
+}
+
+function writeStream(to: Sink, n: number, dict: Dict, made: Made, renumber: Renumber): void {
+  to.text(`${renumber(n)} 0 obj\n`);
+  putDict(to, dict, renumber, made);
+  to.text("\nstream\n");
+  to.bytes(made.bytes);
+  to.text("\nendstream\nendobj\n");
+}
+
+// The copy: header, the kept objects renumbered from 1 in the order of their old numbers, the table, the trailer,
+// written into one array of `room` bytes, which they fill but for a few.
+async function write(
+  d: Uint8Array,
+  file: PdfRevision,
+  marks: Marks,
+  rootNum: number,
+  room: number,
+  maxInflated: number,
+): Promise<Uint8Array> {
+  const version = /%PDF-(\d\.\d)/.exec(latin1(d, 0, Math.min(d.length, 1024)))?.[1] ?? "1.7";
+  const { numbers } = marks;
+  const renumbered = new Uint32Array(numbers.length);
+  let count = 0;
+  for (let i = 0; i < numbers.length; i++) if (marks.isAt(i, KEPT)) renumbered[i] = ++count;
+  const renumber: Renumber = (n) => renumbered[marks.placeOf(n)]!;
+  const to = new Sink(new Uint8Array(room));
+  to.text(`%PDF-${version}\n%\xe2\xe3\xcf\xd3\n`);
+  const offsets = new Uint32Array(count);
+  for (const [i, n] of numbers.entries()) {
+    if (!marks.isAt(i, KEPT)) continue;
+    offsets[renumbered[i]! - 1] = to.at;
+    const value = objectOf(file, n);
+    const ed: Edit = { removed: false, refs: () => {}, num: n };
+    if (isStream(value)) {
+      const raw = rawOf(file, value, n);
+      const made = marks.isAt(i, REMADE)
+        ? await strippedStream(file, value, raw, n, marks, maxInflated)
+        : { bytes: raw, isPlain: false, image: null };
+      writeStream(to, n, rewriteDict(value.dict, ed, false), made, renumber);
+    } else writeValue(to, n, rewrite(value, ed, marks.isAt(i, ANNOT)), renumber);
+  }
+  const start = to.at;
+  to.text(`xref\n0 ${count + 1}\n0000000000 65535 f\r\n`);
+  for (const o of offsets) to.text(`${String(o).padStart(10, "0")} 00000 n\r\n`);
+  to.text(`trailer\n<</Size ${count + 1} /Root ${renumber(rootNum)} 0 R>>\nstartxref\n${start}\n%%EOF\n`);
+  return to.to!.subarray(0, to.at);
 }

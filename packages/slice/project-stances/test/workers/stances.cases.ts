@@ -4,17 +4,23 @@ import { transact } from "@civicsmith/kernel-store";
 import { armCiting, handBack, moveVersion, openFor, writeVersion } from "@civicsmith/slice-citing";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
+import { testify } from "@civicsmith/substrate-entities";
+import { deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, SECOND, TIPS, value } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { DUES, MINE, SECOND, TIPS, value, type Who } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, citingOf, opened, openerOf } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { tiesOf } from "@civicsmith/world/substrate-ties";
 import {
   applyInProject,
   conclude,
   declareBar,
   drawOn,
   expungeStanceWords,
+  importReader,
   lookedAgain,
   readingOf,
   readStance,
@@ -304,7 +310,7 @@ export const Cases = casesObject({
         w.refused("ann", conclude, concluding(its, was, { againstOffice: againstOffice as never }));
       assert.equal(await ask(null, stance.act), "office_answer_missing");
       const yes = {
-        ...{ against: true, office, duty: [open], did: [open], action: "Put the lease to a vote." },
+        ...{ against: true, office, duty: [open], applied: true, did: [open], action: "Put the lease to a vote." },
         ...{ cause: { says: "Mrs Vole signed for them all.", legs: [] }, effect: null },
       } as const;
       assert.match(await ask({ ...yes, did: [leg] }, stance.act), /^leg_unknown/, "it is no leg of this version");
@@ -436,4 +442,65 @@ export const Cases = casesObject({
     assert.deepEqual([reading.supports, reading.withheld], [0, true]);
     assert.equal(await w.refused("dee", readStance, { ...on(its, MINE), ...PAGE }), "question_unknown");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "a question's strength on a project says what went of all it is read through, beneath it too, to whoever may know":
+    async (state, env) => {
+      const w = world(state, env);
+      tiesOf(w);
+      lettersOf(w);
+      const [{ document: notes }, { document: letter }] = [
+        await bring(w, "The office took them."),
+        await bring(w, "As the office wrote."),
+      ];
+      const its = await opened(w, "Who took them?", { about: [{ document: letter }] });
+      await cited(w, its, { document: notes, place: null } as never);
+      const above = (await resting(w, its)).question;
+      const office = await entity(w, "office", "The harbor office");
+      for (const document of [notes, letter]) {
+        const reference = { passage: { document, extent: paragraph(0) }, text: "office", key: null, name: null };
+        await w.done("ann", testify, { document, entity: office, basis: "I know it.", reference } as never);
+      }
+      await w.settle();
+      await w.done("ann", deriveThrough, { entity: office, bound: null } as never);
+      for (const project of [TIPS, MINE]) for (const one of [its, above]) await w.done("ann", drawOn, on(one, project));
+
+      /** What is told of the question and of the one above it, which every read of either tells alike. */
+      const told = async (who: Who, project = TIPS) => {
+        // Nothing in the walk waits for the platform, which gives up a write that it couldn't end for half a minute.
+        await state.storage.sync();
+        const listed = await w.done(who, whereEvidenceStands, { project, ...PAGE });
+        const all = listed.items.map(({ reading }) => reading.removed);
+        for (const { question: one, reading } of listed.items) {
+          assert.deepEqual((await w.done(who, readStance, { ...on(one, project), ...PAGE })).reading, reading);
+          const given = await readingOf(stancesOf(w), await w.as(who), project as never, one);
+          assert.deepEqual(value(given), reading);
+          const beside = await importReader(stancesOf(w)).reading(await w.as(who), project as never, one as never);
+          assert.deepEqual([beside?.strength, beside?.removed], [reading.strength, reading.removed]);
+        }
+        return all;
+      };
+      assert.deepEqual(await told("ann"), [[], []]);
+      const note = await passageGone(w, letter);
+      assert.deepEqual([await told("ann"), await told("bo")], [Array(2).fill([note]), Array(2).fill([note])]);
+
+      // Whom a published case let in is told nothing of a letter kept from them, nor by a leg that is, or one above it.
+      const { opened: opens, tells } = aboveOf(w);
+      opens.set(MINE, "team");
+      assert.deepEqual(await told("dee", MINE), [[note], [note]]);
+      for (const kept of [letter, notes]) {
+        tells.add(kept);
+        assert.deepEqual([await told("dee", MINE), await told("ann", MINE)], [[[], []], Array(2).fill([note])]);
+        tells.delete(kept);
+      }
+      tells.add(its);
+      assert.deepEqual(await told("dee", MINE), [[]]);
+
+      await limit(w, letter, [DUES]);
+      assert.deepEqual([await told("ann"), await told("bo")], [Array(2).fill([note]), Array(2).fill([])]);
+      // The scheduler's own reading is kept, so it has no note.
+      const kept = value(await readingOf(stancesOf(w), w.whole(), TIPS as never, its));
+      assert.deepEqual(kept.removed, []);
+    },
 });
