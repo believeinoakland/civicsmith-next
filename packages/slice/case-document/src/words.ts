@@ -353,11 +353,12 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.words_not_given": "Its words are not given here.",
   "rule.states": "Civicsmith states what the evidence shows: {says}",
   "rule.none.no_list": "Civicsmith states no outcome here: it has published no list of questions for this rule.",
-  "rule.none.other_body": "Civicsmith states no outcome here: its list of questions is for another body's rule.",
-  "rule.none.other_citation":
-    "Civicsmith states no outcome here: its list of questions is for a rule that is cited otherwise.",
   "rule.none.other_wording":
     "Civicsmith states no outcome here: its list of questions is for another wording of this rule.",
+  "rule.none.other_body":
+    "Civicsmith states no outcome here: its list of questions for this rule isn't known to be for this office.",
+  "rule.none.other_citation":
+    "Civicsmith states no outcome here: the citation given here doesn't lead to its list of questions for these words.",
   "rule.none.overridden":
     "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
   "rule.none.not_stated": "Civicsmith states no outcome here.",

@@ -16,7 +16,7 @@ import type { AgainstOfficeStated, CaseRule, ShownBy } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
 import type { Say } from "./words.ts";
 
-/** What these pieces ask of the case they stand in. */
+/** What these pieces ask of the case they stand in. `say` puts everything into one line (`sayInOneLine`). */
 export type RuleTeller = {
   readonly say: Say;
   readonly titled: (sha256: Sha256Hex) => string;
@@ -27,7 +27,17 @@ export type RuleTeller = {
 };
 /** Somebody else's words in one line, after what says whose they are: a line break in them would begin one that reads as
  *  Civicsmith's. The case's facts hold them as they were written. */
-export const inOneLine = (words: string): string => words.replace(/[\s\u0085]+/gu, " ").trim();
+const inOneLine = (words: string): string => words.replace(/[\s\u0085]+/gu, " ").trim();
+/** The fixed words with all that is put into them in one line, so that no text of a rule's part can be passed over. */
+export const sayInOneLine =
+  (say: Say): Say =>
+  (key, fills = {}) =>
+    say(
+      key,
+      Object.fromEntries(
+        Object.entries(fills).map(([name, fill]) => [name, typeof fill === "string" ? inOneLine(fill) : fill]),
+      ),
+    );
 type Read = WordsRead<Sha256Hex>;
 type Document = DocumentLaid<Sha256Hex>;
 
@@ -37,7 +47,7 @@ const readAt = ({ say, document, place }: RuleTeller, { passage, words, text }: 
     document: document(passage.document),
     place: place(passage.extent),
     label: passage.extent.ref,
-    quoted: inOneLine(words),
+    quoted: words,
   });
 /** Words that stand by themselves, and not beneath a document laid, with whether its source is named. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -120,9 +130,7 @@ function lookLines(
   const missing = [...new Set(lists.flatMap((one) => one.days.map(({ day }) => day)))].filter((day) => !days.has(day));
   return listed([
     ...countedLines(teller, read, looked),
-    ...terms.map(({ read }) =>
-      item(say("rule.looked_for", { term: inOneLine(read.words) }), [list([readAlone(teller, read)])]),
-    ),
+    ...terms.map(({ read }) => item(say("rule.looked_for", { term: read.words }), [list([readAlone(teller, read)])])),
     ...lists.map((one) =>
       item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
         list([
@@ -176,7 +184,7 @@ function questionItem(teller: RuleTeller, told: OutcomeTold, question: QuestionA
         .filter((one) => one.question === question.question)
         .map((one) =>
           item(
-            say(`rule.left_out.${one.why}`, { document: teller.titled(one.document), says: inOneLine(one.says) }),
+            say(`rule.left_out.${one.why}`, { document: teller.titled(one.document), says: one.says }),
             teller.unnamed(one.document) ? [paragraph(say("rule.source_unnamed"))] : [],
           ),
         ),
@@ -208,38 +216,32 @@ function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string |
 export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   const { say } = teller;
   const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows } = rule;
-  const named = { norm, title: inOneLine(title), cited_as: inOneLine(citedAs) };
+  const named = { norm, title, cited_as: citedAs };
   const held = [...new Set(heldIn.map((one) => one.document))].map(teller.document);
-  return item(
-    portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion: inOneLine(portion) }),
-    [
-      list([
-        "none" in rule
-          ? rule.none === "overridden"
-            ? // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-              say("rule.none.overridden", { by: rule.overriddenBy.map(inOneLine).join("; ") })
-            : say(`rule.none.${rule.none}`)
-          : say("rule.states", { says: rule.says }),
-        words === null ? say("rule.words_not_given") : say("rule.words", { words: inOneLine(words) }),
-        ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
-        // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-        say(`force.${inForce.answer}`, { because: inOneLine(inForce.because) }),
-        say(`binding.${binding.answer}`, { body: inOneLine(binding.body), because: inOneLine(binding.because) }),
-        ...rows.map(({ requires, did }) =>
-          item(
-            say("rule.requires", { requires: inOneLine(requires) }),
-            did === null
-              ? [paragraph(say("determination.done_not_shown"))]
-              : [
-                  paragraph(say("determination.done", { says: inOneLine(did.says) })),
-                  paragraph(teller.shown(did.shownBy)),
-                ],
-          ),
+  return item(portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion }), [
+    list([
+      "none" in rule
+        ? rule.none === "overridden"
+          ? // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+            say("rule.none.overridden", { by: rule.overriddenBy.join("; ") })
+          : say(`rule.none.${rule.none}`)
+        : say("rule.states", { says: rule.says }),
+      words === null ? say("rule.words_not_given") : say("rule.words", { words }),
+      ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
+      // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+      say(`force.${inForce.answer}`, { because: inForce.because }),
+      say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+      ...rows.map(({ requires, did }) =>
+        item(
+          say("rule.requires", { requires }),
+          did === null
+            ? [paragraph(say("determination.done_not_shown"))]
+            : [paragraph(say("determination.done", { says: did.says })), paragraph(teller.shown(did.shownBy))],
         ),
-        ...("none" in rule ? [] : outcomeLines(teller, rule)),
-      ]),
-    ],
-  );
+      ),
+      ...("none" in rule ? [] : outcomeLines(teller, rule)),
+    ]),
+  ]);
 }
 
 /** What Civicsmith states against an office in a finding, in the parts its published form has. */
@@ -252,21 +254,21 @@ export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): rea
   return [
     paragraph(
       say(`against.${as}`, {
-        office: inOneLine(office),
-        cited_as: inOneLine(citedAs),
-        words: words === null ? say("label.not_stated") : inOneLine(words),
+        office,
+        cited_as: citedAs,
+        words: words === null ? say("label.not_stated") : words,
       }),
     ),
     list([
-      ...(portion === null ? [] : [say("label.portion", { portion: inOneLine(portion) })]),
-      say("against.condition", { what: inOneLine(condition) }),
+      ...(portion === null ? [] : [say("label.portion", { portion })]),
+      say("against.condition", { what: condition }),
       say("rule.states", { says }),
       cause === "not_established"
         ? say("office.cause_not_established")
-        : item(say("office.cause", { says: inOneLine(cause.says) }), [paragraph(shown(cause.shownBy))]),
+        : item(say("office.cause", { says: cause.says }), [paragraph(shown(cause.shownBy))]),
       effect === null
         ? say("office.effect", { says: say("label.not_stated") })
-        : item(say("office.effect", { says: inOneLine(effect.says) }), [paragraph(shown(effect.shownBy))]),
+        : item(say("office.effect", { says: effect.says }), [paragraph(shown(effect.shownBy))]),
     ]),
   ];
 }

@@ -79,7 +79,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, inOneLine, type RuleTeller, ruleItem } from "./rules.ts";
+import { againstBlocks, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -783,7 +783,7 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
 }
 
 const ruleTeller = (teller: Teller): RuleTeller => ({
-  say: teller.say,
+  say: sayInOneLine(teller.say),
   titled: (sha256) => teller.titled(sha256),
   document: (sha256) => teller.document(sha256),
   unnamed: (sha256) => {
@@ -991,7 +991,8 @@ const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJud
  *  it. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
-function determinedOn({ chain, say }: Teller, on: DeterminedOn): Item {
+function determinedOn({ chain, say: tell }: Teller, on: DeterminedOn): Item {
+  const say = sayInOneLine(tell);
   if (on.from === "this_case") {
     const claim = chain.get(on.finding)?.claim ?? say("label.not_stated");
     return item(
@@ -1045,11 +1046,11 @@ function normLines(teller: Teller, norm: NormJudged): Item {
 /** Why an act fell short and what came of it, each stated only where it did. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
-  const { say } = teller;
+  const say = sayInOneLine(teller.say);
   const { norms, rules, cause, effect } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
   const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
-    item(say(key, { says: inOneLine(says) }), [paragraph(teller.shown(shownBy))]);
+    item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
   return [
     ...(cause !== "not_established"
       ? [said("determination.cause", cause)]
@@ -1064,7 +1065,8 @@ function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (strin
 // canon:16nmcn — Determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function determinations(teller: Teller): readonly Block[] {
-  const { doc, say } = teller;
+  const { doc } = teller;
+  const say = sayInOneLine(teller.say);
   return [
     ...(doc.determinations.some(({ rules }) => rules === undefined)
       ? [paragraph(say("determination.no_strength"))]
@@ -1077,14 +1079,12 @@ function determinations(teller: Teller): readonly Block[] {
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
           say("determination.act", {
-            office: inOneLine(act.office),
-            what: inOneLine(act.what),
+            office: act.office,
+            what: act.what,
             when: whenWords(say, act.when),
           }),
           say("label.record_id", { document: determination }),
-          ...(act.actedBy.length === 0
-            ? []
-            : [say("determination.acted_by", { names: act.actedBy.map(inOneLine).join("; ") })]),
+          ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
@@ -1096,14 +1096,15 @@ function determinations(teller: Teller): readonly Block[] {
   ];
 }
 
-function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): string {
+function judgedWords({ doc, say: tell }: Teller, { determination, norm }: JudgedRef): string {
+  const say = sayInOneLine(tell);
   const judged = doc.determinations[determination];
   const by = (judged?.rules ?? judged?.norms)?.[norm];
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,
-    office: judged === undefined ? say("label.not_stated") : inOneLine(judged.act.office),
-    what: judged === undefined ? say("label.not_stated") : inOneLine(judged.act.what),
+    office: judged === undefined ? say("label.not_stated") : judged.act.office,
+    what: judged === undefined ? say("label.not_stated") : judged.act.what,
     title: by?.title ?? say("label.not_stated"),
     norm: by?.norm ?? say("label.not_stated"),
   };

@@ -17,14 +17,20 @@ import {
 } from "@civicsmith/found-rule-questions";
 import type { ActSaid } from "../contract.ts";
 
-// Every mark that is drawn as a double quotation mark or can be taken for one, and two single ones together.
-const QUOTATION = /["“”„‟«»＂″‴‶‷ʺˮ״❝❞❠〝〞〟⹂]|['‘’‚‛＇`´]{2,}/gu;
+// Every mark that is drawn as a double quotation mark or can be taken for one; the single ones, of which two together
+// are drawn as a double; and what may stand between two unseen. They are listed and not asked of the runtime by property,
+// since they shape signed words.
+const DOUBLE = '"“”„‟«»＂″‴‶‷⁗ʺˮ״❝❞❠〝〞〟⹂';
+const SINGLE = "'‘’‚‛‹›′‵ʹʻʼʽˈ❛❜❮❯＇`´";
+const BETWEEN =
+  "[\\u{ad}\\u{34f}\\u{61c}\\u{180b}-\\u{180f}\\u{200b}-\\u{200f}\\u{202a}-\\u{202e}\\u{2060}-\\u{206f}\\u{fe00}-\\u{fe0f}\\u{feff}]*";
+const MORE = `(?:${BETWEEN}[${DOUBLE}${SINGLE}])`;
+const QUOTATION = new RegExp(`[${DOUBLE}]${MORE}*|[${SINGLE}]${MORE}+`, "gu");
 
 /** Words of somebody else's, in quotation marks that nothing in them can end. */
 const quoted = (words: string): string =>
   `“${words
     .replace(QUOTATION, "'")
-    .replace(/'{2,}/gu, "'")
     .replace(/[\s\u0085]+/gu, " ")
     .trim()}”`;
 
