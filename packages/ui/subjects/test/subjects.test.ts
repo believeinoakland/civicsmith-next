@@ -2186,6 +2186,7 @@ test("each adoption, imposition and benchmark is listed and can be withdrawn, an
     .map(({ options }) => (options.args({ reason: "wrong" }) as { fact: string }).fact);
   assert.deepEqual(taken, ["NBF-1", "NBF-2", "NBF-3"]);
   assert.ok(keys.includes("norms.benchmark"));
+  assert.ok(keys.includes("screen.standard.benchmark-declared"), "the label says that it rests on a declaration");
   assert.ok(rule({}, {}, {}, { referential: links() }).keys.includes("screen.standard.whom-none"));
 });
 

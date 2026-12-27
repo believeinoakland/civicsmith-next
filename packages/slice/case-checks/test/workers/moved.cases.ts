@@ -1,9 +1,11 @@
 // What moved under a prepared case, told at once and to no caller: every cause of the table of checks, each by the thing
 // that brings it, a change undone included; and the last look at a case, before it is recorded and before it is public.
+
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
+import type { MovedCause } from "@civicsmith/slice-case-check-forms";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import { expungeFromQuestion } from "@civicsmith/slice-citing";
 import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
@@ -77,7 +79,7 @@ const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project
 /** What brings each cause about. Another team's work taken back, which a package beneath would have to bring, and an input
  *  of a calculation that reads otherwise are not here; a row of a register has a case of its own. */
 const BRINGS: Readonly<
-  Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
+  Record<Exclude<MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
 > = {
   finding_moved: async (w, { question }) => {
     const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });

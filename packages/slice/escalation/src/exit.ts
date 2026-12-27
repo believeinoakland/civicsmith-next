@@ -1,11 +1,9 @@
 // What an escalation wants before it may end, and what showed it once it did: one reading for its page and for the act
 // that ends it.
 import { call } from "@civicsmith/kernel-ops";
+import { type AllAddressed, breachEnded, consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
-  type AllAddressed,
-  breachEnded,
   type CureShown,
-  consequencesOf,
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
@@ -64,7 +62,7 @@ export function exitNow(state: State, reader: Reader, line: Line): ExitNow {
   const last = lastOf(line);
   const judged = new Map(last.norms.map((one) => [keyOf(one), one.outcome]));
   const cures = curesSeen(line, shown);
-  const ended = breachEnded(state.given.determinations, reader.ctx, line[0].determination);
+  const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination);
   const restored = new Map(ended?.restored.map((one) => [keyOf(one), one.by]));
   const restoredBy = (key: string): NormExit["restoredBy"] => {
     const by = restored.get(key) ?? null;

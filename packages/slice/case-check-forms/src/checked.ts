@@ -1,5 +1,5 @@
 // The one table of the checks, and what is read from it: what a want would fail, and what voids a held case. Nothing
-// here says how a check is judged (`checks.ts`).
+// here says how a check is judged: `slice/case-checks` does.
 import type { DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";

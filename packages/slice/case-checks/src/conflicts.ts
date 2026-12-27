@@ -1,7 +1,9 @@
 // The conflicts in the record that bear on what the case finds, as it discloses each; and the sides its findings hold,
 // by which a change told later is known to bear on it. How a conflict stands is `slice/contradiction`'s to say.
+
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { ConflictStated } from "@civicsmith/slice-case-check-forms";
 import type { CarriedSide, Cite } from "@civicsmith/slice-case-document";
 import type { WordsAbsent } from "@civicsmith/slice-content";
 import { contentNamed } from "@civicsmith/slice-content";
@@ -108,7 +110,7 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
   const { candidate, held } = one;
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   const other = one.standing === "unseen" || one.otherLimited ? null : one.other;
-  const stated: C.ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
+  const stated: ConflictStated = one.standing === "unseen" || one.otherLimited ? "record_not_shown" : one.standing;
   const finding = pin.question as C.CaseMoved["findings"][number];
 
   const how = making.state.how(making.project, "conflict", [pin.question, pin.version, one]);

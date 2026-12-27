@@ -38,7 +38,7 @@ import { accept, must, refuse } from "./values.ts";
 // ---- the day of the act ----
 
 /** The zone a day is read in: the team's jurisdiction's, `null` where its profiles state none or don't agree. */
-export function zoneOf(state: State): string | null {
+function zoneOf(state: State): string | null {
   const zone = state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
   return typeof zone?.value === "string" ? zone.value : null;
 }
@@ -100,9 +100,9 @@ const bindsOver = (first: BindingRead, last: BindingRead): BindingRead => ({
   removed: notesOf(first.removed, last.removed),
 });
 function bindsOnBoth(first: BindingRead, last: BindingRead): BindingRead {
-  if (first.answer === last.answer) return first;
-  if (first.answer === "undetermined") return first;
-  return last.answer === "undetermined" ? last : undated;
+  // That nothing is recorded for the one day is no reason where something recorded binds on the other.
+  const unsure = [first, last].find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
+  return unsure ?? (first.answer === last.answer ? first : undated);
 }
 
 /** What an act with no date comes to: it asks the norm nothing. */
