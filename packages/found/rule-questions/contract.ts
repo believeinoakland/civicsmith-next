@@ -114,7 +114,7 @@
 // accounted for. An item can be a whole page, each matter on it beginning with a number of its own. It is accounted for
 // where it holds no word by which the thing was done, nor for a vote any by which one is told to have carried, wherever
 // that stands; and where every sentence of the matter that names the act is made of known words (rule: known words), it
-// has no number of another act or item, and each sentence that names the act, or the one right after it, says that the
+// has no number of another act or item, no other matter takes it up again by its number, and each sentence that names the act, or the one right after it, says that the
 // thing wasn't done there (`elsewise`, and for a vote the words of a lost one, or those of a passage laid that shows it
 // undone). "24-118 with Acme Paving was withdrawn" does. A sentence that can't be read is no silence. Any other item that
 // names the act leaves the question not known (`named_unread`): a contract adopted with a whole consent calendar is named

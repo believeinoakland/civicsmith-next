@@ -80,7 +80,20 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
   let unaccounted = 0;
   const sentences: string[] = [];
   let undone = false;
-  for (const matter of text.split(ITEMS)) {
+  const matters = text.split(ITEMS);
+  const ofAct = matters.filter((m) => hits(m, { terms, laid }).length > 0);
+  // Another matter that takes the act's own item up again, by its number or as a reconsideration, speaks of it.
+  const numbers = ofAct.flatMap((m) => /^\s*(?:items?\s+)?\(?(\p{N}{1,3}(?:\.\p{N}{1,3})*)/iu.exec(m)?.[1] ?? []);
+  const again = matters
+    .filter((m) => !ofAct.includes(m))
+    .filter(
+      (m) => /reconsider/iu.test(m) || numbers.some((n) => hits(m, { n: [`item ${n}`, `items ${n}`] }).length > 0),
+    );
+  if (again.length > 0) {
+    unaccounted++;
+    sentences.push(...again.map((m) => m.trim()));
+  }
+  for (const matter of matters) {
     const said = hits(matter, { terms });
     const ofShown = hits(matter, { laid });
     if (said.length === 0 && ofShown.length === 0) continue;

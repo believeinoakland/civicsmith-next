@@ -306,6 +306,7 @@ test("a record is silent only where it is whole and every item on the act is acc
   ])
     assert.equal(page(`Contract 24-118${other}`), "named_unread", other);
   assert.equal(page("Contract No. 24-118 with Acme Paving, Inc. was withdrawn.\n8. The parking plan was heard."), "no");
+  assert.equal(page("7. Contract 24-118 was withdrawn.\n8. Item 7 came back before the council."), "named_unread");
   assert.equal(page("24-118 was withdrawn. The staff spoke of 24-118."), "named_unread");
   // A passage laid accounts for its own sentence, and not for what the page says of the act further on.
   const failed = minutes("no", "24 February 2026: 24-118, the motion to approve failed");
