@@ -3,6 +3,7 @@
 import { addDecimals, compareDecimals, type Decimal, decimalText, parseDecimal } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { Instance } from "@civicsmith/substrate-calendar";
 import {
   factOf,
@@ -53,17 +54,20 @@ export const isCountedFor = ({ currency, kind, phase }: C.AmountWanted, fact: Mo
   (kind === null || fact.kind === kind) &&
   (phase === null || fact.phase === phase);
 /** Takes the call whose sight holds, an instance as it sees it and the amount wanted, and returns what the instance
- *  comes to. One of which no fact is held comes to nothing that can be told, not to zero. */
+ *  comes to; `isNoted` says whether what went of it is told on. One of which no fact is held comes to nothing that can be told, not to zero. */
 // canon:tnxf4b — The removal of cited material is never silent
 export async function amountRead(
   state: State,
   ctx: CallContext,
   instance: Instance,
   wanted: C.AmountWanted,
+  isNoted: boolean,
 ): Promise<AmountJudged> {
   const { removed: told, ...judged } = await amountJudged(state, ctx, instance, wanted);
   // The scheduler's own reading is kept, and a note is told to one call alone.
-  if (ctx.class === "scheduler") return { ...judged, removed: [] };
+  // Where no file ever gave way there is none.
+  if (!isNoted || ctx.class === "scheduler" || bundlesGaveWay(state.given.record, ctx).size === 0)
+    return { ...judged, removed: [] };
   // What went is told of all the facts whatever is asked for, so none is asked for: none is then judged or put in order.
   const asked = { entity: instance.entity, period: null, kinds: [], phases: null, withdrawn: false, after: null };
   const held = await state.ask(ctx, moneyOf, { ...asked, limit: 1 });

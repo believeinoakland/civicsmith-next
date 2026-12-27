@@ -80,6 +80,7 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
 import { dutiesOutside, type Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { Time } from "@civicsmith/substrate-time";
 
 /** One package of the family, as a world is asked for its holds. */
 export type OfTheFamily = PackageDeclaration<MeaningScope>;
@@ -114,6 +115,7 @@ export type QuestionFamilyGiven = {
   readonly organisations: Organisations;
   readonly norms: Norms;
   readonly obligations: Obligations;
+  readonly time: Time;
   readonly analysis: Analysis;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;

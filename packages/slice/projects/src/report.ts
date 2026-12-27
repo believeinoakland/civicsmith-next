@@ -177,7 +177,7 @@ export async function draftRun(state: State, ctx: CallContext, asked: DraftAsked
   if (question !== null && stances.length === 0) return refuse("not_drawn_on", { items: [question] });
   const since = await lastKept(eyes, question);
   const isNew = (at: Instant): boolean => since === null || compareInstants(at, since) > 0;
-  const { progress, gaps } = await conditionRead(eyes);
+  const { progress, gaps } = await conditionRead(eyes, "unnoted");
   const placed = (line: Line, names: readonly Id<string>[]) => ({ place: placeOf(line), item: line, names });
   const lines = [
     ...[

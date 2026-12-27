@@ -75,13 +75,14 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
 }
 
 /** Keeps for the owner what went of the determinations and the outcomes that the case states, or leaves out since they
- *  hold no more. */
+ *  hold no more or wait for another case. */
 // canon:tnxf4b — The removal of cited material is never silent
-function leftUnder(making: Making, { determinations, undetermined, carried, ended }: Read): true | null {
+function leftUnder(making: Making, { determinations, undetermined, carried, ended, waiting }: Read): true | null {
   const named: Parameters<C.DeterminationsForCases["sees"]>[2] = [
     ...determinations.map(({ determination }) => ({ determination })),
     ...undetermined.map((determination) => ({ determination })),
     ...[...carried, ...ended].map((act) => ({ carried: act })),
+    ...waiting,
   ];
   const all = making.state.determinations?.removed(making.ctx, making.project, named);
   if (all?.length !== named.length) return null;

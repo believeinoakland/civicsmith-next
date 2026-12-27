@@ -528,6 +528,7 @@ export const Cases = casesObject({
       const calculation = await calculated(w, { inputs: [{ name: "paid", ref: paid.ref }] });
       const slots = slotsOf(w);
       slots.determined = { ...NOTHING_DETERMINED, undetermined: ["DTM-1" as Id<string>] };
+      slots.determined = { ...slots.determined, waiting: [{ determination: "DTM-2" as Id<string> }] };
       slots.removed = [note];
       const targets = [{ kind: "standard", norm, portion: null }, connection, { kind: "calculation", calculation }];
       targets.push({ kind: "occurrence", obligation, occurrence: await occurrenceOf(w, obligation) } as never);
@@ -554,6 +555,7 @@ export const Cases = casesObject({
       const told = await read();
       const met = { finding: question, leg: 3 };
       const rest = [{ finding: question, leg: 0 }, met, { calculation }, { event: visit }, { determination: "DTM-1" }];
+      rest.push({ determination: "DTM-2" });
       assert.deepEqual(told.what, [rest[0], { finding: question, leg: 1 }, ...rest.slice(1)]);
       // Once a member chose again nothing is told of the connection, and what the case says and seals of it is the same.
       await chosen(connection, 0);

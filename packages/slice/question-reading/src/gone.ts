@@ -5,13 +5,15 @@ import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type Op } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type PieceNamed, portionEarns } from "@civicsmith/slice-content";
 import type { HeldQuestion } from "@civicsmith/slice-question-keeping";
 import { calculationRemoved } from "@civicsmith/substrate-analysis";
 import { referencesRemoved } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
-import { occurrenceAt } from "@civicsmith/substrate-obligations";
+import { OBLIGATION_ID, type Obligation, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { connectionsOf } from "@civicsmith/substrate-ties";
+import { EVENT_ID, eventListed, eventsRemoved } from "@civicsmith/substrate-time";
 import type { LegRead } from "./legs.ts";
 import type { State } from "./state.ts";
 import { orNull } from "./values.ts";
@@ -24,6 +26,9 @@ export function oneEach(notes: Notes): Notes {
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
+
+/** What went of whether what a duty comes from is in force. */
+const forceGone = (read: Obligation["inForce"]): Notes => ("answer" in read ? (read.answer.removed ?? []) : []);
 
 /** What one call is told. Legs share documents, so what is told of one is asked once; it ends with the call. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -48,6 +53,25 @@ export class Gone {
     this.#asked.set(key, known);
     return known;
   }
+  /** Of a duty or a power, by its own package: its words, whether they are in force, and whether they bind whom. */
+  #ofDuty(id: string): Notes {
+    const { given } = this.#state;
+    const day = this.#state.second().slice(0, 10);
+    const duty = orNull(obligationOf(given.obligations, this.#ctx, id, day));
+    if (duty === null) return [];
+    return [...duty.passagesRemoved, ...(duty.obligorBinding?.removed ?? []), ...forceGone(duty.inForce)];
+  }
+  /** Of one end of a derived connection: a document by what it names, a duty and an event by their own packages. */
+  async #ofEnd(id: Id<string>): Promise<Notes> {
+    if (parseId(OBLIGATION_ID, id).ok) return this.#ofDuty(id);
+    if (parseId(EVENT_ID, id).ok) {
+      const { time } = this.#state.given;
+      // One that the letter alone attested is gone with it, and tells nothing itself.
+      const event = eventListed(time, this.#ctx, id);
+      return event === null ? eventsRemoved(time, this.#ctx, { event: id }, "other") : event.removed;
+    }
+    return this.#named(id);
+  }
   /** Of what a document names. What is no document, as a member's account, names nothing that was read in a letter. */
   #named(id: Id<string>): Promise<Notes> {
     return parseId(INFORMATION_ID, id).ok ? this.#ask(id, referencesRemoved, { document: id }) : Promise.resolve([]);
@@ -69,6 +93,8 @@ export class Gone {
   async ofLeg(question: HeldQuestion, { held: { target }, earns }: LegRead): Promise<Notes> {
     const { given } = this.#state;
     const ctx = this.#ctx;
+    // Where no file ever gave way nobody has anything to tell.
+    if (bundlesGaveWay(given.record, ctx).size === 0) return [];
     switch (target.kind) {
       case "content": {
         const { document } = target;
@@ -90,17 +116,17 @@ export class Gone {
         const read = orNull(await occurrenceAt(given.obligations, ctx, { obligation, occurrence, asOf }));
         if (read === null) return [];
         const { triggerRemoved, matchRemoved, derivation } = read.occurrence;
-        const source = derivation.sourceInForce;
         return oneEach([
+          ...this.#ofDuty(obligation),
           ...triggerRemoved,
           ...matchRemoved,
-          ...("answer" in source ? (source.answer.removed ?? []) : []),
+          ...forceGone(derivation.sourceInForce),
         ]);
       }
       case "calculation":
         return calculationRemoved(given.analysis, ctx, target.calculation);
       case "derived_connection":
-        return oneEach([...(await this.#named(target.from)), ...(await this.#named(target.to))]);
+        return oneEach([...(await this.#ofEnd(target.from)), ...(await this.#ofEnd(target.to))]);
       default:
         return [];
     }
