@@ -36,3 +36,8 @@
 - 11:47 1083 MERGED (nx7zavxde).
 - 11:50 ARCH on ny2tzx20h (slice/success-records), for 6b-2 (the first unit that opens it): a case never states an act, outcome, cure or consequence that no held paper shows any more. Where another held paper still shows it, it is stated from that one. Else the preparer is told what is lacking: "the document that showed this was removed for good; bring in another that shows it", never that some other member might see more. What is kept from the caller for other reasons still reads `unseen`. Put that wording into the contract and send Arch the entry it belongs to; Arch folds it. Published editions don't change.
 - 11:50 br-3b3-r read twice (a1b1ef8dc by me). br-8a (8a) STARTED on its head: writes code, tests once 3b-3 is in.
+- 12:04 NEXT place: sm-28-d: slice/case-signing test:beside, the case 'in a copy put back what was cleared...' has twice failed ci by a storage timeout: let its writes land between its steps (state.storage.sync, as norm-answers' cases do), weakening nothing.
+- 12:05 ARCH, for 6b-2: also flaw np3zwz5dp (slice/case-document againstOfficeStated: a finding against an office may rest on a benchmark nobody is shown to have taken on, wbsmnh); text in contracts/held-to/case-document.diff on claude/sm-b8-held. counsel-packets is on main (1081).
+- 12:05 sm-28-c = 1087 WRITTEN; its reader STARTED, who then mends slice/case-signing's test (sm-28-d).
+- 12:13 ARCH: 1060 merges before any other PR with code; 1087 waits for it by itself. If 1060 isn't in by 12:50, write to Arch before merging.
+- 12:16 1060 MERGED (3b-1). Port #27 has stopped. 1087 merges next.

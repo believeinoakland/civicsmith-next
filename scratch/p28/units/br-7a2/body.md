@@ -19,7 +19,7 @@
 
 **Tests.** Those of the asking are gone. New: each kind of text refused with its words, a denial and a question alike; the quotation spared and not, for two members; the hidden set of reasons; a project's member's version not accepted by a refused conclusion; the same conclusion with and without the old answer; the two screens. Claims in fixtures of `slice/contradiction`, `slice/contradiction-acts`, `slice/reevaluation` and `slice/project-stances` that said a rule was broken or kept are reworded. The test world of `slice/question-reading` is given the randomness that `registerEntitiesExpunged` takes: on `main` its types don't compile without it. The screens were drawn as built, at desktop and phone, beside the approved drawing, which has no such question.
 
-**Notices this closes:** `slice/citing` n0e7z2ttr, njjvfd3b6, nk98kwggz, nnap2xyfq, nvj9wh8az, n9y5ezs31; `slice/project-stances` nqbzt7780; `slice/contradiction-acts` nr07e8bh1, nxcca5tdc; `ui/question` n34gt1tbp, ncek6d72v, n5vt7zpqz, nvgq54rtr; `ui/document` n1vmjrpa8; `app/plane` nzjcd9bs3, n93vfn1wd.
+**Notices this closes** (once merged): `slice/citing` n0e7z2ttr, njjvfd3b6, nk98kwggz, nnap2xyfq, nvj9wh8az, n9y5ezs31; `slice/project-stances` nqbzt7780; `slice/contradiction-acts` nr07e8bh1, nxcca5tdc; `ui/question` n34gt1tbp, ncek6d72v, n5vt7zpqz, nvgq54rtr; `ui/document` n1vmjrpa8; `app/plane` nzjcd9bs3, n93vfn1wd.
 
 **Must act:** nobody (`docs/engineering/slices/port/owed/br-7a2.md`). Next is unit 7b, which takes the answer out of what a question keeps.
 
