@@ -40,11 +40,12 @@ export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
 // ---- connecting an AI ----
 
 /** The steps by which an account is connected, at `/app/connect-ai/<plan>/<whose>`, `<whose>` being `team`, `mine` or a
- *  project's id; or, with an account's id in the plan's place, by which that one is connected again: who receives what is
- *  sent, with the provider's terms to read or not; signing up with the provider; each way the plan offers of giving its
- *  key or signing in, with the keyholder's limits told first; the warning to accept, where the provider may train on what
- *  is sent; a harmless test of the connection, which may be left out; and turning it on in its place. A key, a token or a code goes from the browser straight to the program that
- *  keeps it. Whoever may not set that owner's accounts is told who does, with no act. */
+ *  project's id; or, with an account's id in the plan's place, by which that one is connected again: who receives what
+ *  is sent, with the provider's terms to read or not; signing up with the provider; each way the plan offers of giving
+ *  its key or signing in, with the keyholder's limits told first; the warning to accept, where the provider may train
+ *  on what is sent; a harmless test of the connection, which may be left out; and turning it on in its place. A key, a
+ *  token or a code goes from the browser straight to the program that keeps it. Whoever may not set that owner's
+ *  accounts is told who does, with no act. */
 // canon:7gsw18 — Connect an AI
 export const connectAi: AnyScreen = defineScreen(connectImpl);
 
@@ -91,33 +92,38 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  worker absent or off it says that, and offers nothing.
  *
  *  It says which account serves the member and what is left of it. What a member asks there is over the question or the
- *  project beside it, a document or a rule being asked about for whichever of the two it was opened from, else over the
- *  team's record. Before anything is sent it shows what the work would take, as `quoteRun` of `slice/assistant` answers
- *  it, over what, what of the conversation goes along, with asking without it, and what searches the web for it, with
- *  what that keeps; and begins it by the member's own act alone, beside the thing it is over; anything shown that is
- *  another by then is shown anew. While the work
- *  goes on it shows what was understood, each step in words and how much was looked at, with stopping it; and says to
- *  the program that the member is there, only while its page is the one in front of them. An answer is shown once
- *  Civicsmith's check has let it through, each sentence with what it rests on, with what was left out and why; what was
- *  proposed, with the way to where it is held, since nothing here takes up, concludes or sends anything; where it
- *  looked; and what it cost, by who paid. Whether an answer was right may be said, and is never asked.
+ *  project beside it, a document, a rule or a duty being asked about for whichever of the two it was opened from, else
+ *  over the team's record. Before anything is sent it shows what the work would take, as `quoteRun` of
+ *  `slice/assistant` answers it, over what, what of the conversation goes along, with asking without it, and what
+ *  searches the web for it, with what that keeps; and begins it by the member's own act alone, beside the thing it is
+ *  over; anything shown that is another by then is shown anew. While the work goes on it shows what was understood,
+ *  each step in words and how much was looked at, with stopping it; and says to the program that the member is there,
+ *  only while its page is the one in front of them. An answer is shown once Civicsmith's check has let it through, each
+ *  sentence with what it rests on, with what was left out and why; work that gave none is said to have given none; what
+ *  was proposed, with the way to where it is held, since nothing here takes up, concludes or sends anything; where it
+ *  looked, with a way to make a search that brought nothing in one's own browser; and what it cost, by who paid.
+ *  Whether an answer was right may be said, and is never asked.
  *
  *  When the AI can't go on it says so at once, one moment at a time: whose account it is and what stopped it, who could
- *  change that, by name, and each way on. Where the program doesn't tell whose account stopped the work, it names who
- *  sets each that may pay there, and says no more. Another owner's account that would pay, whoever is still to be told of, and
- *  going to another account while a provider is down are each the member's own choice, with what it would add; a move
- *  among one owner's accounts is shown as it happens, and can be stopped. A source that asks for a sign-in is told of
- *  with its address, and how to go on without one.
+ *  change that, by name, and each way on. Of work that waits or ended it names the one account that stopped it, or says
+ *  that its owner isn't named to them; and of a limit that the provider sets itself, that nobody here can change it.
+ *  Where no account serves the member's asking at all, it names who sets each that may pay. Another owner's account
+ *  that would pay, whoever is still to be told of, and going to another account while a provider is down are each the
+ *  member's own choice, with what it would add; once they have waited, only to an account of their own; a move among
+ *  one owner's accounts is shown as it happens, and can be stopped. A source that asks for a sign-in is told of with
+ *  its address, and how to go on without one.
  *
  *  Of teammates' work over the same thing it shows at whose request it was done, how it stands and what it proposed;
  *  and of a question what exploring found, each with a signal and no grade.
  *
- *  What was said is kept on the member's own device for 30 days, or until the project it was over next
- *  publishes a case, and the team's copy is told to delete its own only once the device truly keeps it. Of a project that
- *  a litigation hold covers, or of which that can't be told, the device deletes nothing. On a shared device nothing is
+ *  What was said is kept on the member's own device for 30 days, or until the project it was over next publishes a
+ *  case, and the team's copy is told to delete its own only once the device truly keeps it. Of a project that a
+ *  litigation hold covers, or of which that can't be told, the device deletes nothing. On a shared device nothing is
  *  kept, and the team's copy goes when it would have gone. */
 // canon:jyarfw — The assistant panel
 // canon:7h7gk4 — When the AI can't go on
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
 export const assistant: Panel = assistantImpl;

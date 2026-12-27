@@ -16,7 +16,8 @@ export const runKinds = vocabulary<Codes<RunKinds.ToolUse>>()({
   propose_hypothesis: "Propose a hypothesis",
   propose_step: "Propose steps for a member to do",
   propose_judgment: "Propose whether two sides contradict each other, or how they may differ",
-  propose_comparison: "Propose what the rules require set beside what was done",
+  propose_comparison:
+    "Propose what the rules require set beside what was done, and passages that may answer a rule's questions",
   propose_option: "Propose options for a plan",
   propose_account: "Propose words for a case's draft, or point out a sentence its evidence doesn't support",
   propose_for_action: "Propose what laws govern an action, its risk, its dates, or how a reply answers it",

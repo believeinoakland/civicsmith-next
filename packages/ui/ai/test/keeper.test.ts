@@ -21,9 +21,12 @@ type World = {
   /** Whether what is told reaches the program. */
   readonly reached?: boolean;
 };
+/** An answer that may depend on what was asked and on what was told so far. */
+type Program = (asked: { readonly [name: string]: unknown }, told: readonly string[]) => unknown;
 /** Lets the keeper take one turn, and returns what it holds, and what it told the program, in order. */
 async function turned({ answers, device, room = true, focused = true, reached = true }: World) {
   const told: string[] = [];
+  const marks: string[] = [];
   let held: Held | null = null;
   let turn: () => void = () => {};
   const desk = {
@@ -39,12 +42,14 @@ async function turned({ answers, device, room = true, focused = true, reached = 
       held = some.held ?? held;
     },
     // An ask holds the op it is of; a test reads it as the shell does.
-    ask: async (ask: { readonly request: { readonly op: string } }) => {
-      const answer = answers[ask.request.op];
+    ask: async ({ request }: { readonly request: { readonly op: string; readonly args: Parameters<Program>[0] } }) => {
+      const given = answers[request.op];
+      const answer = typeof given === "function" ? (given as Program)(request.args, marks) : given;
       return answer === undefined ? { is: "unreached" } : read(answer);
     },
-    tell: async ({ name }: { readonly name: string }) => {
+    tell: async ({ name }: { readonly name: string }, { mark }: { readonly mark?: string }) => {
       told.push(name);
+      if (mark !== undefined) marks.push(mark);
       return reached ? read({}) : { is: "unreached" };
     },
     isBefore: () => true,
@@ -63,7 +68,7 @@ async function turned({ answers, device, room = true, focused = true, reached = 
   } as unknown as ScreenDesk<Told>;
   const keeper = new Keeper(desk);
   turn();
-  await new Promise((resolve) => setImmediate(resolve));
+  for (let left = 5; left > 0; left -= 1) await new Promise((resolve) => setImmediate(resolve));
   keeper.end();
   return { told, held: held as Held | null };
 }
@@ -84,7 +89,7 @@ test("the team's copy is told that an answer was taken only once the member's ow
   assert.deepEqual([full.told, shared.told], [[], []]);
   assert.deepEqual(
     [full, shared].map(({ held }) => held?.followed["RUN-1"]?.notKept),
-    ["no_room", "shared"],
+    ["failed", "shared"],
   );
 });
 
@@ -146,4 +151,73 @@ test("a move to another account is read while the work goes on, though how far i
     device: null,
   });
   assert.deepEqual(held?.followed["RUN-1"]?.shown.own?.moves, moves);
+});
+
+/** The readings of a standing question, the oldest first, as the program gives them: each once the one before is taken. */
+const readings =
+  (state: object, came: readonly (object | null)[]): Program =>
+  (_asked, taken) => {
+    const [mark, result] = Object.entries(came).find(([one]) => !taken.includes(one)) ?? [null, null];
+    return { ...finished.run_progress, state, mark, result, news: mark === null ? null : `n${mark}` };
+  };
+const forgotten = (shown: ReturnType<typeof run>, own: object) => ({
+  ...shown,
+  own: { ...shown.own, asked: null, ...own },
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("every answer that waits is taken in turn, one that came to nothing and those of a closed standing question too", async () => {
+  const between = { state: "between_readings", since: AT };
+  const closed = { state: "ended", at: AT, end: { why: "stopped" } };
+  for (const [state, shown] of [
+    [between, run("INQ-1", between)],
+    [closed, forgotten(run("INQ-1", closed), { forgottenAt: AT })],
+    // Under a litigation hold when it goes isn't told, so it is asked about once.
+    [closed, { ...forgotten(run("INQ-1", closed), {}), over: { kind: "project", item: "PROJ-1" } }],
+  ] as const) {
+    const answers = {
+      runs: { items: [shown], next: null },
+      read_run: shown,
+      run_progress: readings(state, [null, answered(), answered()]),
+    };
+    const { told, held } = await turned({ answers, device: new Map(), focused: false });
+    assert.deepEqual(told, Array(3).fill(OPS.answerTaken.name));
+    assert.deepEqual(
+      held?.kept?.map(({ mark, came }) => [mark, came.result === null]),
+      [
+        ["0", true],
+        ["1", false],
+        ["2", false],
+      ],
+    );
+    assert.equal(held?.followed["RUN-1"]?.notKept, null);
+  }
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("work that is over is asked about once at most, and not where the device has its answer from another tab", async () => {
+  const shown = { ...forgotten(run("INQ-1", ENDED), {}), over: { kind: "project", item: "PROJ-1" } };
+  const asks = async (device: Map<string, unknown>, one: object) => {
+    let count = 0;
+    const run_progress: Program = () => {
+      count += 1;
+      return { ...finished.run_progress, mark: null, result: null };
+    };
+    await turned({ answers: { runs: { items: [one], next: null }, read_run: one, run_progress }, device });
+    return count;
+  };
+  const kept = { form: 1, mark: "m1", shown, asked: null, came: { result: answered(), news: null }, at: NOW };
+  assert.equal(await asks(new Map(), shown), 1);
+  assert.equal(await asks(new Map([["m1", kept]]), shown), 0);
+  // Over a question no hold keeps it back, so the work itself tells that nothing waits.
+  assert.equal(await asks(new Map(), forgotten(run("INQ-1", ENDED), {})), 0);
+});
+
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+test("work that goes on is found however much newer work there is", async () => {
+  const waiting = { state: "waiting", since: AT, wait: { for: "paused" } };
+  const old = { ...run("INQ-1", waiting), run: "RUN-0" };
+  const runs: Program = ({ open }) => ({ items: open === true ? [old] : [], next: null });
+  const { held } = await turned({ answers: { runs, read_run: old }, device: null });
+  assert.deepEqual(Object.keys(held?.followed ?? {}), ["RUN-0"]);
 });

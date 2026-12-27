@@ -9,10 +9,13 @@ import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const SCREEN_WORDS = {
+  "screen.assistant.a-duty": { en: "a duty" },
   "screen.assistant.a-proposal": { en: "A proposal" },
   "screen.assistant.a-question": { en: "a question" },
+  "screen.assistant.a-rule": { en: "a rule" },
   "screen.assistant.a-thing": { en: "something your team holds" },
   "screen.assistant.about-document": { en: "Ask while you read this document" },
+  "screen.assistant.about-duty": { en: "Ask what this duty means" },
   "screen.assistant.about-project": { en: "Ask about this project" },
   "screen.assistant.about-question": { en: "Ask about this question" },
   "screen.assistant.about-record": { en: "Ask about what your team holds" },
@@ -32,6 +35,7 @@ export const SCREEN_WORDS = {
   "screen.assistant.answer-gone": {
     en: "What it answered isn't kept here any more. It is on the device where you read it, if you kept it there.",
   },
+  "screen.assistant.answer-none": { en: "It ended without giving an answer." },
   "screen.assistant.answer-unread": { en: "What it answered hasn't been read yet." },
   "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-why": { en: "Why you set it aside, if you want to say" },
@@ -118,6 +122,9 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.judge": { en: "Say whether this was right" },
   "screen.assistant.judge-says": { en: "You don't have to. Your verdict helps show how often this AI is right." },
+  "screen.assistant.kept-project": {
+    en: "It goes earlier once the project publishes a case, and stays while a litigation hold covers the project.",
+  },
   "screen.assistant.kept-until": { en: "Kept on this device, for you alone, until" },
   "screen.assistant.kind": { en: "Kind of work" },
   "screen.assistant.lacks": { en: "Look for what is missing" },
@@ -129,8 +136,11 @@ export const SCREEN_WORDS = {
   "screen.assistant.left-out": { en: "Something was left out:" },
   "screen.assistant.left-today": { en: "{used} of your {limit} today" },
   "screen.assistant.legal": { en: "This is information about the law. It is not legal advice." },
+  "screen.assistant.limit-may-providers": {
+    en: "If the limit is one that a provider sets itself, it ends by itself, and nobody here can change it.",
+  },
   "screen.assistant.limit-providers": {
-    en: "A limit that a provider sets itself ends by itself, and nobody here can change it.",
+    en: "The provider sets this limit itself. It ends by itself, and nobody here can change it.",
   },
   "screen.assistant.login-add": { en: "Add the page yourself" },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
@@ -151,7 +161,7 @@ export const SCREEN_WORDS = {
   "screen.assistant.none-serves": { en: "No account can do what you ask here now." },
   "screen.assistant.not-established": { en: "because nothing the assistant read settles it" },
   "screen.assistant.not-estimated": { en: "Steps with no estimate yet: {count}" },
-  "screen.assistant.not-kept-room": { en: "This device has no room to keep the answer." },
+  "screen.assistant.not-kept-failed": { en: "This device couldn't keep the answer." },
   "screen.assistant.not-kept-shared": { en: "This device is shared, so the answer isn't kept on it." },
   "screen.assistant.not-now": { en: "Not now" },
   "screen.assistant.not-now-means": { en: "Puts this away. Nothing was sent." },
@@ -168,6 +178,10 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.over": { en: "About:" },
   "screen.assistant.over-record": { en: "What your team holds" },
+  "screen.assistant.own-browser": { en: "Search for this in your own browser" },
+  "screen.assistant.own-browser-means": {
+    en: "Your browser sends the words to this site, once you open it:",
+  },
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
   "screen.assistant.proposed-none": { en: "It proposed nothing." },
@@ -178,8 +192,9 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.rests-on": { en: "Rests on:" },
   "screen.assistant.says": {
-    en: "It works for you alone. It finds, reads and checks. It never concludes, signs or sends.",
+    en: "It works for you alone. It finds, reads and checks. It never concludes, signs or sends, nor says whether a rule was followed.",
   },
+  "screen.assistant.search-again": { en: "This search engine can be asked again from" },
   "screen.assistant.search-gone": { en: "The words of this search aren't kept any more." },
   "screen.assistant.searched": { en: "Searches of the open web" },
   "screen.assistant.searches-by": { en: "The search engine that serves you is {name}:" },
@@ -199,6 +214,7 @@ export const SCREEN_WORDS = {
   "screen.assistant.see-estimate": { en: "See what it would take" },
   "screen.assistant.send-it": { en: "Send it to this provider" },
   "screen.assistant.served-by": { en: "Done by" },
+  "screen.assistant.serves-unread": { en: "Which account does your work here can't be told now:" },
   "screen.assistant.set-by-admins": { en: "Only an administrator can change this for your team's accounts:" },
   "screen.assistant.set-by-each": {
     en: "Whoever sets the account that stopped it can change this. Of the accounts that may pay for your work here:",
@@ -232,16 +248,20 @@ export const SCREEN_WORDS = {
   "screen.assistant.then-to": { en: "Then switch to" },
   "screen.assistant.tried": { en: "Addresses it tried, each made from one it had found" },
   "screen.assistant.understood": { en: "What it understood:" },
-  "screen.assistant.until-limit": {
-    en: "The accounts you can use have reached a limit, or used up their free amount.",
-  },
+  "screen.assistant.until-limit": { en: "The account it works on has reached a limit, or used up its free amount." },
   "screen.assistant.until-room": {
     en: "What is left within the limit is taken by other work. It is tried again every minute, and goes on by itself.",
   },
+  "screen.assistant.until-unread": {
+    en: "Whether your team's material is kept away from AI can't be read just now. It is tried again every minute, and goes on by itself.",
+  },
   "screen.assistant.use-engine": { en: "Use {name} from now on" },
+  "screen.assistant.verdict-says": {
+    en: "Whether a rule was followed is decided by the evidence, and Civicsmith states it. The assistant can show you the rule and what the documents say.",
+  },
   "screen.assistant.wait-first": { en: "Wait first, then switch" },
   "screen.assistant.wait-first-same": {
-    en: "Only accounts of whoever pays now are listed. To go to somebody else's, switch to it yourself.",
+    en: "Only your own accounts are listed. To go to somebody else's, switch to it yourself.",
   },
   "screen.assistant.wait-first-says": {
     en: "The work waits as long as you say. If the provider still doesn't answer then, it switches by itself. You can stop it at any time.",

@@ -31,21 +31,24 @@ export type Kept = {
 export type Followed = {
   readonly shown: Shown;
   readonly progress: Reading<Progress>;
-  readonly notKept: "shared" | "no_room" | null;
+  readonly notKept: "shared" | "failed" | null;
 };
 
-/** What the keeper has of the conversation: what the device keeps, `null` until that is known; and what is followed, by
- *  its run. */
+/** What the keeper has of the conversation: what the device keeps, `null` until that is known, and when that was last
+ *  read, since another tab of the browser keeps answers there too; and what is followed, by its run. */
 export type Held = {
   readonly kept: readonly Kept[] | null;
+  readonly readAt: number;
   readonly followed: Readonly<Record<string, Followed>>;
 };
-export const HELD_NOTHING: Held = { kept: null, followed: {} };
+export const HELD_NOTHING: Held = { kept: null, readAt: 0, followed: {} };
 
 /** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out, as the
  *  program counts them (`RunQuoted.leavesOut` of `slice/assistant`); and the piece of work that waits for them to accept
- *  it, or `null` where it is still to be begun. */
+ *  it, or `null` where it is still to be begun. `nth` is its number among all that was quoted while the page stood, which one
+ *  shown anew keeps. */
 export type Quote = {
+  readonly nth: number;
   readonly asked: Asked;
   readonly cut: number;
   readonly run: string | null;
@@ -67,6 +70,13 @@ export const KEPT_DAYS = 30;
 /** How many of the reader's pieces of work are looked through for what is under way or not taken over yet. */
 const LOOKED_THROUGH = 50;
 
+const isEndedRun = ({ own }: Shown): boolean => own?.state.state === "ended";
+/** Whether an answer of work that ended still waits for a device, as the work itself tells it. */
+const waitsForDevice = ({ own }: Shown): boolean => own !== null && (own.asked !== null || own.forgottenAt !== null);
+/** Whether one may wait though the work doesn't tell: while a litigation hold covers its project, when an answer goes is
+ *  told no more than of one that is gone. */
+export const mayWait = (shown: Shown): boolean =>
+  isEndedRun(shown) && !waitsForDevice(shown) && shown.over.kind === "project";
 const isEnded = ({ state }: Progress): boolean => state.state === "ended";
 /** The project a piece of work was over, or `null`. */
 const projectOf = ({ shown: { over } }: Kept): string | null => (over.kind === "project" ? over.item : null);
@@ -77,6 +87,9 @@ export class Keeper {
   /** When each thing was last done, by its name. */
   readonly #last = new Map<string, number>();
   #quoting: Quote | null = null;
+  #quoted = 0;
+  /** The work that was over, for whose answer the device was read once more. */
+  readonly #readFor = new Set<string>();
   #timer: number | null = null;
   #ended = false;
 
@@ -90,10 +103,11 @@ export class Keeper {
     if (this.#timer !== null) this.#desk.window.clearTimeout(this.#timer);
   }
 
-  /** Asks what a piece of work would take, anew each time. */
+  /** Asks what a piece of work would take, anew each time; `again` is the number of a quote that is only shown anew. */
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-  async quote(asked: Asked, cut: number, run: string | null = null): Promise<void> {
-    const waiting: Quote = { asked, cut, run, came: { is: "waiting" } };
+  async quote(asked: Asked, cut: number, run: string | null = null, again?: number): Promise<void> {
+    this.#quoted += again === undefined ? 1 : 0;
+    const waiting: Quote = { nth: again ?? this.#quoted, asked, cut, run, came: { is: "waiting" } };
     this.#quoting = waiting;
     this.#desk.remember({ quote: waiting });
     const came = await this.#desk.ask(look(OPS.quoteRun, asked));
@@ -164,28 +178,58 @@ export class Keeper {
       await this.#desk.tell(OPS.attendRun, { run });
   }
 
-  /** The reader's own work that goes on, or whose answer no device has taken over. */
+  /** The reader's own work that goes on, however old, or that has an answer no device has taken over. */
   async #findWork(): Promise<void> {
-    const came = await this.#desk.ask(look(OPS.runs, { over: null, open: false, after: null, limit: LOOKED_THROUGH }));
-    if (came.is !== "read") return;
-    const mine = came.value.items.filter(({ run, own }) => own !== null && this.#held.followed[run] === undefined);
-    for (const shown of mine) {
-      const { own, run } = shown;
-      // What was asked is deleted with a run's only answer, once a device has it.
-      if (own === null || (own.state.state === "ended" && own.asked === null)) continue;
-      this.#hold({
-        followed: { ...this.#held.followed, [run]: { shown, progress: { is: "waiting" }, notKept: null } },
-      });
-      if (own.state.state === "ended") await this.#progress(run);
+    const [newest, ...going] = await Promise.all([this.#runs(false, null), this.#goingOn()]);
+    const all = [...(newest?.items ?? []), ...going.flat()];
+    const mine = [...new Map(all.map((shown) => [shown.run, shown])).values()].filter(({ own }) => own !== null);
+    const found = mine.filter(({ run }) => this.#held.followed[run] === undefined);
+    for (const shown of found.filter((one) => !isEndedRun(one) || waitsForDevice(one))) {
+      this.#follow(shown);
+      if (isEndedRun(shown)) await this.#progress(shown.run);
     }
+    const untold = found.filter(
+      (one) => isEndedRun(one) && !waitsForDevice(one) && !this.#isWhole(one.run) && !this.#readFor.has(one.run),
+    );
+    if (untold.length === 0) return;
+    // Another tab of this browser may have taken them over since the device was read, which is looked at once.
+    await this.#readKept();
+    for (const { run } of untold) this.#readFor.add(run);
+    for (const shown of untold.filter((one) => mayWait(one) && !this.#isWhole(one.run))) {
+      this.#follow(shown);
+      await this.#progress(shown.run);
+    }
+  }
+  async #runs(open: boolean, after: string | null): Promise<Answer<"runs"> | null> {
+    const came = await this.#desk.ask(look(OPS.runs, { over: null, open, after, limit: LOOKED_THROUGH }));
+    return came.is === "read" ? came.value : null;
+  }
+  async #goingOn(): Promise<readonly Shown[]> {
+    const all: Shown[] = [];
+    let after: string | null = null;
+    do {
+      const page: Answer<"runs"> | null = await this.#runs(true, after);
+      all.push(...(page?.items ?? []));
+      after = page?.next ?? null;
+    } while (after !== null);
+    return all;
+  }
+  #follow(shown: Shown): void {
+    this.#hold({
+      followed: { ...this.#held.followed, [shown.run]: { shown, progress: { is: "waiting" }, notKept: null } },
+    });
+  }
+  /** Whether the device keeps all that a piece of work came to, which of one that reads for a standing question it can't
+   *  tell. */
+  #isWhole(run: string): boolean {
+    const theirs = (this.#held.kept ?? []).filter(({ shown }) => shown.run === run);
+    return theirs.length > 0 && theirs.every(({ came }) => came.news === null);
   }
   async #readAnew(run: string): Promise<void> {
     const came = await this.#desk.ask(look(OPS.readRun, { run }));
     if (came.is !== "read") return;
     if (this.#held.followed[run] !== undefined) return this.#change(run, { shown: came.value });
-    this.#hold({
-      followed: { ...this.#held.followed, [run]: { shown: came.value, progress: { is: "waiting" }, notKept: null } },
-    });
+    this.#follow(came.value);
   }
 
   async #progress(run: string): Promise<void> {
@@ -199,7 +243,8 @@ export class Keeper {
     const { state } = came.value;
     const moved = was.progress.is !== "read" || was.progress.value.state.state !== state.state;
     if (moved || came.value.mark !== null) await this.#readAnew(run);
-    if (came.value.mark !== null && came.value.result !== null) await this.#take(run, came.value);
+    // It is there whatever the work came to, and the next answer is given only once this one was taken.
+    if (came.value.mark !== null) await this.#take(run, came.value);
     // Another tab of this browser may have taken it over meanwhile.
     else if (isEnded(came.value)) await this.#readKept();
   }
@@ -222,23 +267,30 @@ export class Keeper {
       at: this.#desk.now(),
     };
     const isHeld = (): boolean => this.#held.kept?.some((before) => before.mark === mark) === true;
-    if (!isHeld() && !(await this.#desk.kept.keep(mark, one))) return this.#change(run, { notKept: "no_room" });
-    const { [run]: _, ...others } = this.#held.followed;
-    this.#hold({
-      ...(!isHeld() && { kept: [...(this.#held.kept ?? []), one] }),
-      ...(state.state === "ended" && { followed: others }),
-    });
+    if (!isHeld() && !(await this.#desk.kept.keep(mark, one))) return this.#change(run, { notKept: "failed" });
+    // Only one that reads for a standing question may have more to give.
+    const hasEnded = state.state === "ended";
+    if (hasEnded && news === null) this.#letGo(run);
+    else this.#change(run, { notKept: null });
+    if (!isHeld()) this.#hold({ kept: [...(this.#held.kept ?? []), one] });
     const told = await this.#desk.tell(OPS.answerTaken, { run, mark });
-    // A piece of work that reads for a standing question gives its next answer once this one is taken. Until that is
-    // known it would give the same again, so it waits for its next turn.
-    if (told.is === "read" && state.state !== "ended") await this.#progress(run);
+    // The next answer is given once this one is taken. Until that is known the same would be given again, so it waits
+    // for its next turn; and work that ended has none while it is followed.
+    if (told.is !== "read" && hasEnded) this.#letGo(run);
+    if (told.is === "read" && this.#held.followed[run] !== undefined) await this.#progress(run);
+  }
+  #letGo(run: string): void {
+    const { [run]: _, ...others } = this.#held.followed;
+    this.#hold({ followed: others });
   }
 
   async #readKept(): Promise<void> {
-    if (this.#desk.kept === null) return this.#hold({ kept: [] });
+    if (this.#desk.kept === null) return this.#hold({ kept: [], readAt: this.#desk.now() });
     const all = await this.#desk.kept.all();
     // What an earlier release kept in another form is left where it is, and not shown.
-    if (all !== null) this.#hold({ kept: (all as unknown as readonly Kept[]).filter((one) => one?.form === 1) });
+    if (all === null) return;
+    const kept = (all as unknown as readonly Kept[]).filter((one) => one?.form === 1);
+    this.#hold({ kept, readAt: this.#desk.now() });
   }
 
   /** Deletes what has been kept for long enough, or whose project has published since; and nothing of a project that a

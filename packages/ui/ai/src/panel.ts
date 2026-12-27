@@ -1,6 +1,7 @@
 // The assistant's panel, as a whole: which account serves its reader, what they asked over the thing beside it and what
 // that came to, what they are about to ask with what it would take, and what teammates and exploring brought there.
 
+import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
 import {
   type Ask,
   called,
@@ -13,6 +14,7 @@ import {
   look,
   type Panel,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   refreshed,
@@ -61,7 +63,8 @@ type Reads = {
   readonly steps: StepsOpen;
   readonly log: Answer<"runLog">;
   readonly engines: Answer<"searchSettings">;
-  /** Who sets the accounts of the team and of each project that may pay here: asked where something can't go on. */
+  /** Who sets the accounts of the team, of each project that may pay here and of whoever's account stopped work: asked
+   *  where something can't go on. */
   readonly setters: { readonly each: readonly Reading<{ readonly of: string; readonly decide: readonly string[] }>[] };
 };
 export type Memory = {
@@ -95,6 +98,17 @@ const payersIn = ({ held }: Memory): readonly string[] =>
   );
 
 const cannotOf = ({ quote }: Memory): Quoted["cannot"] => (quote?.came.is === "read" ? quote.came.value.cannot : null);
+/** Whose accounts stopped the reader's own work that waits or ended, where that is told. */
+const stoppersIn = ({ held }: Memory): readonly AccountOwner[] =>
+  turnsOf(held, []).flatMap(({ state }) => {
+    const by =
+      state?.state === "waiting" && state.wait.for === "until"
+        ? state.wait.by
+        : state?.state === "ended" && state.end.why === "refused"
+          ? state.end.by
+          : null;
+    return by?.payer == null ? [] : [by.payer];
+  });
 /** Whether something can't go on, by which who could change that is asked. */
 const isStopped = (memory: Memory): boolean =>
   cannotOf(memory) !== null ||
@@ -107,12 +121,15 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
   const { held, log } = memory;
   const project = over.kind === "project" ? over.item : null;
   const payer = cannotOf(memory)?.detail?.payer;
+  const stoppers = [...stoppersIn(memory), ...(payer === undefined ? [] : [payer])];
   const searches =
     (memory.quote?.came.is === "read" && memory.quote.came.value.uses.includes("web")) ||
     turnsOf(held, []).some(({ came }) => (came?.searches.length ?? 0) > 0);
   return {
     ai: each(look(OPS.myAi, { project }), ({ paying }) => {
-      const owners = paying.flatMap(({ owner }) => (owner.kind === "project" ? [String(owner.project)] : []));
+      const owners = [...paying.map(({ owner }) => owner), ...stoppers].flatMap((owner) =>
+        owner.kind === "project" ? [String(owner.project)] : [],
+      );
       const all = [...owners, ...payersIn(memory), ...inTurns(memory).filter((id) => kindOf(id) === "project")];
       return [...new Set(all)].map((one) => look(OPS.projectStanding, { project: one }));
     }),
@@ -141,7 +158,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
     setters: each(look(OPS.myAi, { project }), ({ paying, serving }) => {
       if (serving.ask.served && !isStopped(memory)) return [];
-      const all = [...paying.map(({ owner }) => owner), ...(payer === undefined ? [] : [payer])];
+      const all = [...paying.map(({ owner }) => owner), ...stoppers];
       return [...new Map(all.map((owner) => [ownerKey(owner), owner])).values()].flatMap((owner) =>
         owner.kind === "member"
           ? []
@@ -160,7 +177,13 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 function servedBy({ readings: { ai }, me }: PanelView, ways: Ways): View | null {
   const { known } = ways;
-  if (ai.is !== "read") return null;
+  if (ai.is === "waiting") return null;
+  if (ai.is !== "read")
+    return layout(
+      "stack",
+      paragraph(strong(said("screen.assistant.serves-unread"))),
+      state(ai, () => null),
+    );
   const { serving } = ai.value.given;
   if (!serving.ask.served) return servesNone(serving.ask.code, ways);
   const { account, ai: by } = serving.ask;
@@ -201,12 +224,6 @@ function leftOver({ readings: { ai }, liking: { language } }: PanelView): View |
 
 // ---- the whole ----
 
-/** The project the panel stands beside, or `null`. */
-const projectBeside = ({ address }: PanelView): string | null => {
-  const { over } = standsBeside(address);
-  return over.kind === "project" ? over.item : null;
-};
-
 /** What the panel's parts are told of the reader and of the things they name. */
 function speakingOf(view: PanelView): Speaking {
   const { readings, memory, remember, me, now } = view;
@@ -241,7 +258,6 @@ function speakingOf(view: PanelView): Speaking {
     ways: {
       known,
       paying,
-      project: projectBeside(view),
       accounts: Object.fromEntries(told.map(({ account, name }) => [account, name])),
       keeper: memory.keeper,
       me: me === null ? null : String(me.member),

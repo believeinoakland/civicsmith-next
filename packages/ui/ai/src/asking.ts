@@ -29,7 +29,16 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Beside } from "./beside.ts";
-import { askedShown, BOUNDS, MOST, overNamed, type Speaking, saidBefore, type Turn } from "./conversation.ts";
+import {
+  askedShown,
+  BOUNDS,
+  interviewed,
+  MOST,
+  overNamed,
+  type Speaking,
+  saidBefore,
+  type Turn,
+} from "./conversation.ts";
 import type { Asked, Keeper, Quote, Quoted } from "./keeper.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -80,7 +89,11 @@ const ABOUT = {
   project: "screen.assistant.about-project",
   document: "screen.assistant.about-document",
   norm: "screen.assistant.about-rule",
+  obligation: "screen.assistant.about-duty",
 } as const satisfies Record<NonNullable<Beside["kind"]>, Phrase>;
+
+/** What is asked of a rule or a duty is what it means, and never whether somebody followed it. */
+const isExplained = (kind: Beside["kind"]): boolean => kind === "norm" || kind === "obligation";
 
 type AskedFor = Asked["asked"];
 const usual = (over: Beside["over"], asked: AskedFor): Asked => ({
@@ -119,7 +132,9 @@ export function composer(at: Asking): View {
   };
   const ask = typing((words) =>
     quote(
-      kind === "norm" && about !== null ? { is: "explain", what: about, words, before } : { is: "ask", words, before },
+      isExplained(kind) && about !== null
+        ? { is: "explain", what: about, words, before }
+        : { is: "ask", words, before },
       cut,
     ),
   );
@@ -157,7 +172,7 @@ export function composer(at: Asking): View {
         ? null
         : press({ label: "screen.assistant.ask-else", means: "screen.assistant.ask-means", tone: "quiet", does: ask }),
       workOf(beside, (asked) => quote(asked), name),
-      about === null || kind === "norm" || !at.suggestions
+      about === null || isExplained(kind) || !at.suggestions
         ? null
         : press({
             label: "screen.assistant.suggest",
@@ -197,9 +212,9 @@ function workOf({ kind, about }: Beside, quote: (asked: AskedFor) => void, name:
 
 /** What else may be asked for where the panel stands, folded to one line. */
 export function moreAsked(at: Asking): View | null {
-  const { beside, keeper } = at;
+  const { beside, keeper, turns } = at;
   const { over, about, kind } = beside;
-  const quote = (asked: AskedFor): void => void keeper?.quote(usual(over, asked), 0);
+  const quote = (asked: AskedFor, cut = 0): void => void keeper?.quote(usual(over, asked), cut);
   const all = [
     kind === "question" || kind === "project"
       ? press({
@@ -212,7 +227,11 @@ export function moreAsked(at: Asking): View | null {
       ? press({
           label: "screen.assistant.interview",
           means: "screen.assistant.interview-means",
-          does: () => quote({ is: "interview", before: [] }),
+          // One that stopped on the way goes on from what was answered.
+          does: () => {
+            const { before, cut } = saidBefore(interviewed(turns), over);
+            quote({ is: "interview", before }, cut);
+          },
         })
       : null,
     kind === "document" && about !== null && over.kind === "question" && over.item !== null
@@ -282,9 +301,9 @@ function stepHanded({ steps, lacks, lack }: Asking, quote: (asked: AskedFor) => 
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 // canon:jyarfw — The assistant panel
 export function quoteShown(quote: Quote, at: Asking): View {
-  const { asked, cut, came, run } = quote;
+  const { nth, asked, cut, came, run } = quote;
   const { ways } = at.speaking;
-  const anew = (changed: Asked = asked, left = cut): void => void at.keeper?.quote(changed, left, run);
+  const anew = (changed: Asked = asked, left = cut): void => void at.keeper?.quote(changed, left, run, nth);
   const cannot = came.is === "read" ? came.value.cannot : null;
   const detail = cannot?.detail ?? null;
   const next = cannot?.code === "payer_not_agreed" ? detail?.next : undefined;
@@ -390,8 +409,11 @@ function searchesBy(serves: NonNullable<Quoted["serves"]>, { known, searching }:
   );
 }
 
-function whatItTakes({ uses, bounds, serves, takes, part }: Quoted, { speaking }: Asking): View {
+/** What it would take. Why it would not begin at all is said by itself, and not once more of its steps. */
+// canon:7h7gk4 — When the AI can't go on
+function whatItTakes({ uses, bounds, serves, takes, part, cannot }: Quoted, { speaking }: Asking): View {
   const { known, ways } = speaking;
+  const notServed = takes.notServed.filter(({ code }) => code !== cannot?.code);
   return layout(
     "box",
     facts([
@@ -413,14 +435,16 @@ function whatItTakes({ uses, bounds, serves, takes, part }: Quoted, { speaking }
     takes.notEstimated.length === 0
       ? null
       : layout("small", said({ key: "screen.assistant.not-estimated", values: { count: takes.notEstimated.length } })),
-    takes.notServed.length === 0
+    notServed.length === 0
       ? null
       : layout(
           "stack",
           paragraph(said("screen.assistant.not-served")),
-          ...takes.notServed.map((one) => cannotBegin({ code: one.code, detail: one }, ways)),
+          ...notServed.map(({ code, ruledOut }) =>
+            cannotBegin({ code, detail: ruledOut === undefined ? null : { ruledOut } }, ways),
+          ),
           // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-          takes.notServed.some(({ code }) => code === "provider_down")
+          notServed.some(({ code }) => code === "provider_down")
             ? layout("small", said("screen.assistant.begins-waiting"))
             : null,
         ),
@@ -461,10 +485,11 @@ const toldOf = (to: NonNullable<Quoted["recipientToTell"]>, { speaking: { known 
     ),
   );
 
-/** Beginning it, as it was shown; or, for work already handed over, going on with it. Where that is another now, it is
+/** Beginning it, as it was shown, by an act of this quote's own number, so that what came of the last stands beside no
+ *  other; or, for work already handed over, going on with it. Where that is another now, it is
  *  shown anew. */
 function begin(
-  { asked, run: waits }: Quote,
+  { nth, asked, run: waits }: Quote,
   shown: string,
   { keeper, hasBegun, tellsOfCourt }: Asking,
   anew: () => void,
@@ -483,6 +508,7 @@ function begin(
   };
   if (waits !== null)
     return act(OPS.answerRunWait, {
+      key: `accept-${nth}`,
       tone: "primary",
       reason: "none",
       args: () => ({ run: waits, answer: { accept: shown } }),
@@ -491,6 +517,7 @@ function begin(
       refused,
     });
   return act(OPS.startRun, {
+    key: `start-${nth}`,
     tone: "primary",
     reason: "none",
     args: () => ({ ...asked, shown }),

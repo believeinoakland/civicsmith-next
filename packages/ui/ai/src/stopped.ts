@@ -3,9 +3,9 @@
 // decides, such as which account comes next, is told as it said it and never worked out here.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AccountLine, AccountOwner } from "@civicsmith/slice-ai-accounts";
+import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
 import type { Recipient } from "@civicsmith/slice-ai-catalog";
-import type { WaitAnswered } from "@civicsmith/slice-assistant";
+import type { RunEnd, StoppedBy, WaitAnswered } from "@civicsmith/slice-assistant";
 import {
   type Arguments,
   act,
@@ -57,10 +57,8 @@ import {
 export type Ways = {
   readonly known: Known;
   readonly keeper: Keeper | null;
-  /** The accounts that may pay for the reader's work where the panel stands, in order; and the project that is in, or
-   *  `null`. */
+  /** The accounts that may pay for the reader's work where the panel stands, in order. */
   readonly paying: Answer<"myAi">["paying"];
-  readonly project: string | null;
   /** The names of the accounts the reader is told of, by their ids. */
   readonly accounts: Readonly<Record<string, string>>;
   /** Who is reading, by their handle, and whether they are an administrator. */
@@ -119,12 +117,11 @@ function whoSets(owner: AccountOwner, { me, administers, decide, known }: Ways):
       )
     : named("screen.assistant.set-by-admins", decide[ownerKey(owner)]);
 }
-/** Who can change it where the program doesn't say whose account it was: that this isn't known, and who sets each of the
- *  accounts that may pay for the work, where those are the ones known here. */
+/** Who can change it where no account at all serves the reader's asking, so that none is named: who sets each of the
+ *  accounts that may pay for their work here. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-function whoeverSets(over: Shown["over"] | null, ways: Ways): View {
-  const isHere = over === null || (over.kind === "project" ? over.item : null) === ways.project;
-  const owners = new Map((isHere ? ways.paying : []).map(({ owner }) => [ownerKey(owner), owner]));
+function whoeverSets(ways: Ways): View {
+  const owners = new Map(ways.paying.map(({ owner }) => [ownerKey(owner), owner]));
   return layout(
     "stack",
     small(said(owners.size === 0 ? "screen.assistant.set-by-its-owner" : "screen.assistant.set-by-each")),
@@ -154,20 +151,20 @@ const limitOf = ({ limit, until: ends, leaves }: Detail): View | null => {
     ? null
     : layout(
         "stack",
-        limit === undefined
-          ? null
-          : small(
-              said("screen.assistant.which-limit"),
-              space,
-              line(
-                said(codeWord("ai-accounts", limit.covers)),
-                said(codeWord("ai-accounts", limit.counts)),
-                said(codeWord("ai-accounts.account-limit.per", limit.per)),
-              ),
-            ),
+        limit === undefined ? null : limitNamed(limit),
         begins === null ? null : until("screen.ai.begins-again", begins),
       );
 };
+const limitNamed = ({ covers, counts, per }: NonNullable<Detail["limit"]>): View =>
+  small(
+    said("screen.assistant.which-limit"),
+    space,
+    line(
+      said(codeWord("ai-accounts", covers)),
+      said(codeWord("ai-accounts", counts)),
+      said(codeWord("ai-accounts.account-limit.per", per)),
+    ),
+  );
 /** Each account that may do nothing while nobody is there, with its provider's own words. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 const ruledOutShown = (ruledOut: NonNullable<Detail["ruledOut"]>, ways: Ways): View | null =>
@@ -204,6 +201,19 @@ const SET_BY_OWNER: ReadonlySet<string> = new Set([
   "not_connected",
 ] satisfies Cannot["code"][]);
 
+/** Who can change what stopped an account: its owner; nobody here, of a limit that its provider sets itself, which is one
+ *  that comes with no limit of ours; or `null` for what nobody's setting stopped. */
+// canon:7h7gk4 — When the AI can't go on
+function whoCan(
+  code: string,
+  { payer, isOurs }: { readonly payer: AccountOwner | null; readonly isOurs: boolean },
+  ways: Ways,
+): View | null {
+  if (!SET_BY_OWNER.has(code)) return null;
+  if (code === "limit_reached" && !isOurs) return small(said("screen.assistant.limit-providers"));
+  return payer === null ? small(said("screen.assistant.set-by-its-owner")) : whoSets(payer, ways);
+}
+
 /** Why a piece of work would not begin now, or a step of it would not be done: whose account it is, what stopped it, and
  *  who could change that. */
 // canon:7h7gk4 — When the AI can't go on
@@ -219,14 +229,33 @@ export const cannotBegin = ({ code, detail }: Cannot, ways: Ways): View =>
           limitOf(detail),
           detail.notOffered === undefined ? null : notOfferedShown(detail.notOffered, ways),
           detail.ruledOut === undefined ? null : ruledOutShown(detail.ruledOut, ways),
+          whoCan(code, { payer: detail.payer ?? null, isOurs: detail.limit !== undefined }, ways),
         ],
-    !SET_BY_OWNER.has(code)
+    detail !== null || !SET_BY_OWNER.has(code)
       ? null
-      : detail?.payer === undefined
-        ? whoeverSets(null, ways)
-        : whoSets(detail.payer, ways),
+      : [whoeverSets(ways), code === "limit_reached" ? small(said("screen.assistant.limit-may-providers")) : null],
     SET_BY_OWNER.has(code) ? layout("acts", accountsWay()) : null,
   );
+
+/** The one account that stopped work which waits or ended: whose it is, or that it isn't named to the reader; which limit
+ *  it was; and who could change that. */
+// canon:7h7gk4 — When the AI can't go on
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+function stoppedShown({ code, account, payer, limit }: StoppedBy, ways: Ways): View {
+  const name = ways.accounts[account];
+  return layout(
+    "stack",
+    small(
+      said("screen.assistant.which-account"),
+      space,
+      name === undefined || payer === null
+        ? accountNamed(account, payer, ways)
+        : line(called(name), ownerNamed(ways.known, payer)),
+    ),
+    limit === null ? null : limitNamed(limit),
+    whoCan(code, { payer, isOurs: limit !== null }, ways),
+  );
+}
 
 /** That no account serves the reader's asking where the panel stands, and why. What only waits for them to agree, or to be
  *  told of a recipient, is asked beside what the work would take. */
@@ -284,14 +313,14 @@ export const agreeing = (
 // ---- while it waits ----
 
 type Answered = Arguments<WaitAnswered>;
-type Waits = Pick<Shown, "run" | "over" | "own">;
-/** Work that waits, with whoever may answer it. */
-type AtWait = { readonly shown: Waits; readonly ways: Ways };
+type Waits = Pick<Shown, "run" | "over">;
+/** Work that waits, since when, with whoever may answer it. */
+type AtWait = { readonly shown: Waits; readonly ways: Ways; readonly since: string };
 
 /** Answering what a piece of work waits for, by which it goes on. However it was answered, or refused, where it stands
  *  is read anew. */
 const answering = (
-  { shown: { run }, ways: { keeper } }: AtWait,
+  { shown: { run }, ways: { keeper }, since }: AtWait,
   key: string,
   label: Phrase,
   answer: (given: Given) => Answered | Missing,
@@ -300,7 +329,8 @@ const answering = (
   const { tone, tell = null } = options;
   const anew = (): void => void keeper?.follow(run);
   return act(OPS.answerRunWait, {
-    key: `${run}-${key}`,
+    // The same may be asked of one piece of work again, and what was answered then stands beside no other wait.
+    key: `${run}-${since}-${key}`,
     label,
     reason: "none",
     ...(tone !== undefined && { tone }),
@@ -322,35 +352,17 @@ const answering = (
 
 /** How long a member may wait first, in minutes. */
 const FIRST = [10, 30, 60, 180] as const;
-/** Whose account the work was on: the last it moved to, else the only one that paid so far; and before anything was paid,
- *  the one among those that may pay that isn't offered in its place, where only one owner has such. `null` where none of
- *  that tells it. */
-function payerOf({ over, own }: Waits, others: readonly { readonly account: AccountLine }[], ways: Ways) {
-  const { paying, project } = ways;
-  const [cost, last] = [own?.cost ?? [], own?.moves.at(-1)?.to];
-  const paid =
-    last === undefined ? (cost.length === 1 ? cost[0] : undefined) : cost.find((one) => one.account === last);
-  if (paid !== undefined) return paid.payer;
-  if (last !== undefined) return paying.find(({ account }) => account === last)?.owner ?? null;
-  if (cost.length > 0 || (over.kind === "project" ? over.item : null) !== project) return null;
-  const isOther = new Set(others.map(({ account: { account } }) => String(account)));
-  const [first, ...rest] = paying.filter(({ account, on }) => on && !isOther.has(String(account)));
-  return first !== undefined && rest.every(({ owner }) => isSame(owner, first.owner)) ? first.owner : null;
-}
-const isSame = (one: AccountOwner, other: AccountOwner): boolean =>
-  one.kind === other.kind && ownerKey(one) === ownerKey(other);
-
 /** A provider that doesn't answer: each other account the work could go to at once, or once the reader has waited for as
- *  long as they say. By itself it moves only to an account of whoever pays already, whose recipient they were told of:
- *  another payer is agreed to by switching at once. */
+ *  long as they say. By itself it moves only to an account of the reader's own, whose recipient they were told of, since
+ *  that asks them nothing: `answerRunWait` refuses any other then, which they can still switch to at once. */
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_down" }>, at: AtWait): View {
   const { ways, shown } = at;
   const { known, now } = ways;
-  const payer = payerOf(shown, others, ways);
   const later = others.filter(
-    ({ account, recipientToTell }) => recipientToTell === null && payer !== null && isSame(account.owner, payer),
+    ({ account: { owner }, recipientToTell }) =>
+      recipientToTell === null && owner.kind === "member" && String(owner.member) === ways.me,
   );
   const to = `moves-to-${shown.run}`;
   const after = `moves-after-${shown.run}`;
@@ -434,6 +446,25 @@ const MINUTE = 60_000;
 
 /** What a wait asks of the reader, or tells them, and the acts that answer it. */
 type Moment = { readonly says: ViewPart; readonly acts: readonly View[] };
+/** A limit or a free amount that ends; room that other work takes; or, of no account at all, the setting that keeps
+ *  material away from every AI, which can't be read just then. */
+// canon:7h7gk4 — When the AI can't go on
+function untilShown({ until: ends, by }: Extract<Wait, { readonly for: "until" }>, ways: Ways): Moment {
+  const why =
+    ends !== null
+      ? "screen.assistant.until-limit"
+      : by === null
+        ? "screen.assistant.until-unread"
+        : "screen.assistant.until-room";
+  return {
+    says: [
+      small(said(why)),
+      ends === null ? null : until("screen.assistant.goes-on-at", ends),
+      by === null ? null : stoppedShown(by, ways),
+    ],
+    acts: by === null ? [] : [accountsWay()],
+  };
+}
 /** What a piece of work waits for, one moment at a time, and what its member may do about it. */
 function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
   const { ways, shown } = at;
@@ -478,17 +509,7 @@ function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
     case "member":
       return told(small(said("screen.assistant.stay-here")), ruledOutShown(wait.ruledOut, ways));
     case "until":
-      return wait.until === null
-        ? told(small(said("screen.assistant.until-room")))
-        : {
-            says: [
-              small(said("screen.assistant.until-limit")),
-              until("screen.assistant.goes-on-at", wait.until),
-              whoeverSets(shown.over, ways),
-              small(said("screen.assistant.limit-providers")),
-            ],
-            acts: [accountsWay()],
-          };
+      return untilShown(wait, ways);
     case "captures":
       return told(until("screen.assistant.captures-until", wait.until));
     // A sign-in at a source can't be begun here, so the page is read and brought in by the reader.
@@ -515,7 +536,7 @@ function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
 /** What a piece of work waits for, since when, and answering that, or stopping it. `estimate` shows what it would take. */
 // canon:7h7gk4 — When the AI can't go on
 export function waitShown({ wait, since }: Waiting, shown: Waits, ways: Ways, estimate: () => void, stop: View): View {
-  const { says, acts } = momentOf(wait, { shown, ways }, estimate);
+  const { says, acts } = momentOf(wait, { shown, ways, since }, estimate);
   return layout(
     "stack",
     layout(
@@ -550,12 +571,16 @@ export const stopCalled = (wait: Wait): Phrase | null => {
 
 // ---- once it ended ----
 
-/** Why no account could serve a piece of work to its end, or what it rests on was withdrawn, and what may be done. */
+/** Why no account could serve a piece of work to its end, with the account that stopped it where one did; or that what it
+ *  rests on was withdrawn; and what may be done. */
 // canon:7h7gk4 — When the AI can't go on
-export const endedRefused = (code: string, over: Shown["over"], ways: Ways): View =>
+export const endedRefused = (
+  { code, by }: Pick<Extract<RunEnd, { readonly why: "refused" }>, "code" | "by">,
+  ways: Ways,
+): View =>
   layout(
     "stack",
     refused(code),
-    SET_BY_OWNER.has(code) ? whoeverSets(over, ways) : null,
+    by === null ? null : stoppedShown(by, ways),
     SET_BY_OWNER.has(code) || code === "no_ai_offered" ? layout("acts", accountsWay()) : null,
   );

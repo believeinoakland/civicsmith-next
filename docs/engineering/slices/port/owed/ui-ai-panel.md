@@ -12,9 +12,8 @@
 
 ## Owed by others
 
-- `slice/web-search` `ownBrowserSearch`: a way for a screen to have the address, by an op. It is a function, whose program a screen can't bring to the browser, so searching in one's own browser is offered nowhere (notice raised, 27 December).
-- `slice/run-kinds` `AskedFor`: that `about` and `what` are ids, and of which kinds (notice raised, 27 December).
-- `slice/assistant` `RunWait` and `RunEnd`: whose account a run waits at a limit of, or was refused for, and whether the limit is the provider's own (two notices raised, 27 December). Until then the panel lists who sets each account that may pay there.
+- `slice/assistant` `answerRunWait`: taking, for a later move, another account of whoever pays the run already (`vm0wjs`). Until then the panel offers the member's own accounts alone for "Wait first, then switch".
+- `slice/assistant` `RunQuoted.uses`: naming no use that no tool serves in this copy.
 
 ## Owes
 
@@ -22,8 +21,6 @@
 - Speech: waits for an op that puts it into words.
 - A wizard's steps in the panel: `ui/wizards`.
 - Letting a run use a sign-in at a source (`directRunLogin`) and opening it for the run from the member's page (`openRunLogin`): both wait for `ui/intake` to begin a sign-in and keep its secret on the page, which it can't yet (`src/came.ts` there). Until then the panel tells of the wait, with the address and how to add the page oneself.
-
-- How long a member's device keeps what was said: 30 days are built, and Bob is asked in the viewer (`qjkha8p9e`, on `7z23py`). Another length changes `KEPT_DAYS` in `src/keeper.ts` and the comment of `assistant`.
 
 ## What no screen gives
 
@@ -37,4 +34,4 @@
 - `ui/shell` `message` -> none: new, for what a member said in a conversation.
 - `ui/ai` `assistant` -> none: new, and joined to `ui/interface` in the same change.
 - `ui/ai` `connectAi` -> none: its comment has the test of a connection.
-- `edge/words` * -> none: words of these screens, and what a run waits for at a site is said anew.
+- `edge/words` * -> none: words of these screens; what a run waits for at a site, and what `propose_comparison` may do, are said anew.

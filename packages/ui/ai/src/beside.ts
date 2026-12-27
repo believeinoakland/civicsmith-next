@@ -41,6 +41,8 @@ const UNNAMED: Readonly<Record<string, Phrase>> = {
   document: "screen.document.a-document",
   question: "screen.assistant.a-question",
   project: "screen.ties.a-project",
+  norm: "screen.assistant.a-rule",
+  obligation: "screen.assistant.a-duty",
 };
 
 /** A document or a question that was read for its name. */
@@ -104,7 +106,7 @@ export type OverAsked = { readonly kind: Over["kind"]; readonly item: string | n
 export type Beside = {
   readonly over: OverAsked;
   readonly about: string | null;
-  readonly kind: "question" | "project" | "document" | "norm" | null;
+  readonly kind: "question" | "project" | "document" | "norm" | "obligation" | null;
 };
 
 const RECORD: OverAsked = { kind: "record", item: null };
@@ -113,7 +115,7 @@ const overOf = (id: string | null): OverAsked => {
   const kind = id === null ? null : kindOf(id);
   return kind === "question" || kind === "project" ? { kind, item: id } : RECORD;
 };
-/** A document read from within a question or a project is asked about for that. */
+/** A document, a rule or a duty read from within a question or a project is asked about for that. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export function standsBeside({ subject, within }: Pick<Address, "subject" | "within">): Beside {
   const kind = subject === null ? null : kindOf(subject);
@@ -123,6 +125,7 @@ export function standsBeside({ subject, within }: Pick<Address, "subject" | "wit
       return { over: overOf(subject), about: subject, kind };
     case "document":
     case "norm":
+    case "obligation":
       return { over: overOf(within), about: subject, kind };
     default:
       return { over: RECORD, about: null, kind: null };

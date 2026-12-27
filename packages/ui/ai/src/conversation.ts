@@ -2,7 +2,7 @@
 // its answer once Civicsmith's check let it through, what it proposed and where that is held, where it looked and what it
 // cost. What a teammate asked is shown without what was said.
 
-import { actWords, type CodeIn, codeWord } from "@civicsmith/edge-words";
+import { actWords, type CodeIn, codeWord, say } from "@civicsmith/edge-words";
 import type { ASSISTANT_LIMITS, WrongBecause } from "@civicsmith/slice-assistant";
 import {
   act,
@@ -14,6 +14,7 @@ import {
   identifier,
   layout,
   link,
+  linkBeside,
   list,
   machineWork,
   message,
@@ -44,6 +45,7 @@ import {
   type Held,
   KEPT_DAYS,
   type Kept,
+  mayWait,
   type Progress,
   type Shown,
 } from "./keeper.ts";
@@ -54,6 +56,7 @@ import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./
 type Result = NonNullable<Progress["result"]>;
 type Sentence = Extract<Result, { readonly is: "answer" }>["sentences"][number];
 type State = Progress["state"];
+type Searched = Progress["searches"][number];
 
 /** The assistant's words: they are nobody's, so not in the face of what people wrote. */
 // canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
@@ -96,14 +99,15 @@ const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
   kept: at + KEPT_DAYS * DAY,
   notKept: null,
 });
-function ofFollowed({ shown, progress, notKept }: Followed, isDeviceRead: boolean): Turn {
+/** One whose answer the device keeps already is shown without it, since that is a turn by itself. */
+function ofFollowed({ shown, progress, notKept }: Followed, isDeviceRead: boolean, isHeld = false): Turn {
   const read = progress.is === "read" ? progress.value : null;
   return {
     key: shown.run,
     shown,
     asked: shown.own?.asked ?? null,
     state: read?.state ?? shown.own?.state ?? null,
-    came: read,
+    came: isHeld ? null : read,
     counts: read,
     mark: read?.mark ?? null,
     progress,
@@ -122,22 +126,27 @@ const answeredAt = ({ kept, came }: Turn): number =>
 
 /** All of the reader's turns, the newest first: those their device keeps, those under way, and those of whose words
  *  neither this device nor the team's copy has any more. */
-export function turnsOf({ kept, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
+export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
   const mine = kept ?? [];
   const isDeviceRead = kept !== null;
   const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
+  const marks = new Set<string | null>(mine.map(({ mark }) => mark));
+  const isHeld = ({ progress }: Followed): boolean => progress.is === "read" && marks.has(progress.value.mark);
   const goesOn = Object.values(followed).filter(
-    ({ shown, progress }) =>
-      !isKept(shown.run) ||
-      progress.is !== "read" ||
-      progress.value.result !== null ||
-      !isOverWith(progress.value.state),
+    (one) =>
+      !isKept(one.shown.run) ||
+      one.progress.is !== "read" ||
+      (one.progress.value.mark !== null && !isHeld(one)) ||
+      !isOverWith(one.progress.value.state),
   );
   const rest = listed.filter(({ run, own }) => own !== null && followed[run] === undefined && !isKept(run));
   return [
     ...mine.map(ofKept),
-    ...goesOn.map((one) => ofFollowed(one, isDeviceRead)),
-    ...rest.map((one) => ofListed(one, isDeviceRead)),
+    ...goesOn.map((one) => ofFollowed(one, isDeviceRead, isHeld(one))),
+    // Another tab may have kept it since, where it ended only after this one read the device.
+    ...rest.map((one) =>
+      ofListed(one, isDeviceRead && (one.state.state !== "ended" || Date.parse(one.state.at) <= readAt)),
+    ),
   ].toSorted((one, other) => {
     const opened = other.shown.opened.localeCompare(one.shown.opened);
     const [first, second] = [answeredAt(one), answeredAt(other)];
@@ -187,14 +196,29 @@ function wordsOf(result: Result | null): string {
       return result.sentences.map(({ words }) => words).join(" ");
     case "draft":
       return result.framings.map(({ words }) => words).join("\n\n");
+    // A question whose own words were withheld was asked in the interview's, and an answer to it needs them.
     case "interview":
-      return result.next?.words ?? "";
+      return result.next === null ? "" : (result.next.words ?? say(codeWord("project-journal", result.next.to)));
     default:
       return "";
   }
 }
-const wordsAsked = (asked: AskedOf): string =>
-  asked !== null && "words" in asked && asked.words !== null ? asked.words : "";
+/** What the reader wrote as they asked. In the interview that is what they answered, which stands as the last thing said
+ *  before the next question was asked for. */
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+function wordsAsked(asked: AskedOf): string {
+  if (asked?.is === "interview") {
+    const last = asked.before.at(-1);
+    return last?.by === "member" ? last.words : "";
+  }
+  return asked !== null && "words" in asked && asked.words !== null ? asked.words : "";
+}
+/** The turns of the interview that is under way over a thing, the newest first: all since one was last told to its end. */
+export function interviewed(turns: readonly Turn[]): readonly Turn[] {
+  const all = turns.filter(({ asked }) => asked?.is === "interview");
+  const told = all.findIndex(({ came }) => came?.result?.is === "interview" && came.result.next === null);
+  return told === -1 ? all : all.slice(0, told);
+}
 
 /** What was said over the same thing, the oldest first, and how many of the oldest turns are left out since no more than
  *  so much may be given back, each thing said being one. `room` is how much may be. */
@@ -288,9 +312,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
       : layout("small", strong(said("screen.assistant.understood")), space, spoken(came.understood)),
     stands === null || stands.state === "ended" ? null : underWay(turn, stands, at),
     stands?.state === "ended" ? endShown(stands.end) : null,
-    stands?.state === "ended" && stands.end.why === "refused"
-      ? endedRefused(stands.end.code, shown.over, at.ways)
-      : null,
+    stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end, at.ways) : null,
     came?.result == null ? (goesOn(turn) ? null : answerMissing(turn)) : resultShown(came.result, turn, at),
     madeShown(shown, at),
     came === null ? null : lookedShown(turn, at),
@@ -386,17 +408,23 @@ const boundsShown = ({ key, shown: { own } }: Turn): View | null =>
         ),
       );
 
-/** Why the answer of work that ended isn't here: it is still to be read, or can't be; whether this device keeps it isn't
- *  known; or it is gone. */
+/** The ends that leave an answer behind; by any other the work gave none. */
+const ANSWERED: ReadonlySet<string> = new Set(["finished", "nothing_new", "bound"] satisfies Ended["end"]["why"][]);
+type Ended = Extract<State, { readonly state: "ended" }>;
+
+/** Why the answer of work that ended isn't here: it is still to be read, or can't be; it gave none; whether this device
+ *  keeps it isn't known; or it is gone. */
 // canon:7z23py — Transcripts are internal notes, never in the record
-function answerMissing({ notKept, progress, shown: { own }, isDeviceRead }: Turn): View | null {
-  if (notKept !== null) return null;
+function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: Turn): View {
   const small = (words: Phrase): View => layout("small", said(words));
-  // What was asked goes with the answer.
-  if (own?.asked !== null && progress !== null && progress.is !== "read")
+  // What waits comes with its mark, whatever it came to; and what the device keeps has one too.
+  if (mark !== null) return small("screen.assistant.answer-none");
+  const { own } = shown;
+  if (progress !== null && progress.is !== "read" && (own?.asked != null || own?.forgottenAt != null || mayWait(shown)))
     return progress.is === "waiting"
       ? small("screen.assistant.answer-unread")
       : state(progress, () => [] as readonly View[]);
+  if (stands?.state === "ended" && !ANSWERED.has(stands.end.why)) return small("screen.assistant.answer-none");
   return small(isDeviceRead ? "screen.assistant.answer-gone" : "screen.assistant.answer-device-unread");
 }
 
@@ -431,7 +459,8 @@ function restsShown(rests: Sentence["rests"], { names, known }: Speaking): View 
 const spokenShown = (sentences: readonly Sentence[], at: Speaking): readonly View[] =>
   sentences.map((one) => layout("stack", paragraph(spoken(one.words)), restsShown(one.rests, at)));
 
-/** That something was left out, and why, each reason once. */
+/** That something was left out, and why, each reason once; and of a verdict, where one is stated instead. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 const withheldShown = ({ withheld }: Result): View | null =>
   withheld.length === 0
     ? null
@@ -439,6 +468,7 @@ const withheldShown = ({ withheld }: Result): View | null =>
         "stack",
         paragraph(withIcon("withheld", strong(said("screen.assistant.left-out")))),
         list([...new Set(withheld)].map((why) => said(codeWord("answer-check", why)))),
+        withheld.includes("verdict_given") ? layout("small", said("screen.assistant.verdict-says")) : null,
       );
 
 /** What the assistant says or drafted, in the look of machine work, with what the check left out. */
@@ -595,7 +625,7 @@ const engineNamed = ({ searching }: Speaking, engine: string): string =>
   (searching.is === "read" ? searching.value.engines.find((one) => one.engine === engine)?.name : undefined) ?? engine;
 /** What made a search: an engine; or the AI by a search of its own, with the engine that used where its provider says. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-function searchedBy(by: NonNullable<Kept["came"]>["searches"][number]["by"], at: Speaking): View {
+function searchedBy(by: Searched["by"], at: Speaking): View {
   if (by.by === "engine") return called(engineNamed(at, by.engine));
   return together(
     called(aiNamed(at.known, by.ai)),
@@ -603,6 +633,44 @@ function searchedBy(by: NonNullable<Kept["came"]>["searches"][number]["by"], at:
     by.engine === null
       ? said("screen.assistant.engine-untold")
       : said({ key: "screen.assistant.engine-used", values: { name: engineNamed(at, by.engine) } }),
+  );
+}
+
+/** What a member may do where a search brought nothing: when it may be asked again, another engine for the next, and
+ *  making it themselves in their own browser, which nothing here opens for them. */
+// canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+function insteadShown({ others, askAgain, ownBrowser }: Searched, at: Speaking): View | null {
+  if (others.length === 0 && askAgain === null && ownBrowser === null) return null;
+  return layout(
+    "stack",
+    askAgain === null
+      ? null
+      : layout("small", said("screen.assistant.search-again"), space, moment(askAgain), called(".")),
+    ownBrowser === null
+      ? null
+      : layout(
+          "small",
+          linkBeside(ownBrowser, said("screen.assistant.own-browser")),
+          called(". "),
+          said("screen.assistant.own-browser-means"),
+          space,
+          identifier(new URL(ownBrowser).host),
+        ),
+    others.length === 0 ? null : layout("small", said("screen.assistant.other-engines")),
+    others.length === 0
+      ? null
+      : layout(
+          "acts",
+          ...others.map((engine) =>
+            act(OPS.chooseSearch, {
+              key: engine,
+              label: { key: "screen.assistant.use-engine", values: { name: engineNamed(at, engine) } },
+              reason: "none",
+              args: () => ({ engine }),
+            }),
+          ),
+        ),
   );
 }
 
@@ -625,30 +693,11 @@ function lookedShown({ key, shown: { run, did, own }, came }: Turn, at: Speaking
               "sheet",
               ...searches.map((one, index) =>
                 row({
-                  key: `${key}-search-${index}`,
+                  // The newest stands first, so a place is counted from the oldest.
+                  key: `${key}-search-${searches.length - index}`,
                   words: one.words === null ? said("screen.assistant.search-gone") : written(one.words),
                   beneath: line(searchedBy(one.by, at), said(codeWord("run-web", one.came)), moment(one.at)),
-                  says:
-                    one.others.length === 0
-                      ? null
-                      : layout(
-                          "stack",
-                          layout("small", said("screen.assistant.other-engines")),
-                          layout(
-                            "acts",
-                            ...one.others.map((engine) =>
-                              act(OPS.chooseSearch, {
-                                key: engine,
-                                label: {
-                                  key: "screen.assistant.use-engine",
-                                  values: { name: engineNamed(at, engine) },
-                                },
-                                reason: "none",
-                                args: () => ({ engine }),
-                              }),
-                            ),
-                          ),
-                        ),
+                  says: insteadShown(one, at),
                 }),
               ),
             ),
@@ -785,14 +834,19 @@ function keptShown({ kept, notKept, shown }: Turn): View | null {
   if (kept !== null)
     return layout(
       "small",
-      quiet(said("screen.assistant.kept-until"), space, moment(new Date(kept).toISOString()), called(".")),
+      quiet(
+        sentences(
+          together(said("screen.assistant.kept-until"), space, moment(new Date(kept).toISOString()), called(".")),
+          shown.over.kind === "project" ? said("screen.assistant.kept-project") : null,
+        ),
+      ),
     );
   if (notKept === null) return null;
   const gone = shown.own?.forgottenAt ?? null;
   return layout(
     "small",
     sentences(
-      said(notKept === "shared" ? "screen.assistant.not-kept-shared" : "screen.assistant.not-kept-room"),
+      said(notKept === "shared" ? "screen.assistant.not-kept-shared" : "screen.assistant.not-kept-failed"),
       gone === null ? null : together(said("screen.assistant.gone-at"), space, moment(gone), called(".")),
     ),
   );
