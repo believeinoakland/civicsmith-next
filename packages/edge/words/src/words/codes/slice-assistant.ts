@@ -60,7 +60,7 @@ export const assistantRunWaitFor = vocabulary<Codes<At<Assistant.RunWait, "for">
   recipient: "You, to be told who receives what is sent",
   provider_down: "The provider, which is not answering or very slow",
   member: "You: the provider doesn't allow this work while nobody is there",
-  until: "A limit to begin again, or other work to end",
+  until: "A limit to begin again, other work to end, or its next try",
   captures: "The pages it asked for to be captured",
   login: "A sign-in at a site it wants to read",
   paused: "The provider to answer again",
