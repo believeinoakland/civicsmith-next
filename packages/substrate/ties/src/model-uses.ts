@@ -37,7 +37,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   connection_rules: { purpose: "Read the rules by which connections are derived.", args: record("Nothing.", {}) },
   read_theme: {
-    purpose: "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed.",
+    purpose:
+      "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed and what a member took out or rejected, with the reason.",
     args: record("The theme.", { theme, limit: limit(2000) }),
   },
   themes: {

@@ -13,7 +13,7 @@ import {
   type LegFacts,
   type Strength,
 } from "@civicsmith/slice-basis";
-import type { Chain } from "@civicsmith/slice-question-reading";
+import { axesRead, type Chain, type StrengthShown } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { type Reader, thingsNamed } from "./reader.ts";
 import { type Stance, versionTold } from "./stance-table.ts";
@@ -104,6 +104,25 @@ export async function readingUnder(
           [...chain.findings.values()].some((one) => one.legs.some(({ target }) => reader.tellsOf(target))))),
     whole: chain?.whole === true,
   };
+}
+
+/** What sets each axis of that reading, and what each leg carries there, of the legs the reader may be told of; `null`
+ *  where the version can't be read. */
+// canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+export async function axesUnder(
+  reader: Reader,
+  question: Id<string>,
+  { stands }: Stance,
+): Promise<StrengthShown["axes"] | null> {
+  const read = await reader.chain(question, stands === null ? null : versionTold(stands).version);
+  if (!read.ok) return null;
+  const findings = new Map(
+    [...read.value.findings].map(([id, one]) => [
+      id,
+      { ...one, legs: one.legs.map((leg) => ({ ...leg, seen: leg.seen && !reader.tellsOf(leg.target) })) },
+    ]),
+  );
+  return axesRead({ ...read.value, facts: factsUnder(reader.stances(), read.value), findings }, question);
 }
 
 const LETTERS = "ABCD";

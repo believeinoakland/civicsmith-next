@@ -413,6 +413,18 @@ export const Cases = casesObject({
     for (const by of ["ann", "bea"])
       assert.deepEqual(await told(by), [{ project, name: "Work", member: "new", by: "ann", at, tally }], by);
     for (const by of ["new", "fay"]) assert.deepEqual(await told(by), [], by);
+    await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: remark("private") });
+    const shown = async (by: string) =>
+      (await w.look(`session:${by}`, participants, { project })).map((one) => one.ownership);
+    const waits = { by: "ann", at, tally };
+    for (const by of ["ann", "bea"]) assert.deepEqual(await shown(by), [null, waits, waits], by);
+    assert.deepEqual(
+      [await shown("new"), await shown("fay")],
+      [
+        [null, null, null],
+        [null, null, null],
+      ],
+    );
     for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
     await agree("bea");
     assert.deepEqual(await told("bea"), []);

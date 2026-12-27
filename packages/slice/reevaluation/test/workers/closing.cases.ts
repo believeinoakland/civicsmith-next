@@ -8,6 +8,9 @@ import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { flagOf, readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { recordReevaluation, reevaluationWords } from "../../contract.ts";
+import { State } from "../../src/state.ts";
+import { fallNow, fallsKept, meetStrength, type StrengthRead } from "../../src/strengths.ts";
+import { accept } from "../../src/values.ts";
 import { value } from "./callers.ts";
 import { asked, looksAgain, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
 import { MINE, type World, world } from "./world.ts";
@@ -204,5 +207,25 @@ export const Cases = casesObject({
     await falls();
     const second = one((await told(w, above)).causes, "rests_on_weaker");
     assert.notEqual(second.cause, first.cause);
+  },
+
+  // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+  "a fall that was met while a member looked at the one before keeps its number": async (state, env) => {
+    const w = await world(state, env);
+    const its = State.of(w.reevaluating);
+    const question = await asked(w, "Did the Board keep its own rules?");
+    const at = (letter: "B" | "C" | "D") => ({ state: "graded", letter, sourceWithheld: false }) as const;
+    const reads = (letter: "C" | "D") => {
+      const strength = "another/connection";
+      return { strength, now: at(letter), then: at("B"), kept: fallsKept(its, question)(strength) };
+    };
+    const meets = (read: StrengthRead) =>
+      value(its.transact(null, (tx) => accept(meetStrength(its, tx, question, read))));
+    meets(reads("C"));
+    const looked = reads("C");
+    const second = fallNow(reads("D"));
+    meets(reads("D"));
+    meets(looked);
+    assert.deepEqual([fallNow(looked), second, fallNow(reads("D"))], [1, 2, 2]);
   },
 });
