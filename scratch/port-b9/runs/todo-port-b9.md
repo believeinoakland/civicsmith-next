@@ -34,3 +34,5 @@
 - 1110 = the panel?
 - panel = 1110 draft 51224d9c5; closes n5p8nhefa,ncskeafaj,nm4b11g1f; before landing: merge main (with 1108) in. I read its small diff myself
 - I READ 1110's last changes (stopped.ts, parts.ts, contract): sound. At landing the description's 'no second reader' sentence is changed
+- 15:13 8a on main (1109). aide-last also merges it into 1108. 1108 merges when Arch writes that 3b-4 is in. registerSentLetters: next session, after 8c
+- aide-last DONE 0837c0b78 (8 more findings mended; main with 1104, 1109 in; n6rbhx4wc added to ids-1108). aide-final (reads by a table) STARTED -> read-final.md; the LAST reading
