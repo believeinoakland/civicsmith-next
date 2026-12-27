@@ -14,10 +14,12 @@ import {
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
+import { eventListed, eventsRemoved } from "@civicsmith/substrate-time";
 import type { DefinitionBasis } from "../contract.ts";
 import { json, text } from "./shapes.ts";
 import type { CalendarState } from "./state.ts";
-import { EXPUNGED, RECURRENCE } from "./tables.ts";
+import { EXPUNGED, PLACEMENT, RECURRENCE, TAKEN_OUT } from "./tables.ts";
+import { eventIdOf } from "./time.ts";
 
 /** One note for each letter, by its id, with the last day. */
 export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
@@ -71,4 +73,24 @@ export const recurrencesRemoved = (state: CalendarState, ctx: CallContext, body:
 export function keepRecurrenceNote(state: CalendarState, tx: Transaction, row: Row): void {
   if (row.withdrawn_at === null)
     keepRemovedNote(tx, keeps(state), recurrencesNoted(row.body), [readIn(row.document, row)]);
+}
+
+/** What the call is told went of the events placed in the stages of whatever follows an entity, or of one progression
+ *  there, those taken out again too: of each that it is answered no more. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function placedRemoved(
+  state: CalendarState,
+  ctx: CallContext,
+  { entity, progression = null }: { readonly entity: string; readonly progression?: string | null },
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const rows = state.rows(
+    sql`SELECT item FROM ${PLACEMENT} WHERE entity = ${entity} AND (${progression} IS NULL OR progression = ${progression}) UNION SELECT item FROM ${TAKEN_OUT} WHERE entity = ${entity} AND progression = ${progression}`,
+  );
+  const events = rows.flatMap(({ item }) => eventIdOf(item) ?? []);
+  return oneEach(
+    events.flatMap((event) =>
+      eventListed(state.time, ctx, event) === null ? eventsRemoved(state.time, ctx, { event }, "other") : [],
+    ),
+  );
 }

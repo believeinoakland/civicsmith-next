@@ -26,6 +26,7 @@ import {
   withdrawIdentityClaimRun,
 } from "./identity.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
+import { claimsGone } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   factRow,
@@ -82,6 +83,7 @@ export function startPeople(
       class: "evidenced",
     })),
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: (ctx, { node }) => claimsGone(state.serve(), ctx, [node]),
     find: peopleFind(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });

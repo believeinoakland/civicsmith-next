@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import {
   freezeSet,
@@ -15,12 +16,13 @@ import {
 } from "@civicsmith/substrate-datasets";
 import { factsOutside, stateStanding } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
-import { declareObligation, dutiesOutside, linkUse } from "@civicsmith/substrate-obligations";
+import { declareObligation, dutiesOutside, linkUse, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptAnalysisProposal,
+  acceptCalculation,
   addWorkbook,
   analysesResting,
   bindWorkbookInput,
@@ -469,6 +471,55 @@ export const Cases = casesObject({
         },
       );
       assert.deepEqual(resting(w, one.document), []);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  "an occurrence that a calculation met says that it went with a letter's old file, and so does the list it stood in":
+    async (s) => {
+      const w = await world(s);
+      const follows = captured(w);
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const { power } = await heldUses(w, ["waiver"]);
+      const letter = await held(w, 1);
+      const evidenceOf = [{ obligation: power, occurrence: await occurrenceOf(w, power) }];
+      const made = await counted(w, { table: letter.key }, { evidenceOf });
+      const fenced = await counted(w, { table: letter.key }, { evidenceOf, focus: PROJECT_A });
+      // One that rests on its letter by a payment read there, and by nothing else.
+      const bill = captured(w);
+      const source = { passage: page(bill) };
+      const fact = await payment(w, await entity(w), await entity(w), "$7.00", false, { source });
+      const paid = await count(w, [{ moneyFacts: [fact] }], { kind: "total", recipe: null, evidenceOf });
+      const all = [made, fenced, paid];
+      for (const calculation of all) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
+      const told = async (ctx: CallContext) => {
+        const days = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
+        const read = await looked(w, occurrencesOf, { obligation: power, ...days }, ctx);
+        const [one] = read.occurrences;
+        const listed = { input: null, after: null, limit: 10 };
+        const { items, removed } = await looked(w, calculationsOf, { ...listed, focus: PROJECT_A }, ctx);
+        const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document }) => document);
+        return [
+          one?.evidence.map(({ calculation }) => calculation as string),
+          names(one?.matchRemoved ?? []),
+          names(read.removed),
+          [items.map(({ id }) => id as string), names(removed)],
+        ];
+      };
+      assert.deepEqual(await told(w.ctx.ann), [all, [], [], [[fenced], []]]);
+      later(w, 1);
+      await givesWay(w, letter.document, follows, "the letter without a passage");
+      await givesWay(w, bill, follows, "the bill without a passage");
+      const { document } = letter;
+      const both = [document, bill].toSorted();
+      const gone = [
+        [[], both, both, [[], [document]]],
+        [[], both, both, [[], []]],
+      ];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+      later(w, 1);
+      await fireOnce(w);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
     },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

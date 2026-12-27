@@ -4,10 +4,12 @@
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
-import { purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { countedThrough } from "@civicsmith/substrate-datasets";
-import { type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
+import { factsOutside, MONEY_FACT_ID } from "@civicsmith/substrate-money";
+import { dutiesOutside, OBLIGATION_ID } from "@civicsmith/substrate-obligations";
+import { EVENT_ID, eventAttestedOnce, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import { CALCULATION_ID } from "./declare.ts";
 import { behindCalculation } from "./documents.ts";
 import { json, shaKey, text } from "./shapes.ts";
@@ -119,10 +121,58 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
   return row === undefined || row.gone === null || row.gone === "" ? null : text(row.gone);
 }
 
+/** Whether another package's row, which the call is answered no more, was read in letters whose file gave way and that the
+ *  call sees, as that package answers it: a money fact by its source, an event by all that any one attestation of it
+ *  rested on, and an obligation by what its versions name. Nothing is asked where no file ever gave way. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>) => boolean {
+  const documents = [...bundlesGaveWay(state.record, ctx)].filter((letter) => state.sees(ctx, letter));
+  if (documents.length === 0) return () => false;
+  const asked = { documents, within: [], projects: [] };
+  const whole = () => ctx;
+  let fact: ReturnType<typeof factsOutside> | null = null;
+  let duty: ReturnType<ReturnType<typeof dutiesOutside>> | null = null;
+  return (id) => {
+    if (parseId(MONEY_FACT_ID, id).ok) {
+      fact ??= factsOutside(state.money, whole, asked);
+      return fact(id) === "goes";
+    }
+    if (parseId(EVENT_ID, id).ok)
+      return eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+    if (!parseId(OBLIGATION_ID, id).ok) return false;
+    duty ??= dutiesOutside(state.obligations, whole)(asked);
+    return duty(id) === "goes";
+  };
+}
+
+/** Of documents that went, or whose file did, those that a money fact or an event which nobody is answered any more was
+ *  read in, so that no other is named for it; all of them where that can't be told, as of an obligation, whose versions
+ *  may have changed since. */
+export function readAmong(
+  state: AnalysisState,
+  ctx: CallContext,
+  id: string,
+  documents: readonly Id<string>[],
+): readonly Id<string>[] {
+  const isIn = (document: Id<string>): boolean => {
+    if (parseId(MONEY_FACT_ID, id).ok)
+      return (
+        factsOutside(state.money, () => ctx, { documents: [document], within: [], projects: [] })(id as Id<string>) ===
+        "goes"
+      );
+    if (!parseId(EVENT_ID, id).ok) return true;
+    const attested: readonly (readonly string[])[] = eventAttestedOnce(state.time, id as Id<string>);
+    return attested.some((on) => on.includes(document));
+  };
+  const read = documents.length < 2 ? documents : documents.filter(isIn);
+  return read.length === 0 ? documents : read;
+}
+
 /** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
  *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
- *  that it went with. */
+ *  that it went with; and one that went with a file, till the pass that notes that, by the letters it was read in. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
@@ -149,6 +199,7 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
           stated.every((statements) => statements.some((one) => one.every(could))),
       ),
     );
+  const read = readInLetters(state, ctx);
   const named = (id: string): boolean => {
     if (state.sees(ctx, id)) return true;
     const kept: readonly Row[] = state.rows(sql`SELECT ref, limited_to FROM ${BEHIND} WHERE holder = ${id}`);
@@ -157,6 +208,7 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
       return own.limited_to !== null && seenOrGone(state.time, ctx, id as Id<string>, json<LimitedTo>(own.limited_to));
     const names = kept.map(({ ref }) => text(ref)).filter((ref) => ref !== LOOKED);
     if (names.length > 0) return names.every(could);
+    if (read(id as Id<string>)) return true;
     // One deleted that the consumer hasn't come to yet is judged as it will be noted.
     const document = id as Id<string>;
     if (purgedBundle(state.record, document) || wholeExpunging(state.record, document) === null) return false;

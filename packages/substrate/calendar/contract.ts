@@ -628,9 +628,11 @@ export type StagePlacing = {
 
 /** Takes a progression, an entity, a position and a limit (at most 500), and answers a page of every placing made in
  *  that instance, those taken out again among them, in the order placed. One of an item the call may not see is left
- *  out, and nothing says so, a position included. */
+ *  out, and nothing says so, a position included; but one of an event that went with a letter's file is told of, on the
+ *  first page, by `removed`, to a call that could see it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export const placingsIn: Op<
   {
     readonly progression: string;
@@ -638,7 +640,7 @@ export const placingsIn: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<StagePlacing>,
+  Page<StagePlacing> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | ProgressionUnknown | EntityUnknown | PositionMalformed,
   "look"
 > = placingsInImpl;

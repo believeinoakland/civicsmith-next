@@ -312,7 +312,6 @@ export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
  *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
-// canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
   readonly entries: readonly RosterEntry[];
@@ -321,9 +320,11 @@ export type RosterAnswer = {
   readonly notRead?: RosterNotReadCode;
 };
 
-/** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
-export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
+/** Each roster a source holds for the units, and each it may not say that of (`RosterNotReadCode`); `removed` is of
+ *  any that named one of them. */
+export type RostersRead = { readonly rosters: readonly RosterAnswer[] } & Removed;
+/** A source of rosters: answers what is asked, or refuses with its owner's code. */
+export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<RostersRead, ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";

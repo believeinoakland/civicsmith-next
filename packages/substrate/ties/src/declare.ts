@@ -504,7 +504,7 @@ export const overlaps: Op<
       readonly kind: Overlap["kind"];
       readonly setSize: number;
     }[];
-  },
+  } & Removed,
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = lookOp("overlaps", parseOverlaps);

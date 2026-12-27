@@ -341,7 +341,7 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
 /** Takes the handle, and answers the source `substrate/obligations`' `registerOccurrenceEvidence` is filled with,
  *  under the name `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
  *  date its terms state it measures, its grade and whether it is stale; one with any input the call may not see is
- *  answered as absent. */
+ *  absent; and in `removed`, what went (`Staled`). */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
@@ -949,6 +949,9 @@ export const readCalculation: Op<
   "look"
 > = core.readCalculation;
 
+/** `removed`, on the first page, is what went of the whole list, as `Staled` has it. */
+export type CalculationPage = Page<Calculation> & Pick<Staled, "removed">;
+
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
  *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
  *  position is one the read answered, and tells nothing of what was withheld. */
@@ -960,7 +963,7 @@ export const calculationsOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Calculation>,
+  CalculationPage,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = core.calculationsOf;
@@ -1148,8 +1151,7 @@ export type CalculationForCase = {
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
- *  make it again. Read by the slice that prepares a
- *  case. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
+ *  make it again. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
  *  words quoted, asks first what is kept from it (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fp4kz9 — What the case file holds
@@ -1160,14 +1162,13 @@ export const calculationForCase: (
   id: unknown,
 ) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = handle.calculationForCase;
 
-/** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
- *  only by `staleSince`. */
+/** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. */
 // canon:m3nb22 — A count is a disclosure
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a letter's old file, `removed` tells of the letter; it is empty for others. */
+ *  are. Of one that went with a letter's old file, `removed` tells of the letter; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;
@@ -1182,8 +1183,7 @@ export type Staled = {
  *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
- *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
- *  within its range. Stored results do not change. */
+ *  the one given where nothing it may see was marked since. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
@@ -1194,8 +1194,8 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = handle.staleSince;
-/** Takes a calculation, and answers what the call is told went of it, each letter once: as `Calculation` tells
- *  it, or `staleSince` of one that went. */
+/** Takes a calculation, and answers what the call is told went of it: as `Calculation` tells it, or `staleSince` of
+ *  one that went. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: string) => readonly RemovedNote[] =
   handle.calculationRemoved;
