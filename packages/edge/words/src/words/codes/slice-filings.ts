@@ -1,7 +1,6 @@
-// The words of the codes of `slice/filings`, and of `slice/counsel-packets` above it.
+// The words of the codes of `slice/filings`.
 
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
-import type * as Packets from "@civicsmith/slice-counsel-packets";
 import type * as Filings from "@civicsmith/slice-filings";
 import { type AnswerOf, type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
@@ -38,9 +37,6 @@ type Met = Codes<
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
-  | At<Packets.PacketAsked, "for">
-  | At<Packets.PacketShown, "for">
-  | Packets.PacketMarks
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -89,12 +85,6 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   names_staff: "It names staff.",
   list: "by a list of phrases",
   record: "by the record",
-  claim: "For a claim of your own",
-  defense: "For a defense",
-  for_counsels_review: "Prepared for a lawyer's review",
-  no_legal_advice: "This is not legal advice.",
-  not_for_filing: "Not for filing",
-  privileged: "Between a lawyer and a client",
 
   words: "Words",
   reason: "Reason",
