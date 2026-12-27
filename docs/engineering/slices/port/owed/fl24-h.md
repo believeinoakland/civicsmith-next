@@ -20,7 +20,7 @@ Unit H. It stands on pull request 935 and lands after it. On top of [`six-filing
 - `slice/filings`: a sending recorded after the passage went here has it taken from its document too.
 - `slice/filings`: each passage is kept by the document whose words it is, with its length and a digest under the team's secret. Words that came out of another letter are those of the document that letter had them from; where that can't be told, the blank is `undetermined`. A letter filled from a document that is recorded as sent only later is worked out anew then.
 - `slice/filings`: what the member changed goes whole with the first document expunged of those it was made from.
-- `slice/filings`: a passage that stays when another of its blank goes is kept here, shown to nobody, until its own document is expunged, since the letter sent has it still.
+- `slice/filings`: a passage that stays when another of its blank goes is kept here, shown to nobody, until its own document is expunged, since the letter sent has it still. So are the words that were a letter's own, once that letter's file gives way: they are known to be none of what went.
 - `slice/filings`: where the document's text isn't read whole as its own, or doesn't have the letter's words, the letter's own words are given in its place. *Tradeoff:* what the file held besides them, as a letterhead, is lost; and of a file read in part by a machine, the pages it read.
 - `slice/filings`: a letter whose text is still to be read waits a day for it, once.
 - `slice/filings`: the page of a letter names the other documents that may hold the passage still, those alone that the call may see (`passageElsewhere`), and doesn't say that there are others. *Tradeoff:* they are those known as the passage went.

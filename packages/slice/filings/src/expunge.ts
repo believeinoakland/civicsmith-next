@@ -224,7 +224,8 @@ function staysOf(state: State, text: string, { act, slot }: Slot): readonly (Slo
   const version = versionsHeld(state, text).find((one) => one.act === act);
   if (version === undefined || !approvalsHeld(state, text).some((one) => one.version === version.version)) return [];
   const fill = fillsKept(state, version).find((one) => fillSlot(one.blank) === slot);
-  if (fill === undefined || fill.value === null) return [];
+  // Where nothing else stood in the blank, nothing of the letter will have to go for another's sake.
+  if (fill === undefined || fill.value === null || fill.passages.length < 2) return [];
   const words = passageWords(state, version, fill);
   return fill.passages.flatMap(({ of, place }, at) => {
     const isGone = of.some((one) => wholeExpunging(state.given.record, one) !== null);
