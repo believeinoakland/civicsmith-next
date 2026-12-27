@@ -139,7 +139,7 @@ export const waitingRun: RunOf<typeof C.readingsWaiting> = async (state, ctx, ar
 
 function waitingShown(shelf: Shelf, item: InboxItem): C.ReadingWaiting {
   const about = aboutOf(item);
-  if (about === null || item.words === null) throw new TypeError("review-copies: what waits says nothing");
+  if (about === null) throw new TypeError("review-copies: what waits is about nothing");
   return {
     item: item.item,
     ...(about.is === "comment" ? { is: about.is, on: about.on } : { is: about.is }),

@@ -128,17 +128,20 @@ function commenting(view: ReviewView): View {
 
 type Waiting = Answer<"readingsWaiting">["items"][number];
 
-/** Taking in what a reader sent, or putting it away, which any member who takes part and may contribute does. */
-const takingIn = (view: ReviewView, item: string): View =>
+/** Taking in what a reader sent, or putting it away, which any member who takes part and may contribute does. What has
+ *  no words any more is only put away. */
+const takingIn = (view: ReviewView, { item, words }: Waiting): View =>
   layout(
     "acts",
-    act(OPS.recordReading, {
-      key: item,
-      reason: "none",
-      args: () => ({ project: view.address.subject ?? "", item }),
-      ...told(view, OPS.recordReading),
-      then: ({ written: { counts } }) => view.remember({ uncounted: counts === false }),
-    }),
+    words === null
+      ? null
+      : act(OPS.recordReading, {
+          key: item,
+          reason: "none",
+          args: () => ({ project: view.address.subject ?? "", item }),
+          ...told(view, OPS.recordReading),
+          then: ({ written: { counts } }) => view.remember({ uncounted: counts === false }),
+        }),
     act(OPS.discardItems, {
       key: item,
       tone: "quiet",
@@ -151,7 +154,7 @@ const waitingRow = (view: ReviewView, one: Waiting): View =>
   row({
     key: `waiting-${one.item}`,
     mark: withIcon("clock"),
-    words: written(one.words),
+    words: one.words === null ? said("screen.review-copy.waiting-lost") : written(one.words),
     beneath: line(
       said(codeWord("review-copies.reading-sent.is", one.is)),
       one.by.recipient === null ? expunged : called(one.by.recipient),
@@ -161,7 +164,7 @@ const waitingRow = (view: ReviewView, one: Waiting): View =>
         ? null
         : sentences(said("screen.review-copy.on"), said(codeWord("case-drafts", one.on))),
     ),
-    end: isIn(view) && contributes(view) ? takingIn(view, one.item) : null,
+    end: isIn(view) && contributes(view) ? takingIn(view, one) : null,
   });
 
 /** What readers sent that no member has taken in yet, in their own words, which join the draft once one does. */

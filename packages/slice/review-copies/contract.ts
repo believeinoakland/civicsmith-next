@@ -901,13 +901,14 @@ export const acknowledgeStatement: Op<
 /** What a reader sent on a draft that waits: the inbox item, by which `recordReading` takes it in and `discardItems` of
  *  `intake/inbox` puts it away; whether it is a comment, and then the part it is on, or `null` for the whole draft, or
  *  an acknowledgment; the reader, by the name on their grant, and the grant; their words; and when it came. The name is
- *  `null` once it was expunged. */
+ *  `null` once it was expunged. The words are `null` where the item came back with a part of a team's copy in which they
+ *  couldn't be read: `recordReading` then answers `reading_gone`, and it can only be put away. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 export type ReadingWaiting = {
   readonly item: InboxId;
   readonly by: { readonly recipient: ReaderName; readonly grant: GrantId };
-  readonly words: string;
+  readonly words: string | null;
   readonly at: Instant;
 } & ({ readonly is: "comment"; readonly on: DraftPart | null } | { readonly is: "acknowledgment" });
 
@@ -928,7 +929,7 @@ export const readingsWaiting: Op<
 /** No inbox item of that id is a reader's, about a draft of that project, that the caller may see. */
 export type ReadingUnknown = "reading_unknown";
 
-/** The item was discarded, or what it held was expunged. */
+/** The item was discarded, or what it held was expunged or didn't come back with a team's copy. */
 export type ReadingGone = "reading_gone";
 
 /** Takes an inbox item a reader sent, and records it as theirs, naming the grant it came through: a comment joins the

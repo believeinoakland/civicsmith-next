@@ -95,6 +95,9 @@ test("what a reader sent is offered to be taken in by any member who may contrib
     assert.equal(acts.filter((act) => act === "record_review_reading").length, 1, one);
     assert.ok(!says("screen.review-copy.waiting-none"));
   }
+  const { acts, says } = at({ waiting: yes(page([{ ...sent, words: null }])) });
+  assert.ok(says("screen.review-copy.waiting-lost") && acts.includes("discard_items"));
+  assert.ok(!acts.includes("record_review_reading"));
   assert.ok(at().says("screen.review-copy.waiting-none"));
   assert.ok(!at({}, { waitingOn: ["after"] }).says("screen.review-copy.waiting-none"));
 });

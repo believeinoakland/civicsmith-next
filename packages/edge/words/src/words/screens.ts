@@ -11591,6 +11591,7 @@ export const SCREEN_WORDS = {
   "screen.review-copy.waiting": { en: "What readers sent" },
   "screen.review-copy.waiting-owners": { en: "The project's owners are told when a reader sends something." },
   "screen.review-copy.waiting-none": { en: "Nothing from a reader waits." },
+  "screen.review-copy.waiting-lost": { en: "What they wrote didn't come back with your team's copy." },
   "screen.review-copy.uncounted": {
     en: "What the case leaves out has changed since they read it, so their word is kept and doesn't count.",
   },

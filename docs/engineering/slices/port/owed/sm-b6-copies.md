@@ -8,4 +8,4 @@
 
 - `intake/inbox` `itemsWaiting` -> none: new, and `slice/review-copies` asks it here.
 - `slice/review-copies` `readingsWaiting`, `ReadingWaiting` -> none: new, and Review copy of `ui/case` reads it here in place of the member's feed.
-- `slice/review-copies` `CASE_DRAFTS_ITEMS` -> none: a comment.
+- `slice/review-copies` `CASE_DRAFTS_ITEMS`, `ReadingGone` -> none: a comment.

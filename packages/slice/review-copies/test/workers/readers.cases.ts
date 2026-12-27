@@ -1,6 +1,7 @@
 // Readers: links made and ended, the door they open, what is sent through one, and how a member records it.
 import assert from "node:assert/strict";
 import { inboxLocked } from "@civicsmith/intake-inbox";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "./both.ts";
 import { newCase, publish } from "./editions.ts";
@@ -458,6 +459,23 @@ export const Cases = casesObject({
       (await read(null, 9)).items.map((one) => one.item),
       [ack],
     );
+    // One whose words couldn't be read in a part of a team's copy hides none of the others, and is only put away.
+    const { seen, putBack } = inboxLocked(w.inbox);
+    const kept = seen(await w.as("ann")).find(({ key, row }) => key === ack && "about" in row);
+    assert.ok(kept);
+    const lost = `${ack.slice(0, -1)}${ack.endsWith("2") ? "3" : "2"}`;
+    assert.equal(
+      putBack([{ ...kept, key: lost, row: { ...kept.row, item: lost } }], instantAt(w.clock.now(), "millisecond")),
+      0,
+    );
+    assert.deepEqual(
+      new Map((await read(null, 9)).items.map((one) => [one.item, one.words])),
+      new Map([
+        [ack, "I read what you leave out."],
+        [id(lost), null],
+      ]),
+    );
+    assert.equal(await w.refused("bo", C.recordReading, { project: TIPS, item: lost }), "reading_gone");
   },
 
   "what a reader sent is recorded on a draft published since, and changes nothing of the case": async (state, env) => {
