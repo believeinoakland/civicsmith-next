@@ -83,7 +83,7 @@ async function findingOn(w: World) {
     await pause();
     return composed(w, draft, { as }, "ann", worded(question));
   };
-  return { port, question, did, duty, made };
+  return { port, question, did, duty, made, code };
 }
 
 export const Cases = casesObject({
@@ -95,7 +95,7 @@ export const Cases = casesObject({
   "a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone":
     async (state, env) => {
       const w = world(state, env);
-      const { port, question, did, duty, made } = await findingOn(w);
+      const { port, question, did, duty, made, code } = await findingOn(w);
       const against = async () => (await made()).evidence.facts.chain?.[0]?.againstOffice;
       const told = async (of: C.CaseComposed) =>
         (await judged(w, of)).notices.flatMap((one) =>
@@ -151,7 +151,11 @@ export const Cases = casesObject({
 
       const right = await office(w, "Harbor Office");
       const was = kept(second);
-      assert.deepEqual(C.whatMoved(checksOf(w), was, null).causes, []);
+      const { causes, untold } = C.whatMoved(checksOf(w), was, null);
+      assert.deepEqual([causes, untold], [[], false]);
+      // A policy recorded in what the case brings may be what a passage of it cites as the office's duty.
+      await normIn(w, code, { kind: "policy", issuer: { entity: right }, citation: "Harbor Policy 2" });
+      assert.equal(C.whatMoved(checksOf(w), was, null).untold, true);
       await w.done("ann", correctOffice, { office: port, to: right });
       assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
       const corrected = await made();
