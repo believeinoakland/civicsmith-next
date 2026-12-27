@@ -688,7 +688,8 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
  *  laid it, or it was laid as of one act alone. It is laid, or laid anew as what it is; an attestation that is of
  *  another event is split off first. Its `reason` is a `FoundThere`. */
 export type ReadsThere = "reads_there";
-/** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`.
+/** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`,
+ *  and `read_by` `machine` where a machine alone read any of them there.
  *  `every_paper_is_of_its_kind`: of a look, each holds those of its kind. `says_what_is_asked`: the document, with the
  *  first `words` and the `page` or `para` they stand at, where that can be told, and `read_by` `machine` where a machine alone
  *  read them there. `search_found_it`: the same of the paper that names the act by the

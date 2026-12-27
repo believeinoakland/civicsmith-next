@@ -10,7 +10,7 @@ import type { Wording } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { countsHere, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { hides, holdsAll, placesIn, searchedIn, spaced } from "./found.ts";
+import { hides, holdsAll, phrasesRead, placesIn, searchedIn, spaced } from "./found.ts";
 import { asksOf, lookLaid } from "./laid.ts";
 import { accuses, acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
 import type { Named } from "./named.ts";
@@ -93,21 +93,23 @@ const isSure = (state: State, document: string): boolean => searchedIn(state, do
 
 /** Whether it is of none of the kinds: the words that such a one must hold don't all stand in it. A kind that needs no
  *  words can't be told by them. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function kindFinds(state: State, { question, row, documents }: Leaving): Finds {
   const isTold = kindsOf(question).every(({ holds }) => holds.length > 0);
   const each = documents.map(({ document, kinds }) => {
     const is = kinds.find(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
-    if (is !== undefined) return is.holds;
+    if (is !== undefined) return { holds: is.holds, read: phrasesRead(state, document, is.holds, termStands) };
     return isSure(state, document) && isTold ? "so" : "nothing";
   });
   // Of a look one document that isn't what it was laid as is enough.
   if (each.includes("so")) return "so";
   if (each.includes("nothing")) return "nothing";
   if (row?.lays === "look") return otherwise("every_paper_is_of_its_kind");
-  const holds = each.flatMap((one) => (typeof one === "string" ? [] : one));
+  const found = each.flatMap((one) => (typeof one === "string" ? [] : [one]));
   return otherwise("holds_words_of_kind", {
     documents: documents.map(({ document }) => document),
-    words: [...new Set(holds)].join("; "),
+    words: [...new Set(found.flatMap(({ holds }) => holds))].join("; "),
+    read: found.some(({ read }) => read === "machine") ? "machine" : "own",
   });
 }
 /** Whether what the question asks stands nowhere in it. Of a passage the document is searched whole, whichever part of
