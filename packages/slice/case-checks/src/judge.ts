@@ -6,7 +6,15 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CaseFault, type CaseWant, CHECKED, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
-import { CHECKS, checkCaseDocument, checkStated, type DocumentCheck, type RecordCheck, type StatedFault, type StatedParts } from "@civicsmith/slice-case-judging";
+import {
+  CHECKS,
+  checkCaseDocument,
+  checkStated,
+  type DocumentCheck,
+  type RecordCheck,
+  type StatedFault,
+  type StatedParts,
+} from "@civicsmith/slice-case-judging";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import { type Found, JUDGED, type Judging } from "./checks.ts";

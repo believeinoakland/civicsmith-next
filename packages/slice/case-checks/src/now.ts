@@ -61,9 +61,7 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   // A case that fails its own checks, or has no text, the published record can't be asked of: each of those is a fault,
   // with nothing taken for told by what is wanted, since nothing wanted is told here.
   if (!look.foreseen)
-    own.push(
-      ...documentFaults(document, "asked" in of ? compositionOf(of).undrawn : new Set<never>(), []),
-    );
+    own.push(...documentFaults(document, "asked" in of ? compositionOf(of).undrawn : new Set<never>(), []));
 
   own.push(...statedFaults(document, look.stated));
 
