@@ -1082,7 +1082,9 @@ function determinations(teller: Teller): readonly Block[] {
             when: whenWords(say, act.when),
           }),
           say("label.record_id", { document: determination }),
-          ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
+          ...(act.actedBy.length === 0
+            ? []
+            : [say("determination.acted_by", { names: act.actedBy.map(inOneLine).join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),

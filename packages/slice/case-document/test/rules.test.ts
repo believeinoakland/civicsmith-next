@@ -227,8 +227,8 @@ test("no words of a member or a document begin a line of their own, where they w
   assert.ok("leftOut" in one);
   const leftOut = one.leftOut.map((out) => ({ ...out, says: forged }));
   const said = { says: forged, shownBy: [{ notCarried: true }] } as const;
-  const act = { what: forged, office: "the city", when: null, actedBy: [] };
-  const of = holding(byRules([told({}, { leftOut })], { act, cause: said, effect: said }));
+  const act = { what: forged, office: forged, when: null, actedBy: [forged] };
+  const of = holding(byRules([told({}, { words: forged, leftOut })], { act, cause: said, effect: said }));
   assert.ok(!writeCaseDocument(of).includes("\n| ") && !/^ +\| /m.test(section(of)));
 });
 

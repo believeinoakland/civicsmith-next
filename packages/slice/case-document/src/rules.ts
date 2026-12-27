@@ -207,35 +207,38 @@ function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string |
 export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   const { say } = teller;
   const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows } = rule;
-  const named = { norm, title, cited_as: citedAs };
+  const named = { norm, title: inOneLine(title), cited_as: inOneLine(citedAs) };
   const held = [...new Set(heldIn.map((one) => one.document))].map(teller.document);
-  return item(portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion }), [
-    list([
-      "none" in rule
-        ? rule.none === "overridden"
-          ? // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-            say("rule.none.overridden", { by: rule.overriddenBy.join("; ") })
-          : say(`rule.none.${rule.none}`)
-        : say("rule.states", { says: rule.says }),
-      words === null ? say("rule.words_not_given") : say("rule.words", { words }),
-      ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
-      // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-      say(`force.${inForce.answer}`, { because: inOneLine(inForce.because) }),
-      say(`binding.${binding.answer}`, { body: binding.body, because: inOneLine(binding.because) }),
-      ...rows.map(({ requires, did }) =>
-        item(
-          say("rule.requires", { requires: inOneLine(requires) }),
-          did === null
-            ? [paragraph(say("determination.done_not_shown"))]
-            : [
-                paragraph(say("determination.done", { says: inOneLine(did.says) })),
-                paragraph(teller.shown(did.shownBy)),
-              ],
+  return item(
+    portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion: inOneLine(portion) }),
+    [
+      list([
+        "none" in rule
+          ? rule.none === "overridden"
+            ? // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+              say("rule.none.overridden", { by: rule.overriddenBy.map(inOneLine).join("; ") })
+            : say(`rule.none.${rule.none}`)
+          : say("rule.states", { says: rule.says }),
+        words === null ? say("rule.words_not_given") : say("rule.words", { words: inOneLine(words) }),
+        ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
+        // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+        say(`force.${inForce.answer}`, { because: inOneLine(inForce.because) }),
+        say(`binding.${binding.answer}`, { body: inOneLine(binding.body), because: inOneLine(binding.because) }),
+        ...rows.map(({ requires, did }) =>
+          item(
+            say("rule.requires", { requires: inOneLine(requires) }),
+            did === null
+              ? [paragraph(say("determination.done_not_shown"))]
+              : [
+                  paragraph(say("determination.done", { says: inOneLine(did.says) })),
+                  paragraph(teller.shown(did.shownBy)),
+                ],
+          ),
         ),
-      ),
-      ...("none" in rule ? [] : outcomeLines(teller, rule)),
-    ]),
-  ]);
+        ...("none" in rule ? [] : outcomeLines(teller, rule)),
+      ]),
+    ],
+  );
 }
 
 /** What Civicsmith states against an office in a finding, in the parts its published form has. */
@@ -246,9 +249,15 @@ export function againstBlocks(teller: RuleTeller, one: AgainstOfficeStated): rea
   const { office, criteria, condition, says, cause, effect } = one;
   const { as, citedAs, portion, words } = criteria;
   return [
-    paragraph(say(`against.${as}`, { office, cited_as: citedAs, words: words ?? say("label.not_stated") })),
+    paragraph(
+      say(`against.${as}`, {
+        office: inOneLine(office),
+        cited_as: inOneLine(citedAs),
+        words: words === null ? say("label.not_stated") : inOneLine(words),
+      }),
+    ),
     list([
-      ...(portion === null ? [] : [say("label.portion", { portion })]),
+      ...(portion === null ? [] : [say("label.portion", { portion: inOneLine(portion) })]),
       say("against.condition", { what: inOneLine(condition) }),
       say("rule.states", { says }),
       cause === "not_established"
