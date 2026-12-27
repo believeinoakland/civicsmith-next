@@ -133,6 +133,12 @@ const fileOf = (state: HeldState, edition: string, path: string | null, sha: str
       )) ?? {};
 const waitingAs = ({ filing }: Edition): "waits" | "held_back" => (filing === "held_back" ? "held_back" : "waits");
 
+const materialRead = (state: HeldState, edition: Edition, row: Row): C.ImportedMaterial => ({
+  sha256: String(row.sha) as Sha256Hex,
+  title: textOrNull(row.title),
+  held: heldAs(state, edition, row),
+});
+
 export async function materialsRun(
   state: HeldState,
   { at, after, limit }: OfEdition,
@@ -146,23 +152,22 @@ export async function materialsRun(
   const rows = batches(from.value, (last) =>
     state.rows(sql`SELECT * FROM ${MATERIAL} WHERE edition = ${edition.id} AND n > ${last} ORDER BY n LIMIT 200`),
   );
-  return accept(
-    await pageOf(
-      state,
-      list,
-      rows,
-      limitOf(limit),
-      (row): C.ImportedMaterial => ({
-        sha256: String(row.sha) as Sha256Hex,
-        title: textOrNull(row.title),
-        held: heldAs(state, edition, row),
-      }),
-    ),
-  );
+  return accept(await pageOf(state, list, rows, limitOf(limit), (row) => materialRead(state, edition, row)));
 }
 
 // ---- what the packages above ask ----
 
+/** Those of what an edition's case rests on that are named, in the case's order. */
+export const materialsNamed = (
+  state: HeldState,
+  edition: Edition,
+  of: readonly string[],
+): readonly C.ImportedMaterial[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${MATERIAL} WHERE edition = ${edition.id} AND sha IN (SELECT value FROM json_each(${JSON.stringify(of)})) ORDER BY n`,
+    )
+    .map((row) => materialRead(state, edition, row));
 /** The documents that capture filed from an edition, or those filed of one that it states, from whichever edition. */
 export const documentsFiled = (state: HeldState, edition: string, material: string | null): readonly InformationId[] =>
   state

@@ -2819,6 +2819,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     safety,
     views,
     renditions,
+    importing,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

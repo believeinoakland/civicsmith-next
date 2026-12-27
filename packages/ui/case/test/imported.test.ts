@@ -160,3 +160,44 @@ test("a case that didn't fit is brought in apart, and only its member sends the 
   assert.ok(all(waiting).acts.includes("put_piece"));
   assert.ok(!all(waiting, { ...MEMBER, member: "dev" }).acts.includes("put_piece"));
 });
+
+// canon:nzqapm — Import, recreation and acceptance
+// canon:tnxf4b — The removal of cited material is never silent
+test("what a finding rests on is told once it is opened, each as its publisher's, with a document removed here said", () => {
+  const leg = { role: "supports", ground: null, facts: {} };
+  const quoting = {
+    ...{ ...leg, target: { kind: "content" }, version: { capture: SHA } },
+    passages: [{ capture: SHA, quoted: "The port shall charge rent." }],
+  };
+  const reason = (n: number, states: object, more: object = {}) => ({
+    ...{ leg: n, states, finding: null, calculates: null, materials: { all: 0, first: [] }, taken: [], ...more },
+  });
+  const removed = { sha256: SHA, title: "Lease", held: { state: "removed", expunged: null, stillFiled: null } };
+  const reasons = list([
+    reason(0, quoting, { materials: { all: 1, first: [removed] }, taken: [{ material: SHA, by: "entry" }] }),
+    reason(1, { ...leg, target: { kind: "inquiry" } }, { finding: { ref: {}, key: "f2", claim: "Claim 2" } }),
+  ]);
+  const findings = [finding(1, "recreated")];
+  assert.ok(!at({ findings, readings: { reasons } }).says("screen.imported-case.reason"));
+  const open = (edition: number) =>
+    at({ findings, readings: { reasons } }, { rests: { at: { imported: CASE, edition }, finding: "INQ-1" } });
+  const shown = open(2);
+  assert.equal(shown.keys.filter((key) => key === "screen.imported-case.reason").length, 2);
+  assert.ok(shown.says("screen.imported-case.reasons-says") && shown.says("screen.imported-case.taken"));
+  assert.ok(shown.says(codeWord("import-keeping.imported-material.held", "removed")));
+  // The finding of another edition that has the same name stays closed.
+  assert.ok(!open(1).says("screen.imported-case.reason"));
+});
+
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+test("an edition laid out says whose it is and how it was checked, and never that all agrees where it does not", () => {
+  const laid = (some: Some = {}) => at(some, { laid: true });
+  const whole = laid({ one: { marks: { ...edition.marks, did_not_recreate: 0 } } });
+  for (const key of ["laid-says", "laid-checked", "laid-as-said"])
+    assert.ok(whole.says(`screen.imported-case.${key}`), key);
+  assert.ok(whole.says(codeWord("import-keeping", "shown")));
+  const not = laid();
+  assert.ok(not.says("screen.imported-case.laid-differs") && !not.says("screen.imported-case.laid-as-said"));
+  const unchecked = laid({ one: { check: null } });
+  assert.ok(unchecked.says("screen.imported-case.check-none") && !unchecked.says("screen.imported-case.laid-checked"));
+});
