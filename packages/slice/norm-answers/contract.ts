@@ -613,10 +613,11 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
  *  laid it, or it was laid as of one act alone. It is laid, or laid anew as what it is; an attestation that is of
  *  another event is split off first. */
 export type ReadsThere = "reads_there";
-/** Words of a member's own say that an office or an official violated, broke or failed to follow a rule
- *  (`accusingWords` of `found/rule-questions`); the refusal names them. They state what happened, or place Civicsmith's
+/** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they
+ *  followed one (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may say so only
+ *  where its words stand in a piece that the same act names, but for a member's own account. The member's words state what happened, or place Civicsmith's
  *  own statement. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type WordsAccuse = "words_accuse";
 /** Takes a question of a norm, something laid before it or a document that bears on it, why, and the pieces that show
  *  it, none where nothing does, and leaves it out: it counts no more there, and stays readable with this. Rung:

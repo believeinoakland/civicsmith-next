@@ -178,9 +178,14 @@ export const Cases = casesObject({
       await w.refused("ann", leaveOut, leaving(of, "approved_first", { laid: first.laid }, "says_nothing")),
       "reads_there",
     );
-    const { norm } = await out(second.laid, "says_nothing");
-    assert.equal(questionOf(norm, "approved_first")?.leftOut[0]?.checked, false, "a vote stands in what it looked at");
+    // While the first look stands, its words find the item in the second's papers too.
+    assert.equal(
+      await w.refused("ann", leaveOut, leaving(of, "approved_first", { laid: second.laid }, "says_nothing")),
+      "reads_there",
+    );
     await out(first.laid, "another_act");
+    const { norm } = await out(second.laid, "says_nothing");
+    assert.equal(questionOf(norm, "approved_first")?.leftOut[1]?.checked, false, "a vote stands in what it looked at");
     // Another calendar, laid without the words that show it to be one, tells of a sitting whose minutes nobody has.
     const more = [await as(await listing(2, "10 May 2021"), "calendar_of_sittings", [])];
     const third = await put(await look(3, silent, more));

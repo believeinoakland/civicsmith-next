@@ -1,7 +1,7 @@
 // Laying something before a question, and trying what it would read as. A member says which document, which kind and which
 // piece, and never what it comes to. An act judges first, waits for what must be waited for, and judges again in the
 // transaction that writes.
-import { accusingWords, type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
+import { accusingUnlessGiven, type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -11,7 +11,7 @@ import { cite, contentNamed, type NotCitableNow, type PieceAsked, type PieceName
 import type * as C from "../contract.ts";
 import { countsHere } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { type Slot, slotsOf } from "./laid.ts";
+import { letterOf, pieceRead, type Slot, slotsOf } from "./laid.ts";
 import { type Named, named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
 import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
@@ -38,10 +38,22 @@ export function acted(state: State, ctx: CallContext, of: C.ActAndNorm) {
   return acts.may ? read : refuse(acts.why);
 }
 
-/** The words of a text that accuse, as the refusal names them with the field they stand in, or `null` for none. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
-export function accuses({ list }: WorkedOut, field: string, words: string): OffendingItems | null {
-  const [first] = accusingWords(words, list.place) ?? [];
+/** The words of a text that say whether a rule was followed, as the refusal names them with the field they stand in, or
+ *  `null` for none. One that quotes them may, where they stand so in a piece that the act itself names, but for a member's
+ *  own account. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export function accuses(
+  state: State,
+  { list }: WorkedOut,
+  field: string,
+  words: string,
+  shownBy: readonly PieceAsked[],
+): OffendingItems | null {
+  const given = () =>
+    shownBy
+      .filter(({ document }) => letterOf(state, document) !== null)
+      .flatMap((piece) => pieceRead(state, piece)?.words ?? []);
+  const [first] = accusingUnlessGiven(words, list.place, given) ?? [];
   if (first === undefined) return null;
   const { facts = [] } = atField(field);
   return { facts: [...facts, { name: "words", value: first.words }] };

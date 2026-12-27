@@ -1753,7 +1753,7 @@ export const REFUSALS = {
     "Reload the page to see the sums that still need a word from you.",
   ],
   words_accuse: [
-    "Your words say that somebody broke a rule. Only Civicsmith states that, from the evidence.",
+    "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
     "Say what happened, or place Civicsmith's own statement.",
   ],
   nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],

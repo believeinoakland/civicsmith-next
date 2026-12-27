@@ -86,3 +86,44 @@ export async function checked(w: W, piece: { readonly document: string; readonly
     compared: "I read it beside the scan.",
   });
 }
+
+/** A word processor's file of these paragraphs, the last of which it hides. */
+export function hiding(...paragraphs: readonly string[]): Uint8Array {
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const at = "http://schemas.openxmlformats.org";
+  const main = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
+  const said = paragraphs.map(
+    (text, n) =>
+      `<w:p><w:r>${n === paragraphs.length - 1 ? "<w:rPr><w:vanish/></w:rPr>" : ""}<w:t>${text}</w:t></w:r></w:p>`,
+  );
+  return stored({
+    "[Content_Types].xml": `${head}<Types xmlns="${at}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="${main}"/></Types>`,
+    "_rels/.rels": `${head}<Relationships xmlns="${at}/package/2006/relationships"><Relationship Id="r1" Type="${at}/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
+    "word/document.xml": `${head}<w:document xmlns:w="${at}/wordprocessingml/2006/main"><w:body>${said.join("")}</w:body></w:document>`,
+  });
+}
+/** Files in a ZIP archive, each as it is. */
+function stored(files: Readonly<Record<string, string>>): Uint8Array {
+  const [locals, central]: [number[], number[]] = [[], []];
+  const little = (value: number, size: number) => Array.from({ length: size }, (_, n) => (value >>> (8 * n)) & 255);
+  for (const [name, text] of Object.entries(files)) {
+    const [named, body] = [bytesOf(name), bytesOf(text)];
+    const sizes = [...little(crc32(body), 4), ...little(body.length, 4), ...little(body.length, 4)];
+    const common = [...little(20, 2), ...little(0, 4), ...little(0, 2), ...little(33, 2), ...sizes];
+    const lengths = [...little(named.length, 2), ...little(0, 2)];
+    central.push(...little(0x02014b50, 4), ...little(20, 2), ...common, ...lengths, ...little(0, 10));
+    central.push(...little(locals.length, 4), ...named);
+    locals.push(...little(0x04034b50, 4), ...common, ...lengths, ...named, ...body);
+  }
+  const count = Object.keys(files).length;
+  const end = [...little(count, 2), ...little(count, 2), ...little(central.length, 4), ...little(locals.length, 4)];
+  return new Uint8Array([...locals, ...central, ...little(0x06054b50, 4), ...little(0, 4), ...end, 0, 0]);
+}
+function crc32(bytes: Uint8Array): number {
+  let crc = -1;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let n = 0; n < 8; n++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ -1) >>> 0;
+}

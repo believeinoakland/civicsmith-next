@@ -57,12 +57,17 @@ export type Searched = {
   readonly reading: string;
   readonly units: readonly Unit[];
   readonly through: ReadThrough;
+  /** What the file says of its own and hides, as an office file may: no reader sees it, so it is searched for nothing but
+   *  whether what is asked stands there (`hides`). */
+  readonly hidden: readonly string[];
 };
-const NOTHING: Searched = Object.freeze({ reading: "", units: Object.freeze([]), through: "part" });
+const NOTHING: Searched = Object.freeze({
+  ...{ reading: "", units: Object.freeze([]), through: "part" as const },
+  hidden: Object.freeze([]),
+});
 const BATCH = 500;
 
-/** One that is out of use, waits to be read or can't be read has no units, and was read in part; so was one that hides
- *  words of its own, which no reader sees and which may say otherwise. */
+/** One that is out of use, waits to be read or can't be read has no units, and was read in part. */
 export const searchedIn = (state: State, document: string): Searched =>
   onceIn(state, null, `held text ${document}`, () => {
     const { text, whole } = state.given;
@@ -70,26 +75,30 @@ export const searchedIn = (state: State, document: string): Searched =>
     if (held === null || held === undefined || typeof held === "string") return NOTHING;
     const units: Unit[] = [];
     let after: Parameters<typeof unitsHeld>[2] = null;
-    let [reading, hides] = ["", false];
+    const hidden: string[] = [];
+    let reading = "";
     do {
       const batch = unitsHeld(text, idOf(document), after, BATCH);
       if (!batch.ok) return NOTHING;
       reading = batch.value.reading;
       for (const unit of batch.value.units)
-        if (unit.says === "document" && unit.hidden) hides = true;
+        if (unit.says === "document" && unit.hidden) hidden.push(unit.text);
         else if (unit.says === "document")
           units.push({ place: unit.place, text: unit.text, read: unit.machineRead ? "machine" : "own" });
       after = batch.value.next;
     } while (after !== null);
-    const isWhole = held.stands === "read" && held.complete === "whole" && !hides;
+    const isWhole = held.stands === "read" && held.complete === "whole";
     const read = units.map((unit) =>
       unit.read === "machine" && isChecked(state, document, unit.place, unit.text)
         ? { ...unit, read: "checked" as const }
         : unit,
     );
     const isUnchecked = read.some((one) => one.read === "machine");
-    return { reading, units: read, through: !isWhole ? "part" : isUnchecked ? "unchecked" : "whole" };
+    return { reading, units: read, through: !isWhole ? "part" : isUnchecked ? "unchecked" : "whole", hidden };
   });
+/** Whether what a document hides holds what is asked: it was read in part then, since that may say otherwise. */
+export const hides = (state: State, document: string, holds: (text: string) => boolean): boolean =>
+  searchedIn(state, document).hidden.some(holds);
 
 /** Whether a phrase stands in a text. */
 type Stands = (text: string, phrase: string) => boolean;

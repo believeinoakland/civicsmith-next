@@ -10,7 +10,7 @@ import type { Wording } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { countsHere, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { holdsAll, placesIn, searchedIn } from "./found.ts";
+import { hides, holdsAll, placesIn, searchedIn } from "./found.ts";
 import { asksOf } from "./laid.ts";
 import { accuses, acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
 import type { Named } from "./named.ts";
@@ -98,10 +98,12 @@ function kindFinds(state: State, { question, documents }: Leaving): Finds {
 function sayingFinds(state: State, { working, question, row, documents }: Leaving): Finds {
   const { list, asked } = working;
   const given = asked.answers.find((one) => one.question === question.question);
-  const isKnown = documents.every(
+  const isSureOf = documents.every(
     ({ document, kinds }) => isSure(state, document) && kinds.every(({ holds }) => holds.length > 0),
   );
   const asks = asksOf(list, question.question);
+  const isHidden = documents.some(({ document }) => hides(state, document, (text) => asks.find(text).length > 0));
+  const isKnown = isSureOf && !isHidden;
   const isThere = documents.some(({ document }) => {
     const { places, joined } = placesIn(state, document, asks);
     return places.length > 0 || joined > 0;
@@ -148,10 +150,10 @@ function judged(
   const leaving = leavingOf(state, at, question, what);
   if (!leaving.ok) return leaving;
   const { working } = leaving.value;
-  const accusing = accuses(working, "says", text.words);
-  if (accusing !== null) return refuse("words_accuse", accusing);
   const may = piecesMay(state, at, [...new Set(shownBy.map(({ document }) => document))], shownBy, taken);
   if (!may.ok) return may;
+  const accusing = accuses(state, working, "says", text.words, shownBy);
+  if (accusing !== null) return refuse("words_accuse", accusing);
   const found = finds(state, why, leaving.value);
   if (found === "otherwise") return refuse("reads_there");
   if (shownBy.length > NORM_ANSWERS_MAX.leftOut)

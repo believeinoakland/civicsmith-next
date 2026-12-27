@@ -27,6 +27,7 @@ import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slic
 import type * as C from "../contract.ts";
 import {
   type Asks,
+  hides,
   isChecked,
   overUnitsBy,
   placesIn,
@@ -181,7 +182,7 @@ function hadFrom(state: State, { list, place }: ListHeld, document: string): Doc
   return fetched.ok && fetched.value.some(({ servedFrom }) => isOwn(servedFrom)) ? "from_body" : "otherwise";
 }
 /** What a copy of a document is worth as evidence, by its letter; `null` for one without, as a member's own account. */
-const letterOf = (state: State, document: string): DocumentLaid["copy"] => {
+export const letterOf = (state: State, document: string): DocumentLaid["copy"] => {
   const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(document));
   return grade.ok ? grade.value.letter : null;
 };
@@ -244,7 +245,8 @@ function sumsLaid(
     const [{ figure = null } = {}] = find(read.words);
     return { read, said: figure === null ? null : said(figure) };
   });
-  return { each, through: isOther ? "part" : through };
+  const isHiding = hides(state, document, (text) => find(text).length > 0);
+  return { each, through: isOther || isHiding ? "part" : through };
 }
 /** The words that a passage shows, widened to whole sentences, `null` where they are not there, or where another piece
  *  that a member gave with it, as of its day or a count, can't be read. */
@@ -279,7 +281,8 @@ export function passageLaid(
     return unit === undefined ? [] : [wordsIn(slot.document, unit, start, end)];
   });
   const { isOther } = overUnitsBy(state, slot.document, asks, of.laid);
-  return { ...base, elsewhere, through: isOther ? "part" : found.in.through };
+  const isHiding = hides(state, slot.document, (text) => asks.find(text).length > 0);
+  return { ...base, elsewhere, through: isOther || isHiding ? "part" : found.in.through };
 }
 
 // ---- a look ----
@@ -346,7 +349,8 @@ export function lookLaid(
     // So may one that runs over two units, as a month in one cell and its day in the next.
     const isUntold =
       found.some((one) => one.days.some(({ day }) => day === null)) ||
-      runningOver(units, (text) => daysIn(text, held.place)).length > 0;
+      runningOver(units, (text) => daysIn(text, held.place)).length > 0 ||
+      hides(state, slot.document, (text) => daysIn(text, held.place).length > 0);
     const days = found.flatMap(({ unit, days: all }) =>
       all.flatMap(({ start, end, day }) =>
         day === null ? [] : [{ day, read: wordsIn(slot.document, unit, start, end) }],
@@ -375,7 +379,7 @@ export function lookLaid(
     const named = units.filter(({ text }) => isNamed(text)).map((unit) => wordsIn(slot.document, unit));
     // Where a term runs over two units the items that name it aren't told by themselves, and a paper that names days and
     // not this one isn't shown to be of it: neither was read whole for what is asked.
-    const isOver = sought.some((words) => runsOver(units, words, termStands));
+    const isOver = sought.some((words) => runsOver(units, words, termStands)) || hides(state, slot.document, isNamed);
     const day = slot.day ?? "";
     const isOfDay = absence?.listed === null || namesDay(units, day, held);
     const as = documentLaid(state, held, slot, false);

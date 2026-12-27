@@ -119,6 +119,18 @@ export const Cases = casesObject({
     assert.deepEqual([waits.reads, questionOf(waits, "over_limit")?.unread], ["undetermined", [note]]);
     const accusing = "The council violated the bylaw.";
     assert.equal(await refused("over_limit", { document: note }, "says_nothing", accusing), "words_accuse");
+    // A quotation says so only where a piece that the act names has its words.
+    const quoted = leaving(
+      of,
+      "over_limit",
+      { document: note },
+      "says_nothing",
+      'It isn\'t "violated the bylaw".',
+    ) as object;
+    const by = async (document: string) => ({ ...quoted, shownBy: [await passage(w, document, 0)] }) as never;
+    const { document: letter } = await bring(w, "The auditor writes that the council violated the bylaw in May.");
+    assert.equal(await w.refused("ann", leaveOut, quoted as never), "words_accuse");
+    assert.equal(await w.refused("ann", leaveOut, await by(note)), "words_accuse");
     const left = await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
     const [out] = questionOf(left.norm, "over_limit")?.leftOut ?? [];
     assert.deepEqual([left.norm.reads, out?.checked, out?.says.words], ["asked_nothing", true, "It says so itself."]);
@@ -126,6 +138,8 @@ export const Cases = casesObject({
       left.norm.had.map(({ outcome }) => outcome),
       ["undetermined", "asked_nothing"],
     );
+    const quoting = { ...((await by(letter)) as object), question: "with_public_body" } as never;
+    assert.equal(questionOf((await w.done("ann", leaveOut, quoting)).norm, "with_public_body")?.leftOut.length, 1);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

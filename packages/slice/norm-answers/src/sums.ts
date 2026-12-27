@@ -119,7 +119,7 @@ function judged(
   const named = [...new Set(sums)];
   if (named.length === 0 || !named.every((sum) => others.some((one) => one.sum === sum)))
     return refuse("no_such_sum", { items: [idOf(document)] });
-  const accusing = accuses(working, "is", is.words);
+  const accusing = accuses(state, working, "is", is.words, []);
   if (accusing !== null) return refuse("words_accuse", accusing);
   const said = new Set(others.flatMap((one) => (one.said === null || one.sum === null ? [] : [one.sum])));
   const size = new Set([...said, ...named]).size;

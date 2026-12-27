@@ -332,6 +332,19 @@ test("a record is silent only where it is whole and every item on the act is acc
     [look({ items: { "2026-02-24": "24-118: approved, after it was continued to this day" } }), "named_unread"],
   ];
   for (const [l, why] of cases) assert.equal(by(l), why);
+  // A paper that wasn't read whole may name the act, though another of its day, or another look, says nothing of it.
+  const beside = (through: rq.ReadThrough) => ({ ...whole.held[1], of: doc("minutes", { document: "b" }), through });
+  const more = (through: rq.ReadThrough) => ({ ...whole, held: [...whole.held, beside(through)] }) as rq.RecordLooked;
+  assert.equal(by(more("whole")), "no");
+  assert.equal(by(more("part")), "record_incomplete");
+  assert.equal(by(more("unchecked")), "text_unchecked,record_incomplete");
+  assert.equal(by(whole, { ...more("part"), looked: "other" }), "record_incomplete");
+  const yes = { laid: [passed], looks: [more("part")] };
+  assert.equal(reads(vote(), yes), "record_incomplete", "it may tell that it was undone");
+  assert.equal(reads(vote(), { ...yes, looks: [more("whole")] }), "yes");
+  const calendar = { ...whole.listed[0], through: "part" as const, days: [] };
+  const lists = { ...whole, listed: [...whole.listed, calendar] } as rq.RecordLooked;
+  assert.equal(by(lists), "record_incomplete", "a list may hold a day that the other doesn't");
   // An item can be a whole page: what is said of another matter on it accounts for nothing.
   const page = (words: string) => by(look({ items: { "2026-02-24": words } }));
   assert.equal(
