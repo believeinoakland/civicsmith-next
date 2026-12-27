@@ -31,6 +31,7 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `form.ts`, `list.ts`                   | whether a value has the form of a list; whether its parts agree with the law's text, each other, its samples and examples |
 | `phrases.ts`, `reader.ts`, `days.ts`   | the one comparison of phrases; amounts, days and counts in words, by the place; the day that another is held against      |
+| `doubts.ts`                            | which words about a phrase, an amount or a day make it doubtful, by language; what a sentence says of the act alone       |
 | `passages.ts`                          | what one passage reads as                                                                                                 |
 | `values.ts`, `deeds.ts`, `silence.ts`  | how a question reads: an amount, a day or a name; a thing done or voted; a record that is silent, and its keeper          |
 | `questions.ts`, `told.ts`              | every question of a list, and in what order what is told of one stands                                                    |
