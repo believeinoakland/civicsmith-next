@@ -1,22 +1,4 @@
-# ui-action: what the next writer must know (after part 5, but for Brief counsel)
-
-WAITS for slice/counsel-packets. Its code (claude/six-counsel-packets, 83fbcb79e) doesn't type-check over slice/filings as it stands on this branch: src/show.ts:137 gives `disclosuresFor` an ActionId where the filings here take an ActionKind; claude/six-filings has the new signature. Once both are on origin/main: merge main, `pnpm install`, write Brief counsel, then the blind check. The folder was tried and taken out again.
-
-Everything else is done: seven screens built, exported, joined to ui/interface; the lines in ui/projects and ui/home; the canon's entry `ntnpmt` (fold-action.json here), CLAUDE.md with its keys, the unit's page, ui-drawings.md.
-
-## Brief counsel, what is left
-- Contract text (`counsel`, `n7d7y9`, id `brief-counsel`): "Briefing the team's lawyer, at `/app/brief-counsel/<project | action>` for the packets of one with assembling another, and at `/app/brief-counsel/<packet>` for one packet: each matter as it stands, whether anything was determined or not, the marks on every part and on the file, the chronology, exhibits beside the venue's standard, norms, theories, each a candidate, and the deadlines, one whose day isn't known said to be so; what this reader isn't shown; what moved since it was assembled; the next version, written after the last was read anew; and its file. A packet is for a claim or for a defense, and is never published or sent from here. The organizations that take such matters stand as facts."
-- Ids: ACTN-, BRIEF- (a packet), else a project. Ops: assemblePacket, readPacket, packets, exportPacket, openTheories, setTheoryAside, askForTheories (behind `offers`), proposeTheory (the assistant's). `seen` goes back with the next version; `packet_moved` = read again. `counsel_missing` at tier 3. Export takes a credit (`creditField`, `creditGiven` of credit.ts) and `told` (what leaves can't be called back), and is refused `packet_withheld` where `holds.withheld`; to one who has joined the project alone.
-- Not offered by the canon: expungeFromPackets (name it under "Owes").
-- Drawing `counsel`: counsel-desktop.png, counsel-phone.png here.
-- Then the ways there: `codeWord("filings","packet_offered")` on letters; `waysOn` of action.ts and `cannotPrepare` of send.ts (tier 3); a legal threat (hold-pressure.ts, action-pressure.ts). AT in parts.ts, ops.ts, package.json, tsconfig.json, `...counselPackets` in the names test, src/screens.ts of ui/interface, src/screens.ts of app/plane (a screen's id is listed there or it doesn't compile), words (`screen.brief-counsel.*`), its state tests (a tier 3 without counsel; withheld; moved), ui-drawings.md, CLAUDE.md, the unit's page (its first line under "Owes").
-- Canon: a fold on `ntnpmt`: `link` implements `n7d7y9`; edit its body after "what to keep elsewhere" with "; and brief the team's lawyer, for a claim or a defense". Then `canon package-keys packages/ui/action`.
-
-## For whoever checks and lands
-- origin/main was merged here with conflicts that were settled by hand in app/plane (compose.ts, program.ts, contract.ts, CLAUDE.md, a case of program.cases.ts), edge/words' say.test.ts, ui/interface and ui-drawings.md: slice/assistant's side beside slice/wizard-scripts'. For the form rule of pages (`form-action`) main's `formsOf` was taken and six-assistant's `formsGo` with its test dropped; wizard-scripts' `DRAFTED` is imported as `WIZARD_DRAFTED`. app/plane type-checks; its tests were not run here. claude/six-assistant has to settle the same.
-- `pnpm check` stops at slice/filings' type check (test/workers/cited.ts:38 lacks `againstOffice`, which main now asks); mended already on claude/six-filings. So ui/action and ui/interface, ui/home and ui/projects were type-checked by tsc and run by `node --test`: 41, 3, 24 and 66 pass; edge/words passed whole through the cache.
-- Open on ui/projects, not this unit's: n12mmfhm8 (bwh1tx, the owner concerned votes too), which rests on kernel/authority.
-- The hand-over of claude/six-filings: `passageElsewhere` in `wasSent` (text-sent.ts), below.
+# ui-action: all eight screens are written; nothing is left to write. account.md says what was done and what the checker must know.
 
 Shared, take it: parts.ts `AT` (add your addresses), `mayAct`, `courtBefore`/`courtBeforeAny`, `choicesOf`, `bundled`, `labelledEach`, `whenDay`, `byAndWhen`, `worded`/`wordedOrNone`; shown.ts; dating.ts; started.ts `statingTier`; naming.ts `whomIn`; removing.ts; choosing.ts; worth.ts; action-pressure.ts.
 

@@ -48,3 +48,6 @@
 - 03:56 sm-25-e WRITTEN at 849fb0140; its reader and lander STARTED. Ids: nd714y6ks,n2t4060ah,n10jhcbnm,n8ktbs4rk,n91r8aqhn,nejg6d53w,nqq5m0skj,n9jefnqcn,n5mayh94h,ntw0mneq2,n61qk3w8z,nz9rx56r7. The assistant needs `applied` where it handles a yes.
 - 04:02 935 ON MAIN: filings FIRST. letter_as_sent (item 930; qbravbxk2 with Bob: build as it stands). sm-25-j (six page packages hand on the note, handon.md) is free. nch41e74t (slice/registers RowVersion) goes with sm-25-d.
 - 04:02 STARTED filings' join with 935 and its pull request; then a reader, then merged.sh. Then packets, plans, replies, assistant, each: main merged in, its unread commits read, pull request.
+- 04:12 995 = sm-25-e at b28b6e851, its mends being READ; then merged.sh 995 nd714y6ks,n2t4060ah,n8ktbs4rk,n91r8aqhn,nejg6d53w,nqq5m0skj,n9jefnqcn,n5mayh94h,ntw0mneq2,n61qk3w8z,nz9rx56r7,n10jhcbnm,nv1kf7zmy,nww87b3tp,nsxfmdfsz. slice/case-checks' contract is at 99,771 bytes: units 8 and 10 of held-to.md add nothing to it.
+- 04:19 995 at d874bc728 all read; merged.sh runs. Question to Bob raised on ghfdbc (a no beside a claim that accuses); nothing waits.
+- 04:21 ui-case WRITTEN and checked (7baccbf62); its reader and lander STARTED (reads fb943e740; closes njmnczmqp). RUNNING: filings, sm-25-d, ui-action (check), ui-case. NEXT: screens-matter, sm-25-b (nw7g5vgd9), sm-25-j (handon.md).

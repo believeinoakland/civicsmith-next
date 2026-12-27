@@ -1,28 +1,35 @@
-WAITS: slice/counsel-packets
+DONE: `ui/action` is whole, all eight screens (branch claude/ui-action, 82e84abca, committed and NOT pushed: this part's task doesn't say to; the worktree /home/user/ui-action has it).
 
-Its code (origin/claude/six-counsel-packets, 83fbcb79e) isn't on origin/main, and doesn't type-check over slice/filings as it stands on claude/ui-action: src/show.ts:137 gives `disclosuresFor` an ActionId where the filings here take an ActionKind (claude/six-filings has the new signature). So Brief counsel (`n7d7y9`) is not written. Its contract text and all it touches are in /tmp/claude-0/s/434858177031/scratchpad/p19/screens-action/ui-action/left.md; a fresh writer adds it before the blind check. The folder was tried and taken out again.
+THIS PART
+- claude/six-assistant (0bf4cf1e7) and origin/main (993) merged in; one conflict, in app/plane's compose.ts, where claude/six-assistant's side was taken (it adds slice/counsel-packets).
+- Brief counsel (`briefCounsel`, `n7d7y9`): /app/brief-counsel/<action | project>, or none for every packet: the packets, and putting one together; /app/brief-counsel/<packet>: one packet, its versions, its next version and its file. In src/counsel*.ts, seven files. Ways there: an action and a letter at the third tier, a letter that offers a packet, a legal threat (on Action and on Litigation hold), and Project. The kind `counsel_packet` opens there.
+- `passageElsewhere` stands beside that a letter was sent (text-sent.ts).
+- The canon: change cxq65ywpx on `ntnpmt` (implements `n7d7y9`, body says so); keys written into CLAUDE.md. Before it `ntnpmt` was folded with sources items 431 and 493.
+- The unit's page (owed/ui-action.md, "Must act": none), ui-drawings.md and CLAUDE.md brought up to date. Drawn at desktop and phone, light and dark, for a claim, a defense, the third tier and a next version, and set beside the design.
 
-DONE (branch claude/ui-action, pushed, 50b676804)
-- `ui/action`: seven of eight screens, exported and joined to ui/interface: the Action dashboard, Start an action, Action, Start and send, Request records, and now Litigation hold (`litigationHold`, /app/litigation-hold/<hold | action | case | project>, or none for all) and Hold notice (`holdNotice`, /app/hold-notice/<hold>). Drawn at desktop and phone, light and dark, and set beside the design; differences in ui-drawings.md.
-- What waited for it: Project has its actions and records requests, with starting one; its dashboard whose move each action is with its next date; the home's Action leads to /app/actions, "An action" is among the places of "What happened?"; the queue leads to an action, to a text approved and not sent, and to a hold or a threat that waits. The kinds `action` and `litigation_hold` open here, so Document's, Find's and the subjects' names of actions are links. "Plan what to do" is ui/matter's.
-- The canon: fold `ntnpmt` (`ui/action`, under 5nqts2, implements seven screens, sources items 431 and 493); keys written into CLAUDE.md. n7d7y9 is linked once Brief counsel stands.
-- The unit's page: docs/engineering/slices/port/owed/ui-action.md. "Must act": none.
+PARTS BEFORE: the Action dashboard, Start an action, Action, Start and send, Request records, Litigation hold, Hold notice; Project's actions and requests with starting one, its dashboard's moves and dates; the home's ways to the dashboard, and the queue's to an action, a text not sent, a hold or a threat. "Plan what to do" is ui/matter's.
 
-CHECKED
-- By tsc and `node --test`: ui/action 41 tests, ui/interface 3, ui/home 24, ui/projects 66, all passing. edge/words type-checks, and its tests passed through the cache. After that only two links and three citation titles changed, and what they touch was run again.
-- NOT done: `pnpm check` cannot finish for ui/action and ui/interface: it stops at slice/filings' own type check (packages/slice/filings/test/workers/cited.ts:38 lacks `againstOffice`, which main now asks). Mended already on claude/six-filings; no notice raised.
-- NOT run: app/plane's tests (it type-checks).
+CHECKED: `pnpm check` over ui/action, ui/interface, ui/projects, ui/home, edge/words and app/plane, all passing, and Biome. app/plane's tests ran here for the first time after the earlier hand-settled merge.
 
-FOR WHOEVER CHECKS
-- origin/main was merged in, for ui/home and ui/ai, with conflicts settled by hand: app/plane (compose.ts, program.ts, contract.ts, CLAUDE.md, program.cases.ts), edge/words' say.test.ts, ui/interface, ui-drawings.md. slice/assistant's side stands beside slice/wizard-scripts'; for a page's `form-action` main's `formsOf` was kept and six-assistant's `formsGo` with its test dropped; `DRAFTED` of drafted.ts is imported as `WIZARD_DRAFTED`. claude/six-assistant has to settle the same. The seven new screen ids stand in app/plane's src/screens.ts, which doesn't compile without them.
-- Open on ui/projects, not taken: n12mmfhm8 (bwh1tx, the owner concerned votes too); it rests on kernel/authority.
-- When claude/six-filings lands: show `passageElsewhere` beside that a letter was sent (`wasSent`, text-sent.ts).
+FOR WHOEVER CHECKS AND LANDS
+- An earlier merge of origin/main was settled by hand in app/plane (compose.ts, program.ts, contract.ts, CLAUDE.md, program.cases.ts), edge/words' say.test.ts, ui/interface and ui-drawings.md; for a page's `form-action` main's `formsOf` was kept and six-assistant's `formsGo` dropped.
+- Open on ui/projects, not taken: n12mmfhm8 (bwh1tx), which rests on kernel/authority.
+- To draw: here `ST=claim|defense [T3=1 PRIV=1 MOVED=1 GONE=1 HID=1 WITH=1 NONE=1 ALL=1 NAME=x STEPS="label|open"] node --conditions=browser draw6.ts /app/brief-counsel/BRIEF-7Q2M`; words by words6.py.
 
-CONTRACT CHANGES of other packages: none. Notices taken: none stood on ui/action. Raised by part 1: a flaw on slice/action-keeping `KindShown` (a profile's kind has no name).
+CONTRACT CHANGES of other packages: none. Notices taken: none stood. Raised by part 1: a flaw on slice/action-keeping `KindShown` (a profile's kind has no name).
 
-WHAT THE OPS OFFER AND NO SCREEN HAS: `expungeFromHolds`, `expungeFromFilings`, `checkOwnWords`, `proposeForFilings`, starting an action for a step (`forStep`), `linkArisen` for what stands already, a profile's reply status; the rest is under "Owes".
+WHAT THE OPS OFFER AND NO SCREEN HAS: `expungeFromPackets`, `proposeTheory` (a member writes a theory into the packet), `expungeFromHolds`, `expungeFromFilings`, `checkOwnWords`, `proposeForFilings`, `forStep`, `linkArisen` for what stands already, a profile's reply status; the rest is under "Owes".
 
-DECISIONS, each with its tradeoff
+DECISIONS of this part, each with its tradeoff
+- A packet's file is plain words with its marks on every part, and the stamped JSON at its foot. Against: no layout.
+- The file names the documents that hold a rule's words and doesn't carry the words, since no op tells whether a text is one kept inside the team (`5cajqx`). Against: the lawyer needs those documents too; the page shows the words.
+- The file names who made the packet and who wrote each theory, since the op's own text does; it is said before the press. Against: a member who chose to be credited as the team is still named in it.
+- What a challenged statement can rest on is what the determinations picked rest on and the editions that published a question picked, since no op lists a project's findings by edition. Against: the matter is chosen first.
+- Whoever isn't shown what a version holds is offered no next version, though the op would take one, since it would leave out what they can't see. Against: they ask another member.
+- After `packet_moved` the page itself tells, at its next reading (45 seconds at most), and offers to begin again from the latest version. Against: what was typed is left, and is still to be copied by hand.
+- At most 200 determinations, questions, templates, pressure and proposals are read to choose from; more is said to be missing. Against: a question beyond them is found by its words, a determination isn't.
+- The drawing asks for a lawyer where an action has no tier; the canon (`g65vv8`) at the third alone, and it wins.
+DECISIONS of the parts before
 - Tier, laws and dates are taken after an action is started, each by its own act. Against: more presses.
 - What would be refused is asked as the typing pauses. Against: a request at each pause.
 - due.ts and naming.ts are copies of ui/subjects' and ui/projects', since no screen package imports another. Against: a change is made twice.
