@@ -123,7 +123,8 @@ async function findInText<T extends Stretch>(
   return { found, unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(shown) ? [WHOLE] : [] };
 }
 
-const HIDDEN = /<!--[\s\S]*?-->|<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi;
+// One that never ends goes on to the page's end, as browsers have it, and so is sought once.
+const HIDDEN = /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[\s\S]*?(?:<\/\1\s*>|$)/gi;
 /** Every text a page's markup holds, but for its scripts and styles, a line for each of its blocks. */
 const linesOf = (html: string): readonly string[] =>
   html

@@ -618,7 +618,8 @@ export interface Stripped {
 /**
  * An image's metadata stripped without re-encoding it: each format's container walked and only what decides how the
  * coded data decodes, and the coded data, copied byte for byte; EXIF, XMP, IPTC, comments, colour profiles,
- * thumbnails, second images and trailing bytes left behind; the orientation alone written back.
+ * thumbnails, second images and trailing bytes left behind, those after a PNG's deflated stream too; the orientation alone
+ * written back. A PNG whose stream says more than its rows, or is none, is `image-data-corrupt`.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const stripMetadata: (bytes: Uint8Array) => Stripped | StripRefusal = stripMetadataImpl;
@@ -740,7 +741,9 @@ export interface Cleaned {
  * rewritten whole without its document and object metadata, signatures or earlier revisions; an office or ODF package
  * copied part by part without its authors, the dates its program recorded, custom properties, logs of who edited it and
  * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
- * image stripped or refused. HTML and text carry nothing to remove. The document's and each part's size are judged first.
+ * image stripped or refused; a web page's bytes as they are without its comments, the properties an office program left in
+ * it, its record of itself for programs, and every description of it but those that say how it is shown or found. Text
+ * carries nothing to remove. The document's and each part's size are judged first.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
