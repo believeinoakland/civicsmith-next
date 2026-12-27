@@ -416,7 +416,7 @@ export const policyDetail: (
   norm: NormId,
 ) => Outcome<PolicyDetail | null, NormUnknown> = policyDetailImpl;
 
-/** A provision's discretion, or `null`, and `removed`, what the call is told went from the norm with a letter's file
+/** A provision's discretion, or `null`, and `removed`, what the call is told went from the norm with a letter's file or a document
  *  (`Norm.removed` of `substrate/norms`), which a confirmed force may be among. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type DiscretionRead = {

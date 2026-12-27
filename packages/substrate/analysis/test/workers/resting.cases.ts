@@ -475,7 +475,7 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-  "an occurrence that a calculation met says that it went with a letter's old file, and so does the list it stood in":
+  "an occurrence that a calculation met says that it went with a letter's old file or with a document, and so does the list it stood in":
     async (s) => {
       const w = await world(s);
       const follows = captured(w);
@@ -486,11 +486,14 @@ export const Cases = casesObject({
       const made = await counted(w, { table: letter.key }, { evidenceOf });
       const fenced = await counted(w, { table: letter.key }, { evidenceOf, focus: PROJECT_A });
       // One that rests on its letter by a payment read there, and by nothing else.
-      const bill = captured(w);
-      const source = { passage: page(bill) };
-      const fact = await payment(w, await entity(w), await entity(w), "$7.00", false, { source });
-      const paid = await count(w, [{ moneyFacts: [fact] }], { kind: "total", recipe: null, evidenceOf });
-      const all = [made, fenced, paid];
+      const billed = async (bill: string) => {
+        const source = { passage: page(bill) };
+        const fact = await payment(w, await entity(w), await entity(w), "$7.00", false, { source });
+        return await count(w, [{ moneyFacts: [fact] }], { kind: "total", recipe: null, evidenceOf });
+      };
+      const [bill, whole, ledger] = [captured(w), captured(w), await held(w, 2)];
+      const paid = [await billed(bill), await billed(whole)];
+      const all = [made, fenced, ...paid, await counted(w, { table: ledger.key }, { evidenceOf })];
       for (const calculation of all) await wrote(w, acceptCalculation, { calculation, reason: "It is so." });
       const told = async (ctx: CallContext) => {
         const days = { asOf: "2026-03-09T16:00:00Z", from: null, to: null };
@@ -511,7 +514,8 @@ export const Cases = casesObject({
       await givesWay(w, letter.document, follows, "the letter without a passage");
       await givesWay(w, bill, follows, "the bill without a passage");
       const { document } = letter;
-      const both = [document, bill].toSorted();
+      for (const one of [whole, ledger.document]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      const both = [document, bill, whole, ledger.document].toSorted();
       const gone = [
         [[], both, both, [[], [document]]],
         [[], both, both, [[], []]],
@@ -998,7 +1002,7 @@ export const Cases = casesObject({
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:tnxf4b — The removal of cited material is never silent
-  "a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names no letter, and a target tells that what made it bind went":
+  "a workbook whose file gives way as it is read is refused, one made of the copy at that instant stands, a calculation that goes later with another document names that one, and a target tells that what made it bind went":
     async (s) => {
       const w = await world(s);
       const file = (n: number) => spreadsheet([{ name: "Moorings", rows: [[{ number: String(n) }]] }]);
@@ -1076,9 +1080,18 @@ export const Cases = casesObject({
       );
 
       for (const document of [two, own]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      // Told alike before the pass that marks it: a table that another document held went with the last of them.
+      const removed = [over, early].map((one) => calculationRemoved(w.analysis, w.ctx.ann, one));
+      assert.deepEqual(
+        removed.map((notes) => notes.map(({ document }) => document)),
+        [[two], [own]],
+      );
       await fired();
       const went = noted();
-      assert.deepEqual([await seen(over), await seen(early), went.get(over), went.get(early)], [false, false, [], []]);
+      assert.deepEqual(
+        [await seen(over), await seen(early), went.get(over), went.get(early)],
+        [false, false, [two], [own]],
+      );
     },
 
   // canon:tnxf4b — The removal of cited material is never silent

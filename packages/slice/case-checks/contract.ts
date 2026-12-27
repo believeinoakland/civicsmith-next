@@ -489,7 +489,8 @@ export type CaseMoved = {
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
  *  given before it began had marked is dealt with, and is `untold` no more. A text of a form or a method this program no
- *  longer writes is `check_fails`. Internal: it applies no sight. */
+ *  longer writes is `check_fails`, and so is one of which the published record refuses since what it states of a rule or
+ *  what a member's own words say. Internal: it applies no sight. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -720,7 +721,7 @@ export type StatedInCase = {
  *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be
  *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
  *    removed, since a sentence may repeat them; a copy without them stands.
- *  - `removed` answers of each, in the order given, the letters with which something it rests on went, as this call is
+ *  - `removed` answers of each, in the order given, the letters and documents with which something it rests on went, as this call is
  *    told: apart from `read`, since a case is sealed.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another

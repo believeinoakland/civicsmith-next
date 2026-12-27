@@ -253,6 +253,24 @@ export const LOST_SIDE = table(
   ],
   { exportClass: "never" },
 );
+/** What a conflict leaves on a side that stands once a document that the other was in is expunged whole (`stood.ts`): the
+ *  side by its name, with what it is of (`node`) and what it goes with, its document or its question; the document gone
+ *  (`read_in`); what else it took to see the conflict, projects apart; when it was raised; whether it is told on a person
+ *  or an organisation; for each question it was taken up as, whether whoever sees that one had a mark there and a
+ *  tension to walk; and, of an amount in a table alone, the other side's name, as a digest under the secret of
+ *  `PASSAGE_KEY`. No address or word of what went is here. A project may be a hidden one that a run was over, so it
+ *  leaves as `RUN` does. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const STOOD = table(
+  "stood",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, node TEXT NOT NULL, goes_with TEXT NOT NULL, kind TEXT NOT NULL, side TEXT NOT NULL, read_in TEXT NOT NULL, seen_by TEXT NOT NULL, projects TEXT NOT NULL, at TEXT NOT NULL, party INTEGER NOT NULL, views TEXT NOT NULL, other TEXT)`,
+    sql`CREATE INDEX ${t}_by_node ON ${t} (node)`,
+    sql`CREATE INDEX ${t}_by_goes_with ON ${t} (goes_with)`,
+  ],
+  { key: ["goes_with"], bundle: "goes_with", exportClass: "administrators_only" },
+);
 /** What was expunged while a litigation hold stood or could not be asked. `over` is the project the hold was asked of,
  *  `null` where any in the team covers the words. */
 export const UNDER_HOLD = table(
@@ -314,6 +332,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,
   LOST,
   LOST_SIDE,
+  STOOD,
   UNDER_HOLD,
   GONE,
   HAND_BACK,

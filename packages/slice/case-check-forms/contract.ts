@@ -23,7 +23,14 @@ import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document"
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
 import type { AsShown, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
 import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess } from "@civicsmith/slice-case-facts";
-import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
+import type {
+  CheckFault,
+  DocumentCheck,
+  HourToldBy,
+  RecordCheck,
+  StatedCheck,
+  StatedFault,
+} from "@civicsmith/slice-case-judging";
 import type { CandidateId, ToDisclose } from "@civicsmith/slice-contradiction";
 import type { ImportedFindingRef } from "@civicsmith/slice-import";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
@@ -90,7 +97,10 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  word, in none. A name that may mean several people is borne out where the case has a basis for one.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
- *  (`person_without_basis`). */
+ *  (`person_without_basis`).
+ *
+ *  What the case states of a rule, or a member's words that accuse, stands by its own places (`StatedFault`). A member
+ *  writes such words again, so that they say what was done and don't call it a breach. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
@@ -108,6 +118,12 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
       readonly name: string | null;
       readonly hour: null;
     } & FaultPlace)
+  | ({
+      readonly check: StatedCheck;
+      readonly of: Omit<StatedFault, "check">;
+      readonly name: null;
+      readonly hour: null;
+    } & { readonly [Place in keyof FaultPlace]: null })
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal | null;
@@ -705,7 +721,7 @@ export type CaseNotice =
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   | { readonly notice: "waits_for_publication"; readonly what: Waiting }
-  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds: the
+  /** These documents, or a passage of these letters, were removed since, and something read there bore on this, as whether a norm binds: the
    *  case may go by an older answer. It is this call's alone and in no case. No act ends it: on a norm or a duty it may
    *  stand for good. */
   // canon:tnxf4b — The removal of cited material is never silent

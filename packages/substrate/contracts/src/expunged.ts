@@ -1,7 +1,8 @@
 // What contracts do once a document is expunged, or stays while its file gives way, by the consumer that
 // `kernel/passages` makes (`whenExpunged`). Each
 // passage in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays
-// hidden from everybody, as it has been since the document was deleted. So no reader's answer moves, and nobody is told.
+// hidden from everybody, as it has been since the document was deleted, and whoever could see it as it went is told so
+// from then on (`src/removed.ts`). So no reader's answer moves.
 // A contract's bundle gets a version without the passages, and each before it that had them goes. Of a file, that is
 // what was read up to when it gave way: a version of the terms with its clauses by when it was held, a join by when it
 // was made. Every read hides it from then on and says that something went (`src/removed.ts`), before it is removed and

@@ -164,7 +164,7 @@ export type Truncation = {
  *  depth) and never more; the hubs met; the truncation, or `null`; the nodes at the depth that were not expanded, of
  *  which nothing further is said; how many nodes were visited, as the call's sight allows; the moment and depth
  *  walked; and `removed`, what the call is told went of the relationships at the nodes it walked on from, with a letter's
- *  file that gave way, each letter once with the last day: so that a path may be missing, and never where, nor which hop.
+ *  file that gave way or a document since gone, each once with the last day: so that a path may be missing, and never where, nor which hop.
  *  It is one call's: nobody keeps it. A hop the call's sight withholds is not walked, and nothing in the answer counts or reveals it: traverse
  *  passes the call's context to each owner unchanged and adds nothing of its own, so withholding a relationship, the
  *  content it cites and its share of a hub's set size is each owner's read's duty, as `kernel/dimension` states it. */

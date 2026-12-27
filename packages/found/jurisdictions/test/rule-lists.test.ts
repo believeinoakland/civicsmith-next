@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
   type BodyHeld,
+  type LanguageWord,
   languageWords,
   ruleList,
   ruleListFor,
@@ -260,14 +261,19 @@ test("a list named in a file is current, corrected by each version since, or not
   assert.deepEqual(known({ list: "x", version: 1, sha256: "d2" }), { is: "not_known" });
 });
 
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+/** Whether one of the words stands in a text, as whoever reads by them matches them. */
+const reads = (words: readonly LanguageWord[]) => {
+  const patterns = words.map(
+    ({ pattern: { re, flags } }) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${re})(?![\\p{L}\\p{N}])`, `${flags}u`),
+  );
+  return (text: string): boolean => patterns.some((one) => one.test(text));
+};
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 test("the accusing words of English: each form of them, and not the plain words of what was done", () => {
   const words = languageWords(view);
   assert.ok(words.ok);
-  const patterns = words.words.words.accusing_words.map(
-    ({ pattern: { re, flags } }) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${re})(?![\\p{L}\\p{N}])`, `${flags}u`),
-  );
-  const accuses = (text: string) => patterns.some((one) => one.test(text));
+  const accuses = reads(words.words.words.accusing_words);
   for (const text of [
     "The council violated the charter.",
     "This was in violation of § 12.",
@@ -328,6 +334,23 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The rules were being broken every week.",
     "The office never kept the records law.",
     "The clerk did not keep the records retention policy.",
+    "The rules for purchasing were not followed.",
+    "The clerk ignored the Ralph M. Brown Act.",
+    "The mayor went against the charter.",
+    "The shooting was out of policy.",
+    "The stop was outside department policy.",
+    "The council did not do what the charter requires.",
+    "The city did not follow Measure Z.",
+    // Behind "whether" with more than a plain subject between, and where nothing is left open.
+    "Whether or not she knew it, the mayor violated the charter.",
+    "Whether or not she knew it the mayor violated the charter.",
+    "Whether the council knew or not the award violated the charter.",
+    "Whether by design or by accident the clerk violated the Act.",
+    "We asked whether it was posted and the mayor violated the charter.",
+    "We asked whether the mayor knew the contract violated the charter.",
+    "We asked whether the vote was held. The mayor violated the charter.",
+    "There is no doubt whether the mayor violated the charter.",
+    "The question is not whether the mayor violated the charter but when.",
   ])
     assert.ok(accuses(text), text);
   for (const text of [
@@ -375,6 +398,119 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The lease ends in May.",
     "The rules changed.",
     "The contract was not approved.",
+    "The vote went against the ordinance.",
+    "The memo was outside the policy manual.",
+    "The council did not vote on Measure A.",
+    "It isn't known whether the mayor violated the charter.",
+    "It is not known whether or not the mayor violated the charter.",
+    "The records don't show whether the clerk failed to post the agenda.",
+    "Whether the proposed contract violated the ordinance isn't known.",
+    "Whether the clerk or the mayor violated the charter can't be told.",
+    "The audit looks at whether the mayor and the council have knowingly violated or ignored the charter.",
   ])
     assert.ok(!accuses(text), text);
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("the words of English that a rule was followed: each form of them, and not what only came after or is owed", () => {
+  const words = languageWords(view);
+  assert.ok(words.ok);
+  const absolves = reads(words.words.words.followed_words);
+  for (const text of [
+    "The council followed its own procurement policy.",
+    "The city complied with the ordinance.",
+    "The mayor abided by the charter.",
+    "The board adhered to its bylaws.",
+    "The rules were followed by the clerk.",
+    "The rules for purchasing were followed.",
+    "The rule that applies was followed.",
+    "The requirements were met.",
+    "The office met its obligations.",
+    "The clerk did her duty.",
+    "The office is in full compliance.",
+    "The department was found compliant.",
+    "The contract was awarded in accordance with the charter.",
+    "In accordance with the charter, the council voted twice.",
+    "We found that the council awarded it in accordance with the charter.",
+    "The award was consistent with § 2.04.",
+    "The council acted consistently with its policy.",
+    "The award was made according to the rules.",
+    "The council complied with the Ralph M. Brown Act.",
+    "The city complied with Measure Q.",
+    "The office complied with Government Code section 54954.2.",
+    "The city complied with the order of the court.",
+    "The council did follow the charter.",
+    "The city is following the law.",
+    "The records show the policy was being followed.",
+    "The contract meets the standard.",
+    "The mayor acted within the law.",
+    "The clerk played by the rules.",
+    "The sale was lawful.",
+    "The award was a lawful one.",
+    "The council acted lawfully.",
+    "The contract was legally awarded.",
+    "According to the minutes the council followed the charter.",
+    "The clerk had to post it and followed the rule.",
+    "The council not only followed the charter but praised it.",
+    "The city appears to have followed the law.",
+    "If asked, the clerk followed the rule.",
+    "The city complied.",
+    "The department has fully complied, and the file was closed.",
+    "The city did comply.",
+    "The council acted by following the charter.",
+    "The agenda was posted as required by the Brown Act.",
+    "The council voted twice, as the charter requires.",
+    "The board did what the law requires.",
+    "The shooting was within policy.",
+    "The contract was awarded legally.",
+    "The council vetted the bidder and followed the policy.",
+    "The contract complied with the ordinance.",
+  ])
+    assert.ok(absolves(text), text);
+  for (const text of [
+    "The council followed the usual procedure.",
+    "The vote followed a hearing on the ordinance.",
+    "The hearing followed the ordinance's adoption.",
+    "The debate followed the policy change.",
+    "The ordinance was followed by a resolution.",
+    "The office complied with our request.",
+    "The council followed the staff's recommendation.",
+    "The council followed up on the policy.",
+    "Contracts must be awarded in accordance with the charter.",
+    "The council asked the clerk to award contracts in accordance with the policy.",
+    "The city must comply with the Act.",
+    "The clerk should have followed the rule.",
+    "The council voted to comply with the order.",
+    "We asked whether the council followed the rule.",
+    "The report asks whether the office is in compliance with the policy.",
+    "If the council followed the rule, two votes are in the minutes.",
+    "We can't tell if the rule was followed.",
+    "The rules committee met.",
+    "The council met on 3 March and discussed the policy.",
+    "The council met with the law school's dean.",
+    "We asked for a report on compliance with the Act.",
+    "The office has legal counsel.",
+    "The cost was legal fees.",
+    "The court upheld the ordinance.",
+    "The board observed that the law had changed.",
+    "According to the policy, the council must vote twice.",
+    "In accordance with the California Public Records Act, I request copies of the contract.",
+    "Please send them in accordance with the Act.",
+    "We complied with section 911.",
+    // Those who are no office, and what only comes after.
+    "The bidder met the requirements.",
+    "Bidders who met the requirements were interviewed.",
+    "The company met its obligations under the lease.",
+    "Residents complied.",
+    "The protest followed the court's order.",
+    "We could not find out whether the city complied.",
+    "The clerk must post the agenda in the lobby three days before any meeting as required by the Brown Act.",
+    "As required by the charter, the council must vote twice.",
+    "The council collected as many signatures as the charter requires.",
+    "As the ordinance requires a permit, we asked for a copy of it.",
+    "The memo describes what the law requires.",
+    "The office can save money by following the policy.",
+    "The lot is within the policy area.",
+  ])
+    assert.ok(!absolves(text), text);
 });

@@ -878,9 +878,12 @@ export type PassageOver = "passage_over";
 // canon:7wxjyv — An image cited as itself has no chain and no cap, and answers "does not apply"
 export type PlaceNotText = "place_not_text";
 
-/** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the
- *  envelope's; how much of what stands at the place was read; the cap its chain computes there; and whether a machine
- *  read any of it.
+/** The text of a passage, from the units it covers, in order; whether each is the document's own or the envelope's; how
+ *  much of what stands at the place was read; the cap its chain computes there; and whether a machine read any of it.
+ *
+ *  `legibility` is that of the page of a part that a machine read, as `pagesOf` has it: of all that an engine found
+ *  there, not of the part, and of no line it missed. It is `null` of any other part, and where it isn't known: no word
+ *  was rated, or the part is of no one page, as in a picture.
  *
  *  `read` is judged as `TextComplete` is, for the place alone. `whole`: nothing that stands there is missing, so that where
  *  there are no `parts` the place holds no text. `in_part`: there is text, and more is missing there, or may be: some was
@@ -893,7 +896,9 @@ export type PlaceNotText = "place_not_text";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type PassageText = {
   readonly reading: ReadingId;
-  readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[];
+  readonly parts: readonly (Omit<PassagePart, "hidden"> & {
+    readonly legibility: { readonly legible: number; readonly partlyLegible: boolean } | null;
+  })[];
   readonly read: "whole" | "in_part" | "not_read";
   readonly cap: Cap | null;
   readonly machineRead: boolean;
@@ -925,9 +930,8 @@ export const passageText: (
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passage.passageText;
 
-/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, `false` meaning what it
- *  does in `UnitShown`. */
-export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
+/** One piece of the text at a place, and whether the file hides it, as in `UnitShown`. */
+export type PassagePart = Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead" | "hidden">;
 
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
  *  as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose

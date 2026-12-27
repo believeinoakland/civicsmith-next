@@ -877,7 +877,7 @@ export type NeedUnknown = "need_unknown";
  *  of `substrate/money-sums` answers of those the caller may see: each axis that differs with the values found, the facts
  *  whose periods overlap, and a longer period over which they could be added, which a member asks for by the days of the
  *  need; it is `null` where nothing refuses the sum and it only can't be told. `removed` is what the caller is told went,
- *  with a passage of a letter removed since, of what the instance is judged by, and the day: of each stage the need names,
+ *  with a passage of a letter, or a document, removed since, of what the instance is judged by, and the day: of each stage the need names,
  *  whatever it reads (`StageReading`); and where an amount is asked, of the money facts of whose instance it is, of how
  *  settled a source says one is, and of which state one figure (`moneyOf` of `substrate/money`, `Summable` of
  *  `substrate/money-sums`). It then stands as it does by what is left. It is empty for anybody else, and nothing that is

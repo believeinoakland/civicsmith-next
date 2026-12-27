@@ -474,8 +474,8 @@ export const materialBehind: (evidencing: Evidencing, material: Id<string>) => r
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
  *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. `removed`, of
- *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since,
- *  and the machine's stands in its place: which letter, and the day (`EndMentions` of `substrate/ties`). It is this call's
+ *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since, or with
+ *  its document, and the machine's stands in its place: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
  *  alone: whoever keeps, publishes, digests or compares the rest leaves it out. What went of a duty or an event its own
  *  package tells. */
 // canon:tnxf4b — The removal of cited material is never silent

@@ -1,31 +1,15 @@
 // The list of determinations, by what they name, for who sees all of it, some of it and nothing of it; and what the
 // packages above are answered of a part and a cure.
 import assert from "node:assert/strict";
-import {
-  type DeterminationsPage,
-  determinations,
-  determinationsOnFindings,
-  determine,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationsPage, determinations, determinationsOnFindings } from "@civicsmith/slice-determinations";
 import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
+import { adopts, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { type ConsequenceId, consequenceOf, cureOf, linkCure, outcomeStands, stateAddressed } from "../../contract.ts";
-import {
-  begun,
-  day,
-  determined,
-  entity,
-  event,
-  finding,
-  norm,
-  partOf,
-  recorded,
-  revised,
-  says,
-  seenBy,
-  stating,
-} from "./support.ts";
+import { begun, day, entity, event, finding, partOf, recorded, revised, says, seenBy } from "./support.ts";
 import { breachEffectsOf, determinationsOf, world } from "./world.ts";
 
 const ANY = {
@@ -52,34 +36,23 @@ export const Cases = casesObject({
   "determinations are listed by what they name, as far as the caller sees it": async (state, env) => {
     const w = world(state, env);
     const { office, its, of, act, found } = await begun(w);
-    const other = await norm(w, "LP 202", undefined, null, DUES);
-    const broke = await determined(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
+    const other = await ruleOf(w, "replies", office, { only: DUES });
+    const broke = await judged(w, of, "noncompliant");
     const later = await event(w, day("2024-09-10"));
-    const kept = await determined(w, {
-      ...of,
-      event: later,
-      norms: [
-        { ...its, outcome: "compliant" },
-        { ...other, outcome: "unclear" },
-      ],
-    });
-    const board = await entity(w, "office", "Port Quay Board");
+    const kept = await judged(w, { ...of, event: later, beside: [{ rule: other, outcome: "unclear" }] }, "compliant");
+    const board = await officeOf(w);
+    await adopts(w, other, board);
     const second = await finding(w, "Was the lease advertised?");
     const from = { from: "published", ...(await second.publish()), finding: second.question } as const;
-    const elsewhere = await determined(w, {
-      event: later,
-      office: board,
-      findings: [from],
-      norms: [{ ...other, outcome: "compliant" }],
-    });
-    const anew = await determined(w, { ...of, norms: [{ ...its, outcome: "unclear" }], inPlaceOf: broke });
+    const elsewhere = await judged(w, { event: later, office: board, findings: [from], rule: other }, "noncompliant");
+    const anew = await judged(w, { ...of, inPlaceOf: broke }, "unclear");
 
     assert.deepEqual(await ids(w), [anew, elsewhere, kept]);
     assert.deepEqual(await ids(w, { superseded: true }), [anew, elsewhere, kept, broke]);
     assert.deepEqual(await ids(w, { event: later }), [elsewhere, kept]);
     assert.deepEqual(await ids(w, { office }), [anew, kept]);
     assert.deepEqual(await ids(w, { norm: other.norm, outcome: "unclear" }), [kept], "of that norm, not of another");
-    assert.deepEqual(await ids(w, { outcome: "noncompliant", superseded: true }), [broke]);
+    assert.deepEqual(await ids(w, { outcome: "noncompliant", superseded: true }), [elsewhere, broke]);
     assert.deepEqual(await ids(w, { finding: found.question }), [anew, kept]);
     assert.deepEqual(
       [await ids(w, { finding: from.finding }), await ids(w, { event: act, office: board })],
@@ -141,8 +114,7 @@ export const Cases = casesObject({
     const { its, of } = await begun(w);
     const handle = determinationsOf(w);
     const effects = breachEffectsOf(w);
-    const norms = [{ ...its, outcome: "noncompliant" as const }];
-    const id = await determined(w, { ...of, norms });
+    const id = await judged(w, of, "noncompliant");
     const part = await recorded(w, id, partOf(its));
     /** How one stands, which is marked while it does and not otherwise. */
     const stands = (one: ConsequenceId) => {
@@ -151,8 +123,8 @@ export const Cases = casesObject({
       return now;
     };
     assert.deepEqual(stands(part.consequence), { of: [id], statement: null, stands: false });
-    const { act } = await stating(w, { ...of, norms });
-    const shownBy = act.shownBy.map((piece) => ({ piece }));
+    const { document } = await bring(w, "The books: it was paid.");
+    const shownBy = [{ piece: await passage(w, document) }];
     const said = {
       consequence: part.consequence,
       addressed: true,
@@ -173,20 +145,15 @@ export const Cases = casesObject({
       ["consequence_unknown", "consequence_unknown"],
     );
 
-    const anew = await determined(w, { ...of, norms, inPlaceOf: id });
+    const anew = await judged(w, { ...of, inPlaceOf: id }, "noncompliant");
     assert.deepEqual(stands(part.consequence), { of: [anew], statement, stands: true });
     const other = await revised(w, part.consequence, partOf(its));
     assert.deepEqual([stands(part.consequence).stands, stands(other.consequence).stands], [false, false]);
     assert.equal(outcomeStands(effects, id as never), null);
 
     // A cure shows to who sees both its determinations, one that was ended too.
-    const complies = {
-      ...of,
-      event: await event(w, day("2024-09-10")),
-      norms: [{ ...its, outcome: "compliant" as const }],
-    };
-    const by = await w.done("ann", determine, { project: TIPS, ...(await stating(w, complies)) });
-    const linking = { breach: anew, norm: its.norm, portion: null, by: by.determination, why: null };
+    const by = await judged(w, { ...of, event: await event(w, day("2024-09-10")) }, "compliant");
+    const linking = { breach: anew, norm: its.norm, portion: null, by, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
     const seen = [cureOf(effects, whole, cure.cure), cureOf(effects, await w.as("dee"), cure.cure)];
     assert.deepEqual(
