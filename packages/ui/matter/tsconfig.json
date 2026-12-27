@@ -1,0 +1,74 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/case-preparation"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/escalation"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../shell"
+    }
+  ]
+}
