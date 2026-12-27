@@ -323,6 +323,7 @@ export const REPLACED = table({
       step: 1,
       statements: (t) => [
         sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, version TEXT NOT NULL, at TEXT NOT NULL)`,
+        sql`CREATE INDEX ${t}_by_project ON ${t} (project, bundle)`,
       ],
     },
   ],

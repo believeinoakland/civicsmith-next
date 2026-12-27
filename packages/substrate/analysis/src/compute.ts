@@ -30,6 +30,7 @@ import {
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
 import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -590,6 +591,7 @@ export function targetRemoved(
 ): Pick<Calculation, "targetRemoved"> {
   const date = threshold !== null && "norm" in threshold ? lastDay(period) : null;
   if (threshold === null || !("norm" in threshold) || date === null) return {};
+  if (bundlesGaveWay(state.record, ctx).size === 0) return { targetRemoved: [] };
   const force = inForce(state.norms, ctx, { ...threshold, date });
   const bound = target === null ? null : binds(state.bindings, ctx, { norm: target.norm, body: target.body, date });
   const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];

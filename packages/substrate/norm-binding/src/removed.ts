@@ -5,6 +5,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -44,13 +45,11 @@ export const listRemoved = (
   ctx: CallContext,
   kind: CitingKind,
   norm: NormId,
-): readonly RemovedNote[] =>
-  removedNotes(
-    keeps(state),
-    ctx,
-    { of: norm, field: kind },
-    { holds: "several", rests: held(state, kind, norm, null).map((row) => readThen(kind, row)), about: "other" },
-  );
+): readonly RemovedNote[] => {
+  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
+  const rests = held(state, kind, norm, null).map((row) => readThen(kind, row));
+  return removedNotes(keeps(state), ctx, { of: norm, field: kind }, { holds: "several", rests, about: "other" });
+};
 
 /** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of
  *  each, what was recorded for the body after the last that the call still sees, since what went before that one was
@@ -65,11 +64,18 @@ export function bindingRemoved(
   body: EntityId,
   without: ReadonlySet<string>,
 ): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.given.record, ctx);
+  if (gaveWay.size === 0) return [];
   const rests = leading.flatMap((norm) => {
-    const facts = (["adoption", "imposition"] as const).flatMap((kind) =>
-      held(state, kind, norm, body)
-        .map((row) => ({ row, read: readThen(kind, row), isSeen: rowSeen(state, ctx, kind, row) }))
-        .filter(({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one))),
+    const each = (["adoption", "imposition"] as const).flatMap((kind) =>
+      held(state, kind, norm, body).map((row) => ({ kind, row, read: readThen(kind, row) })),
+    );
+    // Who sees each is judged only where one was read in such a letter.
+    if (!each.some(({ read }) => read.readIn.some((document) => gaveWay.has(document)))) return [];
+    const facts = each.flatMap(({ kind, row, read }) =>
+      [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
+        ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
+      ),
     );
     const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
     return facts.map(({ read }) => read).filter(({ at }) => Date.parse(at) > last);

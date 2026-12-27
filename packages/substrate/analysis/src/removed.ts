@@ -6,6 +6,7 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type FileWent, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { statesOf } from "@civicsmith/substrate-money";
 import type { Calculation, InputRef } from "../contract.ts";
@@ -37,6 +38,7 @@ export function wentRemoved(
   ctx: CallContext,
   { calculation, staling }: { readonly calculation: string; readonly staling: string },
 ): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const files = state
     .rows(sql`SELECT ref FROM ${BEHIND} WHERE holder = ${staling} AND ref <> ''`)
     .map(({ ref }) => text(ref).split(" ") as [Id<string>, Instant])
@@ -67,6 +69,8 @@ export function figuresRemoved(
   ctx: CallContext,
   inputs: readonly { readonly ref: InputRef }[],
 ): Pick<Calculation, "figuresRemoved"> {
+  // Where no file ever gave way, those packages have nothing to tell.
+  if (bundlesGaveWay(state.record, ctx).size === 0) return { figuresRemoved: [] };
   const facts = inputs.flatMap(({ ref }) => ("moneyFacts" in ref ? ref.moneyFacts : []));
   const held = facts.length === 0 ? [] : statesOf(state.money, ctx, [...new Set(facts)]).held;
   const ofFacts = held.flatMap((one) =>

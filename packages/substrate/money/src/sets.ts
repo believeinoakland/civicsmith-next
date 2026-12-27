@@ -216,7 +216,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
     included: [...latest.values()].filter((row) => row.act === "include").map(actOf),
     acts: acts.map(actOf),
     proposed,
-    removed: actsRemoved(state, ctx, id, factsActedOn(state, id, at)),
+    removed: actsRemoved(state, ctx, id, () => factsActedOn(state, id, at)),
   };
 }
 

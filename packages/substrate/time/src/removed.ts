@@ -13,6 +13,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
 import { attestedOnce } from "./events.ts";
@@ -51,8 +52,10 @@ function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly Read
 }
 
 /** Whether any of it was read in a file that gave way, which of most events nothing was. */
-function anyWent(state: TimeState, rests: readonly ReadThen[]): boolean {
-  const read = rests.flatMap(({ readIn, at }) => readIn.map((document) => ({ document, made_at: at })));
+function anyWent(state: TimeState, gaveWay: ReadonlySet<Id<string>>, rests: readonly ReadThen[]): boolean {
+  const read = rests.flatMap(({ readIn, at }) =>
+    readIn.filter((document) => gaveWay.has(document)).map((document) => ({ document, made_at: at })),
+  );
   return state.standing(read).length < read.length;
 }
 
@@ -109,9 +112,11 @@ export function eventRemoved(
   ctx: CallContext,
   event: EventId,
 ): Pick<Event, "removed" | "participantsRemoved"> {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return { removed: [], participantsRemoved: [] };
   // Whoever took part is named by an attestation of the event, so nothing went of them where none of those did.
   const read = eventRead(state, ctx, event);
-  if (!anyWent(state, read)) return { removed: [], participantsRemoved: [] };
+  if (!anyWent(state, gaveWay, read)) return { removed: [], participantsRemoved: [] };
   return {
     removed: told(state, ctx, event, "event", "other", read),
     participantsRemoved: participantsRemoved(state, ctx, event, null),
@@ -121,7 +126,9 @@ export function eventRemoved(
 /** What the call is told went from whom an event was sent to, copied to, or had present. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId): readonly RemovedNote[] =>
-  participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
+  bundlesGaveWay(state.record, ctx).size === 0
+    ? []
+    : participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
 
 // ---- a document's dates ----
 
@@ -138,7 +145,7 @@ const factRead = ({ document, made_at }: Row): ReadThen => ({
 // canon:tnxf4b — The removal of cited material is never silent
 export function datesRemoved(state: TimeState, ctx: CallContext, document: string): readonly RemovedNote[] {
   // Where its file never gave way, none of this went by that, and no mark was left.
-  if (state.fileSince(document) === null) return [];
+  if (!bundlesGaveWay(state.record, ctx).has(document as Id<string>)) return [];
   const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
   const stating = state.rows(
     sql`SELECT id, fact_from, json_extract(passage, '$.document') AS passage_of, made_at, form FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${document}`,

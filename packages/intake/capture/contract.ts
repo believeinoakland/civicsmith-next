@@ -215,10 +215,10 @@ export { CAPTURE_LIMITS } from "@civicsmith/intake-captured-files";
  *  dependencies. In either kind of a team's copy, the rows that say what a capture was made for (`Purpose`) travel as
  *  never exported, with no rows. The names that arrivals of a removed document had (`arrivalNamed`), and the last
  *  number given to the rows of each table that numbers them, are exported for administrators only. Every other table is
- *  exported, and none is derived. One table alone may say who a source is, and holds nothing else: the words a stranger
- *  sent with a file (`DocumentSeen.note`), any of which may name somebody. It leaves locked (`captureLocked`). That a
- *  stranger sent one with an arrival is kept beside it and travels in every copy, so in a copy put back a note whose
- *  words aren't here says so (`NoteNotHere`). */
+ *  exported, and none is derived. One table alone may say who a source is: the words a stranger sent with a file
+ *  (`DocumentSeen.note`), any of which may name somebody. It leaves locked (`captureLocked`). That a stranger sent one
+ *  with an arrival travels in every copy, so in a copy put back a note whose words aren't here says so
+ *  (`NoteNotHere`). */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -277,15 +277,14 @@ export type CaptureStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what capture is given; registers with the record its mechanical operations, its checks, its focus reader, and who
- *  may open a limited document to the team and who may limit an open one, which is the member who holds it
- *  (`holdingOf`); provides every op below; and returns the handle, or refuses. It has no consumer: whatever is left to
- *  do of a document is done by the packages beneath it and above.
+/** Takes what capture is given; registers with the record its mechanical operations, its checks, its focus reader, and
+ *  who may open a limited document to the team and who may limit an open one, which is the member who holds it
+ *  (`holdingOf`); provides every op below; and returns the handle, or refuses. It has no consumer.
  *
  *  Of a document, the focus reader answers every project it was ever limited to, opened since or not; and, of one cut,
- *  copied or served from another document, those that this other one answered as it was filed, whomever it is limited to
- *  itself. It answers none where there is neither. It answers the same once either of the two is removed; and what
- *  becomes of the other later, or the same bytes coming once more, adds none.
+ *  copied or served from another document, those that this other one answered as it was filed, whomever it is limited
+ *  to itself. It answers the same once either of the two is removed; and what becomes of the other later, or the same
+ *  bytes coming once more, adds none.
  *
  *  Called once by the composition root, at startup, with the record's hold bound with `INFORMATION`, after
  *  `startCapturedFiles` of `intake/captured-files` and `startAttestations`, and before the starts of
@@ -510,14 +509,14 @@ export type PartNotHeld =
 
 /** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
  *  rendered; how many of its parts are held, and how many are not, with why (for a page that names more than it is read
- *  for, how many parts it names, or links it carries); how many are still to come; and whether it is only an
- *  application's shell, which is not the document. Only a file someone brought can be one: a shell the system fetched
- *  is never filed (`PageAs` of `intake/gathering`). A page that was not read for its parts yet counts one as still to
- *  come, so that it never reads as whole.
+ *  for, how many parts it names, or links it carries); how many are still to come, one for a page not read for its
+ *  parts yet, so that it never reads as whole; and whether it is only an application's shell, which is not the
+ *  document. Only a file someone brought can be one: a shell the system fetched is never filed (`PageAs` of
+ *  `intake/gathering`).
  *
- *  A page's parts are brought in once for all the requests that met it while some were to come: one call at a time asks
- *  for a part, and what is answered to it settles that part for them all. What is still to come is given up only as the
- *  last request that brings it in ends, and is asked for no more, though the page is met again. */
+ *  A page's parts are brought in once for all the requests that met it while some were to come. What is still to come
+ *  is given up only as the last request that brings it in ends, and is asked for no more, though the page is met
+ *  again. */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 // canon:mqs8ht — A failed supporting file is recorded as failed
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
@@ -534,12 +533,11 @@ export type Completeness = {
  *  a source with none: the first, which brought the document in, and each second sighting of it alike, one that has no
  *  receipt of its own too. Each is given its name as it is filed, in the same commit; the name never changes and is
  *  never given again, whatever is purged. By it a package above speaks of one sending of one file, where the document's
- *  id and its digest are the same for everybody who sent it. What came of another document, as a file cut from an
- *  archive did, was sent by nobody by itself: its arrival names the cutting. The sendings, if there were any, are among
- *  the arrivals of the document that `Arrived.from` names, while that is held, or further up where that was cut from
- *  another too. What was cut from the team's own redacted copy was sent by nobody (`Arrived.fromCopy`), unless somebody
- *  sent that same copy too, which is an arrival of the copy. The year it was filed in can be read in it, as in every
- *  id, and nothing else: not which document, how many came before, how it came or by whom. */
+ *  id and its digest are the same for everybody who sent it. What came of another document was sent by nobody by
+ *  itself: its arrival names the cutting. The sendings, if there were any, are among the arrivals of the document that
+ *  `Arrived.from` names, while that is held, or further up where that was cut from another too; of what was cut from
+ *  the team's own redacted copy (`Arrived.fromCopy`) there is none, unless somebody sent that same copy too, which is
+ *  an arrival of the copy. The year it was filed in can be read in it, as in every id, and nothing else. */
 // canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure
@@ -595,8 +593,7 @@ export type Captured = {
  *  the bytes were new.
  *
  *  `arrival` names this sighting, and never an earlier one: `null` where the act filed none, having only found the
- *  document that was there already: a page's part that is a document of its own (`fileOnItsOwn` of `intake/gathering`),
- *  or a part of a limited register's file whose bytes the team holds openly (`admitRegisterPart` of
+ *  document that was there already (`DocumentFiling.heldOpenly`; `fileOnItsOwn` and `admitRegisterPart` of
  *  `intake/gathering`). What a member brings or pulls always has one. `served` says how this copy, or that answer, came
  *  from its source, `null` for what was not fetched: a sighting of an earlier version served after a later one is a
  *  source that went back. */
@@ -985,24 +982,23 @@ export const judgeFiling: (
 ) => Outcome<true, FilingRefused> = judgeFilingImpl;
 /** Takes the hold, the caller's open transaction, the call's context, a file ready and what is stated of it, and files
  *  it: as a new document, or as a second sighting where `AlreadyHeld` allows one; or refuses. It is the one act by
- *  which a file becomes a document, whichever route brought it: an address, a file a member brings, the inbox, an
- *  imported case, a public register, an archive, a page's part, or a redaction. The caller has seen
- *  that the member may contribute, and records the look, where there is one, in this same transaction.
+ *  which a file becomes a document, whichever route brought it. The caller has seen that the member may contribute, and
+ *  records the look, where there is one, in this same transaction.
  *
- *  All is judged before anything is written: the filing, as `judgeFiling` judges it, and what holds the bytes now. Then
- *  are written together: the document at `collected`, its sight and who holds it, its weighing and what it was captured
- *  for; that it is a home of the bytes, and the receipt; the arrival and its name; that it names the file, which is
- *  then to be judged for safety; and the attestations owed over it, the place it was fetched signed in at with them
- *  (`oweAttestations` of `intake/attestations`). A second sighting writes no document: its arrival, a receipt where it
- *  has one of its own (`observationsOf`, `replaceFile`), what it was captured for, and the attestations; the document's name for the
- *  file, given again; and that the document changed and is due (`factsChanged`, `documentsDue`). A file that was not
- *  sound, or was altered since, is put again. Last the slot after a filing is called (`registerFollowsFiling`), and
- *  what it answers is `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
+ *  All is judged before anything is written: the filing, as `judgeFiling` judges it, and what holds the bytes now, or
+ *  came as them and gave way since (`replaceFile`). Then are written together: the document at `collected`, its sight
+ *  and who holds it, its weighing and what it was captured for; that it is a home of the bytes, and the receipt; the
+ *  arrival and its name; that it names the file, which is then to be judged for safety; and the attestations owed over
+ *  it, the place it was fetched signed in at with them (`oweAttestations` of `intake/attestations`). A second sighting
+ *  writes no document: its arrival, a receipt where it has one of its own (`observationsOf`, `replaceFile`), what it
+ *  was captured for, and the attestations; the document's name for the file, given again; and that the document changed
+ *  and is due (`factsChanged`, `documentsDue`). A file that was not sound, or was altered since, is put again. Last the
+ *  slot after a filing is called (`registerFollowsFiling`), but where no arrival is recorded
+ *  (`DocumentFiling.heldOpenly`).
  *
  *  A refusal leaves nothing written and the caller's transaction open; the file stays kept, named by whatever named it.
- *  The filler of the slot can't refuse. A throw, its own or a defect here, undoes the caller's whole transaction: the
- *  document, the arrival and its name, what the filler wrote and what the caller did; nothing is told of the file, and
- *  it may be filed again. While the slot is empty every filing throws. */
+ *  A throw, the slot's own or a defect here, undoes the caller's whole transaction; nothing is told of the file, and it
+ *  may be filed again. While the slot is empty every filing throws. */
 // canon:he108p — No intake path writes the live record directly
 // canon:srf5fe — What a named request fetches enters at collected, and the instance never verifies
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
@@ -1342,19 +1338,19 @@ export const passDocuments: (
   to: Actor,
   reason: string,
 ) => void = passDocumentsImpl;
-/** The digest and the size of the file a document came as, which gave way since (`replaceFile`) and is held no more; both
- *  `null` once they may not be told (`coverCame`). */
+/** The digest and the size of the file a document came as, which gave way since (`replaceFile`); both `null` once they
+ *  may not be told (`coverCame`). */
 export type CameAs =
   { readonly capture: Sha256Hex; readonly bytes: number } | { readonly capture: null; readonly bytes: null };
 /** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
-/** The digest of the file a document came as, where that gave way and is told, and last that of the one it holds; none of what holds
- *  and held none. */
+/** The digest of the file a document came as, where that gave way and is told, and last that of the one it holds; none
+ *  of what holds and held none. */
 export const capturesOf: (hold: CaptureHold, document: Id<string>) => readonly Sha256Hex[] = capturesOfImpl;
 /** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
- *  copy, kept as text; what kind of evidence it is; what is told of the removal; and what the litigation hold's check
- *  answered of the document that gives way. */
+ *  copy, kept as text; its kind of evidence; what is told of the removal; and what the litigation hold's check answered
+ *  of the document. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type FileReplaced = {
   readonly follows: Id<string>;
@@ -1368,12 +1364,13 @@ export type FileReplaced = {
  *  its id, its arrivals, its letter, its weighing, its state and its sight; the file goes, with every version of the
  *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
  *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
- *  bytes brought in again are answered as this document's, for the same readers, and are not kept. The copy brought in
- *  again is a second sighting of no letter that was sent: it has no receipt, betters no letter, and is owed no
- *  attestation; who gave it is kept once a member states it (`recordGiver` of `intake/sources`). Of a copy that gives way
- *  in its turn nothing stays, its digest neither. The copy waits for its verdict as any file does. It is a part of
- *  `removePassage` of `intake/withholding`, which alone calls it and has seen that the hold lets it, and that the
- *  document is a letter the team sent: of nothing else may the digest stay. */
+ *  bytes brought in again are answered as this document's wherever they would be were they held still (`AlreadyHeld`,
+ *  `HeldOpenly`), and are not kept. The copy brought in again is a second sighting of no letter that was sent: it has
+ *  no receipt, betters no letter, and is owed no attestation; who gave it is kept once a member states it
+ *  (`recordGiver` of `intake/sources`). Of a copy that gives way in its turn nothing stays, its digest neither. The
+ *  copy waits for its verdict as any file does. It is a part of `removePassage` of `intake/withholding`, which alone
+ *  calls it and has seen that the hold lets it, and that the document is a letter the team sent: of nothing else may
+ *  the digest stay. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1424,8 +1421,9 @@ export type AddressShortened = {
  *  keeps every arrival that `cutPaidAddress` of `intake/withholding` says it reaches under the shorter, with what was
  *  observed of its fetch, a name taken from the address, and its receipts and those of the files cut from it. In a
  *  redacted copy, whose removal may give the longer as its reason and nothing more (`isSameAddress` of
- *  `kernel/provenance`), the shorter takes its place, there and in the receipt: in each made from a document cut, and in
- *  any other where the longer stands whole nowhere. Answers what was cut. It is a part of that act, which alone calls it and has judged the address and the hold. */
+ *  `kernel/provenance`), the shorter takes its place, there and in the receipt: in each made from a document cut, and
+ *  in any other where the longer stands whole nowhere. Answers what was cut. That act alone calls it, and has judged
+ *  the address and the hold. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const cutArrivals: (
   hold: CaptureHold,
@@ -1452,10 +1450,10 @@ export const cutArrivals: (
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
  *  a cutting from an archive that counts so. So one that the team made counts though somebody sent the same later, and
  *  one sent before the team made the same doesn't, nor does an archive inside a copy that another arrival of it brought
- *  too. A way that no arrival says changes nothing here: `arrivalsUntold` of the file tells that there was one. While
- *  the archive is held this is judged at each reading, and may turn to `false` and never back; once it is expunged it
- *  stays as it was then. `false` says only that the archive was not the team's own copy, never that somebody sent it.
- *  `true` tells that there was a covered archive, and is shown to nobody who may not see what `from` names. */
+ *  too. A way that no arrival says changes nothing here (`arrivalsUntold`). While the archive is held this is judged at
+ *  each reading, and may turn to `false` and never back; once it is expunged it stays as it was then. `false` never
+ *  says that somebody sent it. `true` tells that there was a covered archive, and is shown to nobody who may not see
+ *  what `from` names. */
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -1496,11 +1494,10 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
  *  as this document already; a public register's file so limited, a part of which it did (`AlreadyHeld`); and a
  *  document so limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy` of
  *  `intake/withholding`). One that brought in so not this document but an archive it was cut from, at any depth, is
- *  named as well, and still is once that archive is expunged. One of them that was expunged itself, as a document that
- *  gave way always is, is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes
- *  the only arrival for the one that was meant asks this too, and tells of such a document to nobody who may not see
- *  it. Of an archive named here that was expunged, nothing says any longer whether it was the team's redacted copy.
- *  Internal: it applies no sight. */
+ *  named as well. Each is named still once it is expunged, as a document that gave way always is, and nothing then says
+ *  whether an archive was the team's redacted copy. Where there is any, `arrivalsOf` is not every way the bytes came:
+ *  whoever takes the only arrival for the one that was meant asks this too, and tells of such a document to nobody who
+ *  may not see it. Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
@@ -1549,13 +1546,12 @@ export const filesIn: (capturing: Capturing, document: Id<string>) => readonly S
 export type ArrivalNamed = { readonly document: InformationId; readonly arrived: Arrived | null };
 
 /** Takes the handle and an arrival's id, and returns what it names, or `null` for one that names no arrival here. A
- *  name whose document is expunged stays gone: the same bytes brought in again are a new arrival of a new document. A
- *  purge, which leaves nothing, takes the names of what it clears too, and they then name nothing. In a team's copy put
- *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
- *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` of
- *  `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
- *  packages that keep something of one sending: `intake/inbox`, the item it came as; `intake/sources`, who gave it and
- *  whether they withdrew it; and those above that keep which arrival they took. */
+ *  name whose document is expunged stays gone, though the same bytes come again. A purge takes the names of what it
+ *  clears too. In a team's copy put back each name answers as it did. It answers from the
+ *  moment the arrival is filed, in that same transaction too, and still answers the arrival whole while its document is
+ *  being removed, when a `DocumentForgetter` of `intake/withholding` asks. Internal: it applies no sight, and what it
+ *  tells is shown to nobody by itself. For the packages that keep something of one sending, as `intake/inbox` and
+ *  `intake/sources` do. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure

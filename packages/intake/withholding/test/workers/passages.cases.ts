@@ -469,6 +469,29 @@ export const Cases = casesObject({
       assert.equal(await again(text), letter);
     },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an open letter as it was sent, brought in again for some projects alone, isn't kept, and one limited to others is told to nobody":
+    async (state, env) => {
+      const w = await world(state, env);
+      const lease = await w.bring("ann", SECRET);
+      const letter = await w.sends("bo", LETTER);
+      const text = `As I wrote: ${SECRET}. Yours.`;
+      const hidden = await w.sends("bo", text, { limitedTo: [TIPS] });
+      await expunge(w, lease, UNLAWFUL);
+      const scheduler = await w.as("scheduler");
+      for (const [document, words] of [
+        [letter, ["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]],
+        [hidden, ["As I wrote: ", { of: lease }, ". Yours."]],
+      ] as const)
+        value(await removePassage(w.withholding, scheduler, { document, words }));
+
+      const limited = async (words: string) =>
+        w.ask("ann", finishUpload, { upload: await w.uploaded("ann", words, { limitedTo: [DUES] }) });
+      assert.deepEqual(await limited(LETTER), { ok: false, code: "held_openly", items: [letter] });
+      assert.notEqual(value(await limited(text)).document, hidden);
+    },
+
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
   "the team's own copy, brought in again, is a second sighting that nothing is asked over, and whoever brings in the letter itself has a receipt of their own":

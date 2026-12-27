@@ -7,7 +7,7 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
-  originalsOf,
+  originalsGone,
   purgedBundle,
   type RecordHold,
   readBundle,
@@ -91,7 +91,7 @@ export class SumsState {
   nowOf(documents: readonly string[]): Instant {
     const now = this.#clock.now();
     const gone = documents.flatMap((document) =>
-      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+      originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
     return instantAt(Math.max(now, ...gone), "millisecond");
   }

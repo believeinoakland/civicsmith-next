@@ -3,7 +3,7 @@
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, passageStands } from "@civicsmith/kernel-passages";
-import { originalsOf, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
+import { originalsGone, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { LayerHold } from "@civicsmith/substrate-norms";
@@ -42,7 +42,7 @@ export class JudgmentsState {
    *  its place where the clock hasn't moved since, so that it is never taken for read in the one before. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   readAt(document: string | null): Instant {
-    const since = document === null ? [] : originalsOf(this.#recordHeld(), document as Id<string>).gone;
+    const since = document === null ? [] : originalsGone(this.#recordHeld(), document as Id<string>);
     return instantAt(Math.max(this.given.clock.now(), ...since.map(({ at }) => Date.parse(at) + 1)), "millisecond");
   }
 

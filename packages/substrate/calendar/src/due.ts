@@ -27,6 +27,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type CitedPassage, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -366,6 +367,7 @@ export function dueAskOf(
 /** What the call is told went from the event that a due date is counted from, or that a lead comes before. */
 // canon:tnxf4b — The removal of cited material is never silent
 function eventGone(state: CalendarState, ctx: CallContext, ask: DueAsk): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const event = "precedes" in ask ? ask.precedes : "anchor" in ask && "event" in ask.anchor ? ask.anchor.event : null;
   const read = event === null ? null : eventOf(state.time, ctx, event);
   return read?.ok === true ? read.value.removed : [];

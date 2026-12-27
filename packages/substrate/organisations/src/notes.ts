@@ -13,7 +13,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
@@ -59,9 +59,12 @@ function gone(state: OrgState, entity: string): readonly Row[] {
     .filter((row) => !lineStands(row, stands));
 }
 
+/** Whether no file ever gave way: then nothing went by that, and no list is looked through for it. */
+const noneGaveWay = (state: OrgState, ctx: CallContext): boolean => bundlesGaveWay(state.record, ctx).size === 0;
+
 /** What the call is told went from the lines at an entity, whatever their kind. */
 export const linesGone = (state: OrgState, ctx: CallContext, entity: string): readonly RemovedNote[] =>
-  toldOf(state, ctx, entity, "lines", gone(state, entity).flatMap(lineRead));
+  noneGaveWay(state, ctx) ? [] : toldOf(state, ctx, entity, "lines", gone(state, entity).flatMap(lineRead));
 
 /** Each letter once, with the last day told of it. */
 function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
@@ -90,7 +93,9 @@ const isLink = (row: Row): boolean => PROCEEDING_LINKS.some((kind) => kind === r
 
 /** What the call is told went from a proceeding's links to others. */
 export const linksGone = (state: OrgState, ctx: CallContext, proceeding: string): readonly RemovedNote[] =>
-  toldOf(state, ctx, proceeding, "links", gone(state, proceeding).filter(isLink).flatMap(lineRead));
+  noneGaveWay(state, ctx)
+    ? []
+    : toldOf(state, ctx, proceeding, "links", gone(state, proceeding).filter(isLink).flatMap(lineRead));
 
 /** What the call is told went from what an office's holder is told by, given the lines that now cover the date asked: until
  *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. */
@@ -100,13 +105,14 @@ export function holderGone(
   office: string,
   covering: readonly Line[],
 ): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
   const lines = gone(state, office).filter((row) => row.kind === "holds" && row.to_entity === office);
   const told = toldOf(state, ctx, office, "holder", lines.flatMap(lineRead));
   // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
   const last = Math.max(
     ...told.flatMap(({ document, on }) =>
-      originalsOf(state.record, document)
-        .gone.filter((one) => one.at.slice(0, 10) <= on)
+      originalsGone(state.record, document)
+        .filter((one) => one.at.slice(0, 10) <= on)
         .map((one) => Date.parse(one.at)),
     ),
   );
@@ -127,6 +133,7 @@ export function keepLineNotes(state: OrgState, tx: Transaction, row: Row, withdr
 /** What the call is told went from an organisation's sector: of the acts later than the one that governs now for the call.
  *  An act stays with its document and its time, so no mark is left of it. */
 export function sectorGone(state: OrgState, ctx: CallContext, organisation: string): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
   const stands = state.standing();
   const rests: ReadThen[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${organisation} ORDER BY seq DESC`)) {
