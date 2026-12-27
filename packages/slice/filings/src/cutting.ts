@@ -244,8 +244,15 @@ function sumsIn(text: string, lo: number, hi: number, base: number) {
   };
 }
 /** Finds, beside what is found of a passage or between the letter's own words, each stretch of it that something broken
- *  into it keeps apart, wherever within the stretch that stands. */
-function complete(text: string, sought: Sought, laid: Laid, left: number | null, right: number | null): void {
+ *  into it keeps apart, wherever within the stretch that stands; `isWithin`, only between what is found. */
+function complete(
+  text: string,
+  sought: Sought,
+  laid: Laid,
+  left: number | null,
+  right: number | null,
+  isWithin = false,
+): void {
   const { length, size, starts, marks, secret, base } = sought;
   /** Whether more of a stretch was found. */
   const fill = (stretch: number): boolean => {
@@ -257,7 +264,7 @@ function complete(text: string, sought: Sought, laid: Laid, left: number | null,
     if (count === 0) return false;
     const before = from === 0 ? left : at(laid, from - 1);
     const after = to === length ? right : at(laid, to);
-    if (before === null && after === null) return false;
+    if ((before === null && after === null) || (isWithin && (before === null || after === null))) return false;
     const most = before !== null && after !== null ? after - before - 1 - count : BREAK;
     const least = before !== null && after !== null ? most : 0;
     if (most < 0) return false;
@@ -287,6 +294,129 @@ function complete(text: string, sought: Sought, laid: Laid, left: number | null,
   let isMore = false;
   for (let one = 0; one < starts.length; one += 1) isMore = fill(one) || isMore;
   if (isMore) for (let one = starts.length - 1; one >= 0; one -= 1) fill(one);
+}
+/** What of a passage a break of any length may keep from being found: less than two stretches, since more has one whole. */
+const HIDDEN = 2 * STRETCH;
+/** Finds a passage's characters `[from, to)` where some stand right after `before` and the rest right before `after`,
+ *  however far apart: `parted` says how many of them stand first, each way being tried where it isn't given. */
+function across(
+  text: string,
+  { size, starts, marks, secret, base }: Sought,
+  laid: Laid,
+  { from, to }: Stretch,
+  { before, after, parted }: { readonly before: number; readonly after: number; readonly parted?: number },
+): boolean {
+  const count = to - from;
+  if (count < 1 || count >= HIDDEN || before < -1 || after > text.length || after - before - 1 < count) return false;
+  const over = starts.flatMap((start, one) =>
+    start < to && start + size > from ? [{ start, mark: marks[one] ?? "" }] : [],
+  );
+  for (let first = parted ?? count; first >= (parted ?? 0); first -= 1) {
+    const where = (one: number): number =>
+      one < from || one >= to ? (laid[one] ?? -1) : one - from < first ? before + 1 + one - from : after - (to - one);
+    const isThere = over.every(({ start, mark }) => {
+      let bare = "";
+      for (let one = start; one < start + size; one += 1) {
+        const mine = where(one);
+        if (mine === -1) return false;
+        bare += text[mine];
+      }
+      return summed(sumOf(bare, base)) === mark.slice(0, SUM) && digested(bare, secret) === mark.slice(SUM);
+    });
+    if (!isThere) continue;
+    for (let one = from; one < to; one += 1) laid[one] = where(one);
+    return true;
+  }
+  return false;
+}
+/** Where the lines of a text begin, in its bare words, and where its words do. */
+type Lines = { readonly starts: readonly number[]; readonly isLine: ReadonlySet<number>; isWord(one: number): boolean };
+function linesOf({ words, bare, at }: Bared): Lines {
+  const isApart = (one: number, by: RegExp): boolean =>
+    one <= 0 ||
+    one >= bare.length ||
+    // Most stand right after one another, which is told at once.
+    ((at[one] ?? 0) - (at[one - 1] ?? 0) > 1 && by.test(words.slice(at[one - 1], at[one])));
+  const starts = at.flatMap((_, one) => (isApart(one, /\n/) ? [one] : []));
+  return { starts, isLine: new Set(starts), isWord: (one) => isApart(one, /[^\p{L}\p{M}\p{N}]/u) };
+}
+/** Fewer letters than this that a break parts from a passage are looked for as whole words alone. */
+const FEW = 8;
+/** Finds the end of a passage, or its beginning, that a break of any length parts from the rest: before the letter's own
+ *  words, or else at the beginning of a line, or the end of one. `before` and `after` are where the letter's own words
+ *  end and begin of one of which nothing is found yet. */
+function rejoin(
+  text: string,
+  sought: Sought,
+  laid: Laid,
+  { lefts, rights }: Pick<Sides, "lefts" | "rights">,
+  lines: Lines,
+  { before = null, after = null }: { readonly before?: number | null; readonly after?: number | null } = {},
+): void {
+  const [first, last] = [runsOf(laid)[0], runsOf(laid).at(-1)];
+  const end = last === undefined ? before : last.from + last.length - 1;
+  const tail = { from: last === undefined ? 0 : last.of + last.length, to: sought.length };
+  const count = tail.to - tail.from;
+  const isRejoined = (): boolean => {
+    if (end === null || count < 1 || count >= HIDDEN) return false;
+    if (rights.some((side) => side > end && across(text, sought, laid, tail, { before: end, after: side })))
+      return true;
+    for (let parted = 0; parted < count; parted += 1)
+      if (lines.isLine.has(end + 1 + parted))
+        for (const line of lines.starts) {
+          const till = line + count - parted;
+          if (line <= end + 1 + parted || (count - parted < FEW && !lines.isWord(till))) continue;
+          if (across(text, sought, laid, tail, { before: end, after: till, parted })) return true;
+        }
+    return false;
+  };
+  if (isRejoined() && last === undefined) return;
+  const begin = first === undefined ? after : first.from;
+  const head = { from: 0, to: first === undefined ? sought.length : first.of };
+  if (begin === null || head.to < 1 || head.to >= HIDDEN) return;
+  if (lefts.some((side) => side < begin && across(text, sought, laid, head, { before: side, after: begin }))) return;
+  for (let parted = 1; parted <= head.to; parted += 1)
+    if (lines.isLine.has(begin - head.to + parted))
+      for (const line of lines.starts.toReversed()) {
+        if (line > begin - head.to + parted || (parted < FEW && !lines.isWord(line - parted))) continue;
+        if (across(text, sought, laid, head, { before: line - parted - 1, after: begin, parted })) return;
+      }
+}
+/** How many places before one are tried for what goes before it. */
+const TRIED = 8;
+/** The places of a passage, those that a break of any length made two of put together: what the first ends with and the
+ *  second begins with is one stretch, or follows on, with none of the letter's own words beside the passage between. */
+function joinedOf(text: string, sought: Sought, places: readonly Laid[], stops: readonly number[]): readonly Laid[] {
+  type Known = { laid: Laid; first: Run; last: Run };
+  const known: Known[] = [];
+  for (const laid of places) {
+    const [first, last] = [runsOf(laid)[0], runsOf(laid).at(-1)];
+    if (first === undefined || last === undefined) continue;
+    const isBefore = ({ last: other }: Known) => {
+      const count = first.of - other.of - other.length;
+      return count >= 0 && count <= STRETCH && other.from + other.length <= first.from;
+    };
+    const joins = known
+      .filter(isBefore)
+      .slice(-TRIED)
+      .toReversed()
+      .find((one) => {
+        const [before, gap] = [
+          one.last.from + one.last.length - 1,
+          { from: one.last.of + one.last.length, to: first.of },
+        ];
+        const both = one.laid.map((from, at) => (from === -1 ? (laid[at] ?? -1) : from));
+        const isOne =
+          gap.from === gap.to
+            ? !stops.some((stop) => stop > before && stop < first.from)
+            : across(text, sought, both, gap, { before, after: first.from });
+        if (isOne) one.laid = both;
+        return isOne;
+      });
+    if (joins === undefined) known.push({ laid, first, last });
+    else joins.last = last;
+  }
+  return known.map(({ laid }) => laid);
 }
 /** What is found of a passage in one run: where it begins in the passage and in the text, and how much it is. */
 type Run = { readonly of: number; readonly from: number; readonly length: number };
@@ -363,7 +493,7 @@ function piecesOf(
   return {
     pieces,
     part: { from: isLeft ? 0 : first[0], to: isRight ? laid.length : last[0] + 1 },
-    isWhole: (isLeft || ahead <= most) && (isRight || behind <= most),
+    isWhole: (isLeft || ahead === 0) && (isRight || behind === 0),
   };
 }
 
@@ -424,7 +554,13 @@ const placesOf = (text: string, words: string): readonly number[] => {
 const SOME = 100;
 const isLittle = (count: number, length: number, share = 1 / 3): boolean => count < Math.min(SOME, length * share);
 /** A little of a passage that stands by itself, looked through for more only where it is to go. */
-type Loose = { readonly key: string; readonly part: Stretch; readonly span: () => Span | null };
+type Loose = {
+  readonly key: string;
+  readonly part: Stretch;
+  /** Where in the text it stands. */
+  readonly stands: Stretch;
+  readonly span: () => Span | null;
+};
 /** The places where a text has one of the passages sought, by its words alone, but for what of them the letter's own
  *  words have; and what is loose. */
 function spansIn(
@@ -432,20 +568,24 @@ function spansIn(
   sought: ReadonlyMap<string, Sought>,
   sides: ReadonlyMap<string, Sides>,
   own: ReadonlyMap<string, readonly OwnRun[]>,
+  lines: Lines,
 ): { readonly spans: readonly Span[]; readonly loose: readonly Loose[] } {
   const hits = stretchesIn(text, [...sought.values()]);
   const loose: Loose[] = [];
-  const spans = [...sought].flatMap(([key, one]) =>
-    laidOf(one, hits.get(one) ?? []).flatMap((laid) => {
-      const { lefts = [], rights = [] } = sides.get(key) ?? {};
+  const spans = [...sought].flatMap(([key, one]) => {
+    const { lefts = [], rights = [], stops = [] } = sides.get(key) ?? {};
+    const spansOf = (laid: Laid): readonly Span[] => {
       /** The letter's own words beside it. Farther away, they are those of another place. */
       const near = (): readonly [left: number | null, right: number | null] => {
         const [first, last] = [runsOf(laid)[0], runsOf(laid).at(-1)];
         if (first === undefined || last === undefined) return [null, null];
         const [ahead, behind, till] = [first.of, one.length - last.of - last.length, last.from + last.length];
+        const left = lefts.findLast((side) => side < first.from) ?? Number.NEGATIVE_INFINITY;
+        const right = rights.find((side) => side >= till) ?? Number.POSITIVE_INFINITY;
+        const isNext = (from: number, to: number) => !stops.some((stop) => stop > from && stop < to);
         return [
-          lefts.findLast((side) => side < first.from && first.from - side - 1 <= ahead + BREAK) ?? null,
-          rights.find((side) => side >= till && side - till <= behind + BREAK) ?? null,
+          isNext(left, first.from) && first.from - left - 1 <= ahead + BREAK ? left : null,
+          isNext(till - 1, right) && right - till <= behind + BREAK ? right : null,
         ];
       };
       const forgetOwn = () => {
@@ -457,6 +597,8 @@ function spansIn(
       const count = laid.length - laid.filter((from) => from === -1).length;
       // What one stretch more on either side would not make a place of it is not looked through for more.
       if (count === 0) return [];
+      const parts = partedAt(text, one, laid, { lefts, rights, stops }, lines);
+      if (parts !== null) return parts.flatMap(spansOf);
       const more = () => {
         complete(text, one, laid, null, null);
         forgetOwn();
@@ -467,21 +609,58 @@ function spansIn(
           const found = { runs: stretchesFound(laid), isBeside: false };
           return spanOf({ key, length: one.length, ...piecesOf(text, laid, null, null), ...found });
         };
-        loose.push({ key, part: piecesOf(text, laid, null, null).part, span });
+        loose.push({ key, part: piecesOf(text, laid, null, null).part, stands: standsOf(laid), span });
         return [];
       }
+      rejoin(text, one, laid, { lefts, rights }, lines);
       more();
       const isBeside = isNear();
       if (isBeside && laid.includes(-1)) complete(text, one, laid, ...near());
       const [left, right] = near();
       const found = { runs: stretchesFound(laid), isBeside };
-      return spanOf({ key, length: one.length, ...piecesOf(text, laid, left, right), ...found }) ?? [];
-    }),
-  );
+      const span = spanOf({ key, length: one.length, ...piecesOf(text, laid, left, right), ...found });
+      return span === null ? [] : [span];
+    };
+    return joinedOf(text, one, laidOf(one, hits.get(one) ?? []), stops).flatMap(spansOf);
+  });
   return { spans, loose };
 }
-/** The last character of the letter's own words before a place, and the first after it, in order. */
-type Sides = { readonly lefts: readonly number[]; readonly rights: readonly number[] };
+const standsOf = (laid: Laid): Stretch => {
+  const found = laid.filter((from) => from !== -1);
+  return { from: found[0] ?? 0, to: (found.at(-1) ?? -1) + 1 };
+};
+/** What was taken for one place parted in two, where some of the passage isn't found and there stand in its stead the
+ *  letter's own words beside it, or lines much longer than what is missing: those are nobody's passage, and what follows
+ *  them is another place. */
+function partedAt(text: string, sought: Sought, laid: Laid, sides: Sides, lines: Lines): readonly [Laid, Laid] | null {
+  const isOther = (from: number, to: number, missing: number): boolean => {
+    if (sides.stops.some((stop) => stop >= from && stop < to)) return true;
+    if (to - from <= 2 * missing + HIDDEN) return false;
+    let one = from;
+    while (one < to && !lines.isLine.has(one)) one += 1;
+    return one < to;
+  };
+  const partsAt = (): number | undefined => {
+    const runs = runsOf(laid);
+    return runs.find((run, one) => {
+      const last = runs[one - 1];
+      const missing = last === undefined ? 0 : run.of - last.of - last.length;
+      return last !== undefined && missing > 0 && isOther(last.from + last.length, run.from, missing);
+    })?.of;
+  };
+  if (partsAt() === undefined) return null;
+  complete(text, sought, laid, null, null, true);
+  const parts = partsAt();
+  if (parts === undefined) return null;
+  return [laid.map((from, one) => (one < parts ? from : -1)), laid.map((from, one) => (one < parts ? -1 : from))];
+}
+/** The last character of the letter's own words before a place, and the first after it, in order; and those of the two
+ *  that have words enough beside the place to be no other's by chance. */
+type Sides = {
+  readonly lefts: readonly number[];
+  readonly rights: readonly number[];
+  readonly stops: readonly number[];
+};
 
 /** How many characters of a passage are enough to tell it with nothing of the letter beside it. */
 const ALONE = 16;
@@ -517,12 +696,17 @@ export function located(
       }),
     ),
   );
-  const sides = new Map<string, { lefts: number[]; rights: number[] }>();
+  const sides = new Map<string, { lefts: number[]; rights: number[]; stops: number[] }>();
   for (const { places, near } of each) {
     const add = (place: Place | undefined, side: "lefts" | "rights", found: readonly number[]) => {
       if (place === undefined) return;
-      const mine = sides.get(keyOf(place)) ?? { lefts: [], rights: [] };
-      sides.set(keyOf(place), { ...mine, [side]: [...mine[side], ...found].sort((one, other) => one - other) });
+      const mine = sides.get(keyOf(place)) ?? { lefts: [], rights: [], stops: [] };
+      const stops = near[side === "lefts" ? "left" : "right"].length < BESIDE.enough ? [] : found;
+      sides.set(keyOf(place), {
+        ...mine,
+        [side]: [...mine[side], ...found].sort((one, other) => one - other),
+        stops: [...mine.stops, ...stops],
+      });
     };
     add(
       places[0],
@@ -539,7 +723,8 @@ export function located(
       ([key, one]) => [key, saying.flatMap(({ said, hits }) => ownRuns(one, said, hits.get(one) ?? []))] as const,
     ),
   );
-  const first = spansIn(bare, sought, sides, ownOf);
+  const lines = linesOf(text);
+  const first = spansIn(bare, sought, sides, ownOf, lines);
   const [spans, loose] = [[...first.spans], [...first.loose]];
 
   type Each = (typeof each)[number];
@@ -561,7 +746,7 @@ export function located(
     ];
   };
   // What has too few stretches to be found by one alone, or none left as it was, is found from what stands beside it.
-  for (const blank of each)
+  const lookBeside = (blank: Each, isWhole: boolean) => {
     for (const [one, place] of blank.places.entries()) {
       const [key, mine] = [keyOf(place), soughtOf(place)];
       const [before, after] = [endsBefore(blank, one), beginsAfter(blank, one)];
@@ -577,7 +762,12 @@ export function located(
           continue;
         const laid = Array<number>(place.length).fill(-1);
         const [left, right] = [from - 1, isBoth ? to : null];
-        if (mine !== null && (isBoth || place.length >= 12)) complete(bare, mine, laid, left, right);
+        if (mine !== null) {
+          const at = place.length >= 12 ? lines : { ...lines, starts: [] };
+          rejoin(bare, mine, laid, { lefts: [], rights: after }, at, { before: left });
+          if (laid.includes(-1) && (isBoth || place.length >= 12)) complete(bare, mine, laid, left, right);
+        }
+        if (isWhole && laid.includes(-1)) continue;
         const changed = isBoth && !blank.others && isLong("left") && isLong("right") ? [{ from, to }] : [];
         const laidOut = piecesOf(bare, laid, left, right);
         const there = { runs: stretchesFound(laid), isBeside: true };
@@ -588,12 +778,17 @@ export function located(
       for (const to of after) {
         if (mine === null || place.length < 12 || isTold(to, to) || !isLong("right")) continue;
         const laid = Array<number>(place.length).fill(-1);
-        complete(bare, mine, laid, null, to);
+        rejoin(bare, mine, laid, { lefts: before.map((one) => one - 1), rights: [] }, lines, { after: to });
+        if (laid.includes(-1)) complete(bare, mine, laid, null, to);
+        if (isWhole && laid.includes(-1)) continue;
         const there = { runs: stretchesFound(laid), isBeside: true };
         const span = spanOf({ key, length: place.length, ...piecesOf(bare, laid, null, to), ...there });
         if (span !== null) spans.push(span);
       }
     }
+  };
+  // What is there as it was comes first: else a place that only looks like its own would have it with all before it.
+  for (const isWhole of [true, false]) for (const blank of each) lookBeside(blank, isWhole);
 
   /** How much a place has on each side of what a passage has there. */
   type Likeness = readonly [left: number, right: number];
@@ -634,6 +829,24 @@ export function located(
     (to >= bare.length || endOf(text, to) < (text.at[to] ?? 0));
 
   const isHalf = (span: Span): boolean => 2 * countOf(span) >= span.length;
+  const mine = each.flatMap(({ places, others }) => (others ? [] : places.filter((place) => place.length > 0)));
+  /** The lines that some of a passage stands in, but for their numbers. */
+  const linesAt = ({ key, stands }: Pick<Loose, "key" | "stands">): string => {
+    let { from, to } = stands;
+    while (from > 0 && !lines.isLine.has(from)) from -= 1;
+    while (to < bare.length && !lines.isLine.has(to)) to += 1;
+    return `${key} ${bare.slice(from, to).replace(/\p{N}/gu, "")}`;
+  };
+  const standing = ({ key, runs, from, to }: Span): Pick<Loose, "key" | "stands"> => ({
+    ...{ key, stands: { from: runs[0]?.from ?? from, to: runs.at(-1)?.to ?? to } },
+  });
+  const alike = new Map<string, number>();
+  for (const some of [...loose, ...spans.map(standing)].map(linesAt)) alike.set(some, (alike.get(some) ?? 0) + 1);
+  /** Lines that the text has oftener than the letters have the passage are its pages' own, as a foot is, and no rest of
+   *  it: they say nothing of what was removed. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const isOfPages = (one: Pick<Loose, "key" | "stands">): boolean =>
+    (alike.get(linesAt(one)) ?? 0) > mine.filter((place) => keyOf(place) === one.key).length;
   const told = spans
     .map((span) => ({
       span,
@@ -644,8 +857,10 @@ export function located(
       // In a short letter most of it is near the passage's place, where that is found better.
       const isBetter = all.some((one) => one.span !== span && one.span.key === span.key && isHalf(one.span));
       const isKnownThere = like > 0 || (span.isBeside && !isBetter);
-      if (!isKnownThere && isLittle(countOf(span), span.length, isBetter ? 1 / 2 : 1 / 3)) {
-        loose.push({ key: span.key, part: span.part, span: () => span });
+      const isSome =
+        isLittle(countOf(span), span.length, isBetter ? 1 / 2 : 1 / 3) || (!isHalf(span) && isOfPages(standing(span)));
+      if (!isKnownThere && isSome) {
+        loose.push({ ...standing(span), part: span.part, span: () => span });
         return false;
       }
       if (like > 0 || span.length >= ALONE) return true;
@@ -734,12 +949,11 @@ export function located(
     }
   };
   const giveSpan = (span: Span) => give(best(waysOf((place) => keyOf(place) === span.key, span)), span.pieces);
-  const mine = each.flatMap(({ places, others }) => (others ? [] : places.filter((place) => place.length > 0)));
   const going = new Set(mine.filter((place) => place.is === "goes").map(keyOf));
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   const isLeftOver = ({ key, part }: Loose): boolean =>
     going.has(key) && !placed.some((one) => one.key === key && one.part.from <= part.from && one.part.to >= part.to);
-  const leftOver = loose.filter(isLeftOver);
+  const leftOver = loose.filter((one) => isLeftOver(one) && !isOfPages(one));
   for (const span of placed.toSorted((one, other) => one.from - other.from)) giveSpan(span);
   const noted = notes.map((note) => {
     const ways = waysOf((place) => place.is !== "stays", note);

@@ -58,6 +58,33 @@ test("a little of a passage that stands by itself goes where the rest of it isn'
   const unsure = (text: string) => located(bared(text), [LETTER], [before, after], [])?.unsure;
   assert.deepEqual([unsure(rewritten), unsure(both)], [[place], []]);
 });
+test("a passage that a break of any length parts goes whole, also a word of it past the break, and all of the break stays", () => {
+  const notes = Array.from({ length: 30 }, (_, one) => `Note ${one}: what the City said of seat ${one * 7919}`);
+  const page = `\n${notes.join("\n")}\n`;
+  const short = "No lease was published.";
+  for (const [says, follows] of [
+    [PASSAGE, after],
+    [PASSAGE, ""],
+    [short, after],
+  ] as const) {
+    const blank: Blank = { before, places: [placed(says)], after: follows };
+    const words = says.split(" ");
+    for (const at of [1, Math.floor(words.length / 2), words.length - 1]) {
+      const broken = `${words.slice(0, at).join(" ")}${page}${words.slice(at).join(" ")}`;
+      assert.equal(left(`${before}${broken}${follows}`, blank), `${before}<gone>${page}${follows}`, `${at} of ${says}`);
+    }
+  }
+});
+test("where a passage was taken out by hand, or cut short, a line it shares with each page stays on them all", () => {
+  const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council held at the Hall";
+  const passage = `${PASSAGE} ${foot} and nothing more would be said of it by anybody at the desk in all the years to come.`;
+  const blank: Blank = { before, places: [placed(passage)], after };
+  const pages = [1, 2].map((one) => `\nPage ${one} says ${one * 104_729} and more\n${foot} ${one}\n`).join("");
+  const rewritten = `Dear Clerk,\nWe ask for something else.\nThe Port Watch${pages}`;
+  assert.equal(left(rewritten, blank), rewritten);
+  const shorter = left(`${before}${passage.slice(0, 150)}${after}${pages}`, blank);
+  assert.equal(shorter.replace(/\s*<gone>\s*/, "<gone>"), `${before}${after}${pages}`.replace(/ \n/, "<gone>"));
+});
 test("a line that a passage has and hundreds of pages have too stays on those, and is looked through at once", () => {
   const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council Item 12";
   const says = Array.from({ length: 90 }, (_, one) => `Item ${one} was put off for the ${one * 7919}th time`).join(
