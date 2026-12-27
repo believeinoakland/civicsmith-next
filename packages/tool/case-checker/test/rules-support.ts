@@ -43,7 +43,7 @@ export const PAGES = {
     "The total price of the works is £72,000.",
     "Signed on 3 March 2026.",
   ],
-  calendar: ["Calendar of sittings of the Selectboard from 1 January 2025, made on 1 April 2026.", "10 February 2026"],
+  calendar: ["Calendar of sittings of the Selectboard from 1 January 2017, made on 1 April 2026.", "10 February 2026"],
   minutes: ["Minutes of the sitting of 10 February 2026, confirmed.", "Item 1. The harbour lights are mended."],
 } as const;
 export type Named = keyof typeof PAGES;
@@ -83,7 +83,7 @@ export const look = (over: Partial<RecordLooked<Sha256Hex>> = {}): RecordLooked<
       through: "whole",
       days: [{ day: "2026-02-10", read: read("calendar", 1, "10 February 2026") }],
       year: null,
-      begins: "2025-01-01",
+      begins: "2017-01-01",
       reaches: "2026-04-01",
     },
   ],

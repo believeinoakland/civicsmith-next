@@ -32,7 +32,7 @@ test("a false statement of a rule counts against the findings it rests on, and t
   assert.deepEqual(codes(of(forged, "lease").differs), ["stated_fails"]);
   assert.equal(results(forged)["lease"], "did_not_recreate");
   assert.equal("agrees" in (forged.rules[0] ?? {}) && (forged.rules[0] as { agrees: boolean }).agrees, false);
-  const pages = { contract: [...PAGES.contract, "In all a sum not to exceed £48,000."] };
+  const pages = { contract: [...PAGES.contract, "The Town shall pay a sum not to exceed £48,000."] };
   const passed = of(await checkOf(ruled([STATED], {}, pages)), "lease").differs;
   assert.deepEqual(
     passed.map((one) =>

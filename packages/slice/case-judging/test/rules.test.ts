@@ -153,7 +153,7 @@ test("what a text says besides is found: an amount passed over, one in a table's
   const doc = ruled();
   const more = (...pages: readonly string[]) => ({ contract: [...PAGES.contract, ...pages] });
   const over = differs("contract", "over_limit");
-  assert.deepEqual(searched(doc, more("In all a sum not to exceed £48,000.")), [over]);
+  assert.deepEqual(searched(doc, more("The Town shall pay a sum not to exceed £48,000.")), [over]);
   // "Contract price" in one cell and the amount in the next stand together in neither.
   assert.deepEqual(searched(doc, more("Contract price", "£48,000")), [over]);
   const cell = { elsewhere: [read("contract", 4, "Contract price"), read("contract", 5, "£48,000")], through: "part" };
