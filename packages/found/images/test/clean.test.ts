@@ -114,7 +114,7 @@ test("the format is judged from the bytes alone: pdf, docx, xlsx, a macro-enable
 test("a PDF holding an object stream whose list of objects can't be told is no clean one: its copy leaves that out", async () => {
   const packed = objStm(5, ["(PRIVATESECRET)"]);
   const src = makePdf([
-    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Catalog /Pages 2 0 R /Also 4 0 R >>",
     "<< /Type /Pages /Kids [] /Count 0 >>",
     { ...packed, dict: packed.dict.replace(/\/First \d+/, "/First 4 0 R") },
     "4",
