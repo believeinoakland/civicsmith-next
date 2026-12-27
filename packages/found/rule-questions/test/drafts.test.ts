@@ -6,7 +6,9 @@ import { combine, type JsonValue, ruleList } from "@civicsmith/found-jurisdictio
 import * as rq from "../contract.ts";
 import * as agenda from "./drafts/agenda-of-a-regular-meeting.ts";
 import * as records from "./drafts/answer-to-a-records-request.ts";
+import * as comment from "./drafts/comment-on-a-grand-jurys-report.ts";
 import * as special from "./drafts/notice-of-a-special-meeting.ts";
+import * as review from "./drafts/review-of-a-local-emergency.ts";
 import { answer, laid, read, work } from "./support.ts";
 
 const made = combine(["oakland-alameda" as never]);
@@ -28,7 +30,7 @@ test("each draft is whole but for a person's reading, so it is refused, and none
 // ---- what is laid ----
 
 /** Every word that a paper must hold to be one of a list's kinds. */
-const MARKS = [read("The agenda, minutes; I declare")];
+const MARKS = [read("The agenda, notice, minutes; I declare; the grand jury")];
 /** A passage of a paper laid before a question; `dated` for one that shows a thing only by its own day. */
 const says = (question: string, as: string, words: string, dated: string | null = null) =>
   answer(question, {
@@ -48,6 +50,41 @@ const file = (question: string, as: string, reaches: string, named: readonly str
         looked: `${question} ${as}`,
         listed: [{ of, through: "whole", days: [], begins, reaches, year: null }],
         held: [{ day: reaches, of, through: "whole", named: named.map((x) => read(x)) }],
+        terms: [],
+      },
+    ],
+  });
+};
+/** The approved minutes of every meeting that a calendar lists, whole, and what of them names the act, by day. */
+const minutes = (
+  question: string,
+  begins: string,
+  reaches: string,
+  days: readonly string[],
+  items: Record<string, string> = {},
+) => {
+  const of = (as: string, document: string) =>
+    ({ document, as, marks: MARKS, copy: "B", had: "from_body", dated: null }) as const;
+  return answer(question, {
+    looks: [
+      {
+        looked: `${question} minutes`,
+        listed: [
+          {
+            of: of("calendar_of_meetings", "calendar"),
+            through: "whole",
+            days: days.map((day) => ({ day, read: read(day) })),
+            begins,
+            reaches,
+            year: null,
+          },
+        ],
+        held: days.map((day) => ({
+          day,
+          of: of("approved_minutes", `minutes ${day}`),
+          through: "whole",
+          named: items[day] ? [read(items[day])] : [],
+        })),
         terms: [],
       },
     ],
@@ -194,6 +231,92 @@ test("3. the answer to a request for records", () => {
     "notified_promptly",
     "the_rest",
   ]);
+});
+
+test("4. the review of a local emergency", () => {
+  const list = review.reviewOfALocalEmergency;
+  const councils = "On 12 January 2026 a local emergency is proclaimed.";
+  const continued = "On 3 March 2026 the local emergency is continued.";
+  const of = (...answers: rq.AnswerGiven[]) => {
+    const other = [
+      says("proclaimed", "resolution", councils),
+      says("by_official", "resolution", "Resolution of the City Council"),
+      notSuspended,
+    ].filter((m) => !answers.some((a) => a.question === m.question));
+    return stated(list, "2026-03-03", [...other, ...answers]);
+  };
+  const stretch = (words: string) => [says("began", "resolution", words), says("first_stretch", "resolution", words)];
+  const days = ["2026-03-17", "2026-04-07", "2026-04-21", "2026-05-19"];
+  const silent = (question: string, items: Record<string, string> = {}) =>
+    minutes(question, "2026-03-04", "2026-06-30", days, items);
+  // The first stretch, of 50 days: that no other was longer the form can't ask.
+  assert.deepEqual(
+    of(...stretch(councils), says("reviewed", "resolution", continued), silentFrom("ended", "2026-01-13")),
+    ["other_stretches"],
+  );
+  // The next, with no review before 19 May, 77 days on; what comes after the sixtieth day changes nothing.
+  assert.equal(of(...stretch(continued), silent("ended"), silent("reviewed")), "not_followed");
+  // A report that was merely received is no review that can be told, and no silence.
+  const report = silent("reviewed", { "2026-04-21": "Report on the local emergency, received." });
+  assert.deepEqual(of(...stretch(continued), silent("ended"), report), ["reviewed", "other_stretches"]);
+  const ended = says("ended", "resolution", "On 21 April 2026 the local emergency is terminated.");
+  assert.equal(of(...stretch(continued), ended, silent("reviewed")), "asked_nothing");
+  // An official's: 64 days from the proclamation, 57 from the ratification.
+  const officials = "On 5 January 2026 a local emergency is proclaimed.";
+  const first = "On 10 March 2026 the local emergency is continued.";
+  const none = keeper(
+    "reviewed",
+    "clerks_certificate",
+    "The need for continuing the local emergency was not reviewed by 6 March 2026.",
+    "2026-06-30",
+  );
+  const byOfficial = of(
+    says("proclaimed", "proclamation", officials),
+    says("by_official", "proclamation", "Proclamation of the City Administrator"),
+    says("designated", "ordinance", "The City Administrator may proclaim a local emergency."),
+    says("ratified", "resolution", "On 12 January 2026 the proclamation of a local emergency is ratified."),
+    ...stretch(officials),
+    silentFrom("ended", "2026-01-06"),
+    none,
+    says("reviewed_from_ratified", "resolution", first),
+  );
+  assert.deepEqual(byOfficial, ["which_day_starts", "other_stretches"]);
+});
+const silentFrom = (question: string, begins: string) =>
+  minutes(question, begins, "2026-06-30", ["2026-01-20", "2026-02-17", "2026-03-03", "2026-03-17"]);
+
+test("5. the comment on a grand jury's report", () => {
+  const list = comment.commentOnAGrandJurysReport;
+  const report = [
+    says("final_report", "report", "Final Report of the Grand Jury"),
+    says("short_jury", "report", "Alameda County Civil Grand Jury"),
+    says("directed", "report", "Responses required from the City Council"),
+    says("responder_bound", "founding_law", "The council is the governing body of the city."),
+    says("governing_body", "founding_law", "The council is the governing body of the city."),
+    says("submitted", "stamped_report", "Filed 22 June 2026"),
+    says("own_comment", "resolution", "The City Council approved this response."),
+    notSuspended,
+  ];
+  const of = (...answers: rq.AnswerGiven[]) =>
+    stated(list, "2026-06-22", [...report.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
+  const response = (day: string) => says("commented_in_90", "courts_receipt", `Response received ${day}`);
+  assert.equal(of(response("18 September 2026")), "followed");
+  // The 90th day is Sunday 20 September; whether the last day moves to the Monday is tried both ways.
+  assert.deepEqual(of(response("21 September 2026")), ["commented_in_90"]);
+  // Late: a second one it may be, until the clerk of the court says that none came before.
+  assert.deepEqual(of(response("9 October 2026")), ["commented_in_90"]);
+  const none = keeper(
+    "commented_in_90",
+    "courts_answer",
+    "No response was received by 21 September 2026.",
+    "2026-10-12",
+  );
+  assert.equal(of(none), "not_followed");
+  // Only the day of publication is known.
+  assert.deepEqual(of(says("submitted", "publication", "Filed 29 June 2026"), response("25 September 2026")), [
+    "commented_in_90",
+  ]);
+  assert.equal(of(none, says("final_report", "report", "Request for Documents")), "asked_nothing");
 });
 
 /** By the order of a list's questions. */
