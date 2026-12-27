@@ -1,14 +1,16 @@
 // The files a document holds in it, wherever they are named: each stream that a file specification embeds, whatever
 // object the specification stands in, each stream that calls itself an embedded file, and those of an earlier saving
-// that a later one replaced. Only dictionaries are read; none of those streams is decoded. And whether bytes that are
-// no part of the PDF stand after an end of it.
+// that a later one replaced. Only dictionaries are read; none of those streams is decoded. What could not be looked
+// through is said: that a document holds no file is earned, where every mark of one that its bytes have stands in an
+// object that was read. And whether bytes that are no part of the PDF stand after an end of it.
 
 import type { LinkWhy, PdfDictMap, PdfStream } from "../contract.ts";
-import { getBound, REF_HOPS_MAX } from "./bounds.ts";
+import { getBound, INFO_STRING_MAX, REF_HOPS_MAX } from "./bounds.ts";
 import { firstAscii, isWhitespace, skipWsBytes, startsAscii } from "./bytes.ts";
-import { type PdfDoc, SLICE_OBJECTS } from "./document.ts";
+import { boundedSteps, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
-import { isArr, isDict, isRef, isStr, isStream, mapOf, type Obj, parseWindow } from "./values.ts";
+import type { Definition } from "./object-table.ts";
+import { isArr, isDict, isRef, isStr, isStream, keptOf, mapOf, type Obj, parseWindow } from "./values.ts";
 
 /** How deep the direct values of an object are walked. */
 export const WALK_DEPTH = getBound("tree_depth");
@@ -16,10 +18,10 @@ export const WALK_DEPTH = getBound("tree_depth");
 /** The entries of `/EF`, in the order in which one is taken for the file. */
 const EF_KEYS = ["F", "UF", "DOS", "Mac", "Unix"] as const;
 
-/** A file in the document: the object that names it and by which key, its label, the number `at` that tells its stream
- *  from any other, and the stream, or why it can't be given. */
+/** A file in the document: the object that names it, null for a trailer, and by which key, its label, the number `at`
+ *  that tells its stream from any other, and the stream, or why it can't be given. */
 export interface FileWithin {
-  readonly object: number;
+  readonly object: number | null;
   readonly key: "EF" | "RF" | "Type";
   readonly name: string | null;
   readonly at: number;
@@ -27,25 +29,32 @@ export interface FileWithin {
 }
 
 /** What the document holds: every file once, by `at`; the nodes of the catalog's list of files; the first stream of each
- *  file that list names, and of each that an attachment annotation does; and whether some values were nested too deep
- *  to be walked. */
+ *  file that list names, and of each that an attachment annotation does. */
 export interface FilesWithin {
   readonly all: ReadonlyMap<number, FileWithin>;
   readonly listNodes: ReadonlySet<PdfDictMap>;
   readonly listed: ReadonlySet<number>;
   readonly annotated: ReadonlySet<number>;
-  readonly isCut: boolean;
 }
 
-const textIn = (doc: PdfDoc, v: Obj | undefined): string | null => {
-  const x = doc.resolve(v);
-  return isStr(x) ? x.v : null;
-};
+/** The text of a string; null for any other value. One that many name is read once. */
+export function textIn(doc: PdfDoc, v: Obj | undefined): string | null {
+  if (!isRef(v)) return isStr(v) ? v.v : null;
+  let text = doc.texts.get(v.n);
+  if (text === undefined) {
+    const x = doc.resolve(v);
+    text = isStr(x) ? x.v : null;
+    doc.texts.set(v.n, text);
+  }
+  return text;
+}
 
 /** An embedded file's filing label: the given one (an annotation's `/Contents`, a tree's key), else the
- *  specification's `/UF` or `/F`, else null. */
-export const embeddedName = (doc: PdfDoc, spec: PdfDictMap | null, given: string | null): string | null =>
-  given || (spec && (textIn(doc, spec.UF) || textIn(doc, spec.F))) || null;
+ *  specification's `/UF` or `/F`, else null. One longer than an information string that is read is none. */
+export function embeddedName(doc: PdfDoc, spec: PdfDictMap | null, given: string | null): string | null {
+  const label = (text: string | null): string | null => (text !== null && text.length <= INFO_STRING_MAX ? text : null);
+  return label(given) || (spec && (label(textIn(doc, spec.UF)) || label(textIn(doc, spec.F)))) || null;
+}
 
 /** The stream a reference leads to, or the object it names that isn't there; null for a value that names neither. */
 function streamAt(doc: PdfDoc, v: Obj | undefined): Pick<FileWithin, "at" | "stream"> | null {
@@ -77,6 +86,18 @@ export function firstOf(doc: PdfDoc, spec: PdfDictMap | null): Pick<FileWithin, 
 export const attachedBy = (doc: PdfDoc, annotation: PdfDictMap): number | null =>
   nameOfIn(doc, annotation.Subtype) === "FileAttachment" ? (firstOf(doc, doc.dictOf(annotation.FS))?.at ?? null) : null;
 
+/** What a step of a walk costs beside the bytes that it reads, so that one list which many name is not gone through for
+ *  each of them without end. */
+const STEP_COST = 16;
+/** Counts the steps of a walk against its bound; whether the thread is to be given back. */
+function stepper(doc: PdfDoc): () => boolean {
+  let n = 0;
+  return () => {
+    doc.objs.spend(STEP_COST);
+    return ++n % SLICE_OBJECTS === 0;
+  };
+}
+
 // The catalog's `/Names /EmbeddedFiles` tree's nodes, by the identity of their dictionaries; the objects on it are
 // pinned so every parse of one is the same value a walk meets.
 function* listSteps(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
@@ -90,10 +111,11 @@ function* listSteps(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
     return x === undefined || isRef(x) ? null : x;
   };
   const names = doc.root ? mapOf(pinned(doc.root.Names)) : null;
-  let visited = 0;
+  const step = stepper(doc);
   const visit = function* (v: Obj | undefined, depth: number): Generator<void> {
-    if (++visited % SLICE_OBJECTS === 0) yield;
+    if (step()) yield;
     const map = plainDict(pinned(v));
+    if (map !== null && depth > WALK_DEPTH) doc.unseen.add("over-bound");
     if (map === null || depth > WALK_DEPTH || nodes.has(map)) return;
     nodes.add(map);
     const kids = doc.resolve(map.Kids);
@@ -129,7 +151,7 @@ type Namer = Pick<FileWithin, "object" | "key"> & { readonly name: () => string 
  *  grows with the file alone. What stands is followed first, and what a later saving replaced after it. */
 class Follower {
   readonly all = new Map<number, FileWithin>();
-  private visited = 0;
+  private readonly step: () => boolean;
   private readonly now = {
     EF: new Set<number>(),
     RF: new Set<number>(),
@@ -146,6 +168,7 @@ class Follower {
   private readonly doc: PdfDoc;
   constructor(doc: PdfDoc) {
     this.doc = doc;
+    this.step = stepper(doc);
   }
 
   add(at: number, stream: FileWithin["stream"], { object, key, name }: Namer): void {
@@ -153,7 +176,7 @@ class Follower {
   }
 
   /** Follows both entries of a specification of object `object`. */
-  *specification(object: number, map: PdfDictMap, stands: boolean): Generator<void> {
+  *specification(object: number | null, map: PdfDictMap, stands: boolean): Generator<void> {
     for (const key of ["EF", "RF"] as const)
       if (key in map)
         yield* this.follow(key, map[key], { object, key, name: () => embeddedName(this.doc, map, null) }, stands);
@@ -166,7 +189,7 @@ class Follower {
 
   private *follow(role: Role, v: Obj | undefined, namer: Namer, stands: boolean, hops = 0): Generator<void> {
     const { doc } = this;
-    if (++this.visited % SLICE_OBJECTS === 0) yield;
+    if (this.step()) yield;
     if (!isRef(v)) return yield* this.into(role, v, namer, stands);
     const seen = (stands ? this.now : this.old)[role];
     if (seen.has(v.n) || hops >= REF_HOPS_MAX) return;
@@ -180,7 +203,7 @@ class Follower {
       const isNamed = stands || isEmbedded(doc, value);
       let isKnown = true;
       for (let i = 0; !isNamed && isKnown && i < replaced.length; i++) {
-        if (++this.visited % SLICE_OBJECTS === 0) yield;
+        if (this.step()) yield;
         isKnown = !isStream(doc.objs.replacedAt(replaced[i]!)?.v);
       }
       this.add(v.n, isKnown ? value : "embedded-filespec-unresolved", namer);
@@ -195,7 +218,7 @@ class Follower {
       return;
     }
     for (const i of replaced) {
-      if (++this.visited % SLICE_OBJECTS === 0) yield;
+      if (this.step()) yield;
       const was = doc.objs.replacedAt(i)?.v;
       if (role === "file" && isStream(was)) this.add(replacedAs(was), was, namer);
       else if (isRef(was)) yield* this.follow(role, was, namer, false, hops + 1);
@@ -205,6 +228,11 @@ class Follower {
 
   // Follows what a value holds itself.
   private *into(role: Role, v: Obj | undefined, namer: Namer, stands: boolean): Generator<void> {
+    // One that leads to nothing of its kind names a file all the same, and which can't be told. A signature's list of
+    // what it permits is named `/EF` too, and holds names alone.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const isKind = role === "pairs" ? isArr(v) : role !== "file" && (isDict(v) || (isArr(v) && !v.items.some(isRef)));
+    if (!isKind && v !== undefined && v !== null) this.doc.unseen.add("unaccounted");
     if (role === "pairs") {
       if (!isArr(v)) return;
       for (let i = 0; i + 1 < v.items.length; i += 2) {
@@ -222,48 +250,138 @@ class Follower {
 /** The `at` of a stream that was replaced, which no object's number is. */
 const replacedAs = (stream: PdfStream): number => -1 - stream.start;
 
-/** What the document holds, found once, as steps of SLICE_OBJECTS objects. */
+/** What the document holds, found once, as steps of SLICE_OBJECTS objects, and held to a bound on the work. What could
+ *  not be looked through is said in the document's `unseen`. */
 export function* filesWithinSteps(doc: PdfDoc): Generator<void, FilesWithin> {
   if (doc.filesWithin !== null) return doc.filesWithin;
-  const listNodes = yield* listSteps(doc);
-  const [listed, annotated] = [new Set<number>(), new Set<number>()];
-  let visited = 0;
-  for (const { Names } of listNodes) {
-    const pairs = doc.resolve(Names);
-    for (let i = 1; isArr(pairs) && i < pairs.items.length; i += 2) {
-      if (++visited % SLICE_OBJECTS === 0) yield;
-      const first = firstOf(doc, doc.dictOf(pairs.items[i]));
-      if (first !== null) listed.add(first.at);
-    }
+  const look = new Look(doc);
+  doc.filesWithin = yield* boundedSteps(doc, look.steps(), () => {
+    doc.unseen.add("over-bound");
+    return look.found();
+  });
+  return doc.filesWithin;
+}
+
+/** What one value of an object names files by. */
+interface Named {
+  readonly num: number;
+  readonly old: number;
+  readonly specs: readonly PdfDictMap[];
+  /** Itself, where it calls itself a file. */
+  readonly stream: PdfStream | null;
+}
+
+/** One look through a document for the files in it. */
+class Look {
+  private readonly doc: PdfDoc;
+  private readonly files: Follower;
+  private readonly step: () => boolean;
+  private listNodes: ReadonlySet<PdfDictMap> = new Set();
+  private readonly listed = new Set<number>();
+  private readonly annotated = new Set<number>();
+  constructor(doc: PdfDoc) {
+    this.doc = doc;
+    this.files = new Follower(doc);
+    this.step = stepper(doc);
   }
-  const files = new Follower(doc);
-  let isCut = doc.objs.isReplacedShort;
-  const typed: { readonly num: number; readonly at: number; readonly v: PdfStream }[] = [];
-  const seeValue = function* (num: number, v: Obj | undefined, stands: boolean): Generator<void> {
-    if (isEmbedded(doc, v)) typed.push({ num, at: stands ? num : replacedAs(v), v });
+
+  found(): FilesWithin {
+    const { files, listNodes, listed, annotated } = this;
+    return { all: files.all, listNodes, listed, annotated };
+  }
+
+  *steps(): Generator<void, FilesWithin> {
+    const { doc, files, step } = this;
+    this.listNodes = yield* listSteps(doc);
+    for (const { Names } of this.listNodes) {
+      const pairs = doc.resolve(Names);
+      for (let i = 1; isArr(pairs) && i < pairs.items.length; i += 2) {
+        if (step()) yield;
+        const first = firstOf(doc, doc.dictOf(pairs.items[i]));
+        if (first !== null) this.listed.add(first.at);
+      }
+    }
+    if (doc.objs.isReplacedShort) doc.unseen.add("over-bound");
+    const [standing, replaced]: [Named[], Named[]] = [[], []];
+    for (const one of doc.objs.definitions()) {
+      if (step()) yield;
+      const named = this.namedBy(one);
+      if (named !== null) (one.old < 0 ? standing : replaced).push(named);
+    }
+    // They are followed by their numbers, and those replaced in the order in which they were.
+    standing.sort((a, b) => a.num - b.num);
+    replaced.sort((a, b) => a.old - b.old);
+    for (const { num, specs } of standing) for (const map of specs) yield* files.specification(num, map, true);
+    for (const { map } of doc.classicTrailers())
+      for (const spec of this.specsIn({ t: "dict", map }, true)) yield* files.specification(null, spec, true);
+    yield* files.earlier();
+    for (const { num, specs } of replaced) for (const map of specs) yield* files.specification(num, map, false);
+    // One that a specification names has its label there.
+    for (const { num, old, stream } of [...standing, ...replaced])
+      if (stream) files.add(old < 0 ? num : replacedAs(stream), stream, { object: num, key: "Type", name: () => null });
+    this.account();
+    return this.found();
+  }
+
+  private namedBy({ num, p, w, stm, old, v }: Definition): Named | null {
+    const { doc } = this;
+    // It was read as the document was opened, and can't be now.
+    if (v === undefined) {
+      doc.unseen.add("over-bound");
+      return null;
+    }
+    this.know(stm, p, w);
+    const specs = this.specsIn(v, old < 0);
+    const stream = isEmbedded(doc, v) ? v : null;
+    return specs.length > 0 || stream !== null ? { num, old, specs, stream } : null;
+  }
+
+  private specsIn(v: Obj, stands: boolean): PdfDictMap[] {
+    const { doc } = this;
     const specs: PdfDictMap[] = [];
     const isWhole = walkDicts(v, (map) => {
       if ("EF" in map || "RF" in map) specs.push(map);
       const at = stands ? attachedBy(doc, map) : null;
-      if (at !== null) annotated.add(at);
+      if (at !== null) this.annotated.add(at);
     });
-    if (!isWhole) isCut = true;
-    for (const map of specs) yield* files.specification(num, map, stands);
-  };
-  for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
-    if (++visited % SLICE_OBJECTS === 0) yield;
-    yield* seeValue(num, doc.objs.peek(num), true);
+    if (!isWhole) doc.unseen.add("over-bound");
+    return specs;
   }
-  yield* files.earlier();
-  for (let i = 0; i < doc.objs.replacedCount; i++) {
-    if (++visited % SLICE_OBJECTS === 0) yield;
-    const was = doc.objs.replacedAt(i);
-    if (was !== null) yield* seeValue(was.num, was.v, false);
+
+  // Accounts for the marks of a file in the `w` bytes at `p` that the value read there has kept: none, where it was left
+  // open, and none of a value whose key was stated again.
+  private know(stm: number, p: number, w: number): void {
+    const { doc } = this;
+    const marks = doc.marks.get(stm);
+    const bytes = marks?.isIn(p, p + w) ? (stm === -1 ? doc.b : doc.innerBytes(stm)) : null;
+    if (!marks || bytes === null) return;
+    doc.objs.spend(w);
+    const kept = keptOf(bytes, p, w);
+    if (kept === null) return;
+    marks.know(kept.spans);
+    for (let i = 0; i < kept.dropped.length; i += 2) marks.know(kept.dropped.slice(i, i + 2), false);
   }
-  // One that a specification names has its label there.
-  for (const { num, at, v } of typed) files.add(at, v, { object: num, key: "Type", name: () => null });
-  doc.filesWithin = { all: files.all, listNodes, listed, annotated, isCut };
-  return doc.filesWithin;
+
+  // Whether every mark of a file that the bytes have was accounted for. What a stream holds is its data, and no object of
+  // the document, but where an object begins in it that wasn't read; and what a file told holds is told with it.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  private account(): void {
+    const { doc } = this;
+    for (const { at, len } of doc.classicTrailers()) this.know(-1, at, len);
+    const own = doc.marks.get(-1);
+    if (own) {
+      for (const { stream } of this.files.all.values()) if (typeof stream !== "string") own.know(doc.dataOf(stream));
+      let end = 0;
+      for (const place of own.unknown()) {
+        if (place < end) continue;
+        const data = doc.dataBefore(place);
+        own.know(data);
+        end = Math.max(end, data[1] ?? 0);
+        if (place >= end) break;
+      }
+    }
+    for (const marks of doc.marks.values()) if (marks.unknown().length > 0) doc.unseen.add("unaccounted");
+  }
 }
 
 // ---- bytes that are no part of the PDF ----
@@ -292,19 +410,31 @@ function wordEnd(b: Uint8Array, at: number): number {
   return at;
 }
 
-/** Whether bytes that are no part of the PDF follow an end of it in `between`, all that stands between two of its
- *  objects or after the last. An end is `startxref` or `%%EOF`, the first there is; every byte after it is read once. */
-export function hasJoined(between: Uint8Array): boolean {
+/** Fewer bytes than these, where a file breaks off, are what is left of its index. */
+const CUT_SHORT = 16;
+
+/** What stands in `between`, all the bytes between two objects of a file, or after the last (`isLast`): `joined` where
+ *  bytes that are no part of the PDF follow an end of it, which is `startxref` or `%%EOF`, the first there is; and
+ *  `unplaced` where some stand after the last object that are neither an object nor of an index, or where that object was
+ *  left open (`isOpen`) and nothing says where it ends. Every byte is read once. */
+export function joinedIn(between: Uint8Array, isLast: boolean, isOpen: boolean): "joined" | "unplaced" | null {
   const ends = [firstAscii(between, "startxref"), firstAscii(between, "%%EOF")].filter((at) => at !== -1);
-  if (ends.length === 0) return false;
-  for (let at = Math.min(...ends); at < between.length; at = skipWsBytes(between, at)) {
+  const end = ends.length > 0 ? Math.min(...ends) : between.length;
+  if (!isLast && ends.length === 0) return null;
+  let isPlaced = !(isLast && isOpen && ends.length === 0);
+  for (let at = isLast && !isOpen ? skipWsBytes(between, 0) : end; at < between.length; at = skipWsBytes(between, at)) {
     const next = wordEnd(between, at);
-    if (next === at) {
-      if (between[at] !== 0x25 || startsAscii(between, at, "%PDF-")) return true;
-      const from = at;
+    if (next !== at) {
+      at = next;
+      continue;
+    }
+    const from = at;
+    if (between[at] === 0x25 && !startsAscii(between, at, "%PDF-"))
       while (at < between.length && between[at] !== 0x0a && between[at] !== 0x0d) at++;
-      if (at - from > COMMENT_MAX) return true;
-    } else at = next;
+    if (at > from && at - from <= COMMENT_MAX) continue;
+    if (from >= end) return "joined";
+    if (ends.length > 0 || between.length - from >= CUT_SHORT) isPlaced = false;
+    at = end;
   }
-  return false;
+  return isPlaced ? null : "unplaced";
 }

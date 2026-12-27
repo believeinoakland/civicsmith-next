@@ -40,7 +40,7 @@ test("a file of 100,000 unclosed object headers, or as many unclosed trailers, o
   assert.ok(ratio(b4.ms, b1.ms) < 9, `trailers: ${b1.ms} ms, then ${b4.ms} ms`);
 });
 
-test("the files within are looked for in time proportional to the length: many specifications naming one list, objects never closed, and ends of a file repeated", async () => {
+test("the files within are looked for in time proportional to the length, however often one part of it is named, left open or repeated", async () => {
   const shapes: Record<string, (n: number) => Uint8Array> = {
     specifications: (n) =>
       build({
@@ -51,14 +51,69 @@ test("the files within are looked for in time proportional to the length: many s
         9: `[${"<< /RF 8 0 R >>".repeat(n)}]`,
       }),
     unclosed: (n) => bytesOf(`%PDF-1.7\n${Array.from({ length: n }, (_, i) => `${i + 1} 0 obj <<\n`).join("")}`),
+    "strings never closed": (n) =>
+      bytesOf(`%PDF-1.7\n${Array.from({ length: n * 4 }, (_, i) => `${i + 1} 0 obj (a\n`).join("")}`),
+    "streams with no end": (n) =>
+      bytesOf(`%PDF-1.7\n${Array.from({ length: n * 4 }, (_, i) => `${i + 1} 0 obj<<>>stream\n`).join("")}`),
+    "one label": (n) =>
+      build({
+        1: "<< /Type /Catalog >>",
+        3: `(${"x".repeat(n * 100)})`,
+        6: { data: "x" },
+        7: `<< /RF << /F [${Array.from({ length: n / 20 }, (_, i) => `3 0 R ${100 + i} 0 R`).join(" ")}] >> >>`,
+        ...Object.fromEntries(Array.from({ length: n / 20 }, (_, i) => [100 + i, { data: "x" }])),
+      }),
+    "one list of names": (n) =>
+      build({
+        1: "<< /Type /Catalog /Names << /EmbeddedFiles 3 0 R >> >>",
+        3: `<< /Kids [${Array.from({ length: n }, (_, i) => `${100 + i} 0 R`).join(" ")}] >>`,
+        4: `[${"() 6 0 R ".repeat(n)}]`,
+        6: "<< /EF << /F 7 0 R >> >>",
+        7: { data: "x" },
+        ...Object.fromEntries(Array.from({ length: n }, (_, i) => [100 + i, "<< /Names 4 0 R /Kids 3 0 R >>"])),
+      }),
+    "one place in an object stream": (n) => {
+      const head = Array.from({ length: n * 2 }, (_, i) => `${100 + i} 0 `).join("");
+      return build({
+        1: "<< /Type /Catalog >>",
+        5: { dict: `/Type /ObjStm /N ${n * 2} /First ${head.length}`, data: `${head}[${"1 ".repeat(n * 20)}]` },
+      });
+    },
     ends: (n) => bytesOf(`%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n${"startxref 1\n".repeat(n * 20)}`),
   };
   for (const [name, shape] of Object.entries(shapes)) {
-    const small = await elapsed(async () => readActive(await openPdf(shape(2_000))));
-    const big = await elapsed(async () => readActive(await openPdf(shape(8_000))));
+    const [few, many] = [shape(2_000), shape(8_000)];
+    const small = await elapsed(() => readPdf(few));
+    const big = await elapsed(() => readPdf(many));
     // A ratio, as above.
     assert.ok(big.ms / Math.max(small.ms, 50) < 9, `${name}: ${small.ms} ms, then ${big.ms} ms`);
   }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("object streams whose objects name one another's are not inflated again without end, and the answer says where it stopped", async () => {
+  const streams = 12;
+  const file = (each: number): Uint8Array => {
+    const objs: Record<number, any> = { 1: "<< /Type /Catalog >>" };
+    for (let s = 0; s < streams; s++) {
+      const nums = Array.from({ length: each }, (_, i) => 1000 + i * streams + s);
+      const values = nums.map((n) => `<< /EF << /F ${n + 1} 0 R /UF ${n + 5} 0 R >> /RF ${n + 7} 0 R >>`);
+      let [head, at] = ["", 0];
+      nums.forEach((n, i) => {
+        head += `${n} ${at} `;
+        at += values[i]!.length + 1;
+      });
+      const data = flate(`${head}${values.join(" ")}${" ".repeat(2e6)}`);
+      objs[10 + s] = { dict: `/Type /ObjStm /N ${each} /First ${head.length} /Filter /FlateDecode`, data };
+    }
+    return build(objs);
+  };
+  const small = await elapsed(() => readPdf(file(4)));
+  const big = await elapsed(() => readPdf(file(48)));
+  assert.ok(big.value.active.some(({ kind }: any) => kind === "unread"));
+  assert.ok(big.value.notes.some(({ code }: any) => code === "links-unread"));
+  // Twelve times as many objects in as many streams, of which each was inflated for every object.
+  assert.ok(big.ms / Math.max(small.ms, 50) < 6, `${small.ms} ms, then ${big.ms} ms`);
 });
 
 test("an object stream's /N past the pairs its header holds reads those pairs and costs nothing more", async () => {

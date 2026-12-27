@@ -18,6 +18,18 @@ export const newDict = (): MutableDict => Object.create(null) as MutableDict;
 interface Parsed {
   readonly value: Obj;
   readonly pos: number;
+  /** Whether the source ended before the value did, and then whether in a string or a comment of it. */
+  readonly open?: Open;
+}
+
+/** How a value was left open where its source ended: `text` in a string or a comment, `value` elsewhere. */
+export type Open = "text" | "value";
+
+/** What a parse kept of its source: the names and strings that are part of the value, as pairs of where each begins and
+ *  ends, in order; and in the same way what it dropped, each key that is stated again after it, with its value. */
+export interface Kept {
+  readonly spans: number[];
+  readonly dropped: number[];
 }
 
 /** The bytes of a literal `( … )` string at `pos` of a source of `n` bytes read through `at`, per ISO 32000-1
@@ -27,7 +39,7 @@ export function readLiteral(
   at: (i: number) => number,
   n: number,
   pos: number,
-): { readonly bytes: Uint8Array; readonly pos: number } {
+): { readonly bytes: Uint8Array; readonly pos: number; readonly isOpen: boolean } {
   pos++;
   let q = pos;
   while (q < n) {
@@ -38,7 +50,7 @@ export function readLiteral(
   if (q < n && at(q) === 0x29) {
     const out = new Uint8Array(q - pos);
     for (let i = 0; i < out.length; i++) out[i] = at(pos + i);
-    return { bytes: out, pos: q + 1 };
+    return { bytes: out, pos: q + 1, isOpen: false };
   }
   const bytes: number[] = [];
   let depth = 1;
@@ -91,7 +103,7 @@ export function readLiteral(
     bytes.push(c);
     pos++;
   }
-  return { bytes: Uint8Array.from(bytes), pos };
+  return { bytes: Uint8Array.from(bytes), pos, isOpen: depth > 0 };
 }
 
 const hexDigit = (c: number): number =>
@@ -191,6 +203,12 @@ function skipWs(s: string, pos: number): number {
 /** `pos` past white space and comments. */
 export const skipWhite = skipWs;
 
+/** How a value is open whose source ended at white space or comments that began at `from`. */
+const openAfter = (s: string, from: number): Open => {
+  const line = Math.max(from, s.lastIndexOf("\n") + 1, s.lastIndexOf("\r") + 1);
+  return s.indexOf("%", line) === -1 ? "value" : "text";
+};
+
 const REF = /^(\d+)\s+(\d+)\s+R(?![a-zA-Z0-9])/;
 
 /** A value as it may stand inside an array or dictionary: a stream there is read as its dictionary. */
@@ -198,25 +216,27 @@ const inner = (v: Obj): PdfValue =>
   v !== null && typeof v === "object" && v.t === "stream" ? { t: "dict", map: v.dict } : v;
 
 /** Parses one value at `pos` of `s`; `base` is where `s` begins in the file, so a stream's `start` is a file offset. */
-function parseValue(base: number, s: string, pos: number): Parsed | null {
+function parseValue(base: number, s: string, pos: number, kept: Kept | null): Parsed | null {
   pos = skipWs(s, pos);
   if (pos >= s.length) return null;
   const c = s.charCodeAt(pos);
   const at = (i: number): number => s.charCodeAt(i);
   if (c === 0x2f) {
     const r = readName(at, s.length, pos);
+    kept?.spans.push(pos, r.pos);
     return { value: nameValue(r.v), pos: r.pos };
   }
   if (c === 0x28) {
     const r = readLiteral(at, s.length, pos);
-    return { value: strValue(r.bytes), pos: r.pos };
+    kept?.spans.push(pos, r.pos);
+    return { value: strValue(r.bytes), pos: r.pos, ...(r.isOpen ? { open: "text" } : {}) };
   }
-  if (c === 0x3c && s.charCodeAt(pos + 1) === 0x3c) return parseDict(base, s, pos);
+  if (c === 0x3c && s.charCodeAt(pos + 1) === 0x3c) return parseDict(base, s, pos, kept);
   if (c === 0x3c) {
     const r = readHex(at, s.length, pos);
-    return { value: strValue(r.bytes), pos: r.pos };
+    return { value: strValue(r.bytes), pos: r.pos, ...(r.pos > s.length ? { open: "value" } : {}) };
   }
-  if (c === 0x5b) return parseArray(base, s, pos);
+  if (c === 0x5b) return parseArray(base, s, pos, kept);
   if (s.startsWith("true", pos)) return { value: true, pos: pos + 4 };
   if (s.startsWith("false", pos)) return { value: false, pos: pos + 5 };
   if (s.startsWith("null", pos)) return { value: null, pos: pos + 4 };
@@ -229,34 +249,44 @@ function parseValue(base: number, s: string, pos: number): Parsed | null {
   return null;
 }
 
-function parseArray(base: number, s: string, pos: number): Parsed {
+function parseArray(base: number, s: string, pos: number, kept: Kept | null): Parsed {
   pos++;
+  let open: Open | undefined;
   const items: PdfValue[] = [];
   for (;;) {
+    const from = pos;
     pos = skipWs(s, pos);
     if (pos >= s.length || s.charCodeAt(pos) === 0x5d) {
+      if (pos >= s.length) open ??= openAfter(s, from);
       pos++;
       break;
     }
-    const r = parseValue(base, s, pos);
+    const r = parseValue(base, s, pos, kept);
     if (!r) {
       pos++;
       continue;
     }
     items.push(inner(r.value));
+    open = r.open;
     pos = r.pos;
   }
   const value: PdfArray = { t: "arr", items };
-  return { value, pos };
+  return { value, pos, ...(open ? { open } : {}) };
 }
 
-function parseDict(base: number, s: string, pos: number): Parsed {
+function parseDict(base: number, s: string, pos: number, kept: Kept | null): Parsed {
   pos += 2;
+  let open: Open | undefined;
   const map = newDict();
+  const placed = kept && new Map<string, readonly number[]>();
   const at = (i: number): number => s.charCodeAt(i);
   for (;;) {
+    const from = pos;
     pos = skipWs(s, pos);
-    if (pos >= s.length) break;
+    if (pos >= s.length) {
+      open ??= openAfter(s, from);
+      break;
+    }
     if (s.charCodeAt(pos) === 0x3e && s.charCodeAt(pos + 1) === 0x3e) {
       pos += 2;
       break;
@@ -266,14 +296,24 @@ function parseDict(base: number, s: string, pos: number): Parsed {
       continue;
     }
     const key = readName(at, s.length, pos);
+    const keyAt = pos;
+    kept?.spans.push(keyAt, key.pos);
     pos = key.pos;
-    const val = parseValue(base, s, pos);
-    if (!val) break;
+    const val = parseValue(base, s, pos, kept);
+    if (!val) {
+      if (skipWs(s, pos) >= s.length) open = openAfter(s, pos);
+      break;
+    }
     map[key.v] = inner(val.value);
+    open = val.open;
     pos = val.pos;
+    if (placed) {
+      kept.dropped.push(...(placed.get(key.v) ?? []));
+      placed.set(key.v, [keyAt, pos]);
+    }
   }
   const after = skipWs(s, pos);
-  if (s.startsWith("stream", after)) {
+  if (!open && s.startsWith("stream", after)) {
     let p = after + 6;
     if (s.charCodeAt(p) === 0x0d) p++;
     if (s.charCodeAt(p) === 0x0a) p++;
@@ -281,20 +321,36 @@ function parseDict(base: number, s: string, pos: number): Parsed {
     return { value: stream, pos: p };
   }
   const dict: PdfDict = { t: "dict", map };
-  return { value: dict, pos };
+  return { value: dict, pos, ...(open ? { open } : {}) };
 }
 
 /** One value parsed at `pos` of `s` (whose first unit is at `base` of the file), or null; never throws. */
 export function parseValueSafe(s: string, pos: number, base = 0): Parsed | null {
   try {
-    return parseValue(base, s, pos);
+    return parseValue(base, s, pos, null);
   } catch {
     return null;
   }
 }
 
-/** A window's parse: the value and the bytes it spans; `over` when its dictionary runs past the direct-object bound. */
-export type WindowParse = { readonly value: Obj; readonly len: number } | { readonly over: true } | null;
+/** What the parse of the value of `len` bytes at `pos` keeps of them, its places counted in `bytes`; null for one left
+ *  open there, or that can't be parsed. */
+export function keptOf(bytes: Uint8Array, pos: number, len: number): Kept | null {
+  const kept: Kept = { spans: [], dropped: [] };
+  try {
+    const r = parseValue(pos, binaryString(bytes.subarray(pos, pos + len)), 0, kept);
+    if (r === null || r.open) return null;
+  } catch {
+    return null;
+  }
+  for (const list of [kept.spans, kept.dropped]) for (let i = 0; i < list.length; i++) list[i]! += pos;
+  return kept;
+}
+
+/** A window's parse: the value, the bytes it spans and how it was left open, if it was; `over` when it runs past the
+ *  direct-object bound (`size`), or is nested deeper than can be read at all (`depth`). */
+export type WindowParse =
+  { readonly value: Obj; readonly len: number; readonly open?: Open } | { readonly over: "size" | "depth" } | null;
 
 /**
  * One value parsed at `pos` of `bytes`, from a window that grows eightfold while the parse ends within 16 bytes of its
@@ -311,17 +367,24 @@ export function parseWindow(bytes: Uint8Array, pos: number, first = 512, end = b
   for (let size = Math.min(Math.max(32, first), max); ; size = Math.min(size * 8, max)) {
     const hi = Math.min(limit, pos + size);
     const s = binaryString(bytes.subarray(pos, hi));
-    const r = parseValueSafe(s, 0, pos);
+    let r: Parsed | null;
+    try {
+      r = parseValue(pos, s, 0, null);
+    } catch {
+      // The stack ended before the nesting did.
+      return { over: "depth" };
+    }
     const more = hi < limit;
     // A stream is whole at its keyword: what follows is its data, which may open with any bytes, white space among them.
     const isWhole = r !== null && (isStream(r.value) ? r.pos < s.length : skipWs(s, r.pos) + 16 <= s.length);
     const unfinished = more && !isWhole && (r !== null || skipWs(s, 0) + 16 > s.length);
     // At the bound, a value that ends well inside the window is whole, however much white space follows it.
-    if (unfinished && size >= max) return r && r.pos + 16 <= s.length ? { value: r.value, len: r.pos } : { over: true };
+    if (unfinished && size >= max)
+      return r && r.pos + 16 <= s.length ? { value: r.value, len: r.pos } : { over: "size" };
     if (unfinished) continue;
     if (!r) return null;
     // A value left open at the fence ends with it.
-    return { value: r.value, len: Math.min(r.pos, s.length) };
+    return { value: r.value, len: Math.min(r.pos, s.length), ...(r.open ? { open: r.open } : {}) };
   }
 }
 

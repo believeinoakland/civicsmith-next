@@ -182,7 +182,8 @@ test("a file is told wherever its specification stands, as an embedded file and 
     readonly page?: string;
     readonly objs?: Record<number, any>;
     readonly tail?: string;
-    readonly told: readonly (readonly [object: number, page: number | null, key: string, name: string | null])[];
+    readonly trailer?: string;
+    readonly told: readonly (readonly [object: number | null, page: number | null, key: string, name: string | null])[];
     /** What each is the hash of, or why there is none. */
     readonly holds?: readonly string[];
   }[] = [
@@ -298,6 +299,35 @@ test("a file is told wherever its specification stands, as an embedded file and 
       tail: "70 0 obj\nnull\nendobj\n",
       told: [[50, null, "EF", "s.pdf"]],
     },
+    ...["/Desc (see 77 0 obj there)", "/UF (Part 1 0 obj.pdf)", "% 77 0 obj\n"].map((text) => ({
+      way: `a specification with what reads as an object's header in it: ${text}`,
+      objs: { 50: SPEC.replace("/EF", `${text} /EF`) },
+      told: [[50, null, "EF", text.startsWith("/UF") ? "Part 1 0 obj.pdf" : "s.pdf"]] as const,
+    })),
+    ...["/Type 61 0 R", "", "/Type /ObjectStream"].map((type) => ({
+      way: `a specification in an object stream that says of its type: "${type}"`,
+      objs: {
+        50: null,
+        61: "/ObjStm",
+        70: { dict: `${type} /N 1 /First 5 /Filter /FlateDecode`, data: flate(`50 0 ${SPEC}`) },
+      },
+      told: [[50, null, "EF", "s.pdf"]] as const,
+    })),
+    {
+      way: "a specification in an object stream after more types than any program has",
+      objs: {
+        ...Object.fromEntries(Array.from({ length: 65_536 }, (_, i) => [1000 + i, `<< /Type /T${i} >>`])),
+        50: null,
+        90_000: { dict: "/Type /ObjStm /N 1 /First 5", data: `50 0 ${SPEC}` },
+      },
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "a trailer",
+      objs: { 50: null },
+      trailer: `trailer\n<< /Root 1 0 R /Own ${SPEC} >>\n`,
+      told: [[null, null, "EF", "s.pdf"]],
+    },
     {
       way: "a specification whose stream isn't there",
       catalog: "/AF [50 0 R]",
@@ -321,6 +351,7 @@ test("a file is told wherever its specification stands, as an embedded file and 
     page = "",
     objs = {},
     tail = "",
+    trailer,
     told,
     holds = told.map(() => "a standard"),
   } of rows) {
@@ -328,6 +359,7 @@ test("a file is told wherever its specification stands, as an embedded file and 
       catalog,
       objs: { 50: SPEC, 60: { data: "a standard" }, ...objs },
       tail,
+      ...(trailer === undefined ? {} : { trailer }),
     });
     const r = await readPdf(bytes);
     assert.deepEqual(
@@ -341,6 +373,7 @@ test("a file is told wherever its specification stands, as an embedded file and 
       holds.map((held) => (held.startsWith("embedded-") ? held : createHash("sha256").update(held).digest("hex"))),
       way,
     );
+    assert.ok(!r.active.some((one: any) => one.kind === "unread"), way);
     const range = await readPdfRange(bytes, { from: 0, count: 1 });
     assert.deepEqual([range.links, range.active], [r.links, r.active], way);
   }
@@ -374,6 +407,20 @@ test("bytes that are no part of the PDF are told, before its header and after an
       cat([build({ ...page, 9: { data: "x", length: null, noEnd: true } }), zip]),
       [joined("%%EOF")],
     ],
+    ...["(Part \\) >>", "<< /Title (a"].map(
+      (open) =>
+        [
+          `a ZIP after a last object left open: ${open}`,
+          cat([indexed({ ...page, 9: open }), zip]),
+          [joined("%%EOF")],
+        ] as const,
+    ),
+    ["a ZIP after the last object, with no end between", placed(page, zip), [unread("unaccounted")]],
+    [
+      "a ZIP after the last object, with no end at all",
+      cat([bytesOf("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"), zip]),
+      [unread("unaccounted")],
+    ],
     ["a ZIP before the header", cat([zip, bytesOf("\n"), file]), [joined("%PDF-")]],
     ["white space about it", cat([bytesOf("\r\n"), file, bytesOf("\r\n\0")]), []],
     ["two savings, with a comment between", indexed(page, { prev: cat([file, bytesOf("%BeginUpdate\n")]) }), []],
@@ -382,6 +429,79 @@ test("bytes that are no part of the PDF are told, before its header and after an
     ["a PDF attached as it is", indexed(attached), [at("embedded-file", 9, null, "Type")]],
   ] as const)
     assert.deepEqual(await activeOf(bytes), told, way);
+});
+
+/** A file indexed by a table, with `more` after its last object, and the table naming each of `also` where its text
+ *  begins. */
+function placed(objs: Record<number, any>, more: Uint8Array | string, also: Record<number, string> = {}): Uint8Array {
+  const file = Buffer.from(indexed(objs)).toString("latin1");
+  const at = file.lastIndexOf("xref\n0 1");
+  const body = `${file.slice(0, at)}${Buffer.from(bytesOf(more)).toString("latin1")}\n`;
+  const rows = Object.entries(also).map(
+    ([num, text]) => `${num} 1\n${String(body.indexOf(text)).padStart(10, "0")} 00000 n \n`,
+  );
+  return bytesOf(
+    body +
+      file
+        .slice(at)
+        .replace("f \n", `f \n${rows.join("")}`)
+        .replace(/startxref\n\d+/, `startxref\n${body.length}`),
+  );
+}
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+test("a file that a PDF names where the reader passed over it is told by the file's index, or the PDF is said not to be looked through; and one that names none is not", async () => {
+  const SPEC = "<< /Type /Filespec /F (s.pdf) /EF << /F 60 0 R >> >>";
+  const base = { 1: "<< /Type /Catalog /Pages 2 0 R >>", 2: "<< /Type /Pages /Kids [] /Count 0 >>", 60: { data: "x" } };
+  const told = [at("embedded-file", 50, null, "EF", "s.pdf")];
+  const untold = [unread("unaccounted")];
+  const packed = (dict: string, data: string) =>
+    indexed({ ...base, 70: { dict: `${dict} /Filter /FlateDecode`, data: flate(data) } });
+  for (const [way, bytes, active] of [
+    ["in a stream's data", placed({ ...base, 70: { data: `x\n50 0 obj\n${SPEC}` } }, "", { 50: "50 0 obj" }), told],
+    [
+      "a comment in its header",
+      placed(base, `50 % \n0 obj\n${SPEC}\nendobj\n51 0 obj\n1\nendobj`, { 50: "50 % " }),
+      told,
+    ],
+    ["a NUL in its header", placed(base, `50\0 0 obj\n${SPEC}\nendobj\n51 0 obj\n1\nendobj`, { 50: "50\0" }), told],
+    ["a comment in its header, and in no index", build({ ...base, 51: `1\nendobj\n50 % \n0 obj\n${SPEC}` }), untold],
+    ["in a stream's data, and in no index", indexed({ ...base, 70: { data: `x\n50 0 obj\n${SPEC}` } }), untold],
+    ["named by the index and not there", placed(base, "", { 50: "<< /Type" }), untold],
+    ["after a value that breaks off", indexed({ ...base, 50: SPEC.replace("/EF", "/X what /#45#46") }), untold],
+    ["with a key stated again", indexed({ ...base, 50: SPEC.replace(/>>$/, "/EF null >>") }), untold],
+    ["in a comment", indexed({ ...base, 50: `<< /A 1 % ${SPEC}\n >>` }), untold],
+    ["with what is no stream", indexed({ ...base, 50: SPEC, 60: "<< >>" }), untold],
+    ["in an object stream that counts it out", packed("/Type /ObjStm /N 1 /First 10", `51 0 50 2 1 ${SPEC}`), untold],
+    [
+      "in an object stream with no count",
+      packed("/Type /ObjStm /First 5", `50 0 ${SPEC}`),
+      [unread("objstm-undecodable")],
+    ],
+    [
+      "nested past what can be read",
+      indexed({ ...base, 50: `${"[".repeat(20_000)}${SPEC}${"]".repeat(20_000)}` }),
+      [unread("over-bound"), ...untold],
+    ],
+    // And none of these names one.
+    ["an address and a text", indexed({ ...base, 50: "<< /URI (https://example.org/EF/a) /T (a /EF b) >>" }), []],
+    ["what a signature permits", indexed({ ...base, 50: "<< /Type /TransformParams /EF [/Create /Delete] >>" }), []],
+    ["a page's own words", indexed({ ...base, 50: { data: "BT (a) Tj /EF gs ET" } }), []],
+    ["an object with no value", build({ ...base, 50: "" }), []],
+  ] as const) {
+    const r = await readPdf(bytes);
+    assert.deepEqual(r.active, active, way);
+    const isUntold = active.some(({ kind }) => kind === "unread");
+    assert.equal(
+      r.notes.some(({ code }: any) => code === "links-unread"),
+      isUntold,
+      way,
+    );
+    assert.equal(r.links.length, active === told ? 1 : 0, way);
+    const range = await readPdfRange(bytes, { from: 0, count: 1 });
+    assert.deepEqual([range.links, range.active], [r.links, r.active], way);
+  }
 });
 
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean

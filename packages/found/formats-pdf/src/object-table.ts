@@ -6,8 +6,10 @@
 // place of is kept too, as a row of its own.
 
 import { getBound } from "./bounds.ts";
-import { mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
+import { isRef, isStream, mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
 
+/** What the parse of one object costs beside its bytes. */
+const OBJECT_COST = 64;
 /** Parsed objects kept for reuse, counted by the bytes they came from, times three. */
 const OBJ_CACHE_COST = 1_200_000;
 
@@ -19,6 +21,31 @@ export const replacedStream = (i: number): number => -2 - i;
 export interface ObjectSource {
   fileBytes(): Uint8Array;
   innerBytes(stm: number): Uint8Array | null;
+}
+
+/** Thrown where a bounded walk of the objects has read as much as it may. */
+export const WORK_SPENT = new Error("the bound on the work of a walk is spent");
+
+/** The names that the open asks for: no other is kept, so no number of made-up ones takes the room of these. */
+const TYPES = ["Catalog", "Page", "XRef", "ObjStm"] as const;
+type TypeName = (typeof TYPES)[number];
+
+/** One definition of an object, where it stands and its value, undefined where that can't be read again. */
+export interface Definition {
+  readonly num: number;
+  readonly p: number;
+  readonly w: number;
+  readonly stm: number;
+  /** Its place among the replaced; -1 for one that stands. */
+  readonly old: number;
+  readonly v: Obj | undefined;
+}
+
+/** Whether a stream may be an object stream: it says so, says so in another object, or has what one alone has. */
+function mayBeObjectStream(v: Obj): boolean {
+  if (!isStream(v)) return false;
+  const { Type, N, First } = v.dict;
+  return nameIn(Type) === "ObjStm" || isRef(Type) || (N !== undefined && First !== undefined);
 }
 
 /** Whether a value can hold another, or lead to one. */
@@ -34,12 +61,13 @@ export class ObjectTable {
   private w = new Int32Array(256);
   stm = new Float64Array(256);
   private g = new Float64Array(256);
-  // Bits 0-1 the kind, bit 2 a standard-handler candidate, bit 3 a value that can hold or lead to another.
+  // Bits 0-1 the kind, bit 2 a standard-handler candidate, bit 3 a value that can hold or lead to another,
+  // bit 4 a stream that may be an object stream.
   private fl = new Uint8Array(256);
-  // An index into `types`; 0 none.
-  private ty = new Uint16Array(256);
-  private readonly types: (string | null)[] = [null];
-  private readonly typeIx = new Map<string, number>();
+  // The place in TYPES and one; 0 for none of them.
+  private ty = new Uint8Array(256);
+  /** What a bounded walk may still read, in bytes about; no bound outside one. */
+  left = Number.POSITIVE_INFINITY;
   // Row + 1; 0 empty.
   private slots = new Int32Array(512);
 
@@ -96,10 +124,7 @@ export class ObjectTable {
 
   private grow(): void {
     const cap = this.num.length * 2;
-    const grown = <T extends Float64Array | Uint32Array | Int32Array | Uint8Array | Uint16Array>(
-      a: T,
-      make: (n: number) => T,
-    ): T => {
+    const grown = <T extends Float64Array | Uint32Array | Int32Array | Uint8Array>(a: T, make: (n: number) => T): T => {
       const b = make(cap);
       b.set(a);
       return b;
@@ -110,7 +135,7 @@ export class ObjectTable {
     this.stm = grown(this.stm, (k) => new Float64Array(k));
     this.g = grown(this.g, (k) => new Float64Array(k));
     this.fl = grown(this.fl, (k) => new Uint8Array(k));
-    this.ty = grown(this.ty, (k) => new Uint16Array(k));
+    this.ty = grown(this.ty, (k) => new Uint8Array(k));
   }
 
   private rehash(): void {
@@ -139,8 +164,7 @@ export class ObjectTable {
       this.fl[r] = 0;
     } else if (!this.isAt(n, p, stm)) {
       if (this.fl[r]! & 8) {
-        if (this.stm[r] === -1 && (this.fl[r]! & 3) === 2 && this.types[this.ty[r]!] === "ObjStm")
-          this.replacedObjectStreams.push(this.oldN);
+        if (this.stm[r] === -1 && this.fl[r]! & 16) this.replacedObjectStreams.push(this.oldN);
         this.keep(n, this.p[r]!, this.w[r]!, this.stm[r]!);
       }
     }
@@ -150,20 +174,10 @@ export class ObjectTable {
     this.g[r] = g;
     const map = mapOf(v);
     const ty = map ? nameIn(map.Type) : null;
-    let t = 0;
-    if (ty !== null) {
-      const had = this.typeIx.get(ty);
-      if (had !== undefined) t = had;
-      else if (this.types.length <= 0xffff) {
-        t = this.types.length;
-        this.types.push(ty);
-        this.typeIx.set(ty, t);
-      }
-    }
-    this.ty[r] = t;
+    this.ty[r] = ty === null ? 0 : TYPES.indexOf(ty as TypeName) + 1;
     const sd = map !== null && nameIn(map.Filter) === "Standard" && map.R !== undefined && map.R !== null;
     const kind = v !== null && typeof v === "object" ? (v.t === "dict" ? 1 : v.t === "stream" ? 2 : 0) : 0;
-    this.fl[r] = kind | (sd ? 4 : 0) | (leadsOn(v) ? 8 : 0);
+    this.fl[r] = kind | (sd ? 4 : 0) | (leadsOn(v) ? 8 : 0) | (mayBeObjectStream(v) ? 16 : 0);
     this.pins.delete(n);
     const h = this.hot.get(n);
     if (h) {
@@ -256,11 +270,42 @@ export class ObjectTable {
     return this.oldN;
   }
 
-  /** The replaced definition `i`: its number and value; null for one that the file's index put back. */
-  replacedAt(i: number): { readonly num: number; readonly v: Obj } | null {
-    const [num, p, stm] = [this.old.num[i]!, this.old.p[i]!, this.old.stm[i]!];
+  /** The replaced definition `i`; null for one that the file's index put back. */
+  replacedAt(i: number): Definition | null {
+    const [num, p, w, stm] = [this.old.num[i]!, this.old.p[i]!, this.old.w[i]!, this.old.stm[i]!];
     if (this.isAt(num, p, stm)) return null;
-    return { num, v: this.parsed(p, this.old.w[i]!, stm)?.value ?? null };
+    return { num, p, w, stm, old: i, v: this.parsed(p, w, stm)?.value };
+  }
+
+  /** Every definition, those replaced among them, in the order in which their bytes stand: the file's, then each object
+   *  stream's, so that each stream is decoded once. */
+  *definitions(): Generator<Definition> {
+    const n = this.n;
+    const stmOf = (i: number): number => (i < n ? this.stm[i]! : this.old.stm[i - n]!);
+    const placeOf = (i: number): number => (i < n ? this.p[i]! : this.old.p[i - n]!);
+    const order = Int32Array.from({ length: n + this.oldN }, (_, i) => i).sort(
+      (a, b) => stmOf(a) - stmOf(b) || placeOf(a) - placeOf(b),
+    );
+    for (const i of order) {
+      if (i >= n) {
+        const one = this.replacedAt(i - n);
+        if (one !== null) yield one;
+        continue;
+      }
+      const num = this.num[i]!;
+      yield { num, p: this.p[i]!, w: this.w[i]!, stm: this.stm[i]!, old: -1, v: this.peek(num) };
+    }
+  }
+
+  /** Whether a definition of `n`, standing or replaced, is the one at `p` of the file. */
+  isPlaced(n: number, p: number): boolean {
+    return this.isAt(n, p, -1) || this.replacedOf(n).some((i) => this.old.p[i] === p && this.old.stm[i] === -1);
+  }
+
+  /** Counts `cost` bytes, about, against the bound of the walk that runs, if one does. */
+  spend(cost: number): void {
+    this.left -= cost;
+    if (this.left < 0) throw WORK_SPENT;
   }
 
   /** Which replaced definitions are object `n`'s, in their order. */
@@ -293,22 +338,29 @@ export class ObjectTable {
   private parsed(p: number, w: number, stm: number): { value: Obj; len: number } | null {
     const src = stm === -1 ? this.src.fileBytes() : this.src.innerBytes(stm);
     if (!src) return null;
+    this.spend(OBJECT_COST + w);
     // Read to its own end alone: one never closed would else run on into all that follows, at each asking.
     const got = parseWindow(src, p, w, p + w);
     return got && "value" in got ? got : null;
   }
 
-  /** Object numbers in order whose definition is of `kind` (1 dictionary, 2 stream, 3 either) and, when given, has
-   *  the `/Type` name `type`. */
-  nums(kind: 1 | 2 | 3, type?: string): number[] {
+  /** Object numbers in order whose definition is of `kind` (1 dictionary, 2 stream, 3 either) and has the
+   *  `/Type` name `type`. */
+  nums(kind: 1 | 2 | 3, type: TypeName): number[] {
     const out: number[] = [];
-    const t = type === undefined ? -1 : this.typeIx.get(type);
-    if (t === undefined) return out;
+    const t = TYPES.indexOf(type) + 1;
     for (let r = 0; r < this.n; r++) {
       const k = this.fl[r]! & 3;
-      if (!(kind === 3 ? k > 0 : k === kind) || (t >= 0 && this.ty[r] !== t)) continue;
+      if (!(kind === 3 ? k > 0 : k === kind) || this.ty[r] !== t) continue;
       out.push(this.num[r]!);
     }
+    return out;
+  }
+
+  /** The numbers of the file's own streams that may be object streams. */
+  objectStreams(): number[] {
+    const out: number[] = [];
+    for (let r = 0; r < this.n; r++) if (this.fl[r]! & 16 && this.stm[r] === -1) out.push(this.num[r]!);
     return out;
   }
 

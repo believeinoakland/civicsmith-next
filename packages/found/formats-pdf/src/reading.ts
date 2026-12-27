@@ -279,7 +279,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const undetermined: Marker[] = [];
   const links: PdfLink[] = [];
   const listed = new ImageList(doc, sl);
-  const linking = linkReading(sl);
+  const linking = linkReading(doc, sl);
   // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
   // that page, so they count towards where the range ends. What the whole can act by comes with them.
   const isFirst = from === 0 && (count > 0 || total === 0);

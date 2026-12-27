@@ -6,18 +6,16 @@
 // read as a clean one.
 
 import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
-import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
-import { embeddedName, type FilesWithin, type FileWithin, filesWithinSteps, WALK_DEPTH } from "./files.ts";
+import { boundedSteps, own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
+import { embeddedName, type FilesWithin, type FileWithin, filesWithinSteps, textIn, WALK_DEPTH } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
 import type { Slicer } from "./text.ts";
 import { isArr, isRef, isStr, isStream, mapOf, type Obj } from "./values.ts";
 
-type Emit = (kind: ActiveItem["kind"], key: string, detail: unknown) => void;
+/** What an item told costs, in bytes read: many of one list that many name are many items. */
+const ITEM_COST = 256;
 
-const strOf = (doc: PdfDoc, v: Obj | undefined): string | null => {
-  const x = doc.resolve(v);
-  return isStr(x) ? x.v : null;
-};
+type Emit = (kind: ActiveItem["kind"], key: string, detail: unknown) => void;
 
 // `/OpenAction`'s detail: its action's `/S`, `destination` for a bare destination, or null.
 function openActionDetail(doc: PdfDoc, val: Obj | undefined): string | null {
@@ -64,6 +62,7 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
         break;
       case "AA": {
         const aa = doc.dictOf(val);
+        doc.objs.spend(aa ? ITEM_COST * Object.keys(aa).length : 0);
         once("additional-actions", key, aa ? Object.keys(aa).map((k) => `/${k}`) : []);
         break;
       }
@@ -91,7 +90,7 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
         if (nameOfIn(doc, val) === "RichMedia") once("rich-media", key, null);
         break;
       case "FS":
-        if (attachment) emit("embedded-file", key, embeddedName(doc, doc.dictOf(val), strOf(doc, map.Contents)));
+        if (attachment) emit("embedded-file", key, embeddedName(doc, doc.dictOf(val), textIn(doc, map.Contents)));
         break;
       case "Filter": {
         // The standard security handler's dictionary: a bare name and a numeric `/R`.
@@ -111,8 +110,8 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
         const pairs = doc.resolve(val);
         if (!isArr(pairs)) break;
         for (let i = 0; i + 1 < pairs.items.length; i += 2) {
-          const k = doc.resolve(pairs.items[i]);
-          emit("embedded-file", key, embeddedName(doc, doc.dictOf(pairs.items[i + 1]), isStr(k) ? k.v : null));
+          const label = textIn(doc, pairs.items[i]);
+          emit("embedded-file", key, embeddedName(doc, doc.dictOf(pairs.items[i + 1]), label));
         }
         break;
       }
@@ -122,7 +121,7 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: 
     walkActive(doc, val, files, depth + 1, emit);
   }
   // An attachment with no `/FS` is still an embedded file's record.
-  if (attachment && !("FS" in map)) emit("embedded-file", "FS", embeddedName(doc, null, strOf(doc, map.Contents)));
+  if (attachment && !("FS" in map)) emit("embedded-file", "FS", embeddedName(doc, null, textIn(doc, map.Contents)));
 }
 
 /** Every active-content finding of an opened document, as steps of SLICE_OBJECTS pages or objects. */
@@ -142,23 +141,43 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   const files = yield* filesWithinSteps(doc);
   // The list of files and the attachment annotations tell the first stream of each file they name; any other is told
   // with the object that names it first, after what else that holds; the object may be one that none stands for now.
-  const due = new Map<number, FileWithin[]>();
+  const due = new Map<number | null, FileWithin[]>();
   for (const [at, file] of files.all)
     if (!files.listed.has(at) && !files.annotated.has(at)) {
       const same = due.get(file.object);
       if (same) same.push(file);
       else due.set(file.object, [file]);
     }
-  const items: ActiveItem[] = [];
+  // The objects are read in the order their bytes stand in, and told in that of their numbers.
+  const byObject = new Map<number, ActiveItem[]>();
+  const emitOf =
+    (object: number | null, to: () => ActiveItem[]): Emit =>
+    (kind, key, detail) => {
+      doc.objs.spend(ITEM_COST);
+      const page = object === null ? null : (pageOf.get(object) ?? null);
+      to().push({ kind, where: { object, page, key }, detail } as ActiveItem);
+    };
+  const itemsOf = (num: number) => (): ActiveItem[] => {
+    const had = byObject.get(num);
+    if (had) return had;
+    const none: ActiveItem[] = [];
+    byObject.set(num, none);
+    return none;
+  };
   let walked = 0;
-  for (const num of [...new Set([...doc.objs.keys(), ...due.keys()])].sort((a, b) => a - b)) {
-    if (++walked % SLICE_OBJECTS === 0) yield;
-    const page = pageOf.get(num) ?? null;
-    const emit: Emit = (kind, key, detail) =>
-      items.push({ kind, where: { object: num, page, key }, detail } as ActiveItem);
-    walkActive(doc, doc.objs.peek(num), files, 0, emit);
-    for (const { key, name } of due.get(num) ?? []) emit("embedded-file", key, name);
-  }
+  const walk = function* (): Generator<void, void> {
+    for (const { num, old, v } of doc.objs.definitions()) {
+      if (++walked % SLICE_OBJECTS === 0) yield;
+      if (old < 0) walkActive(doc, v, files, 0, emitOf(num, itemsOf(num)));
+    }
+  };
+  yield* boundedSteps(doc, walk(), () => {
+    doc.unseen.add("over-bound");
+  });
+  for (const [object, told] of due)
+    if (object !== null) for (const { key, name } of told) emitOf(object, itemsOf(object))("embedded-file", key, name);
+  const items = [...byObject].sort(([a], [b]) => a - b).flatMap(([, told]) => told);
+  for (const { key, name } of due.get(null) ?? []) emitOf(null, () => items)("embedded-file", key, name);
   const joined = (key: string): void => {
     items.push({ kind: "joined-bytes", where: { object: null, page: null, key }, detail: null });
   };
@@ -169,10 +188,11 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
   // An object past the direct-object or object ceiling was never placed, and a value nested past the depth walked was
   // never reached, so neither was examined: said, never read as clean.
   if (
-    files.isCut ||
+    doc.unseen.has("over-bound") ||
     doc.notes.some((n) => n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"))
   )
     items.push({ kind: "unread", where: null, detail: "over-bound" });
+  if (doc.unseen.has("unaccounted")) items.push({ kind: "unread", where: null, detail: "unaccounted" });
   if (doc.isEncrypted()) items.push({ kind: "unread", where: null, detail: "encrypted" });
   return items;
 }

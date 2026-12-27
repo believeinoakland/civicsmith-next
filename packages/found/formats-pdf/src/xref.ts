@@ -44,6 +44,29 @@ const TABLE_ROW = /^(\d{10}) (\d{5}) ([nf])/;
 const tableEntry = (m: RegExpExecArray): XrefEntry =>
   m[3] === "n" && Number(m[1]) > 0 ? { type: 1, off: Number(m[1]) } : { type: 0 };
 
+/** Runs of numbers up to this many are looked through one by one; more, as long as none overlaps another, by halves. */
+const RUNS_FEW = 32;
+
+/** What finds the run that has a number, the first that does; null where so many overlap that they are no index. */
+function runFinder<R extends { readonly start: number; readonly count: number }>(
+  runs: readonly R[],
+): ((n: number) => R | undefined) | null {
+  if (runs.length <= RUNS_FEW) return (n) => runs.find(({ start, count }) => n >= start && n < start + count);
+  const sorted = runs.filter(({ count }) => count > 0).sort((a, b) => a.start - b.start);
+  for (let i = 1; i < sorted.length; i++)
+    if (sorted[i - 1]!.start + sorted[i - 1]!.count > sorted[i]!.start) return null;
+  return (n) => {
+    let [lo, hi] = [0, sorted.length];
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (sorted[m]!.start + sorted[m]!.count <= n) lo = m + 1;
+      else hi = m;
+    }
+    const run = sorted[lo];
+    return run !== undefined && n >= run.start ? run : undefined;
+  };
+}
+
 /** Decoded stream data: the bytes, and whether they ended within the cap. */
 export interface StreamData {
   readonly data: Uint8Array;
@@ -261,17 +284,16 @@ export class XrefReader {
     if (!r || r.value === null || typeof r.value !== "object" || r.value.t !== "dict") return null;
     const trailer = r.value.map;
     const row = (at: number): RegExpExecArray | null => TABLE_ROW.exec(binaryString(b.subarray(at, at + 20)));
+    const runOf = runFinder(subs);
+    if (runOf === null) return null;
     return {
       trailer,
       prev: typeof trailer.Prev === "number" ? trailer.Prev : null,
       xrefStm: typeof trailer.XRefStm === "number" ? trailer.XRefStm : null,
       find: (n) => {
-        for (const s of subs) {
-          if (n < s.start || n >= s.start + s.count) continue;
-          const e = row(s.at + (n - s.start) * 20);
-          return e ? tableEntry(e) : null;
-        }
-        return null;
+        const run = runOf(n);
+        const e = run ? row(run.at + (n - run.start) * 20) : null;
+        return e && tableEntry(e);
       },
       each: (fn) => {
         for (const sub of subs) {
@@ -322,20 +344,21 @@ export class XrefReader {
     };
     const rowAt = (at: number): XrefEntry =>
       entryOf(w0 ? field(at, w0) : 1, field(at + w0, w1), field(at + w0 + w1, w2));
+    let rows = 0;
+    const runs = ranges.map(([start, count]) => {
+      rows += count;
+      return { start, count, row: rows - count };
+    });
+    const runOf = runFinder(runs);
+    if (runOf === null) return null;
     return {
       trailer: dict,
       prev: this.num(dict.Prev),
       xrefStm: null,
       find: (n) => {
-        let row = 0;
-        for (const [start, count] of ranges) {
-          if (n >= start && n < start + count) {
-            const at = (row + (n - start)) * cols;
-            return at + cols > data.length ? null : rowAt(at);
-          }
-          row += count;
-        }
-        return null;
+        const run = runOf(n);
+        const at = run ? (run.row + (n - run.start)) * cols : data.length;
+        return at + cols > data.length ? null : rowAt(at);
       },
       each: (fn) => {
         let row = 0;
