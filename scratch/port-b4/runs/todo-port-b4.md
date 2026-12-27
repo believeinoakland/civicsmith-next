@@ -86,3 +86,6 @@
 - 971 read: 7 findings (read971.md), mender started; seam 7 (holdsFiles heeds unread for text/json/html) sent to 965's mender
 - 951 (with tel2) mended 9a524584f; third reading started -> read951c.md. Closes nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT nq7gh8sab (2nd report addWorkbook), n45qf3qcc -> unit rows with nv1vmzgtd
 - 00:56 Arch #17: ns3nzkw7x (intake/file-safety) MINE after 967; doesn't hold 965. Rest list after 951: ns3nzkw7x, rows (nv1vmzgtd,n45qf3qcc,nq7gh8sab), find (nawfrsjzb), nedtcxjvg, nzxggwxxq, nnnrew9xp
+- 951 third reading (read951c.md): worse than main in 3 (lost neighbours); third mender started; then short reading of the diff, merge
+- 967 second reading (read967b.md): its reader now applies its own tried mends (1-6); then I read the diff and merge (n5ebpyxhx)
+- 935 JOINED claude/sm-23-g cbaf43f00 (join/handon.md, pr.md). 24 packages don't hand the note on

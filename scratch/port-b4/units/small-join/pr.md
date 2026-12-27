@@ -1,6 +1,6 @@
 # What pull request 935's description must say, of the whole
 
-For whoever writes it: this replaces the description as it stands and the five texts (`small-k`, `small-p1`, `small-p2`, `small-q1`, `small-q2`), which hold the reasons in full. HEAD, CHECKS and NOTICES are filled in at the end of this file. The title may be: "Once a passage goes from a letter the team sent, all that was read from its old file goes too, and whoever may know is told". The first line stays while a fault below is open: **Not to be merged yet (items 481 and 525).**
+For whoever writes it: this replaces the description as it stands and the five texts (`small-k`, `small-p1`, `small-p2`, `small-q1`, `small-q2`), which hold the reasons in full. The title may be: "Once a passage goes from a letter the team sent, all that was read from its old file goes too, and whoever may know is told". The first line stays while a fault below is open: **Not to be merged yet (items 481 and 525).**
 
 ## What it does
 
@@ -21,6 +21,7 @@ A few faults that were on `main` are mended on the way: a proceeding's number an
 - a duty under a provision that went read "undetermined" with nothing said;
 - facts written from a table of the old file kept their words where the copy's table was adopted in the same way;
 - what was taken out of a theme (970, on `main` since) stayed shown from the old file;
+- what `substrate/norms` read in the copy in the very millisecond of the giving way counted as old (`time`, `judgments`, `calendar` and `contracts` still have it so: `flb2-join.md`, "Owes");
 - the assistant was not told to say what `substrate/norms` tells.
 
 Nothing on `main` calls `removePassage` with success until `slice/filings` offers its letters and `app/plane` registers them. No code enforces that order.
@@ -57,3 +58,33 @@ Arch's answers of 26 December (p19/small-p2/arch.md, small-q1/arch.md) stand in 
 - For the discussion session: whether `targetRemoved` of `substrate/analysis` was meant to be shut out by its answer to ASK 4 (`flb2-q2`). It is kept.
 - The contracts of `substrate/organisations` (99,995 bytes), `substrate/money` (99,988), `analysis` (99,243), `norms` (99,180) and `time` (98,774) are near 100,000: whatever adds a field there splits the package first or shortens.
 
+## How it was checked
+
+- Head cbaf43f00, with `main` at 6a3a5824f (to 956 and 970) in it. `main` has moved since (972, 974 to 977); it merges with no conflict (tried, not merged).
+- The whole repository type-checks (204 tasks). `pnpm check` passed (219 tasks, 0 failed) for the fifteen packages, whose packages beneath differ now from what each unit was tested with; for `substrate/obligation-forms`, `standards`, `app/plane`, `edge/words`, `ui/subjects`, `slice/watches`, `case-evidence` and `sweeps`, which the parts change or rest on; and for `intake/capture`, `captured-files`, `withholding`, `attestations` and `text`, where `main`'s 956 met this pull request. Not run: every other package that uses these; `ci` does that. Not run by anyone: a letter through the whole program.
+- The first run of the join failed in three. `substrate/norm-binding`: what `substrate/norms` read in the copy in the very millisecond of the giving way counted as of the old file; mended in norms. `substrate/calendar`: its case read again an event that the letter alone attested, which `substrate/time` now rightly doesn't know; the case holds it anew. `slice/case-evidence`: a storage timeout while other checks ran; it passed the next time, unchanged.
+- New cases: obligations, one (a recorded change keeps no note; a provision that went says so); datasets, an assertion seen to fail without its mend; ties, the count of what was taken out.
+- **No blind reader has seen** the join, its mends (ee3107fc2, the merge of `main` after it, cbaf43f00), nor the last mends of each unit, as their texts say.
+
+## Conflicts of the join, and how each was settled
+
+- `substrate/norm-binding` `src/expunged.ts`: `flb2-q2`'s side whole; q1 only stated `files: false` there.
+- `substrate/money` `src/standing.ts`: none here; q1 had joined `main`'s `Placed` with its own `Said`, and that stands. `app/plane`'s feeds merged by themselves, all lines kept.
+- `substrate/ties` (`main`, 970): `readTheme` answers both `takenOut` and `removed`; what was taken out is judged by the file it was read in, and noted too.
+- `intake/capture` `CLAUDE.md` (`main`, 956): this branch's `replaceFile`, `cameAs`, `capturesOf` and `main`'s `tiesOf`, `digestsOf`, `filesIn`; `copiesOf` is gone.
+
+## Notices
+
+To close once 935 is merged (`canon notices-done ... --by 935`); none is closed yet:
+- of `fl23-g`: `nesz30c95`, `nd40xjwgh`, `npcgem4bx`, `nrpkym3q3`;
+- of `flb2-k`: `nzqt6b68z`, `nxxtarr6c`, `ndy655zg6` (with `flb2-p1` and `flb2-p2`);
+- of all the parts together: `nyvvgkc2t`;
+- of `flb2-p1`: `n36ptdmte`, `nf9a21q4d`, and `nyqcncy6a` (calendar did so already);
+- of `flb2-p2`: `n2mvhpshq` (asks nothing of time);
+- of `flb2-q1`: `nak4cnqct`, `n3svbmjgc`;
+- of `flb2-q2`: `n3c29sf2w` (asks nothing of datasets);
+- asking nothing of the code as it is: `n66ak3ejb`, `njc48gssz`, `n46eb42qz`.
+
+Open on packages this changes, and not met. By the rule of landing they are settled first: `n7wwzdh0k` (`app/plane`), `nedtcxjvg` (`kernel/passages`; a unit after 935), `nzxggwxxq` and `nhdgkdkcr` (`kernel/provenance`), `nmvcvawjb` (`intake/capture`), `nhpje6fp8` (`intake/inbox`), `nxezx1nqd` and `ny08gx8nx` (`intake/review`), `nf8wpzdf7` (`intake/sources`), `n24gw70nc` (`slice/case-evidence`), `nq7gh8sab` (951) and `n58czv8kk` (`substrate/analysis`), `nv1vmzgtd` (`substrate/datasets`), `n5y9wvbbf` (`ui/subjects`). Those beneath: `small-join/below.txt`, 79 in all. `n59dfs6yy` is closed since 970.
+
+The merge raises some 60 notices of contracts, all by the pages (`small-join/merged.txt`), and none whose "who must act" isn't stated.
