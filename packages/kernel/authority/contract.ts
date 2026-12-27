@@ -29,6 +29,7 @@ import type {
   NotAnAdministrator,
   NotASession,
   NothingToExpunge,
+  OwnRemovalVoteOpen,
   Remark,
   WordsExpunged,
 } from "@civicsmith/kernel-members";
@@ -1334,7 +1335,8 @@ export type WordsItem =
  *  (`registerStakeCopied`), and the act is refused as the first of those packages refuses.
  *
  *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
- *  open votes to an owner. It asks for the member's password. Under a litigation hold on the project, or while it
+ *  open votes to an owner, but not to the one on whose removal an open vote holds a reason, until it is decided or
+ *  gone: any other owner may meanwhile. It asks for the member's password. Under a litigation hold on the project, or while it
  *  can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is
  *  only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be
  *  undone. */
@@ -1342,6 +1344,7 @@ export type WordsItem =
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeWords: Op<
@@ -1352,6 +1355,7 @@ export const expungeWords: Op<
   | CapabilityMissing
   | ProjectAbsent
   | NotAnOwner
+  | OwnRemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted
@@ -1499,6 +1503,7 @@ export type {
   NotASession,
   NothingToExpunge,
   NotYours,
+  OwnRemovalVoteOpen,
   PasswordWeak,
   PauseKind,
   PauseReader,

@@ -1378,6 +1378,11 @@ export type NothingToExpunge = "nothing_to_expunge";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
+/** The caller is the one whose removal, as an administrator here or as a project's owner in `kernel/authority`, is being
+ *  voted on, and a reason given in that vote is still held: until the vote is decided or gone, another must do it. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+export type OwnRemovalVoteOpen = "own_removal_vote_open";
+
 /** A position in the feed of the acts that expunged words about a member under a litigation hold, and in no other
  *  feed: `kernel/authority`'s has a type of its own. Positions only increase, and follow the clock, so that none tells
  *  how many there were. */
@@ -1389,6 +1394,9 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
  *  stood beside (rule: words about a member). A vote whose reason went still counts, and which capabilities were set
  *  stays, being no words of anybody's.
  *
+ *  While a vote to remove the caller as an administrator is open and holds a reason, the caller's own act about
+ *  themself is refused whole, their other words with it, since they go together; any other administrator's goes on.
+ *
  *  Admitted to the session of an administrator, who holds contribute always. It asks for the member's password. While
  *  any litigation hold stands in the team, or it can't be told whether one does, the confidential ground is refused
  *  and the other three go on. A lawful demand is only of a kind an active profile lists. An export already taken is
@@ -1397,6 +1405,7 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeMemberWords: Op<
@@ -1407,6 +1416,7 @@ export const expungeMemberWords: Op<
   | CapabilityMissing
   | NotAnAdministrator
   | MemberAbsent
+  | OwnRemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted

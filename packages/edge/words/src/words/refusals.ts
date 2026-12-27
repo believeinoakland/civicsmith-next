@@ -884,6 +884,10 @@ export const REFUSALS = {
     "Ask for it again first. If it is still missing, say why the case relies on it.",
   ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
+  own_removal_vote_open: [
+    "A vote to remove you is open, so you can't remove the reasons given in it.",
+    "If one of them may not be held, ask another who votes on it to remove it, or wait until the vote is over.",
+  ],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
     "Open the project to see who is in it.",

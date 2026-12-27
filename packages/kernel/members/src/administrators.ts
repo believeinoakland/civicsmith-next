@@ -111,7 +111,7 @@ function judgeCandidate(auth: Members, candidate: Candidate) {
 
 /** The votes cast to remove an administrator, still open, by administrators as they stand. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-const openVotes = (auth: Members, target: string) => {
+export const openVotes = (auth: Members, target: string) => {
   const current = new Set<string>(auth.administrators());
   return auth
     .rows(sql`SELECT voter, reason, at FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)

@@ -12,6 +12,7 @@ import {
   type Remark,
   registerDemandKinds,
   setCapabilities,
+  stepDown,
   voteAdministratorRemoval,
 } from "../../contract.ts";
 import { MEMBER_EVENTS } from "../../src/tables.ts";
@@ -71,6 +72,19 @@ export const Cases = casesObject({
       });
       assert.equal(removal.removed, true, "the vote whose reason went still counts");
     },
+
+  // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+  "one whose removal is voted on can't expunge the reasons while the vote is open, and can once it is gone": async (
+    state,
+  ) => {
+    const { w, wipe } = await team(state);
+    const eli = actor("eli");
+    for (const handle of ["eli", "flo"]) w.seedAdministrator(handle);
+    await w.done("session:fay", voteAdministratorRemoval, { member: eli, reason: why("eli") });
+    refusedWith(await wipe("eli", eli), "own_removal_vote_open");
+    await w.done("session:fay", stepDown, {});
+    value(await wipe("eli", eli));
+  },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "a hold in the team stops the confidential ground for words about a member, and is told of the others": async (
