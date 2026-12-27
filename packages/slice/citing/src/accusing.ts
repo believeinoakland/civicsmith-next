@@ -75,9 +75,11 @@ export function wordsJudged(state: State, ctx: CallContext, version: Saying, { f
         { name: "words", value: words },
       ]),
     });
-  // What is withheld is judged by all that the version cites: judged by what the caller sees, a true quotation in it would
-  // stop them, and tell them what the thing withheld says. They wrote none of it, so to try words tells them nothing.
-  return accusingIn(state, state.given.whole(), version.legs, withheld).length > 0
+  // What is withheld is judged by the legs that are withheld too. By what the caller sees, a true quotation in it would stop
+  // them, and tell them what the thing withheld says; and by both, they could narrow a leg they see, conclude again, and
+  // find out from the two answers what is quoted.
+  const unseen = version.legs.filter((leg) => !seen.includes(leg));
+  return accusingIn(state, state.given.whole(), unseen, withheld).length > 0
     ? refuse("reasons_withheld", { facts: [] })
     : accept(true as const);
 }
