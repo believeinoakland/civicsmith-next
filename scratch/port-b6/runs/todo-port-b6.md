@@ -54,3 +54,4 @@
 - two DONE f7e8819f7 (1029; closes ncxgxxaj9,neg6msza3,ns2gwprd0,nwm90013f,n8s85ms61; raised ngdp76rpc slice/contradiction, nf1nezz68 slice/case-checks); two-read STARTED -> read1029.md
 - 06:47 my context 406K of 1M. Handover written (runs/HANDOVER-PORT-B7.md): nothing new and large; land what runs
 - effects2 stopped at limit: 1032 draft ec538cd9b, canon fold cxrh3a01t LIVE (never again); effects-read STARTED (merge main, blind reading, checks) -> read1032.md
+- 06:53 Arch: repeated-reads jobs 1+2 next once the cuts are on their way, before nka772ee5; interface: end of §4 of contracts/determinations-answers.md on claude/br-3b (in the handover as 0)

@@ -12,11 +12,11 @@
 8. **`slice/success-records` and `slice/escalation` are given `effects`** in their start. `slice/filings` reads the harm through the op of the new package. `app/plane` starts, exports, searches and puts back both; on putting back, `slice/breach-effects` compares its pieces anew and takes each cure as it stands then.
 9. **No step moves old rows,** since no team's Civicsmith is installed yet.
 10. **The canon** has an entry for the new package, `f2sm77`, which carries out "Consequences and success" (`py2pjh`); `slice/determinations` keeps of that group how a figure is read (`5f7ksw`). Folded as `cxrh3a01t` (`fold-995-breach-effects.json`), technical, under Bob's delegation (items 208 and 243).
-11. **Beside the cut:** the world of `slice/filings`' tests gives the dates of actions `time`, without which its type check fails on `main`; the pull request 1021 has the same line.
+11. **Who sees a determination no more while their look at it waits is refused as before** (`determination_unknown`). The slot answers that nothing moved under a harm the call doesn't see, and the look's own transaction refuses; the cut had made that a failure of the program. *Found by the blind reading.*
 
 ## Tests
 
-The tests of what moved went along, whole. One assertion is new: in a copy put back a cure is taken as it stands then, and what moves it afterwards is told, since two packages have to be put back for that now.
+The tests of what moved went along, whole. One assertion is new: in a copy put back a cure is taken as it stands then, and what moves it afterwards is told, since two packages have to be put back for that now. What is expunged, and a figure's standing that no pin may hold, are looked for in the tables of both packages. Two cases of what `slice/determinations` alone does stay with it.
 
 Its page: `docs/engineering/slices/port/owed/sm-b6-effects.md`.
 
