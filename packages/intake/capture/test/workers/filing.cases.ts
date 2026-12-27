@@ -132,7 +132,9 @@ export const Cases = casesObject({
     const { above, ...rest } = w.held();
     const { above: _, ...was } = before;
     assert.deepEqual([rest, w.follows.told.length], [was, told]);
-    assert.deepEqual(above, [JSON.stringify({ document: open.document, above: box.document, untold: 1 })]);
+    assert.deepEqual(above, [
+      JSON.stringify({ document: open.document, above: box.document, untold: 1, came: "unpacked" }),
+    ]);
 
     // Whoever reads an open archive reads the files in it.
     const zip = await w.captured("ann", "an open archive", given());

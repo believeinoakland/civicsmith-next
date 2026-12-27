@@ -101,18 +101,19 @@ const placementRead = (row: Row): ReadThen => ({
   at: placedAt(row),
 });
 
-/** What the call is told went from what members placed in a theme. A hunch goes untold, since nobody took it up. */
+/** What the call is told went from what members placed in a theme, or took out of it, which `readTheme` lists too. A hunch
+ *  that nobody took up or rejected goes untold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function membersRemoved(state: TiesState, ctx: CallContext, theme: string): readonly RemovedNote[] {
   const rows = state.rows(
-    sql`SELECT document, placed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND standing = 'member' AND ended IS NULL`,
+    sql`SELECT document, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND (standing = 'member' OR ended = 'rejected')`,
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
 }
 
-/** Marks that a placement goes, given its row; a hunch, and one that ended, was missed by nobody. */
+/** Marks that a placement goes, given its row; a hunch that nobody took up or rejected was missed by nobody. */
 export function keepMemberNote(state: TiesState, tx: Transaction, row: Row): void {
-  if (row.standing === "member" && row.ended === null)
+  if (row.standing === "member" || row.ended === "rejected")
     keepRemovedNote(tx, keeps(state), membersNoted(row.theme), [placementRead(row)]);
 }

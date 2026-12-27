@@ -268,6 +268,10 @@ export const Cases = casesObject({
     assert.deepEqual(await letters(its), [null, "short"]);
     assert.deepEqual(await letters(above.question), [null, "short"]);
     assert.deepEqual(await letters(its, MINE), ["D", "no_bar"]);
+    // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+    const { axes } = await w.done("bo", readStance, { ...on(its), ...PAGE });
+    const [why] = axes?.connection.legs ?? [];
+    assert.deepEqual([axes?.connection.setBy, why?.leg, why?.state], [null, leg, "inert"]);
 
     // A version without the leg leaves it counting for nothing, and ends what was applied to the claim of the other.
     const { document } = await bring(w, "Another paper altogether.");
@@ -344,7 +348,8 @@ export const Cases = casesObject({
       const effect = { did: "excluded" } as const;
       await w.done("ann", applyInProject, { ...on(its), leg, statement, effect, was: await last(w, its) });
       const told = async (who: string) => {
-        const { reading, record } = await w.done(who, readStance, { ...on(its), ...PAGE });
+        const { reading, axes, record } = await w.done(who, readStance, { ...on(its), ...PAGE });
+        assert.equal(JSON.stringify(axes).includes(leg), who === "ann");
         const did = record.items.map((one) => one.did);
         return [reading.applied.length, reading.withheld, did, record.withheld, record.sourceWithheld];
       };

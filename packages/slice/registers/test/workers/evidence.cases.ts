@@ -7,7 +7,7 @@ import { askHold } from "@civicsmith/kernel-store";
 import { contentOfDocument, readContent } from "@civicsmith/slice-content";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, HOUR, value, type World } from "@civicsmith/world";
+import { bytesOf, HOUR, keptOf as keptTextsOf, value, type World } from "@civicsmith/world";
 import {
   citeDifference,
   citeRow,
@@ -95,6 +95,68 @@ const remove = (row: string, ground: { readonly ground: "unlawful_to_hold" | "co
 
 const lineAt = (line: number) =>
   ({ kind: "sheet-range", ref: `csv!A${line}:C${line}`, sheet: "csv", range: `A${line}:C${line}` }) as never;
+
+/** A member's own redacted copy of a kept file, whose bytes the team held before it was approved, or didn't. */
+const ownCopy =
+  (isHeld: boolean) =>
+  async (...[state, env]: Parameters<typeof world>): Promise<void> => {
+    const w = world(state, env);
+    const read = await named(w);
+    const first = await reads(w, read, csv(ADA, BEN), { document: await brought(w, csv(ADA, BEN)) });
+    const places = rowPlaces(registersOf(w));
+    const all = value(await places.cells(await w.as("bo"), documentOf(first) as never, 1, 9));
+    const text = `${all.map((cells) => (cells[0] === "Ada Lane" ? ",," : cells.join(","))).join("\n")}\n\n`;
+    const bytes = bytesOf(text);
+    const { upload } = await w.done("ann", beginUpload, {
+      sha256: sha256(bytes),
+      bytes: bytes.length,
+      name: "contributions.csv",
+      mediaType: null,
+      arrival: { came: "given", from: "me", where: null },
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    });
+    await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+    const place = { at: "extent", extent: { kind: "document", ref: "all" } } as const;
+    const { redaction } = await w.done("ann", redactDocument, {
+      document: documentOf(first),
+      removals: [{ place, class: "other", reason: "A person under an order." }],
+      copy: { made: "by_member", upload },
+    });
+    await w.settle();
+    const before = isHeld ? await brought(w, text) : null;
+    const approved = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "Looked at." });
+    if (before !== null) assert.equal(approved.approved?.document, before);
+    await w.done("ann", expungeDocument, { document: documentOf(first), ground: UNLAWFUL, reason: "An order." });
+    await w.settle();
+    await w.pass(HOUR);
+    const ben = await rowNamed(w, first, "Ben Stone");
+    assert.deepEqual([ben.latest.document, written(ben.latest)], [approved.approved?.document, "50.00"]);
+    assert.deepEqual(names((await search(w, {})).items), ["Ben Stone"]);
+    assert.deepEqual(told(w), ["removed"]);
+    const extracts = [2, 3, 4].map(async (line) =>
+      extractOf(registersOf(w), await w.as("bo"), String(approved.approved?.document) as never, lineAt(line)),
+    );
+    const coded = (await Promise.all(extracts)).map((one) => (one.ok ? one.value.cells[0]?.written : one.code));
+    assert.deepEqual(coded, ["row_removed", "Ben Stone", "not_a_row"]);
+    // An entry on a line of the copy keeps that line alone, though the file it goes back to is held.
+    const isRemoved = (place: { readonly kind: string }) => "range" in place && String(place.range).endsWith("2");
+    keptTextsOf(w).texts = () => (one) => (one === approved.approved?.document ? isRemoved : null);
+    const ask = {
+      registers: [read.register],
+      filter: EVERY,
+      standing: false,
+      order: "as_filed",
+      after: null,
+      limit: 9,
+    };
+    assert.deepEqual(names((await w.done({ unsigned: "bo" }, searchRegisters, ask as never)).items), ["Ben Stone"]);
+    keptTextsOf(w).texts = () => () => null;
+    assert.equal(countsOf(await reads(w, read, csv(ADA, BEN))).passedOver, 1);
+  };
 
 export const Cases = casesObject({
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
@@ -549,50 +611,6 @@ export const Cases = casesObject({
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "a member's own redacted copy takes the place of a kept file, with the rows whose cells it still has": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const read = await named(w);
-    const first = await reads(w, read, csv(ADA, BEN));
-    const places = rowPlaces(registersOf(w));
-    const all = value(await places.cells(await w.as("bo"), documentOf(first) as never, 1, 9));
-    const text = `${all.map((cells) => (cells[0] === "Ada Lane" ? ",," : cells.join(","))).join("\n")}\n\n`;
-    const bytes = bytesOf(text);
-    const { upload } = await w.done("ann", beginUpload, {
-      sha256: sha256(bytes),
-      bytes: bytes.length,
-      name: "contributions.csv",
-      mediaType: null,
-      arrival: { came: "given", from: "me", where: null },
-      evidence: "document",
-      letter: "B",
-      weighing: { classification: "fact", criticality: "supporting" },
-      purpose: { question: null, project: null },
-      limitedTo: null,
-    });
-    await w.done("ann", putUploadPart, { upload, index: 0, bytes });
-    const place = { at: "extent", extent: { kind: "document", ref: "all" } } as const;
-    const { redaction } = await w.done("ann", redactDocument, {
-      document: documentOf(first),
-      removals: [{ place, class: "other", reason: "A person under an order." }],
-      copy: { made: "by_member", upload },
-    });
-    await w.settle();
-    const approved = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "Looked at." });
-    await w.done("ann", expungeDocument, { document: documentOf(first), ground: UNLAWFUL, reason: "An order." });
-    await w.settle();
-    await w.pass(HOUR);
-    const ben = await rowNamed(w, first, "Ben Stone");
-    assert.deepEqual([ben.latest.document, written(ben.latest)], [approved.approved?.document, "50.00"]);
-    assert.deepEqual(names((await search(w, {})).items), ["Ben Stone"]);
-    assert.deepEqual(told(w), ["removed"]);
-    const extracts = [2, 3, 4].map(async (line) =>
-      extractOf(registersOf(w), await w.as("bo"), String(approved.approved?.document) as never, lineAt(line)),
-    );
-    const coded = (await Promise.all(extracts)).map((one) => (one.ok ? one.value.cells[0]?.written : one.code));
-    assert.deepEqual(coded, ["row_removed", "Ben Stone", "not_a_row"]);
-    assert.equal(countsOf(await reads(w, read, csv(ADA, BEN))).passedOver, 1);
-  },
+  "a member's own redacted copy takes the place of a kept file, with the rows whose cells it still has": ownCopy(false),
+  "it takes that place too where the team held the same bytes already": ownCopy(true),
 });

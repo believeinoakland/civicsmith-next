@@ -203,14 +203,14 @@ export const Cases = casesObject({
         return {
           item: (await of(item)).toSorted(),
           relation: stepSourcesOf(w.ties, w.ctx.ann, relation).length,
-          placed: [placed.members.length, placed.hunches.length],
+          placed: [placed.members, placed.hunches, placed.takenOut.placements].map((of) => of.length),
           strongest: derivationsMade(w.ties, null, 100).derivations.at(-1)?.strongest?.connection ?? null,
           found: found.length,
           resting: resting([letter as never], [PROJECT_A], [PROJECT_A, PROJECT_B])?.length,
         };
       };
       const NOTHING = {
-        ...{ item: ["asserted_referential"], relation: 0, placed: [0, 0], strongest: null, found: 0 },
+        ...{ item: ["asserted_referential"], relation: 0, placed: [0, 0, 0], strongest: null, found: 0 },
         resting: 1,
       };
       /** The days on which a call is told that a connection of the item, of Pat and of the letter went, and a placement. */
@@ -228,7 +228,7 @@ export const Cases = casesObject({
       await reads();
       const before = await shown();
       const kinds = ["asserted_referential", "file_member", "mentioned_together", "shared_identifier"];
-      assert.deepEqual([before.item, before.relation, before.placed], [kinds, 1, [1, 1]]);
+      assert.deepEqual([before.item, before.relation, before.placed], [kinds, 1, [1, 1, 1]]);
       const { strongest: derived } = before;
       assert.ok(derived !== null);
       const hunch = value(await act(w, readTheme, { theme, limit: 10 })).hunches[0]?.proposal;

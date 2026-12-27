@@ -57,6 +57,7 @@ import type {
   RuleVersionStale,
   SharedJudged,
   SystemRule,
+  TakenOut,
   TextMalformed,
   TextsUnreadable,
   TextUnread,
@@ -467,6 +468,7 @@ export const readTheme: Op<
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
+    readonly takenOut: { readonly placements: readonly TakenOut[]; readonly truncated: boolean };
   } & Removed,
   ArgumentsMalformed | ThemeUnknown,
   "look"

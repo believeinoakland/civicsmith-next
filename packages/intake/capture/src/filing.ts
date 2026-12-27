@@ -342,7 +342,7 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
     root_by: root?.by ?? null,
     root_signed_in: flag(root?.signedIn ?? null),
   });
-  if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
+  if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, null);
   if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
   // Nothing is owed over bytes that gave way, nor over the team's own copy, and the place they came through is kept.
@@ -522,7 +522,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
     if (held !== null) return refuse("held_openly", { items: [held] });
   }
   if (sight.limited !== null && homes.open !== null) {
-    return accept(cameOnceMore(state, tx, ctx, homes.open, file, sourceOf(filing.observed)));
+    return accept(cameOnceMore(state, tx, ctx, homes.open, file, filing.observed));
   }
   if (homes.same !== null) {
     const again = { document: homes.same, confirmed: "same_bytes", file, filing } as const;
@@ -560,7 +560,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
 };
 
 /** Bytes that would be limited and that the team holds openly: no arrival says so, since it would show the team who
- *  gave them. Kept is only from which document they came once more. */
+ *  gave them. Kept is only from which document they came once more, and how. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function cameOnceMore(
   state: State,
@@ -568,9 +568,10 @@ function cameOnceMore(
   ctx: CallContext,
   document: C.InformationId,
   { capture }: C.FileReady["file"],
-  from: Id<string> | null,
+  observed: C.DocumentFiling["observed"],
 ): C.AlreadyHeld {
-  if (from !== null) putAbove(state, tx, document, from, true);
+  const from = sourceOf(observed);
+  if (from !== null) putAbove(state, tx, document, from, cameBy(observed));
   const grade = noteOf(state, ctx, document);
   return { outcome: "already_held", document, arrival: null, capture, confirmed: "same_bytes", served: null, grade };
 }

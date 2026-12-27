@@ -170,7 +170,11 @@ import {
   registerSuggestedVersions as registerSuggestedVersionsImpl,
   startQuestionReading as startQuestionReadingImpl,
 } from "./src/start.ts";
-import { basisRead as basisReadImpl, conclusionRead as conclusionReadImpl } from "./src/strength.ts";
+import {
+  axesRead as axesReadImpl,
+  basisRead as basisReadImpl,
+  conclusionRead as conclusionReadImpl,
+} from "./src/strength.ts";
 
 // ---- binding ----
 
@@ -1189,6 +1193,14 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+
+/** Takes a chain and a question in it, and answers each axis of that question as `strengthOf` answers the team's
+ *  (`StrengthShown.axes`), from the facts and the `seen` that the chain given has: for a project, which puts its own lens
+ *  on the facts `chainOf` answered, and takes from `seen` what it keeps from its reader besides. It reads nothing, and
+ *  throws where the chain has no such question. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+export const axesRead: (chain: Chain, question: Id<string>) => StrengthShown["axes"] = axesReadImpl;
 
 /** Takes the handle, a question and a version, with the version each question beneath is read at (`stands`, as
  *  `ChainAsked` has it), and answers at once a mark of which of its legs share an origin, opaque; `null` where that
