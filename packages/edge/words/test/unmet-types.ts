@@ -1186,8 +1186,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LegByMachine",
       "LegOnItself",
       "LegReading",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "LetterByMachine",
       "RegroupUnattributed",
       "RowMalformed",
