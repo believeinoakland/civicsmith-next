@@ -94,7 +94,10 @@ export const look = (over: Partial<RecordLooked<Sha256Hex>> = {}): RecordLooked<
       named: [],
     },
   ],
-  terms: [{ term: "other_party", read: read("contract", 0, "Dray and Sons") }],
+  terms: [
+    { term: "other_party", read: read("contract", 0, "Dray and Sons") },
+    { term: "contract_number", read: read("contract", 0, "24-118") },
+  ],
   ...over,
 });
 const answer = (question: string, over: Partial<AnswerGiven<Sha256Hex>>): AnswerGiven<Sha256Hex> => ({
