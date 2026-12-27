@@ -1,14 +1,14 @@
 # What a case is held to, and the files it carries: the contracts of units 6a and 6b
 
-27 December 2026, for the builders of job 6 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from [`determinations-answers.md`](determinations-answers.md) (newest on `claude/br-3b`), whose names hold, and from [`case-form-answers.md`](case-form-answers.md), whose form and checks hold. Where that page's §6 gives 6a and 6b otherwise than here, this page governs (§2). The evidence decides whether a rule was followed, and Civicsmith states what it shows (`mc3h9x`). "Rule" is any norm. **6a is built** (§3), with the first part of §5 and §6 that it needs; 6b-1 is on `main`; the rest was neither built nor run.
+27 December 2026, for the builders of job 6 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from [`determinations-answers.md`](determinations-answers.md) (newest on `claude/br-3b`), whose names hold, and from [`case-form-answers.md`](case-form-answers.md), whose form and checks hold. Where that page's §6 gives 6a and 6b otherwise than here, this page governs (§2). The evidence decides whether a rule was followed, and Civicsmith states what it shows (`mc3h9x`). "Rule" is any norm. **6a and 6b-1 are built** (§3, §4). **6b-2 is written by §14,** which divides it and governs where it says otherwise than the sections before it; of these, what it overtook is corrected in place. Nothing of 6b-2 and 6c is built or run.
 
-**Where the text stands.** `slice/publication` stands changed in [its contract](../../../../packages/slice/publication/contract.ts). The others are being changed on other branches, so their text is here, against these commits: `slice/case-checks` and `slice/case-check-forms` (§5, §6) at 620014fa of `claude/sm-b6-checks`; `slice/success-records` (§7) at ec538cd9 of `claude/sm-b6-effects`; `slice/case-evidence` (§4), `slice/case-preparation` (§8), `slice/case-judging` (§9) at 03264f46 of `claude/br-4b`; `slice/case-document` (§9, §13) at b992901de of `claude/br-4`. `declare const` stands where the builder binds an item. Read a second time, blind, against `claude/br-3b` at dd4c25956 and pull request 1014; what that found is mended in place.
+**Where the text stands.** `slice/publication`, `slice/case-evidence` and §13 of `slice/case-document` stand in the packages' contracts. What 6b-2 and 6c change is here, against `claude/br-3b3` at 7af4eeda2; line numbers are older, so find a place by its name. `declare const` stands where the builder binds an item. Read a second time, blind, against `claude/br-3b` at dd4c25956 and pull request 1014; what that found is mended in place.
 
 ## 1. The hard points, settled
 
 1. **Which documents a determination brings into a case.** Today none: `slice/case-evidence` says that what a determination is shown by "brings in none". But the minutes of eleven meetings show that there was no vote, and no finding cites them. Without them nothing could be stated, and a stranger could check nothing. So a stated rule brings its documents (`RuleEvidence`): each that a question was answered by, looked through or laid as the keeper's word; each left out on a member's word alone; each that gives a day of the act; and each that holds the rule's words. They cross as evidence of the finding that the determination rests on (`vby91z`), and are held to all that a document there is: looked through for a home address, its copy made, what confirms it. *Neither page named `slice/case-evidence`: it is a unit more (6b-1).* *Cost:* that work, for each, before signing.
-2. **What may go, and what goes, turn on each other.** Which statement can be made depends on which documents may go; how one travels is known only once the case reaches it. So a case is composed in rounds (rule "the rules of a case", §6): with every document that counts, until nothing more is held back; then once more with what the statements name, where that is less. What is held back only grows, and there are only so many documents, so it ends, and never by a count that would leave a rule silent. Most cases take one round. A document that comes to serve nothing is in no list and no file, makes no part a machine draft, and moves no instant to its day alone: "nothing held back shows by its trace" (`slice/case-facts`). Its id alone stays, among what the held case is watched by (8). *Cost:* a case with such a document is composed twice or three times. *What still could tell of one, and is closed here:* that another rule overrode this one, the day of the act, and an escalation in the record of actions (6).
-3. **What may not go** is said in one place, `cannotCarry` of `slice/case-evidence`: out of use; no copy can be made of it; its source is withheld and nobody showed it genuine; or it can't be told of. The composer adds two that it alone knows: only passages of it may go (`not_included`), or it was deleted for cause from what is public. Something still to be done isn't among them: a copy being made, a photo or a page nobody looked at, a text still being read, a scanner that didn't answer, a place to cover that a member can mark again. That is wanted, and the case waits. Otherwise a case prepared a minute early would be silent where one prepared later speaks. For the same reason what an outcome names travels as what a relied-on finding rests on does, though the finding only supports: by the rule for the others a copy not yet made would go as a fingerprint, and the rule be silent. *This is of how a document travels.* One that nobody read or left out yet leaves the rule `not_stated`, as `case-form-answers.md` §1, 2 has it, and the owner is told which.
+2. **What may go, and what goes, turn on each other.** Which statement can be made depends on which documents may go; how one travels is known only once the case reaches it. So what a case carries is settled in rounds before it is composed (rule "the rules of a case", §14, 1): with every document that counts, until nothing more is held back; then it is composed with what the statements name. What is held back only grows, and there are only so many documents, so it ends, and never by a count that would leave a rule silent. Most cases take one round. A document that comes to serve nothing is in no list and no file, makes no part a machine draft, and moves no instant to its day alone: "nothing held back shows by its trace" (`slice/case-facts`). Its id alone stays, among what the held case is watched by (8). *Cost:* the material is read once or twice more, and nothing else. *What still could tell of one, and is closed here:* that another rule overrode this one, the day of the act, and an escalation in the record of actions (6).
+3. **What may not go** is said in one place, `cannotCarry` of `slice/case-evidence`: a member limited it to named projects and no finding cites it (item 1023); out of use; no copy can be made of it; its source is withheld and nobody showed it genuine; or it can't be told of. The composer adds two that it alone knows: only passages of it may go (`not_included`), or it was deleted for cause from what is public. Something still to be done isn't among them: a copy being made, a photo or a page nobody looked at, a text still being read, a scanner that didn't answer, a place to cover that a member can mark again. That is wanted, and the case waits. Otherwise a case prepared a minute early would be silent where one prepared later speaks. For the same reason what an outcome names travels as what a relied-on finding rests on does, though the finding only supports: by the rule for the others a copy not yet made would go as a fingerprint, and the rule be silent. *This is of how a document travels.* One that nobody read or left out yet leaves the rule `not_stated`, as `case-form-answers.md` §1, 2 has it, and the owner is told which.
 4. **What a cover hides.** Words read in a covered document stand as in its copy (`asCarried`), and the outcome is worked out from them. Where that comes to another outcome, where words can't be given as they travel, or where the copy's text gives other places than the answer (`checkAnswerWords`), the document is held back from that rule, and the outcome is worked out from the rest: stated if every question still reads alike, else not. From that rule alone: one covered line in the minutes doesn't silence the four other rules that those minutes serve. None of this is a fault that an owner could mend.
 5. **No outcome that the evidence doesn't carry.** `slice/success-records` never words, chooses or translates one. It hands a `Statement` to `stateRule`, and takes what comes. Whatever isn't sure becomes `not_stated`: a statement refused for any cause; words of a reason that were expunged; a rule whose words may not go. That a list isn't known to be for the office, or that the citation doesn't lead to it, isn't among them: `claude/br-4` has a code and a sentence for each since. The page then says "Civicsmith states no outcome here.", and the owner is told why (§5, `rule_not_stated`).
 6. **A rule's force and binding beside an outcome that isn't stated.** "In force, by the resolution of 3 May" would tell of that resolution though it can't go. So where anything that force or binding rests on may not go, and where the record itself can't tell, the case says of each such answer `undetermined`, because "What this case carries doesn't show it." The words are the same in both, or the difference would tell that something is held back. Inside, and in the owner's notice, the record's own reason stands. Three things more would tell of such a document and don't: *that another rule took this one's place,* with its citation, is said only where all that shows it may go, else the rule is `not_stated`; *the day of the act* (`act.when`) is `null` where a document that gives it may not go and no other that may go gives the same day; and *an escalation* stands in the case's record of actions only where the case itself states an outcome of a rule it pursues. `mayStandOutside` of `slice/action` doesn't settle the last: it asks nothing of a copy that can't be made, or of what is covered, so "We opened an escalation" would stand beside "Civicsmith states no outcome here."
@@ -57,120 +57,15 @@ Stands in its contract: the paragraph on lists and calendars in the head; `RuleF
 
 ## 4. `slice/case-evidence` (6b-1)
 
-**Lines 315 to 317,** the last sentence of "what a draft's case reaches": "What a determination, an outcome or an event of the timeline is shown by brings in none: what the case doesn't carry is said there not to be carried." becomes
+**Built,** and its contract governs: `RuleEvidence`, `RuleEvidenceReader`, `registerRuleEvidence`, `ReachAsked.rules`, `MaterialReached.by` `determination`, `CannotCarry`, `cannotCarry`. What came otherwise than this page had it, and what 6b-2 owes for it, is in [`br-6b1.md`](../port/owed/br-6b1.md): the reader says nothing of what is out of sight, and `limited_to_projects` is a cause of its own.
 
-```text
-// A determination brings in what the outcomes it states are worked out from (`RuleEvidence`), as evidence of the
-// findings it rests on; which it does, and which it can state, `slice/case-checks` settles as it composes. Until it
-// has, everything that may come so is reached. What an outcome, a cause, a row beside a rule without a list or an event
-// of the timeline is shown by brings in none: what the case doesn't carry is said there not to be carried.
-```
-
-**After `DraftHere`:**
-
-```ts
-/** One document that a determination brings in: with the findings of the case that the determination rests on, none for
- *  one that an outcome carried to the case names alone; and, of a register's file, the passages whose rows are read, none
- *  of any other. */
-// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
-export type RuleEvidence = {
-  readonly document: Id<string>;
-  readonly findings: readonly QuestionId[];
-  readonly rows: readonly PieceNamed[];
-};
-/** Answers at once, in the call's sight, of a project and a case, every document that an outcome could be worked out from
- *  in it, before anything is asked of whether it may go, each document once: of each live determination that rests on one
- *  of its findings, or that an outcome carried to the case names. For each rule that has a list these are what was laid
- *  or looked through and counts, what was left out on a member's word alone, what gives a day of the act or of a
- *  document, and what holds the rule's words; for a rule without a list, none. And `unseen`, whether the call may not see
- *  some of it. `null` where it can't be told. */
-export type RuleEvidenceReader = (
-  ctx: CallContext,
-  project: Id<string>,
-  of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
-) => { readonly documents: readonly RuleEvidence[]; readonly unseen: boolean } | null;
-/** A reader is already registered. */
-export type RuleEvidenceRegistered = "rule_evidence_registered";
-/** Takes the handle and the reader, and registers it; there is one. `slice/case-checks` hands on what
- *  `slice/success-records` gives it (`registerDeterminations`). Until then, and where it answers `null`, the part
- *  `determinations` of what a case reaches is unread; and where it says `unseen`, `CaseReach.withheld` is so. */
-export declare const registerRuleEvidence: (
-  evidencing: Evidencing,
-  reader: RuleEvidenceReader,
-) => Outcome<true, RuleEvidenceRegistered>;
-```
-
-**`ReachAsked`** gains, after `findings`: `readonly rules?: { readonly these: readonly RuleEvidence[] } | { readonly allBut: readonly Id<string>[] };`, and its comment: "`rules`, what its determinations bring: `these`, as whoever composes the case found it; or all that they could bring, read here, `allBut` the documents held back from every rule. Left out, all is read, as every act of this package does." Left out it may stay: so 6b-1 changes no caller, `slice/case-checks` among them.
-
-**`MaterialReached.by`** gains `"determination"`. Its comment: "whether a relied-on finding rests on it" gains ", or a determination that rests on such a finding"; and at its end: "What a determination brings travels as what a relied-on finding rests on does, or is wanted, whatever the role of the finding: an outcome is never stated beside a fingerprint. `reliedOn` still says only what it says, since the case marks by it what is self-attested."
-
-**`CaseReach`,** its comment gains: "A document that a determination alone brings may be looked through, credited and left out like any other, though the case may come to state nothing by it."
-
-**After `materialOf`:**
-
-```ts
-/** Why nothing that a rule's outcome rests on may go into a case by a document: it is out of use (`not_in_use`); no copy
- *  that may leave can be made of it (`no_copy`); its source is withheld and nothing shows it genuine
- *  (`source_unconfirmed`); or it is gone, or out of the call's sight (`not_told`). */
-export type CannotCarry = "not_in_use" | "no_copy" | "source_unconfirmed" | "not_told";
-/** Takes a document as a case may tell it and returns why an outcome can't be stated by it, or `null` where it can, or
- *  could once what is wanted of it is done, or what is passing has passed: one whose copy is being made, that nobody
- *  looked through yet, or of which something couldn't be read just now, can. It is the one place that says so, for an outcome alone: a
- *  leg's document is judged by the checks of a case. Pure. */
-// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
-export declare const cannotCarry: (one: MaterialHere) => CannotCarry | null;
-```
-
-The first row that fits:
-
-| `MaterialHere` | `cannotCarry` |
-|---|---|
-| `is` is `gone` or `unseen` | `not_told` |
-| `is` is `unread`: a text still being read, or a digest or a seal that couldn't be had just now | `null`: the part is unread, and the case waits |
-| `travels.as` is `held` | `not_in_use`; but `null` where `heldFrom` is `awaiting_scan`, `scanner_unreachable` or `uses_unreadable`, which pass |
-| `cannot`, of something covered (`is: "covered"`), where `why.by` is `redaction` and `why.code` is `place_unknown`, or `removal_unproven` with places in `shownAt`: a member marks anew | `null`, and `cover` is wanted |
-| any other `cannot` | `no_copy` |
-| `waiting`, `unchecked`, `whole`, `photo_copy`, `cleaned_copy`, `covered_copy`, `register_extract` | `null`, but `source_unconfirmed` where `source.withheld` and `source.genuine` is `null` |
-
-**`askForCredits`,** its comment gains: "Of a document that only a determination brings, nobody is asked while `cannotCarry` says why not." Else a member outside the project would be told that a case may carry their word where none will.
-
-**Beside pull request 1014,** which changes this package too and waits for its owner. Read on `claude/sm-25-g` at ae3f2d8cb: it adds `cutFromServed` to `ConfirmedHere`, with the comments of `Lacking`, `ConfirmedHere`, `CoversHere` and `readyEvidence`, and changes `src/confirmed.ts`, `src/material.ts`, `src/ready.ts`, `test/workers/reach.cases.ts` and one paragraph of `CLAUDE.md`. Nothing here reads or changes any of that. So 6b-1 is built from `main` without it and meets no conflict, as long as it leaves those files and that paragraph alone:
-
-| File | What |
-|---|---|
-| `contract.ts` | the blocks above, all between lines 300 and 460, but `cannotCarry` after `materialOf` and one sentence at `askForCredits` |
-| `src/cannot-carry.ts`, new | the table |
-| `src/reach.ts` | what the reader gives, by `reachMaterial(…, "determination", …)`, after the legs; `unseen` to `withheld`, `null` to `unread` |
-| `src/state.ts`, `src/start.ts` | the reader, held on the handle |
-| `src/credits.ts` | `askForCredits` asks `materialIn` of what a determination alone brings, then `cannotCarry` |
-| `test/rule-evidence.test.ts` and `test/workers/rule-evidence.cases.ts`, new | §10 |
-| `CLAUDE.md` | a paragraph of its own |
-| `edge/words` `test/unmet-types.ts` | `RuleEvidenceRegistered` under `starting`, `CannotCarry` under `between_packages`, else that package doesn't compile |
-
-Whichever of the two lands second merges `main` and runs this package's tests once. What 1014 brings, that a page cut out of an archive is confirmed by the archive's public copy, holds for the minutes that a determination brings without a line more, since they are material like any other; until then such a page is acknowledged as self-attested, as it is today.
-
-*Turned down:* asking the candidates by the whole record's sight. A caller who may not see one gets no statement either (`withheld`), and the case then wants `in_your_sight` and isn't signed.
+*Turned down:* asking the candidates by the whole record's sight as these acts tell a member of them. A caller who may not see one would learn of it.
 
 ## 5. `slice/case-check-forms` (6b-2)
 
-**`CaseFault`** (line 100) gains an arm, and its comment: "What the case states of a rule, or a member's words that accuse, stands by its own places (`StatedFault`)."
+**Built already:** the arm of `CaseFault` for `StatedCheck` (6a); and `office_answered`, `cause_not_established` and `effect_left_out` are gone.
 
-```ts
-  | ({
-      readonly check: StatedCheck;
-      readonly of: Omit<StatedFault, "check">;
-      readonly name: null;
-      readonly hour: null;
-    } & { readonly [Place in keyof FaultPlace]: null })
-```
-
-The places of the others are `null` there, so whoever sorts faults by finding reads on. Of one that is `unmade` every field of `of` is `null` too. `words_accuse` is told to whoever reads a review copy, but of a comment, a tie or something opened of the thinking, which a reader outside isn't shown, to the members who have joined; so is the rest.
-
-**`Wanted`:** `office_answered` (line 226 to 229) goes, and with it from `chain_incomplete` (line 461).
-
-**`determination_changed`** (line 316 to 320), its comment: "A determination on a finding of the case was made or replaced, or came to read undetermined or live; something that an outcome it states was worked out from changed, or a release corrected the list or the calendar it was worked out by; or an outcome was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be published changes nothing until it waits no more."
+**`determination_changed`,** its comment: "A determination on a finding of the case was made or replaced, or came to read undetermined or live; something that an outcome it states was worked out from changed, or a release corrected the list or the calendar it was worked out by; or an outcome was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be published changes nothing until it waits no more."
 
 **`MoveTold`,** `now`: after "(`foreseeEdition` of `slice/publication`)" comes ", whether the lists and calendars it names are still shipped (`ruleFiles` there)".
 
@@ -186,18 +81,19 @@ The places of the others are `null` there, so whoever sorts faults by finding re
 
 `last` is `false` for the two that read documents' texts. `determination_overstated` stands in both `StatedCheck` and `DocumentCheck`: one row, two arms of `CaseFault`. `words_accuse` is told by nothing but the look itself: until the first case is signed a release may add a word.
 
-**`CaseNotice`:** `cause_not_established` and `effect_left_out` (lines 640 to 644) go. `outcome_left_out` becomes, and four are new:
+**`CaseNotice`:** `outcome_left_out` becomes, and five are new:
 
 ```ts
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed,
-   *  or can't carry what shows that the act was undone (`breach_not_stated`), and it stays carried. */
+   *  or can't carry what shows that the act was undone (`breach_not_stated`), and it stays carried. That what showed it
+   *  was removed for good is told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   | { readonly notice: "outcome_left_out"; readonly carried: string; readonly why: "over" | "breach_not_stated" }
   /** Of this rule the case says that Civicsmith states no outcome, and no more; and why that is, which the case never
-   *  says. */
+   *  says: `null` where a document stands in the way that this call may not see, and then no more is told, not even that. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  | ({ readonly notice: "rule_not_stated" } & RuleOf & { readonly why: RuleUnstated })
+  | ({ readonly notice: "rule_not_stated" } & RuleOf & { readonly why: RuleUnstated | null })
   /** The newest earlier edition that stated an outcome of this rule and act gave another: which edition, what it said, and
    *  what this one says, `null` for no outcome. Where both say one the page tells it (`before` of `CaseRule`); where this
    *  one says none it doesn't, and whoever reads both will see it. */
@@ -217,13 +113,25 @@ The places of the others are `null` there, so whoever sorts faults by finding re
   /** These go into the case only because an outcome is worked out from them: no finding cites them. */
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   | { readonly notice: "brought_by_rules"; readonly documents: readonly Id<string>[] }
+  /** What showed this was removed for good since, and nothing else that the record holds shows it, so the case leaves it
+   *  out: an `act`, and with it the whole determination; its `cause`, which then reads as not established; or an outcome,
+   *  by the act that carried it. Another document that shows it can be brought in. It is so for everybody: nothing here is
+   *  kept from whoever is told. A published edition stays as it is. */
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  // canon:tnxf4b — The removal of cited material is never silent
+  | {
+      readonly notice: "shown_no_more";
+      readonly of:
+        | { readonly determination: Id<string>; readonly what: "act" | "cause" }
+        | { readonly carried: string };
+    }
 ```
 
 with, before them:
 
 ```ts
 /** One rule of a determination: by the determination's id, the norm and the portion. */
-type RuleOf = {
+export type RuleOf = {
   readonly determination: Id<string>;
   readonly norm: Id<string>;
   readonly portion: string | null;
@@ -234,8 +142,7 @@ type RuleOf = {
  *  laid again and left out anew (`reason_gone`); or what is stated inside can't be published, with each document that
  *  can't go and why, `covered` where the words that travel don't hold or don't come to the same, those tied to the act
  *  that nobody laid or left out, and the questions that a removal holds, `""` standing for the act's days or how the rule
- *  stood. Where the owner may not see all of it, the case is wanted in another's sight, and this isn't
- *  told. */
+ *  stood; of each, whether what went was removed for good (`gone`) or is only out of use or limited since. */
 export type RuleUnstated =
   | { readonly is: "words_unread" | "words_not_given" }
   | { readonly is: "reason_gone"; readonly questions: readonly string[] }
@@ -243,54 +150,24 @@ export type RuleUnstated =
       readonly is: "not_publishable";
       readonly cannotGo: readonly {
         readonly document: Id<string>;
-        readonly why: CannotCarry | "not_included" | "deleted_for_cause" | "covered";
+        readonly why: Exclude<CannotCarry, "not_told"> | "not_included" | "deleted_for_cause" | "covered";
       }[];
       readonly unread: readonly Id<string>[];
-      readonly held: readonly string[];
+      readonly held: readonly { readonly question: string; readonly gone: boolean }[];
     };
 ```
 
-`unread` is that of each `QuestionShown` of `slice/norm-answers`; `held`, each question that isn't known by `evidence_removed` there, and `""` where the outcome misses anything else by that (`Missing`). `cannotGo` is what `mayGo` was asked by `statementOf` and refused. `NoNormStatement` doesn't say which document stands in the way, so `cannotGo` names each that counts for this rule and can't go, and the word for it says no more than that.
-
-**`ConcernsShown`** (line 763): "an office a finding is against" becomes "an office whose act it sets beside a rule".
+`unread` is that of each `QuestionShown` of `slice/norm-answers`; `held`, each question that isn't known by `evidence_removed` there, and `""` where the outcome misses anything else by that (`Missing`). `gone`, that `QuestionShown.removed` has a day, or for `""` that `removed` of the act or of the rule's force and binding has a note. `cannotGo` is what `mayGo` was asked by `statementOf` and refused; one refused as `not_told` makes the whole reason `null`. `NoNormStatement` doesn't say which document stands in the way, so `cannotGo` names each that counts for this rule and can't go, and the word for it says no more than that.
 
 ## 6. `slice/case-checks` (6b-2)
 
 **The head** gains, after "withheld first, consent last":
 
-```text
-// Rule: the rules of a case. What a determination states and which documents the case carries turn on each other, so a
-// case is composed in rounds, each whole: nothing of one is carried over but what was held back, and only the last gives
-// the case, its wants and its notices.
-//
-// | Round | What it reaches | Then |
-// |---|---|---|
-// | settling | the findings', and every document that an outcome could be worked out from but those held back from every rule | a document that `statementOf` names is only wanted yet: the case waits, with this round's wants, and nothing is concluded from it. Something more was held back in it: settling again. Else, where the statements made name all that was reached for a rule, it is the case; else the last |
-// | the last | the findings', and what those statements named | it is the case, where every rule has the same outcome, or none, by the same documents. Else something moved meanwhile, and all begins anew |
-//
-// Beginning anew is done at most as often as for a source that moved; then the part `determinations` is unread, and the
-// case waits. No rule is ever left without its outcome because of a count.
-//
-// A document is held back from every rule where `cannotCarry` says why (it asks nothing of one that is only wanted);
-// where only passages of it may go (`not_included`); and where it was deleted for cause from what is public
-// (`unlawfulOver`), and no finding needs it. From one rule alone it is held back where something in it is covered, an
-// area of a photo included, and words the rule reads there can't be given as they travel (`asCarried`), or their copy's
-// text gives other places (`checkAnswerWords`); and, where the words that travel come to another outcome or to none,
-// each document of the rule in which something is covered. Held back in one round, it is so in all after it. A document
-// that only holds the rule's own words is held back by none of this: whether they may be given is `ruleWords`, and a
-// standard whose text isn't free gives the portion at issue as passages relied on.
-//
-// So of a rule either everything it rests on is in the case, or nothing is stated of it; and what was held back from
-// every rule, and no finding needs, is in no part, file or list, and moves no day.
-//
-// Rule: asked once. In one call each calculation is read once for the call and once for the record, and handed on; it is
-// read again only if anything was written since. What turns on the time of day is not kept, nor anything past its call.
-// `src/once.ts` alone keeps, by `onceInCall` of `kernel/ops`, and until that is there does the work each time.
-```
+the rule "the rules of a case", whose text is in §14, 1.
 
-**`CasePins`** (line 336): "every id it reaches" gains "; each document held back from a rule, by its id, which is all that is kept of one that the case doesn't state". The digests of lists and profiles stand in the text and are read there.
+**`CasePins`:** "every id it reaches" gains "; each document held back from a rule, by its id, which is all that is kept of one that the case doesn't state". The digests of lists and profiles stand in the text and are read there.
 
-**`composeCase`,** its comment gains: "It asks the slot of `slice/success-records` in each round for what is determined (rule: the rules of a case). No finding is stated as one against an office: that is told by what Civicsmith states (`againstOfficeStated` of `slice/case-document`)." The first sentence's "what was determined" stays.
+**`composeCase`,** its comment gains: "What its rules bring is settled before anything is composed (rule: the rules of a case). No finding is stated as one against an office: that is told by what Civicsmith states (`againstOfficeStated` of `slice/case-document`)." The first sentence's "what was determined" stays.
 
 **`judgeCase`,** its comment gains, after "runs every check of `CHECKED` and of the document over it": ", those of what it states of rules among them (`checkStated`, by the files that `ruleFiles` of `slice/publication` gives, and `checkAnswerWords`, by the text that each document travels with)". And: "Where a list or a profile it names is shipped no more, that is `determination_misstated`, and nothing is worked out by another." A text that can't be read is `unmade`.
 
@@ -303,50 +180,9 @@ export type RuleUnstated =
 
 And after "It asks `foreseeEdition` for the preparer": "A list or a profile it names that is shipped no more (`ruleFiles`) is `determination_changed`."
 
-**`StatedInCase`** gains:
+**`StatedInCase`** gains the four of `CarriedInCase` (§14, 1). `copy` of a document whose source is withheld is the letter its `Material` states, unlowered: a letter changes no outcome, but none does.
 
-```ts
-  /** Whether an outcome of a rule may rest on a document in this case: `false` only for one held back (rule: the rules of
-   *  a case), so of one that this round doesn't reach it answers as it did in the round before. */
-  readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
-  /** The fingerprint by which the case lists a document, and the letter it states of its capture; `null` where the case
-   *  doesn't list it. */
-  readonly listed: (document: Id<string>) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null } | null;
-  /** Words read in a document as they stand in what travels of it: the same, or those of the part they stand in, with
-   *  what is covered marked; `null` where they can't be given, as where the copy's text leaves that part out, or the
-   *  words were read in a photo of which an area is covered. */
-  readonly asCarried: (read: WordsRead<Id<string>>) => WordsRead<Id<string>> | null;
-  /** A rule's own words, where the case may give them, and the passages of the case that hold them; `null` where they
-   *  may not be published, or can't be read. */
-  readonly ruleWords: (norm: Id<string>, portion: string | null) => Pick<RuleNamed, "words" | "heldIn"> | null;
-```
-
-`copy` of a document whose source is withheld is the letter its `Material` states, unlowered: a letter changes no outcome, but none does.
-
-**`DeterminationsForCases`:** the comment's second sentence, "A cause is given only where a norm was found noncompliant.", becomes "Of each determination it gives its rules (`rules`), made by `stateRule` of `slice/case-facts` and by nothing else, `before` where an earlier edition read otherwise (§13), and `norms` empty; a cause only where one of them, as the case states it, was not followed; and no effect yet." `read` answers besides:
-
-```ts
-    /** Of each rule with an outcome, the documents that its statement names, for the case to carry; and, from 6c on, the one
-     *  that shows an act undone. */
-    readonly brings: readonly RuleEvidence[];
-    /** Documents to hold back from a rule: those in which words it reads can't be given as they travel, or, where the
-     *  words that travel come to another outcome or to none, each of its documents in which something is covered. */
-    readonly holdBack: readonly (RuleOf & { readonly document: Id<string> })[];
-    /** Each rule of which the newest earlier edition with an outcome of the same rule and act gave another. */
-    readonly otherwise: readonly (RuleOf & {
-      readonly last: EditionRef;
-      readonly read: OutcomeKind;
-      readonly reads: OutcomeKind | null;
-    })[];
-    /** Each rule that the case says nothing of but that no outcome is stated, and why. */
-    readonly unstated: readonly (RuleOf & { readonly why: RuleUnstated })[];
-    /** What was left out of a question and the case doesn't mention. */
-    readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
-    /** Outcomes carried whose breach the case doesn't state as one, or whose undoing it can't show. */
-    readonly unbroken: readonly string[];
-```
-
-(`RuleOf` is then exported by `slice/case-check-forms`.) Beside `read` stands `brings: RuleEvidenceReader`, which `registerDeterminations` hands to `registerRuleEvidence`; a refusal there is a defect and throws. `restsOn` says "each document" and means those of its rules too: laid, looked through, left out, giving a day, or holding a rule's words. `movedAfter` gains: "What an outcome was worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the same; that a member asked a question for what is missing is not told."
+**`DeterminationsForCases`:** the comment's second sentence, "A cause is given only where a norm was found noncompliant.", becomes "Of each determination it gives its rules (`rules`), made by `stateRule` of `slice/case-facts` and by nothing else, `before` where an earlier edition read otherwise (§13), and `norms` empty; a cause only where one of them, as the case states it, was not followed; and no effect yet." What `read` answers besides, and `settles` and `couldBring` beside it, is in §14, 1. `restsOn` says "each document" and means those of its rules too: laid, looked through, left out, giving a day, or holding a rule's words. `movedAfter` gains: "What an outcome was worked out from is in the mark of its determination, so a thing laid or left out is told though the outcome is the same; that a member asked a question for what is missing is not told."
 
 **`OutwardActsReader`:** `of` gains `readonly states: (of: RuleOf) => boolean`, whether this case states an outcome of a rule; its comment: "Nothing of an escalation is given while the case states an outcome of no rule it pursues: beside a rule left unstated it would tell that something is held back." So `slotsStated` reads the determinations first. `slice/action-dates` goes by it in 8c; a reader that takes one argument less still compiles until then.
 
@@ -354,15 +190,13 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 
 | File | What |
 |---|---|
-| `src/compose.ts` | the rounds, within one attempt of `composedHere`, around `composedOnce`, which takes `rules` and `heldBack`; `composedToLook` and `composedAgain` go by the same, the last finding anew what is held back, so that a document that may go since shows as `determination_misstated`. `checkAnswerWords` runs here over covered copies alone; over every other text as the case is judged |
-| `src/slots.ts` | the four of `StatedInCase`; `asCarried` over `src/quoted.ts`, which wants nothing where a rule asks (`at` is `null`) |
+| `src/settling.ts`, new; `src/compose.ts` | the rounds, before `composedOnce`, which takes what they came to; `composedToLook` and `composedAgain` go by the same, the last finding anew what is held back, so that a document that may go since shows as `determination_misstated` |
+| `src/slots.ts` | `CarriedInCase`; `asCarried` over `src/quoted.ts`, which wants nothing where a rule asks (`at` is `null`) |
 | `src/materials.ts` | the rows of a register's file that a rule reads, from `MaterialReached` and `RuleEvidence.rows`, beside a leg's; `isRelied` as it is asked of how something travels (`travelsStated`) is so for `by` `determination` too, and not where `selfAttested` is |
-| `src/office.ts` | goes, and `bindingUnder` of `src/cited.ts` where nothing else asks it (else in 3c); `ChainFinding.againstOffice` is `null` |
 | `src/checks.ts`, `src/judge.ts` | the third set; what `GOES_BY` says of each: `determinations`, and for `words_accuse` everything |
 | `src/moved.ts`, `src/now.ts`, `src/pins.ts` | `heldBack`, the shipped digests; `causes` |
 | `src/notices.ts` | the notices of §5; `rule_reads_otherwise` from `otherwise`, since this package can't tell which acts are one |
-| `src/seen.ts`, `src/calculations.ts`, `src/once.ts` | job 6 of [`repeated-reads.md`](../port/owed/repeated-reads.md): `calculationForCase` and `gradeFactsOf`, by calculation, `seen` for the call and `held` for the record |
-| `src/timeline.ts` | `eventsRemoved` of `substrate/time`, of each thing the case is about, handed to `restsOnLeft` as the rest of what went is, and never into the case (flaw `nf1nezz68`) |
+| `src/seen.ts`, `src/calculations.ts`, `src/once.ts` | job 6 of [`repeated-reads.md`](../port/owed/repeated-reads.md): `calculationForCase` and `gradeFactsOf`, by calculation, once for the call and once for the record, kept by `onceInCall` of `kernel/ops`, which `src/once.ts` alone asks |
 
 ## 7. `slice/success-records` (6b-2)
 
@@ -373,13 +207,12 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 //
 // | How it stands | The case states |
 // |---|---|
-// | something of its answers is withheld from the call (`NormRead.withheld`) | nothing of the determination: it is out of the owner's sight |
 // | its words may not be published, or can't be read | `not_stated` |
 // | it has no list, one for another wording, one not known to be for this office, or one that the citation doesn't lead to | that, with its words beside what was done |
 // | another rule overrode it that the list doesn't name | that, with its words beside what was done, where all that shows the override may go; else `not_stated` |
 // | `statementOf`, with what may go in this case, gives none | `not_stated` |
 // | a reason for leaving something out has no words any more | `not_stated` |
-// | words read in a document can't be given as they travel, or what travels comes to another outcome than `statementOf` | `not_stated` in this round, and the documents are held back (`holdBack`) |
+// | words read in a document can't be given as they travel, or what travels comes to another outcome than `statementOf` | `not_stated`, and `settles` holds the documents back |
 // | otherwise | what `stateRule` returns |
 //
 // `statementOf` is asked with what may go for this rule. What a document that may not go tells is told nowhere else
@@ -398,7 +231,7 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 
 **`OutcomeCarried`:** "what cured it, was in force and binds the office" stays. A cure that is undone is shown with what shows it.
 
-**`determinationsForCases`,** its comment's first sentence: "to state what the team determined and what came of it" becomes "to state what the evidence shows of each act and what came of it". Its second paragraph gains: "It gives the same by one call for the record as for its owner, or says that something is out of sight." The export's type is unchanged but for the slot's.
+**`determinationsForCases`,** its comment's first sentence: "to state what the team determined and what came of it" becomes "to state what the evidence shows of each act and what came of it". Its second paragraph gains: "What it gives of a rule is the same whoever prepares the case (rule: whose sight a rule has)." The export's type is unchanged but for the slot's.
 
 **`RemovedForCases`** stays: a removal that holds a question makes the rule `not_stated`, and its notice says which question.
 
@@ -406,12 +239,12 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 
 | File | What |
 |---|---|
-| `src/stating.ts` | `normStated`, `sideStated` and `readBy`'s own comparing of outcomes go. `ruleStated` in new `src/ruling.ts`: `RuleNamed`, then `RuleGiven` from the `Statement` by the table of `determinations-answers.md` §7, each document's `copy` from `listed` and each `WordsRead` through `asCarried`, by one walk over `Asked`, the act's days and the documents' own days, so that a new place of words doesn't compile without it. `isReadWhole`: no norm is withheld, and `statementOf` for the call and for the whole record give the same but `at` |
+| `src/stating.ts` | `normStated`, `sideStated` and `readBy`'s own comparing of outcomes go. `ruleStated` in new `src/ruling.ts`: `RuleNamed`, then `RuleGiven` from the `Statement` by the table of `determinations-answers.md` §7, each document's `copy` from `listed` and each `WordsRead` through `asCarried`, by one walk over `Asked`, the act's days and the documents' own days, so that a new place of words doesn't compile without it. `isReadWhole` becomes the first row of the table in §14, 2 |
 | `src/ruling.ts` | rows for a rule without an outcome, but `not_stated`: each row whose `requires` the case may give; none left, the row of §1, 16. `before` and `otherwise`, by §13 |
-| `src/for-cases.ts` | `rules`, `brings`, `unstated`, `unmentioned`, `unbroken`; a breach is a rule that reads `not_followed` in the case as stated, and an outcome that names any other is `unbroken`, never `ended`; `#began` too where a thing laid that stands has a mark (`LaidShown.drafted`), if the statement of a rule with an outcome names it |
+| `src/for-cases.ts` | `rules`, `settles`, `couldBring`, `shownNoMore`, `unstated`, `unmentioned`, `unbroken`; a breach is a rule that reads `not_followed` in the case as stated, and an outcome that names any other is `unbroken`, never `ended`; `#began` too where a thing laid that stands has a mark (`LaidShown.drafted`), if the statement of a rule with an outcome names it |
 | `src/rests.ts` | the documents of `Statement` and of what was left out; `forceRests` stays, and §1, 6 goes by it |
-| `src/moved.ts` | `TELLS` gains `restated`. `answered` is not added: it tells of questions asked too, and what it tells of an answer is in the mark |
-| `src/said.ts` | `ASKED`, `DONE`, `COMPUTED` stay for rows; `UNTOLD_HERE` |
+| `src/moved.ts` | `TELLS` gains `restated` and `cause`. `answered` is not added: it tells of questions asked too, and what it tells of an answer is in the mark |
+| `src/said.ts` | `ASKED`, `DONE`, `COMPUTED` stay for rows; `UNTOLD_HERE`; `ACT` goes, an act being called by `actCalled` of `slice/determinations` |
 | `src/outcomes.ts` | `outcomeRefused` by `reads`; an undone cure until 6c |
 
 ## 8. `slice/case-preparation` (6b-2, comments alone)
@@ -443,21 +276,9 @@ Fixed words: `outcome.undone`, "{on}. The office undid the act: {says}"; `outcom
 | Unit | Changes | Waits for |
 |---|---|---|
 | **6a. The files a case carries** (built) | `slice/publication`, `edge/words`; for what they tell, `slice/case-check-forms`, `slice/case-checks`, `slice/case-signing`, `slice/review-copies`, `ui/case` | 4b, with §13 in it, and 1b. Nothing of Port B's |
-| **6b-1. What a determination brings** | `slice/case-evidence`; two names in `edge/words` `test/unmet-types.ts` | nothing: it is built from `main` today. Not 1014 (§4), 5, 3b, 4b or 6a: until the slot is filled it is asked of nobody (below) |
-| **6b-2. What a case is held to** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records`, `edge/words`, comments of `slice/case-preparation` | 3b-4, 4b, 5, 6a, 6b-1. Not 1014, which changes other lines of `src/materials.ts` |
+| **6b-1. What a determination brings** (built) | `slice/case-evidence`; `edge/words` | |
+| **6b-2. What a case is held to** | §14 | 3b-4; its first two parts, 3b-3 |
 | **6c. The act undone** | `slice/case-document`, `slice/case-judging`, `slice/success-records`, `tool/case-checker` (its specification), `edge/words` | 6b-2 |
-
-6b-1 may begin at once; 6a once 4b is landed, or on its branch. **1014 and 5:** pull requests 1014 and 1030 conflict in one comment of `slice/case-checks` (`something of a person is covered`, a notice that 1030 moved to `slice/case-check-forms`), and 1014 and 4b in one paragraph of `src/specification.ts` of `tool/case-checker`. Whichever lands second takes the sentence over; no unit here waits for it. Then 6b-2, one worker for the forms and `slice/case-checks`, whose slot `slice/success-records` can't compile without, and a second, on the same branch, for `slice/success-records`; the pull request is one. By size, one worker for both would come near 500,000 tokens (`slice/case-checks` has 496 KB of code). Then 6c.
-
-**Between 6b-1 and 6b-2** nobody fills the slot, and by its rule every case would lack its determinations. So 6b-1 leaves an unfilled slot out of `unread` and says so in the comment of `registerRuleEvidence` in place of "Until then, and"; 6b-2 puts both in as it registers the reader. No case states a rule meanwhile.
-
-| Step of 6b-2 | What |
-|---|---|
-| 1 | `slice/case-check-forms`: §5 whole |
-| 2 | `slice/case-checks`: `once.ts`; the slot's types; the rounds with the slot answering `brings: []`; the office's form out |
-| 3 | the third set of checks, the notices, what moved |
-| 4 | `slice/success-records`: `ruling.ts`, `stating.ts`, `for-cases.ts`, `rests.ts`, `moved.ts`, `outcomes.ts` |
-| 5 | `edge/words`: `StatedCheck` as a fault, `RuleUnstated`, `CannotCarry`, the notices, `rule_files_outdated` (6a); out go `office_answered`, `cause_not_established`, `effect_left_out` |
 
 **Who uses what changes.**
 
@@ -474,17 +295,14 @@ Fixed words: `outcome.undone`, "{on}. The office undid the act: {says}"; `outcom
 **The tests worth writing.**
 
 - 6a: a case file holds the list and the profile it names, and its manifest both; an altered digest, and one of an older version, is refused before anything is stored; the same text published twice is answered though the list was corrected between; a case without rules has the case file it had.
-- 6b-1: minutes that no finding cites can be looked through and credited; one that can't be carried asks nobody for a credit.
-- 6b-2: with everything free to go, the outcome in the case is the one inside. For each cause of §1, 3, one at a time, no outcome is stated, the document stands nowhere in the text, and no instant moved; and two cases that differ only in that cause have the same bytes. A document still to be looked through, one whose text is still being read, and one whose copy is still being made beneath a finding that only supports, are wanted, and the case isn't silent, though another document of the same rule is held back for good and the rest suffices. A covered line that one rule reads silences that rule and not another that reads the same minutes. An override shown by a confidential paper alone isn't told, nor the day such a paper alone gives, nor that the assistant found a passage of it, nor an escalation over a rule left unstated. A staff report that says $48,000 and a contract held back that says $72,000 give no outcome. A home address in an item of the minutes stands covered, and one that hid the act's name leaves the rule unstated. A case held is void once something is laid and left out again, and once a list is corrected; `untold` once a document held back is shown genuine. No case has a member's yes on an office. A member's "violated" is refused by its place. A cause isn't stated where the breach isn't. A harm addressed whose breach can't be stated stays carried. Judging reads each calculation once.
+- 6b-2, with those of §14, 5: with everything free to go, the outcome in the case is the one inside. For each cause of §1, 3, one at a time, no outcome is stated, the document stands nowhere in the text, and no instant moved; and two cases that differ only in that cause have the same bytes. A document still to be looked through, one whose text is still being read, and one whose copy is still being made beneath a finding that only supports, are wanted, and the case isn't silent, though another document of the same rule is held back for good and the rest suffices. A covered line that one rule reads silences that rule and not another that reads the same minutes. An override shown by a confidential paper alone isn't told, nor the day such a paper alone gives, nor that the assistant found a passage of it, nor an escalation over a rule left unstated. A staff report that says $48,000 and a contract held back that says $72,000 give no outcome. A home address in an item of the minutes stands covered, and one that hid the act's name leaves the rule unstated. A case held is void once something is laid and left out again, and once a list is corrected; `untold` once a document held back is shown genuine. No case has a member's yes on an office. A member's "violated" is refused by its place. A cause isn't stated where the breach isn't. A harm addressed whose breach can't be stated stays carried. Judging reads each calculation once.
 - 6c: an act undone is told so, its document carried; dated before the act it is refused.
 
 **What a member meets as a refusal or a limit,** for Bob to know of (contracts' rule 4), beyond those of the other pages: a held case is void after a release that touched a list or a calendar it was worked out by, and what rests on its findings reads undetermined until it is prepared again; each document an outcome rests on must be looked through before signing, cited or not; an owner can't leave out a determination, or one rule of it.
 
 ## 11. The notices, and the canon behind each
 
-**Flaws closed:** 6b-2 closes `nf1nezz68` (`RestsOnLeft`, an event removed in silence). None stands on `slice/publication` or `slice/success-records`. **Not closed, and why:** `nbaa98nsp` (`prepareCase`, the retry of a failed attestation): `readyEvidence` of `slice/case-evidence` asks again before a document can be acknowledged; whether that is what `mxjzg3` wants of preparing itself is for a unit of its own, and no part of this reads it. `nzj77bag1` and `n7jbxzpjs` (`slice/case-evidence`, a file cut from an archive): the half that pull request 1014 leaves changes the form of an attestation in six packages.
-
-**Requirement notices met by the build:** 6b-2, on `slice/success-records`: `nnmyv6pjf` (`nh6ewp`), `nktkvm16s` (`pqeqn9`), `nsn7qsa4e` (`e2accy`), `nt0hsqs9n` (`16nmcn`), `ndkzkbjm4` (`6yerxn`), `n8th21ahn` (`k1g17w`); on `slice/case-checks` `nv691neya` (`nh6ewp`), but for the uneven use of a policy ([`held-to.md`](../port/owed/held-to.md)). 6c: `n0m2dvfqg` (`c4q48b`). Those on persons listed by race (item 984) are another unit's, on five of these packages.
+**The flaws and notices that 6b-2 closes** are in §14, 4. **Not closed, and why:** `nbaa98nsp` (`prepareCase`, the retry of a failed attestation): `readyEvidence` of `slice/case-evidence` asks again before a document can be acknowledged; whether that is what `mxjzg3` wants of preparing itself is for a unit of its own, and no part of this reads it. `nzj77bag1` and `n7jbxzpjs` (`slice/case-evidence`, a file cut from an archive): the half that pull request 1014 leaves changes the form of an attestation in six packages.
 
 | Rests on | Unit |
 |---|---|
@@ -493,17 +311,11 @@ Fixed words: `outcome.undone`, "{on}. The office undid the act: {says}"; `outcom
 | `mc3h9x`, `c4nwjv`, `m8t6ry`, `qqqxdc`, `7tkt9r`, `c02xkd`, `ghfdbc`, `nh6ewp`, `4v8k5m`, `kjhgd2`, `e2accy`, `tnxf4b`, `711200`, `2gfktb` | 6b-2 |
 | `c4q48b`, `vs0tsj` | 6c |
 
-**Wordings that need a fold,** none made here:
-
-- `fp4kz9`: the case file also holds, for each outcome it states, the list of questions and the calendar and language of its place that it was worked out by.
-- `vby91z`: evidence that a finding rests on is also what an outcome stated on that finding was worked out from, cited or not.
-- `4v8k5m`: void too by a change to anything a stated outcome was worked out from, a release's correction of its list or calendar among them.
+**The wordings that needed a fold** (`fp4kz9`, `vby91z`, `4v8k5m`) are folded, item 1017.
 
 ## 12. What the others must give, and what is open
 
-- `slice/norm-answers` (3b-1), **needed**: `AnswersMark` must change with each of these, though it is put back: the list found, by its digest, or the code of why none is; the digest of the place's profile; what was laid and left out, by its acts, the reason's words among them; what is unread or removed; the act's days, the office's level and the days corrected; and, for a rule without a list too, how it stood and why. It doesn't by a question asked for what is missing. *Why it must be said:* `stoodBy` of `src/noted.ts`, which the same branch has for its noting, holds neither the profile, nor what was left out, nor that something was put back, nor anything of a rule without a list but its code. It is right for that use, and would be wrong for this. `slice/case-checks` asks `ruleFiles` itself as well, so a release is told of either way.
-- `slice/norm-answers` (3b-1): `normStatement` is `not_publishable` too where the office's level, or a line by which the list was found (`stillPartOf` among them), rests on a document that may not go. Its comment names adoptions, impositions, bounds and known-through days alone.
-- `slice/determinations` (3b-3): `DeterminationMark` holds that mark for a norm that reads nothing too.
+- `slice/norm-answers` and `slice/determinations` (3b): given as this page asked. `AnswersMark` changes though a thing is put back, and `DeterminationMark` holds it; `normStatement` asks `mayGo` too of what puts the rule in force, binds it and finds its list.
 - `slice/action-dates` (8c): `states`, §6.
 - `slice/case-document` (4a): §13. `slice/case-judging` (4b): `checkAnswerWords` for one document judges it for every rule that names it; `StatedFault` says which, so that one rule's covered word holds back the document and not the case.
 - `ui/case` (10): the notices, and at each document that only a rule brings, for which rule.
@@ -562,3 +374,244 @@ It stands right after `rule.states`, on the page and in the complete edition ali
 | `slice/publication` | `edition_stale`, from `readBefore` over the editions it holds | 6a |
 | `slice/case-judging` | in comments alone: `edition_misstated` gains "or of what an earlier one read of a rule (`readBefore` of `slice/case-document`)" | on `claude/br-4b`, by whoever lands it |
 | `tool/case-checker` | in its specification alone: the field, and that the earlier edition isn't in the file, so that a reader compares the two texts, the last by the digest in `previous`. Its program prints nothing of it | the same |
+
+## 14. 6b-2, to be written
+
+Written on 27 December 2026 against the contracts at 7af4eeda2 (3b-3), the open notices and `claude/br-3b4` at a6c80a50d. Nothing of it was run. It keeps five things true: a rule's outcome is in a case only where all it rests on may be published (1, 2); no two owners get another case for what one of them can't see (2); nothing is stated that no held paper shows any more (2); a copy read before anybody looked shows no address (3); and nobody is accused but by Civicsmith's statement of a rule that bound them (3).
+
+### 1. What a case carries is settled before it is composed
+
+*Otherwise than above:* a round is no whole composition. Which documents serve a rule turns on nothing but the documents, so it is asked apart, at once (`settles`), and the case is composed after. Wants, `in_your_sight`, withheld days and notices come from the composition alone, so nobody is told by an earlier round of something they can't see. *Cost:* one more function in the slot; whatever it says is asked once more of what was composed.
+
+**The papers by which a rule stood.** `statementOf` asks `mayGo` also of an adoption's paper, a line `part_of` and another law of the list. No page above had these judged, so an outcome could rest on an adoption paper that can't be published. They aren't carried, since how a rule stood is told as the team's word. So a round reaches whatever `mayGo` was asked about and the round didn't have, only to be judged by `cannotCarry`; it brings no want, since the composition doesn't reach it. `RuleEvidenceReader` doesn't give them: members would be asked to look through papers that never travel.
+
+**`slice/case-checks`,** the rule for its head:
+
+```text
+// Rule: the rules of a case. What a case states of a rule and which documents it carries turn on each other. So before
+// it is composed that is settled, in rounds that state nothing and tell nobody anything:
+//
+// | A round | Then |
+// |---|---|
+// | reaches every document that an outcome could be worked out from (`couldBring`), and those asked about in the round before, but what is held back from every rule | asks what each rule needs of them (`settles`) |
+// | held something more back, or was asked of a document that it hadn't reached | another round |
+// | did neither | the case is composed with what the statements name (`brings`), and nothing else of these |
+//
+// Held back in one round, a document is so in all after it, so the rounds end by themselves, and no count ends them. Of
+// the case composed `settles` is asked again, and the copy of each covered document is searched for what an answer
+// doesn't give (`checkAnswerWords`): where that holds something back, the rounds go on; where it comes to anything else
+// than what was settled, something moved, and all begins anew, at most as often as for a source that moved. Then the
+// part `determinations` is unread, and the case waits.
+//
+// A document is held back from every rule where `cannotCarry` says why; where only passages of it may go
+// (`not_included`), but for one that only holds a rule's own words; and where it was deleted for cause from what is
+// public (`unlawfulOver`), and no finding needs it. From one rule alone it is held back where something in it is covered
+// and words that the rule reads there can't be given as they travel, where its copy gives other places than the answer, or
+// where the words that travel come to another outcome or to none: then each covered document of that rule. One that is
+// only wanted, or whose copy isn't made yet, is held back from none, and the case waits for it.
+//
+// So of a rule either everything it rests on is in the case, or nothing is stated of it. What was held back and nothing
+// else needs is in no part, file or list, moves no day, and is wanted of nobody. Whoever prepares the case, what it says
+// of a rule is the same: a document out of their sight is one that may not go, and they aren't told of it.
+//
+// Rule: asked once. Each calculation is read once for a call and once for the record, and handed on, until anything is
+// written (`onceInCall` of `kernel/ops`). What turns on the time of day isn't kept.
+```
+
+In "whose sight", after "by the draft's own entry and no more": "But of a document that only a rule could bring nothing is said (rule: the rules of a case)."
+
+**The slot.** Before `StatedInCase`, which becomes `CarriedInCase & { … }` with what it has today:
+
+```ts
+/** What of the record may carry a rule's outcome into this case, asked at once. `mayGo`: `false` for a document held back
+ *  from that rule, or from all; one that wasn't reached yet is reached and judged before anything is composed. `listed`:
+ *  the fingerprint by which the case lists a document and the letter it states of its capture, `null` where it doesn't
+ *  list it. `asCarried`: words read in a document as they stand in what travels of it: the same; or those of the part
+ *  they stand in, with what is covered marked; `waits` while its copy or its text isn't there yet; and `null` where they
+ *  can't be given, as where the copy leaves that part out, or an area of the photo is covered. `ruleWords`: a rule's own
+ *  words, where the case may give them, with the passages of the case that hold them; `waits` alike; and `null` where
+ *  they can't be read or may not be published. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export type CarriedInCase = {
+  readonly mayGo: (document: Id<string>, of: RuleOf) => boolean;
+  readonly listed: (document: Id<string>) => { readonly sha256: Sha256Hex; readonly copy: "A" | "B" | "C" | null } | null;
+  readonly asCarried: (read: WordsRead<Id<string>>) => WordsRead<Id<string>> | "waits" | null;
+  readonly ruleWords: (
+    norm: Id<string>,
+    portion: string | null,
+  ) => Pick<RuleNamed, "words" | "heldIn"> | "waits" | null;
+};
+```
+
+`DeterminationsForCases` gains, beside `read`:
+
+```ts
+  /** Every document that its rules could bring, by which `registerDeterminations` fills the slot of
+   *  `slice/case-evidence` (`registerRuleEvidence`). */
+  readonly couldBring: RuleEvidenceReader;
+  /** Answers at once, and alike for whoever prepares the case, of each rule that it would state: `brings`, the documents
+   *  that the statement of an outcome names and those of the rule's own words; and `holdBack`, those by which it can't be
+   *  stated as they travel (rule: the rules of a case). It asks `mayGo` of every document that the outcome, how the rule
+   *  stood or the act's day rests on. `states` is as `offices` takes it. `null` where something can't be told. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  readonly settles: (
+    project: Id<string>,
+    of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+    states: FindingStatedAs,
+    can: CarriedInCase,
+  ) => {
+    readonly brings: readonly RuleEvidence[];
+    readonly holdBack: readonly (RuleOf & { readonly document: Id<string> })[];
+  } | null;
+```
+
+and what `read` answers gains:
+
+```ts
+    /** Each rule of which the newest earlier edition with an outcome of the same rule and act gave another. */
+    readonly otherwise: readonly (RuleOf & {
+      readonly last: EditionRef;
+      readonly read: OutcomeKind;
+      readonly reads: OutcomeKind | null;
+    })[];
+    /** Each rule of which the case says that no outcome is stated (`not_stated`), and why, `null` where a document stands
+     *  in the way that this call may not see; none of one that only waits for something wanted. */
+    readonly unstated: readonly (RuleOf & { readonly why: RuleUnstated | null })[];
+    /** What was left out of a question, is not mentioned in the case, and may be seen by this call. */
+    readonly unmentioned: readonly (RuleOf & { readonly question: string; readonly document: Id<string> })[];
+    /** Outcomes carried whose breach the case doesn't state as one. */
+    readonly unbroken: readonly string[];
+    /** What no held document shows any more (rule: what no paper shows any more, `slice/success-records`): a determination
+     *  left out for its act, or stated without its cause; and outcomes left out. */
+    readonly shownNoMore: readonly Extract<CaseNotice, { readonly notice: "shown_no_more" }>["of"][];
+```
+
+An outcome in `shownNoMore` is in neither `ended` nor `unbroken`, and a determination there is not in `undetermined`. `RuleOf` is exported by `slice/case-check-forms`. `registerDeterminations` hands `couldBring` on, and a refusal there is a defect and throws.
+
+For the builder:
+
+- The first round reaches `{ allBut: [] }`, any other and the composition `{ these }`, which marks nothing as unseen by itself: that is right, since such a document out of sight is `not_told` and so held back. Outside a member's session every document is `not_told`; such a call is `untold`, and holds nothing back.
+- `heldBack` of the pins has each such document and whether it was limited to projects. Whether it may go since is asked by the feeds and, of the limit, at each look (`now`), so that opening it to the team makes the case `untold`.
+- **A copy for a reader outside** goes by `restsOn`, which names what counts for a rule, held back or not. `mayShowCited`, asked of what a copy states (`stated` given), passes over a document of `heldBack` that the case doesn't reach: else a copy would fall for a paper that it says nothing of.
+- **An archive only waits** (`br-6b1.md`, `b7-renditions.md`): in `travelsStated`, a relied-on document, or one that a rule brings, that is `held` or an archive that `cannot`, with `passes`, is wanted by `copy`, and never goes as its fingerprint. An archive that `holds_unlooked_through` is wanted by `home_details_check`, by the archive's id. A document cut from an archive whose `container` says `passes` wants `copy` too, and doesn't go without it. An archive that never may still goes as its fingerprint for a finding, and holds a rule's outcome back.
+
+**`slice/case-evidence`,** one comment: at `registerRuleEvidence`, "since no case states an outcome yet" becomes "and no case is composed (`registerDeterminations` of `slice/case-checks`, which fills both)". *Not done of `br-6b1.md`:* an unfilled slot stays out of `unread`. Both are filled by one act, so only that package's own tests can meet it.
+
+### 2. `slice/success-records`: whose sight, and what no paper shows
+
+Two rules for its head, after "a rule in a case":
+
+```text
+// Rule: whose sight a rule has. A case says the same of a rule whichever owner prepares it.
+//
+// | Of a determination | Is read | Where the call may not see it |
+// |---|---|---|
+// | the event, the office and who acted, the findings, the norms by name, the rows and the cause with what shows them | by the whole record's read, each that is still held asked of `thingsSeen` for the call | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
+// | how a norm reads, by which documents, and how it stood | by the whole record's read alone, with `mayGo`, by which a document that the call may not see is one that may not go | nothing is said of it: the rule reads as one of which nothing is stated, and `unstated` gives no reason |
+//
+// So `withheld` of a determination is never asked here: after a removal it is so for everybody, and it is so for a paper
+// limited to other projects.
+//
+// Rule: what no paper shows any more. A case states an act, a cause, a cure, a harm addressed or a success only while a
+// document that the record holds shows it, or a question where that is what shows it.
+//
+// | It is | Shown while one of these is held | Else the case |
+// |---|---|---|
+// | the act of a determination | a piece named for it; a document that attests its event; a passage laid before a norm of it that counts | leaves the determination out |
+// | its cause | what was given to show it | says that the cause is not established |
+// | what was done in a row, or what is asked there | its piece, or its calculation | leaves that side of the row, or the row, out |
+// | an outcome of a rule | `slice/norm-answers`' to say (rule: a removal gives no outcome) | states none |
+// | a harm addressed, a success | what was given to show the statement | leaves it out |
+// | a cure | the act of the later determination, as above | leaves it out |
+//
+// Where another held document still shows it, it is stated from that one, and nothing is said of the one that went. Else
+// whoever prepares the case is told that what showed it was removed for good and that another can be brought in
+// (`shownNoMore`), and never that another member might see more. A published edition doesn't change. A document that is
+// only out of use, or that no case may carry, is held.
+```
+
+`outcomeRefused` refuses the last three by `nothing_to_carry`, so that `carryOutcome` and `holds` say the same, and `NothingToCarry` gains: "or no document that the record holds shows it any more".
+
+For the builder:
+
+- `statementOf` and `determinationOf` are asked with `whole()`, here and in `settles`; `thingsSeen` with the call, and only of what is held: of a paper gone that the call couldn't see it says `withheld`, by which the case would wait for ever.
+- Whether a document is held is `heldAndVisible` of `kernel/record`, by the whole record. A piece whose document went is named by an empty address, but within a day alone, so the address tells nothing.
+- `unstated` gives `null` where `cannotCarry` said `not_told` of a document asked about, or where the whole record's read of the norm has something `unread` that the call's hasn't.
+- `shownBy` of a case is given only pieces still held. One gone is not `notCarried`: that says that the team has it.
+- `RuleGiven.asked` is `from`, and each document's `copy` in it is that of `listed`; the walk through `asCarried` is one over the type (`src/ruling.ts`), which `settles` and `read` share, as they share the statement (`onceInCall`).
+- The harm and the cures come from `claude/br-3b4`: `CureShown.by` has two kinds, an undone cure is refused there already, `breachReads` says how the norm reads, and `outcomeStands` goes by it. That branch also changes `src/for-cases.ts`, `src/outcomes.ts`, `src/removed.ts`, `src/rests.ts` and three tests here, so it is merged in first.
+
+### 3. The flaws beside it
+
+**`n4hkfp17e`: a copy read before anybody looked** (`coveredByForm`, `src/copied.ts`). It cuts these too, by the one `Cut` it has; no other place does.
+
+| In a determination | Is cut where nobody looked through |
+|---|---|
+| the words of each passage of `answers`, `by.actShownBy` and `by.dated`: laid, a keeper's, marks, days, votes, sums, terms, listed days, items that name the act | that passage's document |
+| the rule's `words`, and what a row `requires` | a document of `heldIn` |
+| what a member says of a sum, or of why something was left out | the document it is said of |
+| what a row says was done, the cause, the effect | a document that shows it |
+| `says` | any document of the rule, since Civicsmith's sentences repeat what was read |
+
+The list's own words (`questions`) stay. A finding's `claim` is cut where one of its legs rests on such a document. What is cut is one text in the form given to a reader; nothing is worked out from it. The walk is over the type, so that a new place of words doesn't compile without it: the one of `src/ruling.ts` can't be shared, since that package stands above.
+
+**`njh17h8dw`: a project's thinking that accuses.** Reasoning is free (`6eecha`), so the two reasons aren't judged as they are written; what is opened leaves such words out and says so. In `slice/case-document`, of the acted-on arm of `OpenedThinking`:
+
+```ts
+      readonly why: string | { readonly leftOut: "says_of_a_rule" } | null;
+```
+
+and its comment gains: "Where the reason, or the claim concluded, says in a member's own words whether a rule was followed, `why` says that it is left out, and `text` is then the question's words." Fixed word `label.thinking_why_left_out`: "What was said of it isn't shown: it says whether a rule was followed, and a case states that only in Civicsmith's own words." In `slice/case-judging`, the comment of `words_accuse`: "what is opened of the project's thinking but the words of a question, which says nothing" gains ", also where they stand for a conclusion"; so `text` of a `concluded` entry isn't judged where a `question` entry of the same document has the very words. `slice/case-checks` (`src/opened.ts`) goes by the judge itself and by no list of its own: over the whole document it takes the faults of `checkStated` at `thinking[…]`, and puts what is above in their place. *Cost:* a reader learns that a reason was given which spoke of a rule. *Turned down:* judging the reasons as they are written, against `6eecha`, and of no use for what was written before.
+
+**`np3zwz5dp`: a benchmark that nobody is shown to have taken on.** Only the clause goes with 6b-2, not `TakenOn`: who took a standard on, each with its paper, and how a page and a checker tell it, are units 10a and 10b of `held-to.md`, of which no code begins before the main chain is in (954). Until a case can show it, the condition never holds. So `againstOfficeStated` gives what was not followed alone, and its comment's "and each that is a benchmark for the office and that the act was not as it asks (`compares`)" becomes a sentence of its own: "A benchmark gives none: a comparison names a standard that others have taken on (`wbsmnh`), and no case can show yet who has. What the act was beside it stands in what Civicsmith says of the rule, against nobody." `compared_with` and its words stay for 10a, whose diff then takes this sentence's place. *Cost:* until then no finding is against an office by a mere comparison.
+
+**The checks of rules, as a case is judged** (6a's interim, `statedFaults`, goes): `checkStated` runs in `judgeCase` with the parts of `ruleFiles`, over a composed document without a text too, as far as its parts are drawn; `checkAnswerWords` over each document that a rule names, by the text it travels with. `rule_files_outdated` is told as `determination_misstated`. The last look asks `ruleFiles` and `foreseeEdition`.
+
+### 4. What it closes
+
+| Notice | Met by |
+|---|---|
+| `nnmyv6pjf` (`nh6ewp`) | part D: `rules` whole by `stateRule`; the cause a claim of its own, else not established. The uneven use of a policy is `held-to.md`'s |
+| `nktkvm16s`, `n02c468a6` (`pqeqn9`) | D: as built, what rests on a held finding waits; the comments say "worked out anew" |
+| `nsn7qsa4e`, `n6g2acx6s` (`e2accy`) | D: `TELLS`, `outcomeRefused` by how a norm reads; C2: `determination_changed` |
+| `nt0hsqs9n` (`16nmcn`), `ndkzkbjm4` (`6yerxn`) | D: the head and the comments; no member's outcome is read any more |
+| `n8th21ahn` (`k1g17w`) | D: a norm shown since not to have been in force is stated with that and `asked_nothing`; the bridge refused it |
+| `ny2tzx20h` | D: §14, 2; B: the notice |
+| `n4hkfp17e` | C2 |
+| `np3zwz5dp`, `njh17h8dw` | A; of the second, C1 opens by it |
+| `nv691neya` | in part: C1, D. It stays open for the uneven use of a policy |
+| `nzepmgfea`, `n2pz6jj7k`, `n3rfvzetn`, `n04z3skav`, `nmvyk8ptz`, `ngdm2gfb2`, `na9kttppf`, `n0tbmxmhf` (contracts) | D the first two, C1 and C2 the rest |
+| `nwtmbkjek` (contract) | done by 4b; it only stands open |
+| `n64ch4zwy`, `n08q7k00x`, `nkshxv155` (`4v8k5m`); `ngwpy8ghc`, `n2tcj9kha`, `nms3ax66j`, `ng18vhvsy`, `nhjtqzssk` (`vby91z`); `n6zffhjjz`, `n4zt0dybz`, `ng6neq6gw` (`fp4kz9`) | the same parts, with their packages; the cites take the entries' words |
+| `nxc3jd387` (`x4f8n3`), `n3m3zhcwr`, `n40d3qn5a` (`c02xkd`), `n64fyceaa`, `nathpbgj4` (`7tkt9r`) | `words_accuse`, built with 4b and 6a, and `njh17h8dw`; what `7tkt9r` says of a count is `held-to.md`'s, so those two stay open for it |
+| `ncky97hfy` (`62dj9f`) | C1: `states`; how an ending is told is 8b's and 8c's, and it closes with 8c |
+
+Not closed: those on `c4q48b` (6c), those on `nh6ewp` that the handoff leaves to `held-to.md`, and those on people compared by race or the like (items 973 and 984). `canon notices --below` before the merge says whether another came.
+
+### 5. The parts
+
+On one branch from `claude/br-3b3`'s head, or `main` once that is in; one pull request, since no case may be published from half of it. Bytes of the contracts then: `slice/case-document` some 86,700, `slice/case-judging` 75,000, `slice/case-check-forms` 59,000, `slice/case-checks` 58,000, `slice/success-records` 37,000; `slice/case-facts`, at 94,641, isn't touched. Whoever writes reads §1, its own sections, this one, and no more of the paper. New in `package.json` and `tsconfig.json`: `found/rule-questions` for `slice/case-checks`; that, `slice/case-facts` and `slice/case-evidence` for `slice/success-records`, whose tier stays above them all.
+
+| Part | Files, in order | Waits for | Beside | Tokens, about |
+|---|---|---|---|---|
+| **A. The form** | `slice/case-document`: `contract.ts`, `src/determinations.ts`, `src/document-shape.ts`, `src/words.ts`, `src/content.ts`; `slice/case-judging`: `contract.ts`, `src/accusing.ts`; the page's reading of `why` in `ui/published` (`src/about.ts`); the row of `thinking` in `src/specification.ts` of `tool/case-checker`; `edge/words` | nothing | B | 200,000 |
+| **B. The words and the contracts** | `slice/case-check-forms`: `contract.ts`, `src/checked.ts`, `test/contract-types.ts`; `slice/case-checks`: `contract.ts` whole, with its head; `src/pins.ts` (`heldBack`); the comments of `slice/case-evidence` and `slice/case-preparation`; `edge/words` (`slice-case-checks.ts`, `unmet-types.ts`) | nothing | A | 200,000 |
+| **C1. What a case carries** | `slice/case-checks`: `src/once.ts`, new, with `src/calculations.ts`, `src/seen.ts`, `src/copied.ts`, `src/late.ts` and `src/concerned.ts` asking it; `src/slots.ts`; `src/settling.ts`, new; `src/compose.ts`; `src/materials.ts`; `src/opened.ts`; the slot in the tests' `world.ts` and `support.ts` | A, B | D | 350,000 |
+| **D. What is stated of an act** | `slice/success-records`: merge `claude/br-3b4`, or `main` with it; `contract.ts`; `src/said.ts`; `src/ruling.ts`, new; `src/stating.ts`; `src/for-cases.ts`; `src/rests.ts`; `src/outcomes.ts`; `src/moved.ts`; its tests | B; **3b-4** | C1 | 400,000 |
+| **C2. How it is judged** | `slice/case-checks`: `src/foreseen.ts`, `src/judge.ts`, `src/checks.ts`, `src/notices.ts`, `src/moved.ts`, `src/now.ts`, `src/copied.ts` | C1 | the end of D | 300,000 |
+| **E. All together** | the tests over the real slot in `slice/success-records` (`test/workers/for-cases.cases.ts`); what they find; `CLAUDE.md` of the packages; `port/owed/br-6b2.md`; the pull request | C2, D | | 300,000 |
+
+`slice/success-records` doesn't compile between B and D, nor the tests of `slice/case-checks` between B and C1: that is known, and nobody mends it from the other side. A and B both write in `edge/words`, in files of their own. **To be read by somebody else before the pull request:** `src/settling.ts`, `src/ruling.ts`, `src/for-cases.ts` and `src/copied.ts` whole; they decide what is published.
+
+In `edge/words` (B): `shown_no_more`, "The document that showed this was removed for good. Bring in another that shows it."; the same for a question that `held` has as `gone`, else "A document that was laid here is out of use, or limited to other projects."; `rule_not_stated` with `null`, "The case states no outcome of this rule."; `copy`, that the copy, or what keeps the file back, isn't ready yet; `material_removed` gains "or was limited to some projects", so that it says what `br-6b1.md` asks for.
+
+**The tests worth having,** beside those of §10:
+
+- A and B: `againstOfficeStated` gives nothing for a benchmark; an opened reason and an opened claim that accuse stand left out and pass the checks, and one put in by hand is refused.
+- C1, over a slot filled by hand: an adoption's paper that can't be published is asked about, reaches no part of the case and is wanted of nobody; a covered copy that hides one word starts one more round and silences one rule; an archive that is only being scanned is waited for.
+- C2: a review copy with a rule whose minutes nobody looked through shows neither the telephone number in a passage laid, in `says`, nor in a member's word on a sum.
+- D: two owners, one of whom can't see a paper limited to another project, are given the same rules, and only the other is told why; the paper of the act purged, it is stated from the event's own paper; that purged too, the determination is left out with `shownNoMore`, and nobody is told `unseen`; the same for a cure and a harm addressed; the cause of a purged paper reads not established.
+- E: one case from draft to `judgeCase` with a rule not followed, whole; and the same where the outcome rests on a paper that can't be published: the texts of the two differ in that rule alone.
+
+**Until it is in,** no case is published from a copy that has 3b-3 and not 6b-2: the bridge's outcome asks nobody which documents may go.
