@@ -43,6 +43,7 @@ import {
   type AskedOf,
   type Followed,
   type Held,
+  isWhole,
   KEPT_DAYS,
   type Kept,
   mayWait,
@@ -71,6 +72,8 @@ export type Turn = {
   readonly key: string;
   readonly shown: Shown;
   readonly asked: AskedOf;
+  /** Whether what was asked is what an earlier turn here asked already, which came to nothing (`isAskedAgain`). */
+  readonly isAgain: boolean;
   readonly state: State | null;
   readonly came: Kept["came"] | null;
   readonly counts: Pick<Progress, "looks" | "pages" | "proposals"> | null;
@@ -88,9 +91,10 @@ const DAY = 86_400_000;
 /** An answer the device keeps is whole, though the work it is of may go on, as one that reads for a standing question
  *  does: how that stands is told by the work itself, where it is followed. */
 const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
-  key: mark,
+  key: keyOf(shown.run, mark, came.news),
   shown,
   asked,
+  isAgain: false,
   state: shown.own?.state.state === "ended" ? shown.own.state : null,
   came,
   counts: null,
@@ -100,17 +104,23 @@ const ofKept = ({ mark, shown, asked, came, at }: Kept): Turn => ({
   kept: at + KEPT_DAYS * DAY,
   notKept: null,
 });
+/** What names a turn, the same before its answer is kept and after, so that what is open in it stays open: its run, with
+ *  the mark only where one run gives several answers. */
+const keyOf = (run: string, mark: string | null, news: string | null): string =>
+  mark === null || news === null ? run : `${run} ${mark}`;
 /** One whose answer the device keeps already is shown without it, since that is a turn by itself. */
-function ofFollowed({ shown, progress, notKept }: Followed, isDeviceRead: boolean, isHeld = false): Turn {
+function ofFollowed({ shown, asked, progress, notKept }: Followed, isDeviceRead: boolean, isHeld = false): Turn {
   const read = progress.is === "read" ? progress.value : null;
+  const answer = isHeld ? null : read;
   return {
-    key: shown.run,
+    key: keyOf(shown.run, answer?.mark ?? null, answer?.news ?? null),
     shown,
-    asked: shown.own?.asked ?? null,
+    asked,
+    isAgain: false,
     state: read?.state ?? shown.own?.state ?? null,
-    came: isHeld ? null : read,
+    came: answer,
     counts: read,
-    mark: read?.mark ?? null,
+    mark: answer?.mark ?? null,
     progress,
     isDeviceRead,
     kept: null,
@@ -118,7 +128,7 @@ function ofFollowed({ shown, progress, notKept }: Followed, isDeviceRead: boolea
   };
 }
 export const ofListed = (shown: Shown, isDeviceRead: boolean): Turn =>
-  ofFollowed({ shown, progress: { is: "waiting" }, notKept: null }, isDeviceRead);
+  ofFollowed({ shown, asked: shown.own?.asked ?? null, progress: { is: "waiting" }, notKept: null }, isDeviceRead);
 
 /** Which of the answers of one piece of work is the newer: one this device has no room for, then those it keeps, the last
  *  taken over first, then the work itself as it goes on. */
@@ -133,15 +143,17 @@ export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown
   const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
   const marks = new Set<string | null>(mine.map(({ mark }) => mark));
   const isHeld = ({ progress }: Followed): boolean => progress.is === "read" && marks.has(progress.value.mark);
+  const whole = new Set(mine.filter(isWhole).map(({ shown }) => String(shown.run)));
   const goesOn = Object.values(followed).filter(
     (one) =>
-      !isKept(one.shown.run) ||
-      one.progress.is !== "read" ||
-      (one.progress.value.mark !== null && !isHeld(one)) ||
-      !isOverWith(one.progress.value.state),
+      !whole.has(one.shown.run) &&
+      (!isKept(one.shown.run) ||
+        one.progress.is !== "read" ||
+        (one.progress.value.mark !== null && !isHeld(one)) ||
+        !isOverWith(one.progress.value.state)),
   );
   const rest = listed.filter(({ run, own }) => own !== null && followed[run] === undefined && !isKept(run));
-  return [
+  const all = [
     ...mine.map(ofKept),
     ...goesOn.map((one) => ofFollowed(one, isDeviceRead, isHeld(one))),
     // Another tab may have kept it since, where it ended only after this one read the device.
@@ -153,6 +165,7 @@ export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown
     const [first, second] = [answeredAt(one), answeredAt(other)];
     return opened !== 0 ? opened : first === second ? 0 : first > second ? -1 : 1;
   });
+  return all.map((turn) => ({ ...turn, isAgain: isAskedAgain(turn.asked, all) }));
 }
 const isOverWith = ({ state: stands }: State): boolean => stands === "ended";
 /** Whether a piece of work is still to come to its end. */
@@ -214,6 +227,19 @@ function wordsAsked(asked: AskedOf): string {
   }
   return asked !== null && "words" in asked && asked.words !== null ? asked.words : "";
 }
+/** Whether what is asked in the interview ends in what was answered in a turn here already, whose work then brought no
+ *  question: the interview goes on from there, and what was answered was said once. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export function isAskedAgain(asked: AskedOf, turns: readonly Turn[]): boolean {
+  const last = asked?.is === "interview" ? asked.before.at(-1) : undefined;
+  if (last?.by !== "member") return false;
+  const before = turns.find(({ shown }) => String(shown.run) === last.run);
+  return (
+    before?.asked?.is === "interview" &&
+    wordsAsked(before.asked) === last.words &&
+    before.came?.result?.is !== "interview"
+  );
+}
 /** The turns of the interview that is under way over a thing, the newest first: all since one was last told to its end. */
 export function interviewed(turns: readonly Turn[]): readonly Turn[] {
   const all = turns.filter(({ asked }) => asked?.is === "interview");
@@ -231,9 +257,9 @@ export function saidBefore(
 ): { readonly before: readonly SaidBefore[]; readonly cut: number } {
   const all = turns
     .filter(({ shown }) => isOver(shown.over, over))
-    .map(({ shown: { run }, asked, came }): readonly SaidBefore[] =>
+    .map(({ shown: { run }, asked, isAgain, came }): readonly SaidBefore[] =>
       [
-        { by: "member" as const, words: wordsAsked(asked), run },
+        { by: "member" as const, words: isAgain ? "" : wordsAsked(asked), run },
         { by: "assistant" as const, words: wordsOf(came?.result ?? null), run },
       ].filter(({ words }) => words !== ""),
     )
@@ -280,10 +306,10 @@ export const askedAbout = (asked: NonNullable<AskedOf>): string | null => {
       return null;
   }
 };
-/** What the reader asked, in their own words where they wrote some. */
-export function askedShown(asked: AskedOf, { names, known }: Pick<Speaking, "names" | "known">): View {
+/** What the reader asked, in their own words where they wrote some and those don't stand in an earlier turn. */
+export function askedShown(asked: AskedOf, { names, known }: Pick<Speaking, "names" | "known">, isAgain = false): View {
   if (asked === null) return said("screen.assistant.asked-gone");
-  const words = wordsAsked(asked);
+  const words = isAgain ? "" : wordsAsked(asked);
   const about = askedAbout(asked);
   const what = said(codeWord("run-kinds.asked-for.is", asked.is));
   if (asked.is === "ask" && words !== "") return written(words);
@@ -309,7 +335,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
   const { shown, asked, state: stands, came } = turn;
   return layout(
     "stack",
-    message(askedShown(asked, at)),
+    message(askedShown(asked, at, turn.isAgain)),
     came?.understood == null
       ? null
       : layout("small", strong(said("screen.assistant.understood")), space, spoken(came.understood)),
@@ -317,7 +343,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
     stands?.state === "ended" ? endShown(stands.end) : null,
     stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end, at.ways) : null,
     came?.result == null ? (goesOn(turn) ? null : answerMissing(turn)) : resultShown(came.result, turn, at),
-    statedShown(turn, at.stated, at.known.language),
+    statedShown(turn, at.stated, at.known),
     madeShown(shown, at),
     came === null ? null : lookedShown(turn, at),
     boundsShown(turn),
@@ -412,24 +438,29 @@ const boundsShown = ({ key, shown: { own } }: Turn): View | null =>
         ),
       );
 
-/** The ends that leave an answer behind; by any other the work gave none. */
-const ANSWERED: ReadonlySet<string> = new Set(["finished", "nothing_new", "bound"] satisfies Ended["end"]["why"][]);
+/** The ends by which work surely gave an answer. By any other it may have given one or none, which only its answer, or
+ *  the mark that stands in its place, tells: a standing question that was closed is stopped, and answered many times. */
+const ANSWERED: ReadonlySet<string> = new Set(["finished", "nothing_new"] satisfies Ended["end"]["why"][]);
 type Ended = Extract<State, { readonly state: "ended" }>;
 
-/** Why the answer of work that ended isn't here: it is still to be read, or can't be; it gave none; whether this device
- *  keeps it isn't known; or it is gone. */
+/** Why the answer of work that ended isn't here: its record shows that it gave none; it is still to be read, or can't be;
+ *  whether this device keeps it isn't known; or it is gone, and whether there was one may not be known either. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 function answerMissing({ mark, progress, shown, state: stands, isDeviceRead }: Turn): View {
   const small = (words: Phrase): View => layout("small", said(words));
-  // What waits comes with its mark, whatever it came to; and what the device keeps has one too.
+  // What was given comes with its mark, whatever it came to, and what the device keeps has one too.
   if (mark !== null) return small("screen.assistant.answer-none");
   const { own } = shown;
   if (progress !== null && progress.is !== "read" && (own?.asked != null || own?.forgottenAt != null || mayWait(shown)))
     return progress.is === "waiting"
       ? small("screen.assistant.answer-unread")
       : state(progress, () => [] as readonly View[]);
-  if (stands?.state === "ended" && !ANSWERED.has(stands.end.why)) return small("screen.assistant.answer-none");
-  return small(isDeviceRead ? "screen.assistant.answer-gone" : "screen.assistant.answer-device-unread");
+  if (!isDeviceRead) return small("screen.assistant.answer-device-unread");
+  return small(
+    stands?.state === "ended" && ANSWERED.has(stands.end.why)
+      ? "screen.assistant.answer-gone"
+      : "screen.assistant.answer-untold",
+  );
 }
 
 // ---- what it came to ----
@@ -899,7 +930,7 @@ export const elsewhereShown = (turns: readonly Turn[], at: Speaking): View =>
     ...turns.map((turn) =>
       layout(
         "stack",
-        paragraph(overNamed(turn.shown.over, at), called(" · "), askedShown(turn.asked, at)),
+        paragraph(overNamed(turn.shown.over, at), called(" · "), askedShown(turn.asked, at, turn.isAgain)),
         turn.state === null || turn.state.state === "ended"
           ? layout("small", withIcon("accepted", said("screen.assistant.ended-elsewhere")))
           : underWay(turn, turn.state, at),

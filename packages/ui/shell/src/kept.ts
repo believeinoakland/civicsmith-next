@@ -18,7 +18,7 @@ const settled = <T>(request: IDBRequest<T>): Promise<T> =>
 async function within<T>(
   window: Window & typeof globalThis,
   mode: IDBTransactionMode,
-  does: (store: IDBObjectStore) => IDBRequest<T>,
+  does: (store: IDBObjectStore) => Promise<T>,
 ): Promise<{ readonly came: T } | null> {
   let base: IDBDatabase | null = null;
   try {
@@ -30,7 +30,7 @@ async function within<T>(
       work.addEventListener("complete", () => resolve());
       work.addEventListener("abort", () => reject(work.error));
     });
-    const [came] = await Promise.all([settled(does(work.objectStore(STORE))), whole]);
+    const [came] = await Promise.all([does(work.objectStore(STORE)), whole]);
     return { came };
   } catch {
     // Whoever asked for it to be kept is told that it isn't.
@@ -40,19 +40,65 @@ async function within<T>(
   }
 }
 
+/** By what the browser's tabs tell each other that something kept has changed. */
+const CHANGED = "civicsmith:kept";
+
 /** What is kept on a device for one member and one screen, and for nobody and nothing else. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function keptFor(window: Window & typeof globalThis, member: string, screen: string): DeviceKept {
   const at = (key: string): IDBValidKey => [member, screen, key];
+  const whose = JSON.stringify([member, screen]);
+  const opened = (): BroadcastChannel | null => {
+    try {
+      return new window.BroadcastChannel(CHANGED);
+    } catch {
+      // A browser without them: the other tabs find out when they next read what is kept.
+      return null;
+    }
+  };
+  /** The one this page hears by, which is never told what it told itself. */
+  let hearing: BroadcastChannel | null = null;
+  const tell = (): void => {
+    const by = hearing ?? opened();
+    by?.postMessage(whose);
+    if (by !== hearing) by?.close();
+  };
   return {
     // Among a browser's keys every list stands after every text, so this ends after the last text there is.
     all: async () =>
       ((
         await within(window, "readonly", (store) =>
-          store.getAll(window.IDBKeyRange.bound(at(""), [member, screen, []])),
+          settled(store.getAll(window.IDBKeyRange.bound(at(""), [member, screen, []]))),
         )
       )?.came as readonly JsonValue[] | undefined) ?? null,
-    keep: async (key, value) => (await within(window, "readwrite", (store) => store.put(value, at(key)))) !== null,
-    drop: async (key) => (await within(window, "readwrite", (store) => store.delete(at(key)))) !== null,
+    keep: async (key, made) => {
+      let isWritten = false;
+      const done = await within(window, "readwrite", async (store) => {
+        const stood = ((await settled(store.get(at(key)))) as JsonValue | undefined) ?? null;
+        const stands = made(stood);
+        if (stands === stood) return stood;
+        await settled(store.put(stands, at(key)));
+        isWritten = true;
+        return stands;
+      });
+      if (done !== null && isWritten) tell();
+      return done?.came ?? null;
+    },
+    drop: async (key) => {
+      const isDone = (await within(window, "readwrite", (store) => settled(store.delete(at(key))))) !== null;
+      if (isDone) tell();
+      return isDone;
+    },
+    heard: (does) => {
+      const by = opened();
+      hearing = by;
+      by?.addEventListener("message", ({ data }) => {
+        if (data === whose) does();
+      });
+      return () => {
+        by?.close();
+        if (hearing === by) hearing = null;
+      };
+    },
   };
 }

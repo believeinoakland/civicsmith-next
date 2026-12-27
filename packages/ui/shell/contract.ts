@@ -1364,15 +1364,19 @@ export type PathStep = { readonly words: View; readonly to: string };
 
 /** What a member's own device keeps for them on one screen's behalf: what is no part of the record, such as what they and
  *  the assistant said. It is kept by its member and that screen, so nobody else who signs in on the device is shown it,
- *  and stays once they sign out, in the browser's own store, which is as safe as the rest of the device is. `all` answers
- *  everything kept, `null` where it can't be read; `keep` puts something under a key, in the place of what stood there,
- *  and `drop` takes it away: each answers whether the device has done it, and `keep` says so only once it truly stands
- *  there. How long anything is kept is the screen's to say. */
+ *  and stays once they sign out, in the browser's own store, which is as safe as the rest of the device is. Every tab of
+ *  the browser shares it. `all` answers everything kept, `null` where it can't be read. `keep` puts under a key what
+ *  `made` gives for what stands there, `null` where nothing does: both in one transaction, so that no other tab's write
+ *  comes between, and nothing is written where `made` gives back what stood. It answers what stands there then, only
+ *  once it truly does, and `null` where the device hasn't done it. `drop` takes something away, and answers whether the
+ *  device has done it. `heard` calls back each time another tab has written or taken away something here, until what it
+ *  returns is called; a tab that the browser put to sleep may miss one. How long anything is kept is the screen's to say. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export type DeviceKept = {
   readonly all: () => Promise<readonly JsonValue[] | null>;
-  readonly keep: (key: string, value: JsonValue) => Promise<boolean>;
+  readonly keep: (key: string, made: (stood: JsonValue | null) => JsonValue) => Promise<JsonValue | null>;
   readonly drop: (key: string) => Promise<boolean>;
+  readonly heard: (does: () => void) => () => void;
 };
 
 /** What a screen is given to work with the browser beyond being drawn, for one that hears another window, or that

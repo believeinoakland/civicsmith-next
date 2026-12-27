@@ -15,7 +15,7 @@ export type AskedOf = NonNullable<Shown["own"]>["asked"];
 export type Over = Shown["over"];
 
 /** An answer as the reader's device keeps it, by the mark it came with: the piece of work as it stood then, and what it
- *  came to. */
+ *  came to. What the device keeps is the one truth of answers, over all the browser's tabs. */
 export type Kept = {
   readonly form: 1;
   readonly mark: string;
@@ -26,16 +26,18 @@ export type Kept = {
   readonly at: number;
 };
 
-/** A piece of work that is followed: as it was last read; how far it is, or why that can't be told; and, once an answer
- *  came that the device doesn't keep, why it doesn't. */
+/** A piece of work that is followed: as it was last read; what was asked of it, which stays known here once the program
+ *  has deleted it; how far it is, or why that can't be told; and, once an answer came that the device doesn't keep, why
+ *  it doesn't. */
 export type Followed = {
   readonly shown: Shown;
+  readonly asked: AskedOf;
   readonly progress: Reading<Progress>;
   readonly notKept: "shared" | "failed" | null;
 };
 
-/** What the keeper has of the conversation: what the device keeps, `null` until that is known, and when that was last
- *  read, since another tab of the browser keeps answers there too; and what is followed, by its run. */
+/** What the keeper has of the conversation: what the device keeps, as it was last read there and never otherwise, `null`
+ *  until that is known; when that was; and what is followed, by its run. */
 export type Held = {
   readonly kept: readonly Kept[] | null;
   readonly readAt: number;
@@ -78,8 +80,32 @@ const waitsForDevice = ({ own }: Shown): boolean => own !== null && (own.asked !
 export const mayWait = (shown: Shown): boolean =>
   isEndedRun(shown) && !waitsForDevice(shown) && shown.over.kind === "project";
 const isEnded = ({ state }: Progress): boolean => state.state === "ended";
+/** Whether what is kept is all that its work came to: only one that reads for a standing question gives more than one
+ *  answer, each for some news. */
+export const isWhole = ({ came }: Kept): boolean => came.news === null;
 /** The project a piece of work was over, or `null`. */
 const projectOf = ({ shown: { over } }: Kept): string | null => (over.kind === "project" ? over.item : null);
+
+/** What stands on the device for an answer, filled in with what came of the same one: nothing that stands is taken away
+ *  or made poorer, since another tab may have come first and the program's copy may be gone by now. What stood is given
+ *  back itself where nothing is added. */
+export function filledIn(stood: Kept | null, one: Kept): Kept {
+  if (stood?.form !== 1) return one;
+  const [had, has] = [stood.came, one.came];
+  const filled: Kept = {
+    ...stood,
+    // Work that ended by now is told as it ended.
+    shown: isEndedRun(stood.shown) || !isEndedRun(one.shown) ? stood.shown : one.shown,
+    asked: stood.asked ?? one.asked,
+    came: {
+      understood: had.understood ?? has.understood,
+      result: had.result ?? has.result,
+      searches: had.searches.length > 0 ? had.searches : has.searches,
+      news: had.news ?? has.news,
+    },
+  };
+  return JSON.stringify(filled) === JSON.stringify(stood) ? stood : filled;
+}
 
 export class Keeper {
   readonly #desk: ScreenDesk<Told>;
@@ -88,18 +114,23 @@ export class Keeper {
   readonly #last = new Map<string, number>();
   #quoting: Quote | null = null;
   #quoted = 0;
-  /** The work that was over, for whose answer the device was read once more. */
-  readonly #readFor = new Set<string>();
   #timer: number | null = null;
+  /** Ends hearing of what the browser's other tabs keep. */
+  readonly #hearsNoMore: () => void;
   #ended = false;
+  /** How often the device was read, and which of those readings is held. */
+  #reads = 0;
+  #newest = 0;
 
   constructor(desk: ScreenDesk<Told>) {
     this.#desk = desk;
+    this.#hearsNoMore = desk.kept?.heard(() => void this.#readKept()) ?? (() => {});
     this.#again();
   }
 
   end(): void {
     this.#ended = true;
+    this.#hearsNoMore();
     if (this.#timer !== null) this.#desk.window.clearTimeout(this.#timer);
   }
 
@@ -149,7 +180,8 @@ export class Keeper {
   }
 
   async #turn(): Promise<void> {
-    if (this.#held.kept === null) await this.#readKept();
+    // Again now and then, though each tab hears of the others: one that slept may have missed it.
+    if (this.#held.kept === null || this.#isDue("kept", SELDOM)) await this.#readKept();
     // What has been kept for long enough goes though the panel is never opened again.
     if (this.#held.kept !== null && this.#isDue("tidy", DAY)) await this.#tidy();
     // Nothing else is asked for a panel nobody has open: what was asked goes on without it.
@@ -168,6 +200,10 @@ export class Keeper {
         await this.#attend(run);
       }),
     );
+    // Work that is over and whose answer the device couldn't take, or couldn't give back, is tried again.
+    for (const { shown, progress } of Object.values(this.#held.followed))
+      if (progress.is === "read" && isEnded(progress.value) && progress.value.mark !== null)
+        if (this.#isDue(`take ${shown.run}`, SELDOM)) await this.#take(shown.run, progress.value);
   }
 
   /** Says that the reader is there, watching, for as long as this page is the one in front of them. */
@@ -183,21 +219,15 @@ export class Keeper {
     const [newest, ...going] = await Promise.all([this.#runs(false, null), this.#goingOn()]);
     const all = [...(newest?.items ?? []), ...going.flat()];
     const mine = [...new Map(all.map((shown) => [shown.run, shown])).values()].filter(({ own }) => own !== null);
-    const found = mine.filter(({ run }) => this.#held.followed[run] === undefined);
-    for (const shown of found.filter((one) => !isEndedRun(one) || waitsForDevice(one))) {
+    // What a hold covers doesn't tell whether an answer waits, so it is asked about once, where this device has none.
+    const found = mine.filter(
+      (one) =>
+        this.#held.followed[one.run] === undefined &&
+        (!isEndedRun(one) || waitsForDevice(one) || (mayWait(one) && !this.#isWhole(one.run))),
+    );
+    for (const shown of found) {
       this.#follow(shown);
       if (isEndedRun(shown)) await this.#progress(shown.run);
-    }
-    const untold = found.filter(
-      (one) => isEndedRun(one) && !waitsForDevice(one) && !this.#isWhole(one.run) && !this.#readFor.has(one.run),
-    );
-    if (untold.length === 0) return;
-    // Another tab of this browser may have taken them over since the device was read, which is looked at once.
-    await this.#readKept();
-    for (const { run } of untold) this.#readFor.add(run);
-    for (const shown of untold.filter((one) => mayWait(one) && !this.#isWhole(one.run))) {
-      this.#follow(shown);
-      await this.#progress(shown.run);
     }
   }
   async #runs(open: boolean, after: string | null): Promise<Answer<"runs"> | null> {
@@ -215,21 +245,20 @@ export class Keeper {
     return all;
   }
   #follow(shown: Shown): void {
-    this.#hold({
-      followed: { ...this.#held.followed, [shown.run]: { shown, progress: { is: "waiting" }, notKept: null } },
-    });
+    const one: Followed = { shown, asked: shown.own?.asked ?? null, progress: { is: "waiting" }, notKept: null };
+    this.#hold({ followed: { ...this.#held.followed, [shown.run]: one } });
   }
   /** Whether the device keeps all that a piece of work came to, which of one that reads for a standing question it can't
    *  tell. */
-  #isWhole(run: string): boolean {
-    const theirs = (this.#held.kept ?? []).filter(({ shown }) => shown.run === run);
-    return theirs.length > 0 && theirs.every(({ came }) => came.news === null);
-  }
+  readonly #isWhole = (run: string): boolean =>
+    this.#held.kept?.some((one) => one.shown.run === run && isWhole(one)) === true;
   async #readAnew(run: string): Promise<void> {
     const came = await this.#desk.ask(look(OPS.readRun, { run }));
     if (came.is !== "read") return;
-    if (this.#held.followed[run] !== undefined) return this.#change(run, { shown: came.value });
-    this.#follow(came.value);
+    const was = this.#held.followed[run];
+    if (was === undefined) return this.#follow(came.value);
+    // What was asked never changes, and is gone from the program once another tab has said that the answer was taken.
+    this.#change(run, { shown: came.value, asked: came.value.own?.asked ?? was.asked });
   }
 
   async #progress(run: string): Promise<void> {
@@ -245,52 +274,63 @@ export class Keeper {
     if (moved || came.value.mark !== null) await this.#readAnew(run);
     // It is there whatever the work came to, and the next answer is given only once this one was taken.
     if (came.value.mark !== null) await this.#take(run, came.value);
-    // Another tab of this browser may have taken it over meanwhile.
-    else if (isEnded(came.value)) await this.#readKept();
+    // Another tab of this browser may have taken it over meanwhile, which is heard of too.
+    else if (moved || isEnded(came.value)) await this.#readKept();
   }
 
-  /** Takes an answer over onto the reader's device, and has the team's copy delete its own once it truly stands there.
-   *  Two may be at it at once, a turn and an act of the reader's: the device then keeps one, and one is held. */
+  /** Takes an answer over onto the reader's device, and has the team's copy delete its own once it stands there and was
+   *  read back from there: until then the program's is what is shown. Several may be at it at once, in this tab and in
+   *  others: each only fills in what stands. */
   // canon:7z23py — Transcripts are internal notes, never in the record
   async #take(run: string, { mark, understood, result, searches, news, state }: Progress): Promise<void> {
     const followed = this.#held.followed[run];
     if (mark === null || followed === undefined) return;
-    const { shown } = followed;
+    this.#last.set(`take ${run}`, this.#desk.now());
+    const { shown, asked } = followed;
     if (this.#desk.kept === null) return this.#change(run, { notKept: "shared" });
     const one: Kept = {
       form: 1,
       mark,
       // How far it is came with the answer, and may be newer than what the work was last read as.
       shown: shown.own === null ? shown : { ...shown, own: { ...shown.own, state } },
-      asked: shown.own?.asked ?? null,
+      asked,
       came: { understood, result, searches, news },
       at: this.#desk.now(),
     };
-    const isHeld = (): boolean => this.#held.kept?.some((before) => before.mark === mark) === true;
-    if (!isHeld() && !(await this.#desk.kept.keep(mark, one))) return this.#change(run, { notKept: "failed" });
-    // Only one that reads for a standing question may have more to give.
-    const hasEnded = state.state === "ended";
-    if (hasEnded && news === null) this.#letGo(run);
-    else this.#change(run, { notKept: null });
-    if (!isHeld()) this.#hold({ kept: [...(this.#held.kept ?? []), one] });
+    const stands = await this.#desk.kept.keep(mark, (stood) => filledIn(stood as Kept | null, one));
+    if (stands === null) return this.#change(run, { notKept: "failed" });
+    this.#change(run, { notKept: null });
+    if (!(await this.#readKept()) || this.#held.kept?.some((each) => each.mark === mark) !== true) return;
     const told = await this.#desk.tell(OPS.answerTaken, { run, mark });
-    // The next answer is given once this one is taken. Until that is known the same would be given again, so it waits
-    // for its next turn; and work that ended has none while it is followed.
-    if (told.is !== "read" && hasEnded) this.#letGo(run);
-    if (told.is === "read" && this.#held.followed[run] !== undefined) await this.#progress(run);
+    // Only one that reads for a standing question may have more to give, and only once this one is taken. Until that is
+    // known the same would be given again, so it waits for its next turn; and work that ended is found again then.
+    if (isWhole(one) || (told.is !== "read" && state.state === "ended")) this.#letGo(run);
+    else if (told.is === "read" && this.#held.followed[run] !== undefined) await this.#progress(run);
   }
   #letGo(run: string): void {
     const { [run]: _, ...others } = this.#held.followed;
     this.#hold({ followed: others });
   }
 
-  async #readKept(): Promise<void> {
-    if (this.#desk.kept === null) return this.#hold({ kept: [], readAt: this.#desk.now() });
+  /** Reads what the device keeps, which is what is shown of it; answers whether it could be read. What was read before
+   *  stands while it can't. */
+  async #readKept(): Promise<boolean> {
+    this.#last.set("kept", this.#desk.now());
+    if (this.#desk.kept === null) {
+      this.#hold({ kept: [], readAt: this.#desk.now() });
+      return true;
+    }
+    this.#reads += 1;
+    const read = this.#reads;
     const all = await this.#desk.kept.all();
+    if (all === null) return false;
+    // Of two readings at once the one begun last is the newer, in whatever order they come.
+    if (read < this.#newest) return true;
+    this.#newest = read;
     // What an earlier release kept in another form is left where it is, and not shown.
-    if (all === null) return;
     const kept = (all as unknown as readonly Kept[]).filter((one) => one?.form === 1);
     this.#hold({ kept, readAt: this.#desk.now() });
+    return true;
   }
 
   /** Deletes what has been kept for long enough, or whose project has published since; and nothing of a project that a
@@ -300,13 +340,13 @@ export class Keeper {
     const { kept } = this.#held;
     if (kept === null || this.#desk.kept === null) return;
     const isOld = ({ at }: Kept): boolean => this.#desk.now() - at >= KEPT_DAYS * DAY;
-    const gone = new Set<string>();
+    let isGone = false;
     for (const project of new Set(kept.map(projectOf))) {
       const theirs = kept.filter((one) => projectOf(one) === project);
       const due = project === null ? theirs.filter(isOld) : await this.#dueOf(project, theirs, isOld);
-      for (const { mark } of due) if (await this.#desk.kept.drop(mark)) gone.add(mark);
+      for (const { mark } of due) isGone = (await this.#desk.kept.drop(mark)) || isGone;
     }
-    if (gone.size > 0) this.#hold({ kept: (this.#held.kept ?? []).filter(({ mark }) => !gone.has(mark)) });
+    if (isGone) await this.#readKept();
   }
   async #dueOf(project: string, theirs: readonly Kept[], isOld: (one: Kept) => boolean): Promise<readonly Kept[]> {
     const cases = await this.#desk.ask(look(OPS.listCases, { project, after: null, limit: 1 }));

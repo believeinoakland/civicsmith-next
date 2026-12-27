@@ -917,6 +917,7 @@ const followed = (state: object, progress: object = {}) => ({
     followed: {
       "RUN-1": {
         shown: run(QUESTION, state),
+        asked: asked(QUESTION).asked,
         progress: yes({
           state,
           looks: 3,
@@ -1058,17 +1059,15 @@ test("an answer is said to be gone only once both the program and this device we
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-test("work that gave no answer is said to have given none, and never that its answer is gone", () => {
-  const [none, gone] = ["screen.assistant.answer-none", "screen.assistant.answer-gone"];
-  const told = (state: object, progress: object) => {
-    const { says } = beside(followed(state, progress));
-    return [says(none), says(gone)];
-  };
+test("that work gave no answer is said only where its record shows so, and what isn't known is said of no other", () => {
+  const keys = ["screen.assistant.answer-none", "screen.assistant.answer-gone", "screen.assistant.answer-untold"];
+  const told = (state: object, progress: object) => keys.filter(beside(followed(state, progress)).says);
+  // A standing question that was closed is stopped too, and answered many times.
   const stopped = { ...ENDED, end: { why: "stopped" } };
-  assert.deepEqual(told(stopped, { mark: "m1" }), [true, false]);
-  assert.deepEqual(told(ENDED, { mark: "m1" }), [true, false]);
-  assert.deepEqual(told(stopped, {}), [true, false]);
-  assert.deepEqual(told(ENDED, {}), [false, true]);
+  assert.deepEqual(told(stopped, { mark: "m1" }), [keys[0]]);
+  assert.deepEqual(told(ENDED, { mark: "m1" }), [keys[0]]);
+  assert.deepEqual(told(ENDED, {}), [keys[1]]);
+  assert.deepEqual(told(stopped, {}), [keys[2]]);
 });
 
 // canon:7z23py — Transcripts are internal notes, never in the record
@@ -1103,6 +1102,26 @@ test("the interview gives back all that was asked and answered, a question whose
     ["assistant", "member", "assistant", "member", "assistant"],
   );
   assert.deepEqual([before[1]?.words, before[3]?.words], ["They closed it.", "In May."]);
+  // What was answered to work that then failed is sent again as the interview goes on, and was said once.
+  const failed = { result: null, searches: [] };
+  const who = { by: "member", words: "The clerk.", run: "RUN-3" };
+  const again = [
+    ...kept,
+    { ...turn(4, [who], null), came: failed },
+    { ...turn(5, [{ ...who, run: "RUN-4" }], null), came: failed },
+    turn(6, [{ ...who, run: "RUN-4" }], { to: "what_happened", words: "When?" }),
+  ];
+  const twice = turnsOf({ ...held, kept: again as unknown as typeof held.kept }, []);
+  assert.deepEqual(
+    saidBefore(twice, over)
+      .before.slice(5)
+      .map(({ words }) => words),
+    ["The clerk.", "When?"],
+  );
+  // The same answer to another question was said twice.
+  const same = [...kept, turn(4, [{ ...said("In May."), run: "RUN-3" }], null)];
+  const { before: both } = saidBefore(turnsOf({ ...held, kept: same as unknown as typeof held.kept }, []), over);
+  assert.equal(both.at(-1)?.words, "In May.");
   // One that was told to its end is not gone on with.
   const whole = [...kept, turn(4, [said("The clerk.")], null)];
   assert.deepEqual(
@@ -1399,8 +1418,9 @@ test("under an answer stands what Civicsmith states of an act, and never what a 
     yes({ is: "answers", answers: { inForce: null, binds: null, withheld: false, shows: {}, ...answers } }),
   ];
   const result = answered({ determinations: ["DETR-1"] });
-  const shown = (one: unknown) =>
-    beside(followed(ENDED, { result, mark: "m1" }), { stated: yes({ each: [one] }) }).says;
+  const fell = (because: readonly string[]) => ({ standing: { is: "undetermined", because } });
+  const drawnOf = (one: unknown) => beside(followed(ENDED, { result, mark: "m1" }), { stated: yes({ each: [one] }) });
+  const shown = (one: unknown) => drawnOf(one).says;
   const outcomes = ["followed", "not_followed", "undetermined"] as const;
   const stated = (answers: object, over: object = {}) => {
     const says = shown(yes({ given: given(over), each: parts(answers) }));
@@ -1410,10 +1430,99 @@ test("under an answer stands what Civicsmith states of an act, and never what a 
   assert.deepEqual(stated({ reads: "followed" }), ["followed"]);
   assert.deepEqual(stated({ reads: null, shows: { none: "no_list" } }), []);
   assert.deepEqual(stated({ reads: null, shows: { none: "withheld" } }), []);
-  const fell = { standing: { is: "undetermined", because: [] } };
-  assert.deepEqual(stated({ reads: "not_followed" }, fell), ["undetermined"]);
+  // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
+  const gaps = (answers: object, over: object = {}) => shown(yes({ given: given(over), each: parts(answers) }));
+  const missing = [{ needs: { question: "posted" }, why: ["nothing_laid"], days: [], calls: [] }];
+  const untold = { reads: "undetermined", shows: { worked: { states: { is: "undetermined", missing } } } };
+  const asks = [{ question: "posted", asks: "Was it posted?" }];
+  for (const [says, why] of [
+    [gaps({ ...untold, answers: asks }), codeWord("rule-questions", "nothing_laid")],
+    [gaps({ reads: "undetermined", answers: [] }), "screen.assistant.states-unsettled"],
+    [gaps({ reads: "not_followed" }, fell(["norm_moved"])), codeWord("determinations", "norm_moved")],
+    [gaps({ reads: "not_followed" }, fell([])), "screen.assistant.states-fell"],
+  ] as const) {
+    assert.ok(says("mark.gap.undetermined.name") && says(why), why);
+    assert.ok(!says(codeWord("rule-questions", "not_followed")));
+  }
+  assert.ok(
+    drawnOf(yes({ given: given(), each: parts({ ...untold, answers: asks }) })).view.includes("Was it posted?"),
+  );
+  assert.ok(gaps({ reads: null, shows: { none: "no_list" }, withheld: true })("screen.assistant.states-withheld"));
   // One the reader may not see is not told of; one that can't be read is.
   const hidden = { is: "refused", refusal: { code: "determination_unknown" }, op: OPS.readDetermination };
   assert.ok(!shown(hidden)("screen.assistant.states"));
   assert.ok(shown({ is: "unreached" })("screen.assistant.states"));
+});
+
+// canon:m3nb22 — A count is a disclosure
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("of many acts that an answer bears on ten are shown whole, and that more stand is said of those its reader may see", () => {
+  const ids = Array.from({ length: 14 }, (_, nth) => `DETR-${100 + nth}`);
+  const memory = followed(ENDED, { result: answered({ determinations: ids }), mark: "m1" });
+  type Held = { readonly request: { readonly op: string }; readonly live: boolean };
+  type Each = Held & { readonly each: { readonly then: (given: object) => readonly Held[] } };
+  const given = (id: string) => ({
+    project: "PROJ-1",
+    determination: id,
+    act: { event: "EVT-1", office: "ENT-1", removed: [] },
+    norms: [],
+    standing: { is: "live" },
+  });
+  const hidden: Reading<never> = {
+    is: "refused",
+    refusal: { code: "determination_unknown" },
+    op: null,
+  };
+  /** Asks as the shell does: of each that is read, in order, what it is asked for with. */
+  const told = (isHidden: (nth: number) => boolean) => {
+    const asks = panel.asks(
+      { subject: QUESTION, within: null, secret: null } as never,
+      { ...panel.memory, ...memory } as never,
+      null,
+      null,
+      Date.now,
+    );
+    const all = (asks.stated as unknown as Each).each.then({}) as readonly Each[];
+    const made = all.map((one, nth) => (isHidden(nth) ? [] : one.each.then(given(ids[nth] ?? ""))));
+    // All of it is told as it reads now, so all is asked again.
+    assert.ok([...all, ...made.flat()].every(({ live, request }) => live || request.op === OPS.projectStanding.name));
+    const each = all.map((_, nth) => (isHidden(nth) ? hidden : yes({ given: given(ids[nth] ?? ""), each: [] })));
+    const { says, view } = beside(memory, { stated: yes({ each }) });
+    return [
+      made.filter((asked) => asked.some(({ request }) => request.op === OPS.readEntity.name)).length,
+      ids.filter((id) => view.includes(`stated-${id}`)).length,
+      says("screen.assistant.states-more"),
+    ];
+  };
+  assert.deepEqual(
+    told(() => false),
+    [10, 10, true],
+  );
+  // The first ten hidden: the others are shown, and nothing tells of these.
+  assert.deepEqual(
+    told((nth) => nth < 10),
+    [4, 4, false],
+  );
+  assert.deepEqual(
+    told((nth) => nth > 2),
+    [3, 3, false],
+  );
+});
+
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+test("the day of an act is the one of the zone it is held in, and an instant that tells no place stands with its time", () => {
+  const at = (when: object) => {
+    const event = { kind: "meeting", when, putOff: false, removed: [], participantsRemoved: [] };
+    const act = { event: "EVT-1", office: "ENT-1", removed: [] };
+    const one = {
+      given: { project: "PROJ-1", act, norms: [], standing: { is: "live" } },
+      each: [yes({ is: "event", event })],
+    };
+    const memory = followed(ENDED, { result: answered({ determinations: ["DETR-1"] }), mark: "m1" });
+    return beside(memory, { stated: yes({ each: [yes(one)] }) }).view;
+  };
+  const evening = { value: "2026-03-10T21:30:00", precision: "second", zone: "America/Los_Angeles" };
+  assert.ok(at(evening).includes('"2026-03-10"'));
+  const instant = at({ value: "2026-03-11T04:30:00", precision: "second", zone: "UTC" });
+  assert.ok(instant.includes('"2026-03-11T04:30:00Z"') && !instant.includes('"2026-03-11"'));
 });

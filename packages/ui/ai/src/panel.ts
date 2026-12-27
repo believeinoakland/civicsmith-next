@@ -130,7 +130,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
   const project = over.kind === "project" ? over.item : null;
   const payer = cannotOf(memory)?.detail?.payer;
   const stoppers = [...stoppersIn(memory), ...(payer === undefined ? [] : [payer])];
-  const states = determinationsIn(hereOf(memory, over));
+  const here = hereOf(memory, over);
   const searches =
     (memory.quote?.came.is === "read" && memory.quote.came.value.uses.includes("web")) ||
     turnsOf(held, []).some(({ came }) => (came?.searches.length ?? 0) > 0);
@@ -164,7 +164,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
           ({ items, next }) => ({ items: items.filter(({ place }) => place.on !== "project"), isMore: next !== null }),
         ),
       }),
-    ...(states.length > 0 && { stated: each(look(OPS.courtNotice, {}), () => states.map(statedOf)) }),
+    ...(determinationsIn(here).length > 0 && { stated: each(look(OPS.courtNotice, {}), () => statedOf(here)) }),
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
     setters: each(look(OPS.myAi, { project }), ({ paying, serving }) => {
       if (serving.ask.served && !isStopped(memory)) return [];

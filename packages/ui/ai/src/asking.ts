@@ -33,6 +33,7 @@ import {
   askedShown,
   BOUNDS,
   interviewed,
+  isAskedAgain,
   MOST,
   overNamed,
   type Speaking,
@@ -304,6 +305,7 @@ export function quoteShown(quote: Quote, at: Asking): View {
   const { nth, asked, cut, came, run } = quote;
   const { ways } = at.speaking;
   const anew = (changed: Asked = asked, left = cut): void => void at.keeper?.quote(changed, left, run, nth);
+  const asking = asked.asked as Parameters<typeof askedShown>[0];
   const cannot = came.is === "read" ? came.value.cannot : null;
   const detail = cannot?.detail ?? null;
   const next = cannot?.code === "payer_not_agreed" ? detail?.next : undefined;
@@ -311,7 +313,7 @@ export function quoteShown(quote: Quote, at: Asking): View {
   const isRefused = cannot !== null && next === undefined && cannot.code !== "recipient_not_told";
   return layout(
     "stack",
-    message(askedShown(asked.asked as Parameters<typeof askedShown>[0], at.speaking)),
+    message(askedShown(asking, at.speaking, isAskedAgain(asking, at.turns))),
     layout("small", said("screen.assistant.over"), space, overNamed(asked.over, at.speaking), called(".")),
     state(came, (quoted) => [
       paragraph(strong(said(isRefused ? "screen.assistant.cannot" : "screen.assistant.before"))),

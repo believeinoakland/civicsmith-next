@@ -377,3 +377,24 @@ test("a refusal whose words can't be had is said by its code, with what was type
   await locked.until(shows(byCode, "[data-locked]"));
   await done(locked);
 });
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("what a screen keeps is filled in between two tabs and lost by neither, and each hears of the other's writing alone", async () => {
+  const tab = await opened("/app/keeping", own);
+  await tab.until("window.kept");
+  await tab.run("window.other = window.open('/app/keeping'); 1");
+  const [here, other] = ["window", "window.other"];
+  await tab.until(`${other}.kept`);
+  const adds = (at: string, what: string) => `${at}.kept.keep("k", (stood) => [...(stood ?? []), "${what}"])`;
+  // Begun at once in both, so that each would have read before the other wrote.
+  await tab.run(`Promise.all([${adds(here, "a")}, ${adds(other, "b")}, ${adds(here, "c")}, ${adds(other, "d")}])`);
+  assert.deepEqual((await tab.run<string[][]>(`${other}.kept.all()`)).flat().toSorted(), ["a", "b", "c", "d"]);
+  await tab.until(`${here}.heard === 2 && ${other}.heard === 2`);
+  // What is given back as it stood is no write, and what is taken away is told.
+  assert.equal(await tab.run(`${here}.kept.keep("k", (stood) => stood).then((stands) => stands.length)`), 4);
+  await tab.run(`${here}.kept.drop("k")`);
+  await tab.until(`${other}.heard === 3`);
+  assert.deepEqual(await tab.run(`${here}.kept.all()`), []);
+  assert.equal(await tab.run(`${here}.heard`), 2);
+  await done(tab);
+});
