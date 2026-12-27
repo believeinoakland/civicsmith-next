@@ -1,0 +1,27 @@
+// The contract of `ui/matter`: the screen on one act of an office, beside the rules it was under. The evidence decides
+// whether a rule was followed; Civicsmith states what it shows, and the screen draws that statement as it is given. No act
+// here takes an outcome, a yes or a no. It is given to the shell as it is (`InterfaceParts.screens` of `ui/shell`), is met
+// at its address, and keeps nothing once its member has left it. What a machine prepared stands apart and labeled.
+//
+// Another package leads here by the address as it stands below, or by naming the thing it opens.
+
+import type { AnyScreen } from "@civicsmith/ui-shell";
+import { defineScreen } from "@civicsmith/ui-shell";
+import { matter as matterImpl } from "./src/matter.ts";
+
+// ---- one government act ----
+
+/** One government act, at `/app/matter/<id>`, the id being a determination's or an escalation's, which are the kinds of
+ *  thing it opens; and at `/app/matter/new/<id>`, the id being a project's or a question's, where an act is set beside
+ *  rules for that project, or from that question, and any comparison prepared already waits.
+ *
+ *  For each rule it gives Civicsmith's statement whole, with the same care whatever the evidence shows, and never one
+ *  outcome for all; or why none is stated. With it stand what is missing, each question the rule turns on with what was
+ *  brought to it, what it read before, and by which list. Then what the act and the findings rest on, why it happened, and
+ *  what a case would publish. To whom something that counts is withheld, it tells of that rule that something is, once, and
+ *  no outcome, reading or history. Whoever takes part in the
+ *  project brings a passage or a search of a record to a question, leaves something out, says what other sums of money are,
+ *  and asks for what is missing; before anything is brought it tells what would be read there, and no outcome. It records no
+ *  significance and no priority. */
+// canon:cyhzyr — Matter
+export const matter: AnyScreen = defineScreen(matterImpl);

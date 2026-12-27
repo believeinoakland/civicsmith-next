@@ -58,12 +58,14 @@ export function onRecord<Found extends Seen<unknown>, Unknown extends string>(
 
 // ---- what an act leaves ----
 
-/** The acts here, by what each has the feed of `slice/determinations` say of the determination that the record it is on is
+/** The acts here (`settle_consequence` is a part revised to nothing where the norm is shown never to have been broken), by
+ *  what each has the feed of `slice/determinations` say of the determination that the record it is on is
  *  read under. A look is a member's look at the determination, kept with each part of the harm under it; an expunging, that
  *  package's own act, which tells it: neither tells anything here. */
 const TELLS = Object.freeze({
   record_consequence: "consequence",
   revise_consequence: "consequence",
+  settle_consequence: "consequence",
   state_addressed: "consequence",
   link_cure: "cured",
   end_cure: "cure_ended",
@@ -112,7 +114,7 @@ export function actOn(
   state: State,
   tx: Transaction,
   eyes: Eyes,
-  did: Exclude<ActDone, "record_consequence" | "revise_consequence">,
+  did: Exclude<ActDone, "record_consequence" | "revise_consequence" | "settle_consequence">,
   on: string,
   told: D.DeterminationId,
   texts: Texts,
@@ -122,7 +124,8 @@ export function actOn(
   return act;
 }
 
-/** Records one part of a harm, new or in another's place, on a determination. */
+/** Records one part of a harm, new or in another's place, on a determination; `settles` says that it measures zero because
+ *  the evidence shows no breach. */
 export function makeConsequence(
   state: State,
   tx: Transaction,
@@ -134,9 +137,11 @@ export function makeConsequence(
     /** What is pinned with it, by all that it names. */
     readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
     readonly inPlaceOf: C.ConsequenceId | null;
+    readonly settles: boolean;
   },
 ): C.ConsequenceId {
-  const did = made.inPlaceOf === null ? "record_consequence" : "revise_consequence";
+  const revised = made.settles ? "settle_consequence" : "revise_consequence";
+  const did = made.inPlaceOf === null ? "record_consequence" : revised;
   const act = keepAct(state, tx, eyes.ctx, did, eyes.project, null, made.texts);
   const says = consequenceDocument(act, determination, stated, wordsGiven(made.texts));
   const consequence = makeBundle(state, tx, eyes.ctx, eyes.project, says) as C.ConsequenceId;

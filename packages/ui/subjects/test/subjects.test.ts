@@ -8,6 +8,7 @@ import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
+import * as determinations from "@civicsmith/slice-determinations";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
@@ -238,6 +239,7 @@ test("each op is asked for by its own name", () => {
     ...personActs,
     ...text,
     ...content,
+    ...determinations,
     ...authority,
     ...law,
     ...policies,
@@ -2133,6 +2135,22 @@ test("a rule is told by its force, its access, and whether its text is held, cit
     held: { state: "not_found", search: { places: ["the city's page"], request: null, answer: null } },
   });
   assert.ok(sought.keys.includes("screen.standard.looked-in") && sought.text.includes("the city's page"));
+});
+
+// canon:m3nb22 — A count is a disclosure
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+test("an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted", () => {
+  const act = (reads: string | null, withheld = false) => ({
+    ...{ determination: "DETR-1", project: "PROJ-1", act: { event: null, office: "ENT-2" } },
+    norms: [{ norm: "STD-1", portion: null, reads }],
+    ...{ standing: { is: "live" }, stirred: [], withheld, by: "ana", at: "2026-10-08T16:12:00.000Z" },
+  });
+  const on = (...items: readonly object[]) => rule({}, {}, {}, { acts: named({ items, next: null }) });
+  assert.equal(on(act(null, true)).text, on(act(null)).text);
+  assert.equal(on(act("followed", true)).text, on(act("followed")).text);
+  assert.ok(on(act(null)).keys.includes("screen.standard.acts-no-outcome"));
+  assert.ok(on(act("followed")).text.includes("/app/matter/DETR-1"));
+  assert.ok(on().keys.includes("screen.standard.acts-none"));
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason

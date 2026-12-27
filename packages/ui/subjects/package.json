@@ -20,6 +20,7 @@
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
+    "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-follow-readings": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",

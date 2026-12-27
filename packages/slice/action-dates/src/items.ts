@@ -109,7 +109,7 @@ async function paged<T extends { readonly by: string }>(
 }
 
 /** What a date that passed is told as, by whose it is. */
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 const PASSED_AS: Readonly<Record<C.OwedBy, C.DatePassedCode>> = {
   them: "no_reply_by",
   us: "ours_not_done",

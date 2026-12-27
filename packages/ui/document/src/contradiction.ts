@@ -12,6 +12,7 @@ import {
   expunged,
   heading,
   layout,
+  link,
   list,
   look,
   moment,
@@ -45,6 +46,7 @@ import {
   isProject,
   joined,
   line,
+  matterFrom,
   pageAt,
   projectNamed,
   type Standings,
@@ -359,8 +361,18 @@ const differs = ({ respects, words, shown, by, at }: NonNullable<Candidate["diff
   );
 
 type Resolved = NonNullable<Candidate["resolved"]>;
+/** The way to where what was done is set beside the rule that the other side states. What is concluded here says nothing of
+ *  whether the rule was followed. */
+// canon:537qee — Obligation against act is routed to the determination
+const besideTheRule = (question: string): View =>
+  layout(
+    "note",
+    said("screen.contradiction.matter-says"),
+    space,
+    link(matterFrom(question), withIcon("standard", said("screen.matter.new-title"))),
+  );
 function resolvedAs(resolved: Resolved): View {
-  const { kind, by, at } = resolved;
+  const { kind, by, at, question } = resolved;
   return layout(
     "box",
     paragraph(strong(said(codeWord("contradiction", kind)))),
@@ -381,6 +393,7 @@ function resolvedAs(resolved: Resolved): View {
             ),
           )
         : null,
+    kind === "obligation_against_act" && question !== null ? besideTheRule(asText(question)) : null,
     layout(
       "small",
       said({ key: "screen.contradiction.by", values: { member: asText(by) } }),

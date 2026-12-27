@@ -780,7 +780,7 @@ export const ACTS = {
     "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
   ],
   say_of_sums: [
-    "Say what this other sum of money is",
+    "Say what other sums of money are",
     "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
   ],
   ask_for_missing: [

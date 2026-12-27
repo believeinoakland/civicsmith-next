@@ -103,7 +103,7 @@ export const Cases = casesObject({
     const broken = await judged(w, { ...of, inPlaceOf: id }, "noncompliant");
     const found = { ...of, event: await event(w, day("2026-09-10")) };
     const curing = await judged(w, found, "compliant");
-    const linking = { breach: broken, norm: its.norm, portion: null, by: curing, why: null };
+    const linking = { breach: broken, norm: its.norm, portion: null, cure: { by: curing }, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
     const heard = listening(w);
     await w.settle();

@@ -96,7 +96,7 @@ export async function laterAct(w: World, one: Breach, project: Id<string>, who: 
   return found(w, one, { publish: "compliant", vote: "compliant" }, { project, event: event.id }, who);
 }
 export const cured = async (w: World, breach: string, norm: string, by: string, who: Who = "ann") =>
-  (await w.done(who, linkCure, { breach, norm, portion: null, by, why: null })).cure.cure;
+  (await w.done(who, linkCure, { breach, norm, portion: null, cure: { by }, why: null })).cure.cure;
 /** The breach of one rule is judged to have done no harm. */
 export const harmless = (w: World, determination: string, norm: string, who: Who = "ann") =>
   w.done(who, recordConsequence, {
