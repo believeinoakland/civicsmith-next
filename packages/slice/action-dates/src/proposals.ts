@@ -138,6 +138,12 @@ const actionSeen = (eyes: Eyes, id: string) => {
   return action === null ? refuse("action_unknown") : accept(action);
 };
 
+/** Whether the call may be told of a proposal, by the project in whose run the assistant made it: its words may tell of
+ *  that project. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = ({ sight }: CallContext, { project }: Row): boolean =>
+  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(String(project));
+
 export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.ActionProposal>) {
   return state.transact(ctx, (tx) => {
     const could = judged(new Eyes(state, ctx), sent.proposal);
@@ -146,9 +152,10 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
     const { action } = sent.proposal;
     // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
     const machine = ctx.class === "assistant" ? 1 : 0;
+    const project = machine === 1 && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (proposal, action, machine, request, by_actor, at, state) VALUES (${proposal}, ${action}, ${machine}, ${sent.request}, ${ctx.caller}, ${state.instant()}, 'held')`,
+      sql`INSERT INTO ${PROPOSAL} (proposal, action, machine, request, by_actor, at, state, project) VALUES (${proposal}, ${action}, ${machine}, ${sent.request}, ${ctx.caller}, ${state.instant()}, 'held', ${project})`,
     );
     runIn(
       tx,
@@ -165,19 +172,22 @@ const heldIn = (row: Row): Held =>
     proposal: jsonOf<C.ActionProposal>(row.content),
     machine: Number(row.machine) === 1,
   }) as unknown as Held;
-const heldNow = (state: State, proposal: string): Held | null => {
+const heldNow = (state: State, ctx: CallContext, proposal: string): Held | null => {
   const [row] = state.rows(
     sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state = 'held'`,
   );
-  return row === undefined ? null : heldIn(row);
+  return row === undefined || !isToldOf(ctx, row) ? null : heldIn(row);
 };
 
 export async function openRun(state: State, ctx: CallContext, { request, after, limit }: OpenProposalsAsked) {
-  const [from] = after === null ? [] : state.rows(sql`SELECT n FROM ${PROPOSAL} WHERE proposal = ${after}`);
+  const [from] = (
+    after === null ? [] : state.rows(sql`SELECT n, project FROM ${PROPOSAL} WHERE proposal = ${after}`)
+  ).filter((row) => isToldOf(ctx, row));
   const held = state
     .rows(
       sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.state = 'held' AND p.n > ${Number(from?.n ?? 0)} ORDER BY p.n`,
     )
+    .filter((row) => isToldOf(ctx, row))
     .map(heldIn)
     .filter((one) => request === null || one.request === request);
   const eyes = new Eyes(state, ctx);
@@ -251,7 +261,7 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
-    const held = heldNow(state, proposal);
+    const held = heldNow(state, ctx, proposal);
     if (held === null || !judged(new Eyes(state, ctx), held.proposal).ok) return refuse("proposal_unknown");
     const { action, propose } = held.proposal;
     const refused = actRefused(state, ctx, action);
@@ -312,7 +322,7 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
   if (!isSession(ctx)) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   return state.transact(ctx, (tx) => {
-    const held = heldNow(state, proposal);
+    const held = heldNow(state, ctx, proposal);
     // Whoever may not act on its action may not decide on it either, and is told no more than that there is none.
     const isOpen =
       held !== null &&

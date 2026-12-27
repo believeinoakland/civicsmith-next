@@ -18,8 +18,8 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "action",
-      migrations: [{ step: 1, statements: create }],
       ...more,
+      migrations: [{ step: 1, statements: create }, ...(more.migrations ?? [])],
     }),
     `the table ${name}`,
   );
@@ -101,10 +101,15 @@ export const REMINDER = kept("reminder", (t) => [
 ]);
 /** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
  *  `aside`, the last two for good. */
-export const PROPOSAL = kept("proposal", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
-]);
+export const PROPOSAL = kept(
+  "proposal",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
+  ],
+  // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+  { migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }] },
+);
 /** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
  *  proposal was taken up, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
