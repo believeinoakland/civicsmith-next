@@ -17,6 +17,7 @@ import {
   linesAt,
   machineRead,
   type Order,
+  pageAt,
   spotOf,
   type UnitKept,
   unitsOf,
@@ -248,6 +249,24 @@ export const passageParts: typeof C.passageParts = (text, ctx, document, place) 
   return there.ok ? accept(Object.assign(there.value.parts, { read: there.value.read })) : there;
 };
 
+/** How legible the page of a part is that a machine read, by the page's own account, which `pagesOf` gives; `null` where
+ *  that has none, or the part is of no page. */
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+function legibilityIn(state: State, body: Body) {
+  const known = new Map<number, C.PassageText["parts"][number]["legibility"]>();
+  return ({ place, machineRead }: Pick<C.PassagePart, "place" | "machineRead">) => {
+    if (!machineRead || place.kind !== "pdf-page") return null;
+    const { page } = place;
+    let its = known.get(page);
+    if (its === undefined) {
+      const { legible = null, partlyLegible = false } = pageAt(state, body, page)?.record ?? {};
+      its = legible === null ? null : { legible, partlyLegible };
+      known.set(page, its);
+    }
+    return its;
+  };
+}
+
 export const passageText: typeof C.passageText = (text, ctx, document, place) => {
   const there = standing(text, ctx, document, place);
   if (!there.ok) return there;
@@ -259,6 +278,7 @@ export const passageText: typeof C.passageText = (text, ctx, document, place) =>
   const words = picture === null ? null : wordsRead(state, body).get(picture);
   // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text that no engine has read
   if (words === undefined) return refuse("place_not_text");
+  const legibilityOf = legibilityIn(state, body);
   const parts: C.PassageText["parts"][number][] = [];
   let [size, characters] = [0, 0];
   for (const { hidden: _, ...part } of there.value.parts) {
@@ -267,7 +287,7 @@ export const passageText: typeof C.passageText = (text, ctx, document, place) =>
     size += bytesOf(part.text);
     characters += part.text.length;
     // What an answer can't carry is counted and not kept.
-    if (size <= ANSWER_BYTES) parts.push(part);
+    if (size <= ANSWER_BYTES) parts.push({ ...part, legibility: legibilityOf(part) });
   }
   if (size > ANSWER_BYTES) return refuse("passage_over", { characters });
   const chain = words === null ? accountOf(state, body).chain : words.chain;
