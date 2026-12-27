@@ -126,3 +126,4 @@
 - 987 (nyt66wh6g) read by me, AUTO-MERGE ON, merged.sh runs
 - 988 (n58n2vqn6) read by me, AUTO-MERGE ON; nnp66pceb closed (966, 965)
 - s2 second reading done (readS2b.md): ONE must (docket-signing conflicts.ts #spells, one line, tried) -> handed to Port B #5, not mended here
+- 987 and 988 MERGED, notices closed. Port B #4 STOPS
