@@ -3,7 +3,7 @@
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
 // governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
 // clauses a contract's period beside its source cites. What the source's in-force answer rested on says only
-// which line of changes a reader goes by, and each is told what they read of the source themselves (`forceTold`). A
+// which line of changes a reader goes by, and each is told what they read of the source themselves (`restsSeen`). A
 // public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
 // project's own thinking is withheld.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -24,7 +24,7 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
-import { type Force, type ForceRests, forceReader, forceSeen, forceTold, withoutProjects } from "./force.ts";
+import { type Force, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, seenHeld } from "./held.ts";
 import { canonical, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -202,14 +202,16 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
-/** What the call is told of the source by a recorded change of state, as `forceTold` has it, where it may see what the
- *  change rests on, the obligation aside; `null` where it may not. */
+/** What the call is told of the source by a recorded change of state, where it may see what the change rests on, the
+ *  obligation aside, and goes by it: the answer recorded, where it sees all that this turned on, else its own for the same
+ *  days (`own`), whatever that is; `null` where it may not. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function restsSeen(
   state: ObligationsState,
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
-  own: (rests: ForceRests) => ReturnType<Parameters<typeof forceTold>[3]>,
+  own: (rests: ForceRests) => InForceRead,
 ): InForceRead | null {
   const documents = documentsOf(row);
   if (!daysStand(state, row, gone)) return null;
@@ -234,9 +236,11 @@ function restsSeen(
     }
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
-  return force === null
-    ? sourceInForce
-    : forceTold(sourceInForce, force, forceSeen(state, ctx, force, gone), () => own(force));
+  if (force === null) return sourceInForce;
+  if (!isToldOf(state, ctx, force, gone)) return null;
+  if (forceSeen(state, ctx, force, gone) === "seen") return sourceInForce;
+  const mine = own(force);
+  return "answer" in mine ? { ...mine, answer: { ...mine.answer, removed: [] } } : mine;
 }
 
 /** The word on its source that a recorded change rests on; `null` where it rests on none, or it wasn't kept. */
@@ -254,7 +258,7 @@ export function isTheirs(
   gone: ReturnType<Gone>,
 ): boolean {
   const force = forceOf(row);
-  return force?.to === undefined || (force.to === "seers") === (forceSeen(state, ctx, force, gone) !== "hidden");
+  return force === null || isToldOf(state, ctx, force, gone);
 }
 
 /** A recorded change as answered, with what the call is told of the source, each passage that went with a text its
@@ -283,15 +287,12 @@ export function transitionSight(
   ctx: CallContext,
 ): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
-  const forces = new Map<string, Record<"mine" | "everybodys", (days: ForceRests["days"]) => Force>>();
+  const forces = new Map<string, (days: ForceRests["days"]) => Force>();
   const own = ({ source, days }: ForceRests) => {
     const key = canonical(source);
-    const force = forces.get(key) ?? {
-      mine: forceReader(state, ctx, { source }),
-      everybodys: forceReader(state, withoutProjects(ctx), { source }),
-    };
+    const force = forces.get(key) ?? forceReader(state, ctx, { source });
     forces.set(key, force);
-    return { mine: force.mine(days), everybodys: force.everybodys(days) };
+    return force(days).read;
   };
   return (row) => {
     const obligation = text(row.obligation);

@@ -416,8 +416,7 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
  *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
  *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, nor
- *  one whose trigger the obligation no longer gives, or whose event was merged into another, nor one whose source the call
- *  knows not to have been in force on the day that set it off. Which they are is read
+ *  one whose trigger the obligation no longer gives, or whose event was merged into another. Which they are is read
  *  from the recorded transitions, never by deriving every occurrence afresh. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
@@ -1009,8 +1008,7 @@ export const matchOccurrence: Op<
  *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
  *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
  *  that the other is told anything, nor the same again when the answers agree once more. Whoever may not see what an answer
- *  turned on is told beside the change what they read of the source themselves; one by which something is owed isn't told to
- *  whoever reads, by what not everybody sees, that the source wasn't in force. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day

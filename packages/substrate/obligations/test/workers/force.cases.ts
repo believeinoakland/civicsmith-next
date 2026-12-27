@@ -496,5 +496,15 @@ export const Cases = casesObject({
       await expunged(w, second, { ground: "confidential" });
       const same = ["overdue", true, 0];
       assert.deepEqual(await after("2026-06-25T14:00:00Z"), [same, passed, same], "that one is deleted too");
+      await governs("2026-01-12", true);
+      const ended = ["discharged", false, 0];
+      assert.deepEqual(await after("2026-06-25T16:00:00Z"), [ended, same, same], "the first project's ends it");
+      await governs("2030-06-01", PROJECT_B);
+      const back = await after("2026-06-25T18:00:00Z");
+      assert.deepEqual(
+        back,
+        [passed, same, same],
+        "the other's gives it back: who sees the first alone is told as all are",
+      );
     },
 });

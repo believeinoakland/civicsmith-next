@@ -28,15 +28,7 @@ import { type ForceRests, forceBehind, forceReader, withoutProjects } from "./fo
 import { fieldsOf, type Held, heldIds, obligationRow, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
-import {
-  dayOf,
-  deriveOccurrence,
-  type Instance,
-  instancesOf,
-  isNotOwed,
-  type SourceForce,
-  windowStart,
-} from "./occurrences.ts";
+import { dayOf, deriveOccurrence, type Instance, instancesOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { daysStand, forceOf, isTakenBack, isTheirs, type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
@@ -262,14 +254,18 @@ async function recordPart(
           force && forceBehind(state, by, force.source, sourceInForce, force.days);
         const bears = behind(isOpen ? everybody : ctx, told);
         // One line's change turns on what parts the two, or did when they parted.
+        const parted =
+          to === undefined || isParted
+            ? []
+            : Object.values(lasts).flatMap((last) => {
+                // Who sees what an older one turned on was told the seers' next after it.
+                const isOlder = Number(last?.write_order) < Number(lasts.seers?.write_order);
+                const before = last === undefined || (line === "seers" && isOlder) ? null : forceOf(last);
+                return before?.to === undefined ? [] : (before.parted ?? [{ by: before.by, events: before.events }]);
+              });
         const parts = [
           to === undefined ? bears : behind(ctx, derivation),
-          ...(to === undefined || isParted
-            ? []
-            : Object.values(lasts).map((last) => {
-                const before = last === undefined ? null : forceOf(last);
-                return before?.to === undefined ? null : { documents: before.by, norms: [], events: before.events };
-              })),
+          ...parted.map(({ by, events }) => ({ documents: by, norms: [], events })),
         ].filter((one) => one !== null);
         const rests: Rests = {
           ...read,
@@ -279,6 +275,7 @@ async function recordPart(
             by: [...new Set(parts.flatMap(({ documents, norms }) => [...documents, ...norms]))].sort(),
             events: parts.flatMap(({ events }) => events),
             ...(to === undefined ? {} : { to }),
+            ...(parted.length === 0 ? {} : { parted }),
           },
         };
         // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.
@@ -578,8 +575,7 @@ const LIVE: ReadonlySet<string> = new Set(["pending", "overdue", "undetermined"]
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
  *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
- *  obligation is not a person's under a law that is a benchmark for them today, still gives what started it, and is not
- *  known by the call to have had its source out of force then, with
+ *  obligation is not a person's under a law that is a benchmark for them today and still gives what started it, with
  *  what its due date is counted from as that stands now. Which they are is read from the recorded transitions alone: the
  *  last of each occurrence on the call's own line (`ForceRests.to`), picked in storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
@@ -592,7 +588,6 @@ export function liveDeadlinesRead(
   const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
   const byObligation = new Map<string, Held | null>();
-  const forces = new Map<string, SourceForce>();
   for (const latest of state.rows(
     sql`SELECT t.*, MAX(t.write_order) AS last FROM ${TRANSITION} AS t JOIN ${OBLIGATION} AS o ON o.id = t.obligation WHERE o.withdrawn_at IS NULL GROUP BY t.obligation, t.occurrence ORDER BY t.obligation, t.occurrence`,
   )) {
@@ -610,9 +605,7 @@ export function liveDeadlinesRead(
     const trigger = givenNow(state, ctx, held, json<OccurrenceTrigger>(row.trigger), triggerSource);
     const ask = trigger === null ? null : dueAsked(fieldsOf(held), trigger);
     if (trigger === null || ask === null) continue;
-    const force = forces.get(obligation) ?? forceReader(state, ctx, fieldsOf(held));
-    forces.set(obligation, force);
-    if (!isNotOwed(state, ctx, fieldsOf(held), trigger, null, force)) out.push({ deadline: text(row.occurrence), ask });
+    out.push({ deadline: text(row.occurrence), ask });
   }
   return accept(out);
 }

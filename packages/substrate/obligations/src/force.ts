@@ -89,7 +89,8 @@ export function forceReader(
  *  them, as the change has it (`no` where it says that nothing was owed for that); and what the answer turned on: the ids
  *  of documents, norms and events, and the events with what gave the day of each. Where the record's answer and the one
  *  that everybody reads part, or had parted, `to` says who alone is told of the change: whoever sees all that it turned on
- *  (`seers`), or everybody else (`others`). */
+ *  (`seers`), or everybody else (`others`). Where the two agree again, `parted` holds what had parted them, each apart: who
+ *  sees all of one of these was told otherwise by it, and is told of the change though they don't see the rest. */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
@@ -97,6 +98,7 @@ export type ForceRests = {
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
   readonly to?: "seers" | "others";
+  readonly parted?: readonly Pick<ForceRests, "by" | "events">[];
 };
 
 const withSight = (ctx: CallContext, projects: "all" | readonly []): CallContext =>
@@ -224,21 +226,15 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** What a call is told of a recorded change's source: the answer recorded, where it sees all that this turned on; else its
- *  own answer for the same days (`mine`), since what it is told of doesn't turn on what it can't see. It is `null`, and the
- *  change with it, where the change is told to others alone (`to`), and where the call reads, by what not everybody sees,
- *  that the source wasn't in force, though the change has it that something was owed. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function forceTold(
-  read: InForceRead,
-  { to, holds }: ForceRests,
-  sees: ReturnType<typeof forceSeen>,
-  own: () => { readonly mine: Force; readonly everybodys: Force },
-): InForceRead | null {
-  if (to !== undefined && (to === "seers") === (sees === "hidden")) return null;
-  if (sees === "seen") return read;
-  const { mine, everybodys } = own();
-  if (holds !== "no" && mine.holds === "no" && everybodys.holds !== "no") return null;
-  return "answer" in mine.read ? { ...mine.read, answer: { ...mine.read.answer, removed: [] } } : mine.read;
+export function isToldOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  force: ForceRests,
+  gone: ReturnType<Gone>,
+): boolean {
+  if (force.to === undefined) return true;
+  const sees = (one: Pick<ForceRests, "by" | "events">) => forceSeen(state, ctx, one, gone) !== "hidden";
+  return force.to === "others" ? !sees(force) : (force.parted ?? [force]).some(sees);
 }
