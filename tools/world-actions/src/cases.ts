@@ -1,6 +1,6 @@
 // What a test above does again and again: a project with one of each thing that an action may rest on.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type DeterminationId, determine } from "@civicsmith/slice-determinations";
+import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { recordSuccess, type SuccessId } from "@civicsmith/slice-success-records";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
@@ -10,6 +10,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { judged } from "@civicsmith/world-determinations/cases";
 import { preparedOf } from "./beneath.ts";
 
 const wrote = (words: string) => ({ words, drafted: null });
@@ -73,18 +74,9 @@ export async function oneOfEach(
     ...{ kind: "discretion", status: "scheduled", where: null, concerns: [office], within: null },
     attestation: { testimony: { basis: "I was there.", date: day("2026-05-01") } },
   });
-  const { determination } = await w.done(who, determine, {
-    ...{ project, act: { event: event.id, office, shownBy: [did] }, cause: null, comparison: null },
-    findings: [{ from: "held", preparation, finding: question }],
-    norms: [
-      {
-        ...{ norm: norm.id, portion: null, outcome, questions: [] },
-        rows: [
-          { requires: says, did: { piece: did }, reading: outcome === "compliant" ? "aligns" : "diverges", note: null },
-        ],
-      },
-    ],
-  });
+  const on = { project, event: event.id, office, rule: { norm: norm.id, document }, requires: says, shownBy: [did] };
+  const findings = [{ from: "held", preparation, finding: question }] as const;
+  const determination = await judged(w, { ...on, findings }, outcome, who);
   await w.settle();
   return { project, office, document, question, norm: norm.id, event: event.id, determination, checkedAt };
 }

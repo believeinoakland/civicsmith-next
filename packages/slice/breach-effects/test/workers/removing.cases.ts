@@ -5,7 +5,6 @@ import {
   DETERMINATIONS_PACKAGE,
   determinationsChangedAfter,
   determinationsExpungedUnderHold,
-  determine,
   expungeFromDeterminations,
   reevaluate,
 } from "@civicsmith/slice-determinations";
@@ -14,8 +13,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { judged } from "@civicsmith/world-determinations/cases";
 import { BREACH_EFFECTS_PACKAGE, consequencesOf, linkCure, stateAddressed } from "../../contract.ts";
-import { begun, day, determined, entity, event, partOf, recorded, revised, seenBy, stating } from "./support.ts";
+import { begun, day, entity, event, partOf, recorded, revised, seenBy } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 const SECRET = "Whistlejack";
@@ -45,12 +45,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const { its, of, breach } = await begun(w);
-    const [one] = breach.norms;
-    const rows = (one?.rows ?? []).map((row) => ({ ...row, note: told("A note") }));
-    const norms = [{ ...one, rows }] as unknown as typeof breach.norms;
-    const cause = { says: told("The clerk was away"), shownBy: breach.act.shownBy.map((piece) => ({ piece })) };
-    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, norms, cause });
+    const { its, of } = await begun(w);
+    const cause = { says: told("The clerk was away") };
+    const id = await judged(w, { ...of, note: told("A note"), cause }, "noncompliant");
     const { seen } = await seenBy(w, id);
     await w.done("bo", reevaluate, { determination: id, seen, findings: null, reason: told("Looked at") });
 
@@ -75,15 +72,7 @@ export const Cases = casesObject({
       shownBy: [],
     };
     await w.done("bo", stateAddressed, by);
-    const complies = {
-      ...of,
-      event: await event(w, day("2024-09-10")),
-      norms: [{ ...its, outcome: "compliant" as const }],
-    };
-    const { determination: curing } = await w.done("ann", determine, {
-      project: TIPS,
-      ...(await stating(w, complies)),
-    });
+    const curing = await judged(w, { ...of, event: await event(w, day("2024-09-10")) }, "compliant");
     const linking = { breach: id, norm: its.norm, portion: null, by: curing, why: told("It was put to a vote") };
     const { cure } = await w.done("ann", linkCure, linking);
     await w.pass(1000);
@@ -137,7 +126,7 @@ export const Cases = casesObject({
       changes.at(-1)?.position,
     );
     await revised(w, second.consequence, partOf(its));
-    await determined(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }], inPlaceOf: id });
+    await judged(w, { ...of, inPlaceOf: id }, "noncompliant");
     assert.deepEqual(kept(w), []);
   },
 
@@ -146,10 +135,8 @@ export const Cases = casesObject({
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "who may expunge, on what ground, and what a litigation hold stops": async (state, env) => {
     const w = world(state, env);
-    const { its, breach } = await begun(w);
-    const shownBy = breach.act.shownBy.map((piece) => ({ piece }));
-    const cause = { says: told("The clerk was away"), shownBy };
-    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, cause });
+    const { its, of } = await begun(w);
+    const id = await judged(w, { ...of, cause: { says: told("The clerk was away") } }, "noncompliant");
     const part = await recorded(w, id, partOf(its));
     const act = { act: (await seenBy(w, id)).cause?.says.act ?? "" };
     const harm = { act: "says" in part.affected ? part.affected.says.act : "" };
