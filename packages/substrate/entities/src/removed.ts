@@ -16,7 +16,7 @@ import {
   removedNotes,
   wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, type RecordHold } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId, RelationKind } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
@@ -89,20 +89,22 @@ export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity:
   return toldOf(state, ctx, entity, "documents", gone(state.standing(), rows));
 }
 
+/** When what was read in a document went: each time, and, where it is gone itself, the last. */
+function goingsOf(record: RecordHold, document: Id<string>) {
+  const each = wentAt(record, document).map((one) => Date.parse(one));
+  return { each, whole: expungedAt(record, document) === null ? undefined : each.at(-1) };
+}
+
 /** Of references that named an entity by an alias, given each with its document, when it was read, and when the alias was
  *  given and withdrawn: those whose file or document went while the alias stood, so that what is told is the same whether the
  *  row is kept a while or gone, and whatever comes of the alias after. */
 function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
   const { record } = state;
   if (record === null) return [];
-  const files = new Map<string, { readonly each: readonly number[]; readonly whole: number | undefined }>();
+  const files = new Map<string, ReturnType<typeof goingsOf>>();
   return rows.filter(({ document, at, given, withdrawn }) => {
     const id = text(document);
-    const each = wentAt(record, id as Id<string>).map((one) => Date.parse(one));
-    const ends = files.get(id) ?? {
-      each,
-      whole: expungedAt(record, id as Id<string>) === null ? undefined : each.at(-1),
-    };
+    const ends = files.get(id) ?? goingsOf(record, id as Id<string>);
     files.set(id, ends);
     const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
     // What no file took of a document that is gone went with it, though its time be a moment ahead.

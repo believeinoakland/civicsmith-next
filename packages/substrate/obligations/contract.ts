@@ -298,7 +298,7 @@ export type EvidenceAsk = {
 };
 
 /** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
- *  in a letter that stays, a passage of which was removed. */
+ *  in a letter that stays, a passage of which was removed, or in a document since gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type EvidenceRead = {
   readonly evidence: readonly MeasuredEvidence[];
@@ -575,9 +575,9 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
  *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
- *  the call is told went, with a passage of a letter removed since, of what the obligor was judged by: a later sector
+ *  the call is told went, with a passage of a letter, or a document, removed since, of what the obligor was judged by: a later sector
  *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
- *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each letter as the facts `removed_from`, its
+ *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each of these as the facts `removed_from`, its
  *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
  *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */

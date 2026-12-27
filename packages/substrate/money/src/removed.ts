@@ -35,16 +35,21 @@ type GaveWay = ReadonlySet<Id<string>>;
 /** What something was read in, and when. */
 export type Read = { readonly document: string; readonly at: Instant };
 
+/** When what was read in a document went: each time, and which of them took all that was left, `-1` while it is held. */
+function endsOf({ record }: MoneyState, document: Id<string>) {
+  const each = wentAt(record, document).map((one) => Date.parse(one));
+  return { each, last: expungedAt(record, document) === null ? -1 : each.length - 1 };
+}
+
 /** The things read, but of those read in one file of a document only the first: a ledger's facts are many, and all that
  *  was read in one file is told alike. One whose file still stands is left out, since it tells nothing. What no file took
  *  of a document that is gone went with the document, though its time be a moment ahead. */
 function readsOf(state: MoneyState, reads: Iterable<Read>): readonly ReadThen[] {
-  const ends = new Map<string, { readonly each: readonly number[]; readonly last: number }>();
+  const ends = new Map<string, ReturnType<typeof endsOf>>();
   const once = new Map<string, ReadThen>();
   for (const { document, at } of reads) {
     const bundle = document as Id<string>;
-    const each = wentAt(state.record, bundle).map((one) => Date.parse(one));
-    const gone = ends.get(document) ?? { each, last: expungedAt(state.record, bundle) === null ? -1 : each.length - 1 };
+    const gone = ends.get(document) ?? endsOf(state, bundle);
     ends.set(document, gone);
     const file = gone.each.findIndex((until) => Date.parse(at) <= until);
     const end = file < 0 ? gone.last : file;

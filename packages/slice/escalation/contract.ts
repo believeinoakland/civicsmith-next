@@ -385,7 +385,7 @@ export type NotToEscalate =
  *  may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did; and
  *  the cures that stand, each by the determination of the curing act. `removed` tells, in this member's own sight, what
  *  went of when the act was, of whether a norm broken was in force and binds the office, or of a calculation of what was
- *  done, a passage of a letter removed since; nothing keeps it. That an action or a cure is out of the call's
+ *  done, a passage of a letter, or a document, removed since; nothing keeps it. That an action or a cure is out of the call's
  *  sight is told by nothing (rule: what is withheld). It weighs nothing, and is no reason until a member sends it, as
  *  offered or edited, as their own. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -539,7 +539,7 @@ export type Attached = {
 /** Takes an attachment as it would be made, but for its reason, and answers every code it would be refused with; how
  *  the office addressed stands to the purpose, or `null`; the offices the record says oversee the one that acted, each
  *  with its line, but for a line that the call may not see; whether anything is withheld; and, as `removed`, what the
- *  call is told went of the lines at the office that acted, with a passage of a letter removed since, and the day
+ *  call is told went of the lines at the office that acted, with a passage of a letter, or a document, removed since, and the day
  *  (`LinesConcerning` of `substrate/organisations`), so that who oversees it, or that nobody does, is what is left. It
  *  is empty for anybody else, and no attachment keeps it. It chooses none. */
 // canon:tnxf4b — The removal of cited material is never silent

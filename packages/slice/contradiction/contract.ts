@@ -686,7 +686,7 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  see it; why it was dismissed, by whom and when; the recommendations open on it; what the record holds that bears on
  *  each respect; the projects a duty waits for that the caller may learn of, which says nothing of any other; for each
  *  of the caller's own projects that may ask the others to resolve it, how that asking stands; what the call is told
- *  went that was read in a letter (`removed`; `removedNotes` of `kernel/passages`); and whether a member's
+ *  went of what was read (`removed`; `removedNotes` of `kernel/passages`); and whether a member's
  *  first act on it opens it to everybody who sees both sides (`firstActOpens`), so that a screen says so first.
  *
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
