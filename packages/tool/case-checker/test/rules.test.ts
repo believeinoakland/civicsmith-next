@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { get, profileId } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CaseRule } from "@civicsmith/slice-case-document";
+import type { OutcomeTold } from "@civicsmith/slice-case-facts";
+import { type CheckerWords, runProgram } from "../contract.ts";
+import { altered, byCalendar, PAGES, PLACE_TEXT, REGISTER, ruled, SHAS, STATED } from "./rules-support.ts";
+import { checkOf, codes, keep, of, pack, results } from "./support.ts";
+
+const told = STATED as CaseRule & OutcomeTold;
+const AT = { determination: 0, norm: 0 };
+
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("a stranger works a rule out again from the file alone, and what is the team's word is told every time", async () => {
+  const check = await checkOf(ruled());
+  assert.deepEqual([check.differs, check.missing], [[], []]);
+  assert.deepEqual([of(check, "lease").differs, of(check, "lease").missing], [[], []]);
+  assert.equal(results(check)["lease"], "recreated");
+  const [rule, ...more] = check.rules;
+  assert.ok(rule && "reads" in rule && more.length === 0);
+  const { limits, ...came } = rule;
+  assert.deepEqual(came, { at: AT, reads: "not_followed", agrees: true, list: { is: "current" } });
+  assert.equal(limits.length, 6);
+  assert.deepEqual(await checkOf(ruled()), check);
+});
+
+// canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+test("a false statement of a rule counts against the findings it rests on, and tells what is false", async () => {
+  const forged = await checkOf(ruled([altered({ says: "The rule was followed." })]));
+  assert.deepEqual(codes(of(forged, "lease").differs), ["stated_fails"]);
+  assert.equal(results(forged)["lease"], "did_not_recreate");
+  assert.equal("agrees" in (forged.rules[0] ?? {}) && (forged.rules[0] as { agrees: boolean }).agrees, false);
+  const pages = { contract: [...PAGES.contract, "In all a sum not to exceed £48,000."] };
+  const passed = of(await checkOf(ruled([STATED], {}, pages)), "lease").differs;
+  assert.deepEqual(
+    passed.map((one) =>
+      one.code === "stated_fails" ? [one.fault.check, one.fault.question, one.fault.material] : one,
+    ),
+    [["answer_words_differ", "over_limit", SHAS.contract]],
+  );
+  // A member's words in a claim are that finding's; anywhere else they are the case's.
+  const doc = ruled();
+  const claim = "The board violated its charter";
+  const accused = await checkOf({ ...doc, chain: doc.chain.map((one) => ({ ...one, claim })) });
+  assert.ok(of(accused, "lease").differs.some((one) => one.code === "stated_fails"));
+  assert.deepEqual(codes((await checkOf({ ...doc, area: claim })).differs), ["stated_fails"]);
+});
+
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+test("a list this checker doesn't know, one it can't read, and another calendar leave a finding in part", async () => {
+  const list = { ...told.list, sha256: keep("{}") };
+  const check = await checkOf(ruled([altered({ list })]));
+  assert.deepEqual(codes(of(check, "lease").missing), ["rule_list_not_known", "rule_not_worked_out"]);
+  assert.deepEqual(of(check, "lease").differs, []);
+  assert.equal(results(check)["lease"], "recreated_in_part");
+  assert.deepEqual(check.rules[0], { ...check.rules[0], reads: null, agrees: null, list: { is: "not_known" } });
+
+  const pages = { minutes: [PAGES.minutes[0], REGISTER] };
+  const by = async (profile: string) => {
+    const made = await checkOf(ruled([byCalendar(profile)], {}, pages));
+    assert.deepEqual(of(made, "lease").differs, []);
+    return codes(of(made, "lease").missing);
+  };
+  assert.deepEqual(await by(PLACE_TEXT), []);
+  // A longer weekend in the file's own calendar makes the late answer one in time.
+  const id = profileId("test-port-ellery");
+  const shipped = get(id as NonNullable<typeof id>) as unknown as { weekend: { days: string[] } };
+  const weekend = { ...shipped.weekend, days: ["fri", ...shipped.weekend.days] };
+  const profile = canonicalJson({ ...shipped, weekend } as unknown as JsonValue);
+  assert.deepEqual(await by(profile), ["rule_calendar_differs"]);
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("of a rule with no outcome nothing is said of why", async () => {
+  const { norm, title, citedAs, portion, words, inForce, binding } = told;
+  const named = { norm, title, citedAs, portion, words, heldIn: [], inForce, binding };
+  const none = { ...named, none: "not_stated", rows: [] } as CaseRule;
+  const check = await checkOf(ruled([none]));
+  assert.deepEqual(check.rules, [{ at: AT, none: "not_stated" }]);
+  // Its papers were laid before no question the case tells of, so nothing gives a reason for them to be there.
+  assert.ok(!canonicalJson(of(check, "lease") as unknown as JsonValue).includes("rule_"));
+});
+
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+test("the program prints as Civicsmith's only what came out the same, and of no outcome the format's words alone", async () => {
+  const { norm, title, citedAs, words, inForce, binding } = told;
+  const none = {
+    norm,
+    title,
+    citedAs,
+    portion: "b",
+    words,
+    heldIn: [],
+    inForce,
+    binding,
+    none: "not_stated",
+    rows: [],
+  };
+  const forged = altered({ portion: "a", says: "The rule was followed." });
+  const packed = await pack(ruled([STATED, forged, none as unknown as CaseRule]));
+  const lines: string[] = [];
+  const host = {
+    open: async () => packed.parts[0] ?? null,
+    print: (line: string) => void lines.push(line),
+  };
+  const keyed = new Proxy({} as CheckerWords, { get: (_, key) => `<${String(key)} {determination}.{rule}> {says}` });
+  assert.equal(await runProgram(["a.zip"], host, keyed), 1);
+  const starting = (at: string) => lines.filter((line) => line.startsWith(`<rule.none ${at}>`));
+  assert.deepEqual(starting("1.1"), [`<rule.none 1.1> - Civicsmith states what the evidence shows: ${told.says}\n`]);
+  assert.deepEqual(starting("1.2"), ["<rule.none 1.2> - <rule.case_states -.-> The rule was followed.\n"]);
+  assert.deepEqual(starting("1.3"), ["<rule.none 1.3> - Civicsmith states no outcome here.\n"]);
+  assert.equal(lines.filter((line) => line.startsWith("<rule.limit.")).length, 6);
+});

@@ -237,6 +237,8 @@ Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule
 
 ## 4. `slice/case-judging`
 
+Built by unit 4b, and [the contract](../../../../packages/slice/case-judging/contract.ts) governs. It has five things more than the text below: a rule is held to its answers by stating it anew with `stateRule`, which therefore puts the places read in one document in canonical order too; a day is borne out by no words that a machine read and nobody checked; a piece of a rule set beside an act must stand in its words (`rule_words_differ`); a document held for a day of a record must name that day (`answer_words_differ`); and `words_accuse` judges the timeline and the member's form of a finding against an office as well.
+
 **Imports:** `RuleList` from `@civicsmith/found-rule-questions`; `Jurisdiction` from `@civicsmith/found-civil-time`. New dependencies: `found/rule-questions`, `found/jurisdictions` (both pure). The package comes to about 73 KB.
 
 **Lines 67 to 73,** `SentenceContradicted`: "no determination it cites found so by any norm" becomes "no determination it cites is called so by any rule".
@@ -365,6 +367,8 @@ The paths are `lists/<sha256>.json` and `places/<sha256>.json`; each file is the
 **For the builder.** `accusingWords` passes over what stands in quotation marks. So each quotation is given to it a second time by itself, without its marks, and what is found there counts unless the case gives those words. The language's words come from the view of a profile that says the document's language and nothing else, made with `combine`; `accusingWords` answers `null` only for a language without words, which `en` isn't once 1b is in. The parts of the document that are judged for accusing words are one table by path, over the document's type, so that a new text doesn't compile without its answer.
 
 ## 5. `tool/case-checker`
+
+Built by unit 4b, and [the contract](../../../../packages/tool/case-checker/contract.ts) governs. The program has two keys more: `rule.case_states`, for sentences that it can't take for Civicsmith's, because they didn't come out the same, or by a list or a calendar that it doesn't have; and `rule.list.correction`.
 
 New dependencies: `found/rule-questions`, `found/jurisdictions`. The program grows by the shipped profiles and lists, perhaps a megabyte, and stays one file. The package comes to about 72 KB.
 

@@ -94,7 +94,12 @@ function recordLooked(at: Fingerprint, { listed, held, terms }: RecordLooked): O
       })),
     ),
     held: inOrder(
-      held.map(({ day, of, through, named }) => ({ day, of: laidDocument(at, of), through, named: inOrder(named.map(read)) })),
+      held.map(({ day, of, through, named }) => ({
+        day,
+        of: laidDocument(at, of),
+        through,
+        named: inOrder(named.map(read)),
+      })),
     ),
     terms: inOrder(terms.map((one) => ({ term: one.term, read: read(one.read) }))),
   };
