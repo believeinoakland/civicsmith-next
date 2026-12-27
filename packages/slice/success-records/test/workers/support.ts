@@ -7,13 +7,14 @@ import type { NormOutcome } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact } from "@civicsmith/substrate-money";
-import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
-import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { attest, chooseGoverning, eventDocuments, holdEvent, readEvent } from "@civicsmith/substrate-time";
+import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { accepted, concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { type Judged, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { type OutcomeCarriedAsked, recordSuccess, type SuccessAsked } from "../../contract.ts";
 
@@ -165,13 +166,16 @@ export async function breach(w: World, datedIn: string | null = null) {
   const determined = async (outcome: NormOutcome, of = act, on: Judged["findings"] = findings, more: More = {}) =>
     judged(w, { event: of, office, findings: on, rule: its, shownBy: [minutes], ...more }, outcome);
   const id = await determined("noncompliant");
+  /** The papers that give the day of an act, the contract that shows it among them. */
+  const dating = (of: string) => value(eventDocuments(timeOf(w), w.whole(), of));
   /** A later act of the office's that kept the rule, as the team found. */
   const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
   /** The norm that adopts the rule, and the documents that show the breach by it. */
-  const shown = { adopting: its.by.norm, documents: [its.document, its.by.document, minutes.document as string] };
+  const documents = [its.document, its.by.document, minutes.document as string, ...dating(act)];
+  const shown = { adopting: its.by.norm, documents };
   return {
     office,
-    ...{ id, act, findings, determined, kept, shown, found, minutes },
+    ...{ id, act, findings, determined, kept, shown, dating, found, minutes },
     ...{ norm: its.norm, citation: its.citation, case: found.edition.case as string },
   };
 }

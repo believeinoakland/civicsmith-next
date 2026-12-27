@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. It holds nothing read from storage, so nothing outlives a
-// request.
+// The state, which the handle is: what the composition root gave. What it found is kept until the code that asks waits for
+// anything (`Found`), so nothing read from storage outlives a request.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -20,41 +20,62 @@ import { accept, must } from "./values.ts";
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("norm-answers"), "the package's own name as an actor");
 
+/** What was worked out where no call is named, or under the scheduler's class, for which `kernel/ops` keeps nothing: found
+ *  again while whoever asks goes on without waiting, as a page or a round of a case asks of the same norm again and again,
+ *  and until anything is written. */
+class Found {
+  #kept = new Map<string, unknown>();
+  #at: number | null = null;
+  now(at: number): Map<string, unknown> {
+    if (at !== this.#at) this.#kept = new Map();
+    // It goes once the code that asks waits: another request may come between, and something not in the store may change.
+    if (this.#at === null)
+      void Promise.resolve().then(() => {
+        this.#kept = new Map();
+        this.#at = null;
+      });
+    this.#at = at;
+    return this.#kept;
+  }
+}
+
 export class State {
   readonly given: C.NormAnswersStart;
   /** Which documents may be drawn on besides, `null` for no such bound (`counts.ts`). */
   readonly mayGo: ((document: Id<string>) => boolean) | null;
   /** The call it answers now, `null` for none, by which what was worked out is found again (`once.ts`). */
   readonly within: CallContext | null;
-  /** What one working found, where it answers no call, `null` for nothing kept (`once.ts`). */
+  /** What was found where it answers no call, `null` for one that does (`once.ts`). */
   readonly found: Map<string, unknown> | null;
+  readonly #apart: Found;
   private constructor(
     given: C.NormAnswersStart,
     mayGo: State["mayGo"],
     within: CallContext | null,
+    apart: Found,
     found: State["found"] = null,
   ) {
     this.given = given;
     this.mayGo = mayGo;
     this.within = within;
     this.found = found;
+    this.#apart = apart;
   }
   static begin(given: C.NormAnswersStart): State {
-    return new State(given, null, null);
+    return new State(given, null, null, new Found());
   }
   /** The same, while it answers a call. */
   during(within: CallContext | null): State {
-    return new State(this.given, this.mayGo, within);
+    return new State(this.given, this.mayGo, within, this.#apart);
   }
   /** The same, by which only the documents that may go count: what a statement outside the team is worked out by.
    *  What is kept for a call is what is so for both, and never which may go. */
   narrowed(mayGo: (document: Id<string>) => boolean): State {
-    return new State(this.given, mayGo, this.within);
+    return new State(this.given, mayGo, this.within, this.#apart);
   }
-  /** The same for one working that answers no call, or that of the scheduler's class, for which nothing is kept: what it
-   *  finds is found again until it ends, since it writes nothing. */
+  /** The same for a working that answers no call, or that of the scheduler's class (`Found`). */
   apart(): State {
-    return new State(this.given, this.mayGo, null, new Map());
+    return new State(this.given, this.mayGo, null, this.#apart, this.#apart.now(this.given.writes()));
   }
   static of(handle: C.NormAnswers | State): State {
     if (!(handle instanceof State)) throw new TypeError("norm-answers: not a handle of startNormAnswers");
