@@ -1,0 +1,101 @@
+(node:20872) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:20888) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:20888) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: comparing.cases.ts
+    # Subtest: the same bytes are confirmed before anything is read of them, and other bytes wait
+    ok 1 - the same bytes are confirmed before anything is read of them, and other bytes wait
+      ---
+      duration_ms: 1073.36111
+      type: 'test'
+      ...
+    # Subtest: a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+    ok 2 - a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+      ---
+      duration_ms: 1117.74412
+      type: 'test'
+      ...
+    # Subtest: a change in a telephone number alone is told without it
+    ok 3 - a change in a telephone number alone is told without it
+      ---
+      duration_ms: 1145.485025
+      type: 'test'
+      ...
+    # Subtest: a directory's numbers that alone differ are a change of an entry
+    ok 4 - a directory's numbers that alone differ are a change of an entry
+      ---
+      duration_ms: 1102.242416
+      type: 'test'
+      ...
+    # Subtest: two that read alike are unchanged only where no text of either is missing
+    ok 5 - two that read alike are unchanged only where no text of either is missing
+      ---
+      duration_ms: 1355.896266
+      type: 'test'
+      ...
+    # Subtest: of a list read in part no entry is told as gone
+    ok 6 - of a list read in part no entry is told as gone
+      ---
+      duration_ms: 903.179697
+      type: 'test'
+      ...
+    # Subtest: of a record any change of its words is told, and none where a page of it was only not read
+    ok 7 - of a record any change of its words is told, and none where a page of it was only not read
+      ---
+      duration_ms: 915.485361
+      type: 'test'
+      ...
+    # Subtest: words that differ outside a list's entries are told, and no kind is said to have judged what none did
+    ok 8 - words that differ outside a list's entries are told, and no kind is said to have judged what none did
+      ---
+      duration_ms: 973.939546
+      type: 'test'
+      ...
+    # Subtest: a change that may rest on words a machine read says so
+    ok 9 - a change that may rest on words a machine read says so
+      ---
+      duration_ms: 1037.109449
+      type: 'test'
+      ...
+    # Subtest: a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+    ok 10 - a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+      ---
+      duration_ms: 1156.42431
+      type: 'test'
+      ...
+    # Subtest: two web pages are compared by their markup, and two addresses not at all
+    ok 11 - two web pages are compared by their markup, and two addresses not at all
+      ---
+      duration_ms: 928.696121
+      type: 'test'
+      ...
+    # Subtest: a picture read in one is no change, and pictures whose words differ leave it undetermined
+    ok 12 - a picture read in one is no change, and pictures whose words differ leave it undetermined
+      ---
+      duration_ms: 827.68702
+      type: 'test'
+      ...
+    1..12
+ok 1 - comparing.cases.ts
+  ---
+  duration_ms: 15819.20536
+  type: 'test'
+  ...
+# (node:20888) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: content.cases.ts
+    # Subtest: what a document names is told with its places, without telephone numbers, and with streets in an agenda alone
+    ok 1 - what a document names is told with its places, without telephone numbers, and with streets in an agenda alone
+      ---
+      duration_ms: 1283.889201
+      type: 'test'
+      ...
+    # Subtest: a telephone number that only the document's own name beside it tells is left out, and a figure stays
+    ok 2 - a telephone number that only the document's own name beside it tells is left out, and a figure stays
+      ---
+      duration_ms: 2923.862266
+      type: 'test'
+      ...

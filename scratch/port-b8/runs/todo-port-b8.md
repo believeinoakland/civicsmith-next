@@ -29,3 +29,7 @@
 - Arch 11:58: all folds of like cases + held-to at once, when units 3, 4 and held-to are read: ONE page (p19/b8-like/arch-all.md) with every ask; say which new rule contradicts a settled entry
 - boxes DONE 1085 (nh1ktdvhv; raised n2tx4f6wq on found/images cleanDocument); boxes-read STARTED: blind reading + mends n2tx4f6wq -> p19/b8-boxes/read.md; then land with nh1ktdvhv,n2tx4f6wq
 - held-read DONE a3797bbbc; arch.md final (p19/b8-held/arch.md), not Bob's; joins arch-all when units 3, 4 are read. In a merge of the two branches keep sm-b8-held's owed/held-to.md. Flaw againstOfficeStated to raise (arch.md s8)
+- flaw raised on slice/case-document againstOfficeStated (tell Arch with arch-all: goes with 6b-2 or 10a). TO DO for the reader of units 3, 4: two projects each publishing figures by race over the same days: check against PUBLISHED counts of the team, which tells nothing hidden
+- 1081 MERGED
+- 1086 MERGED. like-2 DONE 81bad8f29 (paper-2.md); like-2-read STARTED: blind reading of units 3, 4, joins sm-b8-held into sm-b8-like, closes the two-projects gap, writes p19/b8-like/arch-all.md
+- Arch 12:13: HOLD all PRs with code until 1060 is on main, then 1087, then ours (yield6.sh 1087 ...). If 1060 isn't in by 12:50 UTC, write to Arch before merging. NB yield6.sh lets ours through where the first's ci failed: check by hand that 1060 is merged

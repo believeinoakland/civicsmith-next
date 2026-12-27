@@ -1,0 +1,104 @@
+(node:20871) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:20889) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:20889) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: use.cases.ts
+    # Subtest: a file is out of use from its arrival, saying since when, and in use once it is scanned clean
+    ok 1 - a file is out of use from its arrival, saying since when, and in use once it is scanned clean
+      ---
+      duration_ms: 997.766946
+      type: 'test'
+      ...
+    # Subtest: a document nobody may see, a file it does not hold and a digest that is none are told apart only where they may be
+    ok 2 - a document nobody may see, a file it does not hold and a digest that is none are told apart only where they may be
+      ---
+      duration_ms: 746.626574
+      type: 'test'
+      ...
+    # Subtest: a call for a member who is away may ask whether a file is in use, and read one that is
+    ok 3 - a call for a member who is away may ask whether a file is in use, and read one that is
+      ---
+      duration_ms: 488.824943
+      type: 'test'
+      ...
+    # Subtest: the reader the record asks holds for the first cause of any file asked about, and for no file at all
+    ok 4 - the reader the record asks holds for the first cause of any file asked about, and for no file at all
+      ---
+      duration_ms: 793.663368
+      type: 'test'
+      ...
+    # Subtest: each way a scan can end but clean keeps a file out, naming the cause, its limit and what to try
+    ok 5 - each way a scan can end but clean keeps a file out, naming the cause, its limit and what to try
+      ---
+      duration_ms: 1027.365618
+      type: 'test'
+      ...
+    # Subtest: with no scanner, or one that does not answer, a file waits saying so, is noted once, and is scanned once it can be
+    ok 6 - with no scanner, or one that does not answer, a file waits saying so, is noted once, and is scanned once it can be
+      ---
+      duration_ms: 699.738041
+      type: 'test'
+      ...
+    # Subtest: a file is scanned again each week, and one in use stays so while a scan is late or cannot decide
+    ok 7 - a file is scanned again each week, and one in use stays so while a scan is late or cannot decide
+      ---
+      duration_ms: 628.971883
+      type: 'test'
+      ...
+    # Subtest: a later finding takes a file out of use, flags what cites it, and is told to those who follow, in order
+    ok 8 - a later finding takes a file out of use, flags what cites it, and is told to those who follow, in order
+      ---
+      duration_ms: 757.654457
+      type: 'test'
+      ...
+    # Subtest: bytes that are no longer those captured are withdrawn whatever was said of them, and return once they are again
+    ok 9 - bytes that are no longer those captured are withdrawn whatever was said of them, and return once they are again
+      ---
+      duration_ms: 505.251207
+      type: 'test'
+      ...
+    # Subtest: encryption found by anyone outweighs any clean word, until its finder has looked inside
+    ok 10 - encryption found by anyone outweighs any clean word, until its finder has looked inside
+      ---
+      duration_ms: 553.51139
+      type: 'test'
+      ...
+    # Subtest: a file the built-in scanner could not look at whole is cleared by another scanner that did
+    ok 11 - a file the built-in scanner could not look at whole is cleared by another scanner that did
+      ---
+      duration_ms: 449.887395
+      type: 'test'
+      ...
+    # Subtest: a warning holds a file as a finding does, whatever else is clean
+    ok 12 - a warning holds a file as a finding does, whatever else is clean
+      ---
+      duration_ms: 587.544841
+      type: 'test'
+      ...
+    # Subtest: a capture is read by its digest from the earliest document of it that is in use and seen
+    ok 13 - a capture is read by its digest from the earliest document of it that is in use and seen
+      ---
+      duration_ms: 568.49611
+      type: 'test'
+      ...
+    # Subtest: a scan that outlasts its wait holds up nothing, is not asked for twice, and lands when it ends
+    ok 14 - a scan that outlasts its wait holds up nothing, is not asked for twice, and lands when it ends
+      ---
+      duration_ms: 775.493508
+      type: 'test'
+      ...
+    # Subtest: a scan whose run was stopped is taken up again once its claim has expired
+    ok 15 - a scan whose run was stopped is taken up again once its claim has expired
+      ---
+      duration_ms: 817.09397
+      type: 'test'
+      ...
+    # Subtest: a file never scanned goes before one scanned again
+    ok 16 - a file never scanned goes before one scanned again
+      ---
+      duration_ms: 498.588146
+      type: 'test'
+      ...
