@@ -4,37 +4,91 @@
 import { hasZipMagic } from "@civicsmith/found-formats-container";
 import type { UnreadFormat } from "../../contract.ts";
 import { readHead } from "../detect.ts";
-import { carries } from "../openings.ts";
+import { carries, isIcon } from "../openings.ts";
 import { decoder } from "../platform.ts";
 import { BINARY_SIGNATURES } from "../registry.ts";
 import { wholeCharacters } from "../windows.ts";
 
-/** What a stretch is by its first bytes and by what it is declared: a file; none, whatever its length; one from so many
- * bytes on, and whether it is a picture, which shows something whatever its length; or, where nothing declares it, a text
- * or nothing that can be told. */
-export type Judged = "file" | "none" | { readonly from: number; readonly picture: boolean } | "text" | "unknown";
+/** What a stretch is: what it is told as, from how many bytes on; whether its first bytes say what it is; whether it is a
+ * picture, which shows something whatever its length; and whether it is a text, in which another file may stand. */
+export type Judged = {
+  readonly kind: "embedded-file" | "unread";
+  readonly from: number;
+  readonly known: boolean;
+  readonly picture: boolean;
+  readonly text: boolean;
+};
+const NEVER = Number.POSITIVE_INFINITY;
+const as = (from: number, more: Partial<Judged> = {}): Judged => ({
+  kind: "embedded-file",
+  from,
+  known: true,
+  picture: false,
+  text: false,
+  ...more,
+});
 
+/** Fewer bytes than these are no file with words in it, but an example of how one begins; nor are fewer characters a
+ * page within a page that somebody has to read. */
+export const LEAST = 256;
+/** Words that nothing declares are a file from so many bytes, */
+const WORDS = 768;
+/** and what an address declares, from so many. */
+const SAID = 1024;
+/** A small PDF, or the picture of a page, takes more bytes than these: what nothing tells may be one from here on. Fewer
+ * are a key, a signature or a setting. */
+export const MIGHT = 6144;
 /** A picture of points with a side of fewer is no whole page. */
 const SIDE = 500;
 /** Nor is one of so few bytes, whose sheet is as good as empty; */
 const SHEET = 1024;
 /** and where its sides are not told, it is judged by more of them. */
 const PICTURE = 4096;
-/** Below so many bytes a drawing by lines, a sound or a film is a page's mark or signal, and what nothing tells is a key,
- * a signature or a state. */
+/** Below so many bytes a drawing by lines, a sound, a film or a film's captions are a page's mark or signal, and a key or
+ * a certificate is only that. */
 export const LARGE = 16_384;
 
 const letters = (s: string): readonly number[] => Array.from(s, (c) => c.charCodeAt(0));
 
-const FONTS = ["wOFF", "wOF2", "OTTO", "true", "ttcf", "\0\u0001\0\0"].map(letters);
-const isFont = (b: Uint8Array): boolean => FONTS.some((f) => carries(b, f)) || carries(b, letters("LP"), 34);
+const at = (b: Uint8Array, ...places: readonly number[]): number =>
+  places.reduce((n, place) => n * 256 + (b[place] ?? 0), 0);
 
-const MEDIA = ["ID3", "OggS", "RIFF", "fLaC", "\u001aE\u00df\u00a3"].map(letters);
+const OUTLINES = ["\0\u0001\0\0", "OTTO", "true", "typ1"].map(letters);
+/** Whether bytes begin as a font does, by its header and not by its first letters alone, which a text may begin with. */
+function isFont(b: Uint8Array): boolean {
+  // How many tables it has, and the name of the first.
+  const tables = (from: number): boolean => at(b, from, from + 1) > 0 && at(b, from, from + 1) < 256;
+  if (OUTLINES.some((o) => carries(b, o)))
+    return tables(4) && /^[A-Za-z][\w/ -]{3}$/.test(String.fromCharCode(...b.subarray(12, 16)));
+  if (carries(b, letters("wOF")) && (b[3] === 0x46 || b[3] === 0x32))
+    return [...OUTLINES, letters("ttcf")].some((o) => carries(b, o, 4)) && tables(12) && at(b, 14, 15) === 0;
+  if (carries(b, letters("ttcf"))) return at(b, 4, 5) > 0 && at(b, 4, 5) < 3 && at(b, 6, 7) === 0 && at(b, 8, 9) === 0;
+  return carries(b, letters("LP"), 34) && [0x10000, 0x20001, 0x20002].includes(at(b, 11, 10, 9, 8));
+}
+
+/** Whether bytes begin as a sound or a film does, by its header too. */
+function isMedia(b: Uint8Array): boolean {
+  if (carries(b, letters("ID3")))
+    return at(b, 3) > 1 && at(b, 3) < 5 && at(b, 4) < 255 && [6, 7, 8, 9].every((i) => at(b, i) < 128);
+  if (carries(b, letters("OggS"))) return b[4] === 0;
+  if (carries(b, letters("RIFF"))) return ["WAVE", "AVI ", "RMID"].some((form) => carries(b, letters(form), 8));
+  if (carries(b, letters("fLaC"))) return at(b, 5, 6, 7) === 34;
+  if (carries(b, letters("ftyp"), 4)) return at(b, 0, 1, 2, 3) >= 8 && at(b, 0, 1, 2, 3) <= 4096;
+  if (carries(b, letters("MThd"))) return at(b, 4, 5, 6, 7) === 6;
+  // A sound of MPEG's with no header: the head of its first frame, whose rates are of those there are.
+  if (b[0] === 0xff && (at(b, 1) & 0xe0) === 0xe0)
+    return (at(b, 1) & 0x18) !== 8 && at(b, 2) >> 4 < 15 && (at(b, 2) & 12) !== 12;
+  return carries(b, [0x1a, 0x45, 0xdf, 0xa3]);
+}
 /** The drawings an office file keeps for its own programs: a Windows metafile, an enhanced one, and OpenOffice's. */
 const METAFILES = ["\u00d7\u00cd\u00c6\u009a", "\u0001\0\t\0\0", "VCLMTF"].map(letters);
-const isMedia = (b: Uint8Array): boolean => MEDIA.some((m) => carries(b, m)) || carries(b, letters("ftyp"), 4);
 const isMetafile = (b: Uint8Array): boolean =>
   METAFILES.some((m) => carries(b, m)) || (carries(b, [1, 0, 0, 0]) && carries(b, letters(" EMF"), 40));
+/** What a page's own program is made of or keeps: WebAssembly, and the state of a page of ASP.NET's, by the version of
+ * its form and the kind of its first value. */
+const isProgram = (b: Uint8Array): boolean =>
+  carries(b, [0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]) ||
+  (carries(b, [0xff, 1]) && [5, 15, 16, 20, 21, 22, 23, 24, 100, 101, 102, 103, 104].includes(at(b, 2)));
 
 /** What Word keeps its macros and objects in, and a form of InfoPath a file attached to it. */
 const OFFICE = [letters("ActiveMime"), [0xc7, 0x49, 0x46, 0x41]];
@@ -42,14 +96,14 @@ const OFFICE = [letters("ActiveMime"), [0xc7, 0x49, 0x46, 0x41]];
 /** The pictures of points. A TIFF is not among them: it is how pages are scanned and faxed, small as they are. */
 const PICTURES: ReadonlySet<UnreadFormat> = new Set(["gif", "webp", "heic", "avif", "bmp", "jp2", "ico"]);
 
-const at = (b: Uint8Array, ...places: readonly number[]): number =>
-  places.reduce((n, place) => n * 256 + (b[place] ?? 0), 0);
-
 const within = (b: Uint8Array, name: string): number => {
   const bytes = letters(name);
   for (let i = 4; i + 16 <= b.length; i++) if (carries(b, bytes, i)) return i;
   return -1;
 };
+
+/** A pointer of the mouse, which is an icon but for its kind. */
+const isCursor = (b: Uint8Array): boolean => carries(b, [0, 0, 2, 0]) && isIcon(b);
 
 /** A picture's two sides in points, or null where its first bytes do not give them. `more` gives more of them, for a
  * JPEG, whose sides may stand after a colour profile and what its camera wrote. */
@@ -64,7 +118,7 @@ function sidesOf(b: Uint8Array, more: () => Uint8Array): readonly [number, numbe
     return carries(b, letters("VP8 "), 12) ? [at(b, 27, 26) & 0x3fff, at(b, 29, 28) & 0x3fff] : null;
   }
   // An icon holds several, each with its sides in a byte, 0 for 256.
-  if (carries(b, [0, 0, 1, 0])) {
+  if (carries(b, [0, 0, 1, 0]) || isCursor(b)) {
     const all = Array.from({ length: Math.min(at(b, 5, 4), 64) }, (_, i) => [b[6 + 16 * i], b[7 + 16 * i]]);
     const largest = (k: number): number => Math.max(...all.map((one) => one[k] || 256));
     return [largest(0), largest(1)];
@@ -94,15 +148,16 @@ function sidesOf(b: Uint8Array, more: () => Uint8Array): readonly [number, numbe
 
 const ofPoints = (b: Uint8Array, more: () => Uint8Array): Judged => {
   const sides = sidesOf(b, more);
-  if (sides === null) return { from: PICTURE, picture: true };
+  if (sides === null) return as(PICTURE, { picture: true });
   // One of a single point holds a place or counts a visit, and shows nothing.
-  if (Math.max(...sides) <= 1) return "none";
-  return { from: Math.min(...sides) < SIDE ? Number.POSITIVE_INFINITY : SHEET, picture: true };
+  if (Math.max(...sides) <= 1) return as(NEVER);
+  return as(Math.min(...sides) < SIDE ? NEVER : SHEET, { picture: true });
 };
 
-/** What a page or a program is made of itself. */
-const OWN = /font|woff|opentype|truetype|javascript|ecmascript|^text\/css$|wasm|manifest\+json$/i;
-const SHOWN = /^(?:image|audio|video)\//i;
+/** What a page or a program is made of itself, and is text. */
+const OWN = /javascript|ecmascript|^text\/css$|manifest\+json$/i;
+/** What a page is made of that is none, or shows. */
+const DRESSING = /font|woff|opentype|truetype|wasm|^(?:image|audio|video)\//i;
 
 /** Whether bytes are UTF-8, a character cut at their end aside. */
 function isUtf8(bytes: Uint8Array): boolean {
@@ -113,6 +168,29 @@ function isUtf8(bytes: Uint8Array): boolean {
     return false;
   }
 }
+
+/** So much of a page within a page is gone over for its words. */
+export const PAGE = 65_536;
+/** Whether markup shows words that somebody has to read: what no frame of a page's own dressing has. */
+export function showsWords(markup: string): boolean {
+  const words = markup
+    .replace(/<!--[\s\S]*?-->|<(style|script|title)\b[\s\S]*?<\/\1\s*>|<[^>]*>|&\w+;/gi, " ")
+    .match(/[\p{L}\p{N}]/gu);
+  return (words?.length ?? 0) >= LEAST;
+}
+
+/** A drawing's root, after what may stand before one. */
+const DRAWING =
+  /^(?:\s|\uFEFF|\u00ef\u00bb\u00bf|<\?[^>]*>|<!--[\s\S]*?-->|<!doctype\s[^>[]*(?:\[[^\]]*\])?>)*<(?:\w+:)?svg[\s>]/i;
+/** A program's own map of its lines, for whoever mends it. */
+const MAP = /^\s*\{(?=[\s\S]*"version"\s*:\s*3\b)(?=[\s\S]*"(?:sources|mappings|sections)"\s*:)/;
+/** Whether words follow each other as they do where somebody wrote them to be read. */
+export const hasSentence = (text: string): boolean =>
+  /(?:[^\s{}<>"=]{1,40}\s{1,3}){20}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]{40}/u.test(
+    text,
+  );
+/** A program's settings or its state. */
+const SETTINGS = /^\s*(?:\{\s*(?:["}]|$)|\[\s*(?:[[{"\]\d-]|$))/;
 
 const DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 /** The digits that bytes surely begin with, in base64, a slash as JSON may write it. */
@@ -148,28 +226,61 @@ export function beginsFile(text: string, at: number): boolean {
   return BEGINS.test(text);
 }
 
-/** Judges a stretch by its first bytes, and then by the type it is declared, null for none. `more` gives more of its
- * bytes, where they are asked for. */
+/** Judges a stretch by its first bytes, and then by the type it is declared, null for none; `inPage` where it stands in
+ * a web page, whose program keeps what it needs so. `more` gives more of its bytes, where they are asked for. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
-export function judged(bytes: Uint8Array, declared: string | null, more: () => Uint8Array = () => bytes): Judged {
-  if (hasZipMagic(bytes) || OFFICE.some((o) => carries(bytes, o))) return "file";
-  if (isFont(bytes)) return "none";
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function judged(
+  bytes: Uint8Array,
+  declared: string | null,
+  inPage: boolean,
+  more: () => Uint8Array = () => bytes,
+): Judged {
+  if (hasZipMagic(bytes) || OFFICE.some((o) => carries(bytes, o))) return as(LEAST);
+  if (isFont(bytes) || isProgram(bytes)) return as(NEVER);
   const { named, text } = readHead(bytes, true, null);
+  const characters = String.fromCharCode(...bytes);
+  const page = (): Judged => {
+    const all = more();
+    const markup = decoder("utf-8")?.decode(all.subarray(0, PAGE)) ?? "";
+    return as(all.length > PAGE || showsWords(markup) ? LEAST : NEVER, { text: true });
+  };
   if (named !== null) {
     if ("unread" in named) {
       if (PICTURES.has(named.unread)) return ofPoints(bytes, more);
+      if (named.unread !== "gzip") return as(LEAST);
       // Two bytes are few to tell a file by among so many stretches; its third says how it is packed, and is always this.
-      if (named.unread !== "gzip" || bytes[2] === 8) return "file";
+      // A page's program packs its state so too.
+      if (bytes[2] === 8) return as(inPage && declared === null ? MIGHT : SAID);
     } else if (named.format === "png" || named.format === "jpeg") return ofPoints(bytes, more);
-    else if (named.format !== "xml") return "file";
+    else if (named.format === "html") return page();
+    else if (named.format !== "xml") return as(LEAST);
   }
-  const characters = String.fromCharCode(...bytes.subarray(0, 1024));
-  if (/<svg[\s>]/i.test(characters)) return { from: LARGE, picture: true };
-  if (named !== null && "format" in named) return "file";
-  if (isMetafile(bytes)) return { from: LARGE, picture: true };
-  if (isMedia(bytes)) return { from: LARGE, picture: false };
-  if (declared === null) return text !== null && isUtf8(bytes) ? "text" : "unknown";
-  if (OWN.test(declared)) return "none";
-  return SHOWN.test(declared) ? { from: LARGE, picture: /^image/i.test(declared) } : "file";
+  if (isCursor(bytes)) return ofPoints(bytes, more);
+  const isDrawn = /^image\/svg/i.test(declared ?? "") && /^[^<]{0,64}</.test(characters);
+  if (DRAWING.test(characters) || isDrawn) return as(LARGE, { picture: true, text: true });
+  if (named !== null && "format" in named) return as(SAID, { text: true });
+  if (isMetafile(bytes)) return as(LARGE, { picture: true });
+  if (isMedia(bytes)) return as(LARGE);
+  // A text of an encoding of one country is one by the letters it shares with every other.
+  const shared = /[\w\s]/g;
+  const isText =
+    text !== null &&
+    (isUtf8(bytes) || text.length * 2 < bytes.length * 1.1 || (text.match(shared)?.length ?? 0) * 2 > text.length);
+  if (isText) {
+    if (MAP.test(text)) return as(NEVER, { text: true });
+    if (OWN.test(declared ?? "")) return as(NEVER, { text: true });
+    if (/^text\/html$/i.test(declared ?? "")) return page();
+    if (/^\s*(?:\u00ef\u00bb\u00bf)?WEBVTT\b/.test(characters)) return as(LARGE, { text: true });
+    // Settings are the program's own where no sentence stands in them.
+    if (SETTINGS.test(text)) {
+      const isOwn = inPage && !hasSentence(decoder("utf-8")?.decode(more()) ?? "");
+      return as(isOwn ? NEVER : MIGHT, { known: false, text: true });
+    }
+    return as(declared !== null ? SAID : inPage ? MIGHT : WORDS, { known: false, text: true });
+  }
+  if (declared === null || DRESSING.test(declared) || OWN.test(declared))
+    return as(MIGHT, { kind: "unread", known: false });
+  return as(SAID, { known: false });
 }

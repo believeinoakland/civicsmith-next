@@ -6,7 +6,7 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, spent, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
-import { activeIn, base64, jpeg, lines, PDF, png } from "./support/within.ts";
+import { activeIn, base64, jpeg, lines, mixed, PDF, packed, png, prose, untold, uuencoded } from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const WINDOW = readBounds.reading.window_bytes.standard;
@@ -838,13 +838,27 @@ test("a file that a page holds in its own markup is told where it stands, whatev
     [`<iframe src='data:application/pdf;name="a b.pdf";base64,${PDF}'></iframe>`, "iframe"],
     [`<object data=${address}></object>`, "object"],
     [`<embed src="d&#97;ta&colon;application&#x2F;pdf;base64,${PDF}">`, "embed"],
-    [`<iframe src="da\nta:text/html,%3Cp%3Ewords"></iframe>`, "iframe"],
-    ["<form action='data:text/plain,words'></form>", "form"],
+    [`<iframe src="da\nta:text/html,%3Cp%3E${prose(400)}"></iframe>`, "iframe"],
+    [`<form action='data:text/plain,${prose(1100)}'></form>`, "form"],
     [`<style>p{background:url(${address})}</style>`, "style"],
     [`<p style="background:url(&quot;${address}&quot;)"></p>`, "p"],
     [`<!-- ${address} -->`, "p"],
     [`<input type="hidden" value="${PDF}">`, "input"],
-    [`<iframe srcdoc="<p>A page of its own</p>"></iframe>`, "iframe"],
+    [`<iframe srcdoc="<p>${prose(400)}</p>"></iframe>`, "iframe"],
+    // One attribute may follow another's mark with nothing between, as pages are written short.
+    [`<iframe class="x"srcdoc="<h1>${prose(400)}">`, "iframe"],
+    [`<iframe/srcdoc='${prose(400)}'>`, "iframe"],
+    // What nothing tells is told as that, and words are, however they are written.
+    [`<input type="hidden" value="${base64(prose(7000))}">`, "input"],
+    [`<input type="hidden" value="${encodeURIComponent(`<p>${prose(9000)}`)}">`, "input"],
+    [`<input type="hidden" value="${escape(Buffer.from(packed(900)).toString("latin1"))}">`, "input"],
+    [`<link href="data:text/css;base64,${base64(`p{background:url(${address})}`)}">`, "link"],
+    [`<b data-x="//# sourceMappingURL=${address}">`, "b"],
+    // Letters that a font or a sound begins with begin a text too.
+    ...["true and correct: ", "OTTO said so: ", "ID3, a tag. ", "RIFF, a form. "].map((opens): [string, string] => [
+      `<object data="data:text/plain;base64,${base64(opens + prose(2000))}">`,
+      "object",
+    ]),
     [`<iframe srcdoc="&lt;embed src=&quot;${address}&quot;>"></iframe>`, "iframe"],
     [`<img src="data:image/png;base64,${png(1240, 1754, 20_000)}">`, "img"],
     // A page of one bit a point is small, and a camera's sides stand after what it wrote of itself.
@@ -856,15 +870,35 @@ test("a file that a page holds in its own markup is told where it stands, whatev
     [`<embed src="data:application/pdf;base64,${lines(PDF, 60).replaceAll("\n", "\n\n")}">`, "embed"],
     [`<img src="data:image/png;base64,${lines(png(1240, 1754, 6000)).replaceAll("\n", "\n\n")}">`, "img"],
     // One within another that is told is told with it.
-    [`<iframe src="data:text/html,<embed src='${address}'>"></iframe>`, "iframe"],
-    [`<img src="data:image/svg+xml,%3Csvg%3E${"%20".repeat(6000)}">`, "img"],
+    [`<iframe src="data:text/html,${prose(400)}<embed src='${address}'>"></iframe>`, "iframe"],
+    [`<img src="data:image/svg+xml,%3Csvg%3E${"%20".repeat(17_000)}">`, "img"],
   ];
   for (const [held, holder] of cases)
     assert.deepEqual(await activeIn(`<p>One</p><p>Two</p>${held}`, "html"), [`embedded-file ¶2 (${holder})`], held);
+  for (const [held, holder] of [
+    [`<b data-x="${untold(9000)}">`, "b"],
+    [`<style>@font-face{src:url(data:font/woff2;base64,${untold(9000)})}</style>`, "style"],
+    [`<audio src="data:audio/mpeg;base64,${untold(9000)}">`, "audio"],
+  ])
+    assert.deepEqual(await activeIn(`<p>One</p><p>Two</p>${held}`, "html"), [`unread ¶2 (${holder})`]);
+  for (const [held, how] of [
+    [`new Uint8Array([${[...packed(900)]}])`, "embedded-file"],
+    [`atob("${lines(base64(packed(900))).replaceAll("\n", '" +\n  "')}")`, "embedded-file"],
+    [`"${Array.from(packed(900), (b) => `\\x${b.toString(16).padStart(2, "0")}`).join("")}"`, "embedded-file"],
+    [`f.srcdoc = "${prose(400)}"`, "embedded-file"],
+    [`new Uint8Array([${[...mixed(9000)]}])`, "unread"],
+  ])
+    assert.deepEqual(
+      await activeIn(`<p>One</p><script>${held}</script>`, "html"),
+      ["script-event ¶1 (script)", `${how} ¶1 (script)`],
+      held?.slice(0, 60),
+    );
   // A link's words are a paragraph of their own here, and the file is in it.
   assert.deepEqual(await activeIn(`<p>One</p><p>Two</p><a href="${address}">minutes</a>`, "html"), [
     "embedded-file ¶3 (a)",
   ]);
+  const uu = uuencoded(packed(900)).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  assert.deepEqual(await activeIn(`<p>One</p><pre>${uu}</pre>`, "html"), ["embedded-file ¶2 (pre)"]);
   assert.deepEqual(await activeIn(`<p>One</p><script>open("data:application\\/pdf;base64,${PDF}")</script>`, "html"), [
     "script-event ¶1 (script)",
     "embedded-file ¶1 (script)",
@@ -888,16 +922,24 @@ test("a page is said to have a script however one is written at an event or at a
 });
 
 test("what an ordinary page is dressed with is no file within it", async () => {
+  const woff = Buffer.concat([Buffer.from("wOF2\0\u0001\0\0\0\0\u0075\u0030\0\u000c\0\0"), mixed(30_000)]);
+  const cursor = Buffer.concat([Buffer.from([0, 0, 2, 0, 1, 0, 32, 32, 0, 0, 0, 0, 0, 0]), mixed(4000)]);
   const dressing = [
     `<img src="data:image/png;base64,${png(48, 48, 9000)}"><img src="data:image/png;base64,${png(1200, 900, 900)}">`,
     `<img src="data:image/jpeg;base64,${jpeg(200, 200, 3144)}"><img src="data:image/jpeg;base64,${jpeg(80, 80, 60_000)}">`,
     "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0'/></svg>\">",
-    `<style>@font-face{src:url(data:font/woff2;base64,${base64(`wOF2${"q".repeat(30_000)}`)})}</style>`,
+    `<style>@font-face{src:url(data:font/woff2;base64,${base64(woff)})}</style>`,
     `<link rel="stylesheet" href="data:text/css,p%7B%7D">`,
     `<input type="hidden" name="__VIEWSTATE" value="/wEP${"DwUKLTI2".repeat(4000)}">`,
-    `<iframe srcdoc="<style>a{color:red}</style><a href=/film><img src=/film.jpg></a>"></iframe>`,
+    `<iframe srcdoc="<title>${prose(400)}</title><style>a{color:red}</style><a href=/film><img src=/film.jpg></a>"></iframe>`,
+    `<iframe src="data:text/html;base64,${base64("<html></html>")}"></iframe><a data-x="data:application/json,{}"></a>`,
+    `<track src="data:text/vtt;base64,${base64(`WEBVTT\n\n00:01.000 --> 00:02.000\n${prose(2000)}`)}">`,
+    `<style>a{cursor:url(data:application/octet-stream;base64,${base64(cursor)})}</style>`,
+    `<img src="data:image/svg+xml;base64,${base64(`<!-- ${prose(1500)}--><svg></svg>`)}">`,
+    `<input type="hidden" value="${base64(Buffer.concat([Buffer.from([31, 139, 8, 0]), mixed(1000)]))}">`,
+    `<code>data:text/html,%3Ch1%3EHello</code> <code>data:application/pdf;base64,JVBERi0xLjcK...</code>`,
   ].join("");
-  assert.deepEqual(await activeIn(`<p>One</p>${dressing}`, "html"), []);
+  assert.deepEqual(await activeIn(`<p>One</p>${dressing.replace("<code>", "")}`, "html"), []);
   const program =
     '<script>u="data:application/pdf;base64,"+x;/^data:image\\/png;base64,/.test(u);v=`data:text/html;base64,${x}`' +
     `\n//# sourceMappingURL=data:application/json;base64,${base64('{"version":3,"sources":["a.ts"]}')}</script>`;
@@ -911,7 +953,7 @@ test("what an ordinary page is dressed with is no file within it", async () => {
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 test("a page of more files than are told at once gives each once, at its paragraph", async () => {
   const count = 50_002;
-  const page = Array.from({ length: count }, () => '<p>x<object data="data:text/plain,x">').join("");
+  const page = `<p>x<object data="data:application/pdf,%PDF-1.7 ${"%".repeat(250)}">`.repeat(count);
   let doc = await open(page, "html");
   let next = 0;
   for (let cursor: C.StructureCursor | null = null; ; doc = next === 50_000 ? await open(page, "html") : doc) {

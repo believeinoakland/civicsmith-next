@@ -5,9 +5,10 @@
 
 import type { Extent } from "@civicsmith/found-passages";
 import type { ActivePart, DocumentFormat, Unread } from "../../contract.ts";
-import { decodeAddress } from "../html/entities.ts";
+import { decodeAddress, decodeReferences } from "../html/entities.ts";
 import { stating } from "../units.ts";
-import { beginsFile, type Judged, judged, LARGE } from "./kinds.ts";
+import { beginsFile, hasSentence, type Judged, judged, LARGE, LEAST, MIGHT, PAGE, showsWords } from "./kinds.ts";
+import { isEncoded, SEAL } from "./mail.ts";
 
 /** What of a stretch is looked at to tell what it is, and what is kept in hand so that it and its length are: more than
  * the longest thing a camera writes before its photo's sides. */
@@ -22,6 +23,9 @@ const BEHIND = 128;
 
 /** The most given at once; those after them are found by going over the text again. */
 const MOST = 50_000;
+/** The most that is told of one text, so that going over it again costs no more than so many times its size: that there
+ * may be more is told after them. */
+const ALL = 200_000;
 
 // ---- what is looked for ----
 
@@ -38,7 +42,9 @@ const COMMA = /,|&comma;|&#0*44;?|&#x0*2c;?|\\u002c|\\x2c/i;
 const TAG = "<(?<tag>[a-z][\\w.:-]{0,127})";
 const KEY = '"(?<key>[^"\\\\\\n]{1,64})"\\s*:';
 const RUN = "(?<run>(?:[a-z0-9+/_-]|\\\\/){40})";
-const PAGE = "\\ssrcdoc\\s*=\\s*(?<page>[\"']?)";
+/** A page within a page, as its element has it, where the attribute may follow another's mark with nothing between, or as
+ * a program writes it. */
+const WITHIN_PAGE = "[\\s\"'/.]srcdoc(?:\\s*=|[\"']\\s*[,:])\\s*(?<page>\\\\?[\"'`]?)";
 /** The events of a page and of a drawing that a script is written at, by name: a word of the text and another schema's
  * attribute may begin with the same two letters. */
 const EVENTS =
@@ -59,26 +65,46 @@ const HANDLER =
 const MACRO = "(?<macro>editdata\\.mso|vbaProject\\.bin)[\"']";
 const OFFICE =
   "mimetype\\s*=\\s*[\"']application/(?:x-)?vnd\\.(?:oasis\\.opendocument|sun\\.xml)\\.(?<office>[\\w.-]+)";
-/** Bytes written as characters before base64 was, and what is encrypted or signed as a whole. */
+/** Bytes written as characters before base64 was, at a line's beginning, one that is quoted or stands in a string too;
+ * and what stands between the marks of a key, a certificate or an encrypted message. */
 const PACKED =
-  "(?<packed>(?<![^\\n])(?:begin [0-7]{3,4} [^\\r\\n]{1,255}\\r?\\n[!-M][ -`]{4,}|begin-base64 [0-7]{3,4} |=ybegin |" +
-  "-----BEGIN (?:PGP MESSAGE|PKCS ?#?7|CMS)-|\\(This file must be converted with BinHex))";
+  "(?<packed>begin(?<=(?:^|[\\n>\"'`|;]|\\\\[nr])[ \\t]{0,8}begin)(?: [0-7]{3,4} (?=\\S)|-base64 [0-7]{3,4} )|=ybegin |" +
+  "-----BEGIN [a-z0-9 #]{2,40}-|\\(This file must be converted with BinHex)";
+/** What the head of a letter's part says of how it is written, where a program keeps the head as names and values too. */
+const WRITTEN =
+  "(?<written>content-transfer-encoding\\\\?[\"']?(?:\\s*:|[\\s,\"']{1,16}value[\"']?\\s*:|\\s*,)(?:\\s*\\\\?[\"'])?)";
+const SPACES = "(?:\\s|\\\\[nrt]){0,64}";
+/** A value of a byte in a list, as a program prints one, with its number before it or not. */
+const VALUE = '(?:\\\\?"\\d{1,9}\\\\?"\\s*:\\s*)?(?:0x[0-9a-f]{1,2}|-?\\d{1,3})(?![\\w.])';
+const PAIR = "[0-9a-f]{2}[ :]";
+const LISTED = `(?<list>(?<![\\w.%#-])(?:${VALUE}${SPACES}[,;]${SPACES}){16}|(?<![\\w:])(?:${PAIR}){16})`;
+/** A byte written by its number, as an address, a string or markup writes one. */
+const NUMBERED = "(?:%[0-9a-f]{2}|\\\\{1,2}(?:x|u00)[0-9a-f]{2}|&#(?:x0*[0-9a-f]{2}|0*\\d{2,3});)";
+const PLAIN = "[\\w.~!*():;@+$,/?#=[\\]-]";
+const ESCAPED = `(?<escaped>(?:${NUMBERED}${PLAIN}{0,16}){12})`;
 
 const patternOf = (format: DocumentFormat): RegExp => {
   const own = {
-    html: [TAG, PAGE, HANDLER],
+    html: [TAG, WITHIN_PAGE, HANDLER],
     xml: [TAG, HANDLER, MACRO, OFFICE],
     json: [KEY],
   }[format as string];
-  return new RegExp([DATA, ...(own ?? []), PACKED, RUN].join("|"), "gi");
+  return new RegExp([DATA, LISTED, ...(own ?? []), PACKED, WRITTEN, RUN, ESCAPED].join("|"), "gi");
 };
 
 // ---- a stretch of base64 ----
 
 /** Digits, a slash among them as JSON may write it, and what an address writes by number. */
 const DIGITS = /(?:[A-Za-z0-9+/_-]+|\\\/|%2[bf])+/iy;
-/** What may stand between two lines of one stretch, as each format writes a line's end. An empty line ends it. */
-const BREAK = /(?![ \t\r]*\n[ \t\r]*\n)(?:\s|\\[nrt]|&#(?:10|13|x[ad]);)+/iy;
+/** What a program writes between two strings that it joins. */
+const JOINED = "\\\\?[\"'`]\\s*[+.&]\\s*(?:_\\s*)?b?\\\\?[\"'`]";
+/** What may stand between two lines of one stretch, as each format writes a line's end, and what a line begins with that
+ * is quoted or stands in a remark. An empty line ends it. */
+const BREAK = new RegExp(
+  "(?![ \\t\\r]*\\n[ \\t\\r]*\\n)(?:\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);|<br ?/?>)+(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)?|" +
+    JOINED,
+  "iy",
+);
 
 const sticky = (of: RegExp, text: string, at: number): number => {
   of.lastIndex = at;
@@ -86,7 +112,7 @@ const sticky = (of: RegExp, text: string, at: number): number => {
 };
 
 /** The same within the marks that an address stands between, where a browser drops all white space. */
-const SPACE = /(?:\s|\\[nrt]|&#(?:10|13|x[ad]);)+/iy;
+const SPACE = new RegExp(`(?:\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);)+|${JOINED}`, "iy");
 /** More white space than this is no line's end. */
 const GAP = 1024;
 /** A line of so many digits is a stretch by itself: nothing breaks its lines there. */
@@ -144,7 +170,10 @@ function fromBase64(digits: string): Uint8Array {
 const fromHex = (digits: string): Uint8Array =>
   Uint8Array.from({ length: digits.length >> 1 }, (_, i) => Number.parseInt(digits.slice(i * 2, i * 2 + 2), 16));
 
-const LINE_ENDS = /\s|\\[nrt]|&#(?:10|13|x[ad]);/gi;
+const LINE_ENDS = new RegExp(
+  `(?<=\\n[ \\t]*)(?:(?:>[ \\t]?)+|(?://|[*#])[ \\t]+)|${JOINED}|<br ?/?>|\\s|\\\\(?:[nrt]|\\r?\\n)|&#(?:10|13|x[ad]);`,
+  "gi",
+);
 /** The digits a text begins with, its line ends aside. */
 const digitsOf = (text: string): string =>
   /^[A-Za-z0-9+/_-]*/.exec(text.replaceAll("\\/", "/").replace(LINE_ENDS, ""))?.[0] ?? "";
@@ -164,10 +193,40 @@ const percented = (text: string): string =>
 
 /** What an address says before its comma: its type, if any, and what else. */
 const SAYS = /^data:(?:([\w.+*-]+\/[\w.+*-]+))?((?:;[^,]*)?)$/i;
+/** The bytes that a text writes by number, and its other characters as they are. */
+const numbered = (text: string): string =>
+  text.replace(
+    /%([0-9a-f]{2})|\\{1,2}(?:x|u00)([0-9a-f]{2})|&#(?:x0*([0-9a-f]{2})|0*(\d{2,3}));/gi,
+    (_, a?: string, b?: string, c?: string, d?: string) =>
+      String.fromCharCode(d === undefined ? Number.parseInt(a ?? b ?? c ?? "", 16) : Number(d) & 255),
+  );
+const bytesOf = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charCodeAt(0) & 255);
+const latinOf = (bytes: Uint8Array): string => {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return out;
+};
+
 /** What a program would put in the place of the bytes, or an address that its text ends with. */
 const FILLED_IN = /^(?:$|["'`>)\\]|\$\{|\{\{|\{%|<%|%s)/;
-/** Fewer digits than these are the rest of a pattern that addresses are told by, in a program. */
-const LEAST = 8;
+
+// ---- what isn't base64 ----
+
+/** One value of a list, and what follows it. */
+const NEXT_VALUE = new RegExp(`(${VALUE})${SPACES}(?:[,;]${SPACES}|(?=[\\])}]))`, "iy");
+const NEXT_PAIR = /([0-9a-f]{2})(?:[ :]|(?![\w]))/iy;
+/** Whether a list is one of pairs of hexadecimal digits. */
+const isPair = (text: string, at: number): boolean => /^[0-9a-f]{2}[ :](?!\s*[,;])/i.test(text.slice(at, at + 80));
+const NEXT_PLAIN = new RegExp(`(${NUMBERED})|${PLAIN}+|'(?=[\\w%\\\\])`, "iy");
+/** The bytes that sums of them have, in hexadecimal digits: lines of such a length are a list of sums. */
+const SUMS: ReadonlySet<number> = new Set([32, 40, 48, 56, 64, 96, 128]);
+
+/** What follows the line `begin 644 name`, up to that line's end, and a line of data after it: how many bytes it has, and
+ * the digits, each three of them in four. */
+const NAMED = /[^\r\n\\]{1,255}?(?=\r?\n|(?:\\r)?\\n)/y;
+const DATA_LINE =
+  /(?:\r?\n|(?:\\r)?\\n)(?:>[ \t]?)*([!-M]|&(?:lt|gt|amp|quot|#\d{2});|\\["\\])((?:&(?:lt|gt|amp|quot|#\d{2});|\\(?![nr])|[ -[\]-`])+)/y;
+const plainly = (text: string): string => decodeReferences(text).replace(/\\(["\\])/g, "$1");
 
 /** Where an address ends, by what stands before it. */
 function endOf(before: string): RegExp {
@@ -216,10 +275,25 @@ export class Files<P> {
   private from = 0;
   private readonly places: { at: number; readonly place: P; before: number }[] = [];
   private holder: string | null = null;
-  private inRun: "lines" | "marked" | null = null;
+  private inRun: "lines" | "marked" | "list" | "escaped" | null = null;
   private ofMacros = false;
   private acts = false;
   private documents = 0;
+  /** What a head or a mark says of the digits that follow it before `to`: what they are from so many bytes on, and where
+   * that is told, null for where they stand. */
+  private coded: {
+    to: number;
+    readonly from: number;
+    readonly kind: "embedded-file" | "unread";
+    at: number | null;
+  } | null = null;
+  /** Where the last stretch ends that is written by number. */
+  private escapedTo = 0;
+  /** The first comma not before the address last looked at, for many of them before one. */
+  private comma: { readonly from: number; readonly at: number; readonly length: number } | null = null;
+  /** Whether as many were told as are told of one text. */
+  private ended = false;
+  private readonly given: number;
   /** Where the beginning ends of the address last judged that is written as it reads. */
   private judgedTo = 0;
   /** Where an address last looked at ends, for each mark that ends one: those within a long address end where it does. */
@@ -228,6 +302,7 @@ export class Files<P> {
   constructor(format: DocumentFormat, skip = 0) {
     this.format = format;
     this.skip = skip;
+    this.given = skip;
     this.pattern = patternOf(format);
   }
 
@@ -238,27 +313,44 @@ export class Files<P> {
   }
   end(): void {
     this.over(true);
+    this.coded = null;
+    this.inRun = null;
   }
 
   /** Tells one, given what holds it. */
   tell(kind: Found, place: P, past: number, holder: string | null): void {
+    if (this.ended) return;
     if (this.skip > 0) this.skip--;
-    else if (this.found.length === MOST) this.full = true;
+    else if (this.given + this.found.length >= ALL) {
+      this.ended = true;
+      this.found.push({ kind: "unread", place, past, holder: null });
+    } else if (this.found.length === MOST) this.full = true;
     else this.found.push({ kind, place, past, holder });
   }
   private tellAt(kind: Found, at: number): void {
-    const of = this.places.findLast((p) => p.at <= at) ?? this.places[0];
+    // Where it stands, among as many places as a stretch in hand has lines.
+    let [low, high] = [0, this.places.length - 1];
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if ((this.places[middle]?.at ?? 0) <= at) low = middle;
+      else high = middle - 1;
+    }
+    const of = this.places[low];
     if (of !== undefined) this.tell(kind, of.place, at - of.at + of.before, this.holder);
   }
 
   private over(last: boolean): void {
     const { text, pattern } = this;
+    this.isLast = last;
     this.endings.clear();
     this.judgedTo = 0;
+    this.comma = null;
     const limit = last ? text.length : text.length - AHEAD;
     let i = this.from;
-    if (this.inRun !== null) i = this.past(i, this.inRun === "marked").to;
-    while (i < limit && !this.full) {
+    if (this.inRun === "list") i = this.listed(i, 0).to;
+    else if (this.inRun === "escaped") i = this.byNumber(i, 0).to;
+    else if (this.inRun !== null) i = this.past(i, this.inRun === "marked").to;
+    while (i < limit && !this.full && !this.ended) {
       pattern.lastIndex = i;
       const token = pattern.exec(text);
       if (token === null || token.index >= limit) break;
@@ -269,6 +361,11 @@ export class Files<P> {
     const cut = Math.max(0, next - BEHIND);
     this.text = text.slice(cut);
     this.from = next - cut;
+    this.escapedTo -= cut;
+    if (this.coded !== null) {
+      this.coded.to -= cut;
+      if (this.coded.at !== null) this.coded.at = Math.max(0, this.coded.at - cut);
+    }
     for (const place of this.places) {
       if (place.at < cut) place.before += cut - place.at;
       place.at = Math.max(0, place.at - cut);
@@ -287,7 +384,7 @@ export class Files<P> {
   /** Takes what was met, and says where to go on. */
   private at(token: RegExpExecArray): number {
     const { index } = token;
-    const { data, tag, key, run, page, handler, macro, office, packed } = token.groups ?? {};
+    const { data, tag, key, run, page, handler, macro, office, packed, written, list, escaped } = token.groups ?? {};
     const after = index + token[0].length;
     if (tag !== undefined) this.tagged(tag, index, after);
     else if (key !== undefined) this.holder = key;
@@ -295,7 +392,10 @@ export class Files<P> {
     else if (page !== undefined) return this.page(index, after, page);
     else if (handler !== undefined) this.act(index);
     else if (macro !== undefined) this.ofMacros = true;
-    else if (packed !== undefined) this.tellAt("embedded-file", index);
+    else if (packed !== undefined) return this.packed(packed.toLowerCase(), index, after);
+    else if (written !== undefined) this.written(index, after);
+    else if (list !== undefined) return this.list(index);
+    else if (escaped !== undefined) return this.escaped(index);
     else if (office !== undefined) {
       // The first is what the file itself is. A chart or a formula is a drawing, whose words are among the text.
       if (this.documents++ > 0 && !/^(?:chart|formula|math)/.test(office)) this.tellAt("object", index);
@@ -319,15 +419,14 @@ export class Files<P> {
     this.acts = true;
   }
 
-  /** A page written into another's attribute: told where it has words, or is too long for a frame's own dressing. */
+  /** A page written into another's attribute: told where it has words, or is too long to be gone over for them. */
   private page(at: number, from: number, mark: string): number {
     const end = this.endFrom(from, mark);
-    const whole = end - from <= BEGINS;
-    const words = decodeAddress(this.text.slice(from, Math.min(end, from + BEGINS))).replace(
-      /<(style|script)\b[\s\S]*?<\/\1\s*>|<[^>]*>|&\w+;/gi,
-      " ",
-    );
-    if (whole && !/[\p{L}\p{N}]/u.test(words)) return from;
+    const to = Math.min(end, from + (from < this.judgedTo ? WITHIN : PAGE));
+    this.judgedTo = Math.max(this.judgedTo, to);
+    const markup = spelled(this.text.slice(from, to));
+    if (/<script\b|\son[a-z]+\s*=/i.test(markup)) this.act(at);
+    if (to === end && !showsWords(markup)) return from;
     this.tellAt("embedded-file", at);
     return end;
   }
@@ -343,34 +442,56 @@ export class Files<P> {
     return at;
   }
 
-  /** Tells a file of so many bytes judged so, and a picture. A web page's are stated with its words, by its reader. */
+  /** Tells what was judged so and has so many bytes, and a picture. A web page's are stated with its words, by its
+   * reader. */
   private judge(is: Judged, size: number, at: number): boolean {
-    const isFile = is === "file" || (typeof is === "object" && size >= is.from);
-    if (isFile) this.tellAt("embedded-file", at);
-    if (typeof is === "object" && is.picture && this.format !== "html") this.tellAt("picture", at);
-    return isFile;
+    const isTold = size >= is.from;
+    if (isTold) this.tellAt(is.kind, at);
+    if (is.picture && this.format !== "html") this.tellAt("picture", at);
+    return isTold;
+  }
+  /** Looks for a file in a text that is itself encoded and isn't told, `whole` being whether all of it is in hand. */
+  private within(bytes: Uint8Array, whole: boolean, at: number): void {
+    if (bytes.length < LEAST) return;
+    const files = new Files<null>("html");
+    files.take(latinOf(bytes), null);
+    files.end();
+    const kind = files.found.find((one) => one.kind === "embedded-file" || one.kind === "unread")?.kind;
+    if (kind !== undefined || !whole) this.tellAt(kind ?? "unread", at);
+  }
+
+  /** The first comma from `from`, if an address has one that near. */
+  private commaFrom(from: number): { readonly at: number; readonly length: number } | null {
+    if (this.comma === null || this.comma.from > from || this.comma.at < from) {
+      const found = COMMA.exec(this.text.slice(from, from + 2 * HEADER));
+      this.comma = { from, at: found === null ? from + HEADER : from + found.index, length: found?.[0].length ?? 0 };
+    }
+    const { at, length } = this.comma;
+    return length === 0 || at >= from + HEADER ? null : { at, length };
   }
 
   private address(at: number, colon: number): number {
     const { text } = this;
-    const near = text.slice(colon, colon + HEADER);
-    const comma = COMMA.exec(near);
+    const comma = this.commaFrom(colon);
     if (comma === null) return colon;
-    const says = SAYS.exec(`data:${spelled(near.slice(0, comma.index)).replace(/\s/g, "")}`);
+    const says = SAYS.exec(`data:${spelled(text.slice(colon, comma.at)).replace(/\s/g, "")}`);
     if (says === null) return colon;
-    const from = colon + comma.index + comma[0].length;
+    const from = comma.at + comma.length;
     const type = says[1] ?? "text/plain";
     const before = text.slice(Math.max(0, at - BEHIND), at);
-    // A program's own map of its lines, for whoever mends it.
-    if (/sourceMappingURL\s*=\s*$/.test(before)) return from;
+    const inPage = this.format === "html";
     if (/;base64$/i.test(says[2] ?? "")) {
-      const begins = spelled(/^[^"'`<>]*/.exec(text.slice(from, from + BEGINS))?.[0] ?? "").trimStart();
-      if (FILLED_IN.test(begins)) return from;
-      const digits = digitsOf(percented(begins));
-      if (digits.length < LEAST) return from;
+      if (FILLED_IN.test(spelled(text.slice(from, from + 64)).trimStart())) return from;
       const run = this.past(from, /(?:["'`]|&(?:quot|apos|#3[49]);)\s*$/.test(before));
+      // Its digits may be written by number themselves.
+      const isNumbered = /[&%\\]/.test(text.charAt(run.to));
+      if (isNumbered) this.escapedTo = Math.max(this.escapedTo, this.endFrom(from, before));
+      const first = text.slice(from, isNumbered ? from + BEGINS : Math.min(run.to, from + BEGINS));
+      const digits = digitsOf(percented(spelled(/^[^<>]*/.exec(first)?.[0] ?? "")));
       const more = () => fromBase64(digitsOf(percented(text.slice(from, run.to))));
-      this.judge(judged(fromBase64(digits), type, more), run.digits * 0.75, at);
+      const is = judged(fromBase64(digits), type, inPage, more);
+      const size = Math.max(run.digits, digits.length) * 0.75;
+      if (!this.judge(is, size, at) && is.text) this.within(more(), !run.goesOn, at);
       return run.to;
     }
     const end = this.endFrom(from, before);
@@ -378,46 +499,210 @@ export class Files<P> {
     this.judgedTo = Math.max(this.judgedTo, begin);
     const begins = spelled(text.slice(from, begin)).trimStart();
     if (FILLED_IN.test(begins)) return from;
-    const is = judged(
-      Uint8Array.from(percented(begins), (c) => c.charCodeAt(0) & 255),
-      type,
+    const bytes = bytesOf(percented(begins));
+    const is = judged(bytes, type, inPage, () =>
+      bytesOf(percented(spelled(text.slice(from, Math.min(end, from + 3 * PAGE))))),
     );
     // What stands in one that is told is told with it.
-    if (this.judge(is, end - from, at)) return end;
+    if (this.judge(is, ((end - from) * bytes.length) / Math.max(1, begin - from), at)) return end;
     // Another may stand in what is written as it reads.
+    this.escapedTo = Math.max(this.escapedTo, end);
     return from;
   }
 
-  private run(at: number): number {
-    const { text, format } = this;
-    const { to, digits: length, longest } = this.past(at, false);
+  private run(start: number): number {
+    const { text } = this;
+    // What stands before the digits may end in a letter or a digit of its own: a database's mark of hexadecimal ones, a
+    // string's of a line's end, and a byte that an address or a string writes by number.
+    const near = text.slice(start, start + 64);
+    const mark =
+      /^0?x(?=[0-9a-f]{38})/i.exec(near) ??
+      (text[start - 1] === "\\"
+        ? /^(?:u00|x)[0-9a-f]{2}|^[nrt]/i
+        : text[start - 1] === "%"
+          ? /^[0-9a-f]{2}/
+          : null
+      )?.exec(near);
+    const at = start + (mark?.[0].length ?? 0);
+    const { to, digits: length, longest, goesOn } = this.past(at, false);
     if (this.ofMacros) {
       this.ofMacros = false;
-      this.tellAt("macros", at);
+      this.tellAt("macros", start);
       return to;
     }
-    const digits = digitsOf(text.slice(at, Math.min(to, at + BEGINS)));
+    const first = digitsOf(text.slice(at, Math.min(to, at + BEGINS)));
     // Its first line may be a short one, after a name, as a calendar's is.
     const led = /(?<![A-Za-z0-9+/])([A-Za-z0-9+/]{4,})(?:\s|\\[nrt]|&#(?:10|13|x[ad]);)+$/i.exec(
-      text.slice(Math.max(0, at - BEHIND), at),
+      text.slice(Math.max(0, start - BEHIND), start),
     );
+    const isHex = /^[0-9a-f]+$/i.test(first);
     const all = () => digitsOf(text.slice(at, to));
+    const inPage = this.format === "html";
+    const of = (bytes: Uint8Array, size: number, more: () => Uint8Array) => ({
+      is: judged(bytes, null, inPage, more),
+      size,
+      more,
+    });
     const ways = [
-      judged(fromBase64(digits), null, () => fromBase64(all())),
-      ...(led === null ? [] : [judged(fromBase64(`${led[1]}${digits}`), null, () => fromBase64(`${led[1]}${all()}`))]),
-      ...(/^[0-9a-f]+$/i.test(digits) ? [judged(fromHex(digits), null, () => fromHex(all()))] : []),
+      of(fromBase64(first), length * 0.75, () => fromBase64(all())),
+      ...(led === null
+        ? []
+        : [of(fromBase64(`${led[1]}${first}`), length * 0.75, () => fromBase64(`${led[1]}${all()}`))]),
+      ...(isHex ? [of(fromHex(first), length / 2, () => fromHex(all()))] : []),
     ];
-    const is =
-      ways.find((way) => way !== "text" && way !== "unknown") ?? ways.find((way) => way === "text") ?? "unknown";
-    if (this.judge(is, length * 0.75, at)) return to;
-    // What a page keeps for its own program is written so too, and no first bytes tell it.
-    if ((is === "text" || is === "unknown") && format !== "html") {
+    const way = ways.find(({ is }) => is.known) ?? ways.find(({ is }) => is.text) ?? ways[0];
+    if (way === undefined) return to;
+    const { is, size } = way;
+    const { coded } = this;
+    if (!is.known) {
+      if (coded !== null && start <= coded.to && size >= Math.min(coded.from, 96)) {
+        this.coded = null;
+        if (size >= coded.from) this.tellAt(coded.kind, coded.at ?? start);
+        return to;
+      }
+      if (HOLDS_BYTES.test(this.holder ?? "")) {
+        this.tellAt("embedded-file", start);
+        return to;
+      }
+    } else if (size >= 96) this.coded = null;
+    if (is.kind === "unread") {
       // Lines of few kinds of digit are a list, of sums or of what a laboratory read, and each stands by itself.
-      const isMixed = /[g-z]/.test(digits) && /[G-Z]/.test(digits) && /\d/.test(digits);
-      if (HOLDS_BYTES.test(this.holder ?? "") || (is === "text" && length >= 1024)) this.tellAt("embedded-file", at);
-      else if ((isMixed ? length : longest) * 0.75 >= LARGE) this.tellAt("unread", at);
+      const isMixed = /[g-z]/.test(first) && /[G-Z]/.test(first) && /\d/.test(first);
+      const isBase32 = /^[A-Z2-7]+$/.test(first) && /[2-7]/.test(first);
+      const share = isHex ? 0.5 : isBase32 ? 0.625 : 0.75;
+      const isWhole = isMixed || isBase32 || (isHex && !SUMS.has(longest));
+      this.judge(is, (isWhole ? length : longest) * share, start);
+      return to;
     }
+    if (!this.judge(is, size, start) && is.text) this.within(way.more(), !goesOn, start);
     return to;
+  }
+
+  /** Remembers what the head of a letter's part says of the digits after it. */
+  private written(index: number, after: number): void {
+    const { text } = this;
+    if (!isEncoded(text.slice(after, after + WITHIN))) return;
+    // A signature is as long as it is, and holds nothing. The rest of the head stands between two empty lines.
+    const EMPTY = /(?:\r?\n|(?:\\r)?\\n)[> \t]*(?:\r?\n|(?:\\r)?\\n)/;
+    const head =
+      (text
+        .slice(Math.max(0, index - HEADER), index)
+        .split(EMPTY)
+        .at(-1) ?? "") + (text.slice(after, after + HEADER).split(EMPTY)[0] ?? "");
+    const type = /content-type\s*:\s*([\w.+/-]+)/i.exec(head)?.[1] ?? "";
+    if (!SEAL.test(type)) this.coded = { to: after + BEGINS, from: 96, kind: "embedded-file", at: null };
+  }
+
+  /** What was written as characters before base64 was, where the data stands after its first line; and what follows a mark
+   * of a key's. */
+  private packed(mark: string, index: number, after: number): number {
+    const { text } = this;
+    const to = after + BEGINS;
+    if (mark.startsWith("-----")) {
+      this.coded = /^-----begin (?:pgp message|pkcs ?#?7|cms)-/.test(mark)
+        ? { to, from: LEAST, kind: "embedded-file", at: index }
+        : { to, from: LARGE, kind: "unread", at: null };
+      return after;
+    }
+    if (mark.startsWith("begin-")) {
+      this.coded = { to, from: LEAST, kind: "embedded-file", at: index };
+      return after;
+    }
+    if (mark.startsWith("begin")) {
+      NAMED.lastIndex = after;
+      if (NAMED.exec(text) === null) return after;
+      let [end, size] = [NAMED.lastIndex, 0];
+      for (;;) {
+        DATA_LINE.lastIndex = end;
+        const line = DATA_LINE.exec(text);
+        if (line === null) break;
+        const bytes = plainly(line[1] ?? "").charCodeAt(0) - 32;
+        const digits = Math.ceil(bytes / 3) * 4;
+        const is = plainly(line[2] ?? "").length;
+        if (is < digits * 0.75 || is > digits + 4) break;
+        size += bytes;
+        end = DATA_LINE.lastIndex;
+      }
+      if (size < LEAST) return after;
+      this.tellAt("embedded-file", index);
+      return end;
+    }
+    const near = text.slice(after, after + BEGINS);
+    const isFile = mark.startsWith("=y")
+      ? Number(/^[^\r\n]{0,255}?\bsize=(\d{1,15})/.exec(near)?.[1] ?? 0) >= LEAST &&
+        /^[^\r\n]*\r?\n(?:=ypart[^\n]*\n)?[^\n]{100}/.test(near)
+      : /^[^:]{0,64}:(?:\s|\\[nr])*(?:[!-r]{40,}(?:\s|\\[nr])*){5}/.test(near);
+    if (isFile) this.tellAt("embedded-file", index);
+    return after;
+  }
+
+  /** Goes past a list of bytes from `at`, and gives the first `most` of them. */
+  private listed(at: number, most: number): { readonly to: number; readonly size: number; readonly first: number[] } {
+    const isPairs = this.pairs ?? isPair(this.text, at);
+    const one = isPairs ? NEXT_PAIR : NEXT_VALUE;
+    const first: number[] = [];
+    let [to, size] = [at, 0];
+    for (;;) {
+      one.lastIndex = to;
+      const found = one.exec(this.text);
+      if (found === null) break;
+      const digits = (found[1] ?? "").replace(/^.*:\s*/, "");
+      const value = isPairs ? Number.parseInt(digits, 16) : Number(digits);
+      if (!(value >= -128 && value < 256)) break;
+      if (size++ < most) first.push(value & 255);
+      to = one.lastIndex;
+    }
+    // One that reaches so near the end of what is in hand may go on after it.
+    this.inRun = to > this.text.length - HEADER && !this.isLast ? "list" : null;
+    this.pairs = this.inRun === null ? null : isPairs;
+    return { to, size, first };
+  }
+  private pairs: boolean | null = null;
+  private isLast = false;
+  private list(at: number): number {
+    const { to, size, first } = this.listed(at, BEGINS);
+    const bytes = Uint8Array.from(first);
+    // Small numbers alone are counts or marks, and numbers of two digits an amount each.
+    const isPairs = isPair(this.text, at);
+    if (
+      first.every((value) => value < 32) ||
+      (isPairs && !/[a-f]/i.test(this.text.slice(at, Math.min(to, at + BEGINS))))
+    )
+      return Math.max(to, at + 1);
+    this.judge(judged(bytes, null, this.format === "html"), size, at);
+    return Math.max(to, at + 1);
+  }
+
+  /** Goes past what is written by number from `at`, and says how many bytes it has and how many of them are so written. */
+  private byNumber(
+    at: number,
+    most: number,
+  ): { readonly to: number; readonly size: number; readonly by: number; readonly begins: string } {
+    let [to, size, by] = [at, 0, 0];
+    for (;;) {
+      NEXT_PLAIN.lastIndex = to;
+      const found = NEXT_PLAIN.exec(this.text);
+      if (found === null) break;
+      if (found[1] !== undefined) by++;
+      size += found[1] === undefined ? found[0].length : 1;
+      to = NEXT_PLAIN.lastIndex;
+    }
+    this.inRun = to > this.text.length - HEADER && !this.isLast ? "escaped" : null;
+    return { to, size, by, begins: numbered(this.text.slice(at, Math.min(to, at + most))) };
+  }
+  private escaped(at: number): number {
+    if (at < this.escapedTo) return at + 1;
+    const { to, size, by, begins } = this.byNumber(at, BEGINS);
+    this.escapedTo = to;
+    const is = judged(bytesOf(begins), null, this.format === "html");
+    // An address writes what is no letter so, and a program what would end its string: that hides no words but a space's.
+    const isHidden =
+      by >= size * 0.5 ||
+      (this.text[at] === "%" && by >= size * 0.05 && (!is.text || hasSentence(numbered(this.text.slice(at, to)))));
+    const from = is.known ? is.from : Math.max(is.from, MIGHT);
+    if ((is.known || isHidden) && this.judge({ ...is, from }, size, at)) return to;
+    this.inRun = null;
+    return at + 1;
   }
 }
 

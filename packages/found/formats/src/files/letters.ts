@@ -2,16 +2,8 @@
 // in a letter's body whose head is gone. A letter's own words are its text and no file, but where they are encoded.
 
 import type { Extent } from "@civicsmith/found-passages";
+import { isEncoded, isQuoted, SEAL, saidIn } from "./mail.ts";
 import type { Files } from "./scan.ts";
-
-/** A signature under a letter, which holds nothing else. */
-const SEAL = /^application\/(?:x-)?(?:pkcs7|pgp)-signature$/i;
-
-/** What a head says of its part under a name that begins `Content-`. */
-const saidIn = (head: string, name: string): string =>
-  new RegExp(`^content-${name}[ \\t]*:[ \\t]*([^\\r\\n]*)`, "im")
-    .exec(head.replace(/(?:\r\n|\r|\n)[ \t]+/g, " "))?.[1]
-    ?.trim() ?? "";
 
 /** Whether a head says that its part is a file, as far as its bytes need not say so. A picture's do. */
 function isFile(head: string): boolean {
@@ -19,7 +11,7 @@ function isFile(head: string): boolean {
   const [type, disposition] = [said("type"), said("disposition")];
   const kind = /^[^\s;]*/.exec(type)?.[0] ?? "";
   if (SEAL.test(kind)) return false;
-  const encoded = /^(?:base64|x-?uu|uuencode)/i.test(said("transfer-encoding"));
+  const encoded = isEncoded(said("transfer-encoding"));
   if (/^image\//i.test(kind) && encoded) return false;
   if (encoded || /^attachment\b/i.test(disposition) || /;\s*(?:file)?name\*?/i.test(`${disposition};${type}`))
     return true;
@@ -70,7 +62,7 @@ export class Letters {
     const isHead = /^content-(?:type|disposition|transfer-encoding)[ \t]*:/im.test(head);
     this.waits = isHead && isFile(head);
     const words = this.isQuoted ? unquoted(text) : text;
-    if (isHead) this.isQuoted = /^quoted-printable/i.test(saidIn(head, "transfer-encoding"));
+    if (isHead) this.isQuoted = isQuoted(saidIn(head, "transfer-encoding"));
     return this.isTold ? null : words;
   }
 }

@@ -128,7 +128,11 @@ export function lettersIn(text: string): "mbox" | "emlx" | null {
 }
 
 /** Whether a text is the body of a letter in parts, whose head is gone, by its first lines: a part's head follows a line
- * that begins with two dashes, as most programs' own marks do again, after whatever words are meant for a program that
- * knows no parts. */
-export const opensParts = (text: string): boolean =>
-  /(?:^|[\r\n])--\S[^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.test(text);
+ * that begins with two dashes, as most programs' own marks do again, after no more than a few words meant for a program
+ * that knows no parts. A text on how such a letter is written has more before it, or a heading or a fence. */
+export function opensParts(text: string): boolean {
+  const mark = /(?:^|[\r\n])--\S[^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.exec(text);
+  if (mark === null) return false;
+  const before = text.slice(0, mark.index).trim();
+  return before.length <= 400 && !/^#|```|~~~/.test(before);
+}

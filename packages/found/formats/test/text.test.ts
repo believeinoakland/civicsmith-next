@@ -6,7 +6,19 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
-import { activeIn, base64, lines, OBJECT, PDF, png, untold } from "./support/within.ts";
+import {
+  activeIn,
+  base64,
+  lines,
+  mixed,
+  OBJECT,
+  PDF,
+  packed,
+  png,
+  prose,
+  untold,
+  uuencoded,
+} from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const { window_bytes, unit_chars, piece_units } = readBounds.reading;
@@ -460,6 +472,8 @@ test("an object within an office document written as one XML file is told, and a
 });
 
 test("a file in a plain text, a Markdown file, a calendar or a JSON file is told", async () => {
+  const partOf = (length: number, type = "application/x-y; name=s.enc"): string =>
+    `Content-Type: ${type}\nContent-Transfer-Encoding: base64\n\n${lines(untold(length))}\n`;
   const cases: [string, C.DocumentFormat, readonly string[]][] = [
     [
       `# Minutes\n\n[file](data:application/pdf;base64,${PDF})\n\n![](data:image/png;base64,${png(9, 9, 90)})`,
@@ -467,10 +481,58 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
       ["embedded-file ¶2"],
     ],
     [`Some words\n\n${lines(PDF)}\n`, "text", ["embedded-file ¶2"]],
-    ["begin 644 a.pdf\nM)5!$1BTQ+C0*)<3EY>MZ%S8KN@TS$1E8W1I;VX@+T9L871E\n`\nend\n", "text", ["embedded-file ¶1"]],
-    ["=ybegin line=128 size=9 name=a.pdf\nabc\n=yend size=9\n", "text", ["embedded-file ¶1"]],
-    ["(This file must be converted with BinHex 4.0)\n\n:$f*TEQKPH#jdCA0\n", "text", ["embedded-file ¶1"]],
-    [`-----BEGIN PGP MESSAGE-----\n\n${untold(60)}\n`, "text", ["embedded-file ¶1"]],
+    [uuencoded(packed(900)), "text", ["embedded-file ¶1"]],
+    [`${uuencoded(packed(900)).replace(/^/gm, "> ")}`, "text", ["embedded-file ¶1"]],
+    [JSON.stringify({ letter: `See:\n${uuencoded(packed(900))}` }), "json", ["embedded-file ¶1 (letter)"]],
+    [`=ybegin line=128 size=900 name=a.pdf\n${"abc=".repeat(32)}\n=yend size=900\n`, "text", ["embedded-file ¶1"]],
+    [
+      `(This file must be converted with BinHex 4.0)\n\n:${lines("$f*TEQKPH#jdCA0".repeat(30), 64)}:\n`,
+      "text",
+      ["embedded-file ¶1"],
+    ],
+    [`-----BEGIN PGP MESSAGE-----\n\n${lines(untold(300), 64)}\n`, "text", ["embedded-file ¶1"]],
+    // The words of a text in an encoding of one country, in base64 with no address and in hexadecimal digits.
+    [
+      JSON.stringify({ name: "s.txt", content: base64(Buffer.from(`§ 12 é ${prose(900)}`, "latin1")) }),
+      "json",
+      ["embedded-file ¶1 (content)"],
+    ],
+    // Digits as databases write them.
+    [`INSERT (0x${Buffer.from(packed(900)).toString("hex")});`, "text", ["embedded-file ¶1"]],
+    [`One\n\n\\x${Buffer.from(packed(900)).toString("hex")}`, "text", ["embedded-file ¶2"]],
+    // Bytes as lists of numbers, as Node, a browser and other programs write them.
+    [JSON.stringify(Buffer.from(packed(900))), "json", ["embedded-file ¶1 (data)"]],
+    [JSON.stringify({ file: new Uint8Array(packed(900)) }), "json", ["embedded-file ¶1 (file)"]],
+    [Buffer.from(packed(900)).toString("hex").replace(/../g, "$& "), "text", ["embedded-file ¶1"]],
+    [JSON.stringify([...mixed(7000)]), "json", ["unread ¶1"]],
+    [JSON.stringify(Array.from({ length: 9000 }, (_, i) => (i * 37) % 1000)), "json", []],
+    // A head of a letter's part anywhere in a text, quoted, in a string, or as names and values.
+    ...[
+      `Hello:\n\n${partOf(3000)}`,
+      `One\n\nTwo\n${partOf(160).replace(/^/gm, "> ")}`,
+      `${"Words that go on.\n\n".repeat(9)}--B\n${partOf(3000)}`,
+    ].map((text): [string, C.DocumentFormat, readonly string[]] => [
+      text,
+      "text",
+      [`embedded-file ¶${text.trim().split("\n\n").length}`],
+    ]),
+    [JSON.stringify({ raw: partOf(3000) }), "json", ["embedded-file ¶1 (raw)"]],
+    [
+      JSON.stringify({ headers: [{ name: "Content-Transfer-Encoding", value: "base64" }], data: untold(160) }),
+      "json",
+      ["embedded-file ¶1 (data)"],
+    ],
+    [partOf(3000, "application/pkcs7-signature"), "text", []],
+    // What is only written about.
+    ["Write `Content-Transfer-Encoding: base64` first.\n\nThen the digits: `JVBERi0xLjcK`.", "text", []],
+    ["begin 644 name\nThe data follow it. M and so on\nend\n", "text", []],
+    ["It opens with\n\n-----BEGIN PGP MESSAGE-----\n\nand the data follow.", "text", []],
+    ["# Parts\n\n```\n--B\nContent-Type: application/json\n\n{}\n```\n", "text", []],
+    [
+      `-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n${lines(untold(9000), 64)}\n-----END PGP PUBLIC KEY BLOCK-----`,
+      "text",
+      [],
+    ],
     [
       `BEGIN:VCALENDAR\nATTACH;ENCODING=BASE64:${PDF.slice(0, 12)}\n ${lines(PDF.slice(12), 74).replaceAll("\n", "\n ")}\n`,
       "text",
@@ -533,6 +595,12 @@ test("a mailbox's attachments are told, and Apple's letters' and those of a lett
     [body + coded("application/octet-stream", untold(200_000)), ["embedded-file ¶4"]],
     [body + coded("text/plain; charset=utf-8", base64("Words nobody can read here")), ["embedded-file ¶4"]],
     [body + coded("image/png", png(80, 20, 600)), []],
+    // The name of its encoding may stand in marks, after a remark, or be one that nobody knows.
+    ...['"base64"', "(of its own) base64", "x-own"].map((way): [string, readonly string[]] => [
+      body + part(`Content-Type: text/plain\nContent-Transfer-Encoding: ${way}`, untold(160)),
+      ["embedded-file ¶4"],
+    ]),
+    [body + part("Content-Type: text/plain\nContent-Transfer-Encoding: 8bit", "Words"), []],
     // A page in a letter is written quoted, and its lines end in the middle of an address.
     [
       body +

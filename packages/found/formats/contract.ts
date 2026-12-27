@@ -1096,11 +1096,12 @@ export type EnvelopeRead = {
  *
  * A web page, an XML file, a plain text, a JSON file and a delimited one have no parts, and may hold whole files in their
  * characters. Each is an `embedded-file`, and nothing of it is opened: its first bytes are decoded, by which it is told.
- * They stand at an address of its own (`data:`) wherever it is written, in a tag, a style, a script or a comment; in a
- * page within a page (`srcdoc`) that has words; as base64 or hexadecimal digits, as Word, Excel and OpenDocument write an
- * object into one XML file; as older mail writes bytes (uuencode, yEnc, BinHex); in an encrypted message; and in a mailbox
- * or the body of a letter as each part that is no words, is named as a file, or is encoded. `part` is the paragraph it
- * stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
+ * One pass over the characters, whatever the format makes of them, looks for an address of its own (`data:`), in a tag, a
+ * style, a script or a comment; a page within a page (`srcdoc`); base64 and hexadecimal digits, as office programs,
+ * databases and others write a file; bytes written by number (`%25`, `\x25`, `&#37;`) or as a list of numbers; what
+ * older mail writes (uuencode, yEnc, BinHex); an encrypted message; and the digits after a `Content-Transfer-Encoding`.
+ * In a mailbox or the body of a letter each part is told that is no words, is named as a file, or is encoded. `part` is
+ * the paragraph it stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
  * (`¶12 (embed)`, `csv!4:4`). In XML a document within the document is an `object`, and its macros are `macros`, not
  * read. What stands within a file that is told is told with it.
  *
@@ -1108,21 +1109,29 @@ export type EnvelopeRead = {
  * called for short; an attribute named for an event of HTML's or SVG's; an address that is a script (`javascript:`); or
  * what OpenDocument binds to an event. What it fetches from elsewhere is not told.
  *
- * Told by its first bytes and then by its declared type, what a page is dressed with is not listed: a font; a style, a
- * script or a manifest; a picture with a side under 500 points or of fewer than 1,024 bytes, or under 4,096 where its
- * first bytes don't give its sides; and a drawing by lines (SVG), a sound or a film under 16,384 bytes. Any larger one
- * is, and a TIFF of any size, which pages are scanned and faxed as. A small picture may have words too, as a strip cut
- * from a page has: each is stated among what was not read (`picture-unread`), but one of a single point, and in a web
- * page one in a style, a script or a comment. Of a chart or a formula in an XML file the words are among its text, and it
- * is not listed.
+ * What is met is judged by its first bytes, and then by its declared type, and told from so many bytes on:
+ * - 256: a file known by its first bytes (a PDF, a ZIP, an office file, a TIFF, an archive), an encrypted message, and what
+ *   older mail wrote; and a page within a page, by the letters of its words. Fewer are an example of how one begins.
+ * - 768, words that nothing declares, in UTF-8, UTF-16 or windows-1252; in a web page 6,144.
+ * - 1,024: what an address declares to be anything else; a gzip, but one that nothing declares in a web page from 6,144.
+ * - 6,144, as an `unread`: what nothing tells, or a font, a sound or a picture whose first bytes are none's. A small PDF or
+ *   the picture of a page takes as many. A program's settings (JSON) from as many too, but in a web page only where they
+ *   hold a sentence. Lines of hexadecimal digits as long as a sum of them is are a list, and each is judged by itself.
+ * - 16,384: a drawing by lines (SVG), a sound, a film or its captions; as an `unread`, a key or a certificate.
+ * - 96, the digits after a `Content-Transfer-Encoding`, but a signature's; any, an element of an office file that holds
+ *   bytes, and a part of a mailbox.
+ * - A picture of points from 1,024, or 4,096 where its first bytes don't give its sides, and none with a side under 500
+ *   points. A small one may have words too, as a strip cut from a page has: each is stated among what was not read
+ *   (`picture-unread`), but one of a single point, and in a web page one in a style, a script or a comment.
  *
- * Digits that nothing declares and whose first bytes are of no kind known are an `embedded-file` from 1,024 of them on if
- * they give a text, and an `unread` from 16,384 bytes on if nothing tells what they give; lines of hexadecimal digits, or
- * of letters of one case, are then a list, and each is judged by itself. In a web page, whose program keeps its state so,
- * both are passed over, and so are, in every text, shorter ones, what a program puts together or decrypts as it runs, an
- * address whose letters a style writes by number, a file inside a picture, a style or a file that is itself encoded,
- * digits written in lines of fewer than 40 with no address, and a file of no kind known whose lines go on, as long as
- * they, from the last line of another's.
+ * What a page is made of is not listed: a font, WebAssembly, and the state that ASP.NET keeps in a page, each by its
+ * header; and a style, a script, a manifest and a program's map of its lines. Whatever is itself encoded, is text and is
+ * not told is gone over for a file in it, and is an `unread` where it is too long for that. Of a chart or a formula in an
+ * XML file the words are among its text, and it is not listed.
+ *
+ * Of one text 200,000 are told, and an `unread` after them where there are more. No sign shows a file that a program puts
+ * together or decrypts as it runs, or that stands in pieces shorter than these or in lines of fewer than 40 digits with no
+ * address; nor one within a picture, or in the place of a page's own state behind that state's header.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
