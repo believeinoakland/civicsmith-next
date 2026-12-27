@@ -49,4 +49,5 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 ## Must act
 
 - `slice/plan-replies` `PlanRepliesStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.
+- `slice/plan-replies` `PlanMoment` -> none: its comment says that a stage ahead is one that `slice/escalation` proposes to the call.
 - `slice/plan-replies` * -> none: `slice/assistant`, its one user, is a contract alone and takes `ReplyRuns` and `registerReplyRuns`, which stand as they were. No screen draws `BeforeReply` yet.

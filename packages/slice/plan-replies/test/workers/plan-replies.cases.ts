@@ -3,6 +3,7 @@ import { limitToProjects } from "@civicsmith/intake-withholding";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { type ActionAsked, type MoveAsked, moveAction } from "@civicsmith/slice-action";
 import { readAction, recordReceived, recordSent, stateClock } from "@civicsmith/slice-action-dates";
+import { recordConsequence } from "@civicsmith/slice-breach-effects";
 import { changePursuit, openEscalation } from "@civicsmith/slice-escalation";
 import {
   changePlan,
@@ -86,9 +87,9 @@ async function actionOn(w: World, one: OneOfEach, on: Planned) {
   const { option } = (await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" } })).option;
   const chosen = { plan: on.plan, options: [option], as: "chosen", why: null, remind: [] } as const;
   await w.done("ann", decideOptions, { ...chosen, seen: await seenOf(w, on.plan) });
-  const asked: Omit<ActionAsked, "project"> = {
+  const asked: Omit<ActionAsked, "project" | "claimsBreach" | "override"> = {
     ...{ kind: "other", name: wrote("A letter to the office"), asks: wrote("Publish the lease.") },
-    ...{ to: { is: "office", office: one.office }, rests: [], claimsBreach: false, override: null, replyOwed: true },
+    ...{ to: { is: "office", office: one.office }, rests: [], replyOwed: true },
     ...{ follows: null, forStep: null },
   };
   const { action } = await w.done("ann", startOption, {
@@ -275,6 +276,37 @@ export const Cases = casesObject({
       await w.refused("dee", proposeOption, { request: null, proposal: proposal(on, [one.question]) }),
       "not_a_participant",
     );
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a proposal may rest on what a breach did, and is withheld whole from who may not see that": async (state, env) => {
+    const { w } = world(state, env);
+    const one = await oneOfEach(w);
+    const on = await planOn(w, await opened(w, "Was the pier leased twice?"), "The team's own", null);
+    const states = {
+      ...{ norm: one.norm, portion: null, measure: { in: "people" } },
+      affected: { is: "class", says: wrote("The harbour's tenants"), entity: null },
+      extent: { state: "assessed", least: "1", most: "9", how: wrote("The clerk counted them."), restsOn: [] },
+      ...{ period: { from: null, to: null }, followsBy: null },
+    };
+    const { consequence } = await w.done("ann", recordConsequence, {
+      determination: one.determination,
+      states,
+    } as never);
+    const asked = proposal(on, [consequence.consequence]);
+    const held = await propose(w, "ann", asked);
+    const read = async (who: Who) => {
+      const { proposals, withheld } = await w.done(who, optionProposals, { plan: on.plan, run: null });
+      return [proposals.map((its) => its.proposal), withheld];
+    };
+    assert.deepEqual(
+      [await read("ann"), await read("cy")],
+      [
+        [[held], false],
+        [[], true],
+      ],
+    );
+    assert.equal(await w.refused("cy", proposeOption, { request: null, proposal: asked }), "support_unknown");
   },
 
   // canon:yk45f5 — The planning run lists every option it proposes, with no cut-off
