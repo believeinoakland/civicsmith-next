@@ -17,7 +17,7 @@ import type { Named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
 import { type WorkedOut, workingOf } from "./outcome.ts";
 import { normShown } from "./reading.ts";
-import { isTerm, type LaidRow, laidStill } from "./standing.ts";
+import { documentsLaid, isTerm, type LaidRow, laidStill } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { LEFT_OUT, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { kindsOf, mayBe } from "./unread.ts";
@@ -53,10 +53,12 @@ function leavingOf(
   const kinds = kindsOf(question);
   if ("document" in what) {
     const { document } = what;
-    const isLaid = laidStill(working.rows, asked).some(({ slots }) => slots.some((one) => one.document === document));
+    const isLaid = documentsLaid(laidStill(working.rows, asked)).includes(document);
     const isUnread = working.parts.get(asked)?.unread.includes(document) === true && !isLaid;
     if (!isUnread || !toldOf(state, eyes, [document]).has(document)) return refuse("nothing_to_leave_out");
     const may = kinds.filter((kind) => mayBe(state, document, [kind]));
+    // One of which a look's term alone can't be read is of no kind asked for: the look is left out, and not the document.
+    if (may.length === 0) return refuse("nothing_to_leave_out");
     return accept({ working, question, row: null, documents: [{ document, kinds: may }] });
   }
   const row = laidStill(working.rows, asked).find(({ laid }) => laid === what.laid);
@@ -81,11 +83,12 @@ const isSure = (state: State, document: string): boolean => searchedIn(state, do
 
 /** Whether it is of none of the kinds: the words that such a one must hold don't all stand in it. A kind that needs no
  *  words can't be told by them. */
-function kindFinds(state: State, { documents }: Leaving): Finds {
+function kindFinds(state: State, { question, documents }: Leaving): Finds {
+  const isTold = kindsOf(question).every(({ holds }) => holds.length > 0);
   const each = documents.map(({ document, kinds }): Finds => {
     const isOne = kinds.some(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
     if (isOne) return "otherwise";
-    return isSure(state, document) && kinds.every(({ holds }) => holds.length > 0) ? "so" : "nothing";
+    return isSure(state, document) && isTold ? "so" : "nothing";
   });
   // Of a look one document that isn't what it was laid as is enough.
   return each.includes("so") ? "so" : each.includes("nothing") ? "nothing" : "otherwise";
@@ -98,16 +101,17 @@ function sayingFinds(state: State, { working, question, row, documents }: Leavin
   const isKnown = documents.every(
     ({ document, kinds }) => isSure(state, document) && kinds.every(({ holds }) => holds.length > 0),
   );
-  if (row?.lays === "look") {
-    const look = given?.looks.find(({ looked }) => looked === row.laid);
-    const isNamed = look?.held.some(({ named }) => named.length > 0) === true;
-    return isNamed ? "otherwise" : isKnown ? "so" : "nothing";
-  }
   const asks = asksOf(list, question.question);
   const isThere = documents.some(({ document }) => {
     const { places, joined } = placesIn(state, document, asks);
     return places.length > 0 || joined > 0;
   });
+  if (row?.lays === "look") {
+    const look = given?.looks.find(({ looked }) => looked === row.laid);
+    const isNamed = look?.held.some(({ named }) => named.length > 0) === true;
+    // By which words it was searched is the member's choice: where what is asked stands there, of whatever, it is their word.
+    return isNamed ? "otherwise" : isKnown && !isThere ? "so" : "nothing";
+  }
   const laid = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find((one) => one.laid === row?.laid);
   const read = laid === undefined ? null : readLaid(list.list, question.question, laid, asked.by);
   if (isThere || read?.ok === true) return "otherwise";

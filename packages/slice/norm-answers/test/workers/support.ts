@@ -1,5 +1,6 @@
 // What the cases do again and again: the bylaw on contracts, in force and binding on the city; the signing of a contract,
 // dated by a paper; and the papers laid before the questions of its list.
+import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
@@ -135,8 +136,9 @@ export const read = async (w: World, of: Of, who: Who = "ann") => {
   await rested();
   return (await w.done(who, readNormAnswers, of)).norm;
 };
-/** Lets the runtime write what was stored. A case otherwise works without a pause from its first act to its last, and on a
- *  loaded machine the runtime gives up a write that waits so long. */
+/** Lets the runtime write what was stored. Every wait in a case is met in memory, so it would otherwise be one event from
+ *  its first act to its last, and the runtime, which writes between events, gives up a write that waits half a minute. A
+ *  team's copy has no such case: each call is an event of its own, and a firing writes each norm in its own transaction. */
 export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 /** The reading of one question. */
 export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
@@ -168,3 +170,13 @@ export const expunge = (w: World, document: string) =>
     ground: { ground: "unlawful_to_hold" },
     reason: "It may not be held.",
   } as never);
+
+/** The table of the store that holds a declared one. */
+export function tableIn(state: DurableObjectState, name: string): string {
+  const rows = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")].map((row) =>
+    String(row.name),
+  );
+  const found = rows.filter((one) => one.endsWith(name));
+  assert.equal(found.length, 1, `${name}: ${found.join()}`);
+  return `"${found[0]}"`;
+}

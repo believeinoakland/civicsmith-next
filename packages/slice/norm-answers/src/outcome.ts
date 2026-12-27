@@ -19,10 +19,10 @@ import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
-import { listsNoDay, lookLaid, passageLaid, shownIn } from "./laid.ts";
+import { listsNoDay, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
-import { holds, type Lost, lostOf } from "./removed.ts";
+import { type Hold, holdOf, type Lost, lostOf } from "./removed.ts";
 import type { Pair } from "./spelling.ts";
 import { documentsLaid, isTerm, type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
@@ -44,8 +44,7 @@ export type Part = {
   readonly untold: readonly string[];
   readonly digest: string;
   readonly lost: readonly Lost[];
-  readonly held: boolean;
-};
+} & Hold;
 export type WorkedOut = {
   readonly pair: Pair;
   readonly list: ListHeld;
@@ -119,6 +118,7 @@ function answerOf(
     .map(({ laid, slots }) => ({ laid, slots: slots.filter(({ document }) => counts(document)) }))
     .filter(({ slots }) => !slots.every(isTerm));
   const inLooks = looks.flatMap(({ slots }) => slots.filter((slot) => !isTerm(slot)));
+  const termsOf = looks.flatMap(({ slots }) => slots.filter(isTerm));
   const unread = [
     ...passages.flatMap(({ slot, shows }) => (shows === null ? [slot.document] : [])),
     // What the pages that nobody read list or name isn't known, though another document of the record covers its days.
@@ -126,6 +126,8 @@ function answerOf(
     ...inLooks
       .filter((slot) => searchedIn(state, slot.document).through === "part" || listsNoDay(state, held, slot))
       .map(({ document }) => document),
+    // A record searched without a term that can't be read now would be silent for want of it.
+    ...termsOf.filter(({ pieces }) => pieceRead(state, pieces.get("term")) === null).map(({ document }) => document),
   ];
   return {
     question: question.question,
@@ -140,7 +142,7 @@ function answerOf(
 }
 
 /** The questions that a day of the list is counted from, or a judgment's span. */
-function countedFrom(value: unknown, found: Set<string> = new Set()): ReadonlySet<string> {
+export function countedFrom(value: unknown, found: Set<string> = new Set()): ReadonlySet<string> {
   if (typeof value !== "object" || value === null) return found;
   const { the, question, span } = value as { the?: unknown; question?: unknown; span?: Record<string, string> | null };
   if (the === "question" && typeof question === "string") found.add(question);
@@ -228,7 +230,7 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
       untold: [...new Set([...unread, ...untold])].filter(counts).sort(),
       digest,
       lost,
-      held: holds(state, given, lost),
+      ...holdOf(state, given, lost),
     };
   };
   const parts = [

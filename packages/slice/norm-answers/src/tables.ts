@@ -107,11 +107,12 @@ export const SUM = table(
   "exported",
 );
 /** What was removed of a question, or of the act's days where `question` is empty: the document by its id, when, the
- *  place in the list's order of its kind, and whether it holds the question still. It tells no kind and no reading. */
+ *  place in the list's order of its kind, and whether it holds the question still: not at all where its going changed
+ *  nothing, and no more while one of the documents stands that ended it (`ended_by`). It tells no kind and no reading. */
 export const REMOVED = table(
   "answers_removed",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, place INTEGER, list TEXT, version INTEGER, for_good INTEGER NOT NULL, holds INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, place INTEGER, list TEXT, version INTEGER, for_good INTEGER NOT NULL, holds INTEGER NOT NULL, ended_by TEXT)`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question)`,
   ],
   "exported",

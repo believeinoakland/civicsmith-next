@@ -163,7 +163,9 @@ function spellingOf(slots: readonly Slot[]): string {
 function givesWay(row: LaidRow, lays: C.LaidAsked, slots: readonly Slot[]): boolean {
   if (row.lays !== lays.lays) return false;
   if (row.lays === "look") {
-    const kindOf = ({ slot }: Slot) => (slot.startsWith("term:") ? slot : slot.split(":")[0]);
+    // A term is the words it was given by: by others an item that was found may be named no more.
+    const kindOf = ({ slot, pieces }: Slot) =>
+      slot.startsWith("term:") ? `${slot} ${pieces.get("term")?.address}` : slot.split(":")[0];
     return row.slots.every((one) =>
       slots.some((each) => kindOf(each) === kindOf(one) && each.document === one.document && each.day === one.day),
     );

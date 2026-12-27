@@ -236,14 +236,14 @@ export function silenceOf(a: Asked): Silence {
   const lists = new Set<NotReadCode>();
   for (const l of a.looks.flatMap((x) => x.listed)) {
     const code = documentCode(l.of, listing);
-    if (code) {
-      lists.add(code.why);
-      continue;
-    }
+    if (code) lists.add(code.why);
+    if (code?.aside) continue;
     // A day on which one list has two meetings needs the minutes of two.
     const own = new Map<Day, number>();
     for (const d of l.days) if (within(d.day)) own.set(d.day, (own.get(d.day) ?? 0) + 1);
     for (const [day, count] of own) listed.set(day, Math.max(count, listed.get(day) ?? 0));
+    // One that isn't shown to be such a list covers no day; a sitting that it tells of may have been one all the same.
+    if (code) continue;
     if (l.through !== "whole" || l.days.some((d) => d.read.text === "machine")) {
       if (l.through !== "part") lists.add("text_unchecked");
       continue;

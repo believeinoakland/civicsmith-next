@@ -126,6 +126,12 @@ test("only what counts as evidence answers, and what gives no reading isn't pass
     assert.equal(reads(amount(), { laid: [one] }), alone);
     assert.equal(reads(amount(), { laid: [good, one] }), beside);
   }
+  // One laid as of a kind that counts for less, without the words of that kind, isn't of it, and isn't outranked as such.
+  const less = kind("memo", "the memorandum", { holds: ["memorandum"] });
+  const ranked = amount({}, { settledBy: [...of(0).settledBy, less] });
+  const memo = (marks: rq.WordsRead[]) => laid("other", "memo", "Total price: $40,000", { doc: { marks } });
+  assert.equal(reads(ranked, { laid: [good, memo([])] }), "not_that_document");
+  assert.equal(reads(ranked, { laid: [good, memo([read("A memorandum")])] }), "yes");
   const body = amount({}, { settledBy: [kind("contract", "the contract", { fromBody: true })] });
   assert.equal(reads(body, { laid: [good] }), "not_from_body");
   assert.equal(reads(body, { laid: [sum("$72,000", { doc: { had: "from_body" } })] }), "yes");
@@ -302,6 +308,7 @@ test("which name a document gives itself", () => {
 
 test("a record is silent only where it is whole and every item on the act is accounted for", () => {
   const by = (...looks: rq.RecordLooked[]) => reads(vote(), { looks });
+  const { absence: absence_ } = of(1).takes as { absence: rq.AbsenceFrom };
   const whole = look();
   assert.equal(by(whole), "no");
   assert.equal(by(look({ items: { "2026-02-24": "24-118: continued to 10 March" } })), "no");
@@ -358,6 +365,17 @@ test("a record is silent only where it is whole and every item on the act is acc
   assert.equal(by(whole, look({ id: "2", items: { "2026-02-24": "Acme Paving: item 5" } })), "named_unread");
   const more = { days: [{ day: "2026-02-17", read: read("17 February") }] };
   assert.equal(by(whole, { ...look({ id: "2", listed: more }) }), "record_incomplete");
+  // A list without the words that show it to be one covers nothing, and its days count; one that isn't the body's is none.
+  const shown = { ...absence_, listed: { ...absence_.listed, holds: ["Agreement"] } } as rq.AbsenceFrom;
+  const beside = (over: Partial<rq.DocumentLaid>, own = false) =>
+    reads(vote({ absence: { ...shown, listed: { ...shown.listed, fromBody: own } } }), {
+      looks: [
+        { ...whole, listed: whole.listed.map((one) => ({ ...one, of: { ...one.of, had: "from_body" as const } })) },
+        look({ id: "2", listed: { ...more, of: doc("calendar", over) } }),
+      ],
+    });
+  assert.equal(beside({ marks: [] }), "record_incomplete");
+  assert.equal(beside({}, true), "no");
   // Two calendars, joined.
   const year_ = (begins: string, reaches: string) => ({
     ...(whole.listed[0] as rq.RecordLooked["listed"][number]),
@@ -387,9 +405,8 @@ test("a record is silent only where it is whole and every item on the act is acc
     ],
     ["no", "record_incomplete", "record_incomplete", "record_incomplete"],
   );
-  const { absence } = of(1).takes as Extract<rq.Takes, { kind: "vote" }>;
   assert.equal(
-    reads(vote({ absence: { ...absence, yearly: false } }), { looks: [{ ...whole, listed: [named("2026")] }] }),
+    reads(vote({ absence: { ...absence_, yearly: false } }), { looks: [{ ...whole, listed: [named("2026")] }] }),
     "record_incomplete",
   );
   // An act whose day is not sure is looked for to its last.

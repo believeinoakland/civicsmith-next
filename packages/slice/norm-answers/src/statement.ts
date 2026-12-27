@@ -1,6 +1,6 @@
 // Civicsmith's statement of a norm and an act, for whoever puts it into words. Where it is to stand outside the team it is
 // worked out from the documents that may go alone, and is given only where they lead to what all that counts leads to.
-import { daysIn, type WordsRead } from "@civicsmith/found-rule-questions";
+import { daysIn, type RuleQuestion, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -11,8 +11,8 @@ import { named } from "./named.ts";
 import { markOf } from "./noted.ts";
 import { type WorkedOut, workingOf } from "./outcome.ts";
 import { isWithheld, reachesOf, wordsOf } from "./reading.ts";
-import { isEnded, placeOf } from "./removed.ts";
-import { documentsLaid, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
+import { endersOf, placeOf } from "./removed.ts";
+import { documentsLaid, type LaidRow, type LeftOutRow, laidStill, type Rows } from "./standing.ts";
 import { idOf, State } from "./state.ts";
 import { WORDS } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -21,23 +21,48 @@ import { accept, refuse } from "./values.ts";
 
 /** One thing left out, with the documents of it and the kind it was laid as. */
 type Out = { readonly one: LeftOutRow; readonly documents: readonly string[]; readonly as: string | null };
+/** The passage of something laid, where its document is of many acts: each such passage is left out by itself, since what
+ *  else is laid of the document says nothing of it. `null` where the document stands for the whole. */
+function passageOf({ lays, slots: [slot] }: LaidRow, { settledBy }: RuleQuestion): string | null {
+  if (lays === "look" || slot === undefined) return null;
+  if (settledBy.some((kind) => kind.ofOneAct && kind.document === slot.as)) return null;
+  return slot.pieces.get("shows")?.address ?? "";
+}
 /** What was left out of each question and not laid again since: of one left out more than once, the last alone. One that
  *  is gone, and that the copy itself had found to be beside the point, is none any more. */
 function outsOf(state: State, { rows, list, pair }: WorkedOut): readonly Out[] {
   const counts = (document: string) => countsHere(state, null, pair.project, document);
-  return list.list.questions.flatMap(({ question }) => {
-    const laidNow = new Set(documentsLaid(laidStill(rows, question)));
+  return list.list.questions.flatMap((question) => {
+    const key = (document: string, passage: string | null) => canonicalJson([document, passage]);
+    const still = laidStill(rows, question.question);
+    const laidNow = new Set([
+      ...documentsLaid(still).map((document) => key(document, null)),
+      ...still.flatMap((row) => documentsLaid([row]).map((document) => key(document, passageOf(row, question)))),
+    ]);
     const last = new Map<string, Out>();
-    for (const one of rows.leftOut.filter((each) => each.question === question)) {
+    for (const one of rows.leftOut.filter((each) => each.question === question.question)) {
       const laid = rows.laid.find((row) => row.laid === one.laid);
       const documents = one.document === null ? documentsLaid(laid === undefined ? [] : [laid]) : [one.document];
       const as = laid?.slots[0]?.as ?? null;
-      const fresh = documents.filter((document) => !laidNow.has(document));
-      for (const document of fresh) last.delete(document);
-      for (const document of fresh) last.set(document, { one, documents: [document], as });
+      const passage = laid === undefined ? null : passageOf(laid, question);
+      for (const document of documents) {
+        const its = key(document, passage);
+        last.delete(its);
+        if (!laidNow.has(its)) last.set(its, { one, documents: [document], as });
+      }
     }
     return [...last.values()].filter(({ one, documents }) => !one.checked || documents.every(counts));
   });
+}
+/** Each document once of a question, as it is told: by what a member alone says of one of its passages, before what the
+ *  copy found of another. */
+function onceEach(outs: readonly Out[]): readonly Out[] {
+  const each = new Map<string, Out>();
+  for (const out of outs) {
+    const its = canonicalJson([out.one.question, ...out.documents]);
+    if (each.get(its)?.one.checked !== false || !out.one.checked) each.set(its, out);
+  }
+  return [...each.values()];
 }
 const hasWords = (state: State, act: string): boolean =>
   state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
@@ -55,7 +80,7 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
   const went = documents.filter((id) => !counts(id)).map((id) => ({ document: id, at: wentAt(state, id), place }));
   const known = went.flatMap(({ at, ...one }) => (at === null ? [] : [{ ...one, at }]));
   const given = { key: one.question, all: [], counts, rows: working.rows, list: working.list };
-  return known.length < went.length || !isEnded(state, given, known);
+  return known.length < went.length || endersOf(state, given, known).length === 0;
 }
 
 // ---- whether two workings read alike ----
@@ -125,7 +150,7 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
     actShownBy: act.shownBy,
     datedBy: datesOf(state, working),
     worked,
-    leftOut: outs
+    leftOut: onceEach(outs)
       .filter(({ documents }) => documents.every((id) => countsHere(state, null, pair.project, id)))
       .flatMap(({ one, documents }) =>
         documents.map((document) => ({
@@ -154,7 +179,10 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
   // the way.
   for (const id of new Set(parts.flatMap((one) => one.counted))) mayGo(idOf(id));
   const barred = outs.filter((one) => isBarred(state, all, one, mayGo));
-  return parts.some(({ held, unread }) => held || unread.length > 0) || barred.length > 0;
+  // What ended the hold of a removal, and may not go, leaves nothing to a reader outside by which that ended.
+  const ends = parts.flatMap(({ lost, endedBy }) => [...lost.map((one) => one.endedBy), endedBy ?? []]);
+  const isSilent = ends.some((by) => by.length > 0 && !by.some((id) => mayGo(idOf(id))));
+  return parts.some(({ held, unread }) => held || unread.length > 0) || isSilent || barred.length > 0;
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) => {

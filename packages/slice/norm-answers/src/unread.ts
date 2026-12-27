@@ -27,14 +27,14 @@ export const mayBe = (state: State, document: string, kinds: readonly Settling[]
 /** What ties documents to an act by the record: that they attest it, or were laid in this project for it, by question. */
 export type Tied = (question: string) => readonly string[];
 /** What was laid under another norm, portion or office of the same act, before a question of the same list, or before one
- *  that the list asks no more, which bears on any. */
+ *  that the list asks no more, which bears on any. One that only gave a look its terms was laid before none. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function tiedTo(state: State, { project, event }: Pair, { ref, list }: ListHeld, act: ActHeld): Tied {
   const asked = new Set(list.questions.map(({ question }) => question));
   const laid = pairsOfAct(state, project, event).flatMap(({ pair }) =>
     state
       .rows(
-        sql`SELECT DISTINCT l.question, d.document FROM ${LAID} l JOIN ${LAID_DOCUMENT} d ON d.laid = l.laid WHERE l.pair = ${pair} AND l.list = ${ref.list}`,
+        sql`SELECT DISTINCT l.question, d.document FROM ${LAID} l JOIN ${LAID_DOCUMENT} d ON d.laid = l.laid WHERE l.pair = ${pair} AND l.list = ${ref.list} AND d.slot NOT LIKE 'term:%'`,
       )
       .map((row) => ({ question: String(row.question), document: String(row.document) })),
   );
@@ -46,8 +46,8 @@ export function tiedTo(state: State, { project, event }: Pair, { ref, list }: Li
   ];
 }
 /** Whether what was left out is otherwise now than was said: of `says_nothing`, what the question asks stands in it as it
- *  reads now, or of a look a paper names the act; of `other_kind`, it holds the words of the kind it was laid as, or of one
- *  that the question names; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
+ *  reads now, or of a look a paper names the act; of `other_kind`, it holds the words of a kind
+ *  that the question names, whichever it was laid as; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
  *  is what `leaving.ts` refuses, asked again: a text may be read anew, an event attested or merged since. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function isOverruled(
@@ -61,9 +61,9 @@ export function isOverruled(
 ): boolean {
   const row = laid.find((one) => one.laid === id);
   const as = row?.slots.find((slot) => slot.document === document && !isTerm(slot))?.as;
-  const kinds = kindsOf(question).filter((kind) => as === undefined || kind.document === as);
+  // Laid as what it isn't and left out for that, it may be another that the question names.
   if (why === "other_kind")
-    return kinds.some(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
+    return kindsOf(question).some(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
   if (why === "another_act")
     return (
       act.documents.includes(document) &&

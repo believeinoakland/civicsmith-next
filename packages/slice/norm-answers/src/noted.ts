@@ -11,6 +11,7 @@ import { asksOf } from "./laid.ts";
 import { stoodThen } from "./list.ts";
 import { type EachNoted, eachNotedOf, type NotedRow, notedOf } from "./noted-row.ts";
 import { ACT_DAYS, outcomeOf, type Part, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
@@ -126,14 +127,19 @@ function clearSums(state: State, tx: Transaction, { rows }: Working): void {
   for (const document of new Set(rows.sums.filter(({ sum }) => sum !== "").map((one) => one.document)))
     if (isGone(state, document)) runIn(tx, sql`UPDATE ${SUM} SET sum = '' WHERE document = ${document}`);
 }
-/** Notes each removal once, with whether it holds; and drops what was noted of a document that counts again. */
+/** Notes each removal once, with whether it holds, or which document laid since ended that; and drops what was noted of a document that counts again. */
 function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }: WorkedOut, at: Instant): void {
-  for (const { key, lost, held } of parts.values()) {
+  for (const { key, lost, held, endedBy } of parts.values()) {
     const missing = new Set(lost.map(({ document }) => document));
+    const ended = held || endedBy === null ? null : written(endedBy);
     for (const { n, holds, document } of rows.removed.filter((one) => one.key === key)) {
       const isBack = holds ? !missing.has(document) : countsHere(state, null, pair.project, document);
       if (isBack) runIn(tx, sql`DELETE FROM ${REMOVED} WHERE n = ${n}`);
-      else if (holds && !held) runIn(tx, sql`UPDATE ${REMOVED} SET holds = 0 WHERE n = ${n}`);
+      else if (holds && lost.some((one) => one.document === document && isOpen(one)))
+        runIn(
+          tx,
+          sql`UPDATE ${REMOVED} SET holds = ${held || ended !== null ? 1 : 0}, ended_by = ${ended} WHERE n = ${n}`,
+        );
     }
     for (const { document, place } of lost.filter(({ isNew }) => isNew))
       runIn(
@@ -145,12 +151,12 @@ function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }
 /** What is noted of each thing: how it reads now, and of one that is held as it read before. */
 const eachOf = (parts: Iterable<Part>, before: NotedRow | null): EachNoted =>
   Object.fromEntries(
-    [...parts].map(({ key, digest, counted, untold, held }) => {
+    [...parts].map(({ key, digest, counted, untold, held, isAgain }) => {
       const was = before?.each[key];
       if (!held) return [key, { d: digest, c: counted, u: untold }];
       const join = (one: readonly string[] = [], other: readonly string[] = []) =>
         [...new Set([...one, ...other])].sort();
-      return [key, { d: was?.d ?? "", c: join(was?.c, counted), u: join(was?.u, untold) }];
+      return [key, { d: isAgain ? "" : (was?.d ?? ""), c: join(was?.c, counted), u: join(was?.u, untold) }];
     }),
   );
 

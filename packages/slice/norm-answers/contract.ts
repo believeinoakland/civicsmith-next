@@ -47,7 +47,7 @@
 //
 // | The document | The call is told `withheld`, and not |
 // |---|---|
-// | counts, or is unread, or its going leaves a question not known | how that question reads, the outcome, one it had, nor what was asked for it |
+// | counts, or is unread, or its going leaves a question not known; for every question, one that gives the act's day, and for one that counts from another's day, that other's | how that question reads, the outcome, one it had, nor what was asked for it |
 // | was left out, or went and changed nothing | that it was laid, left out or removed |
 // | counted while an outcome stood that the norm had, or made it another | that outcome (`OutcomeHad`) |
 //
@@ -58,7 +58,7 @@
 // | A thing laid | Counts | Moved on by | Comes to |
 // |---|---|---|---|
 // | `stands` | yes | `leaveOut` | left out, for good, readable with who, when and why; the same may be laid again, as another |
-// | `stands` | yes | the same document and passage laid anew, with another kind, day, count or mark; or a look that holds each document and term this one does | `gave_way`: readable, and counts no more, for good. So a slip in laying is mended, and nothing that was found is passed over |
+// | `stands` | yes | the same document and passage laid anew, with another kind, day, count or mark; or a look that holds each document this one does, and each term by the same words | `gave_way`: readable, and counts no more, for good. So a slip in laying is mended, and nothing that was found is passed over |
 // | `not_now`: its document is held out of use, or no longer counts here | no | the document's release, or its counting here again | `stands` |
 // | `removed`: its document was expunged or purged, or gave way to a copy without the passage | no, for good | nothing | its id, its day and that it was removed |
 //
@@ -78,6 +78,10 @@
 //   aside. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read.
 //
+// What was laid since ends a hold while it stands and counts. Left out again or gone too, it leaves the question held as
+// before: so nothing is laid only to be left out, and no order of acts gives an outcome that another wouldn't. A statement
+// outside the team needs one of those that ended it which may go.
+//
 // One that nobody had read holds its question however the rest reads, since what it said isn't known; and so does one
 // that was laid and by what couldn't be read of it kept its question from being known, and each that attested the act
 // while its days weren't known. How the norm stood
@@ -94,9 +98,9 @@
 // (`Settling.holds`) all stand in it, or that needs none, or while not every page of it was read. It is tied where it
 // attests the event, or was laid in this project for the act before the same question of the same list, under another
 // norm, portion or office, or before one that the list asks no more. One left out is unread again once what was said of it
-// isn't so: the text, as it reads now, says what is asked, or holds the words of the kind; or it attests this very event,
-// as where two were merged since. Of a look, so is each paper of which not every page was read, and a list in which no day
-// can be read.
+// isn't so: the text, as it reads now, says what is asked, or holds the words of a kind that the question names, whichever it was laid as; or it attests this very event,
+// as where two were merged since. Of a look, so is each paper of which not every page was read, a list in which no day
+// can be read, and one from which a term was taken whose words can't be read now.
 //
 // Rule: how a document is searched. Each unit of its current reading is asked by itself, in the text's order, and an
 // item of a record is one unit; then the units are asked joined, each by one line break. A place that is found only so,
@@ -516,7 +520,8 @@ export type LeftOutWhy = "another_act" | "other_kind" | "says_nothing";
 /** Something left out of a question, as it is read: what was laid, or the document that nobody laid; why, in the code
  *  and the member's words; what shows it; and `checked`, whether the copy itself found it so. It can't of
  *  `another_act`; nor of the others where the list asks for no words that such a kind holds, or where not every page
- *  was read, in words of the file's own or that a member checked: there it is the member's word alone. */
+ *  was read, in words of the file's own or that a member checked; nor of a look in whose documents what is asked stands, though
+ *  in no item with its terms, which a member chose: there it is the member's word alone. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type LeftOut = {
   readonly what: { readonly laid: LaidShown } | { readonly document: Id<string> };
@@ -724,7 +729,9 @@ export const normsHeld: (
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and
  *  for each document laid that gives its own day the words that do (`datedBy`), so that a reader can hold both to them
  *  (`daysIn` of `found/rule-questions`); what was worked out; what was left out, of which question; and the last day of
- *  each record. Of one thing left out more than once the last alone is told, and none that was laid again since. No
+ *  each record. Of one thing left out more than once the last alone is told, and none that was laid again since; a passage of a
+ *  document of many acts is a thing by itself, whatever else of that is laid, and of several the document is told once, by a
+ *  member's word before what the copy found. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination

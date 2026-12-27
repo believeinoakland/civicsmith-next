@@ -9,7 +9,8 @@ import type * as C from "../contract.ts";
 import { countsHere, type Eyes, isGone, isSeen, tellsWords, toldOf } from "./counts.ts";
 import { goneSince } from "./gone.ts";
 import { named } from "./named.ts";
-import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
@@ -44,19 +45,30 @@ export function wordsOf(state: State, eyes: Eyes, act: string): C.AnswerWritten 
 // ---- what is withheld ----
 
 /** Every document that a part of an outcome turns on, one whose going holds it among them. */
-const bearing = ({ parts }: WorkedOut, key: string): readonly string[] => {
+const bearingOn = ({ parts }: WorkedOut, key: string): readonly string[] => {
   const part = parts.get(key);
   return part === undefined
     ? []
-    : [...part.counted, ...part.unread, ...(part.held ? part.lost.map(({ document }) => document) : [])];
+    : [...part.counted, ...part.unread, ...(part.held ? part.lost.filter(isOpen).map(({ document }) => document) : [])];
 };
+/** Every document by which a question reads as it does: its own, those that give the act's days, and those of each question
+ *  from whose day it is counted. A reading tells the day it is held against. */
+function bearing(working: WorkedOut, key: string): readonly string[] {
+  const keys = new Set([key, ACT_DAYS]);
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const one of keys) {
+    const question = working.list.list.questions.find((each) => each.question === one);
+    for (const from of countedFrom(question?.takes)) keys.add(from);
+  }
+  return [...keys].flatMap((one) => bearingOn(working, one));
+}
 const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]): boolean =>
   documents.every((document) => told.has(document));
 
 /** Whether anything that counts, or by its going holds something, is withheld from the call. */
 export function isWithheld(state: State, eyes: Eyes, working: Working): boolean {
   if ("none" in working) return false;
-  const all = [...working.parts.keys()].flatMap((key) => bearing(working, key));
+  const all = [...working.parts.keys()].flatMap((key) => bearingOn(working, key));
   return !tellsAll(toldOf(state, eyes, all), all);
 }
 

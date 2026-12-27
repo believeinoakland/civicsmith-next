@@ -2,8 +2,6 @@
 // a paper that couldn't be read as it went, an office corrected, a calendar corrected, and a paper left out for what isn't
 // so any more.
 import assert from "node:assert/strict";
-import { readAgain, rereadCost } from "@civicsmith/intake-acquisition";
-import { attestText, markCitable, readContent } from "@civicsmith/slice-content";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -12,7 +10,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
-import { reader, scan } from "./scans.ts";
+import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
   begun,
   COMPLAINTS,
@@ -21,7 +19,6 @@ import {
   eventAlso,
   eventOn,
   expunge,
-  type Lays,
   laid,
   laying,
   leaving,
@@ -33,32 +30,6 @@ import { answersOf, correctedDays, world } from "./world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 type W = Parameters<typeof answersOf>[0];
-/** A page of a scan as a piece. */
-async function onPage(w: W, document: string, page: number) {
-  const place = { kind: "pdf-page", ref: `page ${page + 1}`, page };
-  const { address } = await w.done("ann", markCitable, { document, place, quote: null });
-  return { document, address: String(address) } as const;
-}
-/** The price on a scan of a signed contract, as it is laid. */
-const onScan = async (w: W, document: string) =>
-  ({
-    ...{ lays: "passage" as const, day: null, votes: null, shows: await onPage(w, document, 1) },
-    of: { document, as: "signed_contract", marks: [await onPage(w, document, 0)], dated: null },
-  }) as never as Lays;
-async function checked(w: W, piece: { readonly document: string; readonly address: string }) {
-  const { text } = await w.done("ann", readContent, piece as never);
-  await w.done("bo", attestText, {
-    ...piece,
-    shown: "digest" in text ? text.digest : "",
-    compared: "I read it beside the scan.",
-  });
-}
-async function anew(w: W, document: string) {
-  const documents = [{ document, what: { again: "pages" as const, pages: [0, 1, 2] } }];
-  const { seen } = await w.done("ann", rereadCost, { documents });
-  await w.done("ann", readAgain, { documents, seen, reason: "A later engine reads better." });
-  await w.settle();
-}
 const price = (w: W, document: string) => laying(w, document, "signed_contract", 1, [0]);
 
 export const Cases = casesObject({
@@ -177,6 +148,12 @@ export const Cases = casesObject({
     assert.equal((await read(w, of)).had[0]?.outcome, "not_followed");
     const dees = await read(w, of, "dee");
     assert.deepEqual([dees.had.length, dees.withheld], [before, true]);
+    // Nor how a question reads that is held against that day.
+    assert.deepEqual(
+      dees.answers.map(({ reads }) => reads),
+      dees.answers.map(() => null),
+    );
+    assert.equal(JSON.stringify(dees).includes("2026-05-05"), false);
   },
 
   // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own

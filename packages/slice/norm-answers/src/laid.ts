@@ -11,6 +11,7 @@ import {
   daysIn,
   type Laid,
   mayBeDay,
+  OUTCOME_METHOD,
   type RecordLooked,
   type RuleQuestion,
   standsIn,
@@ -210,9 +211,10 @@ function documentLaid(state: State, held: ListHeld, slot: Slot, byThen: boolean)
 
 // ---- a passage, and the keeper's writing ----
 
-/** What a question asks of a document of one act alone, as a search. */
-export const asksOf = ({ ref, list, place }: ListHeld, question: string): Asks => ({
-  key: `${ref.sha256} ${question}`,
+/** What a question asks of a document of one act alone, as a search: kept for this list, by this place's words and these
+ *  fixed steps, each of which a release may change. */
+export const asksOf = ({ ref, list, place, placeSha }: ListHeld, question: string): Asks => ({
+  key: `${OUTCOME_METHOD} ${placeSha} ${ref.sha256} ${question}`,
   find: (text) => standsIn(list, question, text, place),
 });
 

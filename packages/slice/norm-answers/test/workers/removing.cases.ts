@@ -28,6 +28,7 @@ import {
   leaving,
   questionOf,
   read,
+  tableIn,
   whyOf,
 } from "./support.ts";
 import { answersOf, storeOf, world } from "./world.ts";
@@ -221,13 +222,3 @@ export const Cases = casesObject({
     assert.equal(new Set(changes.map((one) => one.of.project)).size, 24);
   },
 });
-
-/** The table of the store that holds a declared one. */
-function tableIn(state: DurableObjectState, name: string): string {
-  const rows = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")].map((row) =>
-    String(row.name),
-  );
-  const found = rows.filter((one) => one.endsWith(name));
-  assert.equal(found.length, 1, `${name}: ${found.join()}`);
-  return `"${found[0]}"`;
-}

@@ -36,21 +36,21 @@ Rules a change must keep.
 
 ## How it is built
 
-| Fact                                                     | Holder                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------- |
-| does a document count here; may a call be told of it     | `counts.ts`, and no other file asks the packages behind it              |
-| are these one act, norm and office                       | `spelling.ts`                                                           |
-| the act's days for the outcome; as shown                 | `act.ts`; `then.ts`                                                     |
-| which list; how the rule and its other laws stood        | `list.ts`                                                               |
-| the words of what was laid, as they read now             | `laid.ts`, over `found.ts`, which searches a document                   |
-| what is laid, left out and removed; what still stands    | `standing.ts`                                                           |
+| Fact                                                                                            | Holder                                                                  |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| does a document count here; may a call be told of it                                            | `counts.ts`, and no other file asks the packages behind it              |
+| are these one act, norm and office                                                              | `spelling.ts`                                                           |
+| the act's days for the outcome; as shown                                                        | `act.ts`; `then.ts`                                                     |
+| which list; how the rule and its other laws stood                                               | `list.ts`                                                               |
+| the words of what was laid, as they read now                                                    | `laid.ts`, over `found.ts`, which searches a document                   |
+| what is laid, left out and removed; what still stands                                           | `standing.ts`                                                           |
 | what nobody read, or was left out for what isn't so now; what a removal holds, and what ends it | `unread.ts`; `removed.ts`                                               |
-| the outcome, and each part that it turns on              | `workingOf` (`outcome.ts`)                                              |
-| the noting, the history, the feed, the mark              | `note`, `markOf` (`noted.ts`)                                           |
-| what the copy finds itself of a reason to leave out      | `leaving.ts`                                                            |
-| the other sums of money in a document, and what they are | `sums.ts`                                                               |
-| what may be stated outside the team                      | `statement.ts`: the same working over a `State` narrowed to what may go |
-| which documents went for good                            | `gone.ts`                                                               |
+| the outcome, and each part that it turns on                                                     | `workingOf` (`outcome.ts`)                                              |
+| the noting, the history, the feed, the mark                                                     | `note`, `markOf` (`noted.ts`)                                           |
+| what the copy finds itself of a reason to leave out                                             | `leaving.ts`                                                            |
+| the other sums of money in a document, and what they are                                        | `sums.ts`                                                               |
+| what may be stated outside the team                                                             | `statement.ts`: the same working over a `State` narrowed to what may go |
+| which documents went for good                                                                   | `gone.ts`                                                               |
 
 - **An act notes twice:** before it writes, so that what went is judged by what was left, and after.
 - **The consumer goes round all that is held,** a batch at a firing: owed by what the feeds beneath tell, and once a day whatever they told, since none tells of a line between bodies, an attestation added, an office corrected, a text checked or a correction of the calendar.

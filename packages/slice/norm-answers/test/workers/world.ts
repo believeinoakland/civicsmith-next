@@ -53,7 +53,10 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       contribute: authority.contribute,
       joined: authority.joined,
       jurisdiction: () => w.jurisdiction(),
-      view: () => w.jurisdiction().view,
+      view: () => {
+        beforeEach.get(w)?.();
+        return w.jurisdiction().view;
+      },
       place: { shipped, corrected: () => correctedDays.get(w) ?? [] },
       whole: w.whole,
       clock: w.clock,
@@ -64,6 +67,9 @@ export const answersOf = starter("slice-norm-answers", (w) => {
 
 /** The days for which the team holds a correction of the calendar, of a world whose test names some. */
 export const correctedDays = new WeakMap<object, readonly string[]>();
+
+/** What a test has done before each norm is worked out, as to stop the work there. */
+export const beforeEach = new WeakMap<object, () => void>();
 
 /** The package's own store, for what a package above asks within its transaction. */
 export const storeOf = starter("the store of slice-norm-answers", (w) => w.holds(NORM_ANSWERS_PACKAGE).store);

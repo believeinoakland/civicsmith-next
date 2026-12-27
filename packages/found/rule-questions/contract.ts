@@ -151,7 +151,8 @@
 // other (`term_missing`).
 //
 // Several looks are taken together: a day that any of them lists must be held in each, and an item that any of them
-// found, by whatever term, must be accounted for. Silence, and what the keeper wrote, count as much as the kind of
+// found, by whatever term, must be accounted for; a list laid without the words of its kind covers no day, and the days it
+// lists count among those all the same. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
 // and is none (`other_day`), and so is one that says what was not done "on" a day, whichever. A yes by a kind that
@@ -170,7 +171,8 @@
 // A letter beyond that changes nothing: teams hold copies of one document under different letters.
 //
 // Rule: what was laid and gives no reading isn't passed over, since it may say otherwise. While it stands, and is of a
-// kind that counts no less than the one that governs, or of one that the question doesn't name, the question is not
+// kind that counts no less than the one that governs, or of one that the question doesn't name, or without the words
+// that one of the kind it was laid as must hold, the question is not
 // known, with why, unless by `last` another document certainly governs in its place; only leaving it out, which every
 // reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
 // `not_from_body`), and a day that isn't the one asked for, or doesn't tell (`other_day`, `only_by_then`).

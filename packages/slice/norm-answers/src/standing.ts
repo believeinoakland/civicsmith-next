@@ -6,7 +6,7 @@ import { type Slot, slotsHeld } from "./laid.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { LAID, LEFT_OUT, REMOVED, SUM } from "./tables.ts";
-import { orNullText } from "./values.ts";
+import { orNullText, readAs } from "./values.ts";
 
 export type LaidRow = {
   readonly laid: string;
@@ -24,7 +24,8 @@ export type LeftOutRow = {
   readonly why: C.LeftOutWhy;
   readonly checked: boolean;
 };
-/** A removal noted: `for_good`, or while the document is out of use or counts here no more; and whether it `holds`. */
+/** A removal noted: `for_good`, or while the document is out of use or counts here no more; whether it `holds`, or changed
+ *  nothing; and of one that holds, the documents laid since that ended it, `null` while none did. */
 export type RemovedRow = {
   readonly n: number;
   readonly key: string;
@@ -32,6 +33,7 @@ export type RemovedRow = {
   readonly at: string;
   readonly place: number;
   readonly holds: boolean;
+  readonly endedBy: readonly string[] | null;
 };
 /** What was said of a sum in a document, before a question; `sum` is empty once the document is gone. */
 export type SumRow = {
@@ -72,6 +74,7 @@ const removedIn = (row: Row): RemovedRow => ({
   at: String(row.at),
   place: Number(row.place ?? 0),
   holds: row.holds === 1,
+  endedBy: row.ended_by === null ? null : readAs<readonly string[]>(row.ended_by),
 });
 const sumIn = (row: Row): SumRow => ({
   question: String(row.question),

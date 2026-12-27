@@ -7,7 +7,7 @@ import { searchedIn } from "./found.ts";
 import { wentAt } from "./gone.ts";
 import type { ListHeld } from "./list.ts";
 import type { NotedRow } from "./noted-row.ts";
-import { isTerm, laidStill, type RemovedRow, type Rows } from "./standing.ts";
+import { documentsLaid, laidStill, type RemovedRow, type Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 
 /** The place of a kind of document in the order in which a question counts them: a record's own writings as the kind
@@ -32,29 +32,59 @@ type Given = {
   readonly counts: (document: string) => boolean;
   readonly list: ListHeld;
 };
-export type Lost = { readonly document: string; readonly place: number; readonly isNew: boolean };
-/** Whether what went holds the question. */
+/** One that went: whether it is `new`, or was noted; and the documents laid since that ended what it held and still
+ *  stand, none while it holds. */
+export type Lost = {
+  readonly document: string;
+  readonly place: number;
+  readonly isNew: boolean;
+  readonly endedBy: readonly string[];
+};
+/** What a removal comes to: whether it holds the question; by which documents laid since it doesn't any more, for as long
+ *  as one of them stands, `null` where what went changed nothing; and whether one holds again that had been ended, by
+ *  which what was noted since is compared with no more. */
+export type Hold = {
+  readonly held: boolean;
+  readonly endedBy: readonly string[] | null;
+  readonly isAgain: boolean;
+};
+export const isOpen = ({ endedBy }: Lost): boolean => endedBy.length === 0;
+const NONE: Hold = Object.freeze({ held: false, endedBy: null, isAgain: false });
+/** Whether what went holds the question. A paper that ends a hold ends it while it stands: were it enough that one was
+ *  laid once, a paper that says nothing could be laid and left out again, and what was left would give the outcome. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export function holds(state: State, given: Given, lost: readonly Lost[]): boolean {
-  if (lost.length === 0) return false;
-  const { key, digest, noted } = given;
+export function holdOf(state: State, given: Given, lost: readonly Lost[]): Hold {
+  const open = lost.filter(isOpen);
+  if (open.length === 0) return NONE;
+  const { key, digest, noted, rows, counts } = given;
+  const names = new Set(open.map(({ document }) => document));
+  const known = rows.removed.filter((one) => one.key === key && one.holds && names.has(one.document));
+  const isAgain = known.some(({ endedBy }) => endedBy !== null);
   const before = noted?.each[key];
-  const isCompared = before !== undefined && !lost.some(({ document }) => before.u.includes(document));
-  if (isCompared && before.d === digest) return false;
-  const known = given.rows.removed.filter((one) => one.key === key && one.holds && !given.counts(one.document));
-  return lost.some(({ isNew }) => isNew) || !isEnded(state, given, known);
+  const isCompared = !isAgain && before !== undefined && !open.some(({ document }) => before.u.includes(document));
+  if (isCompared && before.d === digest) {
+    // What was held reads as noted by what was laid since.
+    const since = known.length === 0 ? [] : standingIn(given).filter((one) => counts(one) && !before.c.includes(one));
+    return since.length === 0 ? NONE : { ...NONE, endedBy: since };
+  }
+  if (open.some(({ isNew }) => isNew)) return { ...NONE, held: true, isAgain };
+  const endedBy = endersOf(state, given, known);
+  return endedBy.length > 0 ? { ...NONE, endedBy } : { ...NONE, held: true, isAgain };
 }
 /** What went of a question, or of the act's days or the rule, and wasn't found before to have changed nothing. */
-export function lostOf({ key, all, noted, rows, counts, list }: Given): readonly Lost[] {
+export function lostOf(given: Given): readonly Lost[] {
+  const { key, all, noted, rows, counts, list } = given;
   const ofKey = rows.removed.filter((one) => one.key === key);
-  const settled = new Set(ofKey.filter(({ holds }) => !holds).map(({ document }) => document));
   const known = new Map(ofKey.filter(({ holds }) => holds).map((one) => [one.document, one]));
+  // Of two events that were merged since, one may be held by what changed nothing for the other.
+  const settled = new Set(ofKey.map(({ document }) => document).filter((one) => !known.has(one)));
   const { c = [], u = [] } = noted?.each[key] ?? {};
   const question = list.list.questions.find((one) => one.question === key);
   const asOf = (document: string): string | null =>
     laidStill(rows, key)
       .flatMap(({ slots }) => slots)
       .find((slot) => slot.document === document)?.as ?? null;
+  const stands = new Set(standingIn(given));
   return [...new Set([...known.keys(), ...all, ...c, ...u])]
     .filter((document) => !settled.has(document) && !counts(document))
     .sort()
@@ -62,7 +92,13 @@ export function lostOf({ key, all, noted, rows, counts, list }: Given): readonly
       document,
       place: known.get(document)?.place ?? placeOf(question, asOf(document)),
       isNew: !known.has(document),
+      endedBy: known.get(document)?.endedBy?.filter((one) => stands.has(one)) ?? [],
     }));
+}
+/** The documents that stand for a thing now and count: of a question those laid, and not one that waits unread. */
+function standingIn({ key, all, counts, rows, list }: Pick<Given, "key" | "all" | "counts" | "rows" | "list">) {
+  const isQuestion = list.list.questions.some((one) => one.question === key);
+  return (isQuestion ? documentsLaid(laidStill(rows, key)) : [...new Set(all)]).filter(counts);
 }
 
 // ---- what ends a hold ----
@@ -82,27 +118,25 @@ function textOf(state: State, document: string): string | null {
     .replace(/s/g, "5")
     .replace(/b/g, "8");
 }
-/** Whether a document laid since ends a hold: one that entered the record after the removal, and is of a kind that counts
+/** The documents laid since that end a hold, none while it lasts: each that entered the record after the removal, and is of a kind that counts
  *  more than what went, or of one that counts no less, and has another text than every document that the record holds.
  *  So neither a new copy nor a new scan of what was left does. Of one that isn't read whole that can't be told. */
-export function isEnded(
+export function endersOf(
   state: State,
-  { key, all, counts, rows, list }: Pick<Given, "key" | "all" | "counts" | "rows" | "list">,
+  given: Pick<Given, "key" | "all" | "counts" | "rows" | "list">,
   held: readonly Pick<RemovedRow, "document" | "at" | "place">[],
-): boolean {
+): readonly string[] {
+  const { key, rows, list } = given;
   // An act or a firing may note a removal long after it was: a document that came between is one that came after it.
   const last = held
     .map(({ document, at }) => [at, wentAt(state, document) ?? at].sort()[0] ?? at)
     .sort()
     .at(-1);
-  if (last === undefined) return true;
+  if (last === undefined) return [];
   const most = Math.min(...held.map(({ place }) => place));
   const question = list.list.questions.find((one) => one.question === key);
   const slots = laidStill(rows, key).flatMap((one) => one.slots);
-  // Of a question a document ends it once it is laid, and not while it waits unread.
-  const now = [
-    ...new Set(question === undefined ? all : slots.filter((one) => !isTerm(one)).map((one) => one.document)),
-  ].filter(counts);
+  const now = standingIn(given);
   const facts = documentFacts(state.given.capturing, now.map(idOf));
   const since = now.filter((_, n) => {
     const entered = facts[n]?.entered;
@@ -111,11 +145,14 @@ export function isEnded(
   const placeNow = (document: string): number =>
     question === undefined ? 0 : placeOf(question, slots.find((slot) => slot.document === document)?.as ?? null);
   const isWhole = (document: string) => searchedIn(state, document).through !== "part";
-  if (since.some((document) => question !== undefined && placeNow(document) < most && isWhole(document))) return true;
+  const better = since.filter((document) => question !== undefined && placeNow(document) < most && isWhole(document));
+  if (better.length > 0) return better;
   const able = since.filter((document) => placeNow(document) <= most);
-  const texts = able.map((document) => textOf(state, document)).filter((text) => text !== null);
-  if (texts.length === 0) return false;
+  const texts = able
+    .map((document) => ({ document, text: textOf(state, document) }))
+    .filter(({ text }) => text !== null);
+  if (texts.length === 0) return [];
   const others = [...digestsOf(state.given.capturing, null).keys()].filter((document) => !able.includes(document));
   const known = new Set(others.map((document) => textOf(state, document)));
-  return texts.some((text) => !known.has(text));
+  return texts.filter(({ text }) => !known.has(text)).map(({ document }) => document);
 }
