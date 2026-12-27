@@ -8185,7 +8185,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
   "screen.calculation.take-suggestion": { en: "Take this suggestion" },
   "screen.calculation.take-suggestion-means": { en: "Fills it in above. You can still change it." },
-  "screen.calculation.target-benchmark": { en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it" },
+  "screen.calculation.target-benchmark": {
+    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+  },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
   "screen.calculation.test-eq": { en: "is" },
