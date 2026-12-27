@@ -47,8 +47,8 @@
 // a document that one lacks and that undoes one the other relied on, as an unlisted meeting's minutes or a later
 // amendment would; and by what only a member says. That is whether a document is about this act or about another, of a
 // passage laid, of a document left out and of the term a record is searched by; of which kind it is, where the list
-// asks for no words that such a one holds; and, of a document on several acts, which of its passages is on this one and
-// which day is that of the thing done. Each stands in the case, and anybody can check it.
+// asks for no words that such a one holds; and, of a document on several acts, that a passage laid speaks of this one
+// alone, and which day is that of the thing done. Each stands in the case, and anybody can check it.
 //
 // Rule: one passage doesn't speak for its document. Of a kind that is of one act alone (`ofOneAct`), such as a signed
 // contract, the program itself finds every place in the document where what is asked stands (`standsIn`), and each is
@@ -76,9 +76,11 @@
 // Rule: silence. A record is silent on the act where each day listed, from the first looked at to the last, is held and
 // was read whole; its lists of days, joined, begin by the first and reach the last with no gap (a calendar for this year
 // tells of no meeting in the last one); every term needed is there; and each item that names the act is
-// accounted for: it holds one of the words by which the record says that the thing wasn't done there (`elsewise`, and for
-// a vote those of a lost one) and none by which it says that it was; or a passage of it was laid that shows it undone or
-// lost. Any other item that names the act leaves the question not known (`named_unread`): a contract adopted with a whole
+// accounted for. An item can be a whole page with other matters on it. So it is accounted for where it holds no word by
+// which the thing was done, wherever it stands; and where each sentence that names the act holds a word by which the
+// record says that the thing wasn't done there (`elsewise`, and for a vote those of a lost one), or a passage laid that
+// shows it undone or lost. A sentence ends too at a semicolon, a blank line and a line that begins like a new one, and
+// one that names another act by the same form of number accounts for nothing. Any other item that names the act leaves the question not known (`named_unread`): a contract adopted with a whole
 // consent calendar is named in an item that says nothing of a vote, and that is no silence. A record that is one file,
 // such as a request's or the clerk's file of postings, has no list of days: the file itself is held and read whole, and
 // must reach from the first day to the last.
@@ -87,8 +89,8 @@
 // found, by whatever term, must be accounted for. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one: a yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways; one that
-// counts more outranks them, and they outrank one that counts less. An item found that holds a word by which the thing
-// is undone or lost, and that isn't accounted for, keeps a yes from being known too.
+// counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
+// with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known too.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //
@@ -122,19 +124,32 @@ import type { Figure } from "@civicsmith/found-calc";
 import type { Jurisdiction, OfficeLevel, TimeRule } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { Passage } from "@civicsmith/found-passages";
+import { accusingWords as accusingWordsImpl } from "./src/accuse.ts";
+import { LIST_FORMS as formsImpl, LIST_MAX as maxImpl } from "./src/form.ts";
+import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./src/list.ts";
+import { termStands as termStandsImpl } from "./src/phrases.ts";
+import { daysIn as daysInImpl, standsIn as standsInImpl } from "./src/places.ts";
+import {
+  METHOD,
+  METHODS,
+  readLaid as readLaidImpl,
+  sayings as sayingsImpl,
+  setBeside as setBesideImpl,
+  workOut as workOutImpl,
+} from "./src/work.ts";
 
 // ---- versions ----
 
 /** The version of the form a list is written in. */
 export type ListForm = "civicsmith-rule-list/1";
 /** The forms held, the oldest first. */
-export declare const LIST_FORMS: readonly ListForm[];
+export const LIST_FORMS: readonly ListForm[] = formsImpl;
 /** The version of the steps from answers to an outcome, and of how a passage is read (rule: versions). */
 export type OutcomeMethod = "civicsmith-outcome/1";
 /** The method a new outcome is worked out by. */
-export declare const OUTCOME_METHOD: OutcomeMethod;
+export const OUTCOME_METHOD: OutcomeMethod = METHOD;
 /** The methods held, the oldest first: an outcome stated by any of them is worked out again by its own. */
-export declare const OUTCOME_METHODS: readonly OutcomeMethod[];
+export const OUTCOME_METHODS: readonly OutcomeMethod[] = METHODS;
 
 // ---- a list ----
 
@@ -328,7 +343,14 @@ export type SampleRead = { readonly figure: Figure } | { readonly day: Day } | "
  *  held against, the record looked through, and the days of it not held. */
 export type SayingBlank = "value" | "limit" | "day" | "than" | "record" | "missing";
 /** The blanks, in order. */
-export declare const SAYING_BLANKS: readonly SayingBlank[];
+export const SAYING_BLANKS: readonly SayingBlank[] = Object.freeze([
+  "value",
+  "limit",
+  "day",
+  "than",
+  "record",
+  "missing",
+] as const);
 
 /** What a list makes of its questions together: one question's yes, the opposite of a turn, all of several, or any. */
 export type Turn =
@@ -413,14 +435,14 @@ export type RuleList = {
 /** The most a list holds: of `questions`, of other `laws`, of `exceptions`, of documents that settle one question
  *  (`settling`), of characters in a law's `text`, a printing or a part of it, and of characters in any other string
  *  (`words`). With more questions than that a rule is several rules, each with its own text and list. */
-export declare const LIST_MAX: {
+export const LIST_MAX: {
   readonly questions: 16;
   readonly laws: 10;
   readonly exceptions: 12;
   readonly settling: 8;
   readonly text: 20_000;
   readonly words: 2_000;
-};
+} = maxImpl;
 
 // ---- whether a list is whole ----
 
@@ -471,15 +493,16 @@ export type ListFault = { readonly path: string; readonly code: ListFaultCode };
 
 /** The words by which a text makes an exception ("except", "unless", "notwithstanding", "provided that" …), by language
  *  tag, for the part of a list's check that asks after each. */
-export declare const EXCEPTING_WORDS: { readonly [language: string]: readonly string[] };
+export const EXCEPTING_WORDS: { readonly [language: string]: readonly string[] } = exceptingImpl;
 
 /** Takes a value and the calendar and language of its place, and returns the list it is, or every fault found. A list
  *  with a fault gives no outcome anywhere. Never throws. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
-export declare const readList: (
+export const readList: (
   value: JsonValue,
   place: Jurisdiction,
-) => { readonly ok: true; readonly list: RuleList } | { readonly ok: false; readonly faults: readonly ListFault[] };
+) => { readonly ok: true; readonly list: RuleList } | { readonly ok: false; readonly faults: readonly ListFault[] } =
+  readListImpl;
 
 // ---- the evidence laid before a question ----
 
@@ -578,19 +601,27 @@ export type AnswerGiven<D extends string = string> = {
 
 /** Takes the text of an item and a term, and returns whether the term stands in it, by the one comparison that every
  *  phrase here is held to, so that a copy and a checker find the same items. */
-export declare const termStands: (text: string, term: string) => boolean;
+export const termStands: (text: string, term: string) => boolean = termStandsImpl;
 
 /** Takes a list, a question of it, the whole text of a document, and the place by whose language it is read, and
  *  returns each stretch in which what the question asks stands, by offset, in the order of the text: the amount or
  *  the day with the word that calls it so, a name, or a word by which a thing was done or carried, undone or lost.
  *  Two that read alike are both given. None for a `judgment` or an `open` question, nor for a vote that is read by
  *  its counts. A copy fills `Laid.elsewhere` by this, and a checker finds the same in the text it has. */
-export declare const standsIn: (
+export const standsIn: (
   list: RuleList,
   question: string,
   text: string,
   place: Jurisdiction,
-) => readonly { readonly start: number; readonly end: number }[];
+) => readonly { readonly start: number; readonly end: number }[] = standsInImpl;
+
+/** Takes a text, and the place by whose language it is read, and returns each day that stands in it, by offset, in the
+ *  order of the text; `null` for one that can't be told, as without its year or by an hour of another zone. By it a
+ *  checker reads the days of the act (`ReadBy.act`) again in the words of the documents that give them. */
+export const daysIn: (
+  text: string,
+  place: Jurisdiction,
+) => readonly { readonly start: number; readonly end: number; readonly day: Day | null }[] = daysInImpl;
 
 // ---- what the record says of the rule itself ----
 
@@ -742,14 +773,14 @@ export type ReadBy = {
  *  why nothing: what a member is shown before they lay it. Where what stands elsewhere in the document reads
  *  otherwise it is `says_several`. A question or a kind of document that the list hasn't got is `not_that_document`.
  *  It holds the day against nothing. */
-export declare const readLaid: <D extends string>(
+export const readLaid: <D extends string>(
   list: RuleList,
   question: string,
   laid: Laid<D>,
   by: ReadBy,
 ) =>
   | { readonly ok: true; readonly value: ValueRead; readonly day: Day | null }
-  | { readonly ok: false; readonly why: NotReadCode };
+  | { readonly ok: false; readonly why: NotReadCode } = readLaidImpl;
 
 // ---- what Civicsmith states ----
 
@@ -757,7 +788,13 @@ export declare const readLaid: <D extends string>(
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export type OutcomeKind = "followed" | "not_followed" | "asked_nothing" | "undetermined" | "no_measure";
 /** The outcomes, in order; it ranks nothing. */
-export declare const OUTCOME_KINDS: readonly OutcomeKind[];
+export const OUTCOME_KINDS: readonly OutcomeKind[] = Object.freeze([
+  "followed",
+  "not_followed",
+  "asked_nothing",
+  "undetermined",
+  "no_measure",
+] as const);
 
 /** What the outcome would need of the evidence or the rule: one of the list's questions, by its key; whether the
  *  rule was `in_force`, `binds` the office, or is `overridden` by one that the list doesn't name, where that can't
@@ -856,12 +893,12 @@ export type AnswersMalformed = "answers_malformed";
  *  checker, in whatever order things were laid. Never throws for a refusal. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-export declare const workOut: <D extends string>(
+export const workOut: <D extends string>(
   asked: Asked<D>,
   method?: string,
 ) =>
   | { readonly ok: true; readonly worked: Worked }
-  | { readonly ok: false; readonly code: MethodUnknown | AnswersMalformed | RuleOverridden };
+  | { readonly ok: false; readonly code: MethodUnknown | AnswersMalformed | RuleOverridden } = workOutImpl;
 
 /** The sentence of one question, still without its blanks filled: the list's words for how it reads; and what goes into
  *  each blank, a figure or a day as it was read, or the days missing. */
@@ -882,7 +919,7 @@ export type Saying = {
  *  be told or has no measure, those of what is missing or set beside. A day question without a test is told by its
  *  `yes`. The outcome's own sentence is worded by its code, by `slice/case-facts` alone, which fills the blanks: so
  *  a letter, a case and a page say the same. */
-export declare const sayings: (list: RuleList, worked: Worked) => readonly Saying[];
+export const sayings: (list: RuleList, worked: Worked) => readonly Saying[] = sayingsImpl;
 
 // ---- two sets of answers side by side ----
 
@@ -907,7 +944,7 @@ export type Beside =
 /** Takes two workings, of a team's own and another's, and sets them beside each other. That they are of one act is the
  *  caller's to know. It says which documents differ, and never which is right. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
-export declare const setBeside: (first: Worked, second: Worked) => Beside;
+export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImpl;
 
 // ---- words that accuse ----
 
@@ -919,7 +956,7 @@ export declare const setBeside: (first: Worked, second: Worked) => Beside;
  *  words are held for the language. Whoever approves, signs or concludes asks this and refuses by it, and nobody
  *  keeps another list. */
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
-export declare const accusingWords: (
+export const accusingWords: (
   text: string,
   place: Jurisdiction,
-) => readonly { readonly start: number; readonly end: number; readonly words: string }[] | null;
+) => readonly { readonly start: number; readonly end: number; readonly words: string }[] | null = accusingWordsImpl;
