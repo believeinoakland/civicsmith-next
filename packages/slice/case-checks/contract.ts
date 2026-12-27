@@ -64,6 +64,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { TeamReader } from "@civicsmith/kernel-record";
 import type {
@@ -425,10 +426,9 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
     } & FaultPlace)
 );
 
-/** How a conflict in the record stands in a case, one of the four things it says of any: in tension and not yet
- *  resolved; explained, and not yet shown; held irreconcilable by the team; or that the finding rests on a side in
- *  conflict with a record not shown, which is highlighted. It is the last where the owner may not see the other side,
- *  and also where they see it and not every member may. */
+/** What a case says of a conflict in the record: in tension and not yet resolved; explained, and not yet shown; held
+ *  irreconcilable by the team; or that the finding rests on a side in conflict with a record not shown, which is
+ *  highlighted, and is said where the owner, or not every member, may see the other side. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
@@ -436,9 +436,9 @@ export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record
 /** What a case can need and not have yet. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Wanted =
-  /** An observation, or a member's word for a document, has no level of credit in force: none was chosen for this
-   *  edition, and none is kept from the last (`CreditShown` of `slice/case-evidence`); or the publisher has not said
-   *  how they would be named. Whose it is is not said. */
+  /** An observation, or a member's word for a document, has no level of credit in force, chosen for this edition or kept
+   *  from the last (`CreditShown` of `slice/case-evidence`); or the publisher has not said how they would be named. Whose
+   *  it is is not said. */
   // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit"; readonly for: Exclude<CreditedFor, "everything_else"> }
   /** The level in force for an observation, or a member's word for a document, is kept from the last edition, and its
@@ -578,8 +578,8 @@ export type CaseWant = {
  *  since, another edition it states moved on, or another case published a version of a finding it states;
  *  `material_deleted`, that something it brings was deleted for cause. `check_fails` is a check with no cause of its own
  *  here, or one whose cause is told to owners alone: a person named without a basis or on another than was recorded, a
- *  tie, evidence that is not independent, or that this program holds the text of a case to another form than it was
- *  prepared in. `checkCase` of `slice/case-preparation` tells an owner which. */
+ *  tie, evidence that is not independent, or that the case was prepared in another form than this program writes.
+ *  `checkCase` of `slice/case-preparation` tells an owner which. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -598,8 +598,8 @@ export type MovedCause =
   | "source_lapsed"
   /** An acceptance of another team's finding lapsed, or its issues changed. */
   | "acceptance_lapsed"
-  /** A photo's marks or a document's copy changed, or a member decided anew what is covered in a document or
-   *  whether something is a person's; or something was left out for the hour it tells, or put back. */
+  /** A photo's marks, a document's copy, or a member's word on what is covered or is a person's changed; or something was
+   *  left out for the hour it tells, or put back. */
   | "copy_lapsed"
   /** A document, a question or a comment it states was removed, or a document taken out of use. */
   | "material_removed"
@@ -614,18 +614,17 @@ export type MovedCause =
   | "conflict_moved"
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
-  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
-   *  doesn't name was declared whose text a document it brings holds, or may; or what came in or was read since tells
-   *  that one of them does, or no more; or it isn't said any more that one does, the standard's own document being gone;
-   *  or a member's word on what stands in a file does no longer hold, or is another. */
+  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or of one that it
+   *  doesn't name it came to be told that a document it brings holds its text, or may, or no more; or a member's word on
+   *  what stands in a file holds no longer, or is another. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
   /** The team's outward acts, or the risk class a member stated, changed. */
   | "actions_changed"
-  /** A determination on a finding of the case was made, taken the place of, or came to read undetermined or live; or an
-   *  outcome was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be
-   *  published changes nothing of a case that leaves it out, until it waits no more. */
+  /** A determination on a finding of the case was made or replaced, or came to read undetermined or live; or an outcome
+   *  was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be published
+   *  changes nothing until it waits no more. */
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
   | "determination_changed"
   | "edition_overtaken"
@@ -648,12 +647,11 @@ export type MovedCause =
  *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
- *    (`foreseeEdition` of `slice/publication`), whether the words of a comment it carries or a reader's name were
- *    expunged (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
- *    states, and the basis and cites of each person it names, as its draft has them (`draftHeld` of
- *    `slice/case-drafts`). Of a thing not open to every member the case keeps which projects open it: it is seen by
- *    whoever has joined one, or, of a question, while one isn't hidden. One made and undone between two looks goes
- *    unseen. */
+ *    (`foreseeEdition` of `slice/publication`), whether a comment's words or a reader's name were expunged
+ *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
+ *    states, and the basis and cites of each person it names (`draftHeld` of `slice/case-drafts`). Of a thing not open
+ *    to every member the case keeps which projects open it: it is seen by whoever has joined one, or, of a question,
+ *    while one isn't hidden. One made and undone between two looks goes unseen. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type MoveTold =
   | "stances"
@@ -808,9 +806,9 @@ export const WANTED_AS: {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>> = UNREAD_ASImpl;
 
-/** For each check that needs the record, the causes a held case is void by once that check would fail, read from
- *  `CHECKED`. Every check a second judging could refuse has one, so no case that signing would refuse is told as held.
- *  A want that comes to be is a cause by its check; a part that can't be read is `undetermined`. */
+/** For each check that needs the record, the causes a held case is void by once it would fail, read from `CHECKED`. Every
+ *  check a second judging could refuse has one, so no case that signing would refuse is told as held. A want that comes
+ *  to be is a cause by its check; a part that can't be read is `undetermined`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] } = CHECK_VOIDSImpl;
@@ -834,10 +832,17 @@ export type OnlyAReader =
   | { readonly in: "claim"; readonly finding: QuestionId }
   | { readonly in: "case_title" | "searches" };
 
-/** A determination, by its id, or an outcome, by the act that carried it, that waits for what it rests on to be
- *  published. */
+/** A determination, by its id, or an outcome, by the act that carried it. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 export type Waiting = { readonly determination: Id<string> } | { readonly carried: string };
+
+/** What rests on what is left: a leg, by its finding and its place there; a calculation; or, stated or left out, an event
+ *  of the timeline, a determination or an outcome. */
+export type RestsOnLeft =
+  | { readonly finding: QuestionId; readonly leg: number }
+  | { readonly calculation: Id<"CALC"> }
+  | { readonly event: Id<string> }
+  | Waiting;
 
 /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
 export type CaseNotice =
@@ -923,11 +928,11 @@ export type CaseNotice =
       readonly why: "copy_unmade" | "copy_waiting" | "not_whole";
     }
   /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
-   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One that only
-   *  may, or does by a member's word, or brings one to half of it with what the case and the team's entries on its docket
-   *  carry already, in every edition, or adds to one where nobody can tell how much of it that is, or an archive for a
-   *  file in it, is cited as itself, and how it may be had is undetermined. Another case is another publication, and isn't
-   *  counted. Which published file can't be told isn't said: the call may be one that may not see it. */
+   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. It is cited as itself,
+   *  and how it may be had is undetermined, where it only may hold one, or does by a member's word, or brings one to half
+   *  of it with what the case and the team's entries on its docket carry already, in every edition, or adds to one where
+   *  nobody can tell how much that is, or is an archive with such a file. Another case is another publication, and isn't
+   *  counted. Which published file can't be told isn't said: the call may not see it. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | {
       readonly notice: "passages_only";
@@ -1003,6 +1008,15 @@ export type CaseNotice =
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   | { readonly notice: "waits_for_publication"; readonly what: Waiting }
+  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds, an
+   *  event's day or how settled a figure is: the case may state an older answer. It is this call's alone, in no case and
+   *  kept nowhere. */
+  // canon:tnxf4b — The removal of cited material is never silent
+  | {
+      readonly notice: "rests_on_what_is_left";
+      readonly what: RestsOnLeft;
+      readonly removed: readonly RemovedNote[];
+    }
   /** The method note of a calculation is published word for word. */
   // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
   | { readonly notice: "method_note"; readonly calculation: Id<"CALC"> }
@@ -1069,10 +1083,9 @@ export type ConcernsShown = { readonly entity: EntityId; readonly name: string; 
 // stood.
 
 /** What a case rests on, as it was composed: of each cause in `CHECKED`, the feed's position, the act or how the thing
- *  stood; every id it reaches; each side its findings hold, by which a conflict is known to bear on it; and who
- *  prepared it. It is given with the case and kept by `slice/case-preparation`, which reads nothing in it; what the
- *  case rests on of its evidence stands beside it (`EvidencePins` of `slice/case-evidence`). It holds no words, no name
- *  and no source. */
+ *  stood; every id it reaches; each side its findings hold; and who prepared it. It is given with the case and kept by
+ *  `slice/case-preparation`, which reads nothing in it; what the case rests on of its evidence stands beside it
+ *  (`EvidencePins` of `slice/case-evidence`). It holds no words, no name and no source. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type CasePins = Branded<JsonValue, "CasePins">;
 
@@ -1108,9 +1121,9 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
 
 /** Takes the handle, the context of a member's session and what a case is composed from, and composes it, or refuses.
  *  It reads every feed's position first, then what the case reaches (`reachOf` of `slice/case-evidence`), its material
- *  (`materialOf`) and its credits (`creditOf`), and the rest from its owners, and states each part from what it was
- *  answered. It writes nothing, draws no id and asks no outside service; but the first time a project is asked of, its
- *  secret is drawn, by which what is shown is known again (`AsShown`).
+ *  (`materialOf`) and its credits (`creditOf`), and the rest from its owners. It writes nothing, draws no id and asks no
+ *  outside service; but the first time a project is asked of, its secret is drawn, by which what is shown is known
+ *  again (`AsShown`).
  *
  *  It is judged in that member's sight: of a finding they may not see in full it states nothing and wants
  *  `in_your_sight`. It waits for the project's stances, the chains, the copies, other teams' work, conflicts, a
@@ -1175,8 +1188,7 @@ export type CaseJudged = {
  *
  *  It asks the published record what it would refuse (`foreseeEdition` of `slice/publication`) and gives each as
  *  `not_publishable`; but for a new case that it has no id yet. That takes a text; a deletion waits for none:
- *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, what it states
- *  and the archive or file behind it, and each is told once. A check that throws, or whose thing can't be read, is that
+ *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, and each is told once. A check that throws, or whose thing can't be read, is that
  *  check's fault or want, never passed over. Of a case composed that something wanted leaves without a document, it
  *  judges the parts that could be stated. It writes no more than `composeCase` does, and waits, so `slice/case-preparation` asks
  *  `judgeCaseNow` in the turn that writes. */
@@ -1194,8 +1206,8 @@ export type MovedMark = Branded<JsonValue, "MovedMark">;
 
 /** What moved for a prepared case: every cause found; the findings concerned; `untold`, whether something could not be
  *  read, or moved in a way whose bearing on the case only its preparer's own session can work out; `expunged`, whether
- *  something the case states or quotes was removed for good, a comment's words or a reader's name included, so that its
- *  text is given to nobody; and how far this look went. */
+ *  something the case states or quotes was removed for good, a comment's words or a reader's name too, so that its text
+ *  is given to nobody; and how far this look went. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CaseMoved = {
   readonly causes: readonly MovedCause[];
@@ -1221,10 +1233,9 @@ export type CaseMoved = {
  *    a hidden project has judged is in no feed, and signing refuses no case for it.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
- *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, the mark of
- *  an answer given before it began is taken as dealt with, and nothing up to it is `untold` again. Where the text was
- *  prepared for a form or a method this program no longer writes, that is `check_fails`. Internal: it applies no
- *  sight. */
+ *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
+ *  given before it began had marked is dealt with, and is `untold` no more. A text of a form or a method this program no
+ *  longer writes is `check_fails`. Internal: it applies no sight. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1236,11 +1247,11 @@ export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | nu
  *  the turn in which one becomes public.
  *
  *  It asks the published record as `judgeCase` does, `whatMoved`, and, last, `evidenceStill` of `slice/case-evidence`
- *  with that context: one chain of calls in one turn, answered from the record (rule: withheld first, consent last). A
- *  withdrawal is told by its check alone, and never at which document. Of a text that fails the document's own checks,
- *  of which the published record is asked nothing, each of those is a fault; and of a case without a text it is
- *  `untold` that the record would take it. That whoever prepared it declared or withdrew a tie of theirs to anybody it
- *  concerns is told here and by `judgeCase` alone (`tie_undisclosed`), since only their own session may ask. */
+ *  with that context, in one turn (rule: withheld first, consent last). A withdrawal is told by its check alone, and
+ *  never at which document. Of a text that fails the document's own checks, of which the published record is asked
+ *  nothing, each of those is a fault; and of a case without a text it is `untold` that the record would take it. That
+ *  whoever prepared it declared or withdrew a tie to anybody it concerns is told here and by `judgeCase` alone
+ *  (`tie_undisclosed`), since only their own session may ask. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -1331,8 +1342,7 @@ export const expungeFromChecks: Op<
  *  there that went on while a litigation hold covered the project or any case of it, or could not be asked, in order,
  *  for the package that keeps the holds: on what ground, by whom and when, and what the hold was asked of (`over`: the
  *  project, whose hold covers all that is here, as one on any case of it does), by which its placers are found; and
- *  never what went. Internal: it applies no sight.
- */
+ *  never what went. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const checksExpungedUnderHold: (
   checking: Checking,
@@ -1352,8 +1362,8 @@ export const checksExpungedUnderHold: (
 } = checksExpungedUnderHoldImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns for which
- *  drafts an owner acknowledged something since, in order, for whoever counts the weeks in which a project's members
- *  worked. It says nothing of who did or what. Internal: it applies no sight. */
+ *  drafts an owner acknowledged something since, in order, for whoever counts the weeks in which members worked. It says
+ *  nothing of who did or what. Internal: it applies no sight. */
 export const acknowledgedAfter: (
   checking: Checking,
   project: Id<string>,
@@ -1440,7 +1450,6 @@ export type StatedInCase = {
   readonly credit: (member: Actor) => Credit;
   readonly moment: (at: Instant) => CaseMoment;
 };
-type DeterminedNamed = { readonly determination: Id<string> } | { readonly carried: string };
 /** What the package that keeps determinations gives a case.
  *  - `read` takes the call's context, a project, the case being made, `null` for one with no edition yet, its findings
  *    and how the case states things, and answers in the case document's own form: every determination of the project
@@ -1453,12 +1462,13 @@ type DeterminedNamed = { readonly determination: Id<string> } | { readonly carri
  *    determination. Neither is stated, nor is it a fault to leave it out: `waiting` gives each that the call may see,
  *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
  *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
- *    It is a promise, since what it states of another team's finding is one.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
- *    leg names it, and `removed` where words of it, or of what it rests on, were removed for good; `null` where not all
- *    can be told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
- *    removed, since a sentence may repeat them; a copy that states it without them stands.
+ *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be
+ *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
+ *    removed, since a sentence may repeat them; a copy without them stands.
+ *  - `removed` answers of each, in the order given, the letters with which something it rests on went, as this call is
+ *    told: apart from `read`, since a case is sealed.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
  *    scope, and again until it returned. A second call changes nothing.
@@ -1466,8 +1476,8 @@ type DeterminedNamed = { readonly determination: Id<string> } | { readonly carri
  *    it was changed back, and the position to ask from next; `null` where that can't be told, when no case is told as
  *    held. One that waits (`waiting`) isn't told, nor an outcome that does, since a case that states nothing of it is
  *    not changed by it; it is told once it waits no more. `words` names each determination the case states with its
- *    cause, and each outcome it states, none while it is being composed: `expunged` is of those words. It goes by its own record alone and never asks how a prepared
- *    case stands: two held cases would else ask each other without end. */
+ *    cause, and each outcome it states, none while it is being composed: `expunged` is of those words. It never asks how
+ *    a prepared case stands: two held cases would else ask each other without end. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -1492,10 +1502,10 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
-  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly DeterminedNamed[]) => readonly boolean[];
+  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly Waiting[]) => readonly boolean[];
   readonly restsOn: (
     project: Id<string>,
-    named: readonly DeterminedNamed[],
+    named: readonly Waiting[],
   ) => readonly (
     | readonly (
         | { readonly document: Id<string> }
@@ -1504,13 +1514,18 @@ export type DeterminationsForCases = {
       )[]
     | null
   )[];
+  readonly removed: (
+    ctx: CallContext,
+    project: Id<string>,
+    named: readonly Waiting[],
+  ) => readonly (readonly RemovedNote[])[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
     of: {
       readonly case: Id<"CASE"> | null;
       readonly findings: readonly QuestionId[];
-      readonly words: readonly DeterminedNamed[];
+      readonly words: readonly Waiting[];
     },
     after: string | null,
   ) => SlotMoved;
