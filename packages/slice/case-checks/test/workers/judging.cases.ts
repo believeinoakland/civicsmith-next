@@ -389,7 +389,11 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
     const question = await finding(w, [{ document, place: paragraph(0) }]);
-    const draft = await drafted(w, [question], [document]);
+    const draft = await drafted(w, [question], [document], { role: "relied_on" });
+    await w.done("ann", readyEvidence, { project: TIPS, draft, after: null });
+    await w.done("ann", C.acknowledgeForCase, await relied(w, draft, document, "The Board publishes nothing else."));
+    await w.settle();
+    await w.pass(SECOND);
     const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
     const made = kept(await composed(w, draft, { as }, "ann", worded(question)));
     await w.pass(SECOND);

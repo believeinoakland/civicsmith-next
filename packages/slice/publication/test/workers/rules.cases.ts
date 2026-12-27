@@ -220,9 +220,9 @@ export const Cases = casesObject({
       const extra = (name: string) => ({ ...first, document: id<string>(name), sha256: sha256(name) });
       const [looked, leftOut] = [extra("INFO-2026-0008-looked"), extra("INFO-2026-0009-left")];
       const its = RULE as WithOutcome;
-      const answers = its.answers.map((one, at) =>
-        at === 0 ? { ...one, looks: [{ looked: "x", listed: [], held: [{ of: { document: looked.sha256 } }] }] } : one,
-      ) as unknown as WithOutcome["answers"];
+      const held = [{ of: { document: looked.sha256 } }];
+      const looks = [{ looked: "minutes", listed: [], held }];
+      const answers = [...its.answers, { question: "q", laid: [], looks, keeper: [] }] as unknown as typeof its.answers;
       const left = [{ question: "q", document: leftOut.sha256 }] as unknown as WithOutcome["leftOut"];
       const rests = (rule: CaseRule) =>
         restsOf({ ...document, ...ruled([rule]), materials: [...document.materials, looked, leftOut] })
