@@ -9,7 +9,6 @@ import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { normChanges } from "./changed.ts";
-import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
 import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
@@ -203,7 +202,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
 };
 const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
   ...apart(showing, kept),
-  ...curesShown(showing.eyes, kept),
+  ...(showing.eyes.state.effects?.cures(showing.eyes.ctx, kept.determination) ?? { curedBy: [], cures: [] }),
 });
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
 /** What has to be waited for is asked first, and all the rest is then read as it stands at one moment. */

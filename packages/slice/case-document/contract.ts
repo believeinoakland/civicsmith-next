@@ -19,7 +19,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -79,6 +79,7 @@ import type {
   WorkbookCheck,
   WorkbookRecompute,
 } from "@civicsmith/slice-case-facts";
+import { readBefore as readBeforeImpl } from "./src/before.ts";
 import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
 import {
   againstOfficeStated as againstOfficeStatedImpl,
@@ -242,16 +243,37 @@ export type SaidAndShown = { readonly says: string; readonly shownBy: readonly S
  *  rule's own words; and what was done, `null` where the record doesn't show it. It says nothing of how the two sit. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | null };
+/** What the newest earlier edition of this case that stated an outcome of the same rule and act gave: which edition; the
+ *  rule by its place there; and the outcome it stated. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is
  *  `not_stated`, since what was laid before a list's questions isn't shown where nothing is stated by it: the act's own
  *  words stand beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in
- *  the way. */
+ *  the way. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
+ *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
+ *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
+ *  the same outcome, or names an edition that isn't before the document's own. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[] };
+export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const statesNotFollowed: (rules: readonly CaseRule[]) => boolean = statesNotFollowedImpl;
+/** Takes a case document and a reader of the earlier editions of the case as they were signed, `null` for one not at hand,
+ *  and returns, by its place, each rule whose `before` isn't what those editions give, and whether one it needed wasn't
+ *  at hand. A rule is the same where its portion is and, besides, its id in the record, its citation or its words:
+ *  one record may have taken another's place since, and a reader can hold no other to the texts. `before` is wrong where
+ *  the place it names holds another rule, or another outcome than it says; where that edition or a later one states an
+ *  outcome of the rule, by its id, under this determination's own id, and `before` names another place; and where it is
+ *  left out though the newest of them that states an outcome so states another. That a determination of another id is of
+ *  the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+export const readBefore: (
+  document: CaseDocument,
+  earlier: (edition: number) => CaseDocument | null,
+) => { readonly wrong: readonly JudgedRef[]; readonly untold: boolean } = readBeforeImpl;
 
 /** One norm an act was judged against, and what the team determined of the act by it: the norm by its id in the team's
  *  record, its title, how it is cited, and the portion judged, `null` for the whole; whether it was in force on the
@@ -752,7 +774,8 @@ export const capturesOf: (lists: CaseLists, leg: CaseLeg) => readonly Sha256Hex[
  *  the format alone and its last line holds the facts alone. The same facts always give the same bytes. A character of
  *  the case's own that cannot be seen, or that turns the direction of what follows it, is written out by its number.
  *  Where `machineDrafts` lists any part, the page carries the one line written from it, and where it lists none, no
- *  such line. For each rule it prints Civicsmith's sentences first, marked as Civicsmith's; then each question with
+ *  such line. For each rule it prints Civicsmith's sentences first, marked as Civicsmith's, and, where an earlier edition read
+ *  otherwise, what it read; then each question with
  *  what it asks, the passages laid before it and what was looked through, where each stands, and whether its source is
  *  unnamed; what was left out, in the member's words, marked as theirs; the list and the calendar by which it was
  *  worked out, with their fingerprints; and what is the team's word (`rule.teams_word`). Words of a member or a document
@@ -780,7 +803,8 @@ export type CaseTooLarge = "case_too_large";
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
- *  `rows` beside an outcome or `not_stated`. The path is the names from the document down, joined by periods, a place
+ *  `rows` beside an outcome or `not_stated`, and `before` beside a rule without an outcome, with the outcome that the
+ *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
 /** The page a person reads is not the one these facts write, so what is read and what is checked could differ. */
@@ -870,7 +894,7 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *    where it was; a workbook's results being the values of the cells it names;
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
- *    sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a
+ *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
  *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
@@ -888,7 +912,7 @@ export const caseEvidence: (document: CaseDocument) => SentenceEvidence = caseEv
  *  at the place its extent addresses, with the extent's label beside it. Every document and observation has its
  *  fingerprint, origin and archived copy, or is said to have none, or that they are not told. The grading method is in
  *  words enough to recompute a grade by hand. For each rule it prints Civicsmith's sentences first, marked as
- *  Civicsmith's; then each question with what it asks, the passages laid before it and what was looked through, where
+ *  Civicsmith's, and, where an earlier edition read otherwise, what it read; then each question with what it asks, the passages laid before it and what was looked through, where
  *  each stands, and whether its source is unnamed; what was left out, in the member's words, marked as theirs; the list
  *  and the calendar by which it was worked out, with their fingerprints; and what is the team's word
  *  (`rule.teams_word`). A finding in which something is stated against an office says so in the form of
@@ -1330,6 +1354,7 @@ export type FixedWordKey =
   | "rule.looked"
   | "rule.looked_for"
   | "rule.looked_listed"
+  | "rule.looked_year"
   | "rule.looked_day"
   | "rule.looked_not_held"
   | "rule.looked_named"
@@ -1341,6 +1366,8 @@ export type FixedWordKey =
   | "rule.by_list"
   | "rule.teams_word"
   | "against.condition"
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  | `rule.before.${OutcomeKind}`
   | `rule.none.${WhyNoneStated}`
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`

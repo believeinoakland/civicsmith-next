@@ -352,6 +352,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.words": "Its words: {words}",
   "rule.words_not_given": "Its words are not given here.",
   "rule.states": "Civicsmith states what the evidence shows: {says}",
+  "rule.before.followed": "In edition {edition} this read: followed.",
+  "rule.before.not_followed": "In edition {edition} this read: not followed.",
+  "rule.before.asked_nothing": "In edition {edition} this read: the rule asked nothing of this act.",
+  "rule.before.undetermined": "In edition {edition} this read: undetermined.",
+  "rule.before.no_measure": "In edition {edition} this read: the rule gives no measure.",
   "rule.none.no_list": "Civicsmith states no outcome here: it has published no list of questions for this rule.",
   "rule.none.other_wording":
     "Civicsmith states no outcome here: its list of questions is for another wording of this rule.",
@@ -391,6 +396,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.looked": "Looked through: {record}",
   "rule.looked_for": "Looked for: {term}",
   "rule.looked_listed": "{calls}, {document}, tells its days from {from} to {to}",
+  "rule.looked_year": "It names its year:",
   "rule.looked_day": "{day}: {calls}, {document}",
   "rule.looked_not_held": "Not held: {days}",
   "rule.looked_named": "It names the act there:",
@@ -408,7 +414,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.by_list":
     "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   "rule.teams_word":
-    "These are the team's word: that the rule stood so; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   "against.had_to_follow": "Against {office}. What it had to do, by {cited_as}: {words}",
   "against.compared_with": "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
   "against.condition": "What was done: {what}",

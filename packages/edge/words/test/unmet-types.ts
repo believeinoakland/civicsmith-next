@@ -1208,9 +1208,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-check-forms": {
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
@@ -1456,10 +1458,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/breach-effects": {
+    between_packages: ["BreachRestored"],
+  },
   "slice/determinations": {
-    starting: ["RegistrationRefused"],
+    starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachRestored", "BreachStands", "DeterminationsChanged"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],

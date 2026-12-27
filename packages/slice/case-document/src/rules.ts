@@ -28,16 +28,26 @@ export type RuleTeller = {
 /** Somebody else's words in one line, after what says whose they are: a line break in them would begin one that reads as
  *  Civicsmith's. The case's facts hold them as they were written. */
 const inOneLine = (words: string): string => words.replace(/[\s\u0085]+/gu, " ").trim();
-/** The fixed words with all that is put into them in one line, so that no text of a rule's part can be passed over. */
-export const sayInOneLine =
-  (say: Say): Say =>
-  (key, fills = {}) =>
+/** The fixed words with all that is put into them in one line, so that no text of a rule's part can be passed over. Facts
+ *  from outside may name one text of nothing but blanks in any number of places, and what is said doesn't tell its length
+ *  to whoever counts it (`sayIn`): so a text that gets shorter is made into one line once. */
+export function sayInOneLine(say: Say): Say {
+  const shorter = new Map<string, string>();
+  const line = (text: string): string => {
+    const known = shorter.get(text);
+    if (known !== undefined) return known;
+    const made = inOneLine(text);
+    if (made.length < text.length) shorter.set(text, made);
+    return made;
+  };
+  return (key, fills = {}) =>
     say(
       key,
       Object.fromEntries(
-        Object.entries(fills).map(([name, fill]) => [name, typeof fill === "string" ? inOneLine(fill) : fill]),
+        Object.entries(fills).map(([name, fill]) => [name, typeof fill === "string" ? line(fill) : fill]),
       ),
     );
+}
 type Read = WordsRead<Sha256Hex>;
 type Document = DocumentLaid<Sha256Hex>;
 
@@ -134,7 +144,7 @@ function lookLines(
     ...lists.map((one) =>
       item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
         list([
-          ...(one.year === null ? [] : [readAt(teller, one.year)]),
+          ...readItem(teller, say("rule.looked_year"), one.year === null ? [] : [one.year]),
           ...one.days.map(({ read }) => readAt(teller, read)),
           ...documentLines(teller, asked, one.of),
           ...readThrough(teller, one.through),
@@ -226,6 +236,8 @@ export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
             say("rule.none.overridden", { by: rule.overriddenBy.join("; ") })
           : say(`rule.none.${rule.none}`)
         : say("rule.states", { says: rule.says }),
+      // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+      ...(rule.before === undefined ? [] : [say(`rule.before.${rule.before.reads}`, { edition: rule.before.edition })]),
       words === null ? say("rule.words_not_given") : say("rule.words", { words }),
       ...(held.length === 0 ? [] : [say("label.held_in", { documents: held.join("; ") })]),
       // canon:k1g17w — A determination reads each norm it names as in force at the date of the act

@@ -19,11 +19,14 @@ import type { ActSaid } from "../contract.ts";
 
 // Every mark that is drawn as a double quotation mark or can be taken for one; the single ones, of which two together
 // are drawn as a double; and what may stand between two unseen. They are listed and not asked of the runtime by property,
-// since they shape signed words.
-const DOUBLE = '"“”„‟«»＂″‴‶‷⁗ʺˮ״❝❞❠〝〞〟⹂';
-const SINGLE = "'‘’‚‛‹›′‵ʹʻʼʽˈ❛❜❮❯＇`´";
-const BETWEEN =
-  "[\\u{ad}\\u{34f}\\u{61c}\\u{180b}-\\u{180f}\\u{200b}-\\u{200f}\\u{202a}-\\u{202e}\\u{2060}-\\u{206f}\\u{fe00}-\\u{fe0f}\\u{feff}]*";
+// since they shape signed words. A blank and a line break are no such thing: two single marks with one between are two.
+const DOUBLE = '"“”„‟«»＂″‴‶‷⁗ʺˮ˝˵˶״〃❝❞❠〝〞〟⹂🙶🙷🙸';
+const SINGLE = "'‘’‚‛‹›′‵ʹʻʼʽʾʿˈˊˋ˴\u{374}\u{384}՚՝׳ߴߵ\u{1fbd}\u{1fbf}\u{1fef}\u{1ffd}\u{1ffe}Ꞌꞌ❛❜❟❮❯＇｀`´";
+const BETWEEN = `[${[
+  "\\u{0}-\\u{8}\\u{e}-\\u{1f}\\u{7f}-\\u{84}\\u{86}-\\u{9f}\\u{ad}\\u{34f}\\u{61c}\\u{17b4}\\u{17b5}\\u{180b}-\\u{180f}",
+  "\\u{200b}-\\u{200f}\\u{202a}-\\u{202e}\\u{2060}-\\u{206f}\\u{fe00}-\\u{fe0f}\\u{feff}\\u{fff0}-\\u{fffb}",
+  "\\u{1bca0}-\\u{1bca3}\\u{1d173}-\\u{1d17a}\\u{e0000}-\\u{e0fff}",
+].join("")}]*`;
 const MORE = `(?:${BETWEEN}[${DOUBLE}${SINGLE}])`;
 const QUOTATION = new RegExp(`[${DOUBLE}]${MORE}*|[${SINGLE}]${MORE}+`, "gu");
 
@@ -115,6 +118,10 @@ const TOLD_APART: ReadonlySet<NotReadCode> = new Set([
   "words_unknown",
 ] as const);
 
+/** That what would answer a question is held, in words that nothing is read from. */
+const unreadWords = ({ asks }: RuleQuestion): string =>
+  `A sentence that would answer this holds words that can't be read surely: ${asks}`;
+
 /** Why the day that a question is held against isn't known: a document for the question itself wouldn't tell it. */
 function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): readonly string[] {
   const absence = "absence" in takes ? takes.absence : null;
@@ -128,9 +135,14 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     if (question === undefined || read === undefined) return [];
     const days = new Set(read.shown.map(({ day }) => day));
     if (days.size > 1) return [`The day that this is held against is given in two ways: ${question.asks}`];
-    if (days.size === 1 && read.why.every((code) => TOLD_APART.has(code))) return [];
+    // One day given, and nothing against it.
+    if (days.size === 1 && read.why.length === 0) return [];
+    const said = `The day that this is held against isn't known: ${question.asks}`;
+    if (read.why.includes("words_unknown")) return [said, unreadWords(question)];
+    // What was laid for it answers but for something else, so none of its documents is what lacks.
+    if (read.why.length > 0 && read.why.every((code) => TOLD_APART.has(code))) return [said];
     const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
-    return [`The day that this is held against isn't known: ${question.asks} Needed to tell: ${calls}.`];
+    return [`${said} Needed to tell: ${calls}.`];
   });
   return said.length > 0 ? said : ["The day that this is held against can be counted in more ways than one."];
 }
@@ -139,7 +151,6 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
 const NO_DOCUMENT_FOR: Partial<Record<NotReadCode, string>> = {
   same_day: "The two days are one, and which came first isn't known.",
   calendar_unsettled: "The calendar doesn't settle the days to be counted.",
-  words_unknown: "A sentence that would answer this holds words that can't be read surely.",
 };
 
 /** What it would take to tell, for one thing missing; none where its question has said it. */
@@ -165,6 +176,7 @@ function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }
       ? [`The evidence answers this in two ways, which lead to different outcomes: ${question.asks}`]
       : []),
     ...(why.includes("against_unknown") ? dayNeeded(list, worked, question) : []),
+    ...(why.includes("words_unknown") ? [unreadWords(question)] : []),
     ...why.flatMap((code) => NO_DOCUMENT_FOR[code] ?? []),
     // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
     ...(!wanting

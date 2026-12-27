@@ -51,7 +51,7 @@ type States = OutcomeTold["worked"]["states"];
 const base = { restsOn: ["in_force", { question: "amount" }], bothWays: [], compares: null } as const;
 export const told = (
   states: Partial<States> = { is: "not_followed" },
-  over: Partial<OutcomeTold> & Partial<RuleNamed> = {},
+  over: Partial<OutcomeTold> & Partial<RuleNamed> & Pick<CaseRule, "before"> = {},
 ): CaseRule =>
   ({
     ...named,
@@ -115,7 +115,7 @@ export const told = (
                   { day: "2026-02-10", read: read(CONTRACT, "meets on the 10th") },
                   { day: "2026-02-24", read: read(CONTRACT, "meets on the 24th") },
                 ],
-                year: null,
+                year: read(CONTRACT, "Calendar for 2026"),
                 begins: "2026-01-01",
                 reaches: "2026-03-31",
               },

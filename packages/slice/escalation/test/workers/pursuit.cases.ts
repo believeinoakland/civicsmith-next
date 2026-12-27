@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { endCure } from "@civicsmith/slice-determinations";
+import { endCure } from "@civicsmith/slice-breach-effects";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, type World } from "@civicsmith/world";
 import {

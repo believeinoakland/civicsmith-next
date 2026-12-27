@@ -3,16 +3,10 @@
 // something not gathered it is gathered and answered anew.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
-import {
-  consequenceOf,
-  cureOf,
-  type DeterminationHeld,
-  determinationOf,
-  determinationsOnFindings,
-  outcomeStands,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, determinationOf, determinationsOnFindings } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { readsProject, Showing } from "./eyes.ts";
 import { movedSince } from "./moved.ts";
@@ -146,18 +140,18 @@ class Answering {
   /** What an outcome says beyond its words, `null` where the call may not see all of it. */
   #what(one: Carried) {
     const { state, ctx } = this;
-    const { determinations } = state.given;
+    const { determinations, effects } = state.given;
     const { kind, id } = one.of;
     if (kind === "success") return { is: kind, success: id as Id<"GAIN"> } as const;
     if (kind === "addressed") {
-      const part = consequenceOf(determinations, ctx, id);
+      const part = consequenceOf(effects, ctx, id);
       if (!part.ok) return null;
       const { consequence, determination, norm, portion, addressed } = part.value;
       const breach = this.#judged(determination, norm, portion);
       const how = addressed.find(({ why }) => why.act === one.of.statement)?.how ?? null;
       return breach === null ? null : ({ is: "harm_addressed", consequence, breach, how } as const);
     }
-    const cure = cureOf(determinations, ctx, id);
+    const cure = cureOf(effects, ctx, id);
     if (!cure.ok) return null;
     const { norm, portion } = cure.value;
     const breach = this.#judged(cure.value.breach, norm, portion);
@@ -178,7 +172,7 @@ class Answering {
       const showing = new Showing(state, ctx, project, reads);
       const seen = outcomeSeen(state, showing, one);
       const says = writtenIn(state, one.carried, showing.tells(one.carried))("says");
-      const rests = kind === "success" ? null : outcomeStands(state.given.determinations, id as Id<"HARM">);
+      const rests = kind === "success" ? null : outcomeStands(state.given.effects, id as Id<"HARM">);
       const isOnHeld = rests !== null && rests.stands === null;
       const isGone = says === null || says.gone === "expunged";
       const refused = isGone || isOnHeld ? null : outcomeRefused(state, ctx, project, one.of, waited.shown);
@@ -244,13 +238,13 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
   if (one === null || one.project !== project || reads === null) return false;
   const showing = new Showing(state, ctx, project, reads);
   if (showing.tells(one.carried) || outcomeSeen(state, showing, one) === null || showing.withheld) return false;
-  const { determinations } = state.given;
+  const { effects } = state.given;
   if (one.of.kind === "success") return true;
   if (one.of.kind === "addressed") {
-    const part = consequenceOf(determinations, ctx, one.of.id);
+    const part = consequenceOf(effects, ctx, one.of.id);
     return part.ok && isDeterminationTold(state, ctx, project, part.value.determination);
   }
-  const cure = cureOf(determinations, ctx, one.of.id);
+  const cure = cureOf(effects, ctx, one.of.id);
   if (!cure.ok || !isDeterminationTold(state, ctx, project, cure.value.breach)) return false;
   // What cured a breach may have been found in another project.
   return isDeterminationTold(state, ctx, null, cure.value.by);

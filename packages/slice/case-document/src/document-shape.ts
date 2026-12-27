@@ -712,6 +712,7 @@ const determinationFields = {
 };
 const noNorms: Shape<readonly NormJudged[]> = (value, at) =>
   !Array.isArray(value) ? at : value.length === 0 ? null : `${at}[0]`;
+const judged: Shape<JudgedRef> = object({ determination: count, norm: count });
 /** One that states what the evidence shows of each rule, and one of the earlier form. */
 // canon:16nmcn — Determination
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -720,12 +721,11 @@ const determination: Shape<CaseDetermination> = chosen<CaseDetermination>((row) 
     ? object({
         ...determinationFields,
         norms: noNorms,
-        rules: list(ruleShape(extent, binding, saidAndShown)),
+        rules: list(ruleShape(extent, binding, saidAndShown, judged)),
         effect: orNull(saidAndShown),
       })
     : object({ ...determinationFields, norms: list(normJudged) }),
 );
-const judged: Shape<JudgedRef> = object({ determination: count, norm: count });
 type Putting = Extract<CaseOutcome, { readonly is: "harm_addressed" }>["how"];
 const carriedFields = { on: day, says: text, shownBy, carriedBy: credit, carriedAt: moment };
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -908,7 +908,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
+const fields: Shape<CaseDocument> = object<CaseDocument>({
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -956,3 +956,15 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
 });
+
+/** Where a rule says what an edition read that isn't before this one, or `null`. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+function readNoEarlier({ edition, determinations }: CaseDocument): string | null {
+  for (const [place, { rules = [] }] of determinations.entries())
+    for (const [norm, { before }] of rules.entries())
+      if (before !== undefined && before.edition >= edition)
+        return `determinations[${place}].rules[${norm}].before.edition`;
+  return null;
+}
+export const caseDocument: Shape<CaseDocument> = (value, at) =>
+  fields(value, at) ?? readNoEarlier(value as CaseDocument);

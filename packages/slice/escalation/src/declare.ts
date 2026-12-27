@@ -43,7 +43,7 @@ export const ESCALATION_PACKAGE: PackageDeclaration<MeaningScope> = Object.freez
   dependsOn: Object.freeze([
     ...["store", "ops", "record", "notice", "authority", "work"].map((name) => nameOf(`kernel-${name}`)),
     ...["entities", "norms", "organisations", "time"].map((name) => nameOf(`substrate-${name}`)),
-    ...["action", "action-dates", "guides", "litigation-holds", "project-stances"].map((name) =>
+    ...["action", "action-dates", "breach-effects", "guides", "litigation-holds", "project-stances"].map((name) =>
       nameOf(`slice-${name}`),
     ),
     DETERMINATIONS_NAME,

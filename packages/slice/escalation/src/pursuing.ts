@@ -2,7 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { AllAddressed } from "@civicsmith/slice-determinations";
+import type { AllAddressed } from "@civicsmith/slice-breach-effects";
 import type * as C from "../contract.ts";
 import { actOn, keepAct, nothing } from "./acts.ts";
 import { moveBundle } from "./bundles.ts";

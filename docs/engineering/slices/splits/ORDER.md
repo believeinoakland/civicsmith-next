@@ -109,7 +109,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | `docket-signing` | 215 to 246 | 90, measured | letting in again, with the settling of numbers (about 6 of contract); its writing parts in two at "deleting for cause" |
 | `text` | 190 to 220 | 90, measured | none is drawn |
 | `understanding` | 195 | 84, measured | what the system noticed (18 of contract), where its writing parts in two |
-| `case-checks` | 190 | 90, measured | its composing half, not drawn; its writing parts in three |
+| `case-checks` | 190 | 48, measured, since [the words of its checks](case-check-forms.md) stand apart | its composing half, not drawn; its writing parts in three |
 | `determinations` | about 260, a guess | 90, measured | harm and cures; its writing parts in five |
 | `project-stances` | 170, less the selection | 88, measured | none is drawn; its writing parts at "a project and its questions" |
 | `projects` | about 155 | 84, measured | none is drawn; its writing parts at "progress and the gaps" |

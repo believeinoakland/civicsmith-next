@@ -215,6 +215,8 @@ function outputWords(say: Say, output: CalculationOutput | CalculationStep["outp
 class Teller {
   readonly doc: CaseDocument;
   readonly say: Say;
+  /** The same, with all that is put into the words in one line (`sayInOneLine`). */
+  readonly inOneLine: Say;
   readonly #numbers: ReadonlyMap<Sha256Hex, number>;
   readonly lists: CaseLists;
   /** The findings of the chain, by their keys. */
@@ -223,6 +225,7 @@ class Teller {
   constructor(doc: CaseDocument, say: Say) {
     this.doc = doc;
     this.say = say;
+    this.inOneLine = sayInOneLine(say);
     this.#numbers = new Map(doc.materials.map((material, place) => [material.sha256, place + 1]));
     this.lists = listsOf(doc);
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
@@ -292,7 +295,7 @@ class Teller {
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   shown(by: readonly ShownBy[]): string {
     const each = by.map((one) => ("notCarried" in one ? this.say("shown.not_carried") : this.cite(one)));
-    return this.say("shown.by", { shown: each.join("; ") || this.say("label.none") });
+    return this.inOneLine("shown.by", { shown: each.join("; ") || this.say("label.none") });
   }
 
   /** A sentence, with how its author states it where that is not as fact, and what it cites. */
@@ -783,7 +786,7 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
 }
 
 const ruleTeller = (teller: Teller): RuleTeller => ({
-  say: sayInOneLine(teller.say),
+  say: teller.inOneLine,
   titled: (sha256) => teller.titled(sha256),
   document: (sha256) => teller.document(sha256),
   unnamed: (sha256) => {
@@ -991,8 +994,7 @@ const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJud
  *  it. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
-function determinedOn({ chain, say: tell }: Teller, on: DeterminedOn): Item {
-  const say = sayInOneLine(tell);
+function determinedOn({ chain, inOneLine: say }: Teller, on: DeterminedOn): Item {
   if (on.from === "this_case") {
     const claim = chain.get(on.finding)?.claim ?? say("label.not_stated");
     return item(
@@ -1046,7 +1048,7 @@ function normLines(teller: Teller, norm: NormJudged): Item {
 /** Why an act fell short and what came of it, each stated only where it did. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
-  const say = sayInOneLine(teller.say);
+  const { inOneLine: say } = teller;
   const { norms, rules, cause, effect } = one;
   const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
   const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
@@ -1065,8 +1067,7 @@ function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (strin
 // canon:16nmcn — Determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function determinations(teller: Teller): readonly Block[] {
-  const { doc } = teller;
-  const say = sayInOneLine(teller.say);
+  const { doc, inOneLine: say } = teller;
   return [
     ...(doc.determinations.some(({ rules }) => rules === undefined)
       ? [paragraph(say("determination.no_strength"))]
@@ -1096,8 +1097,7 @@ function determinations(teller: Teller): readonly Block[] {
   ];
 }
 
-function judgedWords({ doc, say: tell }: Teller, { determination, norm }: JudgedRef): string {
-  const say = sayInOneLine(tell);
+function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: JudgedRef): string {
   const judged = doc.determinations[determination];
   const by = (judged?.rules ?? judged?.norms)?.[norm];
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.

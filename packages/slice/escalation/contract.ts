@@ -161,18 +161,21 @@ import type {
 import type { ActionDates, ClockHeld, ClockId, OutwardActSource } from "@civicsmith/slice-action-dates";
 import type {
   AllAddressed,
+  BreachEffects,
   BreachRestored,
-  BreachStands,
   ConsequenceId,
+  DeterminationUnsettled,
+  NotABreach,
+} from "@civicsmith/slice-breach-effects";
+import type {
+  BreachStands,
   CureShown,
   DeterminationHeld,
   DeterminationId,
   DeterminationSuperseded,
   Determinations,
   DeterminationUnknown,
-  DeterminationUnsettled,
   NormShown,
-  NotABreach,
 } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
@@ -291,6 +294,7 @@ export type EscalationStart = {
   readonly actions: Actions;
   readonly dates: ActionDates;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly organisations: Organisations;
   readonly entities: Entities;
   readonly time: Time;
@@ -751,7 +755,7 @@ export type ExitShown = {
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export type ComplianceNotRestored = "compliance_not_restored";
 /** To end it as restored: what the breach did is not all put right: a part is not, is undetermined or unproven, or none
- *  is recorded; a fact says which (`consequences`, a code of `AllAddressed` of `slice/determinations`). A team that
+ *  is recorded; a fact says which (`consequences`, a code of `AllAddressed` of `slice/breach-effects`). A team that
  *  finds no harm records a part that measures zero. It is never asked of "no breach". */
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 export type ConsequencesNotAddressed = "consequences_not_addressed";
@@ -763,7 +767,7 @@ export type BreachNotCleared = "breach_not_cleared";
 /** Takes an escalation, open or suspended at whatever stage, how it read, which ending the member means and why, and
  *  ends it for good. `restored` asks that every norm pursued be shown complied with again and that what the breach did
  *  read as put right; `no_breach` asks for the new judgment alone, and nothing of the consequences (`ExitShown`). Both
- *  are judged once more in the transaction that ends it (`breachEnded` of `slice/determinations`, given the
+ *  are judged once more in the transaction that ends it (`breachEnded` of `slice/breach-effects`, given the
  *  determination it was opened on and the member's own context), and where that says otherwise than the member's
  *  reading did, it is `escalation_moved`. What showed each norm restored, or who judged anew, is kept with it from then
  *  on. Rung: terminal; it asks for no password. */

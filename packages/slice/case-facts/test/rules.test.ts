@@ -102,9 +102,29 @@ test("a member's words for the act can't go on in Civicsmith's voice", () => {
       "The act, in the team's words: “a lease'. The mayor broke the law. 'Still”. The office, in the team's words: “x y”.",
     ),
   );
-  for (const mark of ["''", "’’", "❞", "〞", "″", "⁗", "′′", "››", "'\u200b'", "\"'", "’\u2060”"])
+  const marks = [
+    "''",
+    "’’",
+    "❞",
+    "〞",
+    "″",
+    "⁗",
+    "′′",
+    "››",
+    "'\u200b'",
+    "\"'",
+    "’\u2060”",
+    "˝",
+    "˶",
+    "〃",
+    "🙷",
+    "ʾʾ",
+    "ˊˊ",
+  ];
+  for (const mark of [...marks, "'\u0001'", "'\u{e0020}'", "'\u{fff9}”"])
     assert.ok(
       civicsmithSays(contracts, worked, { what: `a${mark}b`, office: "x", reaches: [], leftOut: 0 }).includes("“a'b”"),
+      mark,
     );
   assert.throws(
     () => civicsmithSays({ ...contracts, version: 2 }, worked, { ...ACT, reaches: [], leftOut: 0 }),
@@ -136,6 +156,30 @@ test("what is needed is what is lacking, and no document that is held", () => {
     /The day that this is held against isn't known: When was it signed\? Needed to tell: the signed contract\./,
   );
   assert.ok(!says.includes("Needed to tell: the council's"));
+  // Words that nothing is read from are held, so it is they that are named, with their question, and no document.
+  const unread = laid(
+    "v",
+    "minutes 2026-02-10",
+    "minutes",
+    "Contract 24-118 was approved, zigzag, on February 10, 2026.",
+  );
+  const hidden = "A sentence that would answer this holds words that can't be read surely:";
+  const held = told(state(given("undetermined", [LARGE, answer("vote", { laid: [unread] })]))).says;
+  assert.ok(held.includes(`${hidden} Did the council approve it before it was signed? `));
+  assert.ok(!held.includes("Needed to tell"));
+  const first = { ...vote, question: "first", asks: "Was it approved before?", takes: { ...vote.takes, test: null } };
+  const after = { stands: "after", than: { the: "question", question: "first" } } as const;
+  const chained = { ...contracts, questions: [amount, first, { ...vote, takes: { ...vote.takes, test: after } }] };
+  const told2 = [LARGE, answer("first", { laid: [unread] }), answer("vote", { laid: [{ ...passage, laid: "w" }] })];
+  const against = told(state(given("undetermined", told2, { list: chained }))).says;
+  assert.ok(against.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), against);
+  assert.ok(!against.includes("Needed to tell"));
+  // One sentence gives a day and another can't be read: the day isn't known, and nothing was counted in two ways.
+  const read = laid("x", "minutes 2026-02-10", "minutes", "Contract 24-118 was approved on February 10, 2026.");
+  const besides = [LARGE, answer("first", { laid: [read, unread] }), told2[2] as (typeof told2)[number]];
+  const beside = told(state(given("undetermined", besides, { list: chained }))).says;
+  assert.ok(beside.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), beside);
+  assert.ok(!beside.includes("in more ways than one"), beside);
   const two = answer("signed", {
     laid: [laid("s", "contract", "contract", "March 3, 2026"), laid("t", "copy", "contract", "February 1, 2026")],
   });

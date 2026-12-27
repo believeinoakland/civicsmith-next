@@ -37,7 +37,7 @@
       "path": "../../slice/action-dates"
     },
     {
-      "path": "../../slice/case-checks"
+      "path": "../../slice/case-check-forms"
     },
     {
       "path": "../../slice/case-document"

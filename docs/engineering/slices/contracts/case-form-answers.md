@@ -75,15 +75,37 @@ New in `slice/case-facts` besides: `stateRule`, the one way to make a `RuleState
  *  rule's own words; and what was done, `null` where the record doesn't show it. It says nothing of how the two sit. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | null };
+/** What the newest earlier edition of this case that stated an outcome of the same rule and act gave: which edition; the
+ *  rule by its place there; and the outcome it stated. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is `not_stated`,
  *  since what was laid before a list's questions isn't shown where nothing is stated by it: the act's own words stand
- *  beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in the way. */
+ *  beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in the way.
+ *  `before` is there only where this rule has an outcome and an earlier edition gave another, which the page then says;
+ *  else it is left out, and nothing is said. A document with it beside a rule without an outcome is `case_malformed`, so
+ *  that a rule of which nothing is stated never tells that something was; so is one where it gives the same outcome, or
+ *  names an edition that isn't before the document's own. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[] };
+export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const statesNotFollowed: (rules: readonly CaseRule[]) => boolean = statesNotFollowedImpl;
+/** Takes a case document and a reader of the earlier editions of the case as they were signed, `null` for one not at hand,
+ *  and returns, by its place, each rule whose `before` isn't what those editions give, and whether one it needed wasn't
+ *  at hand. A rule is the same where its portion is and, besides, its id in the record, its citation or its words:
+ *  one record may have taken another's place since, and a reader can hold no other to the texts. `before` is wrong where
+ *  the place it names holds another rule, or another outcome than it says; where that edition or a later one states an
+ *  outcome of the rule, by its id, under this determination's own id, and `before` names another place; and where it is
+ *  left out though the newest of them that states an outcome so states another. That a determination of another id is of
+ *  the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+export const readBefore: (
+  document: CaseDocument,
+  earlier: (edition: number) => CaseDocument | null,
+) => { readonly wrong: readonly JudgedRef[]; readonly untold: boolean } = readBeforeImpl;
 ```
 
 **Lines 228 to 254,** `NormJudged` and `fellShort`, stay as they are until 12a. The comment gains: "It is the earlier form, which goes with its last user; a determination has `norms` or `rules`, never both."
@@ -160,13 +182,13 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 
 **Line 630,** the comment of `determinations`: "What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below name."
 
-**Lines 685 to 694,** `writeCaseDocument`: the comment gains "For each rule it prints Civicsmith's sentences first, marked as Civicsmith's; then each question with what it asks, the passages laid before it and what was looked through, where each stands, and whether its source is unnamed; what was left out, in the member's words, marked as theirs; the list and the calendar by which it was worked out, with their fingerprints; and what is the team's word (`rule.teams_word`)." The same sentence goes into the comment of `writeCompleteEdition` (807 to 817), with: "A finding in which something is stated against an office says so in the form of `againstOfficeStated`."
+**Lines 685 to 694,** `writeCaseDocument`: the comment gains "For each rule it prints Civicsmith's sentences first, marked as Civicsmith's, and, where an earlier edition read otherwise, what it read; then each question with what it asks, the passages laid before it and what was looked through, where each stands, and whether its source is unnamed; what was left out, in the member's words, marked as theirs; the list and the calendar by which it was worked out, with their fingerprints; and what is the team's word (`rule.teams_word`)." The same sentence goes into the comment of `writeCompleteEdition` (807 to 817), with: "A finding in which something is stated against an office says so in the form of `againstOfficeStated`."
 
 **Lines 699 to 705,** `CaseMethodUnknown`: "or of a calculation's method" becomes ", of a calculation's method, or of the method an outcome was worked out by", and after "a calculation's `method`" comes "or a rule's `worked.method`".
 
-**Lines 708 to 712,** `CaseMalformed`: gains "So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and `rows` beside an outcome or `not_stated`."
+**Lines 708 to 712,** `CaseMalformed`: gains "So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and `rows` beside an outcome or `not_stated`, and `before` beside a rule without an outcome, with the outcome that the rule has now, or of an edition that isn't before this one."
 
-**Lines 798 and 799,** `caseEvidence`: a determination holds "all the document states of it: of a rule its words, Civicsmith's sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a keeper among them". A material holds besides "the words of every passage of it that a rule is worked out from".
+**Lines 798 and 799,** `caseEvidence`: a determination holds "all the document states of it: of a rule its words, Civicsmith's sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a keeper among them". A material holds besides "the words of every passage of it that a rule is worked out from".
 
 **`FixedWordKey`,** after line 1231. `section.determinations` becomes "The acts set beside rules", since no team determines anything any more; it is true of the earlier form too. `force.${NormJudged["inForce"]["answer"]}` becomes `force.${RuleNamed["inForce"]["answer"]}`. New, with their words in `civicsmith-case/1`:
 
@@ -182,6 +204,11 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.words` | Its words: {words} |
 | `rule.words_not_given` | Its words are not given here. |
 | `rule.states` | Civicsmith states what the evidence shows: {says} |
+| `rule.before.followed` | In edition {edition} this read: followed. |
+| `rule.before.not_followed` | In edition {edition} this read: not followed. |
+| `rule.before.asked_nothing` | In edition {edition} this read: the rule asked nothing of this act. |
+| `rule.before.undetermined` | In edition {edition} this read: undetermined. |
+| `rule.before.no_measure` | In edition {edition} this read: the rule gives no measure. |
 | `rule.none.no_list` | Civicsmith states no outcome here: it has published no list of questions for this rule. |
 | `rule.none.other_wording` | Civicsmith states no outcome here: its list of questions is for another wording of this rule. |
 | `rule.none.other_body` | Civicsmith states no outcome here: its list of questions for this rule isn't known to be for this office. |
@@ -216,6 +243,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.looked` | Looked through: {record} |
 | `rule.looked_for` | Looked for: {term} |
 | `rule.looked_listed` | {calls}, {document}, tells its days from {from} to {to} |
+| `rule.looked_year` | It names its year: |
 | `rule.looked_day` | {day}: {calls}, {document} |
 | `rule.looked_not_held` | Not held: {days} |
 | `rule.looked_named` | It names the act there: |
@@ -228,7 +256,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.act_undated` | No document gives the day of the act. |
 | `rule.corrected_days` | The team corrects the calendar for these days, so nothing is counted over them: {days} |
 | `rule.by_list` | Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again. |
-| `rule.teams_word` | These are the team's word: that the rule stood so; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise. |
+| `rule.teams_word` | These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise. |
 | `against.had_to_follow` | Against {office}. What it had to do, by {cited_as}: {words} |
 | `against.compared_with` | Against {office}, compared with {cited_as}, and not as something it had to do: {words} |
 | `against.condition` | What was done: {what} |
@@ -236,6 +264,10 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that. `{term}` is the words that were looked for, and not the list's key. Words of a member or a document stand in one line, since after a line break they would read as Civicsmith's.
 
 Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a finding against an office: `office.cause`, `office.cause_not_established`, `office.effect`, since beside a standard that it is only compared with nothing fell short. Reused for a rule: `label.held_in`, `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
+
+**What an earlier edition read** (`before`, `readBefore`; decided meanwhile, by the recommendation put to Bob on `kjhgd2`, `qk0wcfwf2`). Where two editions state another outcome of the same rule and act, the page says so right after `rule.states`, in Civicsmith's words, and in the complete edition too; not in the form of a finding against an office. Where the new one states none it says nothing, since that would tell that something came which can't be published. "The earlier edition" is the newest before that stated an outcome of it, and not always the last, or an edition silent between two would let the third turn round unsaid. *Cost:* a team that adds one document may have to print that Civicsmith said otherwise before. *To undo it,* before a first case is signed: the field, its words and `readBefore` come out.
+
+**How the list was found** (`stillPartOf` of `slice/norm-answers`) has no field. It names a line of the team's record, and says that nobody recorded its end, which a member mends and a reader can't. That the office belonged to the body is the team's word like the rest, and `rule.teams_word` says so of every rule.
 
 ## 4. `slice/case-judging`
 
@@ -512,7 +544,7 @@ export type RuleCheck = { readonly at: JudgedRef } & (
 | `CaseCheck` | `slice/import-keeping`, which stores it as it is | reads on; what came of each rule is shown to nobody there until another team's answers are set beside ours (`bcw5xd`) |
 | `CHECKER_VERSIONS` | `dist/bundler`, `slice/public-read` | reads on |
 
-**What unit 6 must do that §8 there doesn't name.** Until it is done no case can carry a rule: `slice/publication` lists the files it owes (`evidenceFiles`) and must name the two new ones, and call `checkStated` and `checkAnswerWords` where it calls `checkCaseDocument` (`src/verify.ts`, whose refusal carries `CheckFault` and then `StatedFault` too); and `slice/case-preparation` (`readOwedFile`) must give their bytes, from `found/jurisdictions` and not from the record. That is a piece of its own, **6a** (`slice/publication`, `slice/case-preparation`), which waits for 4b alone. The rest is **6b** (`slice/case-checks`, `slice/success-records`, `edge/words`). In 6b `mayGo` is false for a document that the case can't list or whose words a reader doesn't get, and for an unnamed source's not shown to be genuine; and an owner is told which documents left out the case doesn't mention, of those that they may see, and that something is withheld from them where they may not. `slice/case-checks` gives `stateRule` the words as the covered copy has them, and warns the owner where an edition states nothing of a rule of which the last one stated something. Between 6b and 10 `ui/published` shows a determination without its rules, since it reads `norms`; the complete edition has them. In 10 `ui/published` says beside a signed case that its list was corrected since, by `ruleListKnown`, as §1, 8 of the other page asks.
+**What unit 6 must do that §8 there doesn't name.** Until it is done no case can carry a rule: `slice/publication` lists the files it owes (`evidenceFiles`) and must name the two new ones, and call `checkStated` where it calls `checkCaseDocument`; `checkAnswerWords` is `slice/case-checks`' (`case-held-answers.md` §1, 11) (`src/verify.ts`, whose refusal carries `CheckFault` and then `StatedFault` too); and `slice/case-preparation` (`readOwedFile`) must give their bytes, from `found/jurisdictions` and not from the record. That is a piece of its own, **6a** (`slice/publication`, `slice/case-preparation`), which waits for 4b alone. The rest is **6b** (`slice/case-checks`, `slice/success-records`, `edge/words`). In 6b `mayGo` is false for a document that the case can't list or whose words a reader doesn't get, and for an unnamed source's not shown to be genuine; and an owner is told which documents left out the case doesn't mention, of those that they may see, and that something is withheld from them where they may not. `slice/case-checks` gives `stateRule` the words as the covered copy has them, and warns the owner where an edition states nothing of a rule of which the last one stated something; where both state another outcome the page says so (`before`, §3). Between 6b and 10 `ui/published` shows a determination without its rules, since it reads `norms`; the complete edition has them. In 10 `ui/published` says beside a signed case that its list was corrected since, by `ruleListKnown`, as §1, 8 of the other page asks.
 
 **What the other contracts must give.**
 

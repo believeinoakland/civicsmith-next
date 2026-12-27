@@ -1,13 +1,8 @@
 // Whether anything a case is given moved, though it was undone, and though nobody noted it yet.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import {
-  determine,
-  endCure,
-  expungeFromDeterminations,
-  readDetermination,
-  supersede,
-} from "@civicsmith/slice-determinations";
+import { endCure } from "@civicsmith/slice-breach-effects";
+import { determine, expungeFromDeterminations, readDetermination, supersede } from "@civicsmith/slice-determinations";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { askForDate } from "@civicsmith/substrate-time";
