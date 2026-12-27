@@ -100,6 +100,11 @@
 // reading and never in words, so that a read doesn't search again; another reading is searched anew, and until it was,
 // the read that meets it searches. A checker cuts a text alike, and finds the same.
 //
+// Rule: every sum is answered for. Of a document from which an amount is laid each sum of money in its current reading
+// is handed on (`sumsIn` of `found/rule-questions`, `Laid.sums`), and while one is neither laid as an amount too nor
+// said by a member to be something else, or can't be read, the question isn't known (`sum_unanswered`). No act takes yet
+// what a member says of a sum: until one does, a document that names another sum gives no outcome, and never a wrong one.
+//
 // Rule: the day of the act. For the outcome, the first and the last day that the event's attestations by documents
 // give, of those that count here: every one of them and not the one that governs, since which governs is a member's
 // choice. One that rests on no document gives none; nor does one of the day from which the event was put off, nor any
