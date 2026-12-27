@@ -16,9 +16,9 @@ import { accusingWords } from "./accuse.ts";
 import { countsFrom } from "./days.ts";
 import { formFaults } from "./form.ts";
 import { reachable, stated } from "./outcome.ts";
-import { figureKey, readSample } from "./passages.ts";
+import { readSample } from "./passages.ts";
 import { folded, termStands } from "./phrases.ts";
-import { type Reader, readerOf } from "./reader.ts";
+import { figureKey, type Reader, readerOf } from "./reader.ts";
 
 export const EXCEPTING_WORDS: { readonly [language: string]: readonly string[] } = Object.freeze({
   en: Object.freeze([

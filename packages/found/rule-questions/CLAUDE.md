@@ -27,18 +27,19 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 ## Where each part is
 
-| File of `src/` | What it does |
-|---|---|
-| `form.ts`, `list.ts` | whether a value has the form of a list; whether its parts agree with the law's text, each other, its samples and examples |
-| `phrases.ts`, `reader.ts`, `days.ts` | the one comparison of phrases; amounts, days and counts in words, by the place; the day that another is held against |
-| `passages.ts` | what one passage reads as |
-| `values.ts`, `deeds.ts`, `silence.ts` | how a question reads: an amount, a day or a name; a thing done or voted; a record that is silent, and its keeper |
-| `questions.ts`, `told.ts` | every question of a list, and in what order what is told of one stands |
-| `diagram.ts`, `rests.ts`, `outcome.ts` | the six steps over every way that what isn't known may be |
-| `work.ts`, `places.ts`, `accuse.ts` | the acts of the contract, made of these |
+| File of `src/`                         | What it does                                                                                                              |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `form.ts`, `list.ts`                   | whether a value has the form of a list; whether its parts agree with the law's text, each other, its samples and examples |
+| `phrases.ts`, `reader.ts`, `days.ts`   | the one comparison of phrases; amounts, days and counts in words, by the place; the day that another is held against      |
+| `doubts.ts`                            | which words about a phrase, an amount or a day make it doubtful, by language; what a sentence says of the act alone       |
+| `passages.ts`                          | what one passage reads as                                                                                                 |
+| `values.ts`, `deeds.ts`, `silence.ts`  | how a question reads: an amount, a day or a name; a thing done or voted; a record that is silent, and its keeper          |
+| `questions.ts`, `told.ts`              | every question of a list, and in what order what is told of one stands                                                    |
+| `diagram.ts`, `rests.ts`, `outcome.ts` | the six steps over every way that what isn't known may be                                                                 |
+| `work.ts`, `places.ts`, `accuse.ts`    | the acts of the contract, made of these                                                                                   |
 
 Nothing answers "no" but a passage of a thing done once, a name, an amount, a day, a silence or the keeper. A new way for a question not to be known is a code of `NotReadCode`, in `told.ts` too. Where a rule leaves a doubt, the answer is not known: an outcome wrongly stated can't be told from a right one, and a missing one says what it misses.
 
 ## Dependencies
 
-`found/calc` (figures, how one stands to a limit), `found/civil-time` (days, time rules), `found/jurisdictions` (`JsonValue`, the lists' data and the place's profile), `found/passages` (a passage). `found/recognisers`, whose `matchersOf` finds the amount and the day in a passage. `found/jurisdictions` can't depend on this package, since calc and civil time stand on it: so it ships the lists as data, and this package's own tests hold every one of them to `readList`. No third-party dependency.
+`found/calc` (figures, how one stands to a limit), `found/civil-time` (days, time rules), `found/jurisdictions` (`JsonValue`, the lists' data and the place's profile), `found/passages` (a passage), and `found/recognisers`, whose `matchersOf` finds the amount and the day in a passage. `found/jurisdictions` can't depend on this package, since calc and civil time stand on it: so it ships the lists as data, and this package's own tests hold every one of them to `readList`. No third-party dependency.

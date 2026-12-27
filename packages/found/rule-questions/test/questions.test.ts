@@ -2,7 +2,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
-import { answer, asking, contracts, doc, kind, laid, look, orders, read, reads, usd, work } from "./support.ts";
+import { standsIn } from "../contract.ts";
+import {
+  answer,
+  asking,
+  contracts,
+  doc,
+  kind,
+  laid,
+  look,
+  MEETINGS,
+  orders,
+  place,
+  read,
+  reads,
+  usd,
+  work,
+} from "./support.ts";
 
 const of = (i: number) => contracts().questions[i] as rq.RuleQuestion;
 const vote = (over: object = {}, more: Partial<rq.RuleQuestion> = {}) =>
@@ -199,7 +215,7 @@ test("a thing done, voted, undone", () => {
   const last = vote({}, { several: "last" });
   const after = {
     id: "l",
-    items: { "2026-01-13": "24-118 approved", "2026-02-24": "24-118: rescinded, not approved" },
+    items: { "2026-01-13": "24-118 approved", "2026-02-24": "24-118: not approved" },
   };
   assert.equal(reads(last, { laid: [early, undone] }), "other_day");
   assert.equal(reads(last, { laid: [early, undone], looks: [look(after)] }), "no");
@@ -331,6 +347,98 @@ test("a record is silent only where it is whole and every item on the act is acc
   );
 });
 
+test("words that a list asks for and that don't say it", () => {
+  const on = (words: string, once = false) =>
+    reads(vote({ once }), { laid: [minutes("v", `24 February 2026: ${words}`)] });
+  for (const words of ["not yet approved", "the motion to deny it was approved", "approved a motion to continue it"])
+    assert.deepEqual([on(words), on(words, true)], ["says_both", "says_both"], words);
+  assert.equal(on("staff asks that it be approved"), "says_nothing");
+  assert.equal(on("there being no objection, the item was approved"), "yes");
+  // Counts of a vote that the passage says was lost are of another one.
+  const votes = { inFavor: read("5"), against: read("3"), present: null };
+  assert.equal(
+    reads(vote({ share: { of: "voting", stands: "more_than", part: [1, 2] } }), {
+      laid: [{ ...minutes("v", "24 February 2026: the motion failed; to continue, 5-3"), votes }],
+    }),
+    "says_both",
+  );
+
+  const is = (words: string) => reads(amount(), { laid: [laid("a", "contract", words)] });
+  for (const words of [
+    "not to exceed $45,000 per year for three years",
+    "Total price: $48,000 plus $9,000 for risks",
+    "Total price is increased by $5,000",
+    "The total price is $30,000 and $42,000",
+    "Deposit  Total price\n$5,000  $72,000",
+    "Total price $30,000 $30,000 $60,000",
+    "Total price: forty-eight thousand dollars ($72,000)",
+    "Total price: $72,O00",
+    "Total price: $4 8,000",
+  ])
+    assert.equal(is(words), "figure_unsettled", words);
+  assert.equal(is("Total price: (Exhibit B)\nDeposit: $500"), "says_nothing");
+  for (const words of [
+    "The total price shall not exceed $72,000, payable monthly",
+    "Total price:\n$72,000",
+    "Total price: seventy-two thousand dollars ($72,000.00), with $5,000 for travel",
+  ])
+    assert.equal(is(words), "yes", words);
+  // What is found elsewhere in a contract reads by itself as it does there.
+  const text = "It is not to exceed $45,000 per year.";
+  const [place1] = standsIn(amount(), "q", text, place);
+  assert.equal(is(text.slice(place1?.start, place1?.end)), "figure_unsettled");
+
+  const answered = asking(
+    { kind: "day", test: { stands: "on_or_before", than: { the: "act" } }, called: ["answered"] },
+    { settledBy: [kind("log", "the log")] },
+  );
+  const day = (words: string) => reads(answered, { laid: [laid("a", "log", words)] });
+  assert.deepEqual(
+    [
+      day("Answered:\nNext review: 5 May 2026"),
+      day("To be answered by 5 May 2026"),
+      day("Not answered as of 5 May 2026"),
+      day("Answered on Monday, March 2, 2026"),
+      day("Answered on 5 May 2026"),
+    ],
+    ["says_nothing", "day_unsettled", "day_unsettled", "yes", "no"],
+  );
+  const named = asking(
+    { kind: "named", yes: ["special meeting"], no: ["regular meeting"] },
+    { settledBy: [kind("agenda", "the agenda")] },
+  );
+  assert.equal(reads(named, { laid: [laid("a", "agenda", "This is not a regular meeting")] }), "shown_both_ways");
+});
+
+test("a sentence accounts for an item only where it speaks of the act alone", () => {
+  const item = (words: string) => reads(vote(), { looks: [look({ items: { "2026-02-24": words } })] });
+  for (const words of [
+    "24-118 was heard and Baker's contract continued to 10 March",
+    "Contract 24-118 was heard, Baker's continued to 10 March",
+    "24-118 was not withdrawn",
+    "The request that 24-118 be withdrawn was denied",
+    "24-118 was withdrawn from the consent calendar",
+    "24-118 was continued to later in the meeting",
+    "The parking plan was withdrawn after 24-118 was heard",
+    "24-118 replaces the contract withdrawn in May",
+    "The motion to amend 24-118: motion failed",
+    "24-118: the motion failed. A second motion passed.",
+  ])
+    assert.equal(item(words), "named_unread", words);
+  for (const words of [
+    "5. Contract No. 24-118 with Acme Paving was withdrawn by staff",
+    "Contract 24-118 was continued to Tuesday, March 10, 2026",
+    "24-118: motion failed, Ayes 3, Noes 5",
+    "Withdrawn: 24-118",
+  ])
+    assert.equal(item(words), "no", words);
+  // Two meetings on one day, and the minutes of one.
+  const twice = look({
+    listed: { days: [...MEETINGS, "2026-02-24"].map((d) => ({ day: d, read: read(d) })) },
+  });
+  assert.equal(reads(vote(), { looks: [twice] }), "record_incomplete");
+});
+
 test("a record that is one file", () => {
   const list = asking(of(2).takes, { settledBy: of(2).settledBy });
   assert.equal(reads(list, { looks: [orders()] }), "no");
@@ -346,6 +454,11 @@ test("what the keeper of the record wrote, and what outranks what", () => {
   assert.equal(reads(vote(), { keeper: [letter("The council took no vote on it.", "2026-03-02")] }), "other_day");
   assert.equal(reads(vote(), { keeper: [letter("The council took no vote on it.", null)] }), "day_missing");
   assert.equal(reads(vote(), { keeper: [none], laid: [passed] }), "shown_both_ways");
+  // Of one meeting, and not of the others.
+  assert.equal(
+    reads(vote(), { keeper: [letter("On 24 February 2026 the council took no vote on it.", "2026-04-02")] }),
+    "other_day",
+  );
   assert.equal(
     reads(vote(), { keeper: [letter("It took no vote on 24-119, and approved 24-118.", "2026-04-02")] }),
     "says_both",
