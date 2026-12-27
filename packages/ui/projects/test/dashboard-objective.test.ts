@@ -126,7 +126,7 @@ test("each next step is the act itself, for this project alone, and photos to vo
   assert.deepEqual(crucial.acts, []);
 });
 
-// canon:07z04q — When a new version arrives for something cited, whoever cited it is told how the passage stands
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 test("a citation is moved to a newer copy only where the passage was found there, and can be kept in any case", () => {
   const question = { kind: "question", id: "INQ-1", title: "Was it spent?" };
   const rests = [{ kind: "document", id: "INFO-1" }];

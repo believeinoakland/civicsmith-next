@@ -126,7 +126,7 @@ function survival(survives: Survives): View {
 }
 
 /** Moving a citation to the newer copy, where the passage was found there, or keeping the version cited. */
-// canon:07z04q — When a new version arrives for something cited, whoever cited it is told how the passage stands
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 function choosing(view: DashboardView): View {
   const { comparing, isLimited } = view.memory;
   if (comparing === null) return layout("stack");
@@ -254,7 +254,7 @@ function whereOf(project: string, item: Item): string {
 }
 
 /** The acts of an item that can be taken here, by those it says it leads to, or `null` for none. */
-// canon:mfwwz0 — An item leads to its act
+// canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 function actsOf(view: DashboardView, project: string, item: Item): View | null {
   const doors = [...(Array.isArray(item.door) ? item.door : []), ...item.options].map(({ op }) => op.name);
   const leads = ({ name }: { readonly name: string }): boolean => doors.includes(name);
