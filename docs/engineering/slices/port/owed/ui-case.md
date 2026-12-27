@@ -30,7 +30,6 @@ Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Do
 - Docket: "Place a hold" beside what was marked as pressure (`ui/action`). "Help me write this" beside a summary, a disclosure and an outcome (`slice/assistant`, `ui/ai`).
 - Case: "Help me write this" beside its fields (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 - Another team's case: "Help me write this" beside what is accepted, flagged and withdrawn (`slice/assistant`, `ui/ai`).
-- Another team's case: the edition itself, as its publisher laid it out, can be read nowhere, and no read gives a finding's reasons: `importedDocument` of `slice/import` is for the edge, which draws nothing of it. Notice `nk605np49`.
 
 ## What an op offers that the canon gives to no screen
 
@@ -38,7 +37,7 @@ Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Do
 - `slice/case-evidence`: removing another member's reasons for how they are named, for good (`expungeFromEvidence` at `credit`); no read shows them, and their own member removes them (`expungeMyCredit`).
 - `slice/renditions`: how a document would travel (`howItTravels`); the copy's own list says it.
 - `slice/docket-inbox`: a member's own suggestion of a response (`suggestResponse`). A member files it.
-- `slice/import-lens`: applying a statement of one's own to a reason of a finding, taking it off and removing its words (`applyOwnStatement`, `takeOffStatement`, `expungeAppliedWords`). No read lists the reasons one would choose among. `endRerun` is Project's.
+- `slice/import-lens`: applying a statement of one's own to a reason of a finding, taking it off and removing its words (`applyOwnStatement`, `takeOffStatement`, `expungeAppliedWords`). The reasons one would choose among stand under each finding (`importedReasons` of `slice/import`). `endRerun` is Project's.
 
 ## Decided
 

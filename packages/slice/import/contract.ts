@@ -18,6 +18,7 @@
 // id tells it as a fact (`RefusalFact`).
 
 import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
+import type { AsData } from "@civicsmith/intake-file-safety";
 import type { DemandKindUnlisted, KnownDemand } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
@@ -55,7 +56,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
-import type { AcceptedWork } from "@civicsmith/slice-case-facts";
+import type { AcceptedWork, CaseLeg } from "@civicsmith/slice-case-facts";
 import type { Manifest } from "@civicsmith/slice-case-judging";
 import type {
   Caveat,
@@ -72,6 +73,7 @@ import type {
   ImportedFindingId,
   ImportedFindingRef,
   ImportedFindingUnknown,
+  ImportedMaterial,
   ImportedRef,
   ImportId,
   ImportPage,
@@ -113,6 +115,7 @@ import {
   importedEdition as importedEditionImpl,
   importedEditions as importedEditionsImpl,
   importedFindings as importedFindingsImpl,
+  importedReasons as importedReasonsImpl,
   importHistory as importHistoryImpl,
   keepAcceptance as keepAcceptanceImpl,
   withdrawAcceptance as withdrawAcceptanceImpl,
@@ -490,6 +493,42 @@ export const importedFindings: Op<
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
 > = importedFindingsImpl;
+/** One reason (leg) of an imported finding: its place among the finding's, from 0, by which a statement of this team's is
+ *  applied to it (`applyOwnStatement` of `slice/import-lens`); what its publisher states of it, with the words it
+ *  quotes, which is that team's word and never this one's; where it rests on another finding of the edition, that one,
+ *  by its key, its claim and what names it here, and `null` where it rests on none or the edition has none that answers
+ *  that question; where it rests on a calculation of the case, the question that one answers, else `null`; how many of
+ *  the case's documents it rests on, with the first of them, twenty at most, each with where this team holds it, one
+ *  removed here told as that (`importedMaterials` reads all); and those of its documents that the publisher took from
+ *  the edition since. Of a document that was removed the signed text's own words stay, as in every read of the edition:
+ *  where they may not be held the edition goes whole (`expungeImported`). */
+// canon:cz5tcg — Leg
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+// canon:tnxf4b — The removal of cited material is never silent
+export type ImportedReason = {
+  readonly leg: number;
+  readonly states: AsData<CaseLeg>;
+  readonly finding: { readonly ref: ImportedFindingRef; readonly key: string; readonly claim: string } | null;
+  readonly calculates: string | null;
+  readonly materials: { readonly all: number; readonly first: readonly ImportedMaterial[] };
+  readonly taken: readonly MaterialTaken[];
+};
+/** Takes an edition, one of its findings or of those they rest on, a position (or `null`) and a limit, and answers the
+ *  finding's reasons in the order its publisher gave them, read from the signed text that is held. */
+// canon:nzqapm — Import, recreation and acceptance
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export const importedReasons: Op<
+  {
+    readonly at: ImportedAsked;
+    readonly finding: FindingAsked;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  ImportPage<ImportedReason>,
+  ArgumentsMalformed | EditionRefused | ImportedFindingUnknown | PositionMalformed | TextLost | FilesUnavailable,
+  "look"
+> = importedReasonsImpl;
 /** What an edition's own id leads to: the team that the case names as its publisher, by its slug and the name it goes by,
  *  as `ImportedCase` has them; the edition as a list shows it; and the finding asked for, `null` where none was. */
 // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
@@ -522,18 +561,19 @@ export const fileMaterials: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | NotYetChecked | FiledAlready | TextMalformed,
   "authored"
 > = fileMaterialsImpl;
-/** Takes the handle, the call's context and an edition, and returns its case document and manifest, for the edge, which
- *  draws the case from the facts by the format's own page and never from bytes another team wrote. */
+/** Takes the handle, the call's context and an edition, and returns its case document, the digest of its signed text and
+ *  its manifest, for the edge, which draws the edition as its publisher laid it out: from those facts by the format's own
+ *  page (`writeCompleteEdition`), and never from bytes another team wrote. A member's own session alone is given them. */
 // canon:hps4gm — No case file is "import-only": it always carries the complete edition
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 export const importedDocument: (
   importing: Importing,
   ctx: CallContext,
-  at: ImportedRef,
+  at: ImportedAsked,
 ) => Promise<
   Outcome<
-    { readonly document: CaseDocument; readonly manifest: Manifest },
-    EditionRefused | TextLost | FilesUnavailable
+    { readonly document: CaseDocument; readonly sha256: Sha256Hex; readonly manifest: Manifest },
+    NotASession | EditionRefused | TextLost | FilesUnavailable
   >
 > = importedDocumentImpl;
 /** An edition that a document this team holds came with, or is held as part of: the team it names, by its slug and the
