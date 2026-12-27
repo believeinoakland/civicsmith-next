@@ -13,3 +13,5 @@
 - once-read DONE 6319bc1d7, mends' diff read by me: READY; 1042 lands first (main chain waits; ids nfrv3a7h8,nevy1cf1f), then 1038 by after6.sh. After 1042 is on main: tell Port #27 (session_018Bhced4gYCXcEAFj7r1ePD) with p19/b6-once/for-port-27.md (key must name whose sight)
 - U3 DONE c005b6368, merged into sm-b5-gone; U4 + join STARTED (ends with draft PR; closes nedtcxjvg, n07cr9b1j)
 - office STARTED (njx2k57rv, sm-b7-office off sm-b6-images)
+- 1050 opened
+- breach DONE 1050 (escalation, case-checks; closes nnpqf7m1q,nf1nezz68; negv8yfwd,nr1zc9ssx,na4sck5pp looked met). action (n58w9e95y) + action-dates (nv6r4x9fw) go with the main chain's 8a: Port #27 TOLD, also of 1042. breach-read STARTED -> p19/b7-breach/read.md. Tell Arch in the next landing's message
