@@ -31,7 +31,8 @@ import { NOWHERE } from "./went.ts";
 
 type DocumentId = Parameters<typeof statedOrder>[2][number];
 type When = Event["when"];
-const isBefore = (one: When, other: When): boolean =>
+/** Whether a day is before another by what the two say: where they overlap, or either is unknown, they don't say. */
+export const isDayBefore = (one: When, other: When): boolean =>
   one !== null && other !== null && compare(one, other) === "before";
 
 // ---- the passage ----
@@ -95,7 +96,7 @@ const MADE: ReadonlySet<DatedFactKind> = new Set([
 export function madeOn(dates: readonly DatedFact[]): DatedFactId | null {
   const made = dates.filter(({ kind, stale }) => MADE.has(kind) && !stale);
   const [first] = made.toSorted((one, other) =>
-    isBefore(one.value, other.value) ? -1 : isBefore(other.value, one.value) ? 1 : 0,
+    isDayBefore(one.value, other.value) ? -1 : isDayBefore(other.value, one.value) ? 1 : 0,
   );
   return first?.id ?? null;
 }
@@ -110,11 +111,14 @@ function orderTo(state: State, ctx: CallContext, document: string, act: string, 
 /** Whether a document is dated after an act, whoever asks. */
 export const isDatedAfter = (state: State, document: string, { event }: InLine): boolean =>
   orderTo(state, state.given.whole(), document, event, eventDateHeld(state.given.time, event)) === "later";
-/** The same as a call sees both dates. */
-export function orderSeen(state: State, ctx: CallContext, document: string, { event }: InLine) {
+/** The day an event gives, as a call sees it. */
+export function dateSeen(state: State, ctx: CallContext, event: string): When {
   const seen = eventListed(state.given.time, ctx, eventNow(state, event));
-  return orderTo(state, ctx, document, event, seen === null ? null : dateGiven(seen));
+  return seen === null ? null : dateGiven(seen);
 }
+/** The same as a call sees both dates. */
+export const orderSeen = (state: State, ctx: CallContext, document: string, { event }: InLine) =>
+  orderTo(state, ctx, document, event, dateSeen(state, ctx, event));
 
 // ---- both together ----
 

@@ -1,7 +1,6 @@
 // A cure as it is read, and whether it stands: a later act that followed the norm, or the act itself undone. A cure is seen
 // by who sees what it joins, and to any other it is as none.
 
-import { compare } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as D from "@civicsmith/slice-determinations";
@@ -9,10 +8,20 @@ import { tellOfBreach } from "@civicsmith/slice-determinations";
 import { eventDateHeld } from "@civicsmith/substrate-time";
 import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
-import { breachReads, type InLine, isBreach, lineOf, normIn, readUnderIn, sameNorm, standingOf } from "./line.ts";
+import {
+  breachReads,
+  eventNow,
+  type InLine,
+  isBreach,
+  lineOf,
+  normIn,
+  readUnderIn,
+  sameNorm,
+  standingOf,
+} from "./line.ts";
 import { runIn, type State } from "./state.ts";
 import { CURE_TOLD } from "./tables.ts";
-import { dayOf, undoneNot } from "./undoing.ts";
+import { dateSeen, dayOf, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
 import { actKept, reasonedBy, writtenIn } from "./words.ts";
 
 const keptAt = (state: State, determination: string): InLine => {
@@ -31,19 +40,18 @@ export function readUnder(
   return { breach: under(breach), by: "followed" in by ? under(by.followed) : null };
 }
 
-/** Whether a date is before another by what the two say: where they overlap, or either is unknown, they don't say. */
-export const isBefore = (state: State, one: string, other: string): boolean => {
-  const [first, second] = [eventDateHeld(state.given.time, one), eventDateHeld(state.given.time, other)];
-  return first !== null && second !== null && compare(first, second) === "before";
-};
+/** Whether an event was before another, by all dates held. */
+export const isBefore = (state: State, one: string, other: string): boolean =>
+  isDayBefore(eventDateHeld(state.given.time, one), eventDateHeld(state.given.time, other));
 type Because = D.CureShown["because"];
-/** Why a later act cures a breach no more: the newest of its line isn't live or doesn't read that it followed the norm, or
- *  the dates of the two acts say that it came before the breach. */
+/** Why a later act cures a breach no more: the newest of its line isn't live or doesn't read that it followed the norm; or
+ *  it is no later act, being this very one since the two events were merged, or by what the dates of both say. */
 function followedNot(state: State, cure: CureKept, followed: string, act: InLine): Because {
   const newest = lineOf(state, followed).at(-1);
   const isLive = newest !== undefined && standingOf(state, newest.determination) === "live";
   if (!isLive || normIn(newest, cure)?.reads !== "followed") return "act_reads_otherwise";
-  return isBefore(state, newest.event, act.event) ? "order_untold" : null;
+  const isSame = eventNow(state, newest.event) === eventNow(state, act.event);
+  return isSame || isBefore(state, newest.event, act.event) ? "order_untold" : null;
 }
 /** Why a cure that nobody ended doesn't stand, whoever asks, or `null` where it does. What cures a breach is told in the
  *  contract's rule of that name, and judged here and as one is linked alone. It stands only while the breach does. */
@@ -54,6 +62,15 @@ function standsNot(state: State, cure: CureKept): Because {
   if (!isBreach(breachReads(state, breach, cure))) return "breach_reads_otherwise";
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, by, act);
+}
+/** Whether a cure whose order the dates don't tell any more reads so by a date that the call may not see. */
+// canon:m3nb22 — A count is a disclosure
+function isDateWithheld({ state, ctx }: Eyes, { breach, by }: CureKept): boolean {
+  const act = keptAt(state, breach);
+  if ("undone" in by) return orderSeen(state, ctx, by.undone.document, act) === "later";
+  const newest = lineOf(state, by.followed).at(-1);
+  if (newest === undefined || eventNow(state, newest.event) === eventNow(state, act.event)) return false;
+  return !isDayBefore(dateSeen(state, ctx, newest.event), dateSeen(state, ctx, act.event));
 }
 /** Whether a cure stands, for whoever asks: nobody ended it, and it still is one. */
 export const cureStands = (state: State, cure: CureKept): boolean =>
@@ -109,6 +126,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
   const norm = showing.thing(cure.norm);
   const { breach, by } = readUnder(state, cure);
   const because = cure.ended === null ? standsNot(state, cure) : null;
+  if (because === "order_untold" && isDateWithheld(eyes, cure)) showing.leaveOut();
   return {
     cure: cure.cure,
     breach,

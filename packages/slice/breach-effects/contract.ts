@@ -29,7 +29,8 @@
 // now (`breachReads`), and a cure stands no more. An act that reads as kept shows no harm: such a part is in no total and
 // no count. It can be read, said to be addressed and removed, and a cure ended; and it can be revised, where the norm reads
 // `followed` or `asked_nothing`, to one of the same norm that measures zero, which settles it: nothing broke the norm, so
-// nothing was done by a breach of it. No other part is recorded or revised, and no cure linked, until the norm reads
+// nothing was done by a breach of it. That measured nothing else: while the evidence doesn't show so any more, such a part
+// reads undetermined, by the reason that was given for it, until it is revised. No other part is recorded or revised, and no cure linked, until the norm reads
 // `not_followed` again (`not_a_breach`). No case states either of them meanwhile (`outcomeStands`).
 //
 // Rule: what cures a breach. This rule alone says it, and `cures.ts` and `curing.ts` alone judge it; every other place asks
@@ -37,7 +38,7 @@
 //
 // | A cure is | Shown by | Stands while | Told as |
 // |---|---|---|---|
-// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm | the newest of its line is live and does, and the dates don't put it before the act | the norm was followed later |
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
 // | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
 //
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no

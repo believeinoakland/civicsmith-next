@@ -17,11 +17,11 @@ import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { type ConsequenceKept, figuresPinned, replacedBy, statementsOn } from "./kept.ts";
-import { isBreach, lineOf, readsOn, readUnderIn } from "./line.ts";
+import { isBreach, isNoBreach, lineOf, readsOn, readUnderIn } from "./line.ts";
 import { figureName, figureNow, figuresMoved, flagsTold, piecesShown } from "./moved.ts";
 import { idOf, type State } from "./state.ts";
 import { must, readAs } from "./values.ts";
-import { actKept, reasonedBy, writtenThere } from "./words.ts";
+import { type ActKept, actKept, reasonedBy, writtenThere } from "./words.ts";
 
 // ---- how much ----
 
@@ -56,6 +56,11 @@ export function measuresZero(eyes: Eyes, extent: ConsequenceKept["extent"]): boo
   const amount = amountOf({ state: "computed", ...figure });
   return amount.is === "known" && amount.zero;
 }
+/** Whether a part measures zero only because the evidence showed no breach, and it doesn't show that now: how much was done
+ *  isn't known then, whatever was settled. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+const isUnsettled = ({ did }: ActKept, breachReads: D.NormShown["reads"]): boolean =>
+  did === "settle_consequence" && !isNoBreach(breachReads);
 /** An amount as a call reads it now. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 function extentShown(showing: Showing, { consequence, extent, act }: ConsequenceKept): C.Extent {
@@ -191,7 +196,9 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
   const { determination, breachReads } = partRead(state, part);
-  const extent = extentShown(showing, part);
+  const extent: C.Extent = isUnsettled(made, breachReads)
+    ? { state: "undetermined", why: writtenThere(eyes, part.act, "reason") }
+    : extentShown(showing, part);
   const read = {
     affected: affectedShown(showing, part),
     follows: followsShown(showing, part, extent),

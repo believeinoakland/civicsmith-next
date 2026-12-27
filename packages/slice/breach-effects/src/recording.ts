@@ -362,6 +362,7 @@ export const runRecord: RunOf<typeof C.recordConsequence> = (state, ctx, { deter
         texts,
         stood: () => stood,
         inPlaceOf: null,
+        settles: false,
       });
       return accept({ consequence: consequenceShown(eyes, keptPart(state, made)) });
     },
@@ -412,7 +413,7 @@ export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { conse
       const stood = (names: ReadonlySet<string>) => [...pins, ...leftUnderFlag(eyes, whole, inPlaceOf, names)];
       const made = keptPart(
         state,
-        makeConsequence(state, tx, eyes, under.determination, stated, { texts, stood, inPlaceOf }),
+        makeConsequence(state, tx, eyes, under.determination, stated, { texts, stood, inPlaceOf, settles: mustBeZero }),
       );
       copiesTakenOver(state, tx, inPlaceOf, made.consequence, pins);
       clearFlag(eyes, tx, inPlaceOf, made.act);

@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { type Reader, type Seen, shownTo } from "./eyes.ts";
-import { keyOf, type Line, lastOf, normsPursued } from "./line.ts";
+import { keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
 import type { State } from "./state.ts";
 
 type NormExit = C.ExitShown["norms"][number];
@@ -95,6 +95,15 @@ export async function harmShown(state: State, reader: Reader, line: Line): Promi
   return (["not_addressed", "undetermined", "addressed"] as const).find((one) => each.includes(one)) ?? "none_recorded";
 }
 
+/** The norms of whose breaches the call sees a cure by which the office undid the act, standing or not, by their key: a
+ *  cure is read under the last determination that names its norm, one after the ending too. */
+// canon:m3nb22 — A count is a disclosure
+const undoneSeen = (state: State, reader: Reader, line: Line): ReadonlySet<string> =>
+  new Set(
+    shownTo(state, reader.ctx, lineFrom(state, line[0].determination) ?? line)
+      .flatMap((one) => one?.curedBy ?? [])
+      .flatMap(({ by, norm, portion }) => ("undone" in by && norm !== null ? [keyOf({ norm, portion })] : [])),
+  );
 const shownNorm = ({ seen: _, ...norm }: NormNow): NormExit => norm;
 /** What ending an escalation wants, or of one ended as restored what showed it then; `null` for one that ended with "no
  *  breach"; and whether a norm of it is kept from the call. */
@@ -112,11 +121,15 @@ export async function exitShown(
   const visible = normsShown(shown);
   if (ended.ending === "no_breach")
     return { exit: null, withheld: [...normsPursued(line).keys()].some((key) => !visible.has(key)) };
+  const undone = undoneSeen(state, reader, line);
   const norms = ended.norms.map((kept) => {
     const { norm, portion, now } = kept as unknown as Pick<NormExit, "norm" | "portion" | "now">;
     const { shownBy, determination } = kept;
-    // A cure by a determination that the call may not see, or that is held no more, is as none. An act undone has none.
-    const held = determination === null || determinationOf(state.given.determinations, reader.ctx, determination).ok;
+    // A cure by what the call may not see, a determination or, naming none, the office's document, is as none.
+    const held =
+      determination === null
+        ? undone.has(keyOf({ norm, portion }))
+        : determinationOf(state.given.determinations, reader.ctx, determination).ok;
     const restoredBy =
       held && shownBy !== null ? { shownBy, determination: determination as DeterminationId | null } : null;
     return { norm, portion, now, restoredBy, seen: visible.has(keyOf({ norm, portion })) };

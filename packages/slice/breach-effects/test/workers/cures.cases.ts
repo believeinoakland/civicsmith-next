@@ -2,10 +2,19 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { DETERMINATIONS_PACKAGE, determinationsChangedAfter } from "@civicsmith/slice-determinations";
-import { correctParticipant, relateEvents } from "@civicsmith/substrate-time";
+import {
+  askForDate,
+  attest,
+  chooseGoverning,
+  correctParticipant,
+  mergeEvents,
+  readEvent,
+  relateEvents,
+} from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import { limit } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { adopts, canceled, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   BREACH_EFFECTS_PACKAGE,
@@ -31,6 +40,16 @@ const linking = (its: { readonly norm: string }, breach: string, by: string) =>
   ({ breach, norm: its.norm, portion: null, cure: { by }, why: says("The vote was held.") }) as const;
 const undoing = (its: { readonly norm: string }, breach: string, undone: { document: string; address: string }) =>
   ({ breach, norm: its.norm, portion: null, cure: { undone }, why: null }) as const;
+/** Has a paper that is limited to a project of ann's attest an event on another day. */
+async function attested(w: World, its: string, on: string): Promise<string> {
+  const { document } = await bring(w, `It was signed on ${on}.`);
+  await limit(w, document, [DUES]);
+  const passage = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", askForDate, { passage, kind: "meeting", value: day(on), method: "read" } as never);
+  const attestation = { datedFact: id, passage };
+  const { attestations } = await w.done("ann", attest, { event: its, attestation } as never);
+  return attestations.find(({ by }) => "datedFact" in by && by.datedFact === id)?.id ?? "";
+}
 /** What settles each norm of a determination. */
 const restoredBy = async (w: World, id: string, who: Who = "ann") => {
   const { norms } = await seenBy(w, id);
@@ -146,7 +165,7 @@ export const Cases = casesObject({
   "an act undone is shown by the office's own document of a later day, is told as undone, and falls with that document":
     async (state, env) => {
       const w = world(state, env);
-      const { id, its, of, office } = await broken(w);
+      const { id, its, of, office, act } = await broken(w);
       const why = async (undone: { document: string; address: string }) => {
         const answer = await w.ask("ann", linkCure, undoing(its, id, undone));
         return answer.ok ? "linked" : (answer.facts?.map((one) => ("code" in one ? one.code : null)) ?? answer.code);
@@ -197,6 +216,16 @@ export const Cases = casesObject({
       assert.deepEqual(await now(), [[false, "not_the_office"]]);
       await reads(wrong, office);
       assert.deepEqual(await now(), [[true, null]]);
+      // By a paper kept from bo the act was later. He is told that something is withheld, since the days he sees say no such
+      // thing.
+      const [own] = (await w.done("ann", readEvent, { event: act })).attestations;
+      const governs = (attestation: string) =>
+        w.done("ann", chooseGoverning, { event: act, attestation, reason: "It was there." });
+      const told = async (who: Who) => (await seenBy(w, id, who)).curedBy.map((one) => [one.because, one.withheld]);
+      await governs(await attested(w, act, "2026-09-01"));
+      assert.deepEqual([await told("ann"), await told("bo")], [[["order_untold", false]], [["order_untold", true]]]);
+      await governs(own?.id ?? "");
+      assert.deepEqual([await told("ann"), await told("bo")], [[[null, false]], [[null, false]]]);
       const kept = await judged(w, { ...of, inPlaceOf: id }, "compliant");
       assert.deepEqual(
         [await now(kept), await restoredBy(w, kept)],
@@ -287,4 +316,31 @@ export const Cases = casesObject({
     assert.deepEqual([(await cures(w, id)).length, (await cures(w, id, "bo")).length], [2, 1]);
     assert.ok(TIPS !== MINE);
   },
+
+  // canon:c3fsvd — Cure
+  "an act that another project finds to have followed the rule cures no breach once it proves to be the very act":
+    async (state, env) => {
+      const w = world(state, env);
+      const { id, its, act, of } = await broken(w);
+      // Two events of one day, of which a member says which came first.
+      const later = await event(w, day("2026-06-03"));
+      const attestation = { testimony: { basis: "I was at both.", date: null } };
+      await w.done("ann", relateEvents, { from: act, to: later, kind: "precedes", attestation });
+      const by = await judged(w, { ...of, event: later, project: MINE }, "compliant");
+      const { cure } = await w.done("ann", linkCure, linking(its, id, by));
+      assert.equal(cure.stands, true);
+      // Each project has a paper of the act that is kept to it, so neither counts in the other.
+      for (const [one, project] of [
+        [id, TIPS],
+        [by, MINE],
+      ] as const) {
+        const { answers } = (await seenBy(w, one)).norms[0] ?? assert.fail("no norm");
+        const signed = answers.find(({ question }) => question === "over_limit")?.laid[0]?.documents[0]?.document;
+        await limit(w, signed ?? "", [project]);
+      }
+      await w.done("ann", mergeEvents, { keep: act, absorb: later, reason: "They are one award." });
+      const [breach, other] = [await seenBy(w, id), await seenBy(w, by)];
+      assert.deepEqual([breach.norms[0]?.reads, other.norms[0]?.reads], ["not_followed", "followed"]);
+      assert.deepEqual([await cures(w, id), breach.curedBy[0]?.because], [[[cure.cure, false]], "order_untold"]);
+    },
 });

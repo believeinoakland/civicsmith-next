@@ -729,7 +729,7 @@ export type JudgedAnew = Pick<DeterminationHeld, "determination" | "by" | "at"> 
  *  reads it, `not_judged` where that one leaves it out; and what shows it complied with again, `null` for nothing: that
  *  new determination, or a cure that stands, one from before the opening too, with the determination that shows it, `null` for a cure
  *  by which the office undid the act, which no determination shows and which is no norm followed. A
- *  promise to do better is neither, and a cure by a determination that the call may not see is as none. A norm that the
+ *  promise to do better is neither, and a cure by a determination or a document that the call may not see is as none, after the ending too. A norm that the
  *  call may not see is left out, and the ending asks it all the same. Then whether all that the breach did was put
  *  right, over the parts read under the determination the escalation was opened on or any that took its place since, as
  *  the call sees them, with nothing recorded reading as that. Harm of a breach that only an earlier one found isn't

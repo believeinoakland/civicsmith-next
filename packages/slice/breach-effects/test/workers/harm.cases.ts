@@ -460,6 +460,11 @@ export const Cases = casesObject({
       const more = await recorded(w, fourth, partOf(its, assessed("7")));
       const said = await stated(w, more.consequence, true, shown);
       assert.deepEqual([said.determination, said.addressed.length, said.breachReads], [fourth, 1, "not_followed"]);
+      // What was settled because there was no breach says nothing of how much this one did.
+      const back = await harm(w, fourth);
+      const before = back.parts.find(({ consequence }) => consequence === settled.consequence);
+      assert.ok(before?.extent.state === "undetermined");
+      assert.deepEqual([before.extent.why.words, back.undetermined], ["It was misread.", 1]);
       assert.deepEqual(
         (await harm(w, fourth)).totals.map(({ least }) => least),
         ["7"],

@@ -10,7 +10,7 @@ Unit 3b-4 of [`determinations-answers.md`](../../contracts/determinations-answer
 
 ## Owed by others
 
-- `slice/escalation` (unit 8b): an undetermined breach is settled by no cure from now on, and the ending asks `slice/breach-effects` for the norms pursued alone. Which kind of cure settled each norm is to be kept and shown.
+- `slice/escalation` (unit 8b): an undetermined breach is settled by no cure from now on, and the ending asks `slice/breach-effects` for the norms pursued alone. Which kind of cure settled each norm is to be kept and shown; until then a cure by undoing is one whose `determination` is `null`, and after the ending too it is told only to whoever may see the office's document.
 - `slice/success-records`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` (unit 6c): a cure that is `undone` is carried into no case (`nothing_to_carry`) until the form of a case has words for it.
 - `ui/matter` (unit 10f): the form that links an act undone. It needs the passage, and before it an event held of the document with the office as its author, sender or signatory; `canceled` of `tools/world-determinations` shows the acts in their order.
 
