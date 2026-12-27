@@ -26,7 +26,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isWorked, told } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byWhom, line, space, turning, valueIn } from "./parts.ts";
+import { asked, byWhom, line, space, turning, valueIn, wentFrom } from "./parts.ts";
 import { knownIn, type Question, type QuestionView, type Stance, stanceIn } from "./seen.ts";
 import { type Known, keyOf, nameOf, type Target } from "./targets.ts";
 
@@ -130,7 +130,13 @@ function forProject(view: QuestionView, question: string, { stance, lookAgain }:
     list(
       causes.map((one) =>
         one.is === "finding"
-          ? causeShown(one.cause, known, question)
+          ? together(
+              causeShown(one.cause, known, question),
+              // The team's own list, above, says it of the causes that are there too.
+              moved?.given.causes.some(({ cause }) => cause === one.cause.cause)
+                ? null
+                : wentFrom(view, question, one.cause.removed ?? []),
+            )
           : line(said(codeWord("project-stances", one.is)), one.at === null ? null : moment(one.at)),
       ),
     ),
@@ -197,7 +203,14 @@ function elsewhere(view: QuestionView): View {
                   key: `second-${question}`,
                   mark: withIcon("clock", called("")),
                   words: thing({ kind: "question", id: question, name, card: [name, said("screen.question.card")] }),
-                  beneath: causes.map(({ why }) => layout("small", said(codeWord("reevaluation", why)))),
+                  beneath: [
+                    ...causes.map(({ why }) => layout("small", said(codeWord("reevaluation", why)))),
+                    wentFrom(
+                      view,
+                      question,
+                      causes.flatMap(({ removed = [] }) => removed),
+                    ),
+                  ],
                   says:
                     unread.length === 0 ? null : layout("small", undetermined(said("screen.question.moved-untold"))),
                 });
@@ -251,7 +264,10 @@ export function secondLook(view: QuestionView, question: Question): View | null 
                         : together(said("screen.question.since"), space, moment(cause.since)),
                       details(cause),
                     ),
-                    says: layout("acts", lookingAgain(view, id, [cause])),
+                    says: together(
+                      wentFrom(view, id, cause.removed ?? []),
+                      layout("acts", lookingAgain(view, id, [cause])),
+                    ),
                   }),
                 ),
                 ...closed.slice(0, CLOSED).map(({ cause, by, at, note }) =>
