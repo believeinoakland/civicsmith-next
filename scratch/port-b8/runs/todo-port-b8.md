@@ -80,3 +80,5 @@
 - analysis-read DONE 1097 b9fdf9aa5 READY; after6.sh 1100 1097 n58czv8kk,nwd92j0qk. Then tell Arch: vq7txc, fahg3b off substrate/analysis
 - 1089 MERGED (nqj22ch0p)
 - #9's three findings on sm-b8-aide passed to J2's worker
+- 1096 MERGED
+- runs-read DONE 1b2e47c3a: 1100 READY, landing n9j6hn2zq,nj55g00nr

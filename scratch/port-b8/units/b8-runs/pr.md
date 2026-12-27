@@ -1,4 +1,3 @@
-This stands on pull request 1096 and lands after it: until then the diff shows that one's changes too.
 
 What the assistant proposes for an action or for a text to be sent now belongs to the project its run is over. Before this, words drawn from a hidden project's work could reach the whole team wherever the action was for no project. It closes the flaw notices `n9j6hn2zq` (`slice/action-dates`) and `nj55g00nr` (`slice/filings`). The assistant isn't on `main` yet, so nothing has leaked.
 
@@ -13,17 +12,19 @@ What the assistant proposes for an action or for a text to be sent now belongs t
 
 1. *Someone who doesn't see the project may approve and send a text while the project's suggestion is unresolved.* They are told nothing of it: holding their approval back, or saying that something is withheld, would tell them it is there.
 2. *What was resolved for a project's reason stays resolved when a member who isn't told of it writes the next version and gives the mark back.* Otherwise the project would have to resolve it again after each such version. Nothing tells that member.
-3. *An expunging is told as before.* The history of an action has a line for a member's own act of expunging, with their reason, also where a proposal was removed. It names no proposal and no project.
+3. *That a project's proposal was expunged from an action's history is told to that project alone.* The line there has the member's own reason, which may tell of the project. The acts others see are numbered without it, so no gap shows. Expunging anything else is told as before, and whoever placed a litigation hold is still told that something was removed under it, never what.
 4. *The mark in a text still keeps the proposal's id,* by which it is known what was resolved. It leaves with an export, without words and without the project.
 5. *A request for work still concerns its action or its text.* The assistant's part finds the project from that.
 
 ## Checked
 
-`pnpm check` passed for both packages and `edge/words`. It ran before the last changes of 1096 (`substrate/ties`, `substrate/obligations`) were merged in; after that merge both packages were type-checked, and their tests were not run again.
+`pnpm check` passed for both packages, with `main` merged in; `edge/words` passed before that.
+
+A blind reading held both packages against one table of who may see what. It found that everybody who sees an action was told when a project's proposal was expunged from it, which is mended here with its case. After somebody outside the project approves and sends a text, those inside still see the sentence pointed out, unresolved, on the page of what was sent.
 
 A new case in each package has a run over a project propose on an action for no project, and compares what someone inside and someone outside is told and may do. The one in `slice/filings` also covers approving, resolving, the next version and expunging.
 
-The table of proposals in each package gains one column by a migration. Older proposals have none and are read as before.
+The table of proposals in each package, and the history in `slice/action-dates`, gain one column by a migration. Older rows have none and are read as before.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
