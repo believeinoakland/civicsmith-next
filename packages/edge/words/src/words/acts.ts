@@ -234,7 +234,7 @@ export const ACTS = {
   invite_through_website: ["Join through the website", "A link is made for you, which lets you join once."],
   invite_to_project: ["Invite to this project", "The member can join by their own act."],
   join_project: ["Join this project", "You take part from now on, and its members see you."],
-  leave_as_owner: ["Step down as owner", "You stay in the project as a member."],
+  leave_as_owner: ["Stand down as owner", "You leave the project too. An owner can invite you again."],
   propose_administrator: ["Propose an administrator", "Every administrator has to agree."],
   reactivate_member: [
     "Make active again",
@@ -369,7 +369,10 @@ export const ACTS = {
   ],
   clear_ai_account_stop: ["Let this account go on", "It may cost your hosting account money again."],
   confirm_ai_key_entered: ["The key is entered", "The account can be used once the key is found."],
-  connect_ai_account: ["Connect this account", "The assistant can use it from now on, and its owner pays."],
+  connect_ai_account: [
+    "Connect this account",
+    "It stays off until you switch it on. From then on, its owner pays for what it does.",
+  ],
   end_ai_account_loan: ["End this loan", "The project can't use your account any more."],
   finish_ai_sign_in: ["Finish", "The account is connected."],
   keep_from_ai: ["Keep this away from AI", "No assistant reads this material from now on, whoever pays."],
@@ -399,7 +402,7 @@ export const ACTS = {
     "The assistant may look into things nobody asked for, up to the limits set.",
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
-  start_ai_test: ["Test this AI", "The account pays for the test, up to the limit you set."],
+  start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
   stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [
@@ -1364,6 +1367,18 @@ export const ACTS = {
     "Point out these sentences",
     "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
   ],
+  assemble_packet: [
+    "Prepare this packet",
+    "It is kept for a lawyer to review, and leaves only when somebody takes a copy of it out. Every earlier version stays as it was.",
+  ],
+  ask_for_theories: [
+    "Ask for theories a lawyer might weigh",
+    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+  ],
+  propose_theory: [
+    "Suggest this theory",
+    "It waits for a member, who decides whether it goes into a packet. It is for a lawyer to weigh, and no claim.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1755,5 +1770,10 @@ export const WARNED_ACTS = {
   expunge_from_filings: [
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
+  expunge_from_packets: [
+    "Remove these words for good",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

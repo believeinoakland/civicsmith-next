@@ -24,7 +24,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type { DespiteHold, LimitAsked, RemovedNote, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -69,6 +69,7 @@ import {
   chooseGoverning as chooseGoverningImpl,
   correctParticipant as correctParticipantImpl,
   datedFactsFor as datedFactsForImpl,
+  datesRemoved as datesRemovedImpl,
   EVENT_ID as EVENT_IDImpl,
   eventForAct as eventForActImpl,
   eventsFor as eventsForImpl,
@@ -95,16 +96,19 @@ import {
   withdrawEventRelation as withdrawEventRelationImpl,
 } from "./src/declare.ts";
 import { dateGiven as dateGivenImpl, offReadBy as offReadByImpl } from "./src/events.ts";
+import { timeExpungedUnderHold as timeExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
+  eventAttestedOnce as eventAttestedOnceImpl,
   eventDateHeld as eventDateHeldImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
+  eventMovesGone as eventMovesGoneImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
   eventPutOffFrom as eventPutOffFromImpl,
@@ -184,8 +188,14 @@ export type RegistrationRefused = "registration_refused";
  *  firing; an act on such an event before then tells of it first. It then removes, by an expunging on the document's own
  *  ground and by its member, what time read out of the document, with the words other rows hold of it and the proposals
  *  not decided that cite it. A hold that stops the removal is asked again a day later, and nobody is shown any of it
- *  meanwhile. */
+ *  meanwhile.
+ *
+ *  Where a document stays and its file gives way to a copy without a passage, the same goes of all that time read out of
+ *  the old file: it counts for nobody from that moment, in any read or act here, the date it gave is told as moved, and it
+ *  is removed, by the act the file gave way by. What is read in the copy stays. Whoever may see the document is told that
+ *  something read there was removed, and the day (`Event.removed`, `Event.participantsRemoved`, `datesRemoved`). */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
@@ -528,6 +538,19 @@ export const datedFactsFor: Op<
   "look"
 > = datedFactsForImpl;
 
+/** Takes a document, and answers what the call is told went of what time read in it: the dates it states of itself, and
+ *  the happenings that a passage of it states. For a letter that stays while its file gave way, that something read there
+ *  was removed, and the day, for whoever may see all it was read in (`removedNotes` of `kernel/passages`); else nothing.
+ *  It is shown beside `datedFactsFor`, and is the one place where an event that such a letter alone attested, which then
+ *  reads as unknown, is told of. The note stays when one of them is read again, since that brings no other back. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const datesRemoved: Op<
+  { readonly document: string },
+  readonly RemovedNote[],
+  ArgumentsMalformed | PassageUnknown,
+  "look"
+> = datesRemovedImpl;
+
 // ---- events ----
 
 /** An event's id kind: prefix `EVT`, opaque, the old record's form. */
@@ -679,13 +702,21 @@ export type EventRelation = {
  *  whoever added it read: a status only hidden attestations state is `null`, undetermined, and such a where reads as not
  *  known. `kindBy` and `statusBy` are the attestations its kind and its status are read from, so what is derived from
  *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
- *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status. */
+ *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status.
+ *
+ *  `removed` tells that something read of the event in a letter was removed since, and the day: a day, its kind, its
+ *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
+ *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
+ *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another
+ *  record, or the letter's copy, states the like. */
 // canon:gg86z4 — Event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
@@ -700,6 +731,8 @@ export type Event = {
   readonly within: EventId | null;
   readonly attestations: readonly Attestation[];
   readonly aliases: readonly string[];
+  readonly removed: readonly RemovedNote[];
+  readonly participantsRemoved: readonly RemovedNote[];
 };
 
 /** The kind, status, role or relation kind is not one of its list. */
@@ -1084,7 +1117,8 @@ export const eventsFor: Op<
 export const eventForAct: Op<{ readonly act: string }, { readonly event: EventId | null }, ArgumentsMalformed, "look"> =
   eventForActImpl;
 
-/** Takes an event, and answers who was sent, copied or present, as the documents state it; never who "knew". */
+/** Takes an event, and answers who was sent, copied or present, as the documents state it; never who "knew". `removed`
+ *  is `Event.participantsRemoved` of those roles. */
 // canon:2jtrhx — Who was sent or shown something is stated as "sent to", "copied" or "present", never "knew"
 export const whoWasSent: Op<
   { readonly event: string },
@@ -1092,6 +1126,7 @@ export const whoWasSent: Op<
     readonly sentTo: readonly Participant[];
     readonly copied: readonly Participant[];
     readonly present: readonly Participant[];
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EventUnknown,
   "look"
@@ -1265,12 +1300,21 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 /** Takes the handle and an event's id from outside, and answers the when the event gives to what is dated by it, as
  *  `dateGiven` does, by every attestation held; `null` where it gives none: put off with no new day known, canceled,
  *  stated by nobody, or not held. One merged into another answers as that one. The when is derived afresh, so it is
- *  never refused as stale. An attestation that rests on a document no longer held counts for nothing.
+ *  never refused as stale. An attestation that rests on a document no longer held, or was read in a file that gave way,
+ *  counts for nothing.
  *  For a package that must know it where no call asks. Internal: it takes no context and applies no sight, so what it
  *  tells is shown to nobody and counted for nobody but by the reads, under a call's sight. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
+
+/** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
+ *  one that rests on none; those deleted, expunged or purged since among them. For a package that tells of a change after
+ *  the event's documents are gone, and judges by the record who could see each as it went. Internal: it applies no
+ *  sight, and names no document to anybody. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
+  eventAttestedOnceImpl;
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
@@ -1388,8 +1432,8 @@ export const offReadBy: (offs: EventOffs, sees: (by: AttestationId, to: LimitedT
 export const limitedTo: (time: Time, id: AttestationId | Id<string>) => LimitedTo = limitedToImpl;
 
 /** Takes the handle, the call's context, an attestation's id or a document's, and who could see it when it was read, and
- *  answers whether the call may see it, or, once a document it rests on is purged or deleted, whether the call's sight
- *  is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
+ *  answers whether the call may see it, or, once a document it rests on is purged or deleted or the file it was read in gave
+ *  way, whether the call's sight is one that could: so that what a package told a reader of it stays as it was told. A package names neither the
  *  attestation nor the document to anybody by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const seenOrGone: (time: Time, ctx: CallContext, id: AttestationId | Id<string>, to: LimitedTo) => boolean =
@@ -1430,6 +1474,15 @@ export type ChangesSeen<Handle, Change> = (
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; readonly at: Instant }> =
   eventMovesSeenImpl;
+
+/** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
+ *  or purged by which the date stood, and those that stay whose file it was read in gave way. None where an act set it off, or where several at that instant weren't set
+ *  off by the same. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventMovesGone: (
+  time: Time,
+  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+) => readonly (readonly DocumentId[])[] = eventMovesGoneImpl;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read
@@ -1621,3 +1674,29 @@ export const setAsideTimeProposal: Op<
   ArgumentsMalformed | NotAMember | TextMalformed | ProposalUnknown,
   "authored"
 > = setAsideTimeProposalImpl;
+
+// ---- what was removed under a hold ----
+
+/** A position in the feed of what time removed under a litigation hold, of a type of its own, so that one of another
+ *  package's feed is never taken for it. Positions only increase, and are no count. */
+export type TimeUnderHoldPosition = Branded<number, "TimeUnderHoldPosition">;
+
+/** What time had read in a file that gave way while its document, `over`, stays, removed while a hold stood, or could not
+ *  be asked (`DespiteHold` of `kernel/passages`). */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type TimeExpungedDespiteHold = DespiteHold<TimeUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and answers those removals
+ *  in order, one for each document's file, for the package that keeps the holds, which alone can tell the hold's placer
+ *  and the administrators. What time read out of an expunged document goes by the hold on that document, and is told of
+ *  with it. `next` is the position to read after, the one given where none is returned. A copy put back holds no answer of
+ *  the hold's, so in it each made before reads `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const timeExpungedUnderHold: (
+  time: Time,
+  after: TimeUnderHoldPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly TimeExpungedDespiteHold[];
+  readonly next: TimeUnderHoldPosition | null;
+} = timeExpungedUnderHoldImpl;

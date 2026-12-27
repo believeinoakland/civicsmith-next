@@ -116,7 +116,12 @@ export const Cases = casesObject({
       [served?.ai, served?.address, served?.form?.adapter.name, served?.recipient],
       [own.ai, STATED.address, "south", own.recipient],
     );
-    const { plans, providers } = await w.look(w.fay, aiCatalog, { project: null });
+    const { plans, providers, ownForms } = await w.look(w.fay, aiCatalog, { project: null });
+    // Of the adapters this copy speaks through, only one that the tester has is offered.
+    assert.deepEqual(
+      ownForms.map(({ adapter }) => adapter),
+      ["openai-chat"],
+    );
     const plan = plans.find((one) => one.plan === own.plan);
     // The gateway adds the key by its own name for who serves the AI, which goes with each step.
     // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application

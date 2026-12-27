@@ -25,7 +25,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { MODALITIES, namedIn, SOURCE_KINDS } from "@civicsmith/substrate-obligation-forms";
 import { passageKey } from "./citations.ts";
-import { fieldsOf, type Held, heldIds, seenHeld } from "./held.ts";
+import { fieldsOf, goneNow, type Held, heldIds, seenHeld } from "./held.ts";
 import { groundsOf, standingOf } from "./neighbours.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept } from "./outcome.ts";
@@ -58,12 +58,13 @@ const FIELDS: readonly FindField[] = Object.freeze([
 ]);
 
 /** The passages an obligation rests on: its own; its source's, a norm's portion or text and a contract's clause, as the
- *  call may see them; and the document its matter names, whole. None of its own in a text that is held no more. */
+ *  call may see them; and the document its matter names, whole. None of its own that went with a text it was adopted from. */
 function restsOn(state: ObligationsState, ctx: CallContext, held: Held): readonly FoundPassage[] {
   const fields = fieldsOf(held);
   const own = [...namedIn(fields).passages];
   if (fields.matter !== null && "document" in fields.matter) own.push(whole(fields.matter.document));
-  const out: CitedPassage[] = own.filter(({ document }) => !held.gone.has(document));
+  const gone = goneNow(held);
+  const out: CitedPassage[] = own.filter(({ document }) => !gone.has(document));
   const s = fields.source;
   if (s.kind === "norm" || s.kind === "court") {
     const portion = s.path === null ? null : portionOf(state.norms, ctx, s.norm, s.path);
@@ -182,6 +183,8 @@ function recordedAt(
         return;
       }
       looked++;
+      // What it cited there went with a text it was adopted from, and no place is told of it any more.
+      if (goneNow(held).has(ask.document)) continue;
       for (const passage of namedIn(fieldsOf(held)).passages) {
         if ((passage.document as string) !== ask.document) continue;
         const key = passageKey(passage);

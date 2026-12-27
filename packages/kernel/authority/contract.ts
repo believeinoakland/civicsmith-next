@@ -1138,13 +1138,24 @@ export type LeaveAsked = {
   readonly words: WordsId | WordsExpunged;
 };
 
-/** One participant as a project shows them: the handle, whether an owner, whether joined, and, to the project's owners
- *  and to the participant, their request to leave. */
+/** A change of a project's owners that waits: whose agreement or vote is the first that counts, when it was given, and
+ *  how the ballot stands. Of the reasons it says nothing. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type OwnershipWaiting = { readonly by: Actor; readonly at: Instant; readonly tally: BallotTally };
+
+/** One participant as a project shows them: the handle, whether an owner, whether joined; to the project's owners and to
+ *  the participant, their request to leave; and, to every owner alike, whoever faces a removal included, the change of
+ *  their ownership that waits, which is an owner's removal (`voteOwnerRemoval` acts on it) and anybody else's being made
+ *  one (`agreeOwner`). It is `null` where none waits, and to every other caller always, the participant proposed and an
+ *  administrator among them, who can't tell whether one does. */
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+// canon:bwh1tx — Removing an owner takes a majority of all owners
 export type Participant = {
   readonly member: Actor;
   readonly owner: boolean;
   readonly joined: boolean;
   readonly leaving: LeaveAsked | null;
+  readonly ownership: OwnershipWaiting | null;
 };
 
 /** Takes a project, and answers its participants to a joined participant, or to an administrator who sees it in full;

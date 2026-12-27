@@ -80,6 +80,8 @@ test("the streams the streaming hash does not take are decoded whole as before a
       true,
     ],
     ["a stream cut short", { dict: "/Filter /FlateDecode", data: z.subarray(0, z.length - 40) }, false],
+    ["two Flate stages", { dict: "/Filter [/FlateDecode /FlateDecode]", data: new Uint8Array(deflateSync(z)) }, false],
+    ["Flate by its short key", { dict: "/F /FlateDecode", data: z }, true],
     ["a filter it does not know", { dict: "/Filter /LZWDecode", data }, false],
   ];
   for (const [label, stream, ok] of cases) {

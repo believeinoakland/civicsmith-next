@@ -10,13 +10,19 @@ const limit = (most: number) => whole("How many to answer at most.", { least: 1,
 /** What each op tells a model, by the op's name. */
 export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   read_table: {
-    purpose: "Read a table declared from a captured file, with its columns and a page of its rows.",
+    purpose:
+      "Read a table declared from a captured file, with its columns and a page of its rows. `standingRemoved` names a letter from which what it said of how settled the data is was removed, and the day: say so.",
     args: record("The table.", { table: text("The table's key."), after, limit: limit(500) }),
   },
   tables_held: {
     purpose:
       "List the tables declared from captured files, and the frozen tables of uses, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
     args: record("Which page.", { after, limit: limit(100) }),
+  },
+  tables_removed: {
+    purpose:
+      "Read whether any table read of a letter went because a passage of it was removed: `removed` names the letter and the day, and is empty where nothing did.",
+    args: record("The document.", { document: text("The document's id.") }),
   },
   table_valid_on: {
     purpose: "Find which edition of a dataset was valid on a date.",

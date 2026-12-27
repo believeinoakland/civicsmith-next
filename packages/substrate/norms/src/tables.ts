@@ -2,7 +2,8 @@
 // norm table holds the same declaration's shared shape in named columns, and its kind's detail as one value, so the
 // reads need not open each bundle. Every fact about norms is a row of its own table, keyed by its `NRF` id and indexed
 // in the fact table; a withdrawal is a row beside it, never an edit. What was done to each is told in one feed. Wherever
-// a passage stands, one in a document since expunged is that document's id with no extent (`src/expunged.ts`).
+// a passage stands, one in a document since expunged, or read in a file that gave way, is that document's id with no
+// extent (`src/expunged.ts`).
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -62,7 +63,8 @@ export const FACT = table(
 );
 
 /** A norm's portions: its path, the passage it points at, its requirements as quoted passages, who held it and
- *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). */
+ *  when (`NULL` for one held before step 2, whose rows an append-only table never fills in). One path has more than one
+ *  once the passage of the first is gone, and of those one at most stands (`portionRow`). */
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",
@@ -72,10 +74,16 @@ export const PORTION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, path TEXT NOT NULL, passage TEXT NOT NULL, requires TEXT NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_by_path ON ${t} (norm, path)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
-  }),
+  ]).concat(
+    {
+      step: 2,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN at TEXT`],
+    },
+    {
+      step: 3,
+      statements: (t) => [sql`DROP INDEX ${t}_by_path`, sql`CREATE INDEX ${t}_at_path ON ${t} (norm, path)`],
+    },
+  ),
 );
 
 /** Confirmed forces, one provision each. */
@@ -173,19 +181,66 @@ export const WITHDRAWAL = table(
 );
 
 /** What was done to norms and to the facts beside them, in order: the subject's id, what it is (`NULL` for a norm), the
- *  norms a fact names, what was done and when. */
+ *  norms a fact names, what was done and when; and, of what went with documents expunged, their ids. */
 export const CHANGE = table(
   "change",
   "exported",
   "append-only",
   ["position"],
+  [
+    ...created((t) => [
+      sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT, norms TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
+      sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+    ]),
+    {
+      step: 2,
+      statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN expunged TEXT`],
+    },
+  ],
+);
+
+/** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each
+ *  mark of its kind, a digest or an address keyed by the secret of `TEXT_KEY`; `under` says which that was. Beside a mark
+ *  of the text stands that of the reading it was made of; and `norm`, where it is of what one norm names there, with the
+ *  numbers of some runs of that text's letters, sealed by the secret (`src/likeness.ts`): in all rows together no two
+ *  of one document have a letter in common, and so only the last reading's stay. Each is `''` in any other row. An
+ *  expunging of the document leaves its rows. They leave for administrators alone, in the team's own copy, since beside
+ *  the secret they tell whoever has a file whether the team had held it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export const TEXT_MARK = table(
+  "text_mark",
+  "administrators_only",
+  "mutable",
+  ["document", "norm", "kind", "mark", "reading"],
   created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER NOT NULL, subject TEXT NOT NULL, fact_kind TEXT, norms TEXT, did TEXT NOT NULL, at TEXT NOT NULL)`,
-    sql`CREATE UNIQUE INDEX ${t}_by_position ON ${t} (position)`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, norm TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL, runs TEXT NOT NULL, under TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_document ON ${t} (document, norm, kind, mark, reading)`,
   ]),
 );
 
-/** How norms follow the documents that are expunged. */
+/** The secret that those marks are keyed by, drawn at the first of them. It goes wherever they go, in the team's own copy,
+ *  or they would tell nothing there; and no read, no log and no refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const TEXT_KEY = table(
+  "text_key",
+  "administrators_only",
+  "mutable",
+  ["one"],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, secret TEXT NOT NULL)`]),
+);
+
+/** The document after which the marks are next looked over, where one firing doesn't reach them all; no row else. */
+export const MARKED_TO = table(
+  "marked_to",
+  "never",
+  "mutable",
+  ["one"],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, document TEXT NOT NULL)`]),
+);
+
+/** How norms follow the documents that are expunged, and those whose file gave way. */
 export const EXPUNGED = declareExpungedTables();
 
 /** The bundles that are to be written anew without what they read from a document expunged. A row goes with the act that
@@ -216,7 +271,12 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETAIL_NAMES,
   PLACE_UNDETERMINED,
   CHANGE,
+  TEXT_MARK,
+  TEXT_KEY,
+  MARKED_TO,
   EXPUNGED.read,
   EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
   REWRITING,
 ]);

@@ -99,6 +99,7 @@ export const concluding = (question: string, was: string, more: Partial<ArgsOf<t
   version: "first",
   falsifier: { none: true } as const,
   falsifierDrafted: null,
+  againstOffice: { against: false } as const,
   comment: null,
   limited: false,
   seen: null,

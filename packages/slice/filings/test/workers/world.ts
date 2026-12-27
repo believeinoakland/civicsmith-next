@@ -1,5 +1,7 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the held
 // packages of actions over it (`family.ts`), and itself.
+
+import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
@@ -26,7 +28,14 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
-import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
+import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  sentLetters,
+  startFilings,
+} from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
 /** What a test says of the stake a project declares in its matter. */
@@ -36,7 +45,8 @@ export const givenOf = starter("what a test gives", (): { stake: string | null; 
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
-  return value(
+  const { withholding } = captureFamilyOf(w);
+  const made = value(
     startFilings({
       store: own.store,
       ops: own.ops,
@@ -55,6 +65,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       importing: importingOf(w),
       publicRead: publicReadOf(w),
       capturing: captureFamilyOf(w).capturing,
+      withholding,
       texts: textKeepingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
@@ -80,6 +91,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
+  value(registerSentLetters(withholding, sentLetters(made)));
+  return made;
 });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
@@ -103,13 +116,24 @@ export async function opened(
   w: World,
   office: string,
   says: Partial<ActionSays> = {},
-  { project = TIPS as Id<string> | null, who = "ann" as Who } = {},
+  {
+    project = TIPS as Id<string> | null,
+    who = "ann" as Who,
+    kind = "records_request",
+    follows = null as ActionId | null,
+  } = {},
 ): Promise<ActionId> {
   const ctx = await w.as(who);
   const made = acting(w, ctx, (tx) => ({
     ok: true as const,
     value: openAction(keepingOf(w).writing, tx, ctx, {
-      ...{ project, kind: "records_request" as never, follows: null, step: null, from: null },
+      ...{
+        project,
+        kind: kind as never,
+        follows: follows === null ? null : { action: follows, entry: null },
+        step: null,
+        from: null,
+      },
       says: {
         ...{ name: words("The lease of the pier"), to: { is: "office", office: id(office) as never } },
         ...{ asks: null, copied: [], partners: [], contact: null, press: null, confidential: false, stake: null },

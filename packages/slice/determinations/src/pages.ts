@@ -26,13 +26,15 @@ export function orderAfter(
 
 const BATCH = 100;
 /** Reads rows batch by batch, in the order of their number and from the position given, until the page is full of what
- *  the call sees. `batch` answers the next rows past a number, and `show` a row as the call sees it, or `null`. */
+ *  the call sees. `batch` answers the next rows past a number, and `show` a row as the call sees it, or `null`. A page
+ *  that costs more than its length says ends before one that `fits` refuses beside those it has; the first always fits. */
 export function pageOf<Kept extends { readonly n: number }, T>(
   state: State,
   list: string,
   asked: { readonly after: string | null; readonly limit: number; readonly start: number },
   batch: (past: number, most: number) => readonly Kept[],
   show: (kept: Kept) => T | null,
+  fits: (items: readonly T[], shown: T) => boolean = () => true,
 ): Outcome<C.DeterminationsPage<T>, C.PositionMalformed> {
   const from = orderAfter(state, list, asked.after, asked.start);
   if (!from.ok) return from;
@@ -46,7 +48,8 @@ export function pageOf<Kept extends { readonly n: number }, T>(
       const shown = show(row);
       past = row.n;
       if (shown === null) continue;
-      if (items.length === limit) return accept({ items, next: positionAt(state, list, last) });
+      if (items.length === limit || (items.length > 0 && !fits(items, shown)))
+        return accept({ items, next: positionAt(state, list, last) });
       items.push(shown);
       last = row.n;
     }

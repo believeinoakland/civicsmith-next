@@ -229,6 +229,8 @@ export const READ_AS: Readonly<
       "LegNever",
       "LetterNotOnAxis",
       "LetterWithoutReferent",
+      "OfficeAnswerMalformed",
+      "OfficeAnswerMissing",
       "VersionNameRefused",
     ],
   },
@@ -287,6 +289,10 @@ export const READ_AS: Readonly<
   "slice/plans": {
     plans: ["MatterShown", "PlanListed"],
     "action-keeping": ["OptionTo", "PutByAct"],
+  },
+  "slice/project-journal": {
+    // Said under `projects`, the source that each item of the lane names.
+    projects: ["ProjectsLaneKind"],
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
@@ -599,7 +605,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/patterns",
   ],
-  not_an_office: ["slice/determinations", "substrate/obligations"],
+  not_an_office: ["slice/citing", "slice/determinations", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_held: ["slice/determinations"],

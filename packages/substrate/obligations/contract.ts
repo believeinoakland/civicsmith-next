@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { despiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -60,7 +60,7 @@ import type {
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type { CommitmentsReader, Binding as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
+import type { CommitmentsReader, BindingRead as NormBinding, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type {
   ArgumentsMalformed,
@@ -84,7 +84,7 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-obligation-forms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -113,6 +113,7 @@ import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from
 import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
+  changeLimits as changeLimitsImpl,
   changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   everyDutyMet as everyDutyMetImpl,
@@ -245,13 +246,16 @@ export type RegistrationRefused = "registration_refused";
  *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
  *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
  *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
- *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes out
- *  what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its matter, all
- *  but who did what to it, when and why; and each recorded change with a day read there. Where the document is
- *  the text that the obligation was adopted from, its clause's or that of a norm it names, what a member adopted stays, in the words it has, with what was matched to
- *  it and recorded of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work
- *  kinds (a proposed obligation, a proposed power)
- *  with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
+ *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
+ *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
+ *  is shown to nobody from then on, of what was read in a file of the document that gave way to a copy without a
+ *  passage (`readBefore` of `kernel/passages`): an obligation that names the document as its matter alone stays, and so
+ *  does what is read in the copy. Where the document is the text that the obligation was adopted from, its clause's or
+ *  that of a norm it names, what a member adopted stays, in the words it has, with what was matched to it and recorded
+ *  of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work kinds (a
+ *  proposed obligation, a proposed power) with `kernel/work`; provides every op below; and returns the handle, or
+ *  refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -329,8 +333,8 @@ export type TriggerAsk = {
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
  *  placed nowhere), its label and, where the source states one, the grade of how that date was established. `documents`
- *  names each document that the date or the label was read from, left out only where there is none: a change recorded with
- *  them goes once one of these is expunged. */
+ *  names each document that the date or the label was read from, left out only where there is none: a change recorded
+ *  with them goes once one of these is expunged, or its file gives way. */
 export type TriggerItem = {
   readonly ref: Id<string>;
   readonly when: AsJson<DateTime> | null;
@@ -419,13 +423,14 @@ export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = l
 export type PassageUndetermined = { readonly passage: CitedPassage } & UncheckedBound;
 
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
- *  record could not place when each was first cited (none where it could place every one), with, on the first version of
- *  one adopted from a proposal, the passage the proposal was read from where it could not be placed, each only where the
- *  call may see its document; the reason for a
- *  revision (`null` for the first), who made it and when. Every version is kept. A passage in the text that the
- *  obligation was adopted from, its clause's or that of a norm it names, once the record holds that document no more, names it whole (an extent of kind `document`), to who
- *  could see it; a revision that keeps such a passage, that document as its matter, or a clause or a money fact that
- *  stood there, is refused as one that names any not held. */
+ *  record could not place when each was first cited (none where it could place every one), with, on the first version
+ *  of one adopted from a proposal, the passage the proposal was read from where it could not be placed, each only where
+ *  the call may see its document; the reason for a revision (`null` for the first), who made it and when. Every version
+ *  is kept. A passage in the text that the obligation was adopted from, its clause's or that of a norm it names, once
+ *  the record holds that document no more, or the file it was read in gave way, names it whole (an extent of kind
+ *  `document`), to who could see it or sees it; a revision that keeps such a passage, that document as its matter, or a
+ *  clause or a money fact that stood there, is refused as one that names any not held; of a document held still, only
+ *  the clause and the fact are, and the passage is kept as naming it whole. */
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 export type ObligationVersion = {
   readonly version: number;
@@ -449,7 +454,11 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
- *  held uses the call may see. */
+ *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
+ *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
+ *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
+ *  proposed; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Obligation = {
@@ -457,8 +466,14 @@ export type Obligation = {
   readonly version: number;
   readonly fields: ObligationFields;
   readonly versions: readonly ObligationVersion[];
+  readonly passagesRemoved: readonly RemovedNote[];
   readonly adoption: Adoption;
-  readonly proposedBy: { readonly by: Actor; readonly machine: boolean; readonly why: string | null } | null;
+  readonly proposedBy: {
+    readonly by: Actor;
+    readonly machine: boolean;
+    readonly why: string | null;
+    readonly whyRemoved: readonly RemovedNote[];
+  } | null;
   readonly withdrawn: Withdrawal | null;
   readonly inForce: InForceRead;
   readonly obligorBinding: NormBinding | null;
@@ -550,8 +565,15 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  the obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
- *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. Rung: reversible, by
+ *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
+ *  the call is told went, with a passage of a letter removed since, of what the obligor was judged by: a later sector
+ *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
+ *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each letter as the facts `removed_from`, its
+ *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
+ *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
@@ -560,7 +582,7 @@ export type ObligationWithdrawn = "obligation_withdrawn";
 // canon:am0kr5 — A contractor's breach is routed to the office that enforces the contract
 export const declareObligation: Op<
   { readonly fields: unknown; readonly clause: string },
-  { readonly obligation: ObligationId; readonly version: 1 },
+  { readonly obligation: ObligationId; readonly version: 1; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | TextMalformed
   | NotAMember
@@ -602,7 +624,7 @@ export const declareObligation: Op<
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
-  { readonly obligation: ObligationId; readonly version: number },
+  { readonly obligation: ObligationId; readonly version: number; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | TextMalformed
   | NotAMember
@@ -674,7 +696,13 @@ export const readObligation: Op<
 export type Place = "obligor" | "obligee" | "enforcer";
 
 /** Takes an entity, its place, modalities (`null` for all), a calendar date, whether withdrawn obligations are listed,
- *  a position and a limit (at most 500), and answers a page of obligations as read on that date. */
+ *  a position and a limit (at most 500), and answers a page of obligations as read on that date; and as `removed`, on
+ *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations
+ *  in that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed
+ *  since, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
+ *  whoever could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const obligationsOf: Op<
   {
     readonly entity: string;
@@ -685,7 +713,7 @@ export const obligationsOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Obligation>,
+  Page<Obligation> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | VocabularyUnknown | DateMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = obligationsOfImpl;
@@ -762,7 +790,13 @@ export type SourceUnread = {
 
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
- *  from one put off, and for one canceled nothing is owed. None is passed over. */
+ *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
+ *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
+ *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
+ *  occurrences are derived anew from what is left, so their days may have moved. It is empty for anybody else, and
+ *  where nothing went. What went from the event that set an occurrence running, whose day may now be an older one, that
+ *  occurrence says itself (`Occurrence.triggerRemoved`), wherever it is answered. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
   readonly obligation: ObligationId;
@@ -773,6 +807,7 @@ export type Occurrences = {
   readonly occurrences: readonly Occurrence[];
   readonly undated: readonly Occurrence[];
   readonly unread: readonly SourceUnread[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes an obligation, the instant it is read as of (required: nothing reads "now" for itself) and the window's
@@ -1011,6 +1046,24 @@ export const changeSeen: (
   change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
 ) => boolean = changeSeenImpl;
 
+/** Who may see a recorded change of state: `limitedTo`, by all it rests on that this package can ask about; and `item`, the
+ *  item of a trigger source that set its occurrence running, `null` for a trigger of another kind. Who sees that item is
+ *  its own package's to say, and whoever may not see it may not see the change. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<string> | null };
+/** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
+ *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
+ *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
+ *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
+ *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
+ *  entity, which every member sees. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const changeLimits: (
+  obligations: Obligations,
+  whole: CallContext,
+  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+) => ChangeLimits = changeLimitsImpl;
+
 /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
  *  were recorded before it. Made only by `overdueNoticed`. */
 // canon:m3nb22 — A count is a disclosure
@@ -1079,8 +1132,9 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
 
 /** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
  *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
- *  something it rests on is held no more, is told once as withdrawn, whether or not it was withdrawn before; and an
- *  occurrence as a change recorded, where one recorded before went with a document that was expunged. */
+ *  something it rests on is held no more, or was read in a file that gave way, is told once as withdrawn, whether or
+ *  not it was withdrawn before; and an occurrence as a change recorded, where one recorded before went with such a
+ *  file, or with a document that was expunged. */
 export type ObligationChanged = {
   readonly position: ObligationPosition;
   readonly obligation: ObligationId;
@@ -1113,6 +1167,7 @@ export type Arising = {
   readonly occurrences: readonly {
     readonly key: OccurrenceKey;
     readonly trigger: OccurrenceTrigger;
+    readonly triggerRemoved: Occurrence["triggerRemoved"];
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
@@ -1375,7 +1430,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
-  { readonly obligation: ObligationId },
+  { readonly obligation: ObligationId; readonly removed: readonly RemovedNote[] },
   | ArgumentsMalformed
   | ProposalUnknown
   | TextMalformed

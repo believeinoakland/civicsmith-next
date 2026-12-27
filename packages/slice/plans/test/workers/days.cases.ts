@@ -218,6 +218,33 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a day that hangs on a duty's change goes to no member who may not see what that rests on": async (state, env) => {
+    const w = world(state, env);
+    const question = await asked(w, "Was the pier leased twice?");
+    const { plan } = await opens(w, { project: null, about: [suspecting(question)] });
+    const { office } = await deeds.breach(w);
+    const obligation = await deeds.duty(w, office, "2027-01-02", "2027-01-10");
+    const owed = (of: "overdue" | "met_late") =>
+      ({
+        starts: { on: "occurrence", obligation, occurrence: null, state: of },
+        checkpoint: checkpoint(0),
+      }) as const;
+    await lays(w, plan.plan, [phase("no_answer", owed("overdue")), phase("late", owed("met_late"))], null, "cy");
+    await pass(w, 25);
+    await w.settle();
+    await deeds.metLate(w, obligation, office);
+    await w.settle();
+    const to = async (who: Who) =>
+      (await only(w, "plan_day_due", who)).map((its) => [its.summary.values.phase, whose(its)]);
+    assert.deepEqual(await to("ann"), [
+      ["no_answer", "cy"],
+      ["late", "nobody_yet"],
+    ]);
+    assert.deepEqual(await to("cy"), [["no_answer", "cy"]]);
+  },
+
   // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
   // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
   // canon:xenz0n — One date gives one reminder

@@ -31,7 +31,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -137,7 +137,8 @@ export const startContracts: (
 
 /** Takes the handle and contracts' hold on the scheduler, and registers what takes out of each contract, once a document
  *  is expunged, what was read from it, which nobody is shown by then: the passages of its text, of its clauses, of what
- *  they require and of a subcontract's join, and each date that such a clause states. Called once, at startup. */
+ *  they require and of a subcontract's join, and each date that such a clause states; and the same of what was read in a
+ *  document's file before that gave way, where the document stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const contractsFollowExpunged: (
   contracts: Contracts,
@@ -148,8 +149,8 @@ export const contractsFollowExpunged: (
 /** A position in what `contractsExpungedUnderHold` tells. */
 export type ContractsUnderHold = Branded<number, "ContractsUnderHold">;
 
-/** What so went though a hold stood, for the package that keeps the holds, one for each contract's bundle: `despiteHold`
- *  of `kernel/passages`. */
+/** What so went though a hold stood, for the package that keeps the holds, one for each contract's bundle, and one for
+ *  each document's file that gave way of which anything went so: `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const contractsExpungedUnderHold: (
   contracts: Contracts,
@@ -225,12 +226,20 @@ export type Clause = {
   readonly requires: readonly ClauseRequirement[];
 };
 
-/** A document amends the text, and the caller may not see it: neither the document nor its id is told. */
+/** What a later version is to the one before isn't told to the caller: a document amends the text and the caller may not
+ *  see it, and neither the document nor its id is told; or the version reads the text before it again, which the caller
+ *  isn't told. The two read alike, so neither says that something went. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type AmendmentWithheld = "withheld";
 
 /** One version of a contract's terms: its number; the passages its text is held as; the document that amends the
- *  text, withheld from a caller who may not see it, or `null` for the first; who held it and when; and its clauses. */
+ *  text, withheld from a caller who may not see it, or `null` for the first, and for one that reads again the text before
+ *  it, to whoever that one's `removed` tells so (`AmendmentWithheld`); who held it and when; and its clauses. A
+ *  passage, a clause or a requirement in a document the caller may not see is left out; and from everybody, one read in
+ *  a file that its document has no more, having given way to another. Of what was so read, `removed` tells whoever may see
+ *  that document that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
+ *  is empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
 export type TermsVersion = {
@@ -240,18 +249,24 @@ export type TermsVersion = {
   readonly by: Actor;
   readonly at: Instant;
   readonly clauses: readonly Clause[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** A bound of a contract's period: a dated value with its precision and zone, citing the clause of the contract's own
  *  held terms that states it (its version named, so a bound citing a version an amendment superseded says so); not
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
- *  cites, withheld, which says neither its value nor its clause. */
+ *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
+ *  its value nor its clause; and in the latter case `removed` tells whoever may see that document that it went, and the
+ *  day, as in `TermsVersion`, until a later clause the caller may see states the bound. So one that is set to not stated
+ *  while nothing has stated it again reads withheld to them, and not stated to anybody else. Once a later clause that they
+ *  may see has stated it, that note is gone for good: a member who then sets the bound to not stated takes away what
+ *  stood, and it reads not stated to them. Whoever may not see that later clause is told of the earlier one still. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export type PeriodBound =
   | { readonly stated: true; readonly value: AsJson<DateTime>; readonly cites: ClauseRef }
   | { readonly stated: false }
-  | { readonly stated: "withheld" };
+  | { readonly stated: "withheld"; readonly removed: readonly RemovedNote[] };
 
 /** A contract's period: its start, its end and its longest extension, each a bound as above; and the same bounds in
  *  the common validity form, made from them on every write and never set apart from them, which is what any "as of a
@@ -363,14 +378,16 @@ export const setKind: Op<
 
 /** Takes a contract, the citation its text is known by (from which, with the profiles, the instrument's key is
  *  composed on the first version), the passages of the held text, the document that amends it (`null` for the first)
- *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the
- *  caller's act. Where the citation names the contracts source of a body the profiles mark as publishing no contract
- *  or purchase order numbers and states no number, the terms are held all the same, from the captured text cited by
- *  document and passage, under the instrument whose key reads unpublished at source. The instrument is fixed by the
- *  first version: a later version's citation is not read for a key, so a number cited by an amendment changes
- *  neither the instrument nor its clauses' references. Every passage, and the amending document, must be in use, and
- *  each passage inside its document as far as the record can tell. It carries no rung, on the ground of an
- *  observation. */
+ *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the caller's
+ *  act. No document amends it either where it reads again the text of that latest version: where the caller is told
+ *  that something went from that one (`TermsVersion`), and the text given has a passage of a letter so named; a
+ *  version after the first that names none is refused otherwise. Where the citation names the contracts source of a
+ *  body the profiles mark as publishing no contract or purchase order numbers and states no number, the terms are held
+ *  all the same, from the captured text cited by document and passage, under the instrument whose key reads
+ *  unpublished at source. The instrument is fixed by the first version: a later version's citation is not read for a
+ *  key, so a number cited by an amendment changes neither the instrument nor its clauses' references. Every passage,
+ *  and the amending document, must be in use, and each passage inside its document as far as the record can tell. It
+ *  carries no rung, on the ground of an observation. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
@@ -418,7 +435,8 @@ export const holdClause: Op<
  *  held terms that states it (`cites: { version, path }`, in the contract's own instrument), or `null` for not
  *  stated, and records the period with its validity form, as the caller's act. A stated bound needs a held clause
  *  whose passage the call may see; any other is refused as `clause_unknown`, as `clauseAt` answers it. The document
- *  of each clause cited must be in use, since the act rests a date on it. Rung: reversible, by setting it again. */
+ *  of each clause cited must be in use, since the act rests a date on it. It answers the period as the caller reads it
+ *  (`PeriodBound`). Rung: reversible, by setting it again. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export const setPeriod: Op<
@@ -470,20 +488,33 @@ export const subcontractKind: (contracts: Contracts) => RelationshipKindName = s
 // ---- reads ----
 
 /** Whether a contract's parties are recorded, as the read answers it: some party is recorded; no party is recorded,
- *  which is said and never an error; or unread, while no party reader is registered or it refused (with its code). */
+ *  which is said and never an error; or unread, while no party reader is registered or it refused (with its code). Where
+ *  none is recorded, `removed` tells that something said in a letter of who is tied to the contract went, a passage of
+ *  the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that nobody who is told takes
+ *  the contract for one that never had a party. It is of parties, so of what went as confidential only whoever could
+ *  see the document removed is told. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export type PartiesRecorded =
   | { readonly parties: "recorded" }
-  | { readonly parties: "none_recorded" }
+  | { readonly parties: "none_recorded"; readonly removed: readonly RemovedNote[] }
   | { readonly parties: "unread"; readonly refused: ForeignCode | null };
 
-/** A contract as read: its record, and whether any party is recorded. */
-export type ContractRead = ContractRecord & { readonly parties: PartiesRecorded };
+/** A contract as read: its record, and whether any party is recorded; and what the call is told went from the joins of a
+ *  subcontract that this contract is an end of, which no walk tells (`joinsRemoved`, as `removed` in `TermsVersion`). */
+// canon:tnxf4b — The removal of cited material is never silent
+export type ContractRead = ContractRecord & {
+  readonly parties: PartiesRecorded;
+  readonly joinsRemoved: readonly RemovedNote[];
+};
 
 /** Takes a contract, and answers its record with whether any party is recorded, read through the registered party
  *  reader with the call's sight; where none is recorded, the read says so. A passage, clause or requirement in a
  *  document the call may not see is left out, and an amending document or a period bound's clause it may not see is
- *  withheld. */
+ *  withheld. A join needs no record, so `record_absent` tells what `joinsRemoved` would, for each letter as the facts
+ *  `removed_from`, its id, and `removed_on`, the day; and nothing where nothing is told. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const readContract: Op<
   { readonly contract: string },
@@ -497,13 +528,20 @@ export type ClauseUnknown = "clause_unknown";
 
 /** Takes the handle, the call's context and a clause's reference, and answers the clause, with the contract it
  *  belongs to and its requirements in documents the call may not see left out; or refuses, as for a clause not held,
- *  where the call may not see the clause's passage. Read by `substrate/obligations` when an obligation cites a clause. */
+ *  where the call may not see the clause's passage. Either says whether something went from that clause, as `removed` does
+ *  in `TermsVersion`: with a refusal, that the clause itself did. Read by `substrate/obligations` when an obligation
+ *  cites a clause. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 export const clauseAt: (
   contracts: Contracts,
   ctx: CallContext,
   ref: ClauseRef,
-) => Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> = clauseAtImpl;
+) => Outcome<
+  { readonly contract: EntityId; readonly clause: Clause; readonly removed: readonly RemovedNote[] },
+  ClauseUnknown,
+  { readonly removed: readonly RemovedNote[] }
+> = clauseAtImpl;
 
 /** Takes the handle, the call's context and a contract's id from outside, and answers, synchronously, the contract's
  *  period as `readContract` gives it, each bound citing a clause the call may not see withheld; or refuses. Any caller
@@ -545,7 +583,8 @@ export const CONTRACTS_LOOK_MAX: 500 = CONTRACTS_LOOK_MAXImpl;
  *
  *  The days asked are set against the period from its start to its end. A record is answered only where the call may
  *  see every passage, amending document and clause it rests on; otherwise it is left out and not counted, though
- *  `readContract` shows its parts in sight. The only text words are matched against is the instrument's key, so a
+ *  `readContract` shows its parts in sight. What was read in a file that its document has no more hides no record from
+ *  whoever may see that document: it is found by the rest, and only `readContract` tells that something went. The only text words are matched against is the instrument's key, so a
  *  contract is not found by its name, which is its entity's, nor by the words of its captured text. A document asked
  *  finds the records that quote it or were amended by it; an amending document, held with no passage, is cited whole.
  *  "Find in this" also answers the standing joins of a subcontract at a passage, each named by its subcontract where
@@ -561,8 +600,12 @@ export const CONTRACTS_FIND_FIELDS: readonly FindField[] = CONTRACTS_FIND_FIELDS
 export type PartyReaderClosed = "party_reader_closed";
 
 /** Whether any party of a contract is recorded, as the owner of the "contracts with" lines and the signing events
- *  reads it with the call's sight: true, false, or that owner's refusal. */
-export type PartyReader = (ctx: CallContext, contract: EntityId) => Outcome<boolean, ForeignCode>;
+ *  reads it with the call's sight, with what the call is told went of these, as `PartiesRecorded` has it; or that
+ *  owner's refusal. */
+export type PartyReader = (
+  ctx: CallContext,
+  contract: EntityId,
+) => Outcome<{ readonly recorded: boolean; readonly removed: readonly RemovedNote[] }, ForeignCode>;
 
 /** Takes the handle and the party reader, and registers it; there is one. Filled once at startup by the composition
  *  root with `substrate/organisations`' `partyReader` (its "contracts with" lines and signing participants); closed
@@ -648,7 +691,10 @@ export type MoneySide = { readonly facts: readonly Id<string>[]; readonly leftOu
 
 /** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
  *  what was paid on it (the paid actual facts concerning it and those a member counted toward it), with what was
- *  chosen for both. */
+ *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, of how settled
+ *  a source says these figures are, or of which facts were said to state one figure, and the day (`removedNotes` of
+ *  `kernel/passages`): the sums then count by what is left. It is empty for anybody else, and where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -656,6 +702,7 @@ export type ContractMoney = {
   readonly chosen: MoneyChosen;
   readonly committed: MoneySide;
   readonly paid: MoneySide;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
@@ -677,12 +724,13 @@ export type DebtServiceRow = {
  *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
  *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
  *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
- *  in no row's sum. */
+ *  in no row's sum. `removed` is as in `ContractMoney`. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type DebtService = {
   readonly chosen: MoneyChosen;
+  readonly removed: readonly RemovedNote[];
   readonly rows: readonly DebtServiceRow[];
   readonly undated: readonly {
     readonly fact: Id<string>;

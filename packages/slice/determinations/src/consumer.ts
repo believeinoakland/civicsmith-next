@@ -15,11 +15,14 @@ import type * as C from "../contract.ts";
 import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
 import { tellCures } from "./cures.ts";
+import { wholeEyes } from "./eyes.ts";
 import { takeEditions, tell } from "./feed.ts";
+import { clearSpent } from "./flags.ts";
 import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
 import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
+import { arrivalsKept, documentsClosed } from "./named.ts";
 import { mayBeKept } from "./norms.ts";
-import { noteFallen, standingOf } from "./standing.ts";
+import { harmReadUnder, noteFallen, standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
 import { DETERMINATION, KEPT, NOTED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
@@ -41,7 +44,7 @@ const BEARING: readonly Feed[] = WAKING.filter((feed) => feed !== "questions");
 type Place = string | number;
 type Page = { readonly bears: boolean; readonly next: Place | null };
 /** The other feeds: whether a page of one tells of anything by which a finding may fall, come back, or be published, or by
- *  which a text comes to be kept inside the team, or is so no more. */
+ *  which a note comes to be kept from what a search reads. */
 type Hearing = { readonly name: string; readonly read: (after: Place | null, limit: number) => Page };
 const STANDS_STILL: ReadonlySet<string> = new Set([
   ...["published", "linked", "case_file"],
@@ -76,6 +79,8 @@ function hearings(state: State): readonly Hearing[] {
         return { bears: bearing, next };
       },
     },
+    { name: "arrived", read: (after, limit) => arrivalsKept(state, after, limit) },
+    { name: "changed", read: (after, limit) => documentsClosed(state, after, limit) },
     ...projects.map(({ project }) => ({
       name: `held ${project}`,
       read: (after: Place | null, limit: number) => {
@@ -184,6 +189,9 @@ function lookAt(state: State, tx: Transaction, determination: string, found: rea
   keepCompared(state, tx, kept, found);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);
+  const whole = wholeEyes(state, kept.project);
+  for (const bundle of [kept.determination, ...harmReadUnder(state, kept).map(({ consequence }) => consequence)])
+    clearSpent(whole, tx, bundle);
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   renewBundle(state, tx, null, determination);
   if (supersededBy(state, determination) === null) tellCures(state, tx, kept.line);

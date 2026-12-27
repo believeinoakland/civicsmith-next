@@ -17,10 +17,10 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { People } from "../contract.ts";
-import { claimRests, claimRow } from "./identity.ts";
-import { factRow } from "./people.ts";
+import { claimRests, claimRow, claimStands } from "./identity.ts";
+import { factRow, factStands } from "./people.ts";
 import { text } from "./shapes.ts";
-import { PeopleState } from "./state.ts";
+import { PeopleState, type Standing } from "./state.ts";
 import { IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 /** How what each thing here is seen by stands, once the documents asked are limited. */
@@ -30,12 +30,14 @@ class Outside {
   readonly #within: readonly Id<string>[];
   readonly #document: (bundle: Id<string>) => StandsOutside;
   readonly #event: (event: Id<string>) => StandsOutside;
+  readonly #stands: Standing;
 
   constructor(state: PeopleState, asked: LimitAsked) {
     this.#state = state;
     this.#within = asked.within;
     this.#document = documentOutside(state.record, asked);
     this.#event = eventsOutside(state.time, asked);
+    this.#stands = state.standing();
   }
 
   /** A document by which a line since expunged was seen: one removed too stands as it was limited when it went, and one
@@ -63,8 +65,10 @@ class Outside {
     return by.held || stands === "goes" ? [stands] : [];
   }
 
-  /** An identity claim: each document it cites, and each line that corroborates it. */
+  /** An identity claim: each document it cites, and each line that corroborates it; hidden once what it says stands no
+   *  more. */
   claim(row: Row): readonly StandsOutside[] {
+    if (!claimStands(this.#state, row, this.#stands)) return ["hidden"];
     const { documents, lines } = claimRests(row);
     return [
       ...documents.map((document) => this.#document(document as Id<string>)),
@@ -73,7 +77,7 @@ class Outside {
   }
 
   personFact(row: Row): readonly StandsOutside[] {
-    return [this.#document(text(row.document) as Id<string>)];
+    return [factStands(row, this.#stands) ? this.#document(text(row.document) as Id<string>) : "hidden"];
   }
 }
 

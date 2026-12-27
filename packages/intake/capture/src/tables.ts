@@ -64,7 +64,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *
  *  - `at` is its instant, no two of one document's the same, and `receipt_at` that of the receipt that states it: its
  *    own (`own_receipt`), or the one that stated the same before. They are one instant but where two came in one
- *    millisecond.
+ *    millisecond. It is `null` for the team's own copy of a letter, brought in again, which no receipt states.
  *  - `caller` made the call; `by_actor` is the member behind it (`Arrived.by`).
  *  - `address` is as it was captured, and `normal` the form it is compared in, `null` for one that is no version of what
  *    the address serves. `served_at` is when the source served it, or an archive took it: `null` where the
@@ -93,6 +93,15 @@ export const ARRIVAL = table(
   ],
   { key: ["arrival"] },
 );
+/** The file a document came as, whose place a copy took, since a passage of a document expunged stood in it: its digest and
+ *  its size, and when it went. It has one row for a document, whatever copy took a copy's place since, and nothing tells
+ *  of those; the letters that the team sent alone have any. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const GAVE_WAY = table("gave_way", (t) => [
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+]);
 /** The names that arrivals of a document removed had. */
 export const GONE = table(
   "gone_arrival",
@@ -144,12 +153,19 @@ export const HOLDING = table("holding", (t) => [
   sql`CREATE INDEX ${t}_by_holder ON ${t} (holder) WHERE holder IS NOT NULL`,
 ]);
 /** The documents from which a document's bytes came, at any depth and still held or not: each archive it was cut from,
- *  and those one of these came from. `untold` says that no arrival tells of it. An arrival names only the nearest, and
- *  goes with its own document, so what lies above that is kept here. */
-export const ABOVE = table("above", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, above TEXT NOT NULL, untold INTEGER NOT NULL, PRIMARY KEY (document, above))`,
-  sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
-]);
+ *  and those one of these came from. `untold` says that no arrival tells of it, and `came` then by which way the bytes
+ *  came from that very one, `null` where another stood between. An arrival names only the nearest, and goes with its own
+ *  document, so what lies above that is kept here. */
+export const ABOVE = table(
+  "above",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, above TEXT NOT NULL, untold INTEGER NOT NULL, PRIMARY KEY (document, above))`,
+    sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
+  ],
+  {},
+  // Of rows written before, nothing says by which way: most are of archives, at whatever depth.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN came TEXT`, sql`UPDATE ${t} SET came = 'unpacked' WHERE untold = 1`],
+);
 
 /** The projects whose confidential material a document was captured from, by the document it was cut, copied or served
  *  from, as that one's focus stood then: that one may have been opened by then, or be removed later. Written once, as the
@@ -179,6 +195,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DOCUMENT,
   SOURCE_TOLD,
   ARRIVAL,
+  GAVE_WAY,
   GONE,
   NOTE,
   NOTED,

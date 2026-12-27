@@ -23,7 +23,7 @@ import { accept, must, refuse } from "./values.ts";
 
 /** Which bundle file is the capture: the stored file is named from its digest. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
-const pathOf = (capture: Sha256Hex): string => `captured/${capture}`;
+export const pathOf = (capture: Sha256Hex): string => `captured/${capture}`;
 
 // canon:9gqj2n — The invariant set: clocks, history, writes, authority and writers
 /** How a write is made: a member's own call is their act, and any other names the operation it is. */

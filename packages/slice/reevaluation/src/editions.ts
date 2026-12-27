@@ -1,6 +1,5 @@
 // The published editions a finding is held against, and how it reads now as each of them read it.
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import { type FrozenStrength, freezeStrength, GRADING_VERSION, gradeFinding } from "@civicsmith/slice-basis";
 import { chainFacts } from "@civicsmith/slice-case-document";
 import { editionAsSigned, editionsOfFinding, type FindingPublished } from "@civicsmith/slice-publication";
@@ -51,15 +50,16 @@ export function signedAt(state: State, at: FindingPublished["at"]): Signed | nul
 
 /** How a published finding reads now, by the versions its edition read it and everything beneath it at, and as everybody
  *  is given it, so that nothing but what moved beneath can set the two apart; and whether everything beneath it could be
- *  read. `null` where nothing of it can. */
+ *  read. `null` where nothing of it can. It is read by the whole record: a call that may not see a question beneath would
+ *  miss how somebody is credited there, and read another letter for the same finding. */
 export async function readsNow(
   state: State,
-  ctx: CallContext,
   question: string,
   signed: Signed,
 ): Promise<{ readonly strength: FrozenStrength; readonly whole: boolean } | null> {
   const version = signed.chain.get(question);
   if (version === undefined) return null;
+  const ctx = state.given.whole();
   const credits: ChainAsked["credits"][number][] = [];
   for (const [one, pinned] of signed.levels.size === 0 ? [] : signed.chain) {
     const bases = basesOf(state, ctx, one);

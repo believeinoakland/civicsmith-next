@@ -51,7 +51,7 @@ const ITSELF = must(parseActor("case-checks"), "the package's own name as an act
 
 export type How = { readonly shown: AsShown; readonly stood: Sha256Hex };
 /** How a thing stood, as an acknowledgment keeps it: under a word of its own, drawn for it, which a team's copy brings
- *  with the row. By it an acknowledgment that came with a copy stands while its thing does, though no secret came. */
+ *  beside the row, for administrators alone. By it an acknowledgment that came with a copy stands while its thing does, though no secret came. */
 export const keptUnder = (salt: string, { stood }: Pick<How, "stood">): Sha256Hex => sha256(`${salt}\n${stood}`);
 
 export class State {
@@ -102,6 +102,21 @@ export class State {
     const made = this.drawn();
     this.transact(null, project, (tx) => accept(keep(tx, project, "secret", made)));
     return made;
+  }
+  /** A mark of what may tell of a document once that is expunged, by which nobody without the project's secret can try
+   *  anything; `null` where none is held, as in a copy put back. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  under(project: string, said: string): Sha256Hex | null {
+    const secret = this.kept(project, "secret");
+    return secret === null ? null : sha256(`${secret}\nunder\n${said}`);
+  }
+  /** The digest of a document's file so that only the project's secret reads it, and read back by the same. */
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  veiled(project: string, document: string, digest: Sha256Hex): Sha256Hex {
+    const veil = this.under(project, `veil ${document}`);
+    if (veil === null) throw new TypeError("case-checks: no secret is held");
+    const digit = (of: string, at: number) => Number.parseInt(of.charAt(at), 16);
+    return Array.from(digest, (_, at) => (digit(digest, at) ^ digit(veil, at)).toString(16)).join("") as Sha256Hex;
   }
   /** How something stands as it is read: `stood`, a digest over all that is told of it and all that it was worked out
    *  from; and `shown`, by which a member is given it, the same under the project's secret, so that whoever holds that

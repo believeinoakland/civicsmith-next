@@ -142,6 +142,11 @@ import {
   judgeFiling as judgeFilingImpl,
 } from "./src/filing.ts";
 import { forgetCaptured as forgetCapturedImpl } from "./src/forgetting.ts";
+import {
+  cameAs as cameAsImpl,
+  capturesOf as capturesOfImpl,
+  replaceFile as replaceFileImpl,
+} from "./src/giving-way.ts";
 import { gradeOf as gradeOfImpl } from "./src/grade.ts";
 import {
   holdersOf as holdersOfImpl,
@@ -179,9 +184,11 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
-  copiesOf as copiesOfImpl,
+  digestsOf as digestsOfImpl,
   documentsAt as documentsAtImpl,
+  filesIn as filesInImpl,
   madeFrom as madeFromImpl,
+  tiesOf as tiesOfImpl,
   transportOf as transportOfImpl,
 } from "./src/ways.ts";
 
@@ -986,7 +993,7 @@ export const judgeFiling: (
  *  for; that it is a home of the bytes, and the receipt; the arrival and its name; that it names the file, which is
  *  then to be judged for safety; and the attestations owed over it, the place it was fetched signed in at with them
  *  (`oweAttestations` of `intake/attestations`). A second sighting writes no document: its arrival, a receipt where it
- *  has one of its own (`observationsOf`), what it was captured for, and the attestations; the document's name for the
+ *  has one of its own (`observationsOf`, `replaceFile`), what it was captured for, and the attestations; the document's name for the
  *  file, given again; and that the document changed and is due (`factsChanged`, `documentsDue`). A file that was not
  *  sound, or was altered since, is put again. Last the slot after a filing is called (`registerFollowsFiling`), and
  *  what it answers is `Captured.page`; it is not called where no arrival is recorded (`DocumentFiling.heldOpenly`).
@@ -1334,6 +1341,46 @@ export const passDocuments: (
   to: Actor,
   reason: string,
 ) => void = passDocumentsImpl;
+/** The digest and the size of the file a document came as, which gave way since (`replaceFile`) and is held no more. */
+export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number };
+/** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
+/** The digest of the file a document came as, where that gave way, and last that of the one it holds; none of what holds
+ *  and held none. */
+export const capturesOf: (hold: CaptureHold, document: Id<string>) => readonly Sha256Hex[] = capturesOfImpl;
+/** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
+ *  copy, kept as text; what kind of evidence it is; what is told of the removal; and what the litigation hold's check
+ *  answered of the document that gives way. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type FileReplaced = {
+  readonly follows: Id<string>;
+  readonly file: FileKept;
+  readonly evidence: EvidenceClass;
+  readonly removed: { readonly class: RemovalClass; readonly reason: string };
+  readonly answer: HoldAnswer;
+};
+/** Takes the hold, the open transaction, a call's context, which may be the scheduler's, a document and what its file
+ *  gives way to, and puts the copy in the place of the file, in the record as in every read here: the document keeps
+ *  its id, its arrivals, its letter, its weighing, its state and its sight; the file goes, with every version of the
+ *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
+ *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
+ *  bytes brought in again are answered as this document's, for the same readers, and are not kept. The copy brought in
+ *  again is a second sighting of no letter that was sent: it has no receipt, betters no letter, and is owed no
+ *  attestation; who gave it is kept once a member states it (`recordGiver` of `intake/sources`). Of a copy that gives way
+ *  in its turn nothing stays, its digest neither. The copy waits for its verdict as any file does. It is a part of
+ *  `removePassage` of `intake/withholding`, which alone calls it and has seen that the hold lets it, and that the
+ *  document is a letter the team sent: of nothing else may the digest stay. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const replaceFile: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  document: Id<string>,
+  replaced: FileReplaced,
+) => void = replaceFileImpl;
 /** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones, the names of its arrivals (`arrivalNamed`)
@@ -1386,8 +1433,8 @@ export const cutArrivals: (
  *  no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and
  *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
  *  `register_part` where the record holds the register's file it was kept from as a document; `null` for the rest; of a
- *  file cut from an archive, whether that archive was the team's own redacted copy; and whether it came signed in,
- *  `null` where that cannot be told.
+ *  file cut from an archive, whether that archive was the team's own redacted copy; whether it came signed in, `null`
+ *  where that cannot be told; and its own address, as it is kept now, `null` for none and of a `register_part`.
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
@@ -1420,6 +1467,7 @@ export type Arrived = {
   readonly from: InformationId | null;
   readonly fromCopy: boolean | null;
   readonly signedIn: boolean | null;
+  readonly address: string | null;
 };
 
 /** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
@@ -1460,14 +1508,24 @@ export const madeFrom: (
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
 }[] = madeFromImpl;
 
-/** Takes the handle and a document, and returns the other documents held whose own file is the same bytes, in the order
- *  they came in, whether or not that file is sound or in use, or was ever read; none for a document that is not held,
- *  or that holds no bytes. A page or an archive that has the file in it is not one: `holdersOf` answers that too. It
- *  answers still while the document is being removed, when a `DocumentForgetter` of `intake/withholding` asks.
- *  Internal: it applies no sight, and what it tells is shown to nobody by itself. For `intake/text`, which keeps a text
- *  inside the team in every copy of its file. */
+/** Takes the handle and documents, expunged since or not, and returns each `document` held that has the same bytes as
+ *  another, its `source`, or whose bytes came out of it by any arrival or by none that says so (`arrivalsUntold`), once
+ *  for each way, wherever one of the two is asked of. `part`: a page or an archive names its file, which may have come in
+ *  by itself, so this is no ground to remove or limit it. It applies no sight. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const copiesOf: (capturing: Capturing, document: Id<string>) => readonly InformationId[] = copiesOfImpl;
+export const tiesOf: (
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+) => readonly {
+  readonly document: InformationId;
+  readonly source: InformationId;
+  readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
+}[] = tiesOfImpl;
+/** Gives the digest of each of these documents that is held, or with `null` of all that are. No sight. */
+export const digestsOf: (capturing: Capturing, documents: readonly string[] | null) => ReadonlyMap<string, Sha256Hex> =
+  digestsOfImpl;
+/** Gives the digest of each file a page or an archive names, whether or not a document is that file. No sight. */
+export const filesIn: (capturing: Capturing, document: Id<string>) => readonly Sha256Hex[] = filesInImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the

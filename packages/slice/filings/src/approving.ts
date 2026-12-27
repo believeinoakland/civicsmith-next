@@ -1,27 +1,29 @@
 // Approving a text, taking that back, and what follows it outside: that it was sent, and a partner's signature. One
 // judge says what refuses an approval, for what a member is shown before it and for the act.
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
-import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { claimStands } from "@civicsmith/slice-action";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { followSending } from "./as-sent.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stakeDeclared, stampFor } from "./disclosures.ts";
-import { approvalsHeld, fillsHeld, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
+import { approvalsHeld, fillsHeld, isFingerprint, said, signaturesHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { answerAsked, answerDayStands, printedWith, type VersionOf } from "./lines.ts";
 import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgoing.ts";
 import { asRead } from "./prepare.ts";
 import { type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
 import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
-import { sentNow } from "./standing.ts";
+import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { LONG, wordingOf } from "./templates.ts";
-import { accept, asJson, blanksIn, fingerprintOf, refuse, spelled, utf8 } from "./values.ts";
-import { keepApproval, keepSending, keepSignature, keepTakenBack } from "./write.ts";
+import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
+import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
 
 type Refusal = {
   readonly code: C.ApproveRefused;
@@ -197,9 +199,12 @@ export async function recordTextSentRun(state: State, ctx: CallContext, args: Ar
     const entry = recordSentFor(state.given.dates, tx, ctx, { ...sent, action, held: { document } });
     state.moved();
     if (!entry.ok) return entry;
-    keepSending(state, tx, ctx, { text, version, entry: entry.value });
+    const held = must(parseId(INFORMATION_ID, document), "the document of a sending");
+    keepSending(state, tx, ctx, { text, version, entry: entry.value, document: held });
+    followSending(state, tx, text, held);
     return accept(text);
   });
+  if (done.ok) await arm(state.given.scheduler);
   return done.ok ? accept({ text: await nowShown(state, ctx, done.value, version) }) : done;
 }
 
@@ -228,11 +233,16 @@ export async function recordSignatoryRun(state: State, ctx: CallContext, args: A
     if (eyes.action?.partners.some((one) => one.of === by || one.of === args.of) !== true)
       return refuse("not_a_partner", { items: [by] });
     const fingerprint = args.fingerprint.trim().toLowerCase();
-    const same = approved.find((one) => one.fingerprint === fingerprint);
+    // Of words removed before they were sent nobody is told whether a fingerprint is theirs.
+    const told = new Set(
+      versionsHeld(state, text.text).flatMap((one) => (digestsTold(state, one) ? [one.version] : [])),
+    );
+    const same = approved.find((one) => told.has(one.version) && isFingerprint(state, one.kept, fingerprint));
     if (same === undefined) return refuse("fingerprint_differs");
+    if (same.fingerprint === null) knowAgain(state, tx, { text: text.text, version: same.version }, fingerprint);
     const signed = signaturesHeld(state, text.text);
     const field: RefusalFact = { name: "field", code: "signatories" };
-    if (signed.some((one) => one.of === by && one.fingerprint === fingerprint))
+    if (signed.some((one) => one.of === by && isFingerprint(state, one.kept, fingerprint)))
       return refuse("too_many", { facts: [field] });
     const size = signed.length + 1;
     if (size > FILINGS_MAX.signatories)
@@ -241,7 +251,7 @@ export async function recordSignatoryRun(state: State, ctx: CallContext, args: A
       });
     const held = signedBy(state, ctx, args.held);
     if (!held.ok) return held;
-    const kept = { text: text.text, by, fingerprint: same.fingerprint, held: held.value };
+    const kept = { text: text.text, by, fingerprint: fingerprint as Sha256Hex, held: held.value };
     const act = keepSignature(state, tx, ctx, kept);
     const now = signaturesHeld(state, text.text).find((one) => one.act === act);
     if (now === undefined) throw new TypeError("filings: a signature just recorded is not held");

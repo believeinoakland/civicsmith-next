@@ -401,6 +401,9 @@
       "path": "../../ui/feed"
     },
     {
+      "path": "../../slice/counsel-packets"
+    },
+    {
       "path": "../../slice/filings"
     },
     {

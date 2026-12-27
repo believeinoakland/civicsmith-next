@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
 import { armCiting, handBack, moveVersion, openFor, writeVersion } from "@civicsmith/slice-citing";
 import { readQuestion } from "@civicsmith/slice-question-reading";
@@ -7,11 +8,13 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, SECOND, TIPS, value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { cited, citingOf, opened, openerOf } from "@civicsmith/world/slice-inquiry";
+import { entity } from "@civicsmith/world/substrate-entities";
 import {
   applyInProject,
   conclude,
   declareBar,
   drawOn,
+  expungeStanceWords,
   lookedAgain,
   readingOf,
   readStance,
@@ -36,7 +39,7 @@ import {
   restingOnLimited,
   wrote,
 } from "./support.ts";
-import { aboveOf, stancesOf, world } from "./world.ts";
+import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
 
 const reason = "We go on with the lease first.";
 
@@ -265,6 +268,10 @@ export const Cases = casesObject({
     assert.deepEqual(await letters(its), [null, "short"]);
     assert.deepEqual(await letters(above.question), [null, "short"]);
     assert.deepEqual(await letters(its, MINE), ["D", "no_bar"]);
+    // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+    const { axes } = await w.done("bo", readStance, { ...on(its), ...PAGE });
+    const [why] = axes?.connection.legs ?? [];
+    assert.deepEqual([axes?.connection.setBy, why?.leg, why?.state], [null, leg, "inert"]);
 
     // A version without the leg leaves it counting for nothing, and ends what was applied to the claim of the other.
     const { document } = await bring(w, "Another paper altogether.");
@@ -283,6 +290,53 @@ export const Cases = casesObject({
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "whether a conclusion is against an office is answered with it, told to who sees its legs, and never lost to a no":
+    async (state, env) => {
+      const w = world(state, env);
+      const { question: its, leg: open } = await question(w);
+      const { document, leg } = await restingOnLimited(w, its);
+      const office = await entity(w, "office", "The Port Board");
+      const { stance } = await w.done("ann", drawOn, on(its));
+      const ask = async (againstOffice: unknown, was: string) =>
+        w.refused("ann", conclude, concluding(its, was, { againstOffice: againstOffice as never }));
+      assert.equal(await ask(null, stance.act), "office_answer_missing");
+      const yes = {
+        ...{ against: true, office, duty: [open], did: [open], action: "Put the lease to a vote." },
+        ...{ cause: { says: "Mrs Vole signed for them all.", legs: [] }, effect: null },
+      } as const;
+      assert.match(await ask({ ...yes, did: [leg] }, stance.act), /^leg_unknown/, "it is no leg of this version");
+      const first = await w.done("ann", conclude, concluding(its, stance.act, { againstOffice: yes as never }));
+      const { act } = first.stance;
+      const said = (words: string) => ({ act, drafted: null, words, gone: null });
+      const cause = { says: said(yes.cause.says), legs: [] };
+      const kept = { ...yes, cause, action: said(yes.action) };
+      assert.deepEqual(first.stance.conclusion?.againstOffice, kept);
+      const read = async (who: string) => (await w.done(who, readStance, { ...on(its), ...PAGE })).stance.conclusion;
+      assert.deepEqual((await read("bo"))?.againstOffice, kept);
+
+      const joining = joiningOf(w);
+      const ann = await w.as("ann");
+      value(await expungeStanceWords(joining, ann, TIPS, [act], { ground: "confidential" }, "She asked us."));
+      const gone = { act, drafted: null, words: null, gone: "expunged" };
+      const without = { ...yes, cause: { ...cause, says: gone }, action: gone };
+      assert.deepEqual((await read("ann"))?.againstOffice, without, "it is a yes still, whose words are gone");
+      assert.deepEqual(w.keeps(RECORD_PACKAGE as never, "Mrs Vole"), []);
+
+      const named = { ...yes, did: [leg], cause: null } as never;
+      const second = { version: "second", limited: true, againstOffice: named };
+      await w.done("ann", conclude, concluding(its, act, second));
+      const answers = [(await read("ann"))?.againstOffice, (await read("bo"))?.againstOffice];
+      assert.deepEqual([typeof answers[0], answers[1]], ["object", "withheld"]);
+      aboveOf(w).opened.set(TIPS, "public");
+      const { items } = thinkingOf(stancesOf(w), TIPS, [], null, 50);
+      const opened = items.flatMap((one) => ("did" in one && one.did === "concluded" ? [one.againstOffice] : []));
+      assert.deepEqual(opened, [without, "withheld"]);
+      assert.equal(JSON.stringify(items).includes(document), false);
+    },
+
   "a statement applied to a leg that a colleague may not see is told of nowhere, but that something is withheld":
     async (state, env) => {
       const w = world(state, env);
@@ -294,7 +348,8 @@ export const Cases = casesObject({
       const effect = { did: "excluded" } as const;
       await w.done("ann", applyInProject, { ...on(its), leg, statement, effect, was: await last(w, its) });
       const told = async (who: string) => {
-        const { reading, record } = await w.done(who, readStance, { ...on(its), ...PAGE });
+        const { reading, axes, record } = await w.done(who, readStance, { ...on(its), ...PAGE });
+        assert.equal(JSON.stringify(axes).includes(leg), who === "ann");
         const did = record.items.map((one) => one.did);
         return [reading.applied.length, reading.withheld, did, record.withheld, record.sourceWithheld];
       };

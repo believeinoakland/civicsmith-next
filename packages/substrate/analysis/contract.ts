@@ -2,11 +2,9 @@
 // rest on: calculations, one kind of record object with two engines, a recipe in `found/calc`'s closed grammar or a
 // member's workbook keyed by its captured file, with what a recompute, lint and members found of a workbook; and what
 // the assistant proposes. The tables, frozen sets and draws a calculation is computed over are `substrate/datasets`':
-// how one stands is asked there at each read, and nothing there asks what a calculation says. Only the evaluator
-// computes: no stored number comes from a caller or a model. It fills one slot below it, obligations' measured
-// evidence. It reads and writes file formats through `found/formats`; the spreadsheet engine and the captures reach it
-// through ports the composition root binds. Team-wide, in the meaning scope, each record naming the project it was made
-// in as its focus.
+// how one stands is asked there at each read, and nothing there asks what a calculation says. It fills one slot below
+// it, obligations' measured evidence. It reads and writes file formats through `found/formats`. Team-wide, in the
+// meaning scope, each record naming the project it was made in as its focus.
 //
 // Rule: which figures a calculation counts. What a member chose of it stands in the terms (`FiguresChosen`), for each
 // calculation by itself; a team or a project sets none.
@@ -70,7 +68,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { DespiteHold, OutsideReader, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -151,8 +149,8 @@ import * as start from "./src/start.ts";
 // ---- ids ----
 
 /** A calculation's id kind: prefix `CALC`, opaque, so an id tells its reader nothing of how many calculations were
- *  made before it, withheld ones included; the old record's sequential form is still read as valid, never written. A
- *  workbook is a calculation and takes this kind; there is no second workbook identity. The id orders nothing. */
+ *  made before it, withheld ones included; the old record's sequential form is still read as valid, never written. The
+ *  id orders nothing. */
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const CALCULATION_ID: IdKind<"CALC"> = core.CALCULATION_ID;
@@ -267,10 +265,12 @@ export type RegistrationRefused = "registration_refused";
  *  calculations the call may see and saying so where it was cut; registers with `kernel/record` the calculation's id
  *  kind as a row kind, resolved under the call's context, so a leg citing a calculation resolves only for who may see
  *  it whole. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its own write
- *  sites: only the evaluator's result is stored, and no input or threshold names a hypothesis. It registers two
+ *  sites: no input or threshold names a hypothesis. It registers two
  *  consumers with `kernel/scheduler`: `analysis-staleness`, which marks stale each calculation whose input changed, once;
- *  and `analysis-expunged`: what rests on an expunged document stays absent to all, and what was read there goes. It provides
- *  every op below and returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
+ *  and `analysis-expunged`: what rests on a document since deleted, or on what was read in a file of one that has given
+ *  way since to a copy without a passage (`readBefore` of `kernel/passages`), is absent to all from the commit in which
+ *  it was, and what was read there goes; what is made of the copy counts as any other. It provides every op below and
+ *  returns the handle, or refuses. Called once, at startup, after `startDatasets`. */
 // canon:2fvj3r — Expunging
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -678,7 +678,12 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
+ *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
+ *  of the figures its inputs name (`figuresRemoved`). It may so rest on what is left.
+ *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -701,6 +706,8 @@ export type Calculation = {
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
+  readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
   readonly status: RecomputeStatus;
@@ -715,7 +722,7 @@ export type Calculation = {
  *  another state of one it names, or the amount
  *  by which an adjustment of these counts, or the passage that a standing it tells is read from, or what tells whether its target
  *  binds the body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from
- *  the caller: a hidden one is answered exactly as an absent one. One of kind target made before what tells that was
+ *  the caller. One of kind target made before what tells that was
  *  kept is absent to everybody, and is made again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
@@ -779,8 +786,8 @@ export type CalculationGiven = Pick<Calculation, "period" | "recipe" | "threshol
 /** Takes a question, its terms and period, its kind, its inputs, a recipe (or `null` for a built-in kind, which
  *  composes its default recipe), a threshold (or `null`), a method note (or `null`), what it is evidence of, and a
  *  project as its focus (or `null`), and creates the calculation, as the caller's act: it is evaluated by
- *  `found/calc`'s evaluator at once over its bound inputs, and its results are stored under the result key. No number
- *  is taken from the caller. Which figures count is judged first (rule: which figures a calculation counts). A default
+ *  `found/calc`'s evaluator at once over its bound inputs, and its results are stored under the result key. Which
+ *  figures count is judged first (rule: which figures a calculation counts). A default
  *  recipe combines them over the period the terms say, and what comes of it must be one figure: figures that lie in more
  *  than one such period are refused as any that can't be added. A recipe given in `bio-calc/1` that adds figures of a
  *  table with a column that holds its rows' periods is worked out and kept in `bio-calc/2`, which holds the sum to
@@ -832,10 +839,12 @@ export const createCalculation: Op<
   "authored"
 > = core.createCalculation;
 
-/** What a trial evaluation answers: what creation would store. */
+/** What a trial evaluation answers: what creation would store, and what went as `Calculation` tells it. */
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
+  readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
@@ -883,7 +892,6 @@ export const trialEvaluation: Op<
  *  a fiscal year that holds for every body, is told by its two days. `combining` is the way that suits what is measured:
  *  amounts that flow add up, and of a balance the last is taken; `null` where an input doesn't say what it measures, or
  *  they differ. Money facts alone say it, by their kind. */
-// canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 // canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
 export type ResolutionSuggested = {
   readonly resolutions: readonly { readonly input: string; readonly over: PeriodOver }[];
@@ -904,7 +912,6 @@ export const suggestResolution: Op<
 
 /** The recompute of a recipe at acceptance differs from what is stored; the detail names the differing result. Nothing
  *  is written. A workbook is never refused so: no result of its own is stored to differ from. */
-// canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 export type RecomputeDiffers = "recompute_differs";
 /** The calculation is already accepted. */
 export type AlreadyAccepted = "already_accepted";
@@ -1141,7 +1148,7 @@ export type CalculationForCase = {
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
- *  make it again; one the call may not see whole is refused exactly as one not held. Read by the slice that prepares a
+ *  make it again. Read by the slice that prepares a
  *  case. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
  *  words quoted, asks first what is kept from it (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1159,13 +1166,22 @@ export const calculationForCase: (
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
- *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are. */
-export type Staled = { readonly calculation: CalculationId; readonly input: string; readonly at: Instant };
+ *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
+ *  are. Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the
+ *  day (`removedNotes` of `kernel/passages`); it is empty for any other. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type Staled = {
+  readonly calculation: CalculationId;
+  readonly input: string;
+  readonly at: Instant;
+  readonly removed: readonly RemovedNote[];
+};
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers each
  *  calculation the call may see whole that was marked stale after it, by a cause the call may see, and still is: once,
  *  however many causes came or went while it stayed so, and again only where it was marked anew after its mark was
- *  lifted; and once more each that went with an expunged document, to whoever could see all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
+ *  lifted; and once more each that went with an expunged document, or with a file that gave way, to whoever could see
+ *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
  *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
  *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
@@ -1369,11 +1385,12 @@ export type OwnCheckRefused = "own_check_refused";
 export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, "source">;
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
- *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
- *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of a table's
- *  column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands. Nor
- *  is it held of the name of a sheet: that is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. Of a text in a cell, or
+ *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
+ *  not held, nor of a cell or its formula what it takes out after the headings over the cell or, but for a numeral kept as text, after
+ *  its row's words (`CellBeside` of `found/redaction`); a cell the file types stays. Nor is it held of a table's column
+ *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
+ *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
@@ -1664,6 +1681,5 @@ export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands:
  *  the documents asked are limited to them: one not held `apart`, and `null` where that can't be told. For the packages
  *  above, whose own records name calculations, and for the composition root to give `kernel/passages`' `standsOutside`,
  *  which never asks it of anything but a calculation. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =
   resting.calculationsOutside;

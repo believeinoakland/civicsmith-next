@@ -1,0 +1,98 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/members"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/aspirations"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-drafts"
+    },
+    {
+      "path": "../../slice/citing"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/docket-signing"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
+      "path": "../../slice/import-lens"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/project-journal"
+    },
+    {
+      "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/projects"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/ties"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../feed"
+    },
+    {
+      "path": "../shell"
+    }
+  ]
+}

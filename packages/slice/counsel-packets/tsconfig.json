@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/jurisdictions"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -22,6 +25,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -29,6 +35,18 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../action"
@@ -70,22 +88,13 @@
       "path": "../public-read"
     },
     {
+      "path": "../publication"
+    },
+    {
       "path": "../question-reading"
     },
     {
       "path": "../review-copies"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

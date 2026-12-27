@@ -15,27 +15,25 @@ import type {
   CitedPassage,
   CitedStandard,
   LegRests,
-  StandardAccess,
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { entityOf } from "@civicsmith/substrate-entities";
-import { type Binding, type BindingBasis, binds } from "@civicsmith/substrate-norm-binding";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type Binding, type BindingBasis, bindingTurnsOn, binds } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
-import { readStandard } from "@civicsmith/substrate-standards";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 import {
+  BINDING_ANOTHER_DAY,
   BINDING_NOW,
   BINDING_UNTOLD,
   BODY_UNTOLD,
   DUTY_OF,
   EVENT_STANDS,
   EVENTS,
-  HOW_TO_READ,
   MATCHED,
   MATCHED_UNHELD,
   MEMBER_UNNAMED,
@@ -47,6 +45,7 @@ import {
   WITHDRAWN,
 } from "./said.ts";
 import type { State } from "./state.ts";
+import { accessOf, passagesOnly } from "./unfree.ts";
 import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
@@ -68,44 +67,37 @@ function statedAll(making: Making, documents: readonly string[]): readonly Sha25
   }
   return [...stated];
 }
-/** What the registry calls a body, a person or a thing; `null` for one the call may not see. */
-const labelOf = (making: Making, id: string): string | null => {
-  const read = entityOf(making.state.given.entities, making.ctx, id);
+/** What the registry calls a body, a person or a thing, and an office that was corrected by the one it really is; `null`
+ *  for one the call may not see. */
+export const labelOf = (making: Making, id: string): string | null => {
+  const read = entityOf(making.state.given.entities, making.ctx, making.readAs(id));
   return read.ok ? read.value.label : null;
 };
 
 // ---- a standard ----
 
-/** A standard, a law or a policy as the case holds it, whether a leg names it or a duty that one names rests on it. A
- *  document that holds one not known to be free to publish goes along as the passages relied on, and no more. */
+/** A standard, a law or a policy as the case holds it, whether a leg names it (`isNamed`) or a duty that one names rests
+ *  on it. A document that holds one not known to be free to publish goes along as the passages relied on, and no more,
+ *  and is cited as the one that a leg names, whose access the leg states too. What holds one that nothing here names is
+ *  found where it is said how each document travels (`unfree.ts`). */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-async function normBehind(making: Making, id: NormId) {
+async function normBehind(making: Making, id: NormId, isNamed = false) {
   const { given } = making.state;
   const read = normOf(given.norms, making.ctx, id);
   const documents = normDocuments(given.norms, making.ctx, id);
   if (!read.ok || !documents.ok) return null;
   const norm = read.value;
-  const detail = await call(given.ops, making.ctx, readStandard, { standard: id });
-  if (!detail.ok && detail.code !== "not_a_standard") return null;
-  // How a text may be had is held of a standard alone. A law, a policy or an order is a public body's own words, and is
-  // free but where the team itself keeps it from being public.
-  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-  const access: StandardAccess = detail.ok
-    ? (detail.value.detail.access ?? "undetermined")
-    : norm.notPublic === null
-      ? "free"
-      : "undetermined";
+  // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
+  const notPublic = norm.notPublic !== null && !norm.notPublic.releaseBy.includes(making.project);
+  const had = await accessOf(making, { id, notPublic });
+  if (had === null) return null;
+  const { access, detail } = had;
   if (access !== "free")
     for (const document of documents.value)
-      if (!making.standards.has(document))
-        making.standards.set(document, {
-          as: "passages_only",
-          citedAs: norm.citation,
-          access,
-          howToRead: HOW_TO_READ[access],
-        });
+      if (isNamed || !making.standards.has(document))
+        making.standards.set(document, passagesOnly(norm.citation, access));
   making.rests.norms.push(id);
-  return { norm, detail: detail.ok ? detail.value.detail : null, documents: documents.value, access };
+  return { norm, detail, documents: documents.value, access };
 }
 /** A standard, a law or a policy that a leg is measured by. */
 // canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
@@ -114,14 +106,14 @@ export async function standardStated(
   { norm: id, portion }: Of<"standard">,
   at: At,
 ): Promise<CitedStandard | null> {
-  const behind = await normBehind(making, id);
+  const behind = await normBehind(making, id, true);
   if (behind === null) return null;
   const { norm, detail, documents, access } = behind;
   const { issuer, citation } = norm;
   const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
   const heldIn = statedAll(making, documents);
   const text = portionWords(making, norm, portion, at);
-  const binding = bindingStated(making, id, at.question);
+  const binding = bindingStated(making, id, at);
   if (madeBy === null || heldIn === null || text === undefined || binding === null) return null;
   return {
     title: detail === null ? citation : `${detail.designation}, ${detail.edition}`,
@@ -163,27 +155,63 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
   address: contentAddress(stated, extent, null, sha256),
 });
 
-/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the one the
- *  question is about, where it is about one alone: nothing else in the record says which one a leg measures. */
+/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office that the
+ *  finding is against; of a finding against none, the one the question is about, where it is about one alone: nothing
+ *  else in the record says which one a leg measures. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
-function bindingStated(making: Making, norm: Of<"standard">["norm"], question: Id<"INQ">): StandardBinding | null {
+function bindingStated(making: Making, norm: Of<"standard">["norm"], { question, office }: At): StandardBinding | null {
   const { given } = making.state;
   const asked = questionOf(given.inquiries, making.ctx, question);
   if (!asked.ok) return null;
-  const bodies = asked.value.about.flatMap((subject) => {
-    const read = "entity" in subject ? entityOf(given.entities, making.ctx, subject.entity) : null;
-    return read?.ok && BODIES.has(read.value.kind) ? [read.value] : [];
+  const about = asked.value.about.flatMap((subject) => ("entity" in subject ? [subject.entity as string] : []));
+  const measured = new Set((office === null ? about : [office]).map((one) => making.readAs(one)));
+  const bodies = [...measured].flatMap((one) => {
+    const read = entityOf(given.entities, making.ctx, one);
+    return read.ok && BODIES.has(read.value.kind) ? [read.value] : [];
   });
   const [body] = bodies;
   if (body === undefined || bodies.length > 1) return { answer: "undetermined", ...BODY_UNTOLD };
   const date = dayOf(making);
-  const read = binds(given.bindings, making.ctx, { norm, body: body.id, date });
-  if (!read.ok) return null;
-  const { answer, restsOn } = read.value;
+  const read = bindingUnder(making, norm, body.id, date);
+  if (read === null) return null;
+  const { restsOn } = read;
+  // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
+  const isUnsure = read.answer === "benchmark" && restsOn.some(isAnotherDays);
+  const answer = isUnsure ? "undetermined" : read.answer;
+  const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
-  return { answer, body: body.label, because: `as of ${date}, ${becauseOf(making, read.value)}` };
+  return { answer, body: body.label, because: `as of ${date}, ${because}` };
 }
+/** Whether a norm binds a body, by whichever of its ids says the most: an office that was corrected is still bound by what
+ *  stands under the ids it had, which `binds` doesn't know. Each body that the norm turns on is kept with the one read
+ *  in its place, so that a correction which makes one of them this office is found. */
+function bindingUnder(making: Making, norm: Of<"standard">["norm"], body: EntityId, date: string): Binding | null {
+  const { bindings, norms } = making.state.given;
+  const ids = new Set([body]);
+  const isIts = (one: EntityId): boolean => {
+    if (making.readAs(one) === body) ids.add(one);
+    return true;
+  };
+  const turns = bindingTurnsOn(bindings, making.ctx, norm, isIts);
+  if (!turns.ok) return null;
+  for (const lead of turns.value) {
+    const held = normOf(norms, making.ctx, lead.norm);
+    if (held.ok && "entity" in held.value.issuer) isIts(held.value.issuer.entity);
+  }
+  const read = [...ids].map((id) => binds(bindings, making.ctx, { norm, body: id, date }));
+  const answers = read.flatMap((one) => (one.ok ? [one.value] : []));
+  if (answers.length < read.length) return null;
+  const said = (answer: Binding["answer"]) => answers.find((one) => one.answer === answer);
+  const other = answers.find(({ restsOn }) => restsOn.some(isAnotherDays));
+  return said("binds") ?? said("undetermined") ?? other ?? said("benchmark") ?? null;
+}
+/** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
+ *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
+const isAnotherDays = (basis: BindingBasis): boolean =>
+  "incorporatedBy" in basis
+    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+    : !("benchmark" in basis || "kindDefault" in basis);
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 function becauseOf(making: Making, binding: Binding): string {
   const rests = binding.restsOn.map((basis) => basisWords(making, basis));
@@ -322,7 +350,7 @@ function eventSaid(making: Making, id: string): { readonly words: string; readon
   const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
   const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
   const bodies = event.concerns.flatMap((one) => {
-    const read = entityOf(making.state.given.entities, making.ctx, one);
+    const read = entityOf(making.state.given.entities, making.ctx, making.readAs(one));
     return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];
   });
   const concerning = bodies.length === 0 ? "" : `, concerning ${bodies.join(", ")}`;
@@ -364,7 +392,7 @@ export function derivedMark({ given }: State, target: Of<"derived_connection" | 
 }
 /** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */
-async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
+export async function titleOf(making: Making, document: Id<string>): Promise<string | null> {
   const one = making.stated(document);
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;

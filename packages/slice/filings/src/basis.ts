@@ -1,7 +1,7 @@
 // How all that a text rests on stands, and whether it moved (the contract's head, "what moved"); and whether a text may
 // be prepared for an action at all. Both go by what is so, and tell a call only what it may see.
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { type ActionHeld, type Written as ActionWords, claimStands, entryOf, kindNow } from "@civicsmith/slice-action";
+import { type ActionHeld, type Written as ActionWords, claimStands, entryOf } from "@civicsmith/slice-action";
 import { type ClockHeld, clockOf, courseOf } from "@civicsmith/slice-action-dates";
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -11,6 +11,7 @@ import { actionWhole, citeSeen, determinationWhole, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { asJson, must } from "./values.ts";
+import { goesToVenue } from "./venue.ts";
 
 /** A value with each member's words in it named by the act that wrote them, and by whether they are gone, so that no
  *  digest is of words that are removed for good. */
@@ -125,11 +126,6 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
   return told.length > 0;
 };
 
-/** Whether what goes out for a kind goes to a venue, as a filing does. A kind that no profile gives any more may have
- *  one, and is taken to. */
-// canon:extqfz — Filing
-export const goesToVenue = (state: State, kind: string): boolean => kindNow(state.given.actions, kind)?.venue !== null;
-
 /** Whether an action has ended. */
 export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
 
@@ -143,7 +139,7 @@ export const mayPrepare: MayPrepare = (eyes, purpose) => {
   const refused: C.TextPrepareRefused[] = [];
   if (actionOver(action)) refused.push("action_over");
   const unstated = action.tier.governs === "undetermined" && action.claimsBreach;
-  if (unstated && goesToVenue(state, action.kind)) refused.push("risk_unstated");
+  if (unstated && goesToVenue(state, action.action)) refused.push("risk_unstated");
   if (action.tier.governs === "not_without_counsel") refused.push("counsel_drafts");
   const documented = restsOf(action).some((on) => "determination" in on || "question" in on);
   if (purpose.for !== "action" && !documented) refused.push("nothing_to_document");

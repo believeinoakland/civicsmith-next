@@ -68,6 +68,7 @@ export const Cases = casesObject({
           by: "ann",
           at: "2026-12-21T09:30:00.250Z",
           clauses: [],
+          removed: [],
         },
       ],
     });
@@ -221,7 +222,7 @@ export const Cases = casesObject({
       ).written;
       assert.deepEqual(ref, { instrument: unpublished, version: 1, path: "3" });
       const clause = { path: "3", passage: page(doc, 1), requires: [] };
-      assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)), { contract: made, clause });
+      assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)), { contract: made, clause, removed: [] });
       const read = value(await act(w, readContract, { contract: made }));
       assert.deepEqual(read.terms?.instrument, unpublished);
       assert.deepEqual(
@@ -451,7 +452,7 @@ export const Cases = casesObject({
       const ref: ClauseRef = answer.written;
       assert.deepEqual(ref, { instrument: KEY, version: 1, path: "4.2(a)" });
       const clause = { path: "4.2(a)", passage: page(doc, 3), requires: [{ quoted: region(doc, 3) }] };
-      assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)), { contract: made, clause });
+      assert.deepEqual(value(clauseAt(w.contracts, w.ctx.ann, ref)), { contract: made, clause, removed: [] });
       assert.deepEqual(value(await act(w, readContract, { contract: made })).terms?.versions[0]?.clauses, [clause]);
       refusedWith(clauseAt(w.contracts, w.ctx.ann, { ...ref, path: "4.3" as ClauseRef["path"] }), "clause_unknown");
       refusedWith(clauseAt(w.contracts, w.ctx.ann, { ...ref, version: 2 as ClauseRef["version"] }), "clause_unknown");

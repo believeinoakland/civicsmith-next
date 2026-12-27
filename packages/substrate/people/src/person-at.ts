@@ -7,6 +7,7 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import { type LineKind, linesConcerning } from "@civicsmith/substrate-organisations";
 import type { Binding, ObligationsUnread, PersonAt, PersonFact } from "../contract.ts";
 import { parsePersonAt } from "./declare.ts";
+import { factsGone } from "./notes.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { personOf } from "./sight.ts";
@@ -47,7 +48,16 @@ export async function personAtRun(
     const read = reader(ctx, person.id, at);
     bound = read.ok ? read.value : { undetermined: read.code as ForeignCode };
   }
-  return accept({ person: person.id, at, lines, facts, bound, truncated: read.more });
+  return accept({
+    person: person.id,
+    at,
+    lines,
+    facts,
+    bound,
+    truncated: read.more,
+    removed: factsGone(state, ctx, person.id),
+    linesRemoved: read.removed,
+  });
 }
 
 /** Whether a person fact holds at a date: a birth or a death that began before the date's own span ends; any other

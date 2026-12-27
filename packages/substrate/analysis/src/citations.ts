@@ -17,12 +17,21 @@ export type CitationCode = "passage_unknown" | "document_not_in_use" | "passages
 
 /** Asks the record of a passage: refused where its document is not seen; where nothing in it can be cited now, saying
  *  why; where it does not hold the passage, saying what the passage is outside; or where no passage can be judged at
- *  all. Else nothing, or that it is undetermined whether the document holds it, at which level and why. */
+ *  all. Else nothing, or that it is undetermined whether the document holds it, at which level and why. It is judged by
+ *  the file that stands as it is answered. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
-export async function judgePassage(
+export const judgePassage = (state: AnalysisState, ctx: CallContext, passage: CitedPassage) =>
+  asFilesStand(
+    state,
+    () => judgedNow(state, ctx, passage),
+    () => [passage.document],
+  );
+
+/** Judges a passage by the document's file as it stands when it is asked. */
+async function judgedNow(
   state: AnalysisState,
   ctx: CallContext,
   passage: CitedPassage,
@@ -35,6 +44,25 @@ export async function judgePassage(
   if (!bounds.ok) return refuse("passage_unknown", { items: [document], outside: bounds });
   if (bounds.within === "inside") return accept([]);
   return accept([{ passage, within: bounds.within, level: bounds.level, why: bounds.why }]);
+}
+
+/** Judges what an act is to write, and judges it again where a file of a document that it rests on gave way meanwhile:
+ *  the same place may hold other words since, and what is written then would count as read in the copy. The act writes
+ *  in the same turn, dated by `nowOf` the same documents. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export async function asFilesStand<T>(
+  state: AnalysisState,
+  judge: () => Promise<T>,
+  documents: (judged: T) => readonly string[],
+): Promise<T> {
+  const began = state.nowMs();
+  // One that gave way in the very millisecond may have done so before or since, so the first is judged again.
+  for (let known = 0; ; ) {
+    const judged = await judge();
+    const now = state.gaveWay(documents(judged), began).length;
+    if (now === known) return judged;
+    known = now;
+  }
 }
 
 /** Reads a capture for an act that newly cites it, at most the bytes given (0 for none, to ask only whether it may be

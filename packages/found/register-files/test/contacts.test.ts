@@ -13,7 +13,11 @@ function viewOf(): View {
 const VIEW = viewOf();
 
 const written = (columns: readonly ColumnCut[], ...cells: readonly (string | null)[]) =>
-  rowCutter(VIEW, columns)
+  rowCutter(
+    VIEW,
+    columns,
+    columns.map(() => ""),
+  )
     .cut(cells)
     .map((cell) => cell.written);
 
@@ -35,6 +39,12 @@ test("no street and no telephone number stands in a row, in whatever column each
     "2075550100",
   ]);
   assert.deepEqual(written(["town", "words"], null, "Oak Street LLC"), ["", "Oak Street LLC"]);
+  // What only the heading names, and what is found whatever it says.
+  const under = rowCutter(VIEW, ["words", "words", "words", "exact"], ["Home", "Number", "Case no.", "Mob."]);
+  assert.deepEqual(
+    under.cut(["612 345 678", "612 345 678", "(207) 555-0100", "612 345 678"]).map((cell) => cell.written),
+    [PHONE_LEFT_OUT, "612 345 678", PHONE_LEFT_OUT, "612 345 678"],
+  );
   // However long a cell is.
   const blanks = " ".repeat(500_000);
   assert.deepEqual(written(["words"], `20 Quay Street${blanks}x`), [`${ADDRESS_LEFT_OUT}${blanks}x`]);
@@ -49,7 +59,12 @@ test("of an address its town, postal code, neighborhood and district are kept, a
     district: { name: "District 1" },
   };
   const cell = `${ADDRESS_LEFT_OUT} Port Ellery; 00042; Lantern Hill; District 1`;
-  const cutter = rowCutter(VIEW, ["words", "address", "town", "postal_code", "address", "town"]);
+  const columns = ["words", "address", "town", "postal_code", "address", "town"] as const;
+  const cutter = rowCutter(
+    VIEW,
+    columns,
+    columns.map(() => ""),
+  );
   assert.equal(cutter.readsStreets, true);
   const row = cutter.cut([
     "14a Quay Street, Pt Ellery, QX 00042-1234",

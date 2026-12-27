@@ -97,6 +97,12 @@ import {
   CONTRADICTION_REBUILD,
 } from "@civicsmith/slice-contradiction-acts";
 import {
+  COUNSEL_PACKETS_PACKAGE,
+  COUNSEL_PACKETS_READINGS,
+  type CounselPackets,
+  counselPacketsRebuild,
+} from "@civicsmith/slice-counsel-packets";
+import {
   DETERMINATIONS_PACKAGE,
   DETERMINATIONS_READINGS,
   type Determinations,
@@ -245,9 +251,14 @@ import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-m
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
-import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import {
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_READINGS,
+  type Organisations,
+  organisationsRebuild,
+} from "@civicsmith/substrate-organisations";
 import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
-import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS, type People, peopleRebuild } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
@@ -361,6 +372,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
   FILINGS_PACKAGE,
+  COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
   PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -467,6 +479,7 @@ export const READINGS: readonly OwnerReadings[] = [
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
   FILINGS_READINGS,
+  COUNSEL_PACKETS_READINGS,
   PLANS_READINGS,
   PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
@@ -511,12 +524,13 @@ export const RESTING: readonly Declared[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
+  COUNSEL_PACKETS_PACKAGE,
   PLANS_PACKAGE,
   PLAN_REPLIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
- *  feed is told of things (`above.ts`). It keeps nothing. */
+ *  feed is told of things (`above.ts`) and whom a norm binds (`offices.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",
@@ -527,6 +541,7 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
     BIAS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
+    NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
   ]),
@@ -547,6 +562,8 @@ export const rebuildsOf = (made: {
   readonly everyProject: EveryProjectReader;
   readonly randomness: Randomness;
   readonly time: Time;
+  readonly organisations: Organisations;
+  readonly people: People;
   readonly calendar: Calendar;
   readonly looks: Looks;
   readonly keeping: FileKeeping;
@@ -591,11 +608,14 @@ export const rebuildsOf = (made: {
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly packets: CounselPackets;
   readonly plans: Plans;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
+  organisationsRebuild(made.organisations),
+  peopleRebuild(made.people),
   calendarRebuild(made.calendar),
   looksRebuild(made.looks),
   capturedFilesRebuild(made.keeping),
@@ -641,6 +661,7 @@ export const rebuildsOf = (made: {
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
+  counselPacketsRebuild(made.packets),
   plansRebuild(made.plans),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,

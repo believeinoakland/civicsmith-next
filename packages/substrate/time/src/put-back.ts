@@ -32,7 +32,7 @@ export function timeRebuild(time: Time): OwnerRebuild {
           for (const event of events) {
             for (const { id, document } of runIn(
               tx,
-              sql`SELECT id, json_extract(passage, '$.document') AS document FROM ${ATTESTATION} WHERE event = ${event} AND passage IS NOT NULL`,
+              sql`SELECT id, json_extract(passage, '$.document') AS document FROM ${ATTESTATION} WHERE event = ${event} AND json_type(passage, '$.extent') IS NOT NULL`,
             ))
               if (state.sees(NO_SIGHT, text(document)))
                 runIn(

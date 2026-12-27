@@ -62,23 +62,30 @@ const use = (purpose: string, args: string, fields: Readonly<Record<string, Argu
   args: record(args, fields),
 });
 
+/** What an ask leaves out for a caller that is no member. It is said always: said only where something was left out, it
+ *  would tell what such a text holds. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const KEPT_LEFT_OUT =
+  "Whatever would be found only by a text that only members may read is left out, whether or not there is any: a standard whose own text it is, a connection through an entity named at an end only there, and a money fact or a marked passage that only its words would find.";
+
 export const VOCABULARY_USE = use(
   "Lists what a search can be asked: its lanes, every field with what it holds, the two arms, and the kinds of record no search looks in.",
   "Nothing.",
   {},
 );
 export const SEARCH_USE = use(
-  "Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them.",
+  `Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them; such a document is marked undetermined in about unless the rest of its text names the entity. ${KEPT_LEFT_OUT}`,
   "What to search for, and which page.",
   { ask, after, limit },
 );
 export const COUNT_USE = use(
-  "Counts what a search would find, lane by lane. The counts are never added together.",
+  `Counts what a search would find, lane by lane. The counts are never added together. A document with text that only members may read counts as undetermined in about unless the rest of its text names the entity. ${KEPT_LEFT_OUT}`,
   "What to search for.",
   { ask },
 );
 export const VALUES_USE = use(
-  "Counts how many things a search finds in one lane hold each value of a field, the most first.",
+  `Counts how many things a search finds in one lane hold each value of a field, the most first. A document with text that only members may read counts as undetermined in about too, whatever the rest of its text names. ${KEPT_LEFT_OUT}`,
   "What to search for, and the lane and field to count by.",
   { ask, lane: text("The lane's name."), field: text("The field's name, as the vocabulary gives it.") },
 );

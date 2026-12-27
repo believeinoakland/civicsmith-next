@@ -52,6 +52,7 @@ import { valueIn } from "./leaving.ts";
 import { heldFrom, heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
+import { standingRemoved } from "./removed.ts";
 import { dataOf, givenDate } from "./said.ts";
 import { isObject, json, memberReason, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
 import { keyedDigest, secretOf, standInOf } from "./stand-in.ts";
@@ -424,8 +425,10 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
   );
   const next = Number(ingest.next);
   const total = Number(ingest.total);
-  // A purge of the document takes the adoption, and with it all that could still be written.
-  if (binding === undefined) {
+  // A purge of the document takes the adoption, and with it all that could still be written; and nothing is read from a
+  // table that is shown no more.
+  const from = [ingest.adopted, ingest.declaration].map(Number);
+  if (binding === undefined || !from.every((one) => declarationSeen(state, ctx, one))) {
     state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${INGEST} SET done = 1 WHERE key = ${key}`));
     return;
   }
@@ -521,11 +524,13 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
     const passage = declaration === undefined ? null : passageOf(declaration);
     const standing = declaration === undefined ? undefined : standingOf(state, ctx, declaration);
     const dated = givenDate(state, seq);
+    const removed = declaration === undefined ? [] : standingRemoved(state, ctx, seq, "party");
     return accept({
       binding: text(row.key) as BindingKey,
       table: text(row.data_table) as TableKey,
       ...(passage ? { passage } : {}),
       ...(standing ? { standing } : {}),
+      ...(removed.length > 0 ? { standingRemoved: removed } : {}),
       ...(passage && dated !== null ? { dated } : {}),
       ...(isTableKept(state, ctx, text(row.data_table)) ? { membersOnly: true as const } : {}),
       adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],

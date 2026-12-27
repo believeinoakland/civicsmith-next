@@ -1,6 +1,7 @@
 // Whose meetings a document is about, as members say; and when each is next looked at before one of them. The coming
 // meetings of a body under a notice rule are worked out here alone, once a day by the consumer and as a member names the
-// body, and kept, since `slice/operations` asks for them where nothing can be waited for.
+// body, and kept, since `slice/operations` asks for them where nothing can be waited for; whoever reads them is told them
+// anew.
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { InformationId } from "@civicsmith/intake-capture";
@@ -227,6 +228,7 @@ const shownNamed = (
   document: string,
   { body, notice, by, at }: Named,
   coming: readonly Coming[],
+  removed: C.MeetingsNamed["removed"],
 ): C.MeetingsNamed => ({
   document: document as InformationId,
   body: body as Id<string>,
@@ -234,7 +236,17 @@ const shownNamed = (
   by,
   at,
   next: nextMeeting(coming, state.instant()),
+  removed,
 });
+/** What the caller is told went from what a body's meetings are expected by. It is asked in their own sight, whatever the
+ *  days, and never kept: the coming meetings are the whole team's, and not every member may be told. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:m3nb22 — A count is a disclosure
+async function removedFor(state: State, ctx: CallContext, { body }: Pair): Promise<C.MeetingsNamed["removed"]> {
+  const { day } = state.today();
+  const read = await call(state.given.ops, ctx, expectedMeetings, { body, from: day, to: day, sight: "own" });
+  return read.ok ? read.value.removed : [];
+}
 
 type Naming = {
   readonly document: string;
@@ -253,6 +265,7 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
   const first = judge();
   if (!first.ok) return first;
   const coming = meetings === null ? [] : await workOut(state, ctx, meetings);
+  const removed = meetings === null ? [] : await removedFor(state, ctx, meetings);
   const { day } = state.today();
   const done = state.transact(ctx, (tx) => {
     const refused = judge();
@@ -268,7 +281,7 @@ export async function nameRun(state: State, ctx: CallContext, { document, meetin
     dropUnnamed(tx);
     if (!isSame) meetingsChanged(state.given.operating, tx, document as Id<string>);
     const named = namedOf(state, document);
-    return accept(named === null ? null : shownNamed(state, document, named, coming));
+    return accept(named === null ? null : shownNamed(state, document, named, coming, removed));
   });
   if (done.ok) {
     // An act that follows the document's meetings may be due sooner now.
@@ -283,8 +296,9 @@ export async function namedRun(state: State, ctx: CallContext, { document }: { r
   if (!documentSeen(state, ctx, document)) return refuse("document_unknown");
   const named = namedOf(state, document);
   if (named === null) return accept(null);
-  const held = comingHeld(state, named);
-  return accept(shownNamed(state, document, named, held.length > 0 ? held : await workOut(state, ctx, named)));
+  // Not those kept, which go on for the day though what they were read in is gone.
+  const coming = await workOut(state, ctx, named);
+  return accept(shownNamed(state, document, named, coming, await removedFor(state, ctx, named)));
 }
 
 // ---- for operations, and the scheduler ----

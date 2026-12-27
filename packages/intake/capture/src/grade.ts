@@ -7,9 +7,10 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, type Asked, arrivalRows, type Way } from "./arrivals.ts";
 import { FETCHED_CEILING, RECEIVED_CEILING } from "./declare.ts";
+import { captureCame } from "./giving-way.ts";
 import { documentRow, State, seesDocument } from "./state.ts";
 import { ARRIVAL } from "./tables.ts";
-import { accept, refuse, textOrNull } from "./values.ts";
+import { accept, refuse } from "./values.ts";
 
 /** What of a grade note rests on arrivals alone; and the archives whose letter it is, the nearest first, none for one
  *  that is its own. */
@@ -164,7 +165,7 @@ export function waysOf(state: State, document: string, within: ReadonlySet<strin
 export function isReceiptSeen(state: State, ctx: CallContext, one: ArrivalRow): boolean {
   if (one.from === null || (one.came !== "unpacked" && one.came !== "with_page")) return true;
   if ((ctx.sight.keptAway ?? []).length === 0) return true;
-  const capture = String(documentRow(state, one.document)?.capture) as Sha256Hex;
+  const capture = captureCame(state, one.document) as Sha256Hex;
   return receiptsOf(state.given.provenance, ctx, capture).some(
     ({ document, at }) => document === one.document && at === one.receiptAt,
   );
@@ -224,9 +225,10 @@ type Shown = Pick<C.GradeNote, "coAttested" | "owed">;
 /** What is attested and owed over a document's own capture, as far as the call may see. */
 function attested(state: State, ctx: CallContext, document: string): Shown {
   const none: Shown = { coAttested: false, owed: [] };
-  const capture = textOrNull(documentRow(state, document)?.capture);
-  if (capture === null || !seesDocument(state, ctx, document)) return none;
-  const held = attestationsOf(state.given.attesting, ctx, capture as Sha256Hex);
+  if (!seesDocument(state, ctx, document)) return none;
+  const capture = captureCame(state, document);
+  if (capture === null) return none;
+  const held = attestationsOf(state.given.attesting, ctx, capture);
   if (!held.ok) return none;
   const { coAttested, owed, attempts, carried } = held.value;
   if (!coAttested || !carried.some((one) => one.coAttested)) return { coAttested, owed };

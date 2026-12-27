@@ -49,11 +49,14 @@ import {
 } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -62,6 +65,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -98,6 +102,7 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  attest,
   type Event,
   type EventId,
   holdEvent,
@@ -407,7 +412,7 @@ export type World = {
   readonly provenance: Provenance;
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
-  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold; readonly replaces: MechanicalOperation };
   readonly inquiry: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   /** What the passage reader answers: of a passage in the document given, or, until that is set, of every one. */
@@ -509,6 +514,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
   const provenance = value(
@@ -609,7 +615,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     caller,
     reader,
-    intake: { store: intakeStore, hold: intakeHold },
+    intake: { store: intakeStore, hold: intakeHold, replaces },
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
@@ -705,6 +711,29 @@ export async function expunged(w: World, document: string, ground: ExpungeGround
     ),
   );
   w.holds.stands = stands;
+}
+
+/** Expunges a document on the ground given and puts a copy in the place of a letter's file, as follows that, a second
+ *  after whatever was done before and one before what is done next. */
+export async function givesWay(w: World, letter: string, ground: ExpungeGround): Promise<void> {
+  const bundle = letter as Id<string>;
+  const follows = captured(w);
+  w.clock.advance(1000);
+  await expunged(w, follows, ground);
+  const { stands } = w.holds;
+  w.holds.stands = false;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(w.intake.store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intake.store, attribution(), (tx) => {
+        const operation = w.intake.replaces;
+        value(replaceOriginal(w.intake.hold, tx, w.ctx.ann, { bundle, follows, file, operation, hold }));
+        return cascade(w.intake.hold, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  w.holds.stands = stands;
+  w.clock.advance(1000);
 }
 
 /** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
@@ -814,15 +843,8 @@ export function inquiry(w: World): Id<string> {
   return made.bundle;
 }
 
-/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
- *  for an inquiry of Ann's that cites the document. */
-export async function attestedEvent(
-  w: World,
-  document: string,
-  date = "2026-03-01",
-  kind = "enactment",
-  concerns: readonly string[] = [],
-): Promise<Event> {
+/** The id of a dated fact that Ann draws from a document. */
+async function dated(w: World, document: string, date: string): Promise<string> {
   let request: string | undefined;
   value(
     transact(w.inquiry.store, attribution(), (t) => {
@@ -848,15 +870,34 @@ export async function attestedEvent(
   ).written;
   const fact = facts[0];
   if (fact === undefined) assert.fail("a dated fact was drawn");
+  return fact.id;
+}
+
+/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
+ *  for an inquiry of Ann's that cites the document. */
+export async function attestedEvent(
+  w: World,
+  document: string,
+  date = "2026-03-01",
+  kind = "enactment",
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  const fact = await dated(w, document, date);
   const held = await call(w.caller, w.ctx.ann, holdEvent, {
     kind,
     status: "scheduled",
-    attestation: { datedFact: fact.id, passage: null },
+    attestation: { datedFact: fact, passage: null },
     where: null,
     concerns,
     within: null,
   } as never);
   return value(held).written;
+}
+
+/** Has a document attest an event that another stated. */
+export async function attestedToo(w: World, event: string, document: string, date = "2026-03-01"): Promise<void> {
+  const attestation = { datedFact: await dated(w, document, date), passage: null };
+  value(await call(w.caller, w.ctx.ann, attest, { event, attestation } as never));
 }
 
 /** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not

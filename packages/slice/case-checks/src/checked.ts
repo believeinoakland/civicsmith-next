@@ -34,7 +34,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   independence_misstated: lineAs([], ["check_fails"], ["questions", "sources", "pinned"], "now", false),
   edition_misstated: line([], ["edition_overtaken"], ["published"]),
   tie_undisclosed: line([], ["check_fails"], ["pinned"]),
-  standard_misstated: line([], ["standard_changed"], ["norms"]),
+  standard_misstated: line([], ["standard_changed"], ["norms", "pinned"]),
   stake_misstated: line([], ["stake_changed"], ["now"]),
   extract_misstated: line([], ["register_changed"], ["rows"]),
   calculation_misstated: line(["calculation_stated"], ["calculation_changed"], ["pinned"]),
@@ -59,7 +59,11 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
     "prepared",
     true,
   ),
-  chain_incomplete: line(["in_your_sight", "falsifier_stated", "cited_again"], ["preparer_changed"], ["now"]),
+  chain_incomplete: line(
+    ["in_your_sight", "falsifier_stated", "office_answered", "cited_again"],
+    ["preparer_changed"],
+    ["now"],
+  ),
   acceptance_incomplete: line(["acceptance_words"], ["acceptance_lapsed"], ["imports"]),
   metadata_missing: lineAs(["team_address"], [], [], "prepared", false),
 });
