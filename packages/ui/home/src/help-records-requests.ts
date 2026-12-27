@@ -412,18 +412,18 @@ const helpShown = ({ places, help }: Reads["help"], to: Told): View =>
 
 // ---- the page ----
 
-/** The laws of a kind, each by its citation. Where and when each was read is in no answer, which is said. */
+/** The laws of a kind, each by its citation, with how current it is. */
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-const lawsOf = ({ laws }: Kind): View =>
+const lawsOf = ({ laws }: Kind, { language }: Told): View =>
   laws.length === 0
     ? layout("note", said("screen.help-records-requests.no-law"))
     : layout(
         "sheet",
-        ...laws.map(({ name, citation, binds }) =>
+        ...laws.map(({ name, citation, binds, bases }) =>
           row({
             key: name,
             words: strong(called(name)),
-            beneath: [called(citation), undetermined(said("screen.help-records-requests.law-untold"))],
+            beneath: cited(citation, bases, language),
             says: together(
               said(codeWord("instance", "binds")),
               called(": "),
@@ -438,9 +438,13 @@ function kindShown(kind: Kind, guide: Reading<ProcedureGuides> | undefined, rule
   const those = rules.rules.filter(isOf(kind));
   // A rule that shares its name with one for something else is passed over, and only where it stands is told.
   const passed = rules.rules.flatMap(({ passedOver }) => passedOver.filter(isOf(kind)));
-  const label = those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ?? null;
+  // Where the places call it differently, a rule for it has what each does.
+  const label =
+    kind.label ??
+    those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ??
+    null;
   return section({ thing: label === null ? said("screen.help-records-requests.a-request") : called(label) }, [
-    subsection("screen.help-records-requests.laws", lawsOf(kind)),
+    subsection("screen.help-records-requests.laws", lawsOf(kind, to)),
     subsection(
       "screen.help-records-requests.time",
       those.length + passed.length === 0 ? layout("note", said("screen.help-records-requests.no-time")) : null,

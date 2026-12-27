@@ -4213,6 +4213,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops

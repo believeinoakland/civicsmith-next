@@ -695,8 +695,8 @@ test("the glossary has the meaning of every mark, by words that stand in the lis
   );
 });
 
-const LAW = { name: "Records Act", level: "state", citation: "§ 1", binds: null, untold: "office_level_unknown" };
-const ASKING = { kind: "records_request", evidenceSeeking: true, laws: [LAW] };
+const LAW = { name: "Act", level: "state", citation: "§ 1", binds: null, untold: "office_level_unknown", bases: BASES };
+const ASKING = { kind: "records_request", label: null, evidenceSeeking: true, laws: [LAW] };
 const RULE = {
   rule: "response",
   label: null,
@@ -729,6 +729,8 @@ test("the help on a records request tells what the places give, and says of the 
   assert.ok(shows([PLACE], [], [], missing).says("screen.help-records-requests.nothing"));
   const bare = shows([PLACE], [ASKING], [], missing);
   assert.ok(bare.says("screen.help-records-requests.no-time") && bare.says("screen.help-records-requests.no-guide"));
+  // Nothing else that it shows here was read anywhere.
+  assert.ok(bare.says("screen.elsewhere.read"));
   // A kind for which the places give no law stands with what they do give.
   const lawless = shows([PLACE], [{ ...ASKING, laws: [] }], [RULE], missing);
   assert.ok(lawless.says("screen.help-records-requests.no-law") && lawless.says(codeWord("instance", "received")));
@@ -758,12 +760,7 @@ test("the help on a records request tells what the places give, and says of the 
       guide: { given: true, value: { items, bases: BASES.map((one) => ({ ...one, confirmBy: null })) } },
     },
   });
-  for (const key of [
-    codeWord("instance", "received"),
-    codeWord("guides", "expect"),
-    "screen.elsewhere.read",
-    "screen.help-records-requests.law-untold",
-  ])
+  for (const key of [codeWord("instance", "received"), codeWord("guides", "expect"), "screen.elsewhere.read"])
     assert.ok(whole.says(key), key);
   assert.ok(!whole.says("screen.help-records-requests.no-time"));
 });

@@ -148,6 +148,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     action: held.action,
     project: held.project,
     kind: held.kind,
+    label: kind?.label ?? null,
     name: words(name),
     to: eyes.addressee(to),
     state: stands.state,
@@ -192,7 +193,10 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
 }
 /** An action as a list has it. */
 export function briefShown(eyes: Eyes): C.ActionBrief {
-  const { action, project, kind, name, to, state, move, resolution, tier, confidential, basisMoved, withheld, by, at } =
-    actionShown(eyes);
-  return { action, project, kind, name, to, state, move, resolution, tier, confidential, basisMoved, withheld, by, at };
+  const { action, project, kind, label, name, to, state, move, resolution, tier, ...rest } = actionShown(eyes);
+  const { confidential, basisMoved, withheld, by, at } = rest;
+  return {
+    ...{ action, project, kind, label, name, to, state, move, resolution, tier },
+    ...{ confidential, basisMoved, withheld, by, at },
+  };
 }
