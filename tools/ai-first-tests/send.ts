@@ -1,0 +1,58 @@
+// What a call goes to once the guard let it: OpenAI through Cloudflare's gateway, over HTTPS, or a stand-in. The token that
+// opens the gateway is added on the way by this environment's own proxy, and never comes here.
+import type { Guard } from "./guard.ts";
+import { CALL_MS, inDollars } from "./settings.ts";
+
+/** A call as the small world hands it out: the agent's own request to the gateway. */
+export type Call = {
+  readonly step: string;
+  readonly provider: string;
+  readonly endpoint: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly query: unknown;
+};
+export type Send = (call: Call, body: string) => Promise<Response>;
+
+/** The headers of the agent's that go out. */
+const GOES = /^(content-type|cf-aig-(byok-alias|no-wholesale|collect-log|collect-log-payload|skip-cache|max-attempts))$/i;
+
+export function overHttps({ account, gateway, key }: { account: string; gateway: string; key: string }): Send {
+  const base = `https://gateway.ai.cloudflare.com/v1/${encodeURIComponent(account)}/${encodeURIComponent(gateway)}`;
+  return ({ provider, endpoint, headers }, body) => {
+    if (provider !== "openai" || endpoint !== "responses") throw new Error("another door than the one allowed");
+    const goes = Object.entries(headers).filter(([name]) => GOES.test(name));
+    return fetch(`${base}/openai/responses`, {
+      method: "POST",
+      headers: { ...Object.fromEntries(goes), "content-type": "application/json", "cf-aig-byok-alias": key },
+      body,
+      redirect: "error",
+      signal: AbortSignal.timeout(CALL_MS),
+    });
+  };
+}
+
+/** Sends a call by way of the guard. What the guard refuses is answered as a limit that was reached, by which the agent
+ *  gives its step up and asks no more. `tell` is given one line for each, with no header and none of the words. */
+export async function sent(guard: Guard, send: Send, call: Call, tell: (line: string) => void): Promise<Response> {
+  const body = JSON.stringify(call.query);
+  const held = guard.hold(call.step, body);
+  if (!held.ok) {
+    tell(`not sent: ${held.why}`);
+    return Response.json({ error: { code: "api_key_spend_limit_exceeded", message: held.why } }, { status: 429 });
+  }
+  const response = await send(call, body);
+  const text = await response.text();
+  let answer: unknown = null;
+  try {
+    answer = JSON.parse(text);
+  } catch {
+    // What it cost isn't known, and all it could goes on counting.
+  }
+  const took = guard.settle(held.call, answer);
+  tell(`sent: status ${response.status}, ${took === null ? "cost not stated, all it could counts" : inDollars(took)}`);
+  const kept = ["content-type", "retry-after", "cf-aig-log-id"].flatMap((name) => {
+    const value = response.headers.get(name);
+    return value === null ? [] : [[name, value] as const];
+  });
+  return new Response(text, { status: response.status, headers: Object.fromEntries(kept) });
+}
