@@ -5,9 +5,10 @@
 import type { CellBeside } from "../contract.ts";
 import { Table } from "./beside.ts";
 import { asRead } from "./entities.ts";
+import { codeOf } from "./page.ts";
 import type { Piece } from "./reading.ts";
 import { HELD_MOST, Room } from "./refusal.ts";
-import { codeOf, isIn, namedTexts, runsOn, TOKEN } from "./text.ts";
+import { isIn, namedTexts, runsOn, TOKEN } from "./text.ts";
 import { type Element, type Markup, scan, type Text } from "./xml.ts";
 
 /** The most columns of a table of which it is told where cells over several rows or columns end. */

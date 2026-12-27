@@ -24,7 +24,7 @@ export const redaction = vocabulary<Met>()({
   earlier_versions: "Earlier versions of the file",
   file_details: "What the file says about itself",
   program_data: "What programs left in the file",
-  attached_files: "Files attached to it",
+  attached_files: "Files attached to it, or carried in it as a saved web page's pictures are",
   active_content: "Scripts and other active parts",
   signatures: "Signatures",
   thumbnails: "Small previews",
