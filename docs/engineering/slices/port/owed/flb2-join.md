@@ -28,7 +28,7 @@ Each drops a note that it is given, so that what is built on the older answer sa
 - `substrate/datasets` `datasetsOutside` -> none: `substrate/analysis` alone asks it, and is brought into step here.
 - `substrate/money-sums` `AmountCheck`, `contractChecks`, `flowChecks` -> `ui/subjects`: `removed` tells of facts that went too, so a check that counts less, or says that nothing is held, may carry it; show it there as well.
 - `substrate/contracts` `ContractMoney`, `contractValue`, `DebtService`, `debtService` -> `ui/subjects`: the same beside a side that holds nothing and a schedule with no row.
-- `substrate/obligations` `Occurrences`, `occurrencesOf` -> `ui/subjects`: `removed` tells too that something went of the events that set occurrences running; show it where none is listed any more.
+- `substrate/obligations` `Occurrences`, `occurrencesOf` -> `ui/subjects`: `removed` tells too that something went of the events that set occurrences running, or that were matched to them; show it where none is listed any more, and beside one that is met no more.
 - `substrate/calendar` `StageReading`, `Instance`, `readInstance`, `instancesFor` -> `ui/subjects`, `slice/projects`: a stage with nothing placed in it may carry `removed`; hand it on there too, and keep none.
 - `substrate/organisations` `linesOf`, `HolderAt`, `LinesConcerning` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: "nobody held it" may carry `removed`, where the event that bounded a line went; hand it on with what is built on it.
 - `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout` -> `slice/determinations`: more notes stand in `removed`, of the events that an adoption rests on; `markOf` leaves it out, as `flb2-h1.md` says.

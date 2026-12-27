@@ -27,7 +27,7 @@ import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { EXPUNGED, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
+import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
 /** Each letter once, by its id, with the last day told of it. */
 export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
@@ -173,7 +173,8 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 }
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
- *  moved by it, and from the events that set them running, one of which may start none any more. */
+ *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
+ *  matched to them, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
   const letters = gaveWayIn(state, ctx);
@@ -186,6 +187,9 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
       : [...entityIds(state, ctx, trigger.entity)].flatMap((id) =>
           eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
         );
+  const meeting = state
+    .rows(sql`SELECT DISTINCT event FROM ${MATCH} WHERE obligation = ${text(row.id)} AND event IS NOT NULL`)
+    .flatMap(({ event }) => eventsRemoved(state.time, ctx, { event: text(event) as Id<string> }, "other"));
   const texts = textsOf(row);
   const rests = state
     .rows(
@@ -195,6 +199,7 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
   return oneEach([
     ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
     ...starting,
+    ...meeting,
   ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
