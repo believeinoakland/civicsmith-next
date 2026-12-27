@@ -177,7 +177,8 @@ test("a web page's copy holds only what the page shows, whatever way the rest is
     [`<i id="u_${b64(plain)}">x</i>`, '<i id="">x</i>', "hidden_words"],
     ['<a href="data:x,words">x</a>', "<a >x</a>", "attached_files"],
     [`<img src="/p?s=${"aB3".repeat(90)}">`, "<img >", "attached_files"],
-    ['<i a=b="c>d words">x</i>', "<i >x</i>", "program_data"],
+    // A quote inside a value that began with none is a character of it, and the tag ends at the next `>`.
+    ['<i a=b="c>d words">x</i>', '<i >d words">x</i>', "program_data"],
     ['<meta charset="utf-8" name="author" content="A">', '<meta charset="utf-8"  >', "program_data"],
     [`<script>a = "</scripts> b"</script>`, "<script></script>", "active_content"],
     [
