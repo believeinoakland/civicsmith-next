@@ -154,7 +154,10 @@ export const laid = (id: string, document: string, as: string, words: string, ov
   elsewhere: [],
   through: as === "contract" ? "whole" : null,
   sums: /\$\d/.test(words)
-    ? { each: (words.match(/\$[\d,]+/g) ?? []).map((sum) => ({ read: read(document, sum), said: null })), through: "whole" }
+    ? {
+        each: (words.match(/\$[\d,]+/g) ?? []).map((sum) => ({ read: read(document, sum), said: null })),
+        through: "whole",
+      }
     : null,
   ...over,
 });
