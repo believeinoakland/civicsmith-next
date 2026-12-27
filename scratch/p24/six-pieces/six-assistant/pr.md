@@ -11,7 +11,8 @@ The assistant had a contract and no code. This is its code, and the main program
 
 ## How it was checked
 
-- The tests of `slice/assistant` (48 cases), `slice/ai-use`, `slice/run-kinds`, `app/plane` and `edge/words`, and their type-checks, passed. After the last mend, those of the desk ran again and passed.
+- The tests of `slice/assistant`, `slice/ai-use`, `fleet/agent`, `slice/run-kinds`, `app/plane` and `edge/words`, and their type-checks, passed.
+- **The real desk was tried against the real accounts**, with stand-ins for the AI (`tools/ai-first-tests`, branch `claude/ai-first-tests`), which no package's tests do. That found four flaws that would have kept every run from asking an AI, or left a limit unmet; each is mended here with a test: an account was told of no call; the run's own gate refused what an account is chosen by; trouble behind a connection's first statement ended a run as `unreadable`; and trouble was lost where the telling of a call failed once.
 - Two blind verifiers read the unit against its contract; what they found is mended, but for one finding, which was no fault of this package. The mends were read by the lander, who mended one thing more: of two runs cut off as they proposed a reading by the same op, neither now says that it made the one found.
 - *Not tested:* a whole run through the main program with the real tools. It needs an AI of a signed list with a connected account, which no case of the program has.
 
@@ -20,6 +21,9 @@ The assistant had a contract and no code. This is its code, and the main program
 Nobody must act.
 
 - `slice/assistant`: `AssistantStart` gains `concerns`, `explorers` and `mayHandOver`; `RunConditions.question` is a keyed digest; `draftMade`'s `words` may be `null`; `testConnection` may refuse `seal_key_missing` and `secret_unreadable`; four rows or rules in the tables of runs; the comments of `startRun`, `expungeFromAssistant` and `RunMade`. No contract imports it.
+- `slice/ai-use`: `UseAsked` and `chooseToExplore` gain `reads`, and `ChooseDetail` `leaves`: an account whose limit leaves too little for the step's next call is at its limit, and the next account serves.
+- `fleet/agent`: the comment of `CallTold`: a call that its provider refused by its status took nothing but what is stated.
+- `slice/assistant` `assistantGate`: it admits what an account is chosen by, in every run that hasn't ended.
 - `slice/ai-use`: `AccountsForWork` gains `fits`, by which a call takes no more than what is left of its step's room, in money too; before, a step could spend all its tokens with a cent left of a limit. `slice/assistant` alone uses it.
 - `slice/run-kinds`: `made` is given what was sent, `open.args` the run, and `same` `isOurs`; `ProposedAs` gains `within`. Its only users are the two packages here.
 - `app/plane`: `Installed` gains `AGENT` and `KEYHOLDER_ADDRESS`, both of which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
@@ -36,11 +40,9 @@ No question was raised for Bob.
 
 ## Left open
 
-<!-- LANDER: the two points at the end of left.md are to be decided first, or told here. -->
 No known fault. What others owe, each with its notice:
 
-- Nothing is explored until `slice/ai-accounts` tells which accounts explore (`nn08ft8cd`). Exploring stands behind its bar anyhow (`gws219`).
-- A page whose picture is a JPEG is refused for transcription by a code (`nd0ak99zc`, `found/ai-gate`).
+- Which accounts explore a question is given now (`explorersOf` in `app/plane`), and no test shows it. Exploring stands behind its bar (`gws219`).
 - The assistant is given no tool that proposes a recipe, a column type, a table's structure or an explanation of lint, since `substrate/analysis` tells it of none it holds (`n58czv8kk`).
 - After a stop a reading may be told as not known where its owner could say (`n90cjhnrm`, `intake/interpretation`).
 - The share of proposals that were cited reads as not known until their owners give a reader.
@@ -48,18 +50,19 @@ No known fault. What others owe, each with its notice:
 
 ## Notices
 
-**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx` (`slice/assistant`) and `n7wwzdh0k` (`app/plane`).
+**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx` (`slice/assistant`), `n7wwzdh0k` (`app/plane`); and, of pull request 977, `n1vd9gvfh` (`slice/assistant`) and `ns4q2n2nb` (`app/plane`).
 
 **Landed past,** each on a flaw or a changed requirement that this doesn't touch and that can't be met at once here:
 
-- Raised by this unit, for others (above): `nn08ft8cd`, `nd0ak99zc`, `n58czv8kk`, `n90cjhnrm`.
+- Raised by this unit, for others (above): `n58czv8kk`, `n90cjhnrm`.
 - `slice/restore`: `nz0rwrx20`, on the key by which marks are read; this only adds to its list of what is kept.
-- What a screen can't ask or be told: `naym66txk`, `n8rfyvhqh`, `nrqgnx3d7`, `n6818t4c7`, `n2jeczfyq`, `nw7g5vgd9`, `n6jptdtan`, `n8qj1gdgt`, `n1fzs4q54`, `nsrcm8z9f`, `n1rd8y401`, `nm9665gwp`, `nwst7cwaf`.
+- What a screen can't ask or be told: `naym66txk`, `n8rfyvhqh`, `nrqgnx3d7`, `nw7g5vgd9`, `nsrcm8z9f`, `nm9665gwp`.
 - Telephone numbers and home addresses (`vkn739`), in packages that read, hold or show documents: `n04n9c37c`, `nja4j5qwd`, `n63npa5s1`, `nb021mxsq`, `n990hegzh`, `nk34awmqs`, `n4v1a2xx0`, `nqtfgkrv0`, `nvvxm9m1n`, `nrbc6ntyd`, `nq7gh8sab`, `nv1vmzgtd`.
 - What a team's copy holds and who signs it (`5871np`): `nf8wpzdf7`, `nfrv3a7h8`, `ndtz921bd`, `n0djzesdy`.
 - What stays, or is told, once something is expunged or gave way to a copy: `nesz30c95`, `nzqt6b68z`, `nzxggwxxq`, `nd40xjwgh`, `npcgem4bx`, `nedtcxjvg`, `n4fh9ga3g`, `nak4cnqct`, `n3svbmjgc`.
-- Copies of a kept text, and what the readers of files don't tell: `nydta7erw`, `nzyzy66w2`, `nqh5zx0ct`, `n7rk0wb7r`, `ns3nzkw7x`.
-- One matter each, elsewhere: `nnp66pceb`, `nteejx6fw`, `n9xwqhfc7`, `n59dfs6yy`, `nr5373ct1`, `nawfrsjzb`, `n36ptdmte`.
+- Copies of a kept text, and what the readers of files don't tell: `nqh5zx0ct`, `n7rk0wb7r`, `ns3nzkw7x`.
+- One matter each, elsewhere: `nnp66pceb`, `nteejx6fw`, `n9xwqhfc7`, `nawfrsjzb`, `n36ptdmte`.
+- Seen on 27 December, 01:50 UTC, on packages beneath: `n33c4cax9`, `nbh710tqp`, `nd7x99v6j`, `nvz918v73`, `ny08gx8nx`.
 <!-- LANDER: slice/plans (nemag8xpe n4tscx3jk np8r8egk5 nxm14zc0f n2t9pdhcp ntyfccyqs n81m164bb nvj42kkrp) and slice/filings (nycr84pmv nn26qb5gn nd769mwqm n4n4mt5xs nb42zqkk4 nhhkz177h n04wdshqh nt6ptzn01 n0eydwcsg ntgfk1rjj) are closed by the pull requests this waits for; list any still open. Run notices --below again and correct both lists. Delete this comment. -->
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
