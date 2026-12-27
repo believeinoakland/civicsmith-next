@@ -88,7 +88,7 @@ export type More = {
   /** The first of the same documents, however the list is turned, for how many they are. */
   readonly count: Page<ConcernedDocument> & Removed;
   readonly naming: Naming;
-  readonly events: Named<Page<Event>>;
+  readonly events: Named<Page<Event> & Removed>;
   readonly graph: Named<Walked>;
   readonly who?: Named<Who>;
   readonly facts?: Named<readonly PersonFact[]>;
