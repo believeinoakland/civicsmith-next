@@ -42,7 +42,15 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import {
+  breachEffectsOf,
+  determinationsOf,
+  docketOf,
+  importingOf,
+  stancesOf,
+  stepsOf,
+  successesOf,
+} from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
 
 /** What every one of them is given alike. */
@@ -187,7 +195,7 @@ export const filingsOf = starter("slice-filings", (w) => {
         const says = stakes.get(project);
         return w.here.projects.has(project) ? ({ stake: says ?? null, since: null } as never) : null;
       },
-      cover: w.authority.cover,
+      ...{ cover: w.authority.cover, effects: breachEffectsOf(w) },
     }),
   );
 });
