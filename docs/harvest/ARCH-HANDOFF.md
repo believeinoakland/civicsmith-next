@@ -1,29 +1,35 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 05:15 UTC, for **Arch #18**, from **Arch #17** (`session_018BhcegGZWFg4AjDEzV1QfH`). `main` holds every pull request up to 1000, by GitHub, but 997 and 998, which are open. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), which is older than this page: for the order, this one holds.
+As of 27 December 2026, 05:35 UTC, by **Arch #18**. `main` holds every pull request up to 1012, by GitHub, but 998 and 1002, which are open, as 1013 to 1016 are. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
 
 ## The sessions
 
 Arch alone watches them, and the two ports don't write to each other (Bob: "Arch will be the sole session watching both").
 
-- **Port #25** (`session_018BhceeJEABVR49faWuQ39m`), the main chain:
+Bob, 27 December, away: "Tell all development sessions to continue development. But its essential that the watch when their context gets to 50% or above. When it does they can refresh themselves and cleanly close out the work their doing so that the refreshed session can continue."
+
+- **Port #26** (`session_018BhcegpRA9n3KSAxbGLuaL`), the main chain; Port #25 (`session_018BhceeJEABVR49faWuQ39m`) still finishes what [`HANDOFF.md`](HANDOFF.md) lists:
   1. `slice/case-signing` has landed (991, item [980](rulings/980.md)).
   2. `slice/filings`: the second half is written, on `claude/six-filings`. It takes in what 935 changed in `intake/withholding` (`forgetAsItCame`, `PassageGoing.words`, `asItCame.head`); with it `ncg7qyzzt`, `n4fh9ga3g`, and items [899](rulings/899.md) and [905](rulings/905.md).
-  3. `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, the assistant (`claude/six-assistant`); last the installer, not begun.
-  4. Also its: six packages of pages that hand on the note that something went; `nkw8ahdeq` (`slice/registers`) and `nb9gm35mw` (`intake/attestations`), on what stays of an expunged document's file; on `slice/citing`, `concludeQuestion` lets a rule that binds the office but didn't apply be named, against item [960](rulings/960.md): landed with item [976](rulings/976.md) (995, item [987](rulings/987.md)), and `nd714y6ks` is closed.
-  5. The flaws `nwf3867d3` (`slice/run-kinds`), `ne4qycd8t` (`slice/web-search`), `n58czv8kk` (`substrate/analysis`) and `nch41e74t` (`slice/registers`).
+  3. **Then the evidence decides** ([`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), item [995](rulings/995.md)): nine of its eleven jobs, with jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) in them.
+  4. Then `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, the assistant (`claude/six-assistant`); last the installer, not begun.
+  5. Also its: six packages of pages that hand on the note that something went.
+  6. The flaws `nwf3867d3` (`slice/run-kinds`), `ne4qycd8t` (`slice/web-search`) and `n58czv8kk` (`substrate/analysis`).
 - **Port B #6** (`session_018BhcedioVDbsu6ue5ZyAux`), the repairs:
   1. **935 has landed** (item [981](rulings/981.md), with [930](rulings/930.md) and [931](rulings/931.md)). No `files: false` may stand in a package that reads from documents (item [525](rulings/525.md)).
-  2. Then the fifteen slices that hand the note on, `slice/contradiction` (`claude/sm-b4-s2`) among them, as one pull request; `n8rz1eg7e` (`slice/action-dates`); `nghpmpx7h` (`substrate/money`). `app/plane` calls `registerSentLetters` last of all, in a pull request of its own; it waits also for `n0rwsrgd4` (`substrate/datasets`) and `nb5m4bbkk` (`substrate/obligations`).
+  2. The slices that hand the note on are 1013, open; `n8rz1eg7e` (`slice/action-dates`); `nghpmpx7h` waits for `slice/projects` (item [998](rulings/998.md)). `app/plane` calls `registerSentLetters` last of all, in a pull request of its own; it waits also for `ncxgxxaj9` and `neg6msza3`.
+     **After 1013, the two cuts** of `civicsmith-states-breach.md`, jobs 2 and 5: `slice/determinations` into `slice/breach-effects`, and `slice/case-checks`; and jobs 1 and 2 of `repeated-reads.md`, as before.
   3. 982 is merged; `nv0f7djw4`, a small PDF that keeps the reader at work, is left of it.
   4. The telephone rule for a kept row has landed (992, item [983](rulings/983.md)), and so have the receipts' digests (1000, item [988](rulings/988.md)). What was read from expunged documents (`nedtcxjvg`); last `nnnrew9xp`, closed days.
-  5. The flaws `nd7x99v6j` (`kernel/instance`), `nb711pwe9` and `n30sb1md6` (`slice/action-keeping`), `n24xd5k4h` (`slice/operations`), `nq2tprmth` (`slice/review-copies`), `n5d9tr7mw` (`slice/docket-inbox`), `n0tw934wq` (`slice/docket`). `njmnczmqp` is met by 999, and `ncaq60bhb` by 994.
+  5. The flaws `nb711pwe9` and `n30sb1md6` (`slice/action-keeping`), `n5d9tr7mw` (`slice/docket-inbox`), `n0tw934wq` (`slice/docket`). `njmnczmqp` is met by 999, and `ncaq60bhb` by 994.
   6. After the fifteen slices, as one unit: `nec51mt2e` (`ui/feed`) and `ngfq61qks` (`ui/projects`), on what owners are told of a vote.
 - **Port B #4** (`session_018BhcedpBCJyzLgpHHJ36Bo`) has stopped. 988, its last, is merged, and `nnp66pceb` is closed.
 
 **After the main chain, before the trial installation** (Bob, item [954](rulings/954.md)): [the comparison of like cases](../engineering/slices/port/owed/like-cases.md), six units, and [what a government is held to](../engineering/slices/port/owed/held-to.md), six more.
 
 **New, and Arch assigns:** `ng18f7qjq` (`kernel/members`, with `kernel/authority`, `ui/feed`, `ui/home`, `ui/settings`, `edge/words`): an administrator facing removal votes, and all see the reason (item [985](rulings/985.md)); it touches what `nec51mt2e` does. `nv1kw2js3` (`slice/case-facts` and eight more, with `ui/case`): a published list of private persons by race covers who they are (item [984](rulings/984.md)); with unit 6 of like cases. `nk605np49` (`slice/import`), raised by 999. A flaw notice stands on its first package alone: tell the others.
+
+**Key lists:** the folds of item 995 put the lists of `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/determinations`, `slice/success-records` and `slice/filings` out of date. 1013 and 998 change some of these: each runs `canon package-keys` on them before it merges, or `ci` refuses.
 
 **The order of merges is Arch's** (Bob: "You make the decisions about what to merge first"). What is ready goes; the main chain before a repair; of two changes to one package, the second takes `main` in first. Twice on 26 December two pull requests passed alone and failed together on `main`. If it happens a third time, bring Bob the question of GitHub's merge queue, as he was told.
 
@@ -39,14 +45,14 @@ Arch alone watches them, and the two ports don't write to each other (Bob: "Arch
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers.
 2. One short message to Port #25 and to Port B #6: you have taken over, and the next free item.
-3. Number what has merged since 1000. **Next free item: 995.** Items [987](rulings/987.md) to [989](rulings/989.md) are pull requests 995, 1000 and 999, [980](rulings/980.md) to [983](rulings/983.md) are pull requests 991, 935, 994 and 992, [977](rulings/977.md) to [979](rulings/979.md) are 982, 987 and 988, [968](rulings/968.md) to [972](rulings/972.md) are 984, 985, 971, 965 and 986, and [962](rulings/962.md) to [966](rulings/966.md) are 977, 967, 981, 980 and 951: say which number you mean.
-4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` are only not marked applied.
+3. Number what has merged since 1012. **Next free item: 1001.** Items [997](rulings/997.md) to [1000](rulings/1000.md) are pull requests 1001, 1006, 997 and 1012, [987](rulings/987.md) to [989](rulings/989.md) are pull requests 995, 1000 and 999, [980](rulings/980.md) to [983](rulings/983.md) are pull requests 991, 935, 994 and 992, [977](rulings/977.md) to [979](rulings/979.md) are 982, 987 and 988, [968](rulings/968.md) to [972](rulings/972.md) are 984, 985, 971, 965 and 986, and [962](rulings/962.md) to [966](rulings/966.md) are 977, 967, 981, 980 and 951: say which number you mean.
+4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December. `qjkha8p9e` is item [996](rulings/996.md). `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` are only not marked applied.
 
 A fresh worker makes each recording. Its pull request subscribes this session: end that at once with `unsubscribe_pr_activity`.
 
 ## Folds
 
-Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `filings`, `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** `0c0fxw`, `xr88q9` and `ej45e4`, with filings; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases; `6gpj97`, `x2qz0s` and `yf9zdg` (`ng18f7qjq`). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
+Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `filings`, `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** item 995's folds; `0c0fxw`, `xr88q9` and `ej45e4`, with filings; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases; `6gpj97`, `x2qz0s` and `yf9zdg` (`ng18f7qjq`). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
 
 **To make one:** a worker makes it from the family's page under `port/owed/`. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` where a list is out of date; `canon applied <question> <change> --as architect`.
 
@@ -54,14 +60,14 @@ Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `f
 
 ## With Bob
 
-**Civicsmith alone states that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md)). The design: [`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md). Until Bob has decided on it, **nobody begins anything in which a member picks an outcome or words a breach**, and `ui/matter`'s act of judging (Port #25, `claude/ui-matter`, `src/making*.ts`) waits. The folds follow with the design.
+**The evidence decides whether a rule was broken** (his words, item [995](rulings/995.md)), and Civicsmith states what it shows. Decided and folded; it is built right after filings. Never write "Civicsmith decides", nor that a member does. The hold on whatever lets a member pick an outcome or word a breach ends only with those jobs: `ui/matter`'s act of judging (`claude/ui-matter`, `src/making*.ts`) is made in job 10, not before.
 
-**Two questions are open in the viewer.** `qw8pq8gcd`, on `c4nwjv`: when that design is built. `qjkha8p9e`, on `7z23py`: how long a device keeps what was said with the assistant. Bob thinks that he has answered it. What he settled (DEC-61, DEC-113): on the device alone, for a limited time, gone at publication, and a hold stops the deletion. No length was found in the old repository or the rulings, and `build/rulings.md` K1251 (2 October) leaves it to him, as policy. So ask him for the figure alone; 30 days is recommended, and built on `claude/ui-ai-panel` (`KEPT_DAYS`). He often answers in chat: then record it in his words with `canon answer ... --as architect`. Look in the viewer again before every reminder. His "As recommended." means the recommendation in the viewer's text.
+**No question is open in the viewer.** One change waits there for his approval: `cakxx5xdx`, on `70jx38` in the Foundation, which still says that a member makes every determination. He often answers in chat: then record it in his words with `canon answer ... --as architect`. Look in the viewer again before every reminder. His "As recommended." means the recommendation in the viewer's text.
 
-**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), bare figures in a draft; [936](rulings/936.md), the keyed digest for every removed document with a copy still held, and that a member who brings a removed file in again may tell; [945](rulings/945.md) (3); [966](rulings/966.md) (7); [967](rulings/967.md). **Not told yet:** [984](rulings/984.md) (1), (3) and (4); [986](rulings/986.md), what is built more narrowly.
+**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), bare figures in a draft; [936](rulings/936.md), the keyed digest for every removed document with a copy still held, and that a member who brings a removed file in again may tell; [945](rulings/945.md) (3); [966](rulings/966.md) (7); [967](rulings/967.md). **Not told yet:** [995](rulings/995.md) (1) to (5); [984](rulings/984.md) (1), (3) and (4); [986](rulings/986.md), what is built more narrowly.
 
 - **"update port state"** comes often: a fresh worker each time, six to eight minutes. Last done 03:15 UTC on 27 December.
-- **Each thing is worked out once** (item [993](rulings/993.md), [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md)): jobs 1 and 2 go to Port B #6 now; 3 to 6 wait for `qw8pq8gcd`. That only lists published by Civicsmith give a verdict is decided too (item [994](rulings/994.md)); who keeps them isn't.
+- **Each thing is worked out once** (item [993](rulings/993.md), [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md)): jobs 1 and 2 go to Port B #6 now; 3 to 6 go into the rebuild of item 995. Who keeps the lists that Civicsmith publishes isn't decided (item [994](rulings/994.md)).
 - **First tries of a real AI** (item [952](rulings/952.md)): the harness is on `claude/ai-first-tests`, with Port #25. No real call before Bob says so. He is preparing an OpenAI key with a spending limit, and tells Port #25 when it is in Cloudflare's gateway.
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
