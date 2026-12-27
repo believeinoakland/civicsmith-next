@@ -89,6 +89,10 @@ export class Judgement {
     return held.ok && held.value.some((one) => one === document);
   }
 
+  /** Whether a rule could bring a document, or one was asked about, and not only a leg cites it. */
+  #isConcerned = (document: string): boolean =>
+    this.#could.has(document) || this.#alone.has(document) || this.#asked.has(document);
+
   /** Holds a document back; whether it wasn't yet. */
   holdAll(document: string, why: WhyNot): boolean {
     if (this.#all.has(document)) return false;
@@ -120,15 +124,16 @@ export class Judgement {
     let isMore = false;
     let isUnread = false;
     const brought = making.reach.materials.filter(({ by }) => by.includes("determination"));
-    for (const { material, by, behind } of brought) {
+    // What a leg cites is judged too, since a rule or a standard may rest on it: what holds nothing back is no more.
+    for (const { material, by, behind } of making.reach.materials) {
       const here = making.materials.get(material);
       this.#found.set(material, making);
       if (here !== undefined && "limitedUncited" in here && here.limitedUncited) this.#limited.add(material);
-      const isCited = by.length > 1;
+      const isCited = by.some((one) => one !== "determination");
       const isUnlawful = () =>
         !isCited && [material, ...behind].some((one) => unlawfulOver(given.docket, one as Id<string>) !== null);
       const why = (here === undefined ? "not_told" : cannotCarry(here)) ?? (isUnlawful() ? "deleted_for_cause" : null);
-      if (why !== null) isMore = this.holdAll(material, why) || isMore;
+      if (why !== null) isMore = (this.holdAll(material, why) && this.#isConcerned(material)) || isMore;
       else if (here?.is === "unread" && this.isAlone(material)) isUnread = true;
     }
     // How much of a text goes along is counted over all that does, so over what is held back and what is judged alone not.
@@ -169,7 +174,9 @@ export class Judgement {
   /** What a prepared case is watched by beside what it carries. */
   pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone"> {
     const isReached = new Set<string>(making.reach.materials.map(({ material }) => material));
-    const held = [...new Set([...this.#all.keys(), ...this.#from.values(), ...this.#passages])];
+    const held = [...new Set([...this.#all.keys(), ...this.#from.values(), ...this.#passages])].filter(
+      this.#isConcerned,
+    );
     return {
       heldBack: held.sort().map((document) => ({ document, limited: this.#limited.has(document) })),
       judgedAlone: [...this.#asked].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort(),

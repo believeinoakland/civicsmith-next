@@ -1,0 +1,298 @@
+// What a case carries for its rules, over a second slot filled by hand: what is held back, from every rule or from one,
+// and leaves no trace; what is only judged; and what a leg on a standard and the opened thinking say of a rule.
+import assert from "node:assert/strict";
+import type { WordsRead } from "@civicsmith/found-rule-questions";
+import { captureAddress } from "@civicsmith/intake-gathering";
+import { recordShownGenuine } from "@civicsmith/intake-sources";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import { createEntity } from "@civicsmith/substrate-entities";
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { TIPS, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { pagesOf } from "@civicsmith/world/intake-fetch";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { paragraph } from "@civicsmith/world/slice-content";
+import * as C from "../../contract.ts";
+import { pinsOf } from "../../src/pins.ts";
+import { composed, drafted, finding, normIn, pause, standard, tarred, wants } from "./support.ts";
+import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
+
+const LEASE = "The lease of the berth runs for ten years.";
+const rule = (norm: string): RuleOf => ({
+  determination: "DETR-1" as Id<string>,
+  norm: norm as Id<string>,
+  portion: null,
+});
+const [VOTES, NOTICE] = [rule("STD-votes"), rule("STD-notice")];
+const pinned = (made: C.CaseComposed) => pinsOf(made.pins) ?? assert.fail("no pins");
+const reached = (made: C.CaseComposed) => pinned(made).materials.map(({ material }) => material);
+const brought = (question: string, ...documents: readonly string[]) =>
+  documents.map((document) => ({ document: document as Id<string>, findings: [question as never], rows: [] }));
+/** A draft over one finding that rests on the lease. */
+async function begun(w: World) {
+  const { document: lease } = await capture(w, "https://port.example.gov/lease", LEASE);
+  const question = await finding(w, [lease]);
+  return { lease, question };
+}
+
+export const Cases = casesObject({
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  "papers that only show how a rule stood are judged, carried by no case and wanted of nobody": async (state, env) => {
+    const w = world(state, env);
+    const { lease, question } = await begun(w);
+    const { document: limited } = await bring(w, "The Board adopted the rule in private.\n", { limitedTo: [TIPS] });
+    const { document: open } = await capture(w, "https://port.example.gov/rule", "The Board adopted the rule.");
+    const { document: leaked } = await bring(w, "A clerk says that the Board adopted the rule.\n", {});
+    await givenBySomeone(w, leaked);
+    const shown = { by: "issuer", who: "The Port", how: "The clerk confirmed it in writing." } as const;
+    await w.done("ann", recordShownGenuine, { document: leaked, shown, reason: "I asked the clerk." });
+    const draft = await drafted(w, [question], [lease]);
+    const without = await composed(w, draft);
+
+    const slots = slotsOf(w);
+    const papers = [limited, open, leaked] as readonly Id<string>[];
+    const answers: (readonly boolean[])[] = [];
+    slots.settles = (can) => {
+      answers.push(papers.map((one) => can.mayGo(one, VOTES)));
+      return { brings: [], holdBack: [] };
+    };
+    let why: readonly unknown[] = [];
+    slots.stating = (stated) => {
+      why = papers.map((one) => stated.whyNot(one, VOTES));
+      return NOTHING_DETERMINED;
+    };
+    await pause();
+    const made = await composed(w, draft);
+    // Nothing is held back for want of a round; then the limited one is, and the unnamed source's once it is known that
+    // the case doesn't carry it. Asked again of what is composed, no round begins anew.
+    assert.deepEqual(answers, [
+      [true, true, true],
+      [false, true, true],
+      [false, true, true],
+      [false, true, false],
+      [false, true, false],
+    ]);
+    assert.deepEqual(why, ["limited_to_projects", null, "source_unnamed"]);
+    assert.deepEqual([made.evidence, made.wants, made.files], [without.evidence, without.wants, without.files]);
+    assert.deepEqual([reached(made), made.withheld], [[lease], []]);
+    const { heldBack, judgedAlone } = pinned(made);
+    assert.deepEqual(
+      new Set(heldBack.map(({ document, limited }) => `${document} ${limited}`)),
+      new Set([`${limited} true`, `${leaked} false`]),
+    );
+    assert.deepEqual(judgedAlone, [open]);
+    // Another project can't take away what an outcome here rests on; of what is held back nothing is said.
+    const states = (one: Id<string>) => C.caseStates(checksOf(w), made.pins, [one]);
+    assert.deepEqual(papers.map(states), [false, true, false]);
+  },
+
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a cover that hides the words of one rule holds the minutes back from that rule alone, and where none is left from the case":
+    async (state, env) => {
+      const w = world(state, env);
+      const { lease, question } = await begun(w);
+      const said = ["The Board met without a notice.", "Mr. Dow of 510-555-0142 voted no."];
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes", said.join("\n\n"));
+      const read = (n: 0 | 1): WordsRead<Id<string>> => ({
+        passage: { document: minutes as Id<string>, extent: paragraph(n) as never },
+        words: said[n] ?? "",
+        text: "own",
+      });
+      const slots = slotsOf(w);
+      slots.could = brought(question, minutes);
+      let needed: readonly (readonly [RuleOf, 0 | 1])[] = [
+        [NOTICE, 0],
+        [VOTES, 1],
+      ];
+      const asked: string[] = [];
+      slots.settles = (can) => {
+        asked.push(needed.map(([of]) => (can.mayGo(minutes as Id<string>, of) ? "goes" : "held")).join());
+        const goes = needed.filter(([of]) => can.mayGo(minutes as Id<string>, of));
+        const changed = goes.filter(([, n]) => {
+          const carried = can.asCarried(read(n));
+          return carried !== "waits" && carried?.words !== said[n];
+        });
+        return {
+          brings: goes.length > changed.length ? brought(question, minutes) : [],
+          holdBack: changed.map(([of]) => ({ ...of, document: minutes as Id<string> })),
+        };
+      };
+      // Nobody looked through them yet: that is wanted, and nothing is held back for it.
+      const early = await composed(w, await drafted(w, [question], [lease]));
+      assert.deepEqual([wants(early).includes("home_details_check"), pinned(early).heldBack], [true, []]);
+      const draft = await drafted(w, [question], [lease, minutes], { covers: true });
+      asked.length = 0;
+      const made = await composed(w, draft);
+      assert.deepEqual(asked, ["goes,goes", "goes,held"]);
+      const [, its] = made.evidence.facts.materials ?? assert.fail(wants(made).join());
+      assert.deepEqual([reached(made), its?.travels.as], [[lease, minutes], "covered_copy"]);
+      assert.deepEqual(pinned(made).heldBack, [{ document: minutes, limited: false }]);
+
+      needed = [[VOTES, 1]];
+      const none = await composed(w, draft);
+      assert.deepEqual([reached(none), none.evidence.facts.materials?.length], [[lease], 1]);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "an archive that a rule brings is waited for while it is only being scanned, and never goes as its fingerprint":
+    async (state, env) => {
+      const w = world(state, env);
+      const { lease, question } = await begun(w);
+      const draft = await drafted(w, [question], [lease]);
+      const address = "https://port.example.gov/minutes.tar";
+      const body = tarred({ "may.txt": "No vote was taken in May." });
+      pagesOf(w).set(address, { type: "application/x-tar", body });
+      const ended = await w.done("ann", captureAddress, {
+        ...{ address, page: "as_served", archiveSave: "declined", signIn: null },
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+      });
+      assert.ok(ended.outcome === "captured");
+      const slots = slotsOf(w);
+      slots.could = brought(question, ended.document);
+      slots.settles = (can) => ({
+        brings: can.mayGo(ended.document, VOTES) ? brought(question, ended.document) : [],
+        holdBack: [],
+      });
+      const made = await composed(w, draft);
+      const wanted = made.wants.flatMap((one) => (one.want === "copy" ? [one.document] : []));
+      assert.deepEqual([wanted, made.evidence.facts.materials, pinned(made).heldBack], [[ended.document], null, []]);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number":
+    async (state, env) => {
+      const w = world(state, env);
+      const { lease, question } = await begun(w);
+      const held = async (n: number, words: string, given: object) => {
+        const { document } = await capture(w, `https://port.example.gov/rule-${n}`, words);
+        return await normIn(w, document, { citation: `Rule ${n}`, ...given }, 1);
+      };
+      const norms = [
+        await held(1, "Every lease is put to a vote.", {}),
+        await held(2, "Every lease is announced at 510-555-0142.", {}),
+        await held(3, "Every lamp is lit at dusk.", standard()),
+      ];
+      let given: readonly unknown[] = [];
+      slotsOf(w).settles = (can) => {
+        given = norms.map((norm) => can.ruleWords(norm, null));
+        return { brings: [], holdBack: [] };
+      };
+      const made = await composed(w, await drafted(w, [question], [lease]));
+      assert.deepEqual(given, [{ words: "Every lease is put to a vote.", heldIn: [] }, null, null]);
+      assert.deepEqual([reached(made), made.wants.length], [[lease], 0]);
+    },
+
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a leg says that a standard binds only by papers that may go, and else what it says where nothing is known": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Port Office", aliases: [] });
+    const { detail } = standard("free");
+    /** In force through the years about today, as its own first paragraph says. */
+    const inForce = (document: string) => {
+      const day = (on: string) => ({
+        ...{ stated: true, date: { value: on, precision: "day", zone: "America/Halifax" } },
+        cites: { document, extent: paragraph(0) },
+      });
+      return { start: day("2019-01-01"), end: day("2090-01-01") };
+    };
+    const adopted = async (n: number, shown: "openly" | "in_confidence" | "by_nothing") => {
+      const { document: code } = await capture(
+        w,
+        `https://port.example.gov/code-${n}`,
+        `Pier code ${n}. Lamps are lit.`,
+      );
+      const norm = await normIn(
+        w,
+        code,
+        {
+          ...standard("free"),
+          citation: `PC ${n}`,
+          detail: { ...detail, designation: `PC ${n}` },
+          period: inForce(code),
+        },
+        1,
+      );
+      if (shown === "by_nothing") return { norm, code };
+      const words = `Resolution ${n}. The office adopts pier code ${n}.`;
+      const { document } =
+        shown === "openly"
+          ? await capture(w, `https://port.example.gov/resolution-${n}`, words)
+          : await bring(w, `${words}\n`, { limitedTo: [TIPS] });
+      const by = await normIn(
+        w,
+        document,
+        {
+          citation: `Resolution ${n}`,
+          period: inForce(document),
+          kind: "policy",
+          issuer: { entity },
+          restrictedTo: shown === "openly" ? null : [TIPS],
+        },
+        1,
+      );
+      await w.done("ann", recordAdoption, {
+        ...{
+          norm,
+          body: null,
+          act: { norm: by },
+          cites: { document, extent: paragraph(0) },
+          from: { date: "2020-01-01" },
+        },
+        ...{
+          detail: { edition: "2020", localAmendments: [], mode: "by_reference" },
+          reason: "The resolution says so.",
+        },
+      } as never);
+      return { norm, code, document };
+    };
+    const [open, limited, unknown] = [
+      await adopted(1, "openly"),
+      await adopted(2, "in_confidence"),
+      await adopted(3, "by_nothing"),
+    ];
+    const legs = [open, limited, unknown].map(
+      ({ norm }) => ({ target: { kind: "standard", norm, portion: null } }) as never,
+    );
+    const question = await finding(w, legs, { about: [{ entity }] as never });
+    const draft = await drafted(w, [question], [open.code, limited.code, unknown.code]);
+    const made = await composed(w, draft);
+    const said = (made.evidence.facts.chain ?? assert.fail(wants(made).join())).flatMap((one) =>
+      one.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding] : [])),
+    );
+    const [first, second, third] = said;
+    assert.equal(first?.answer, "binds");
+    assert.match(first?.because ?? "", /, the record holds that it adopted this$/);
+    assert.equal(second?.answer, "undetermined");
+    assert.deepEqual(second, third, "a confidential adoption reads as none does");
+    const { heldBack, judgedAlone } = pinned(made);
+    assert.deepEqual([heldBack, judgedAlone], [[{ document: limited.document, limited: true }], [open.document]]);
+  },
+
+  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  "what is opened of the thinking leaves out a claim that says whether a rule was followed, and says so": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document: lease } = await capture(w, "https://port.example.gov/lease", LEASE);
+    const question = await finding(w, [lease], {}, "The Harbor Board violated the charter");
+    const draft = await drafted(w, [question], [lease]);
+    const made = await composed(w, draft, { opens: "public" });
+    const thinking = (made.document ?? assert.fail(wants(made).join())).thinking;
+    const [asks, concluded] = thinking;
+    assert.ok(asks?.is === "question" && concluded?.is === "concluded");
+    assert.deepEqual([concluded.text, concluded.why], [asks.text, { leftOut: "says_of_a_rule" }]);
+  },
+});
