@@ -9,3 +9,5 @@ Head 2cff300cc. Checked at 4d5e7657c: `pnpm check` of the three passed; the page
   - not looked into: razm7v (nh3q5erek, nwnjjvzhb; pull request 1001 may have built it), 62dj9f in case-document (nh7x3k7wq).
   By item 440 the coordinator decides which of them stand before the merge.
 - For 4b: a passage laid twice alike is to be refused; the order of `elsewhere`, `days` and `named` is the document's, as the caller gives it, and `stateRule` doesn't sort it.
+
+CHECKED BLIND (findings.md). Mends in a commit of their own, main merged in, `pnpm check` of case-facts, case-document, edge/words, case-judging and case-checker passed with both suites that hadn't run. razm7v (nh3q5erek, nwnjjvzhb) was built by 1001: close. nh7x3k7wq, nv3qwmc4j: nothing turns on them: close. Still waits for 1028.

@@ -25,16 +25,24 @@ Also taken in for the first twelve lists: two ways to count a day, both tried; a
 - **What an outcome rests on is told of each part of a turn by itself.** *Tradeoff:* where one question stands twice in a rule, a part may be named that no single way needed.
 - **The words that make an exception** ("unless", "subject to") are this package's, for English alone. *Tradeoff:* another language's list isn't asked about its exceptions until its words are added.
 
+## Found by a second reader, and mended
+Each gave an outcome where the papers don't tell; each now reads not known, with a test:
+- **A record read as silent, so "not followed":** by a sentence that joins another matter to the act ("Baker's continued"), denies the word, or takes the item off the consent calendar to vote on it apart; by a clerk's letter on one meeting only; by the minutes of one of two meetings on one day.
+- **The next label's day taken for an empty one's** ("Answered: / Next review: 5 May"), and a due day for the day itself.
+- **A part taken for the sum,** so "it asked nothing": "$45,000 per year", "$48,000 plus $9,000", a row of a table, a digit misread as a letter.
+- **"Not yet approved" and "the motion to deny it was approved"** taken for an approval.
+
+*Tradeoff:* the words that make a phrase doubtful are this package's, for English alone; a language without them reads nothing. Some plain sentences now need the passage laid, or the clerk's letter.
+
 ## Limits
-- In one sentence on two acts named by words alone ("Acme's contract was heard and Baker's continued") the word counts for both. Where they are named by numbers of one form it doesn't.
+- Such words are a list, and lists miss some: a turn of phrase nobody thought of can still be misread. The passage stands in the case, where anybody can check it.
+- A list that needs a term the record doesn't use (a contract's number, where minutes give a resolution's), or that looks from too late a day, reads a silence that is none. Its second reader is who catches that.
 - A member says which passage of a document on several acts is on this one; every reader of a case sees which.
 - Only currencies that the place's words hold are read; the English list holds the dollar.
 - `accusingWords` answers `null` until unit 1b brings the words.
 
 ## Checks
-30 tests: the six steps against every combination, each kind of question and each way it isn't known, every order of laying, each fault of a list by its code, and the design's examples ($72,000 with a consent calendar, the 72-hour agenda, "promptly" after 212 days). One test holds every shipped list to `readList`.
-
-On `main` as it stands the type check of `slice/filings` fails, in its tests' `family.ts`, which lacks the `time` that `slice/action-dates` now takes. This doesn't touch it; `claude/br-3a`, `claude/sm-26-b` and `claude/sm-b6-import` each mend it.
+32 tests: the six steps against every combination, each kind of question and each way it isn't known, every order of laying, each fault of a list by its code, and the design's examples ($72,000 with a consent calendar, the 72-hour agenda, "promptly" after 212 days). One test holds every shipped list to `readList`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

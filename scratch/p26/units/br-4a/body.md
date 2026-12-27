@@ -11,7 +11,11 @@ A published case can now say, for each rule set beside an act, what the evidence
 3. A member's words for the act and the office stand in quotation marks that nothing in them can end, so no member can go on in Civicsmith's voice.
 4. A sentence of a list with a blank that nothing was read for gives way to its question and how it reads.
 5. The page says of each passage where it stands, and whether a machine read it and nobody checked. *Tradeoff:* a rule's part of the page is long.
-6. No version of the format, the checks or the method moves: no case is signed yet.
+6. Of a rule not known to be in force or to bind the office, the case says no more than that: the record's own reason could tell of a paper held back.
+7. Words that a machine read and nobody checked bear out no sentence of a case, as they count for nothing in an outcome.
+8. Where the day that a thing is held against isn't known, Civicsmith names that day as what lacks, and no document that is held.
+9. Words of a member or a document stand in one line on a rule's page, so that none after a line break reads as Civicsmith's. *Tradeoff:* the page doesn't keep their layout; the case's facts do.
+10. No version of the format, the checks or the method moves: no case is signed yet.
 
 **Tests:** a document that can't be shown leaves no trace, in the form, its words, its counts or its order; the same evidence gives the same bytes in whatever order and by however many it was laid; the sentences of the five outcomes; the forms refused; and what a finding is held to be against an office by.
 

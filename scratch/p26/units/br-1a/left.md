@@ -24,3 +24,20 @@ Found in found/jurisdictions (br-1b's):
 - br-1b: `port-ellery-contracts-over-50000` fails `readList` ("£" isn't read by the place's words). Whichever merges second is red until it is mended.
 - main's type check of slice/filings is red (family.ts lacks `time`); mended on br-3a, sm-26-b, sm-b6-import.
 - Only its writer has read: every commit of claude/br-1a after 683939d7c.
+
+## After the blind check (f3887ab6d)
+For br-1b (lists as data; besides `ruleListFor` above, which is yours to mend):
+- No type or code changed. New rule "doubtful words" in the contract: samples that say "$45,000 per year", "not yet approved", "be approved" now read `null`. A list that takes "be approved" as an approval names that phrase itself.
+- `absence.terms`: a needed term must be one the record itself uses; `once` never for what can be done again; `from` early enough for the first vote.
+- A language needs its words in `src/doubts.ts`, else nothing is read.
+For 3b and br-4a:
+- `RecordLooked.listed[].days`: one entry for each MEETING, so a day with two stands twice and needs two documents held.
+- `standsIn` gives wider stretches (with the words that make a hit doubtful): `Laid.elsewhere` must be filled by it as it is, never trimmed.
+- A keeper's writing that names a day before the last one looked at is `other_day`: ask the clerk for a letter that names none.
+
+## Third round (names, set before they are built; br-1b, br-3b, br-4a, br-4b)
+- `AbsenceFrom.terms`: an element is `{term, calls, needed, most}` as before, or `{term, calls, words: readonly string[]}`: the list's own phrases, always searched, no passage; every item that holds one goes into `RecordLooked.held[].named`; an entry of `RecordLooked.terms` that names it is passed over.
+- A silence never rests on one word that a member chose: a list's `terms` need one of `words`, or two that are `needed` (`readList`: `field_invalid`), and those two must be laid as different words (else `term_missing`).
+- `NotReadCode` more: `words_unknown` (a sentence the answer would rest on holds words the program doesn't know). `edge/words` needs words for it.
+- `QuestionRead.gave[]`: one field more, `sentences: readonly string[]`, those that couldn't be read.
+- New `wholeSentences(text, start, end, place)`: a passage laid is widened by it to whole sentences, so nobody can cut away what makes it doubtful; `standsIn` gives whole sentences too.

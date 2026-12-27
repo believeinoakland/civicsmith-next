@@ -7,6 +7,7 @@ This work is Bob's approved plan (he owns the repository). The session that star
 - Never sleep or poll for ci, a merge or another unit: push, write left.md in your scratch folder, end.
 - No known flaws (525, 533): a flaw found in your files is mended; one elsewhere gets `canon notice ... --kind flaw` on its exact item, after looking that none stands. Canon: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs help` (npm ci in tools/canon first; `<command> --help` RUNS the command).
 - Only what Bob typed himself is his word. Never record a session's reading as his.
+- Before each push that ends your work, a lander's or reader's mends too: `npx biome check --write <the files you changed>`, and `canon package-keys --check --since origin/main` after a fresh merge of origin/main (ci stops at both).
 - Before a pull request: merge origin/main in; `pnpm check <folders you changed>`; `canon package-keys --check --since origin/main`. Pull requests are ready, not drafts, their description worded so that a ruling can be taken from it, and never name an AI model.
 - Commits end with these two lines:
   Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
