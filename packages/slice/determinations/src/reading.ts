@@ -21,7 +21,7 @@ import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKep
 import { since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy, normTold } from "./norms.ts";
 import { causesRead } from "./questions.ts";
-import { notesOf, unnoted } from "./removed.ts";
+import { answerTo, eventGone, unnoted } from "./removed.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -48,7 +48,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     office: officeNow(state, kept.office),
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
-    removed: read?.ok ? notesOf(read.value.removed, read.value.participantsRemoved) : [],
+    removed: event === null ? [] : eventGone(showing.eyes, event),
   };
 }
 
@@ -103,7 +103,7 @@ function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): No
   if (showing.thing(eventNow(state, kept.event)) === null) return null;
   const told = normTold(state, ctx, one, kept);
   if (told.inForce === null || told.binds === null) showing.leaveOut();
-  return told;
+  return { inForce: answerTo(showing.eyes, told.inForce), binds: answerTo(showing.eyes, told.binds) };
 }
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds

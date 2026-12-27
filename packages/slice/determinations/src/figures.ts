@@ -7,7 +7,7 @@ import { type CalculationForCase, type CalculationId, calculationForCase } from 
 import { factOf, type MoneyFactId, type StandingPlaced, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import type { FigureNow } from "./forms.ts";
-import { notesOf } from "./removed.ts";
+import { notesOf, toldTo } from "./removed.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -44,8 +44,8 @@ export const figureName = (from: C.FigureFrom): string => ("calculation" in from
 
 type SeesDocument = (one: Pick<Said, "document">) => boolean;
 /** Whether a call reads another standing among those said now than among those pinned: of each, the first that it sees.
- *  Where the pin was made under a secret that this copy lacks, being one put back without it, that goes by where the
- *  first stands. */
+ *  Where the pin was made under the secret of another copy, this one having been put back from it, that goes by where
+ *  the first stands: what is said at one place never changes. */
 function isOtherStanding(was: readonly Said[], now: readonly Said[], none: Said, sees: SeesDocument): boolean {
   const [before, after] = [was, now].map((all) => all.find(sees) ?? none) as [Said, Said];
   if (before === none || after === none || before.under === after.under) return before.says !== after.says;
@@ -202,7 +202,7 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
     },
     value: isWithdrawn ? null : { figure: fact.figure },
     grade: isWithdrawn ? null : fact.grade.reading,
-    removed: notesOf(fact.standingRemoved, removed),
+    removed: toldTo(eyes, notesOf(fact.standingRemoved, removed)),
   };
   const none = saidAs(state, from.fact, { place: 0, document: null, standing: "undetermined", why: "not_read" });
   const sees: SeesDocument = ({ document }) => document === null || eyes.sees(document);

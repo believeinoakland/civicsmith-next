@@ -193,7 +193,7 @@ function carriedShown(
     at: one.at,
     holds,
     withheld: showing.withheld,
-    removed: removedBeneath(state, ctx, one),
+    removed: removedBeneath(state, ctx, one).filter(({ document }) => !showing.tells(document)),
   };
 }
 

@@ -230,10 +230,11 @@ export const normTold: NormToldOf = (state, ctx, one, act) => {
   const read = answered(state, ctx, one, act, day);
   const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
   const isKept = restsOnKept(state, ctx, one, act, day, read, held);
-  const none = untold(state, ctx, one.norm as NormId);
+  // The norm is read once more only where one of its answers is lacking, which is seldom.
+  const none = read.inForce === null || read.binds === null ? untold(state, ctx, one.norm as NormId) : null;
   return {
-    inForce: isKept.inForce ? null : (read.inForce ?? none.inForce),
-    binds: isKept.binds ? null : (read.binds ?? none.binds),
+    inForce: isKept.inForce ? null : (read.inForce ?? none?.inForce ?? null),
+    binds: isKept.binds ? null : (read.binds ?? none?.binds ?? null),
   };
 };
 

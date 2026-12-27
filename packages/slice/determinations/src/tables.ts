@@ -264,23 +264,13 @@ export const MOVED = table(
   null,
   "never",
 );
-/** How far each feed was read, the last position given in one here, and the secret that positions and
- *  `DeterminationSeen` are made under. */
+/** How far each feed was read, the last position given in one here, and the secret that positions,
+ *  `DeterminationSeen` and what a figure's pin holds of its standing are made under. */
 export const KEPT = table(
   "kept",
   (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`],
   null,
   "never",
-);
-
-/** The secret by which a figure's pin holds what was said of its standing. It goes wherever the pins go, for
- *  administrators alone, or a copy put back could compare none of them; and no read, log or refusal gives it. */
-// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-export const PIN_KEY = table(
-  "pin_key",
-  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
-  null,
-  "administrators_only",
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -306,5 +296,4 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   IN_COPY,
   MOVED,
   KEPT,
-  PIN_KEY,
 ]);

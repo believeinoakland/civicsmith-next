@@ -9,7 +9,7 @@ import { type Eyes, eyesOn } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
 import type { DeterminationKept } from "./kept.ts";
 import { normTold } from "./norms.ts";
-import { notesOf } from "./removed.ts";
+import { eventGone, notesOf, toldTo } from "./removed.ts";
 import { eventNow, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
@@ -150,9 +150,10 @@ export function comparisonRead(eyes: Eyes, { content, event, office }: Compariso
         reading: isBenchmark && row.reading === "diverges" ? ("below_benchmark" as const) : row.reading,
         note: isKept(row) ? null : row.note,
       }));
-      return { ...one, rows, removed: notesOf(told.inForce?.removed, told.binds?.removed) };
+      return { ...one, rows, removed: toldTo(eyes, notesOf(told.inForce?.removed, told.binds?.removed)) };
     }),
     withheld: content.norms.some(({ rows }) => rows.some(isKept)),
+    removed: eventGone(eyes, event),
   };
 }
 

@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { KEPT, PIN_KEY } from "./tables.ts";
+import { KEPT } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -68,26 +68,18 @@ export class State {
     this.given.randomness.fill(bytes);
     return sha256(bytes).slice(0, 32);
   }
-  /** Draws the secret of this copy where it has none: at the start, and once a copy was put back, since it never leaves;
-   *  and that of the pins, which a copy put back holds unless it is one without what is for administrators. It takes a
-   *  transaction of its own. */
+  /** Draws the secret of this copy where it has none: at the start, and once a copy was put back, since it never leaves.
+   *  It takes a transaction of its own. */
   makeSecret(): void {
-    const isPinned = this.row(sql`SELECT 1 AS one FROM ${PIN_KEY}`) !== null;
-    if (this.kept("secret") !== null && isPinned) return;
-    const [made, ofPins] = [`${this.drawn()}${this.drawn()}`, `${this.drawn()}${this.drawn()}`];
-    this.transact(null, (tx) => {
-      if (this.kept("secret") === null) keep(tx, "secret", made);
-      if (!isPinned) runIn(tx, sql`INSERT INTO ${PIN_KEY} (one, secret) VALUES (1, ${ofPins})`);
-      return accept(true);
-    });
+    if (this.kept("secret") !== null) return;
+    const made = `${this.drawn()}${this.drawn()}`;
+    this.transact(null, (tx) => accept(keep(tx, "secret", made)));
   }
-  /** What is pinned in the place of words that may go: a digest under the pins' secret, and which secret that was. */
+  /** What is pinned in the place of words that may go: a digest under the secret of this copy, and which secret that was,
+   *  since the pin leaves with a copy and the secret doesn't. */
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   pinnedUnder(...parts: readonly string[]): { readonly under: string; readonly says: string } {
-    const row = this.row(sql`SELECT secret FROM ${PIN_KEY}`);
-    if (row === null) throw new TypeError("determinations: no secret of the pins was drawn");
-    const digest = (...of: readonly string[]) => sha256([String(row.secret), ...of].join("\n"));
-    return { under: digest("under").slice(0, 16), says: digest("says", ...parts) };
+    return { under: this.sealed("under").slice(0, 16), says: this.sealed("says", ...parts) };
   }
   /** A digest that nobody without the secret can make again, or learn anything of what is under it by trying. */
   sealed(...parts: readonly string[]): string {

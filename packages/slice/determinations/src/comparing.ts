@@ -109,7 +109,7 @@ export const proposeComparison: typeof C.proposeComparison = propose("propose_co
 });
 export const openComparisons: typeof C.openComparisons = look("open_comparisons", PARSE.open, {
   purpose:
-    "Lists the comparisons of acts with norms that no member has drawn on or set aside yet. `removed` names a letter from which something that bore on whether a norm was in force or binds the office was removed, and the day: say so, and that the answer is what is left.",
+    "Lists the comparisons of acts with norms that no member has drawn on or set aside yet. `removed` names a letter from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
   args: openProposalsShape,
 });
 export const setComparisonAside: typeof C.setComparisonAside = act("set_comparison_aside", PARSE.setAside, "terminal", {

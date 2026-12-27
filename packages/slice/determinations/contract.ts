@@ -196,9 +196,8 @@ import { startDeterminations as start } from "./src/start.ts";
 /** What determinations declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
  *  dependencies. Every record a member made here, with what stood at each look and the comparison it drew on, leaves
  *  with a copy of either kind, marked with its project; comparisons not yet used, what the consumer noted, but that a
- *  norm fell, the feeds' positions and the secret behind `DeterminationSeen` never do; and the secret by which a
- *  `FigurePin` holds what was said of a standing is for administrators alone. No table says who gave the team
- *  something, so none is a source's. A purge of a project's records clears them with what was done on each. */
+ *  norm fell, the feeds' positions and the secret behind `DeterminationSeen` and a `FigurePin` never do. No
+ *  table says who gave the team something, so none is a source's. A purge of a project's records clears them with what was done on each. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = declared.DETERMINATIONS_PACKAGE;
@@ -863,8 +862,9 @@ export type ComparisonProposal = {
   readonly norms: readonly Pick<NormAsked, "norm" | "portion" | "rows">[];
   readonly unanswered: readonly string[];
 };
-/** The same as it is read, each row as a determination's (`Row`); `withheld` where a note is; and `removed`, what went of
- *  whether the norm was in force and binds the office, by which its rows read (`NormShown`). */
+/** The same as it is read, each row as a determination's (`Row`); `withheld` where a note is; and `removed`: of each norm,
+ *  what went of whether it was in force and binds the office, by which its rows read (`NormShown`); and of the whole, what
+ *  went of the act's event, as `ActShown` tells it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
   readonly norms: readonly (Pick<NormAsked, "norm" | "portion"> & {
@@ -872,6 +872,7 @@ export type ComparisonShown = Omit<ComparisonProposal, "norms"> & {
     readonly removed: readonly RemovedNote[];
   })[];
   readonly withheld: boolean;
+  readonly removed: readonly RemovedNote[];
 };
 /** What a comparison is asked for. */
 type ComparisonAsked = {
