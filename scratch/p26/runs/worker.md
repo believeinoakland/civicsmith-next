@@ -15,4 +15,5 @@ This work is Bob's approved plan (he owns the repository). The session that star
   🤖 Generated with [Claude Code](https://claude.com/claude-code)
   https://claude.ai/code/session_018BhcegpRA9n3KSAxbGLuaL
 - If opening a pull request subscribes you to it, unsubscribe at once. Turn no auto-merge on; the coordinator merges.
+- Leave no program of yours running when you report. tesseract: OMP_THREAD_LIMIT=1.
 - Stay under 500,000 tokens. Return at most 10 lines: the result, the commits that nobody but you has read, what is left. Details go into files in your scratch folder under S/p19/<unit>/ (account.md, left.md, body.md).

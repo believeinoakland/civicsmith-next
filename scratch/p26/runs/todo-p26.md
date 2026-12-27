@@ -11,3 +11,13 @@
 - 05:43 998 (filings) MERGED. 1014's last commit 3d6f40687 READ by me (Port #26), no fault; Arch asks Bob for the merge. THE ELEVEN JOBS go first.
 - 05:50 br-contracts WRITTEN (d2fe20ffe, no PR): contract of found/rule-questions, a section of found/jurisdictions, docs/engineering/slices/contracts/determinations-answers.md (§7 fixed names, §8 units: 1a 1b 2 3a 3b 4a 4b 5 to 12). Blind reader STARTED. br-3a (norm-binding: not recorded is not known) STARTED. Next after the reading: 1a, 1b code; contracts of 4, 6 to 10 side by side.
 - 05:55 Questions to Bob on m8t6ry: qkm4h3vs8 (a hidden document shows otherwise: say nothing), and the second (a published case gives no reason why none is stated). Both built as recommended.
+- 05:58 1019 at 54d34e8fe all read (last by me); merged.sh runs.
+- 05:46 ARCH: ns2gwprd0, nwm90013f, n8s85ms61 are Port B #6's (claude/sm-b5-two; also ties, entities, calendar, policies): leave them. br-3a touches substrate/policies' tests: whoever merges second takes the other in. Canon entry for found/rule-questions is being made by Arch.
+- 05:50 1019 MERGED, its notices closed. claude/ui-action's lander takes wentFrom of ui/projects src/parts.ts.
+- 05:52 br-lists WRITTEN (e43cd76bb, twelve drafts on paper); second reader STARTED, opens the PR; then its own corrections are read. Oakland's four rest on signed ordinances, not the published code (oaklandca.gov 403, municode outside the network): for Bob, in the summary.
+- 05:53 1023 on main (item 1004; next free 1005): found/rule-questions = v0b54y; three wordings settled, told to the blind reader and br-3a. Question qaertdbvf is to be raised anew without 'You have it that'.
+- 05:56 qfyvrj1mv replaces qaertdbvf (Arch closes the old one).
+- 06:00 sm-26-b WRITTEN (383d69e5c on 1013); its reader STARTED, lands once 1013 is on main; closes nb711pwe9,n30sb1md6.
+- Workers' leftovers: tesseract of br-lists ran on after its report (load 24): stopped 05:53. Look at ps when the load is odd. OMP_THREAD_LIMIT=1 for tesseract.
+- 05:58 sm-26-b READ (e8d301fdc; page-only mends seen by me), WAITS for 1013. Its lander: merge main, package-keys, open the PR; and first mend the known limit in body.md (a label with '; ' in it), item 525.
+- 06:05 br-contracts READ BLIND and mended, 683939d7c (b9334b583, 683939d7c still to be read by another: br-1a's builder does it first). §8's units redrawn: 7a/7b, 12a/12b. STARTED from it: br-1a (found/rule-questions, code), br-1b (found/jurisdictions, lookup and two Port Ellery lists), br-4 (contracts of case-facts, case-document, case-judging, case-checker). The contracts land with br-1a's pull request; the others merge br-1a in.
