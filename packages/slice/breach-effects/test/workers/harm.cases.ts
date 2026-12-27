@@ -420,10 +420,12 @@ export const Cases = casesObject({
     const restored = { norm: its.norm, portion: null, by: null };
     assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "undetermined" });
 
-    // While the evidence shows that the act kept the rule there is no breach, whichever determination is asked.
+    // While the evidence shows that the act kept the rule there is no breach, whichever determination is asked, and that
+    // is what is told of the one there was.
+    const cleared = [{ ...restored, by: "determination" }];
     const second = await judged(w, { ...of, inPlaceOf: id }, "compliant");
     for (const one of [id, second]) {
-      assert.deepEqual([await under(one), (await ended(w, one))?.restored], [[], []]);
+      assert.deepEqual([await under(one), (await ended(w, one))?.restored], [[], cleared]);
       assert.equal(await w.refused("ann", recordConsequence, { determination: one, states }), "not_a_breach");
     }
 
