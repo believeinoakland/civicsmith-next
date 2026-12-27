@@ -26,3 +26,6 @@ Done by this: n38v5nvnb (ghfdbc, slice/case-checks). nv691neya (nh6ewp, slice/ca
 ## Passed
 pnpm check of the eight packages, 27 December: slice/case-check-forms (types alone), slice/success-records, ui/case in the first run; edge/words, slice/case-checks, case-preparation, case-signing, app/plane in a second, since the first ran out of memory beside other workers (30-second limit on storage), and edge/words lacked a line for FindingStatedAs.
 After those passes origin/main was merged once more (1052 and the handoffs; no conflict): types checked, tests not run again; ci runs them.
+
+## The blind reading, 27 December, second worker
+Fault mended: a tie declared to an office before it was corrected was disclosed nowhere (substrate/organisations `tiesConcerning`, `discloseTie`, the matches; slice/case-checks names the office as it really is). The weak point is tested: slice/case-checks against.cases.ts, slice/success-records moved.cases.ts. pnpm check of the nine packages passed over main with 1064 and 1065.

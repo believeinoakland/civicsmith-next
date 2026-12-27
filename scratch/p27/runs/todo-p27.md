@@ -79,3 +79,5 @@
 - 10:13 1066 MERGED: the handoff to Port #28 is on main. Port #28 is being started. PORT #27 STILL FINISHES: 1065 (claude/br-7a1a), 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b. Each gets here a line MERGED or HANDED OVER. filters.md (units/br-3b-1) is being written by 1060's third checker.
 - 10:14 PORT #28 STARTED: session_018BhcefVcYFUjQ9xvsXBX7A.
 - 10:20 MERGED: 1065 (claude/br-7a1a: 7a-1a, 7a-1b).
+- 10:26 1068 = claude/br-3b2-b (3b-2, second), tests alone; a reader STARTED; then merge26.sh. FOR PORT #28: flaw n3nhg41ev on main (slice/filings TextWithheld: once the act's paper is purged while the rule's text stays, nobody can approve a letter that cites the determination): a small unit of its own, before or in 9b.
+- 10:34 1071 = claude/br-7a0 (7a-0); fcfab377b, bead2441e, a6e9871b9 read by me, no fault; merge26.sh runs, closes n38v5nvnb. After it 7a-2 is free (7a-1a is in).
