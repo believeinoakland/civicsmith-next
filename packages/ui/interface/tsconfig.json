@@ -16,6 +16,7 @@
     { "path": "../find" },
     { "path": "../home" },
     { "path": "../intake" },
+    { "path": "../projects" },
     { "path": "../published" },
     { "path": "../settings" },
     { "path": "../shell" },
