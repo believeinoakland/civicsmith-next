@@ -212,6 +212,9 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/norm-answers"
+    },
+    {
       "path": "../../slice/escalation"
     },
     {
@@ -411,6 +414,9 @@
     },
     {
       "path": "../../ui/feed"
+    },
+    {
+      "path": "../../slice/counsel-packets"
     },
     {
       "path": "../../slice/filing-templates"

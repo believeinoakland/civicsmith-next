@@ -1,0 +1,54 @@
+// The words of the codes of `slice/counsel-packets`.
+import type * as Packets from "@civicsmith/slice-counsel-packets";
+import { type At, type Codes, vocabulary } from "../../bind.ts";
+
+/** The codes a person meets in this package's answers, and may choose among in what they ask. */
+type Met = Codes<
+  | At<Packets.PacketAsked, "for">
+  | At<Packets.PacketShown, "for">
+  | At<Packets.PacketShown, "counsel">
+  | Packets.PacketMarks
+>;
+
+/** Which argument is at fault, or which part of one, as a refusal tells it. The contract has no type of it. */
+type Told =
+  | "project"
+  | "action"
+  | "about"
+  | "challenged"
+  | "statement"
+  | "findings"
+  | "pressure"
+  | "counsel"
+  | "theories"
+  | "says"
+  | "remedy"
+  | "norms"
+  | "brief"
+  | "reason"
+  | "why";
+
+export const counselPackets = vocabulary<Met | Told>()({
+  claim: "For a claim of your own",
+  defense: "For a defense",
+  expunged: "Who was named here was removed for good.",
+  for_counsels_review: "Prepared for a lawyer's review",
+  no_legal_advice: "This is not legal advice.",
+  not_for_filing: "Not for filing",
+  privileged: "Between a lawyer and a client. Ask the lawyer before you share this with anybody outside.",
+  project: "The project",
+  action: "The action",
+  about: "What it is about",
+  challenged: "The statements challenged",
+  statement: "A statement challenged",
+  findings: "What a statement rests on",
+  pressure: "The pressure received",
+  counsel: "The lawyer",
+  theories: "The theories",
+  says: "What a theory says",
+  remedy: "The remedy a theory would seek",
+  norms: "The rules a theory rests on",
+  brief: "The briefing",
+  reason: "The reason",
+  why: "Why it is proposed",
+});

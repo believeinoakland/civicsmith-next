@@ -45,6 +45,8 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 
 Contracts of 1 and 4 are written and read before any code. Those of 1 and 2 are: [`like-cases-units-1-2.md`](../../contracts/like-cases-units-1-2.md); of 3 and 4: [`like-cases-units-3-4.md`](../../contracts/like-cases-units-3-4.md).
 
+The contracts of units 1 to 4, and those of 7 to 10, are written and read, on the branch `claude/sm-b8-like`, where units 9 and 10 are cut in two and 13 is added; their entries are folded (items [1057](../../../../harvest/rulings/1057.md) and [1058](../../../../harvest/rulings/1058.md)).
+
 ## With what a policy holds
 
 Units 7 to 12, on [the page beside this](held-to.md), follow: a policy holds for the departments of its issuer (item [957](../../../../harvest/rulings/957.md)), and an accepted standard may be compared with (item [959](../../../../harvest/rulings/959.md)). Units 1 and 3 to 5 don't need them. Unit 6 prints what the binding says and tells small numbers as units 9a and 10b do, so these and unit 8 land before it: until then a department that didn't follow the city's policy would be told as compared with a benchmark (`sdy0jj`, `rq3rct`). A finding on uneven use alone is unit 9's.
