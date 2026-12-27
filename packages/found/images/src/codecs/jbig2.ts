@@ -30,6 +30,9 @@ const POINTS_MOST = 4 * PIXELS_MAX;
 /** What a bitmap takes beside its points, or a line of a code's table; and an entry of a list. */
 const EACH_BYTES = 200;
 const ENTRY_BYTES = 8;
+/** What one bitmap, placing or class of heights counts for beside its points: a file of a few KB may state millions that
+ *  have none, or lie outside the region. */
+const EACH_POINTS = 100;
 
 /** What the decode in hand holds, in bytes, and how many points it made and placed. A decode never waits, so there is one
  *  at a time; each begins them anew. */
@@ -57,7 +60,7 @@ const bitmap = (w: number, h: number, fill = 0): Bitmap => {
   if (Math.max(w, h) > EDGE_MAX) throw tooWide(w, h);
   if (w * h > PIXELS_MAX) throw tooMany(w, h);
   hold(w * h + EACH_BYTES);
-  draw(w * h);
+  draw(w * h + EACH_POINTS);
   const d = new Uint8Array(w * h);
   if (fill) d.fill(1);
   return { w, h, d };
@@ -392,6 +395,7 @@ interface Table {
 
 function table(lines: readonly Line[]): Table {
   const maxLen = lines.reduce((most, l) => Math.max(most, l[0]), 0);
+  draw(maxLen * lines.length);
   const count = new Array(maxLen + 1).fill(0);
   for (const l of lines) if (l[0]) count[l[0]]++;
   const byLen = new Map<number, Line>();
@@ -847,18 +851,11 @@ function decodeMmr(d: Uint8Array, p: number, end: number, w: number, h: number):
     const cur: number[] = [];
     let a0 = -1;
     let colour = 0;
-    const b1 = () => {
-      let i = 0;
-      while (i < ref.length && ref[i]! <= a0) i++;
-      if (a0 < 0) i = 0;
-      while (i < ref.length && (i & 1) !== colour) i++;
-      return i < ref.length ? ref[i] : w;
-    };
+    // `a0` never goes back within a row, so what the row above has before it is passed once.
+    let passed = 0;
     const b1Index = () => {
-      let i = 0;
-      while (i < ref.length && (a0 >= 0 ? ref[i]! <= a0 : false)) i++;
-      while (i < ref.length && (i & 1) !== colour) i++;
-      return i;
+      while (passed < ref.length && ref[passed]! <= a0) passed++;
+      return (passed & 1) === colour ? passed : passed + 1;
     };
     let guard = 0;
     while (a0 < w) {
@@ -884,7 +881,7 @@ function decodeMmr(d: Uint8Array, p: number, end: number, w: number, h: number):
         const i = b1Index();
         a0 = i + 1 < ref.length ? ref[i + 1]! : w;
       } else {
-        const a1 = Math.max(0, Math.min(w, b1()! + hit[3]));
+        const a1 = Math.max(0, Math.min(w, (ref[b1Index()] ?? w) + hit[3]));
         if (a1 < a0) throw corrupt("mmr-row-y-runs-backwards");
         cur.push(a1);
         a0 = a1;
@@ -1105,6 +1102,7 @@ function decodeTextRegion(p: TextParams, syms: readonly (Bitmap | undefined)[], 
           y = v - ib.h + 1;
           break;
       }
+      draw(EACH_POINTS);
       compose(reg, ib, x, y, p.combOp);
       if (isRefined) held -= sizeOf(ib);
       if (!p.transposed && p.refCorner < 2) curs += ib.w - 1;
@@ -1138,6 +1136,7 @@ function readSymbolIdTable(bits: Bits, numSyms: number): Table {
   }
   if (lens.length > numSyms) throw corrupt("more-symbol-id-lengths-than");
   bits.align();
+  hold(EACH_BYTES * lens.length);
   return table(lens.map((len, i) => L(len, 0, i)));
 }
 
@@ -1175,6 +1174,7 @@ interface Segment {
 
 function readSegments(d: Uint8Array, into: Segment[], limit = d.length): void {
   const r = new Reader(d, 0, limit);
+  let named = 0;
   while (r.p < limit) {
     if (into.length >= OBJECTS_MAX) throw tooManyObjects(into.length + 1, "segments");
     const number = r.u32("segment-number");
@@ -1189,6 +1189,8 @@ function readSegments(d: Uint8Array, into: Segment[], limit = d.length): void {
       r.need(bytes, "retention-flags");
       r.p += bytes;
     } else if (count > 4) throw corrupt("referred-to-count");
+    named += count;
+    if (named > OBJECTS_MAX) throw tooManyObjects(named, "segments-referred-to");
     const refSize = number <= 256 ? 1 : number <= 65536 ? 2 : 4;
     const refs: number[] = [];
     for (let i = 0; i < count; i++)
@@ -1308,7 +1310,7 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
           op: (flags >> 3) & 3,
           maxStripe: striping & 0x7fff,
         };
-        page = undrawn(w, unknownHeight ? 0 : h);
+        page = undrawn(w, unknownHeight ? heightOf(segs) : h);
         used.add("page-information");
         break;
       }
@@ -1317,8 +1319,7 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
       case 52:
         break;
       case 50: {
-        const endRow = r.u32("end-of-stripe-row");
-        if (page && pageInfo?.unknownHeight && endRow + 1 > page.h) page = grow(page, endRow + 1, pageInfo.defPixel);
+        r.u32("end-of-stripe-row");
         break;
       }
       case 53: {
@@ -1359,8 +1360,6 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
         if (t === 4 || t === 20 || t === 36 || t === 40) {
           save(seg, { kind: "region", bm: reg, info });
         } else {
-          if (pageInfo?.unknownHeight && info.y + info.h > page.h)
-            page = grow(page, info.y + info.h, pageInfo.defPixel);
           const isAll = info.x === 0 && info.y === 0 && reg.w === page.w && reg.h === page.h;
           // On an empty page any of these leaves the region itself.
           if (isAll && page.d === NO_POINTS && pageInfo?.defPixel === 0 && [0, 2, 4].includes(info.op)) page.d = reg.d;
@@ -1402,11 +1401,20 @@ function undrawn(w: number, h: number): Bitmap {
   return { w, h, d: NO_POINTS };
 }
 
-function grow(bm: Bitmap, h: number, fill: number): Bitmap {
-  if (bm.d === NO_POINTS) return undrawn(bm.w, h);
-  const nb = bitmap(bm.w, h, fill);
-  nb.d.set(bm.d.subarray(0, Math.min(bm.d.length, nb.d.length)));
-  return nb;
+// The height of a page that states none: as far as its stripes and what is drawn on it reach. Known before the first is
+// drawn, so the page is made once, and not anew for each stripe.
+function heightOf(segs: readonly Segment[]): number {
+  let most = 0;
+  for (const { type, data } of segs) {
+    const r = new Reader(data);
+    if (type === 50 && data.length >= 4) most = Math.max(most, r.u32() + 1);
+    if (![6, 7, 22, 23, 38, 39, 42, 43].includes(type) || data.length < 16) continue;
+    r.p = 4;
+    const h = r.u32();
+    r.p = 12;
+    most = Math.max(most, r.u32() + h);
+  }
+  return most;
 }
 
 function referredSymbols(seg: Segment, results: ReadonlyMap<number, Result>): Bitmap[] {
@@ -1414,6 +1422,7 @@ function referredSymbols(seg: Segment, results: ReadonlyMap<number, Result>): Bi
   for (const n of seg.refs) {
     const s = results.get(n);
     if (s?.kind !== "symbols") continue;
+    draw(s.exported.length);
     if (out.length + s.exported.length > OBJECTS_MAX)
       throw tooManyObjects(out.length + s.exported.length, "symbols-referred-to");
     for (const one of s.exported) out.push(one);
@@ -1565,6 +1574,7 @@ function decodeSymbolDict(
   };
   let hcHeight = 0;
   while (syms.length < total) {
+    draw(EACH_POINTS);
     hcHeight += intOrThrow(num("DH", tDH), "a-height-class-delta");
     if (hcHeight < 0) throw corrupt("negative-height-class");
     let symWidth = 0,
@@ -1814,6 +1824,8 @@ function decodeHalftoneSegment(
   const ph = dict.patterns[0].h;
   used.add(`halftone-region-${mmr ? "mmr" : `arithmetic-template-${template}`}`);
   const reg = bitmap(info.w, info.h, defPixel);
+  // Where there is one pattern no bitmap is made of the grid, so nothing else holds its size.
+  draw(gw * gh);
   const place = (m: number, n: number): [number, number] => [
     Math.floor((gx + m * ry + n * rx) / 256),
     Math.floor((gy + m * rx - n * ry) / 256),

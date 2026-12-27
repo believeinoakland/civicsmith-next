@@ -24,6 +24,10 @@ const CHUNKS_MAX = boundOf("image", "chunks");
 /** How often the packets of a picture may be gone through for the orders they stand in: a file lists as many orders as it
  *  will, each naming every packet again, and a program a few. */
 const ORDER_STEPS_MAX = 100 * OBJECTS_MAX;
+/** How many pieces the data of a picture's code-blocks may stand in: one for each layer that adds to a block. */
+const PIECES_MAX = 8 * OBJECTS_MAX;
+/** The steps of 32 levels' bands, beside the lowest: what a marker states past these belongs to no band. */
+const STEPS_MOST = 97;
 
 const f32 = Math.fround;
 
@@ -113,8 +117,10 @@ interface CodeSeg {
   readonly max: number;
   passes: number;
   claimed: number;
-  /** None until it is given one: a list that begins empty takes room for many. */
-  chunks: Uint8Array[] | null;
+  /** Where each piece of its data begins and ends in `body`, one after the other; none until it is given one: a list that
+   *  begins empty takes room for many. */
+  pieces: number[] | null;
+  readonly body: Uint8Array;
 }
 
 interface CodeBlock extends Rect {
@@ -222,6 +228,7 @@ function boxes(d: Uint8Array, p: number, end: number): { type: string; start: nu
       hdr = 16;
     } else if (len === 0) len = end - p;
     if (len < hdr || p + len > end) throw truncated("jp2-box-type-runs");
+    if (out.length >= CHUNKS_MAX) throw tooLarge(["image", "chunks"], out.length + 1, "jp2-boxes");
     out.push({ type, start: p + hdr, end: p + len });
     p += len;
   }
@@ -361,9 +368,9 @@ function readQcd(r: R, len: number): Qcd {
   const style = s & 0x1f,
     guard = s >> 5;
   const steps: { expn: number; mant: number }[] = [];
-  if (style === 0) while (r.p < end) steps.push({ expn: r.u8("exponent") >> 3, mant: 0 });
+  if (style === 0) while (r.p < end && steps.length < STEPS_MOST) steps.push({ expn: r.u8("exponent") >> 3, mant: 0 });
   else
-    while (r.p + 1 < end) {
+    while (r.p + 1 < end && steps.length < STEPS_MOST) {
       const v = r.u16("step-size");
       steps.push({ expn: v >> 11, mant: v & 0x7ff });
     }
@@ -378,6 +385,12 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
   const main: Header = { cod: null, coc: [], qcd: null, qcc: [], rgn: [], poc: null };
   let siz: Siz | null = null;
   const tiles = new Map<number, TileHeader>();
+  // What the headers state, each held until its tile is read.
+  let stated = 0;
+  const state = (n: number): void => {
+    stated += n;
+    if (stated > OBJECTS_MAX) throw tooLarge(["image", "retained_objects"], stated, "header-entries");
+  };
   const readSeg = (h: Header, m: number, len: number): void => {
     const segEnd = r.p + len - 2;
     const wide = siz !== null && siz.comps.length > 256;
@@ -402,10 +415,13 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
       }
       case 0xff5c:
         h.qcd = readQcd(r, len - 2);
+        state(h.qcd.steps.length);
         break;
       case 0xff5d: {
         const c = comp();
-        h.qcc[c] = readQcd(r, segEnd - r.p);
+        const one = readQcd(r, segEnd - r.p);
+        h.qcc[c] = one;
+        state(one.steps.length);
         break;
       }
       case 0xff5e: {
@@ -415,9 +431,10 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
         break;
       }
       case 0xff5f: {
-        const list: Poc[] = [];
-        while (r.p < segEnd)
-          list.push({
+        h.poc ??= [];
+        while (r.p < segEnd) {
+          state(1);
+          h.poc.push({
             rs: r.u8(),
             cs: comp(),
             lye: r.u16(),
@@ -425,7 +442,7 @@ function parseCodestream(d: Uint8Array, start: number, end: number): Codestream 
             ce: wide ? r.u16() : r.u8() || 256,
             prog: r.u8(),
           });
-        h.poc = (h.poc || []).concat(list);
+        }
         break;
       }
       case 0xff60:
@@ -1103,6 +1120,7 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number, spend: (steps
   const body = concat(t.data);
   // A pass may be a segment of its own, in three bits of the file.
   let segments = 0;
+  let pieces = 0;
   let bp = 0;
   const sop = cod.scod & 2,
     eph = cod.scod & 4;
@@ -1157,7 +1175,7 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number, spend: (steps
                 sp.cblksty & 4 ? 1 : sp.cblksty & 1 ? (!seg ? 10 : seg.max === 1 || seg.max === 10 ? 2 : 1) : 109;
               if (++segments > OBJECTS_MAX)
                 throw tooLarge(["image", "retained_objects"], segments, "code-block-segments");
-              seg = { max, passes: 0, claimed: 0, chunks: null };
+              seg = { max, passes: 0, claimed: 0, pieces: null, body };
               if (cb.segs) cb.segs.push(seg);
               else cb.segs = [seg];
             }
@@ -1175,10 +1193,11 @@ function decodeTile(cs: Codestream, t: TileHeader, tileNo: number, spend: (steps
     if (eph && bp + 2 <= body.length && body[bp] === 0xff && body[bp + 1] === 0x92) bp += 2;
     for (const k of contrib) {
       if (bp + k.len > body.length) throw truncated("packets-code-block-data");
-      const chunk = body.subarray(bp, bp + k.len);
-      if (k.seg.chunks) k.seg.chunks.push(chunk);
-      else k.seg.chunks = [chunk];
       k.seg.passes += k.n;
+      if (k.len === 0) continue;
+      if (++pieces > PIECES_MAX) throw tooLarge(["image", "retained_objects"], pieces, "code-block-pieces");
+      if (k.seg.pieces) k.seg.pieces.push(bp, bp + k.len);
+      else k.seg.pieces = [bp, bp + k.len];
       bp += k.len;
     }
   }
@@ -1261,9 +1280,7 @@ class BandRows implements Rows {
     for (const cb of this.strips.get(s) ?? []) {
       const cw = cb.x1 - cb.x0,
         ch = cb.y1 - cb.y0;
-      const segs = (cb.segs ?? [])
-        .filter((sg) => sg.passes > 0)
-        .map((sg) => ({ data: concat(sg.chunks ?? []), passes: sg.passes }));
+      const segs = (cb.segs ?? []).filter((sg) => sg.passes > 0).map((sg) => ({ data: dataOf(sg), passes: sg.passes }));
       cb.segs = null;
       if (!segs.length) continue;
       const bpn = x.roi + cb.numbps;
@@ -1411,6 +1428,12 @@ function tileSlots({ tc }: Layout): number[] {
     }
   }
   return out;
+}
+
+function dataOf({ body, pieces }: CodeSeg): Uint8Array {
+  const parts: Uint8Array[] = [];
+  for (let i = 0; pieces && i < pieces.length; i += 2) parts.push(body.subarray(pieces[i], pieces[i + 1]));
+  return concat(parts);
 }
 
 function concat(parts: readonly Uint8Array[]): Uint8Array {

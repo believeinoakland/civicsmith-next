@@ -79,6 +79,7 @@ const CONTENTS = 256;
 const PARMS = 512;
 const PROCS = 1024;
 const LOOKS = 2048;
+const STATES = 4096;
 
 /** Marks on the objects of a file, two bytes each. */
 class Marks {
@@ -306,7 +307,7 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
     if (isDict(ap))
       for (const k of ["N", "R", "D"]) {
         const entry = ap.map[k];
-        if (!isNew(entry, LOOKS)) continue;
+        if (!isNew(entry, STATES)) continue;
         const a = deref(entry);
         const n = refNum(entry);
         if (n !== null && isStream(a)) marks.add(n, CONTENT);
@@ -388,11 +389,27 @@ const isSpace = (c: number | undefined): boolean =>
   c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0x0b || c === 0xa0;
 const isWord = (c: number | undefined): boolean =>
   c !== undefined && ((c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x5f);
-const isAt = (d: Uint8Array, at: number, word: string): boolean => {
-  for (let i = 0; i < word.length; i++) if (d[at + i] !== word.charCodeAt(i)) return false;
-  return !isWord(d[at + word.length]);
+/** Where the name `word` that begins at `at` ends, any letter of it by its number too (`/D#43T`), or 0 for another. */
+const endOf = (d: Uint8Array, at: number, word: string): number => {
+  for (let i = 0; i < word.length; i++) {
+    let c = d[at++];
+    if (i > 0 && c === 0x23) {
+      c = Number.parseInt(String.fromCharCode(d[at] ?? 0, d[at + 1] ?? 0), 16);
+      at += 2;
+    }
+    if (c !== word.charCodeAt(i)) return 0;
+  }
+  return isWord(d[at]) || d[at] === 0x23 ? 0 : at;
 };
-const isJpegName = (d: Uint8Array, at: number): boolean => isAt(d, at, "/DCT") || isAt(d, at, "/DCTDecode");
+const endOfJpegName = (d: Uint8Array, at: number): number => endOf(d, at, "/DCT") || endOf(d, at, "/DCTDecode");
+/** Past the blanks and the comments that stand from `at`. */
+const pastBlanks = (d: Uint8Array, at: number, to: number): number => {
+  for (; at < to; at++) {
+    if (d[at] === 0x25) while (at < to && d[at] !== 0x0a && d[at] !== 0x0d) at++;
+    else if (!isSpace(d[at]) && d[at] !== 0) break;
+  }
+  return Math.min(at, to);
+};
 
 // Whether an inline picture's entries, which stand from `from` to `to`, name JPEG as its filter or as one of a list of
 // them. Read by the byte, since what stands there may be as long as a page's whole content.
@@ -401,12 +418,11 @@ function namesJpeg(d: Uint8Array, from: number, to: number): boolean {
   for (let i = from; i < to; i++) {
     if (d[i] === 0x5d) isInList = false;
     if (d[i] !== 0x2f) continue;
-    if (isInList && isJpegName(d, i)) return true;
-    const length = isAt(d, i, "/Filter") ? 7 : isAt(d, i, "/F") ? 2 : 0;
-    if (length === 0) continue;
-    let at = i + length;
-    while (at < to && isSpace(d[at])) at++;
-    if (isJpegName(d, at)) return true;
+    if (isInList && endOfJpegName(d, i)) return true;
+    const end = endOf(d, i, "/Filter") || endOf(d, i, "/F");
+    if (end === 0) continue;
+    const at = pastBlanks(d, end, to);
+    if (endOfJpegName(d, at)) return true;
     isInList ||= d[at] === 0x5b;
     i = at - 1;
   }
@@ -421,11 +437,19 @@ async function inlineImages(file: PdfRevision, stream: PdfStream, num: number): 
     c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0;
   const delim = (c: number | undefined): boolean => ws(c) || c === 0x5d || c === 0x29 || c === 0x3e || c === 0x7d;
   const isDataAt = (at: number): boolean => ws(d[at - 1]) && d[at] === 0x49 && d[at + 1] === 0x44 && ws(d[at + 2]);
-  // A page's content may be parted between any two words, so a picture's entries may have begun in the stream before.
+  // A page's content may be parted between any two words, so a picture's entries may have begun in a stream before, and
+  // go on in one after. There a filter's name stands before another entry, a list's end or the data; one that content
+  // itself names stands before what is done with it.
   let isBegun = false;
-  for (let i = 0, isNamed = false; i + 2 < d.length; i++) {
-    if (!isBegun && d[i] === 0x2f) isNamed ||= isJpegName(d, i);
-    if (!isBegun && isNamed && isDataAt(i)) throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
+  for (let i = 0; i + 2 < d.length; i++) {
+    const end = !isBegun && d[i] === 0x2f ? endOfJpegName(d, i) : 0;
+    if (end > 0) {
+      const next = pastBlanks(d, end, d.length);
+      if (next === d.length || d[next] === 0x2f || d[next] === 0x5d || (d[next] === 0x49 && d[next + 1] === 0x44))
+        throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
+      i = next - 1;
+      continue;
+    }
     if (d[i] !== 0x42 || d[i + 1] !== 0x49 || !ws(d[i + 2]) || (i > 0 && !delim(d[i - 1]))) continue;
     isBegun = true;
     let j = i + 2;

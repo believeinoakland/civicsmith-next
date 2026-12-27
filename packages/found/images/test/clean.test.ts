@@ -138,13 +138,35 @@ test("a PDF that holds a second definition of an object in an object stream, or 
     assert.deepEqual(secretsIn((await copy(b)).bytes), []);
 });
 
-test("a JPEG that a page paints inline is refused where its entries are parted between two of the page's contents", async () => {
+test("a JPEG that a page paints inline is refused however its entries are parted between the page's contents or written", async () => {
+  const page = (...contents: string[]) =>
+    makePdf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      `<< /Type /Page /Parent 2 0 R /Contents [${contents.map((_, i) => `${4 + i} 0 R`).join(" ")}] >>`,
+      ...contents.map((s) => ({ dict: "<< >>", data: enc(s) })),
+    ]);
+  for (const contents of [
+    ["q BI /W 8 /H 8 /F", "/DCT ID xx EI Q"],
+    ["q BI /W 8 /H 8", "/F /DCT", "ID xx EI Q"],
+    ["q BI /W 8", "/F [/DCT] /H 8", "ID xx EI Q"],
+    ["q BI /W 8 /H 8 /F %\n/D#43T ID xx EI Q"],
+  ])
+    refused(await clean(page(...contents)), "image-not-cleanable");
+  // A picture of the page's own by that name is no filter.
+  assert.deepEqual(await clean(page("q /DCT Do Q (Your ID is) Tj")), { ok: true, clean: true, format: "pdf" });
+});
+
+test("an appearance is looked through where one object gives an annotation's looks and the states of another's", async () => {
   const src = makePdf([
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /Contents [4 0 R 5 0 R] >>",
-    { dict: "<< >>", data: enc("q BI /W 8 /H 8 /F") },
-    { dict: "<< >>", data: enc("/DCT ID xx EI Q") },
+    "<< /Type /Page /Parent 2 0 R /Annots [4 0 R 5 0 R] >>",
+    "<< /Subtype /Stamp /AP << /N 6 0 R >> >>",
+    "<< /Subtype /Stamp /AP 6 0 R >>",
+    "<< /N 7 0 R >>",
+    "<< /On 8 0 R >>",
+    { dict: "<< >>", data: enc("BI /F /DCT ID xx EI") },
   ]);
   refused(await clean(src), "image-not-cleanable");
 });
