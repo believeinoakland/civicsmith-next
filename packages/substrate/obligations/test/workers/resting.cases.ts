@@ -52,6 +52,7 @@ import {
   PROJECT_A,
   page,
   payment,
+  portion,
   refusedWith,
   value,
   type World,
@@ -670,5 +671,43 @@ export const Cases = casesObject({
       passed(5000);
       await firePass(w);
       assert.deepEqual([await states(), live()], [["pending"], 1]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a duty says that something went of whether its source is in force, where a bound of the law or its provision was read in a letter's old file, and no recorded change keeps that for another reader":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence] = [captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const office = await entity(w);
+      const period = {
+        start: { stated: true, date: day("2020-01-01"), cites: page(letter, 3) },
+        end: { stated: false },
+      };
+      const law = await norm(w, { held: { state: "text", text: [page(letter, 2), page(captured(w))] }, period });
+      await portion(w, law, "2.1");
+      const under = (path: string | null) =>
+        declared(w, fields(office, law, { source: { kind: "norm", norm: law.id, path } }));
+      const [whole, part] = [await under(null), await under("2.1")];
+      const told = async (obligation: string) => {
+        const read = (await looked(w, readObligation, { obligation, at: "2026-06-01" })).inForce;
+        return "answer" in read ? (read.answer.removed ?? []).map(({ document }) => document) : assert.fail("a law's");
+      };
+      assert.deepEqual([await told(whole), await told(part)], [[], []]);
+      w.clock.set(w.clock.now() + 1000);
+      await givesWay(w, letter, confidence);
+      assert.deepEqual([await told(whole), await told(part)], [[letter], [letter]]);
+      w.clock.set(w.clock.now() + 1000);
+      await firePass(w);
+      for (const obligation of [whole, part]) {
+        const ask = { obligation, occurrence: null, knownOn: null, after: null, limit: 10 };
+        const { items } = await looked(w, transitionsOf, ask);
+        assert.notEqual(items.length, 0);
+        for (const { derivation } of items) {
+          const read = derivation.sourceInForce;
+          assert.deepEqual("answer" in read ? read.answer.removed : assert.fail("a law's"), []);
+        }
+      }
     },
 });

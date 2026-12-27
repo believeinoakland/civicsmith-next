@@ -340,7 +340,8 @@ export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESIm
 /** A recorded change of an occurrence's state: the obligation and occurrence, the state, the instant it was derived as
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
  *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
- *  Never rewritten by a later capture, correction or rule change. */
+ *  Never rewritten by a later capture, correction or rule change. Its derivation never says that something went (a
+ *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant

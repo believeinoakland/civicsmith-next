@@ -10,7 +10,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type InForceAnswer, inForce, normOf } from "@civicsmith/substrate-norms";
+import { type InForceAnswer, inForce, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
@@ -233,8 +233,15 @@ export function withdrawalOf(row: Row): Withdrawal | null {
 export const matterKey = (matter: Matter | null): string | null =>
   matter === null ? null : "document" in matter ? `document:${matter.document}` : `proceeding:${matter.proceeding}`;
 
-/** A norm's in-force answer read as undetermined where the read was refused. */
-const unread = (): InForceAnswer => ({ answer: "undetermined", reason: { noVersionDecides: [] }, version: null });
+/** A norm's in-force answer read as undetermined where the read was refused, as where the provision went with a letter's
+ *  old file, with what the call is told went from the norm. */
+// canon:tnxf4b — The removal of cited material is never silent
+function unread(state: ObligationsState, ctx: CallContext, norm: NormId): InForceAnswer {
+  const read = normOf(state.norms, ctx, norm);
+  const removed = read.ok ? read.value.removed : [];
+  const answer = { answer: "undetermined", reason: { noVersionDecides: [] }, version: null } as const;
+  return removed.length === 0 ? answer : { ...answer, removed };
+}
 
 /** Whether the obligation is in force on the date, derived on the read: the held norm's or order's answer; practice, a
  *  dependency or a recommendation held as what it is; a contract's clause held under the contract, with its period
@@ -254,7 +261,7 @@ export function inForceOn(
     case "norm":
     case "court": {
       const answer = inForce(state.norms, ctx, { norm: s.norm, path: s.path, date: day });
-      return { source: s.kind, answer: answer.ok ? answer.value : unread() };
+      return { source: s.kind, answer: answer.ok ? answer.value : unread(state, ctx, s.norm) };
     }
     case "clause":
       return { source: "clause", heldAs: "clause", period };

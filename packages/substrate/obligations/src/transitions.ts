@@ -77,6 +77,12 @@ const lastRecorded = (state: ObligationsState, { row: { id }, gone }: Held, key:
     )
     .find((one) => daysStand(state, one, gone(text(one.recorded_at) as Instant)));
 
+/** A derivation as it is recorded: what a source told the pass that something went is that call's alone, and each reader is
+ *  told their own beside the duty, so nothing of it is kept. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const untold = (derivation: Occurrence["derivation"]): string =>
+  JSON.stringify(derivation, (name, value) => (name === "removed" ? [] : value));
+
 /** When a change read in the documents is recorded: after every file of theirs that gave way (`nowOf`), and no sooner than
  *  the version it is derived from was made or the change before it recorded, since what was recorded is read as in the
  *  order of time. */
@@ -222,7 +228,7 @@ async function recordPart(
           recorded_at: at,
           cause: causeOf(last, occurrence, rests),
           trigger: JSON.stringify(occurrence.trigger),
-          derivation: JSON.stringify(placeless(occurrence.derivation, held.gone(at))),
+          derivation: untold(placeless(occurrence.derivation, held.gone(at))),
           rests: JSON.stringify({ ...rests, eventBeside: eventBeside(state, ctx, occurrence, rests) }),
           documents: canonical(documents),
           author: ctx.caller,
