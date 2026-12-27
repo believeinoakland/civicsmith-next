@@ -14,6 +14,7 @@
     "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/ui-action": "workspace:*",
     "@civicsmith/ui-document": "workspace:*",
     "@civicsmith/ui-entry": "workspace:*",
     "@civicsmith/ui-feed": "workspace:*",

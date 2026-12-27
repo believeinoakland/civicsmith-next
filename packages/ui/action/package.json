@@ -1,0 +1,32 @@
+{
+  "name": "@civicsmith/ui-action",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-instance": "workspace:*",
+    "@civicsmith/slice-action": "workspace:*",
+    "@civicsmith/slice-action-dates": "workspace:*",
+    "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-find": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
+    "@civicsmith/slice-success-records": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

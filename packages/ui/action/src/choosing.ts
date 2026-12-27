@@ -1,0 +1,373 @@
+// Choosing something the record holds by its words: somebody or something of its registry, such as the office an action
+// speaks to; something the team holds that an action rests on; or a passage that states a day. A line to look by, and what
+// it finds, each with the press that takes it. Nothing is ever chosen beforehand.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  type Ask,
+  act,
+  called,
+  field,
+  foundIn,
+  layout,
+  look,
+  type Phrase,
+  press,
+  type Reading,
+  row,
+  said,
+  searchBox,
+  state,
+  strong,
+  together,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
+import { type Answer, OPS } from "./ops.ts";
+import { asked, courtBefore, isUnread, line, note, small, space, subjectNamed, valueOf } from "./parts.ts";
+
+/** What is being looked for, and for which choice on the screen. */
+export type Looking = { readonly for: string; readonly words: string } | null;
+export type Named = { readonly id: string; readonly name: string };
+/** A passage somebody chose: the document, the place in it, and what the page calls them. */
+export type Passage = Named & {
+  readonly place: { readonly kind: string; readonly ref: string; readonly page?: number };
+};
+
+type Subjects = Answer<"subjectsNamed">;
+type Found = Answer<"search">;
+/** How many are asked for, and of them how many are shown. */
+const ASKED = 50;
+const MOST = 8;
+
+/** The line to look by, and what came of it. */
+function looking<T>(given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly looking: Looking;
+  readonly look: (looking: Looking) => void;
+  readonly found: Reading<T> | undefined;
+  /** Each thing found, as its row, and whether that is all there is as far as is known. */
+  readonly shown: (found: T) => { readonly rows: readonly View[]; readonly whole: boolean };
+  /** What is offered where nothing was found, all of it having been looked through. */
+  readonly none?: (words: string) => View | null;
+}): View {
+  const { name, label } = given;
+  const words = given.looking?.for === name ? given.looking.words : "";
+  return layout(
+    "stack",
+    strong(said(label)),
+    searchBox(
+      { name: `look-${name}`, label, ...(given.help !== undefined && { help: given.help }), most: 200 },
+      press({
+        key: name,
+        label: "screen.find.look",
+        means: "screen.find.look-means",
+        icon: "search",
+        does: ({ typed }) => given.look({ for: name, words: typed(`look-${name}`).trim() }),
+      }),
+    ),
+    words === ""
+      ? null
+      : state(asked(given.found), (found) => {
+          const { rows, whole } = given.shown(found as T);
+          return rows.length > 0
+            ? together(layout("sheet", ...rows), whole ? null : small(said("screen.find.look-more")))
+            : together(
+                small(
+                  said({ key: whole ? "screen.find.look-none" : "screen.find.look-none-so-far", values: { words } }),
+                ),
+                given.none?.(words) ?? null,
+              );
+        }),
+  );
+}
+
+const choose = (key: string, does: () => void): View =>
+  press({ key, label: "screen.find.choose-it", means: "screen.find.choose-it-means", does });
+/** What was chosen, with the way to choose another. */
+export const chosenShown = (name: string, label: Phrase, shown: View, beneath: View | null, clear: () => void): View =>
+  layout(
+    "stack",
+    strong(said(label)),
+    layout(
+      "sheet",
+      row({
+        words: strong(shown),
+        beneath,
+        end: press({
+          key: name,
+          label: "screen.find.choose-another",
+          means: "screen.find.choose-another-means",
+          tone: "quiet",
+          does: clear,
+        }),
+      }),
+    ),
+  );
+
+// ---- somebody or something of the registry ----
+
+export const askSubjects = (looked: Looking, name: string): Ask<Subjects> | null =>
+  looked?.for !== name || looked.words === ""
+    ? null
+    : look(OPS.subjectsNamed, { words: looked.words, kinds: null, after: null, limit: ASKED });
+
+export type Office = {
+  readonly stands: Reading<Answer<"officesAsHeld">> | undefined;
+  readonly holder: Reading<Answer<"holderAt">> | undefined;
+  readonly labels: Reading<Answer<"labelsOf">> | undefined;
+};
+/** How an office stands in the record: whether anybody confirmed it, that it is really another, and who holds it today. */
+// canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
+export function officeStands({ stands, holder, labels }: Office): View {
+  const one = valueOf(stands)?.[0];
+  const holds = valueOf(holder);
+  return line(
+    isUnread(stands)
+      ? said("screen.places.office-unread")
+      : one === undefined
+        ? null
+        : one.readAs !== null
+          ? together(said("screen.places.office-really"), space, subjectNamed(labels, String(one.readAs)))
+          : said(one.latest === null ? "screen.action.office-unconfirmed" : "screen.action.office-confirmed"),
+    isUnread(holder)
+      ? said("screen.action.holder-unread")
+      : holds === null
+        ? null
+        : holds.holder !== null
+          ? together(said("screen.action.held-by"), space, subjectNamed(labels, String(holds.holder)))
+          : holds.undetermined === "no_line_covers"
+            ? said("screen.action.holder-none")
+            : undetermined(said("screen.action.holder-untold")),
+  );
+}
+
+/** Choosing whom an action speaks to. Of what isn't of a fitting kind, who keeps it or answers for it can be asked. One
+ *  that the record doesn't hold is entered there first, by its name alone. */
+// canon:01a54q — An action is addressed to a role, never to a private individual
+export function choosingSubject(given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help: Phrase;
+  /** The kinds that can be chosen, and the kinds under which a new one can be entered. */
+  readonly kinds: readonly string[];
+  readonly enters: readonly ("office" | "institution" | "body" | "movement" | "source")[];
+  readonly looking: Looking;
+  readonly look: (looking: Looking) => void;
+  readonly found: Reading<Subjects> | undefined;
+  readonly court: Reading<Answer<"courtNotice">>;
+  readonly choose: (chosen: Named) => void;
+  readonly keeps?: (about: Named) => void;
+}): View {
+  const { name, kinds, enters } = given;
+  const kindIn = `new-kind-${name}`;
+  const before = courtBefore(given.court, OPS.createEntity.name);
+  return looking<Subjects>({
+    ...given,
+    shown: ({ items, next }) => {
+      const fits = items.filter(({ kind }) => kinds.includes(kind) || (given.keeps !== undefined && kind !== "person"));
+      return {
+        whole: next === null && fits.length <= MOST,
+        rows: fits.slice(0, MOST).map((one) => {
+          const named = { id: String(one.id), name: one.label };
+          const { keeps } = given;
+          return row({
+            key: named.id,
+            words: called(one.label),
+            beneath: said(codeWord("entities", one.kind)),
+            end: kinds.includes(one.kind)
+              ? choose(`${name}-${named.id}`, () => given.choose(named))
+              : keeps === undefined
+                ? null
+                : press({
+                    key: `${name}-${named.id}`,
+                    label: "screen.action.who-answers",
+                    means: "screen.action.who-answers-means",
+                    tone: "quiet",
+                    does: () => keeps(named),
+                  }),
+          });
+        }),
+      };
+    },
+    none: (words) =>
+      layout(
+        "stack",
+        note(said("screen.action.enter-says")),
+        before.note,
+        enters.length === 1
+          ? null
+          : field({
+              name: kindIn,
+              label: "screen.ties.new-kind",
+              takes: { one: enters.map((value) => ({ value, words: said(codeWord("entities", value)) })) },
+              choices: "plain",
+            }),
+        act(OPS.createEntity, {
+          key: name,
+          label: { key: "screen.action.enter", values: { name: words } },
+          args: ({ chosen }) => {
+            const kind = enters.length === 1 ? enters[0] : chosen(kindIn);
+            return kind == null ? { missing: "screen.ties.new-kind-needed" } : { kind, label: words, aliases: [] };
+          },
+          next: async ({ written: { entity } }, _given, send) => {
+            given.choose({ id: String(entity), name: words });
+            if (before.note !== null) await send(OPS.toldOfCourt, { occasion: OPS.createEntity.name });
+          },
+        }),
+      ),
+  });
+}
+
+/** The offices that keep something or answer for it, as the record says; none is chosen for the member. */
+export const officesSuggested = (
+  about: Named,
+  suggested: Reading<Answer<"suggestOffices">> | undefined,
+  labels: Reading<Answer<"labelsOf">> | undefined,
+  take: (office: Named) => void,
+): View =>
+  layout(
+    "stack",
+    small(said({ key: "screen.action.answers-for", values: { name: about.name } })),
+    state(
+      asked(suggested),
+      ({ offices }) =>
+        layout(
+          "sheet",
+          ...offices.map(({ office, because }) => {
+            const name = valueOf(labels)?.find(({ id }) => String(id) === String(office))?.label ?? null;
+            return row({
+              key: String(office),
+              words: subjectNamed(labels, String(office)),
+              beneath: said(codeWord("action", because)),
+              end: name === null ? null : choose(`suggested-${office}`, () => take({ id: String(office), name })),
+            });
+          }),
+        ),
+      {
+        none: ({ offices }) => offices.length === 0,
+        empty: small(said("screen.action.answers-for-none")),
+      },
+    ),
+  );
+
+// ---- what the team holds, and a passage of it ----
+
+export const askHeld = (looked: Looking, name: string, lanes: readonly ("documents" | "team" | "passages")[]) =>
+  looked?.for !== name || looked.words === ""
+    ? null
+    : look(OPS.search, {
+        ask: {
+          query: looked.words,
+          within: { in: "whole", from: null },
+          only: null,
+          lanes,
+          on: null,
+          join: null,
+        },
+        after: null,
+        limit: ASKED,
+      });
+
+/** Whether all there is was looked through, as far as is known. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const isWhole = ({ lanes }: Found): boolean =>
+  lanes.every((lane) =>
+    lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
+  );
+const documentName = (found: Found, id: unknown): string => {
+  const held = found.documents.find(({ document }) => String(document) === String(id));
+  return held?.name?.trim() || held?.address || held?.uncaptured || "";
+};
+const nameOr = (name: string, none: Phrase): View => (name === "" ? said(none) : called(name));
+
+export type Held = Named & { readonly kind: "question" | "document" };
+/** Choosing a question or a document that the team holds. */
+export const choosingHeld = (given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly looking: Looking;
+  readonly look: (looking: Looking) => void;
+  readonly found: Reading<Found> | undefined;
+  readonly choose: (held: Held) => void;
+}): View =>
+  looking<Found>({
+    ...given,
+    shown: (found) => {
+      const all = found.lanes.flatMap((lane): readonly { readonly held: Held; readonly shown: View }[] => {
+        if (!lane.searched) return [];
+        if (lane.of === "documents")
+          return lane.hits.map(({ document }) => {
+            const name = documentName(found, document);
+            const shown = nameOr(name, "screen.intake.no-name");
+            return { held: { kind: "document", id: String(document), name }, shown };
+          });
+        if (lane.of === "team")
+          return lane.hits
+            .filter(({ type }) => type === "inquiry")
+            .map(({ item, title }) => ({
+              held: { kind: "question", id: String(item), name: title ?? "" },
+              shown: nameOr(title ?? "", "screen.find.no-title"),
+            }));
+        return [];
+      });
+      return {
+        whole: isWhole(found) && all.length <= 2 * MOST,
+        rows: all.slice(0, 2 * MOST).map(({ held, shown }) =>
+          row({
+            key: held.id,
+            words: shown,
+            beneath: said(held.kind === "document" ? "screen.find.kind-document" : "screen.find.kind-question"),
+            end: choose(`${given.name}-${held.id}`, () => given.choose(held)),
+          }),
+        ),
+      };
+    },
+  });
+
+/** Choosing the passage that states a day. */
+export const choosingPassage = (given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly looking: Looking;
+  readonly look: (looking: Looking) => void;
+  readonly found: Reading<Found> | undefined;
+  readonly choose: (passage: Passage) => void;
+}): View =>
+  looking<Found>({
+    ...given,
+    shown: (found) => {
+      const all = found.lanes.flatMap((lane) => (lane.searched && lane.of === "passages" ? lane.hits : []));
+      return {
+        whole: isWhole(found) && all.length <= MOST,
+        rows: all.slice(0, MOST).flatMap(({ document, place, excerpt }, at) => {
+          if (place === null || excerpt === null) return [];
+          const { text, matches, cutBefore, cutAfter } = excerpt;
+          const shift = cutBefore ? 1 : 0;
+          const name = documentName(found, document);
+          return [
+            row({
+              key: `${document}-${at}`,
+              words: foundIn(
+                `${cutBefore ? "…" : ""}${text}${cutAfter ? "…" : ""}`,
+                matches.map(({ from, to }) => ({ from: from + shift, to: to + shift })),
+              ),
+              beneath: line(nameOr(name, "screen.intake.no-name"), placeSaid(place)),
+              end: choose(`${given.name}-${document}-${at}`, () => given.choose({ id: String(document), name, place })),
+            }),
+          ];
+        }),
+      };
+    },
+  });
+/** A place in a document: a page by its number, any other as its reader names it. */
+export const placeSaid = ({ kind, ref, page }: Passage["place"]): View =>
+  kind === "document"
+    ? said("screen.document.whole")
+    : page === undefined
+      ? called(ref)
+      : said({ key: "screen.document.page", values: { page: page + 1 } });

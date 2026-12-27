@@ -1,0 +1,261 @@
+// The dates an action is due with: what the rules of the team's places would give, each a proposal until a member states
+// it; and a day a member gives by hand, with where it comes from.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { LawShown } from "@civicsmith/slice-action";
+import type { ClockProposed, ClockShown } from "@civicsmith/slice-action-dates";
+import {
+  act,
+  called,
+  field,
+  fold,
+  form,
+  layout,
+  type Phrase,
+  paragraph,
+  type Reading,
+  row,
+  said,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
+import { choosingPassage, chosenShown, type Looking, type Passage, placeSaid } from "./choosing.ts";
+import { type DueTold, dueInLine, startWanted, workedOut } from "./due.ts";
+import { type Answer, OPS, type Taken } from "./ops.ts";
+import { courtBefore, small, space, worded, wordsOf } from "./parts.ts";
+import { clockSaid } from "./shown.ts";
+
+type Basis = Taken<"stateClock">["states"]["basis"];
+type Court = Reading<Answer<"courtNotice">>;
+
+/** The date a proposal comes to if its rule is for the office, whether or not that can be told. */
+const toldOf = ({ due }: ClockProposed): DueTold => ("ifTheirs" in due ? due.ifTheirs : due) as DueTold;
+/** What a proposed date is still to be counted from, or `null` where it is counted. */
+export const wantedBy = (one: ClockProposed): string | null => startWanted(toldOf(one));
+
+/** A date that a rule would give: what is due, by whom, when, and how that was counted. Where it can't be told that the
+ *  rule is for this office it says so, with what the date is if it is. */
+// canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
+export function proposedSaid(name: string, one: ClockProposed): View {
+  const told = toldOf(one);
+  const { says, owedBy } = one.states;
+  const isTheirs = !("ifTheirs" in one.due);
+  return layout(
+    "stack",
+    paragraph(called(says), called(": "), dueInLine(told)),
+    small(said("screen.action.due-from"), space, said(codeWord("action-dates", owedBy))),
+    "ifTheirs" in one.due
+      ? small(undetermined(said(codeWord("action", one.due.code))), space, said("screen.action.if-theirs"))
+      : null,
+    startWanted(told) === null || !isTheirs ? fold(`${name}-how`, "screen.due-date.how", workedOut(name, told)) : null,
+  );
+}
+
+const lawsToChoose = (name: string, laws: readonly LawShown[], help?: Phrase): View =>
+  field({
+    name,
+    label: "screen.action.which-law",
+    ...(help !== undefined && { help }),
+    takes: { one: laws.map(({ law, citation }) => ({ value: String(law), words: wordsOf(citation) })) },
+    choices: "menu",
+  });
+
+/** The dates proposed for an action that stands, each with the act that states it. One whose start nobody recorded asks
+ *  for the day first. On a records request each names the law it cites. */
+export function proposals(given: {
+  readonly action: string;
+  readonly dates: readonly ClockProposed[];
+  readonly laws: readonly LawShown[];
+  readonly needsLaw: boolean;
+  readonly court: Court;
+}): View | null {
+  const { action, dates, laws, needsLaw } = given;
+  const before = courtBefore(given.court, OPS.stateClock.name);
+  if (dates.length === 0) return null;
+  return layout(
+    "stack",
+    before.note,
+    layout(
+      "sheet",
+      ...dates.map((one) => {
+        const [dayIn, lawIn] = [`start-${one.proposed}`, `law-${one.proposed}`];
+        const wanted = wantedBy(one);
+        return row({
+          key: one.proposed,
+          words: proposedSaid(one.proposed, one),
+          says: form(
+            wanted === null
+              ? null
+              : field({
+                  name: dayIn,
+                  label: "screen.action.start-day",
+                  help: "screen.action.start-day-help",
+                  takes: "day",
+                }),
+            laws.length === 0 ? null : lawsToChoose(lawIn, laws),
+            act(OPS.stateClock, {
+              key: one.proposed,
+              label: "screen.action.state-proposed",
+              args: ({ typed, chosen }) => {
+                const law = chosen(lawIn);
+                const at = typed(dayIn);
+                if (wanted !== null && at === "") return { missing: "screen.due-date.day-needed" };
+                if (needsLaw && law === null) return { missing: "screen.action.law-needed" };
+                const basis = wanted === null ? one.states.basis : { ...one.states.basis, anchor: { at } };
+                return {
+                  action,
+                  entry: one.entry,
+                  states: {
+                    says: worded(one.states.says),
+                    basis: basis as Basis,
+                    owedBy: one.states.owedBy,
+                    law,
+                    proposed: one.proposed,
+                  },
+                };
+              },
+              ...before.after,
+            }),
+          ),
+        });
+      }),
+    ),
+  );
+}
+
+// ---- a day given by hand ----
+
+/** Where a day that a member gives comes from. Every one but the team's own is stated by a passage that the record holds. */
+// canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+const BASES = ["window", "commitment", "report", "contract", "law"] as const;
+type ByHand = (typeof BASES)[number];
+const isBasis = (given: string): given is ByHand => (BASES as readonly string[]).includes(given);
+const basisOf = (from: ByHand, day: string, cited: Passage | null): Basis | null => {
+  if (from === "window") return { basis: "window", date: day } as unknown as Basis;
+  if (cited === null) return null;
+  const cites = { document: cited.id, extent: cited.place };
+  return (from === "commitment"
+    ? { basis: "commitment", date: day, cites }
+    : from === "law"
+      ? { basis: "rule", statedBy: "law", anchor: { at: day }, cites }
+      : { basis: "commitment", statedBy: from, date: day, cites }) as unknown as Basis;
+};
+
+/** Stating a date by hand: what is due, whose it is, the day, and where that comes from. */
+export function statingDate(given: {
+  readonly action: string;
+  readonly laws: readonly LawShown[];
+  readonly court: Court;
+  readonly basis: string;
+  readonly cites: Passage | null;
+  readonly looking: Looking;
+  readonly found: Reading<Answer<"search">> | undefined;
+  readonly remember: (some: {
+    readonly basis?: string;
+    readonly cites?: Passage | null;
+    readonly looking?: Looking;
+  }) => void;
+}): View {
+  const { action, laws, basis, cites, remember } = given;
+  const before = courtBefore(given.court, OPS.stateClock.name);
+  const from = isBasis(basis) ? basis : null;
+  const isCited = from !== null && from !== "window";
+  return fold(
+    "own-date",
+    "screen.action.own-date",
+    layout(
+      "stack",
+      small(said("screen.action.own-date-says")),
+      field({
+        name: "date-from",
+        label: "screen.due-date.what-sets-it",
+        takes: {
+          one: BASES.map((value) => ({
+            value,
+            words: said(`screen.due-date.by-${value}`),
+            means: `screen.due-date.by-${value}-means`,
+          })),
+        },
+        atOnce: { stands: basis, choose: (value) => remember({ basis: value }) },
+      }),
+      !isCited
+        ? null
+        : cites !== null
+          ? chosenShown(
+              "cites",
+              "screen.action.cites",
+              cites.name === "" ? said("screen.intake.no-name") : called(cites.name),
+              placeSaid(cites.place),
+              () => remember({ cites: null }),
+            )
+          : choosingPassage({
+              name: "cites",
+              label: "screen.action.cites",
+              help: "screen.action.cites-help",
+              looking: given.looking,
+              look: (looking) => remember({ looking }),
+              found: given.found,
+              choose: (passage) => remember({ cites: passage, looking: null }),
+            }),
+      form(
+        field({ name: "date-says", label: "screen.action.what-is-due", takes: "line", most: 500, ownWords: true }),
+        field({ name: "date-day", label: "screen.due-date.stated-day", takes: "day" }),
+        field({
+          name: "date-owed",
+          label: "screen.action.whose-date",
+          takes: {
+            one: (["them", "us", "undetermined"] as const).map((value) => ({
+              value,
+              words: said(codeWord("action-dates", value)),
+            })),
+          },
+          choices: "plain",
+        }),
+        from !== "law"
+          ? null
+          : laws.length === 0
+            ? small(said("screen.action.law-first"))
+            : lawsToChoose("date-law", laws, "screen.action.which-law-help"),
+        before.note,
+        act(OPS.stateClock, {
+          key: "own",
+          label: "screen.action.state-date",
+          args: ({ typed, chosen }) => {
+            const [says, day, owedBy] = [typed("date-says").trim(), typed("date-day"), chosen("date-owed")];
+            if (from === null) return { missing: "screen.due-date.basis-needed" };
+            if (isCited && cites === null) return { missing: "screen.action.cites-needed" };
+            if (says === "") return { missing: "screen.action.what-is-due-needed" };
+            if (day === "") return { missing: "screen.due-date.day-needed" };
+            if (owedBy !== "them" && owedBy !== "us" && owedBy !== "undetermined")
+              return { missing: "screen.action.whose-date-needed" };
+            const law = from === "law" ? chosen("date-law") : null;
+            if (from === "law" && law === null) return { missing: "screen.action.law-needed" };
+            return {
+              action,
+              entry: null,
+              states: { says: worded(says), basis: basisOf(from, day, cites) as Basis, owedBy, law, proposed: null },
+            };
+          },
+          ...before.after,
+          then: () => remember({ basis: "", cites: null }),
+        }),
+      ),
+    ),
+  );
+}
+
+/** The dates that stand on an action, each as a sentence with how it was worked out. */
+export const datesStanding = (clocks: readonly ClockShown[]): View =>
+  layout(
+    "sheet",
+    ...clocks.map((clock) =>
+      row({
+        key: String(clock.clock),
+        words: clockSaid(clock),
+        beneath:
+          clock.due === null
+            ? null
+            : fold(`${clock.clock}-how`, "screen.due-date.how", workedOut(String(clock.clock), clock.due as DueTold)),
+      }),
+    ),
+  );

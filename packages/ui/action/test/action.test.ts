@@ -1,0 +1,186 @@
+// What these screens say and offer, drawn from given readings. They need no browser.
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as authority from "@civicsmith/kernel-authority";
+import * as instance from "@civicsmith/kernel-instance";
+import * as acting from "@civicsmith/slice-action";
+import * as dates from "@civicsmith/slice-action-dates";
+import * as determining from "@civicsmith/slice-determinations";
+import * as finding from "@civicsmith/slice-find";
+import * as stances from "@civicsmith/slice-project-stances";
+import * as successes from "@civicsmith/slice-success-records";
+import * as entities from "@civicsmith/substrate-entities";
+import * as organisations from "@civicsmith/substrate-organisations";
+import * as feed from "@civicsmith/ui-feed";
+import { misnamed } from "@civicsmith/ui-shell";
+import { actions } from "../src/actions.ts";
+import { OPS } from "../src/ops.ts";
+import { startAction } from "../src/start-action.ts";
+import { action, clock, drawn, OWN, page, UNREAD, yes } from "./drawn.ts";
+
+// canon:rzqj80 — Every use of another package names an item of its contract
+test("each op is asked for by its own name", () => {
+  const owners = {
+    ...authority,
+    ...instance,
+    ...acting,
+    ...dates,
+    ...determining,
+    ...finding,
+    ...stances,
+    ...successes,
+    ...entities,
+    ...organisations,
+    ...feed,
+  };
+  const ops = Object.fromEntries(Object.keys(OPS).map((name) => [name, owners[name as keyof typeof owners]]));
+  assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
+});
+
+// ---- the Action dashboard ----
+
+const FEED = {
+  items: [],
+  next: null,
+  sources: [],
+  classes: { to_do: "read", noticed: "read", status: "read" },
+  quieted: 0,
+};
+const listed = (...items: readonly object[]) => yes({ given: page(...items), each: [yes([])] });
+
+// canon:9egx2d — The Action dashboard
+test("the dashboard says whose move an action is, and its next date as a sentence with the law it comes from", () => {
+  const theirs = action({ next: clock({}) });
+  const { says } = drawn(actions, { readings: { all: listed(theirs), feed: yes(FEED), passed: yes(page()) } });
+  assert.ok(says("screen.action.their-move"));
+  assert.ok(says("screen.action.comes-them"));
+  assert.ok(says("screen.due-date.set-by-law"));
+  assert.ok(says("screen.actions.needs-none"));
+});
+
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+test("a date that passed is told as nothing recorded, and never as a rule broken", () => {
+  const passed = clock({ stands: "overdue" });
+  const { says } = drawn(actions, {
+    readings: { all: listed(action({ next: passed })), passed: yes(page(passed)) },
+  });
+  assert.ok(says("screen.action.passed-them"));
+  assert.ok(says("screen.actions.passed-them"));
+});
+
+// canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
+test("an action whose risk nobody stated reads undetermined, whatever its kind's is", () => {
+  const { says } = drawn(actions, {
+    readings: {
+      all: listed(action({ tier: { ofKind: "file_freely", stated: "undetermined", governs: "undetermined" } })),
+    },
+  });
+  assert.ok(says("screen.action.tier-nobody"));
+});
+
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("what couldn't be read is never told as nothing", () => {
+  const { says } = drawn(actions, {
+    readings: { feed: yes({ ...FEED, classes: { ...FEED.classes, to_do: "failed" } }), passed: UNREAD, all: listed() },
+  });
+  assert.ok(says("screen.project-dashboard.next-untold"));
+  assert.ok(!says("screen.actions.needs-none"));
+  assert.ok(says("screen.project-dashboard.pressing-unread"));
+});
+
+// ---- Start an action ----
+
+const KINDS = yes({
+  kinds: ["records_request", "request_for_comment", "other"].map((kind) => ({
+    kind,
+    tier: "undetermined",
+    evidenceSeeking: kind !== "other",
+    recognition: false,
+    guide: null,
+    level: null,
+    venue: null,
+    laws: [],
+  })),
+});
+const JUDGED = {
+  refusedFor: [],
+  kind: null,
+  dates: [],
+  rests: [],
+  discloses: [],
+  openWithOffice: [],
+};
+const READINGS = { own: yes([OWN]), kinds: KINDS, court: yes({ tell: false, told: [] }) };
+
+// canon:hm51ea — Start an action
+test("a records request is led to its own steps, and any other kind can be started here", () => {
+  const request = drawn(startAction, {
+    subject: OWN.project,
+    readings: READINGS,
+    memory: { kind: "records_request" },
+  });
+  assert.ok(request.says("screen.start-action.is-records"));
+  assert.deepEqual(request.acts, []);
+  const other = drawn(startAction, { subject: OWN.project, readings: READINGS, memory: { kind: "other" } });
+  assert.ok(other.acts.includes("create_action"));
+});
+
+test("whoever is only invited to the project, or may not contribute, is offered nothing", () => {
+  const invited = drawn(startAction, {
+    subject: OWN.project,
+    readings: { ...READINGS, own: yes([{ ...OWN, position: "invited" }]) },
+    memory: { kind: "other" },
+  });
+  assert.ok(invited.says("screen.start-action.only-invited"));
+  assert.deepEqual(invited.acts, []);
+  const reader = drawn(startAction, { readings: READINGS, memory: { kind: "other" }, capabilities: [] });
+  assert.deepEqual(reader.acts, []);
+});
+
+// canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+test("a claim that no determination carries is refused beforehand, with every way on", () => {
+  const { says } = drawn(startAction, {
+    subject: OWN.project,
+    readings: { ...READINGS, judged: yes({ given: { ...JUDGED, refusedFor: ["breach_ungrounded"] }, each: [] }) },
+    memory: { kind: "other", claims: true },
+  });
+  assert.ok(says("screen.start-action.breach-leave"));
+  assert.ok(says("screen.start-action.breach-determine"));
+  assert.ok(says("screen.start-action.ground-deadline"));
+  assert.ok(says("screen.start-action.ground-act"));
+  assert.ok(!says("screen.start-action.judged-nothing"));
+});
+
+// canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
+test("once it is started, how careful to be and each date is the member's own act, and that nothing was sent is said", () => {
+  const { says, acts } = drawn(startAction, {
+    subject: OWN.project,
+    readings: {
+      ...READINGS,
+      started: yes({ given: { action: { ...action({}), laws: [], seen: "s" } }, each: [] }),
+      clocks: yes(page()),
+      proposed: yes({
+        dates: [
+          {
+            proposed: "rule.1",
+            entry: null,
+            states: { says: "Their answer", basis: { basis: "rule" }, owedBy: "them" },
+            due: {
+              undetermined: true,
+              code: "fact_absent",
+              why: { code: "event_unresolved", fills: { event: "received" } },
+              basisKind: "rule",
+              lawSet: true,
+            },
+          },
+        ],
+      }),
+    },
+    memory: { started: "ACTN-1" },
+  });
+  assert.ok(says("screen.start-action.nothing-sent"));
+  assert.ok(says("screen.action.start-wanted"));
+  assert.deepEqual(acts, ["change_with_reason", "state_clock", "state_clock"]);
+});
