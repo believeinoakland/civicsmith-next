@@ -949,6 +949,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       hidden,
       activeMember,
       demandKinds: () => ["records_act_order"],
+      jurisdiction,
       clock,
       randomness,
       whole: wholeNow,

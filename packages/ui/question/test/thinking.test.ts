@@ -33,6 +33,7 @@ const listed = (over: object = {}) => ({
   regrouped: null,
   drafted: null,
   suggested: null,
+  accuses: [],
   legLeftBehind: false,
   digest: "d",
   ...over,
@@ -133,7 +134,6 @@ test("a project stands on an accepted reading while it is open, and on no other"
     at: AT,
     falsifier: { stated: "Logs." },
     falsifierDrafted: null,
-    againstOffice: null,
     comment: null,
   };
   assert.ok(!stands({ state: "concluded", conclusion }, accepted).includes("stand_on_version"));
@@ -303,7 +303,6 @@ test("a project that concluded looks again for itself, also where what moved is 
     at: AT,
     falsifier: { stated: "Logs." },
     falsifierDrafted: null,
-    againstOffice: null,
     comment: null,
   };
   const shown = (over: object, own: object | null) =>
