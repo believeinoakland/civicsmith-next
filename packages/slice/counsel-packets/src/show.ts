@@ -1,7 +1,8 @@
 // A packet as it is read: its head, and what it holds, each part read anew from its owner under the call's sight; the
 // lists of packets; and the file of one.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type OffendingItems, type Op } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import {
   type DeterminationShown,
@@ -12,21 +13,24 @@ import {
   type RestsOn,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
-import { disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
+import { type BlankFilled, disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civicsmith/slice-filings";
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
+import type { InBandStamp } from "@civicsmith/slice-public-read";
 import { timeline } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { type Eyes, Eyes as EyesOf, type Pin, pinOf, type Why } from "./eyes.ts";
-import { actsIn, PACKET_MAX } from "./judge.ts";
+import { accusing, saidByAction, saidByBlanks } from "./accusing.ts";
+import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts";
+import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
 import { PACKET, VERSION } from "./tables.ts";
-import { accept, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
+import { accept, keyOf, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
 
 type Known = { readonly packet: PacketRow; readonly versions: readonly VersionRow[] };
 type Holds = NonNullable<C.PacketShown["holds"]>;
 type Head = Omit<C.PacketShown, "holds" | "seen">;
 type Words = ReturnType<State["words"]>;
+type ExportRefused = typeof C.exportPacket extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
 
 /** What a member wrote in one place of an act, `null` once it was expunged with it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -61,7 +65,7 @@ async function headOf(eyes: Eyes, known: Known, one: VersionRow, pins: readonly 
 export async function shownOf(eyes: Eyes, known: Known, version: number): Promise<C.PacketShown | null> {
   const one = known.versions.find((held) => held.version === version);
   if (one === undefined) return null;
-  const pins = eyes.state.pins(known.packet.packet, version).map(pinOf);
+  const pins = pinsOf(eyes.state, known.packet.packet, version);
   const words = eyes.state.words(one.act);
   // Taken with the words it is of, before anything is waited for.
   const seen = eyes.state.readAs(known.packet.packet, version);
@@ -90,23 +94,25 @@ async function holdsOf(
   const action = packet.action === null ? null : eyes.action(packet.action);
 
   const determinations: DeterminationShown[] = [];
-  const disclosing: RestsOnHeld[] = [];
+  const went: (readonly RemovedNote[] | undefined)[] = [];
   const matters: C.PacketMatter[] = [];
   for (const { named } of of("matter")) {
     if (named.is === "determination") {
       const shown = await determinationWhole(given.determinations, ctx, named.determination);
       if (!shown.ok) return null;
       determinations.push(shown.value);
-      const under = restsUnder(eyes, named.determination);
-      disclosing.push(...under.rests);
-      if (under.isGone) isGone = true;
-      const { determination, standing, rests, norms } = shown.value;
+      const { determination, standing, rests, norms, act } = shown.value;
+      went.push(act.removed);
+      for (const { inForce, binds, rows } of norms)
+        went.push(inForce?.removed, binds?.removed, ...rows.map(({ removed }) => removed));
       matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm) });
     } else if (named.is === "question") {
       const question = eyes.question(named.question);
       if (question === null) return null;
       const isOpen = question.state === "open" || question.state === "surfaced";
-      matters.push({ question: question.id, open: isOpen, strength: await eyes.strength(question.id) });
+      const { letters, removed } = await eyes.strength(question.id);
+      went.push(removed);
+      matters.push({ question: question.id, open: isOpen, strength: letters });
     }
   }
 
@@ -116,7 +122,6 @@ async function holdsOf(
     for (const { named, under } of of("challenged")) {
       if (named.is !== "finding" || under !== String(n)) continue;
       const now = findingStands(given.determinations, named.pin).rests;
-      disclosing.push(now);
       findings.push(await findingShown(state, ctx, packet, named.asked, now));
     }
     challenged.push({ statement: writtenAt(one.act, words, SLOTS.statement(n)), findings });
@@ -127,7 +132,8 @@ async function holdsOf(
     if (came?.ok === true) pressure.push(came.value.came);
   }
 
-  const chronology = await chronologyOf(eyes, determinations, matters, action);
+  const { removed: wentThere, ...chronology } = await chronologyOf(eyes, determinations, matters, action);
+  went.push(wentThere);
   const pieces = of("exhibit").flatMap(({ named }) => (named.is === "piece" ? [named.piece] : []));
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   const {
@@ -135,8 +141,8 @@ async function holdsOf(
     standard,
     withheld: isExhibitWithheld,
   } = exhibitsFor(given.filings, ctx, action?.action ?? null, pieces);
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-  const { discloses, withheld } = disclosuresFor(given.filings, ctx, action?.action ?? null, disclosing);
+  const { discloses, withheld, isGone: isUnderGone } = disclosedBy(eyes, packet, held);
+  if (isUnderGone) isGone = true;
 
   const relied = of("relied");
   const norms = of("norm").flatMap(({ named }) => (named.is === "norm" ? [named.norm] : []));
@@ -146,13 +152,16 @@ async function holdsOf(
     norms: theory.norms.filter((norm) => norms.includes(norm)),
     by: theory.by,
     machine: theory.machine,
+    proposal: theory.proposal,
   }));
 
   let brief: Holds["brief"] = one.brief === "own" ? writtenAt(one.act, words, SLOTS.brief) : null;
+  let isBlankWithheld = false;
   const briefing = await eyes.briefing(packet, one);
   if (briefing !== null) {
     const { template, version, words: says, blanks } = briefing;
     if (briefing.isGone) isGone = true;
+    isBlankWithheld = blanks.some((blank) => blank.value === null && blank.why === "withheld");
     brief = { template, version, words: says, blanks };
   }
 
@@ -165,20 +174,39 @@ async function holdsOf(
     ...{ theories, deadlines: deadlinesOf(state, ctx, one.side, action?.kind ?? null, determinations) },
     ...{ stake: action?.stake ?? null, discloses, brief },
     organizations: organizationsOf(state, one.side, action?.kind ?? null),
-    ...{ gone: isGone, withheld: withheld || isExhibitWithheld },
+    ...{ removed: notesOf(went), gone: isGone, withheld: withheld || isExhibitWithheld || isBlankWithheld },
   } as Holds;
 }
 
-/** All that a determination rests on, whoever may see it, by which it is judged what must be disclosed, so that what the
- *  call may not see of it is not left out unsaid; and whether something it names is held no longer, which its owner
- *  withholds from every reader alike. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-function restsUnder(
-  { state }: Eyes,
-  determination: DeterminationShown["determination"],
-): { readonly rests: readonly RestsOnHeld[]; readonly isGone: boolean } {
-  const held = determinationOf(state.given.determinations, state.given.whole(), determination);
-  return held.ok ? { rests: held.value.rests, isGone: held.value.withheld } : { rests: [], isGone: true };
+/** What the call is told went, each document once, with the last day of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function notesOf(went: readonly (readonly RemovedNote[] | undefined)[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of went.flatMap((notes) => notes ?? [])) {
+    const held = last.get(note.document);
+    if (held === undefined || held.on < note.on) last.set(note.document, note);
+  }
+  return [...last.values()].sort((one, other) => (one.document < other.document ? -1 : 1));
+}
+
+/** What a version must disclose by what it still pins, and whether any of that is withheld from the call. All that a
+ *  determination rests on is judged for it, whoever may see it, so that what the call may not see of it is not left out
+ *  unsaid; and it is told whether something it names is held no longer, which its owner withholds from every reader
+ *  alike. At once, so that whoever makes the file can ask it last. */
+// canon:tytt9b — Everything prepared from an action resting on held findings says so
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function disclosedBy({ state, ctx }: Eyes, packet: PacketRow, held: readonly Pin[]) {
+  const { determinations, filings, whole } = state.given;
+  let isGone = false;
+  const rests: RestsOnHeld[] = [];
+  for (const { named, why } of held) {
+    if (why === "challenged" && named.is === "finding") rests.push(findingStands(determinations, named.pin).rests);
+    if (why !== "matter" || named.is !== "determination") continue;
+    const under = determinationOf(determinations, whole(), named.determination);
+    if (under.ok) rests.push(...under.value.rests);
+    if (!under.ok || under.value.withheld) isGone = true;
+  }
+  return { ...disclosuresFor(filings, ctx, packet.action, rests), isGone };
 }
 
 /** A finding challenged, as it is now: of another team's, with whose it is where it is still one to rest on. */
@@ -202,7 +230,7 @@ async function chronologyOf(
   determinations: readonly DeterminationShown[],
   matters: readonly C.PacketMatter[],
   action: ReturnType<Eyes["action"]>,
-): Promise<Holds["chronology"]> {
+): Promise<Holds["chronology"] & { readonly removed: readonly RemovedNote[] }> {
   const over = new Set<string>();
   for (const { act } of determinations) {
     over.add(act.office);
@@ -218,14 +246,15 @@ async function chronologyOf(
     if ("question" in matter)
       for (const subject of eyes.question(matter.question)?.about ?? [])
         if ("entity" in subject) over.add(subject.entity);
-  if (over.size === 0) return { whatTheyDid: [], whatWeDid: [], refused: [], cut: false };
+  if (over.size === 0) return { whatTheyDid: [], whatWeDid: [], refused: [], cut: false, removed: [] };
   const limit = PACKET_MAX.chronology;
   const things = [...over].slice(0, limit);
   const read = await call(eyes.state.given.ops, eyes.ctx, timeline, { over: things, from: null, to: null, limit });
-  const { whatTheyDid, whatWeDid, refused } = must(read, "a chronology");
+  const { whatTheyDid, whatWeDid, refused, removed } = must(read, "a chronology");
   const laneOf = <T>(items: readonly T[]) => (items.length < limit ? items : items.slice(0, limit - 1));
   return {
     ...{ whatTheyDid: laneOf(whatTheyDid), whatWeDid: laneOf(whatWeDid), refused },
+    removed,
     cut: things.length < over.size || whatTheyDid.length >= limit || whatWeDid.length >= limit,
   };
 }
@@ -282,14 +311,92 @@ export async function packetsRun(
   for (const { known } of page) {
     const one = known.versions.at(-1);
     if (one === undefined) continue;
-    const pins = state.pins(known.packet.packet, one.version).map(pinOf);
+    const pins = pinsOf(state, known.packet.packet, one.version);
     items.push(await headOf(eyes, known, one, pins, state.words(one.act)));
   }
   const last = page.at(-1);
   return accept({ items, next: found.length > limit && last !== undefined ? positionAt(state, list, last.n) : null });
 }
 
-/** The file of one version: the canonical text of what is read of it, its marks within, and the stamp over its bytes. It
+/** What a file says of a finding of another team's that a packet rests on: whose it is, and nothing of who accepted it
+ *  here, why, or what they found missing or open, which stays inside. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+const restsOutside = (rests: RestsOn): object => {
+  if (rests.from !== "accepted" || rests.work === null) return rests;
+  const { team, case: of, edition, shown, says, accepted } = rests.work;
+  return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
+};
+/** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
+ *  removals and why a blank has no value, which are that call's, the proposals, and any member: who takes it out says
+ *  how they are credited, and nobody else was asked. */
+function outsideOf(shown: C.PacketShown, holds: Holds): object {
+  const { brief } = holds;
+  const { seen: _seen, by: _by, holds: _holds, ...head } = shown;
+  const { removed: _removed, ...said } = holds;
+  return {
+    ...head,
+    holds: {
+      ...said,
+      matters: said.matters.map((one) => ("rests" in one ? { ...one, rests: one.rests.map(restsOutside) } : one)),
+      challenged: said.challenged.map((one) => ({ ...one, findings: one.findings.map(restsOutside) })),
+      theories: said.theories.map(({ by: _wrote, proposal: _from, ...theory }) => theory),
+      discloses: said.discloses.map((one) => {
+        if (one.discloses !== "override") return one;
+        const { by: _claimed, ...ground } = one;
+        return ground;
+      }),
+      brief:
+        brief !== null && "blanks" in brief
+          ? {
+              ...brief,
+              blanks: brief.blanks.map((one) => (one.value === null ? { name: one.name, value: null } : one)),
+            }
+          : brief,
+    },
+  };
+}
+/** What a version must disclose as it stands now, by what the call sees of its pins. */
+function owedBy(eyes: Eyes, known: Known, version: number) {
+  const made = eyes.made(known.versions);
+  const held = pinsOf(eyes.state, known.packet.packet, version).filter((pin) => eyes.sees(pin, made) === "seen");
+  return disclosedBy(eyes, known.packet, held);
+}
+type Owed = ReturnType<typeof owedBy>;
+/** Whether the call may still see all that a version pins, all it must disclose and every document its chronology cites,
+ *  asked at once, after whatever was waited for. */
+function stillWhole(
+  eyes: Eyes,
+  known: Known,
+  version: number,
+  owed: Owed,
+  { whatTheyDid, whatWeDid }: Holds["chronology"],
+) {
+  return (
+    eyes.whole(pinsOf(eyes.state, known.packet.packet, version), eyes.made(known.versions)) &&
+    !owed.withheld &&
+    [...whatTheyDid, ...whatWeDid].every(({ cites }) => cites.every(({ document }) => eyes.couldSee(document)))
+  );
+}
+
+/** Whether what a version was read from has changed while that was waited for: words of the packet expunged, its action
+ *  written anew, a thing it pins gone, or its briefing filled otherwise. `late` is the briefing as it is now. */
+function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown, late: Briefing) {
+  const { packet } = known;
+  const made = before.made(known.versions);
+  const { action } = packet;
+  const brief = shown.holds?.brief ?? null;
+  const filled = (one: { readonly words: string | null; readonly blanks: readonly BlankFilled[] }) =>
+    keyOf([one.words, one.blanks]);
+  return (
+    now.state.readAs(packet.packet, shown.version) !== shown.seen ||
+    (action !== null && JSON.stringify(before.action(action)) !== JSON.stringify(now.action(action))) ||
+    (late !== null && brief !== null && "blanks" in brief && filled(late) !== filled(brief)) ||
+    pinsOf(now.state, packet.packet, shown.version).some((pin) => before.sees(pin, made) !== now.sees(pin, made))
+  );
+}
+type Briefing = Awaited<ReturnType<Eyes["briefing"]>>;
+
+/** The file of one version: the canonical text of what it says outside, its marks within, and the stamp over its bytes. It
  *  is kept nowhere. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
@@ -297,26 +404,43 @@ export async function exportRun(
   state: State,
   ctx: CallContext,
   asked: { readonly packet: string; readonly version: number; readonly credit: Parameters<typeof stampFor>[4] },
-) {
+): Promise<Outcome<{ readonly text: string; readonly stamp: InBandStamp }, ExportRefused, OffendingItems>> {
   if (!inSession(ctx)) return refuse("not_a_session");
   const eyes = new EyesOf(state, ctx);
   const known = eyes.packet(asked.packet);
-  if (known === null || !known.versions.some(({ version }) => version === asked.version))
-    return refuseAt("packet_unknown", asked.packet);
+  const one = known?.versions.find(({ version }) => version === asked.version);
+  if (known === null || one === undefined) return refuseAt("packet_unknown", asked.packet);
   const joined = actsIn(state, ctx, known.packet.project);
   if (joined !== null) return refuse(joined);
+  // Taken before anything is waited for, since it holds what other teams say of themselves, which may be expunged here.
+  const owedFirst = owedBy(eyes, known, asked.version);
   const shown = await shownOf(eyes, known, asked.version);
   if (shown === null) return refuseAt("packet_unknown", asked.packet);
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-  if (shown.holds === null || shown.holds.withheld) return refuseAt("packet_withheld", asked.packet);
-  // What was waited for may have let the caller's place change.
+  const { holds } = shown;
+  if (holds === null || holds.withheld) return refuseAt("packet_withheld", asked.packet);
+  // What was waited for may have let the caller's place change, or what they may see, or what is written. All is asked
+  // again at once, once the briefing was read a last time.
+  const late = await new EyesOf(state, ctx).briefing(known.packet, one);
   const still = new EyesOf(state, ctx);
-  if (still.packet(asked.packet) === null) return refuseAt("packet_unknown", asked.packet);
+  const now = still.packet(asked.packet);
+  if (now === null) return refuseAt("packet_unknown", asked.packet);
+  const owed = owedBy(still, now, asked.version);
+  if (!stillWhole(still, now, asked.version, owed, holds.chronology)) return refuseAt("packet_withheld", asked.packet);
   const place = actsIn(state, ctx, known.packet.project);
   if (place !== null) return refuse(place);
-  // How it read is for an act over it, and nothing to a lawyer.
-  const { seen: _, ...told } = shown;
-  const text = canonicalJson(told as unknown as JsonValue);
+  // No file carries words that went while it was made: it is made again.
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  if (JSON.stringify(owedFirst) !== JSON.stringify(owed) || isRewritten(eyes, still, now, shown, late))
+    return exportRun(state, ctx, asked);
+  // What the action says of itself may have been written anew since the version was made.
+  const action = shown.action === null ? null : still.action(shown.action);
+  const about = pinsOf(state, now.packet.packet, asked.version).map(({ named }) => named);
+  const accuses = accusing(still, determinationsIn(about), [
+    ...saidByAction(action),
+    ...saidByBlanks(late?.blanks ?? []),
+  ]);
+  if (accuses !== null) return accuses;
+  const text = canonicalJson(outsideOf(shown, holds) as unknown as JsonValue);
   const stamp = stampFor(state.given.filings, ctx, known.packet.project, utf8(text), asked.credit);
   return stamp.ok ? accept({ text, stamp: stamp.value }) : stamp;
 }

@@ -100,6 +100,7 @@
     "@civicsmith/slice-litigation-holds": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",

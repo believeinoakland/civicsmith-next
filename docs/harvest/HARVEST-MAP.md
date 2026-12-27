@@ -1911,6 +1911,18 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1044** [A case states no member's yes that an office broke a rule, and discloses a tie to the office whose act it judges](rulings/1044.md). 27 December, a session, under Bob's delegation
 - **1045** [A redacted copy of a web page or a text holds only what was read of it, and what can't be told is refused](rulings/1045.md). 27 December, a session, under Bob's delegation; mailboxes are refused
 - **1046** [A packet for the team's lawyer says no more than a letter does on whether a rule was followed](rulings/1046.md). 27 December, a session, under Bob's delegation; `qg10p41t7`, `qr4zaw5t4` and `qfa275cgc` are open
+- **1047** [A redacted PDF holds only what its pages lead to, and where it can't be told what something says, no copy is made](rulings/1047.md). 27 December, a session, under Bob's delegation
+- **1048** [What was recorded for an office counts for the one it was corrected to, and a correction can undo what rested on it](rulings/1048.md). 27 December, a session, under Bob's delegation; `nx7zavxde` is open
+- **1049** [California's eight rule lists stand in code as drafts, which no person has checked and nothing that runs reads](rulings/1049.md). 27 December, a session, under Bob's delegation; `qgd915vf8` is open
+- **1050** [The published page and the review copy show each rule, its questions, what answers each, and what Civicsmith states or that it states nothing](rulings/1050.md). 27 December, a session, under Bob's delegation; `qfyvrj1mv` and `qk0wcfwf2` are open
+- **1051** [A letter that cites a determination can be approved again once the act's paper was purged](rulings/1051.md). 27 December, a session, under Bob's delegation; `ny2tzx20h` is open
+- **1052** [A question's strength on a project says what went of all that it is read through, in a rerun too](rulings/1052.md). 27 December, a session, under Bob's delegation
+- **1053** [What organizations' acts and reads are asked and answer is a package of its own](rulings/1053.md). 27 December, a session, under Bob's delegation
+- **1054** [A packet for the team's lawyer says how each thing stands, and nowhere in a member's words that a rule was broken](rulings/1054.md). 27 December, a session, under Bob's delegation; `qg10p41t7` is open
+- **1055** [A search about an office finds what was recorded for each office read as the same one](rulings/1055.md). 27 December, a session, under Bob's delegation
+- **1056** [What the evidence shows of a rule is worked out from what members lay before its questions, and what is missing or removed leaves it not known](rulings/1056.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8`, `qfyvrj1mv` and `qfa275cgc` are open
+- **1057** [How like cases are recorded, set side by side and counted](rulings/1057.md). 27 December, a session, under Bob's delegation
+- **1058** [What an office is held to, and how the uneven use of a policy is counted](rulings/1058.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

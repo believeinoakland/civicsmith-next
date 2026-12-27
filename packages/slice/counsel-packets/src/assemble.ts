@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { CITES, heldAndVisible, promote, readBundle } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { CONTENT_PAGE_MAX, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import {
   type FindingAsked,
   type FindingPin,
@@ -20,7 +20,20 @@ import { chainOf } from "@civicsmith/slice-question-reading";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_STATE, PACKET_TYPE, PRODUCED_BY } from "./declare.ts";
-import { barsOf, Eyes, isBar, type Named, type Pin, projectsOf, thingOf, type Was, type Why, wasOf } from "./eyes.ts";
+import {
+  barsOf,
+  Eyes,
+  isBar,
+  type Named,
+  namedAsKept,
+  type Pin,
+  piecesRead,
+  projectsOf,
+  thingOf,
+  type Was,
+  type Why,
+  wasOf,
+} from "./eyes.ts";
 import { type Judged, judged, overOf, PACKET_MAX, templateRefused } from "./judge.ts";
 import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
@@ -30,16 +43,6 @@ import { accept, keyOf, must, type Refusal, refuseAt } from "./values.ts";
 
 type Challenged = { readonly pin: FindingPin; readonly asked: FindingAsked; readonly rests: RestsOn };
 
-/** Whether a call may read each piece, asked page by page. */
-function piecesSeen(state: State, ctx: CallContext, pieces: readonly PieceNamed[]): readonly PieceNamed[] {
-  const seen: PieceNamed[] = [];
-  for (let from = 0; from < pieces.length; from += CONTENT_PAGE_MAX) {
-    const page = pieces.slice(from, from + CONTENT_PAGE_MAX);
-    const contents = contentNamed(state.given.contents, ctx, page);
-    seen.push(...page.filter((_, n) => contents[n] != null));
-  }
-  return seen;
-}
 const each = <T>(items: readonly T[]): readonly T[] => [...new Map(items.map((item) => [keyOf(item), item])).values()];
 
 /** The pieces that one version of a question rests on itself, hunches left out: they are no evidence. */
@@ -75,7 +78,7 @@ function piecesOfFinding(state: State, rests: RestsOn): Promise<readonly PieceNa
 /** Everything one version pins: what the packet is about; and the events, norms and pieces of these that the member may
  *  see, each once. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
-async function pinsOf(
+async function pinsFor(
   eyes: Eyes,
   given: Judged,
   challenged: readonly (readonly Challenged[])[],
@@ -116,7 +119,8 @@ async function pinsOf(
     for (const { rests } of findings) exhibits.push(...(await piecesOfFinding(state, rests)));
   norms.push(...given.theories.flatMap((theory) => theory.norms));
 
-  const seen = new Set(piecesSeen(state, ctx, each([...exhibits, ...relied.map(({ piece }) => piece)])).map(keyOf));
+  const pieces = piecesRead(state, ctx, each([...exhibits, ...relied.map(({ piece }) => piece)]));
+  const seen = new Set(pieces.flatMap(({ piece, content }) => (content === null ? [] : [keyOf(piece)])));
   for (const norm of new Set(norms)) add("norm", { is: "norm", norm });
   for (const { norm, piece } of each(relied)) if (seen.has(keyOf(piece))) add("relied", { is: "piece", piece }, norm);
   for (const piece of each(exhibits)) if (seen.has(keyOf(piece))) add("exhibit", { is: "piece", piece });
@@ -156,7 +160,7 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
     if (twice !== null) return twice;
     challenged.push(judgedHere);
   }
-  const pins = await pinsOf(before, first.value, challenged);
+  const pins = await pinsFor(before, first.value, challenged);
   const unoffered = await templateRefused(before, first.value);
   if (unoffered !== null) return unoffered;
 
@@ -224,7 +228,7 @@ function write(
   for (const [n, { why, under, thing, named, was, stood }] of pins.entries())
     runIn(
       tx,
-      sql`INSERT INTO ${PIN} (packet, version, n, why, under, thing, named, was, stood) VALUES (${packet}, ${version}, ${n}, ${why}, ${under}, ${thing}, ${keyOf(named)}, ${keyOf(was)}, ${keyOf(stood)})`,
+      sql`INSERT INTO ${PIN} (packet, version, n, why, under, thing, named, was, stood) VALUES (${packet}, ${version}, ${n}, ${why}, ${under}, ${thing}, ${namedAsKept(state, named)}, ${keyOf(was)}, ${keyOf(stood)})`,
     );
   for (const [n, { by, machine, proposal, uptake, norms }] of given.theories.entries())
     runIn(

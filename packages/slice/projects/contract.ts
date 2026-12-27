@@ -817,7 +817,7 @@ export type ProgressWhy =
  *  something the question rests on is withheld from the caller, which the letters count, as `readingOf` of
  *  `slice/project-stances` gives them to all. `removed` is told of every instance that was
  *  read, as `InstanceRead` tells it of one, those left out by their amount among them, which no list has; and of
- *  evidence, as `strengthOf` of `slice/question-reading` tells it of the version read. */
+ *  evidence, as `readingOf` of `slice/project-stances` tells it of the question as the project reads it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:m3nb22 — A count is a disclosure

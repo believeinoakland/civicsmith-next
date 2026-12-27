@@ -26,8 +26,11 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 1. A packet never says that there is a claim or that a protection applies, and carries its three marks in every form.
 2. What an exhibit is worth, what must be disclosed, the stamp and a briefing's template are asked of `slice/filings`, and never worked out here.
 3. A theory enters a packet only as a member puts it there.
+4. No member says in a packet, in words of their own, whether anybody followed a rule. `src/accusing.ts` alone judges it, by the list of `found/rule-questions`; the statements challenged are given as they were said.
+5. A packet reads no outcome that a member gave, and no claim that an action makes.
+6. The file names no member: what a page tells of who wrote or accepted something is left out in `outsideOf` (`src/show.ts`), and whatever is added to a page is judged there too.
 
-Export classes: packets with all their versions are exported, each of a project marked with it; proposals and the positions of the feed, never; the secret of the digests of how a pinned thing stood (`mark_key`), for administrators.
+Export classes: packets with all their versions are exported, each of a project marked with it; proposals and the positions of the feed, never; the secret of the digests of how a pinned thing stood, under which the addresses of the pieces pinned are sealed too (`mark_key`), for administrators.
 
 ## How it is built
 
@@ -37,6 +40,7 @@ Export classes: packets with all their versions are exported, each of a project 
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/eyes.ts`     | What a version pins, and all that one call may know of it: `Eyes`, made once for a call. A pin keeps whose the thing was (`was`), by which it is still told of once nobody can say, and how it stood (`stood`), by which `moved` is told |
 | `src/judge.ts`    | What an act that assembles a packet states, judged at once: before anything is waited for, and again in the transaction that writes                                                                                                      |
+| `src/accusing.ts` | Whether a member's words, or what the action says of itself, say that a rule was followed or not, and what of a norm may be quoted                                                                                                       |
 | `src/assemble.ts` | What has to be waited for (findings, the pieces a question rests on, strengths), and the writing: the version, its pins, its words and the bundle                                                                                        |
 | `src/show.ts`     | The head, what a version holds, the lists and the file                                                                                                                                                                                   |
 | `src/profile.ts`  | The deadlines and the legal organizations, from the active profiles                                                                                                                                                                      |
@@ -52,4 +56,4 @@ What the code can't say:
 
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/basis`, `slice/case-facts`, `slice/content`, `slice/determinations`, `slice/filings`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication` (at which version an edition published a finding), `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/time`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/ops`, `kernel/provenance` (whether a reason begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`; `found/jurisdictions` (whether a profile's entry was read again). No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/basis`, `slice/case-facts`, `slice/content`, `slice/determinations`, `slice/filing-templates` (whether a template is a team's own), `slice/filings`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication` (at which version an edition published a finding), `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/time`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/ops`, `kernel/passages` (the note of what went), `kernel/provenance` (whether a reason begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`; `found/civil-time`, `found/jurisdictions` (whether a profile's entry was read again), `found/rule-questions` (words that accuse). No third-party dependency.

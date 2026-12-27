@@ -330,13 +330,13 @@ test("a finding that parts from ours only by the lens says so, and by an axis th
   const rerun = { rerun: "RERUN-1", project: PROJECT, of, by: "ana", at: AT, ended: null };
   const graded = { state: "graded", letter: "B", sourceWithheld: false };
   const strength = { capture: graded, connection: graded, testimony: { state: "unrated", letter: null } };
-  const says = (beyond: unknown, publisher: object = {}) => {
+  const says = (beyond: unknown, publisher: object = {}, removed: readonly object[] = []) => {
     const pair = { question: "INQ-1", claim: "Ours.", own: strength, by: "ana", at: AT, parts: ["connection"] };
     const finding = { finding: { finding: "F-1" }, claim: "Theirs.", published: strength, underOwnLens: strength };
     const compared = {
       ...{ rerun, next: null, lenses: { onlySource: [], onlyOwn: [], both: [] } },
       publisher: { ...unmoved, ...publisher },
-      items: [{ ...finding, made: [], paired: [{ ...pair, partsBeyondLens: beyond }] }],
+      items: [{ ...finding, made: [], paired: [{ ...pair, removed, partsBeyondLens: beyond }] }],
     };
     const memory = { comparing: { rerun: "RERUN-1", on: [] } };
     return shown({ reruns: yes({ items: [rerun], next: null }), compared: yes(compared) }, { memory }).says;
@@ -348,4 +348,7 @@ test("a finding that parts from ours only by the lens says so, and by an axis th
   const listed = says([], { listed: { entry: 2, reason: "r" }, readAt: null });
   assert.ok(listed("screen.project.rerun-listed") && !listed("screen.project.rerun-withdrawn"));
   assert.ok(listed("screen.project.rerun-unread"));
+  // canon:tnxf4b — The removal of cited material is never silent
+  const went = says([], {}, [{ went: "document", document: "INFO-9", on: "2026-12-20" }]);
+  assert.ok(went("screen.subject.removed-with-document") && !says([])("screen.subject.removed-with-document"));
 });

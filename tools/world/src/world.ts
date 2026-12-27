@@ -77,6 +77,7 @@ import {
   writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 
 export { DAY, HOUR, MINUTE, SECOND, START, type TestClock, WEEK } from "@civicsmith/clock";
@@ -195,6 +196,8 @@ export type Given = {
   readonly finds?: boolean;
   /** Whether the test starts `slice/standing-acts` itself, whose pause is then the gate of unattended fetching. */
   readonly standsBehind?: boolean;
+  /** The OCR worker that reads a scan, for a test that has one stand in (`OcrClient` of `fleet/ocr-worker`). */
+  readonly ocr?: object;
 };
 
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
@@ -228,6 +231,11 @@ export function starter<T>(name: string, make: (w: World) => T): (w: World) => T
     return value;
   };
 }
+
+/** The office read in a corrected one's place: each itself, until organisations are started and say so. */
+export const readAsOf = starter("the offices read", (): { office: (body: EntityId) => EntityId } => ({
+  office: (body) => body,
+}));
 
 /** Which texts are kept inside the team: none, until norms are started and say so. */
 export const keptOf = starter("the kept texts", (): { texts: KeptTexts } => ({ texts: () => null }));
@@ -573,6 +581,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     forgetters: given.forgetters ?? [],
     finds: given.finds === true,
     standsBehind: given.standsBehind === true,
+    ocr: given.ocr ?? null,
     demandKnown: (kind: string) => here.demandKinds.includes(kind),
     demandKinds: () => here.demandKinds,
     /** The jurisdiction the team works in, with its conflicts; `.view` is the combined profile. */

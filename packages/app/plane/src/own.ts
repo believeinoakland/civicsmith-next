@@ -150,6 +150,12 @@ import {
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
 import {
+  NORM_ANSWERS_PACKAGE,
+  NORM_ANSWERS_READINGS,
+  type NormAnswers,
+  normAnswersRebuild,
+} from "@civicsmith/slice-norm-answers";
+import {
   OPERATIONS_PACKAGE,
   OPERATIONS_READINGS,
   type Operating,
@@ -375,6 +381,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   DETERMINATIONS_PACKAGE,
   BREACH_EFFECTS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
@@ -485,6 +492,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  NORM_ANSWERS_READINGS,
   DETERMINATIONS_READINGS,
   BREACH_EFFECTS_READINGS,
   SUCCESS_RECORDS_READINGS,
@@ -622,6 +630,7 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly answering: NormAnswers;
   readonly determining: Determinations;
   readonly effects: BreachEffects;
   readonly successes: Successes;
@@ -677,6 +686,7 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  normAnswersRebuild(made.answering),
   determinationsRebuild(made.determining),
   breachEffectsRebuild(made.effects),
   successRecordsRebuild(made.successes),

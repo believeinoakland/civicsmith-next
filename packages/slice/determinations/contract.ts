@@ -504,8 +504,8 @@ export type RowAsked = {
   readonly reading: "aligns" | "diverges" | "open";
   readonly note: Wording | null;
 };
-/** One row as it is read. Where the norm does not bind the office, one that diverges reads `below_benchmark`, and never
- *  as a breach. A note is `null`, and said to be withheld, for a caller that is no member where the row names a
+/** One row as it is read. Where a member declared the norm a benchmark for the office, which settles nothing about whether
+ *  it binds, one that diverges reads `below_benchmark`, and never as a breach. A note is `null`, and said to be withheld, for a caller that is no member where the row names a
  *  document that holds a text kept from it (`keptFrom` of `intake/text`). `removed` tells what went of its calculation,
  *  as `calculationRemoved` of `substrate/analysis` does; no mark of a determination turns on it. */
 // canon:rq3rct — Measuring conduct against a norm
@@ -550,11 +550,12 @@ export type NormsMalformed = "norms_malformed";
 /** The norm was not in force on the act's date, or another overrode the portion then. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export type NormNotInForce = "norm_not_in_force";
-/** The norm does not bind the office, so nothing is noncompliant with it: it is a benchmark. */
+/** A member declared the norm a benchmark for the office, and nothing recorded says that it binds it, so nothing is
+ *  noncompliant with it. */
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 export type NormNotBinding = "norm_not_binding";
-/** Whether the norm binds the office can't be told, so nothing is noncompliant with it until a member settles that
- *  among the norms. */
+/** Whether the norm binds the office can't be told, as where nothing recorded puts it in force for it, so nothing is
+ *  noncompliant with it until a member settles that among the norms. */
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 export type NormBindingUndetermined = "norm_binding_undetermined";
 /** Why a norm is refused. */
@@ -898,7 +899,7 @@ export const askForComparison: Op<
   "authored"
 > = comparing.askForComparison;
 /** Takes a comparison and holds it apart, labeled the machine's where the assistant sent it. It is no determination,
- *  and a row against a norm that does not bind reads `below_benchmark` here as everywhere. Admitted to a member's
+ *  and a row against a benchmark reads `below_benchmark` here as everywhere. Admitted to a member's
  *  session and to the assistant. */
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination

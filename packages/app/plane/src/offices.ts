@@ -19,13 +19,7 @@ import type { OfficeFinder, OfficeFound, OfficeWords } from "@civicsmith/slice-c
 import { type Contents, contentNamed } from "@civicsmith/slice-content";
 import { type CitedPassage, type Entities, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_PACKAGE, type Money, type MoneyFact } from "@civicsmith/substrate-money";
-import {
-  type BindingBasis,
-  bindingTurnsOn,
-  binds,
-  type NormBindings,
-  whomItBinds,
-} from "@civicsmith/substrate-norm-binding";
+import { type BindingBasis, binds, type NormBindings, whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, type Norm, type Norms, normOf, portionOf, portionsOf } from "@civicsmith/substrate-norms";
 import {
   heldUses,
@@ -265,7 +259,7 @@ class Look {
   /** Whether what a leg rests on may be what an office had to do: a rule that binds it today or may, or does on another
    *  day, since that of the act isn't told, or a duty that it owes. A passage is no such thing only where the record
    *  holds a rule or a duty there, all that it holds could be read, and none of it is the office's. What can't be told is
-   *  never a no. An office that was corrected is still bound by what stands under its other ids. */
+   *  never a no. */
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   mayBind(target: LegTarget, office: EntityId): boolean {
     switch (target.kind) {
@@ -302,18 +296,8 @@ class Look {
     return owing([duty]).some((one) => one !== null && this.isSame(one, office));
   }
   normMayBind(id: Norm["id"], office: EntityId): boolean {
-    const { organisations, bindings, norms } = this.reads;
-    const ids = new Set([officeReadAs(organisations, office)]);
-    const turns = bindingTurnsOn(bindings, this.ctx, id, (one) => this.isSame(one, office) && ids.add(one).has(one));
-    for (const { norm } of turns.ok ? turns.value : []) {
-      const held = normOf(norms, this.ctx, norm);
-      if (held.ok && "entity" in held.value.issuer && this.isSame(held.value.issuer.entity, office))
-        ids.add(held.value.issuer.entity);
-    }
-    return [...ids].some((body) => {
-      const read = binds(bindings, this.ctx, { norm: id, body, date: this.today() });
-      return !read.ok || read.value.answer !== "benchmark" || read.value.restsOn.some(isAnotherDays);
-    });
+    const read = binds(this.reads.bindings, this.ctx, { norm: id, body: office, date: this.today() });
+    return !read.ok || read.value.answer !== "benchmark" || read.value.restsOn.some(isAnotherDays);
   }
 
   /** The offices under a rule: those it was adopted by or imposed on, those that owe what rests on it or committed to it

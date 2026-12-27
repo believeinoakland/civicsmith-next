@@ -2,11 +2,12 @@
 // call, and judges nothing again: it asks the owner of each thing, and keeps each answer for as long as the call lasts.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type ActionHeld, type ActionId, actionOf, sightOf } from "@civicsmith/slice-action";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
-import type { PieceNamed } from "@civicsmith/slice-content";
+import { CONTENT_PAGE_MAX, type Content, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
   type DeterminationId,
@@ -26,7 +27,7 @@ import type * as C from "../contract.ts";
 import type { PacketRow, State, VersionRow } from "./state.ts";
 import { hasMoved, type Part, standingOf } from "./stood.ts";
 import { PIN } from "./tables.ts";
-import { keyOf, must } from "./values.ts";
+import { accept, keyOf, must, opened, sealed } from "./values.ts";
 
 /** A thing a version pins, as it is named to its owner. */
 export type Named =
@@ -57,15 +58,35 @@ export type Pin = {
 };
 export type Stands = "seen" | "gone" | "withheld";
 
-export const pinOf = (row: Row): Pin =>
-  ({
-    why: String(row.why),
-    under: row.under === null ? null : String(row.under),
-    thing: String(row.thing),
-    named: JSON.parse(String(row.named)),
-    was: JSON.parse(String(row.was)),
-    stood: JSON.parse(String(row.stood)),
-  }) as Pin;
+/** What names a pinned thing, as its row holds it. A piece's address is a digest of the capture and the place, which
+ *  whoever has the document could make again, so it is sealed. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const namedAsKept = (state: State, named: Named): string =>
+  keyOf(
+    named.is === "piece"
+      ? { is: "piece", piece: { ...named.piece, address: sealed(state.markSecret(), named.piece.address) } }
+      : named,
+  );
+function namedIn(state: State, kept: string): Named {
+  const named = JSON.parse(kept) as Named;
+  if (named.is !== "piece") return named;
+  const address = opened(state.markSecret(), named.piece.address) as PieceNamed["address"];
+  return { is: "piece", piece: { ...named.piece, address } };
+}
+const pinOf =
+  (state: State) =>
+  (row: Row): Pin =>
+    ({
+      why: String(row.why),
+      under: row.under === null ? null : String(row.under),
+      thing: String(row.thing),
+      named: namedIn(state, String(row.named)),
+      was: JSON.parse(String(row.was)),
+      stood: JSON.parse(String(row.stood)),
+    }) as Pin;
+/** What one version pins, in its order. */
+export const pinsOf = (state: State, packet: C.PacketId, version: number): readonly Pin[] =>
+  state.pins(packet, version).map(pinOf(state));
 
 /** What any version of a packet is about, each once: of a packet not made yet, nothing. */
 export const barsOf = (state: State, packet: C.PacketId | null): readonly Pin[] =>
@@ -73,7 +94,7 @@ export const barsOf = (state: State, packet: C.PacketId | null): readonly Pin[] 
     .rows(
       sql`SELECT DISTINCT why, NULL AS under, thing, named, was, '[]' AS stood FROM ${PIN} WHERE packet = ${packet} AND why IN (${BARS[0]}, ${BARS[1]}, ${BARS[2]}, ${BARS[3]})`,
     )
-    .map(pinOf);
+    .map(pinOf(state));
 
 /** The id by which the record is asked of a thing. */
 export function thingOf(named: Named): Id<string> {
@@ -114,6 +135,21 @@ export function wasOf(state: State, named: Named): Was {
   // An event is a row, seen by the documents that attest it.
   const documents = eventDocuments(time, whole(), named.event);
   return documents.ok && documents.value.every((document) => openToAll(stances, document)) ? "open" : "untold";
+}
+
+/** Each piece with what a call may read of it, `null` for nothing, asked page by page. */
+export function piecesRead(
+  state: State,
+  ctx: CallContext,
+  pieces: readonly PieceNamed[],
+): readonly { readonly piece: PieceNamed; readonly content: Content | null }[] {
+  const read: { piece: PieceNamed; content: Content | null }[] = [];
+  for (let from = 0; from < pieces.length; from += CONTENT_PAGE_MAX) {
+    const page = pieces.slice(from, from + CONTENT_PAGE_MAX);
+    const contents = contentNamed(state.given.contents, ctx, page);
+    read.push(...page.map((piece, n) => ({ piece, content: contents[n] ?? null })));
+  }
+  return read;
 }
 
 export class Eyes {
@@ -198,7 +234,8 @@ export class Eyes {
    *  of the packet. */
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   sees(pin: Pick<Pin, "named" | "was">, made: boolean): Stands {
-    return this.#once(`sees ${made} ${keyOf(pin.named)}`, () => {
+    // Two versions may pin one thing that others could see at each, so whose it was is part of what is asked.
+    return this.#once(`sees ${made} ${keyOf([pin.named, pin.was])}`, () => {
       const owner = this.#owner(pin.named);
       if (owner !== null) return owner;
       const [stands] = thingsSeen(this.state.given.stances, this.ctx, [thingOf(pin.named)]);
@@ -245,11 +282,12 @@ export class Eyes {
       if (stands === "gone") return true;
       if (stands !== "seen") continue;
       const now = await this.#once(`stands ${keyOf(pin.named)}`, () => standingOf(this, this.ctx, pin.named));
-      if (hasMoved(pin.stood, now, (thing) => this.#couldSee(thing))) return true;
+      if (hasMoved(pin.stood, now, (thing) => this.couldSee(thing))) return true;
     }
     return false;
   }
-  #couldSee(thing: Id<string>): boolean {
+  /** Whether the call sees a thing, or could as it went. */
+  couldSee(thing: Id<string>): boolean {
     return this.#once(`could see ${thing}`, () => {
       const [stands] = thingsSeen(this.state.given.stances, this.ctx, [thing]);
       return stands === "seen" || stands === "gone";
@@ -259,13 +297,20 @@ export class Eyes {
   async stood(named: Named): Promise<readonly Part[]> {
     return (await standingOf(this, this.state.given.whole(), named))?.parts ?? [];
   }
+  /** A template's version as a briefing, with the blanks that its words have and no other. */
+  async briefedBy(template: string, version: number, action: ActionId | null) {
+    const read = await briefingOf(this.state.given.filings, this.ctx, template, version, action);
+    if (!read.ok) return read;
+    const words = read.value.words ?? "";
+    return accept({ ...read.value, blanks: read.value.blanks.filter(({ name }) => words.includes(`{{${name}}}`)) });
+  }
   /** The template a version is briefed by, read anew: its words, `null` once they are gone, its blanks as the call reads
    *  them, and whether it is held or offered otherwise than when the version was made. */
   async briefing(packet: PacketRow, { brief, template, templateVersion }: VersionRow) {
     if (brief !== "template" || template === null) return null;
     return this.#once(`briefing ${template} ${templateVersion}`, async () => {
       const action = packet.action === null ? null : (this.action(packet.action)?.action ?? null);
-      const now = await briefingOf(this.state.given.filings, this.ctx, template, templateVersion, action);
+      const now = await this.briefedBy(template, templateVersion, action);
       const words = now.ok ? now.value.words : null;
       const isGone = words === null;
       const moved = isGone || !now.ok || now.value.refusedFor !== null;
@@ -273,20 +318,28 @@ export class Eyes {
     });
   }
   /** What a question is worth now, one letter on each axis: at the version its own conclusion stands on, else as its
-   *  evidence stands. */
+   *  evidence stands; and what the call is told went of what it is read by, an older or a weaker letter being then what
+   *  is left. */
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
-  strength(question: QuestionId): Promise<FrozenStrength> {
+  // canon:tnxf4b — The removal of cited material is never silent
+  strength(
+    question: QuestionId,
+  ): Promise<{ readonly letters: FrozenStrength; readonly removed: readonly RemovedNote[] }> {
     return this.#once(`strength ${question}`, async () => {
       const version = this.question(question)?.conclusion?.version ?? null;
       const asked = { question, version, asPublished: false };
-      const { axes } = must(await call(this.state.given.ops, this.ctx, strengthOf, asked), "a question's strength");
+      const { axes, removed } = must(
+        await call(this.state.given.ops, this.ctx, strengthOf, asked),
+        "a question's strength",
+      );
       const letterOf = ({ state, letter, sourceWithheld }: (typeof axes)["capture"]) =>
         state === "graded" && letter !== null ? { state, letter, sourceWithheld } : { state, letter: null };
-      return {
+      const letters = {
         capture: letterOf(axes.capture),
         connection: letterOf(axes.connection),
         testimony: letterOf(axes.testimony),
       } as FrozenStrength;
+      return { letters, removed };
     });
   }
 

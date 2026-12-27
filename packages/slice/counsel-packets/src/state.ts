@@ -11,6 +11,8 @@
 // | how it stands, and whether it moved for the call | `standingOf` and `hasMoved` (`stood.ts`), by `Eyes.moved` |
 // | how a template stands that a version is briefed by | `Eyes.briefing` |
 // | whose a thing was when it was pinned | the pin's `was` |
+// | whether a member's words say that somebody followed a rule or not | `accusing.ts`, by the list of `found/rule-questions` |
+// | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
 // | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |
 // | who proposed a theory first, and whether the machine did | the proposal while it is open; then `THEORY` |
@@ -130,7 +132,7 @@ export class State {
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
     return made;
   }
-  /** The secret that how a pinned thing stood is kept under, drawn at the first need. */
+  /** The secret that how a pinned thing stood is kept under, and a piece's address sealed, drawn at the first need. */
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   markSecret(): string {
     const held = () => this.rows(sql`SELECT secret FROM ${MARK_KEY}`)[0]?.secret;

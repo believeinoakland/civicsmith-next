@@ -225,10 +225,12 @@ export const askForTheories: typeof C.askForTheories = act("ask_for_theories", P
 const THEORY_SHAPE = shapes.record("One theory a lawyer might weigh. It is a candidate, and no claim.", {
   project: shapes.orNull(said("The id of the project it is for, or null for none.")),
   about: mattersShape("What it is about."),
-  says: said("The theory, in plain words, as something to weigh and never as a claim that stands."),
+  says: said(
+    'The theory, in plain words, as something to weigh ("whether ..."), never saying that a rule was broken or followed.',
+  ),
   remedy: shapes.orNull(said("The remedy it would seek, or null.")),
   norms: shapes.list("The norms it rests on.", said("A norm's id."), { most: 50 }),
-  why: said("Why it might fit what these matters say."),
+  why: said("Why it might fit what these matters say, without saying that a rule was broken or followed."),
 });
 export const proposeTheory: typeof C.proposeTheory = must(
   declareOp<ArgsOf<typeof C.proposeTheory>, "one", { readonly proposal: never }, never, ProposeNature>({

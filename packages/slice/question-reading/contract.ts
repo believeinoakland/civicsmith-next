@@ -129,7 +129,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
-import { chainOf as chainOfImpl } from "./src/chain.ts";
+import { chainOf as chainOfImpl, chainTold as chainToldImpl } from "./src/chain.ts";
 import {
   drawingsOf as drawingsOfImpl,
   hunchesToClear as hunchesToClearImpl,
@@ -1212,6 +1212,23 @@ export const chainOf: (
   ctx: CallContext,
   asked: ChainAsked,
 ) => Promise<Outcome<Chain, QuestionUnknown | VersionUnknown>> = chainOfImpl;
+/** A chain, and beside it what the call is told went of all it was read through, asked for only by whoever tells it: as
+ *  `StrengthShown.removed` says it, less every leg that the asker keeps from its own reader (`keeps`, by what the leg
+ *  names) and what that leg alone leads to. No chain has it, since cases are made from chains: it is one call's, and
+ *  whoever is given it keeps it nowhere. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type ChainTold = {
+  readonly chain: Chain;
+  readonly removed: (keeps: (target: LegTarget) => boolean) => Promise<readonly RemovedNote[]>;
+};
+/** As `chainOf`, for whoever shows a member a strength worked out from the chain: a project's reading of a question. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const chainTold: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  asked: ChainAsked,
+) => Promise<Outcome<ChainTold, QuestionUnknown | VersionUnknown>> = chainToldImpl;
 
 /** Takes a chain and a question in it, and answers each axis of that question as `strengthOf` answers the team's
  *  (`StrengthShown.axes`), from the facts and the `seen` that the chain given has: for a project, which puts its own lens
