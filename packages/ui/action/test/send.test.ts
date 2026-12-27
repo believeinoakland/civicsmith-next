@@ -22,7 +22,15 @@ const letter = (more: object = {}) => ({
   blanks: [{ name: "addressee_role", value: "City Clerk", from: ["ENT-1"] }],
   template: { template: "clerk-request", version: 1, since: "current", needsReview: false },
   ...{ language: "en", phrasingsHeld: true, lines: [], notices: [], exhibits: [], standard: null, approvals: [] },
-  ...{ signatories: [], latest: 1, asApproved: null, basisMoved: false, withheld: false, seen: "s" },
+  ...{
+    signatories: [],
+    latest: 1,
+    asApproved: null,
+    passageElsewhere: [],
+    basisMoved: false,
+    withheld: false,
+    seen: "s",
+  },
   ...more,
 });
 const APPROVAL = {

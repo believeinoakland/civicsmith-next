@@ -8,6 +8,8 @@ import * as acting from "@civicsmith/slice-action";
 import * as dates from "@civicsmith/slice-action-dates";
 import * as keeping from "@civicsmith/slice-action-keeping";
 import * as preparation from "@civicsmith/slice-case-preparation";
+import * as contents from "@civicsmith/slice-content";
+import * as counselPackets from "@civicsmith/slice-counsel-packets";
 import * as determining from "@civicsmith/slice-determinations";
 import * as filing from "@civicsmith/slice-filings";
 import * as finding from "@civicsmith/slice-find";
@@ -21,6 +23,7 @@ import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as successes from "@civicsmith/slice-success-records";
 import * as entities from "@civicsmith/substrate-entities";
+import * as norms from "@civicsmith/substrate-norms";
 import * as organisations from "@civicsmith/substrate-organisations";
 import * as time from "@civicsmith/substrate-time";
 import * as feed from "@civicsmith/ui-feed";
@@ -40,6 +43,8 @@ test("each op is asked for by its own name", () => {
     ...acting,
     ...keeping,
     ...dates,
+    ...contents,
+    ...counselPackets,
     ...determining,
     ...finding,
     ...filing,
@@ -54,6 +59,7 @@ test("each op is asked for by its own name", () => {
     ...stances,
     ...successes,
     ...entities,
+    ...norms,
     ...organisations,
     ...time,
     ...feed,

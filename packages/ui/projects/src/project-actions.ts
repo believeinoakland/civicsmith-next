@@ -122,6 +122,7 @@ export function actionsHere(view: ProjectView): View {
           : null,
         link(page("actions", project), said("screen.project.to-actions"), { as: "button" }),
         link(page("litigation-hold", project), said("screen.hold.title"), { as: "button" }),
+        link(page("brief-counsel", project), said("screen.brief-counsel.title"), { as: "button" }),
       ),
     ),
     { means: "screen.project.actions-means" },

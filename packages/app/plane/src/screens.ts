@@ -22,6 +22,7 @@ export const SCREENS: readonly string[] = Object.keys({
   archive: true,
   ask: true,
   bias: true,
+  "brief-counsel": true,
   calculation: true,
   "connect-ai": true,
   contradiction: true,

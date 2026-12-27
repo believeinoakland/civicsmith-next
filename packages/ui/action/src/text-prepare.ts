@@ -641,7 +641,7 @@ export function preparing(view: TextView, action: Action, isOwn = false): View {
               given.refusedFor.length > 0
                 ? null
                 : together(
-                    noticesShown(given.notices),
+                    noticesShown(given.notices, action),
                     stakeAsked(view, action, given.notices),
                     given.responsible === null
                       ? null

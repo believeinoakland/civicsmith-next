@@ -48,6 +48,7 @@ import {
   projectNamed,
   small,
   space,
+  toCounsel,
   valueOf,
   worded,
   wordsOf,
@@ -243,7 +244,7 @@ export function oneText(view: TextView, action: Action, text: Text, own: OwnLett
         writtenBy(text),
         template === null || template.since === "current" ? null : small(said(codeWord("filings", template.since))),
         text.withheld ? layout("box", said("screen.send.some-withheld")) : null,
-        noticesShown(text.notices),
+        noticesShown(text.notices, action),
         mayChange ? stakeAsked(view, action, text.notices) : null,
         view.memory.changing ? null : blanksShown(view, text.blanks),
         text.sentences.length === 0
@@ -271,7 +272,12 @@ export const cannotPrepare = (action: Action): View | null =>
   isOver(action)
     ? layout("box", said("screen.send.is-over"))
     : action.tier.governs === "not_without_counsel"
-      ? layout("box", strong(said("screen.action.counsel-first")), said("screen.send.counsel-says"))
+      ? layout(
+          "box",
+          strong(said("screen.action.counsel-first")),
+          said("screen.send.counsel-says"),
+          layout("acts", toCounsel(String(action.action), { as: "button" })),
+        )
       : null;
 
 /** The text at hand, or the preparing of one: of whatever the member says it is for, or, with `own`, of what the action

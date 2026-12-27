@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { ProjectReading } from "@civicsmith/slice-project-stances";
 import {
+  called,
   gap,
   grade,
   type Phrase,
@@ -19,7 +20,7 @@ import type { Answer } from "./ops.ts";
 import { joined, line, sentences, space } from "./parts.ts";
 
 type Axis = "capture" | "connection" | "testimony";
-function badge({ strength: all, whole }: ProjectReading, axis: Axis): View {
+function badge({ strength: all, whole }: Pick<ProjectReading, "strength" | "whole">, axis: Axis): View {
   const one = all[axis];
   if (one.state === "graded")
     return grade({
@@ -31,6 +32,17 @@ function badge({ strength: all, whole }: ProjectReading, axis: Axis): View {
     ? gap("unrated")
     : undetermined(said(whole ? codeWord("basis", "inherited") : "screen.project.strength-unread"));
 }
+/** A question's strength by itself, where no project's bar is beside it: each axis by its name with its grade. */
+// canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
+export const gradesOf = (all: ProjectReading["strength"]): View =>
+  line(
+    ...(["capture", "connection", "testimony"] as const)
+      .filter((axis) => axis !== "testimony" || all[axis].state !== "unrated")
+      .map((axis) => {
+        const shown = badge({ strength: all, whole: true }, axis);
+        return all[axis].state === "graded" ? shown : together(said(codeWord("basis", axis)), called(": "), shown);
+      }),
+  );
 const RAISED: Readonly<Record<"capture" | "connection", Phrase>> = {
   capture: "screen.project.raise-capture",
   connection: "screen.project.raise-connection",

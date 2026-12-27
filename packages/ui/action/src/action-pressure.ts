@@ -25,7 +25,7 @@ import {
 import { entriesOf, entryInLine, lettersCut } from "./action-letters.ts";
 import type { Action, ActionView, Entry } from "./action-seen.ts";
 import { OPS } from "./ops.ts";
-import { AT, byAndWhen, courtBefore, note, small, worded, wordsOf } from "./parts.ts";
+import { AT, byAndWhen, courtBefore, note, small, toCounsel, worded, wordsOf } from "./parts.ts";
 
 export const PRESSURES = ["legal", "retaliation", "discrediting", "other"] as const;
 type Kind = PressureShown["kind"];
@@ -130,6 +130,7 @@ export function pressure(view: ActionView, action: Action): View | null {
                 withIcon("hold", said("screen.action.to-hold")),
                 { as: "button" },
               ),
+              toCounsel(String(action.action), { as: "button" }),
             ),
           ),
     ),

@@ -3,6 +3,7 @@
 import {
   action,
   actions,
+  briefCounsel,
   holdNotice,
   litigationHold,
   requestRecords,
@@ -113,6 +114,7 @@ export const SCREENS: readonly AnyScreen[] = [
   requestRecords,
   litigationHold,
   holdNotice,
+  briefCounsel,
   // `ui/ai`
   aiProviders,
   aiForProject,

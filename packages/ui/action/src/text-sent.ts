@@ -29,8 +29,9 @@ import type { Action } from "./action-seen.ts";
 import { proposals, statingDate } from "./dating.ts";
 import { heldGiven, holdingFields } from "./holding.ts";
 import { OPS } from "./ops.ts";
-import { AT, asked, courtBefore, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
+import { AT, asked, courtBefore, joined, maybe, note, small, space, valueOf, whenDay } from "./parts.ts";
 import { standingOf } from "./text-approve.ts";
+import { documentHere } from "./text-parts.ts";
 import { shownText, type Text, type TextView, TURNED } from "./text-seen.ts";
 
 const missing = (key: Phrase): Missing => ({ missing: key });
@@ -187,6 +188,13 @@ export function wasSent(view: TextView, action: Action, text: Text, may: boolean
           ? checked(true, said("screen.send.as-approved"))
           : paragraph(undetermined(said("screen.send.as-approved-untold"))),
         small(said("screen.send.sent-stays")),
+        text.passageElsewhere.length === 0
+          ? null
+          : paragraph(
+              said("screen.send.passage-elsewhere"),
+              space,
+              joined(text.passageElsewhere.map((id) => documentHere(view, String(id)))),
+            ),
       ),
       layout("links", link(screenAddress(AT.action, { subject: of }), said("screen.start-action.go-action"))),
       !may

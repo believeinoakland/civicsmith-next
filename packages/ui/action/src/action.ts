@@ -33,7 +33,7 @@ import {
 } from "./action-seen.ts";
 import { dates } from "./action-when.ts";
 import { fromOutside } from "./from-outside.ts";
-import { AT, isUnread, line, note, projectNamed, valueOf, wordsOf } from "./parts.ts";
+import { AT, isUnread, line, note, projectNamed, toCounsel, valueOf, wordsOf } from "./parts.ts";
 import { addresseeSaid, clockSaid, kindSaid, subjectsOf } from "./shown.ts";
 
 const actionIn = ({ readings }: Pick<ActionView, "readings">): Action | null =>
@@ -62,7 +62,10 @@ const waysOn = (view: ActionView, action: Action): View | null => {
   const isOver = action.state === "resolved" || action.state === "abandoned";
   if (isOver || !mayHere(view, action)) return null;
   return action.tier.governs === "not_without_counsel"
-    ? note(said("screen.action.counsel-first"))
+    ? together(
+        note(said("screen.action.counsel-first")),
+        layout("acts", toCounsel(String(action.action), { as: "button" })),
+      )
     : layout(
         "acts",
         link(

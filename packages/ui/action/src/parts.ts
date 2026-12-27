@@ -9,6 +9,7 @@ import {
   expunged,
   gap,
   layout,
+  link,
   loading,
   look,
   type Missing,
@@ -18,12 +19,14 @@ import {
   type Reading,
   type SendStep,
   said,
+  screenAddress,
   taken,
   thing,
   together,
   undetermined,
   type View,
   type ViewPart,
+  withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
@@ -37,6 +40,7 @@ export const AT = {
   action: ["app", "action", ":subject"],
   hold: ["app", "litigation-hold", ":subject"],
   holdNotice: ["app", "hold-notice", ":subject"],
+  counsel: ["app", "brief-counsel", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** What is asked only at times, as it stands: still awaited where it was asked just now. */
@@ -178,6 +182,11 @@ export function choicesOf(...all: readonly (readonly [Reading<unknown> | undefin
 }
 
 // ---- who may act ----
+
+/** The way to briefing a lawyer on an action or a project, or, with neither, to every packet. */
+// canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+export const toCounsel = (subject: string | null, given?: { readonly as: "button" }): View =>
+  link(screenAddress(AT.counsel, { subject }), withIcon("next", said("screen.brief-counsel.title")), given);
 
 type Me = { readonly active: boolean; readonly capabilities: readonly string[] } | null;
 /** Whether a member may act on an action of a project, or of none: no op of an action says on what it acts, so the shell

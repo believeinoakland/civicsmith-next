@@ -104,7 +104,8 @@ export const holdsAround = (holds: readonly Hold[]) =>
       ...noticesSent.flatMap(({ held }) => documentsOf(held)),
     ]),
   });
-const pressureAround = ({ items }: Answer<"pressures">) =>
+/** The actions and documents that some pressure names. */
+export const pressureAround = ({ items }: Answer<"pressures">) =>
   around({
     actions: items.flatMap(({ came }) => actionsIn(came)),
     documents: items.flatMap(({ came }) => heldIn(came)),

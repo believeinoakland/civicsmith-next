@@ -11,13 +11,13 @@ import type { Approval, Exhibit } from "./text-seen.ts";
 
 /** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
  *  name or a code; a day; or an instant. */
-type Bit =
+export type Bit =
   | { readonly word: Phrase }
   | { readonly theirs: string | null }
   | { readonly name: string }
   | { readonly day: string }
   | { readonly at: string };
-type Printed = readonly Bit[];
+export type Printed = readonly Bit[];
 
 const word = (given: Phrase): Bit => ({ word: given });
 const bitShown = (bit: Bit): View =>
@@ -35,7 +35,8 @@ const bitShown = (bit: Bit): View =>
 /** A printed line on the page. */
 export const lineShown = (bits: Printed): View =>
   together(...bits.flatMap((bit, nth) => (nth === 0 ? [bitShown(bit)] : [called(" "), bitShown(bit)])));
-const plain = (given: Phrase): string => say(typeof given === "string" ? { key: given } : given);
+/** Words of Civicsmith's in a file. */
+export const plain = (given: Phrase): string => say(typeof given === "string" ? { key: given } : given);
 const bitTold = (bit: Bit): string =>
   "word" in bit
     ? plain(bit.word)
@@ -46,10 +47,11 @@ const bitTold = (bit: Bit): string =>
         : "day" in bit
           ? bit.day
           : bit.at.slice(0, 10);
-const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
+/** The same in the file. */
+export const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
 
 /** The day or days that a date falls on, or that it has none. */
-function dueBits(told: DueTold): Printed {
+export function dueBits(told: DueTold): Printed {
   if (!("due" in told)) return [word("screen.letter.no-day")];
   const { due } = told;
   const all = "candidates" in due ? due.candidates : [due];
@@ -181,7 +183,7 @@ export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] 
 
 /** An exhibit in a line, as the letter lists it: what it is, its grade, and how that stands where it goes. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
-const exhibitLine = ({ piece, grade, borneOut, atVenue }: Exhibit, named: Named): Printed => [
+export const exhibitLine = ({ piece, grade, borneOut, atVenue }: Exhibit, named: Named): Printed => [
   { name: named(String(piece.document)) },
   ...(grade?.letter == null ? [word("screen.letter.no-grade")] : [word("screen.letter.grade"), { name: grade.letter }]),
   ...(borneOut === true ? [word("screen.send.borne-out")] : []),
@@ -219,7 +221,8 @@ export function fileText(approval: Approval, named: Named, isRequest = false): s
   ];
   return inParts(parts);
 }
-const inParts = (parts: readonly (readonly string[])[]): string =>
+/** The parts of a file, each with its lines, those with none left out. */
+export const inParts = (parts: readonly (readonly string[])[]): string =>
   parts
     .filter((one) => one.length > 0)
     .map((one) => one.join("\n"))

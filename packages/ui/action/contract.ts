@@ -12,6 +12,7 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { action as actionImpl } from "./src/action.ts";
 import { actions as actionsImpl } from "./src/actions.ts";
+import { briefCounsel as briefCounselImpl } from "./src/counsel.ts";
 import { litigationHold as litigationHoldImpl } from "./src/hold.ts";
 import { holdNotice as holdNoticeImpl } from "./src/hold-notice.ts";
 import { requestRecords as requestRecordsImpl } from "./src/request.ts";
@@ -88,3 +89,16 @@ export const litigationHold: AnyScreen = defineScreen(litigationHoldImpl);
  *  or asked for, and nobody's reading of it is recorded. Of a hold that was released it prepares none. */
 // canon:c0p1qh — Hold notice
 export const holdNotice: AnyScreen = defineScreen(holdNoticeImpl);
+
+// ---- briefing a lawyer ----
+
+/** Briefing the team's lawyer, for a claim or for a defense, at `/app/brief-counsel/<action>` or `/<project>`: the packets
+ *  prepared on it, and putting another together; with neither, every packet the reader may see; and at
+ *  `/app/brief-counsel/<packet>` one packet: each matter as it stands, whether anything was determined or not, the marks on
+ *  every part and on the file, the statements challenged and the pressure, what happened, each exhibit beside what is
+ *  accepted where it goes, the rules, the theories, each a candidate, and the deadlines, one whose day isn't known said to
+ *  be so. The organizations that take such matters stand as facts. What this reader isn't shown is said, and what moved
+ *  since. A next version is written after the last was read, and one read that was changed since is begun again. A packet
+ *  is never published or sent from here: a member takes the file and hands it over. */
+// canon:n7d7y9 — Brief counsel
+export const briefCounsel: AnyScreen = defineScreen(briefCounselImpl);

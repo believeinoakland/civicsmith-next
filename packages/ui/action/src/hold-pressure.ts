@@ -37,6 +37,7 @@ import {
   projectNamed,
   small,
   space,
+  toCounsel,
   turning,
   valueOf,
   worded,
@@ -97,6 +98,12 @@ export function threats(view: HoldView): View {
                             args: ({ reason }) => ({ from: originOf(one), why: worded(reason) }),
                             ...before.after,
                           }),
+                          toCounsel(
+                            "entry" in one.came ? String(one.came.action) : one.project && String(one.project),
+                            {
+                              as: "button",
+                            },
+                          ),
                         ),
                   ),
                 });

@@ -16375,6 +16375,12 @@ importers:
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../../slice/case-preparation
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
+      '@civicsmith/slice-counsel-packets':
+        specifier: workspace:*
+        version: link:../../slice/counsel-packets
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
@@ -16417,6 +16423,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations

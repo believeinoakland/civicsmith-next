@@ -371,3 +371,35 @@ export const placeSaid = ({ kind, ref, page }: Passage["place"]): View =>
     : page === undefined
       ? called(ref)
       : said({ key: "screen.document.page", values: { page: page + 1 } });
+
+// ---- a law, a standard, a policy or a decision ----
+
+export const askLaws = (looked: Looking, name: string): Ask<Answer<"normsIn">> | null =>
+  looked === null || !looked.for.startsWith(`${name}-`) || looked.words === ""
+    ? null
+    : look(OPS.normsIn, {
+        ...{ kind: null, instrument: null, path: null, citation: looked.words, at: null, after: null, limit: ASKED },
+      });
+/** Choosing a rule that the record holds, by how it is cited. */
+export const choosingLaw = (given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly looking: Looking;
+  readonly look: (looking: Looking) => void;
+  readonly found: Reading<Answer<"normsIn">> | undefined;
+  readonly choose: (law: Named) => void;
+}): View =>
+  looking<Answer<"normsIn">>({
+    ...given,
+    help: "screen.standard.law-help",
+    shown: ({ items, next }) => ({
+      whole: next === null && items.length <= MOST,
+      rows: items.slice(0, MOST).map(({ id, citation }) =>
+        row({
+          key: String(id),
+          words: called(citation),
+          end: choose(`${given.name}-${id}`, () => given.choose({ id: String(id), name: citation })),
+        }),
+      ),
+    }),
+  });

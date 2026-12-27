@@ -7,6 +7,8 @@ import type * as action from "@civicsmith/slice-action";
 import type * as dates from "@civicsmith/slice-action-dates";
 import type * as keeping from "@civicsmith/slice-action-keeping";
 import type * as preparation from "@civicsmith/slice-case-preparation";
+import type * as content from "@civicsmith/slice-content";
+import type * as packetsOf from "@civicsmith/slice-counsel-packets";
 import type * as determinationsOf from "@civicsmith/slice-determinations";
 import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
@@ -20,6 +22,7 @@ import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as successes from "@civicsmith/slice-success-records";
 import type * as entities from "@civicsmith/substrate-entities";
+import type * as norms from "@civicsmith/substrate-norms";
 import type * as organisations from "@civicsmith/substrate-organisations";
 import type * as time from "@civicsmith/substrate-time";
 import type * as feed from "@civicsmith/ui-feed";
@@ -66,6 +69,11 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
     | "setActionProposalAside"
     | "settleClock"
     | "stateClock"
+  > &
+  Pick<typeof content, "readContent"> &
+  Pick<
+    typeof packetsOf,
+    "askForTheories" | "assemblePacket" | "exportPacket" | "openTheories" | "packets" | "readPacket" | "setTheoryAside"
   > &
   Pick<typeof determinationsOf, "determinations" | "readDetermination"> &
   Pick<typeof find, "search"> &
@@ -118,6 +126,7 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
   Pick<typeof successes, "readSuccess" | "successRecords"> &
   Pick<typeof time, "eventsFor"> &
   Pick<typeof entities, "createEntity" | "labelsOf" | "subjectsNamed"> &
+  Pick<typeof norms, "namesOfNorms" | "normsIn"> &
   Pick<typeof organisations, "holderAt" | "officesAsHeld"> &
   Pick<typeof feed, "readFeed">;
 
@@ -131,8 +140,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   approveText: opRef("approve_text"),
   askAboutAction: opRef("ask_about_action"),
   askForFilings: opRef("ask_for_filings"),
+  askForTheories: opRef("ask_for_theories"),
   askFromAction: opRef("ask_from_action"),
   askFromPressure: opRef("ask_from_pressure"),
+  assemblePacket: opRef("assemble_packet"),
   beforeApproving: opRef("before_approving"),
   beforePreparing: opRef("before_preparing"),
   beforeReleasing: opRef("before_releasing"),
@@ -152,6 +163,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   determinations: opRef("determinations"),
   endPromise: opRef("end_promise"),
   eventsFor: opRef("events_for"),
+  exportPacket: opRef("export_packet"),
   expungeFromAction: opRef("expunge_from_action"),
   heldDocument: opRef("held_document"),
   holderAt: opRef("holder_at"),
@@ -164,10 +176,14 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   markRecordedPressure: opRef("mark_recorded_pressure"),
   markReplyPressure: opRef("mark_reply_pressure"),
   moveAction: opRef("move_action"),
+  namesOfNorms: opRef("names_of_norms"),
+  normsIn: opRef("norms_in"),
   officesAsHeld: opRef("offices_as_held"),
   openActionProposals: opRef("open_action_proposals"),
   openFilingsProposals: opRef("open_filings_proposals"),
+  openTheories: opRef("open_theories"),
   ownProjects: opRef("own_projects"),
+  packets: opRef("packets"),
   personsNamed: opRef("persons_named"),
   placeHold: opRef("place_hold"),
   preparedCases: opRef("prepared_cases"),
@@ -178,9 +194,11 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   proposeForAction: opRef("propose_for_action"),
   readAction: opRef("read_action"),
   readActionPlan: opRef("read_action_plan"),
+  readContent: opRef("read_content"),
   readDetermination: opRef("read_determination"),
   readFeed: opRef("read_feed"),
   readOutgoing: opRef("read_outgoing"),
+  readPacket: opRef("read_packet"),
   readQuestion: opRef("read_question"),
   readSuccess: opRef("read_success"),
   readTemplate: opRef("read_template"),
@@ -202,6 +220,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   sayNotQuotable: opRef("say_not_quotable"),
   search: opRef("search"),
   setActionProposalAside: opRef("set_action_proposal_aside"),
+  setTheoryAside: opRef("set_theory_aside"),
   settleClock: opRef("settle_clock"),
   startedByReply: opRef("started_by_reply"),
   startOption: opRef("start_option"),

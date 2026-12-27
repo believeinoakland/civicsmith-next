@@ -22,10 +22,11 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import type { Action } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import type { Answer } from "./ops.ts";
 import { lineShown, printed } from "./outgoing.ts";
-import { joined, type Labels, line, maybe, note, small, space, subjectNamed, valueOf } from "./parts.ts";
+import { joined, type Labels, line, maybe, note, small, space, subjectNamed, toCounsel, valueOf } from "./parts.ts";
 import {
   type Blank,
   beforeOf,
@@ -38,9 +39,10 @@ import {
 } from "./text-seen.ts";
 
 type Seen = Pick<TextView, "readings" | "memory">;
-type Around = {
+/** What was read of the things a text or a packet names, as far as its blanks and exhibits are named here. */
+export type Around = {
   readonly [document: `document:${string}`]: Reading<Answer<"heldDocument">> | undefined;
-} & { readonly labels?: Reading<Labels> };
+} & { readonly labels?: Reading<Labels | undefined> };
 /** What is known by name of the things a text, or what the record gives for one, is made of. */
 const aroundOf = (view: Seen): Around =>
   ({
@@ -80,7 +82,7 @@ export const needsReview = (origin: "starter" | "team"): View =>
 /** What bears on the text and is no part of it. That the team is asked about a stake is drawn with its own field. */
 // canon:g620gz — Legal facts are shown with their citations at the moment they matter
 // canon:y8zgab — When an action's text names a pending measure or a candidate, the campaign-spending rule is shown once
-export function noticesShown(notices: Text["notices"]): View | null {
+export function noticesShown(notices: Text["notices"], { action }: Pick<Action, "action">): View | null {
   const shown = notices.flatMap((one) => {
     switch (one.notice) {
       case "stake_asked":
@@ -96,6 +98,8 @@ export function noticesShown(notices: Text["notices"]): View | null {
             small(called(one.citation)),
           ),
         ];
+      case "packet_offered":
+        return [together(said(codeWord("filings", one.notice)), space, toCounsel(String(action)))];
       case "written_elsewhere":
         return [
           together(said(codeWord("filings", one.notice)), space, joined(one.profiles.map((name) => called(name)))),
@@ -117,9 +121,9 @@ const SOURCES: Readonly<Record<string, readonly [kind: string, word: Phrase]>> =
   ACTN: ["action", "screen.find.kind-action"],
   DETR: ["determination", "screen.start-action.a-determination"],
 };
-function sourceNamed(view: Seen, id: string): View {
-  if (isEntity(id)) return subjectNamed(maybe(aroundOf(view).labels), id);
-  if (isDocument(id)) return documentHere(view, id);
+function sourceNamed(around: Around, id: string): View {
+  if (isEntity(id)) return subjectNamed(maybe(around.labels), id);
+  if (isDocument(id)) return documentNamed(id, around[`document:${id}`]);
   const known = SOURCES[id.split("-")[0] ?? ""];
   if (known === undefined) return said("screen.send.from-record");
   const name = said(known[1]);
@@ -127,7 +131,9 @@ function sourceNamed(view: Seen, id: string): View {
 }
 /** What filled a blank, or why nothing did. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export function blankFilled(view: Seen, blank: Blank): View {
+export const blankFilled = (view: Seen, blank: Blank): View => blankIn(aroundOf(view), blank);
+/** The same by what was read of the things it names. */
+export function blankIn(around: Around, blank: Blank): View {
   if (blank.value === null)
     return blank.why === "withheld"
       ? gap("withheld")
@@ -142,12 +148,12 @@ export function blankFilled(view: Seen, blank: Blank): View {
         ? together(
             said("screen.send.from-changed"),
             space,
-            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(view, id))),
+            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(around, id))),
           )
         : together(
             said("screen.send.from"),
             space,
-            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(view, id))),
+            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(around, id))),
           );
   return together(written(blank.value), small(source));
 }
@@ -176,45 +182,54 @@ export function blanksShown(view: Seen, blanks: readonly Blank[]): View | null {
  *  accepted where it goes. None of it stops anything. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 // canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
-export const exhibitsShown = (view: Seen, { exhibits, standard }: Pick<Text, "exhibits" | "standard">): View | null =>
+export const exhibitsShown = (view: Seen, text: Pick<Text, "exhibits" | "standard">): View | null =>
   section(
     "screen.send.exhibits",
     layout(
       "stack",
       note(said("screen.send.exhibits-says")),
-      standard === null
-        ? small(undetermined(said("screen.send.standard-none")))
-        : paragraph(
-            said("screen.send.standard"),
-            space,
-            called(standard.says),
-            space,
-            small(said("screen.send.accepts"), space, called(standard.accepts.join(", "))),
-          ),
-      exhibits.length === 0
-        ? small(said("screen.send.exhibits-none"))
-        : layout(
-            "sheet",
-            ...exhibits.map(({ piece, grade: held, borneOut, atVenue }) =>
-              row({
-                key: `${piece.document}-${piece.address}`,
-                words: documentHere(view, String(piece.document)),
-                beneath: line(
-                  held?.letter == null
-                    ? undetermined(said("screen.send.grade-untold"))
-                    : grade({ scale: held.scale, letter: held.letter }),
-                  borneOut === "undetermined"
-                    ? undetermined(said("screen.send.borne-out-untold"))
-                    : said(borneOut ? "screen.send.borne-out" : "screen.send.not-borne-out"),
-                ),
-                says:
-                  atVenue === "undetermined"
-                    ? small(undetermined(said("screen.send.venue-untold")))
-                    : small(said(codeWord("filings", atVenue))),
-              }),
-            ),
-          ),
+      exhibitsBeside(text, (id) => documentHere(view, id)),
     ),
+  );
+/** Each exhibit beside the standard; `named` is how a document is called there. */
+export const exhibitsBeside = (
+  { exhibits, standard }: Pick<Text, "exhibits" | "standard">,
+  named: (document: string) => View,
+): View =>
+  layout(
+    "stack",
+    standard === null
+      ? small(undetermined(said("screen.send.standard-none")))
+      : paragraph(
+          said("screen.send.standard"),
+          space,
+          called(standard.says),
+          space,
+          small(said("screen.send.accepts"), space, called(standard.accepts.join(", "))),
+        ),
+    exhibits.length === 0
+      ? small(said("screen.send.exhibits-none"))
+      : layout(
+          "sheet",
+          ...exhibits.map(({ piece, grade: held, borneOut, atVenue }) =>
+            row({
+              key: `${piece.document}-${piece.address}`,
+              words: named(String(piece.document)),
+              beneath: line(
+                held?.letter == null
+                  ? undetermined(said("screen.send.grade-untold"))
+                  : grade({ scale: held.scale, letter: held.letter }),
+                borneOut === "undetermined"
+                  ? undetermined(said("screen.send.borne-out-untold"))
+                  : said(borneOut ? "screen.send.borne-out" : "screen.send.not-borne-out"),
+              ),
+              says:
+                atVenue === "undetermined"
+                  ? small(undetermined(said("screen.send.venue-untold")))
+                  : small(said(codeWord("filings", atVenue))),
+            }),
+          ),
+        ),
   );
 
 /** What is printed with the text before its words: its lines, in their order. */

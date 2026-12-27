@@ -173,6 +173,7 @@ function askShown(action: string, text: string, { version, comparing }: TextMemo
       one.blanks,
       [
         ...one.exhibits.map(({ piece }) => String(piece.document)),
+        ...one.passageElsewhere.map(String),
         ...one.signatories.flatMap(({ held }) =>
           "document" in held && held.document !== null ? [String(held.document)] : [],
         ),
