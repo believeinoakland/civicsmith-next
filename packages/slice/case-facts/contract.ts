@@ -843,8 +843,8 @@ export type ContentAuthorByDay =
 
 /** That something outside the team that would vouch for its copy of a document is lacking, and that an owner relies on
  *  it all the same: who, credited as they chose, when and why. Two things vouch for a copy: a timestamp, and a public
- *  archive's own copy, which is asked of a document that came from an address and of no other, there being nothing to
- *  archive. Where the case has not every one that is asked, the page marks the document "self-attested only" and says
+ *  archive's own copy, which is asked of a document that came from an address, or of the archive file it was cut from
+ *  that did (`cutFromServed`), and of no other, there being nothing to archive. Where the case has not every one that is asked, the page marks the document "self-attested only" and says
  *  which is lacking. Of a withheld source's document this states the day alone. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
@@ -872,7 +872,9 @@ export type ReleasedFromHold = {
  *  its source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld
  *  source's not shown to be genuine. It states who relies on it though self-attested only, `null` where all that is
  *  asked vouches for the copy or no relied-on finding rests on it; and every release of its file from a scan hold. An
- *  archived copy given by its address is one that an archive's attestation names. An observation is a member's own
+ *  archived copy given by its address is one that an archive's attestation names. A document that came from no address
+ *  itself says whether it was cut from an archive file that did (`cutFromServed`). A public archive's copy is then of
+ *  that file: it vouches for what was in it, and is no archived copy of the document's own. An observation is a member's own
  *  account: the first to vouch for it is the member who wrote it, credited as they chose, and it has no other author.
  *  Its `source` is `null`, or withheld where the account relays somebody who asked not to be named, with why and how
  *  they know; it then states when, and of an earlier timestamp, as a withheld source's document does, and is marked as
@@ -906,6 +908,7 @@ export type ReleasedFromHold = {
  *  case with any such material lists all its material in the order of the digests, which says nothing of when each came
  *  in. Both are judged by `hour_told`. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:a7ncz0 — The id grammar
 // canon:fp4kz9 — What the case file holds
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -928,6 +931,7 @@ export type Material = {
       readonly author: ContentAuthor;
       readonly source: NamedSource;
       readonly origin: string | null;
+      readonly cutFromServed: boolean;
       readonly archivedCopy: string | null;
       readonly attestations: readonly Attestation[];
       readonly captureGrade: Exclude<GradeLetter, "D"> | null;

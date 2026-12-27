@@ -1,6 +1,7 @@
 // What confirms a document's capture in one case: which of what the team holds the case may show, what it lacks, and
 // where asking again for it stands (the table in `standing.ts`).
 import { type Attestations, attestationsOf } from "@civicsmith/intake-attestations";
+import { documentFacts } from "@civicsmith/intake-capture";
 import { captureAccounts } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
@@ -8,7 +9,7 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { type Named, standingOf } from "./credit.ts";
-import { capturedBy, vouching } from "./reach.ts";
+import { behindOf, capturedBy, vouching } from "./reach.ts";
 import { leftOutRows } from "./said.ts";
 import { confirmStands, type Stamp, stampShown, statedOn } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -87,7 +88,14 @@ export type Told = {
   readonly source: Pick<C.SourceHere, "withheld" | "timestamps">;
   /** Whether it came from an address, so that an archive's copy is asked for beside a timestamp. */
   readonly fromAddress: boolean;
+  /** Whether, having none itself, it was cut from an archive that came from one, whose copy is asked for instead. */
+  readonly cutFromServed: boolean;
 };
+/** The archives a document was cut from, however far, that came from an address. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+export const servedAround = (state: State, id: Id<string>): readonly Id<string>[] =>
+  behindOf(state, id, "unpacked").filter((one) => documentFacts(state.given.capturing, [one])[0]?.address != null);
+
 type Shown = C.ConfirmedHere & {
   /** What an owner's leaving out keeps from the case, and what is told of it, for the act that leaves it out. */
   readonly stamp: Stamp | null;
@@ -121,9 +129,13 @@ export function confirmedHere(
       )
     : stamp;
   // Where the address of the first copy is left out, one that the archive made on another day tells no hour.
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const around = one.cutFromServed ? (held?.carried ?? []) : [];
   const copies = one.source.withheld
     ? []
-    : (held?.attempts ?? []).filter((attempt) => attempt.kind === "archive_save" && attempt.outcome === "held");
+    : [...(held?.attempts ?? []), ...around.flatMap(({ attempts }) => attempts)].filter(
+        (attempt) => attempt.kind === "archive_save" && attempt.outcome === "held",
+      );
   const archive = copies[0] ?? null;
   const shownArchive = isOut("archived_copy") ? (copies.find(({ at }) => !tellsHour(at)) ?? null) : archive;
 
@@ -160,7 +172,15 @@ export function confirmedHere(
 
   const lacking: C.Lacking[] = [];
   if (isDocument && shownStamp === null) lacking.push("timestamp");
-  if (isDocument && one.fromAddress && !one.source.withheld && shownArchive === null) lacking.push("archive_save");
+  const isServed = one.fromAddress || one.cutFromServed;
+  if (isDocument && isServed && !one.source.withheld && shownArchive === null) lacking.push("archive_save");
+  // Of a file cut from an archive none is ever asked for itself: whether one was is told of each archive it came in.
+  const isUnasked = (capture: Sha256Hex): boolean => {
+    const its = attestationsOf(state.given.attesting, ctx, capture);
+    return !its.ok || its.value.noArchiveSave !== null;
+  };
+  const isNoneAsked = (): boolean =>
+    one.cutFromServed ? around.every(({ container }) => isUnasked(container)) : held?.noArchiveSave !== null;
 
   // Any the team holds counts, one over the original of a sealed fingerprint too.
   const heldAt = [
@@ -198,8 +218,9 @@ export function confirmedHere(
     earlier,
     waits: stands === "waits",
     due: stands === "waits" ? due : null,
-    archiveUnasked: lacking.includes("archive_save") && held !== null && held.noArchiveSave !== null,
+    archiveUnasked: lacking.includes("archive_save") && held !== null && isNoneAsked(),
     askedAgain: stands === "not_asked" ? null : (last?.at ?? null),
+    cutFromServed: one.cutFromServed,
     stamp,
     archive,
   };
