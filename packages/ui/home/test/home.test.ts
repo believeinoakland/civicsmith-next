@@ -235,16 +235,16 @@ test("a to-do is somebody's and can't be muted; what was noticed says how, and t
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 test("a vote to remove an owner or an administrator is the member's to cast, and says of a reason that was removed for good that it was", () => {
-  const seen = (of: "owner" | "administrator", reason: string | null) => {
+  const seen = (who: "owner" | "administrator", reason: string | null) => {
     const values = { who: "ana", by: "bo", project: "Lease", acted: 1, needed: 2, reason };
-    const door = [{ op: { name: `vote_${of}_removal` }, on: { kind: "project", id: "PROJ-1" } }];
-    const vote = item({ kind: "ballot_open", summary: { code: `${of}_removal`, values }, door });
+    const door = [{ op: { name: `vote_${who}_removal` }, on: { kind: "project", id: "PROJ-1" } }];
+    const vote = item({ kind: "ballot_open", summary: { code: `${who}_removal`, values }, door });
     return drawn(queue, { readings: { feed: page({ items: [vote] }) } });
   };
-  for (const of of ["owner", "administrator"] as const) {
-    const held = seen(of, "Absent since May.");
-    assert.ok(held.acts.includes(`vote_${of}_removal`) && !held.says("screen.shell.expunged"));
-    assert.ok(seen(of, null).says("screen.shell.expunged"));
+  for (const who of ["owner", "administrator"] as const) {
+    const held = seen(who, "Absent since May.");
+    assert.ok(held.acts.includes(`vote_${who}_removal`) && !held.says("screen.shell.expunged"));
+    assert.ok(seen(who, null).says("screen.shell.expunged"));
   }
 });
 

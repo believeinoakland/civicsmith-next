@@ -75,7 +75,7 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   ballotOpen: kind(
     5,
     "ballot_open",
-    ["administrator_proposed", "administrator_removal", "owner_proposed", "owner_removal", "standing"],
+    ["administrator_proposed", "administrator_removal", "owner_proposed", "owner_removal", "standing", "unacted"],
     [endorseAdministrator, voteAdministratorRemoval, agreeOwner, voteOwnerRemoval],
   ),
   expertiseDeclared: kind(6, "expertise_declared", ["declared", "from_member"], "status"),
