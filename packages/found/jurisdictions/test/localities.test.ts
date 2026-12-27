@@ -1034,6 +1034,41 @@ test("of a line of headings the telephone's are told, and none in a name or a se
   for (const words of ["Ann Lee ", "Jimmy Page ", "Phone "]) assert.equal(isAnothers(words), false, words);
 });
 
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a cell that names a value's kind says that the next is a telephone's only where its heading names nothing of its own", () => {
+  const { inRows } = telephoneHeadings(viewOf("oakland-alameda"));
+  const placed = (row: string) => new Map(row.split("|").map((cell, at) => [at, cell]));
+  const said = (headings: string, row: string) =>
+    inRows(placed(headings))?.(placed(row), row.split("|").length - 1) ?? "";
+  for (const [headings, row, word] of [
+    ["Kind|Value", "Home phone|5550142", "phone"],
+    ["Name|Contact type|Note|Details", "Ana Lee|Owner's cell||612 345 678 ext. 4", "cell"],
+    ["Type|Number", "Work Phone 2|5550142", "Phone"],
+    ["Phone 1 - Type|Phone 1 - Value", "Home|5550142", "Home"],
+  ] as const)
+    assert.equal(said(headings, row), `\u2013 ${word}: `, row);
+  for (const [headings, row] of [
+    // The next one's heading names a thing, or may.
+    ...["Amount", "Request", "Permit", "Value ($)", "Value 2025", "2025", ""].map((one) => [
+      `Kind|${one}`,
+      "Phone|5550142",
+    ]),
+    // So may the first one's: a budget's line, and the way that a request came in.
+    ...["Item", "Source", "Work type", ""].map((one) => [`${one}|Value`, "Telephone|5550142"]),
+    ["Type|Number", "Phone|5550142"],
+    ["Kind|Value|Value 2", "Phone|5550142|5550143"],
+    ...["Telephone expense", "Total phone", "Complaint by phone", "Mobile home", "Home", "Phones"].map((one) => [
+      "Kind|Value",
+      `${one}|5550142`,
+    ]),
+    ...["45000", "1250000.00", "1 250 000", "(1250000)", "1250000 calls", "20250101", "2024-2025", "24-005512"].map(
+      (one) => ["Kind|Value", `Home phone|${one}`],
+    ),
+    ["Kind|Value", "Telephone|1250000"],
+  ] as const)
+    assert.equal(said(headings as string, row as string), "", `${headings}: ${row}`);
+});
+
 test("a comma that parts a number from the next cell is told from an amount's", () => {
   for (const [text, read] of [
     ["Ana,612 345 678,214", "Ana,612 345 678;214"],

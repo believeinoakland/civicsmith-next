@@ -5,6 +5,8 @@ import { compile, isObj, type Raw } from "./checks.ts";
 import { contactFinder, headingLabel } from "./contacts.ts";
 import { languageWords } from "./languages/words.ts";
 import { wordPiece } from "./localities.ts";
+import { DASHES, isOfAnother } from "./phone-runs.ts";
+import { plainSigns } from "./signs.ts";
 
 /** A figure as no shape tells a telephone's, so that the word beside it alone does. */
 const PLAIN = "612 345 678";
@@ -21,6 +23,37 @@ const BESIDE = new Set(["name", "title", "address", "postal_code", "employee_id"
  *  column, `beside` and `extension` where a telephone's as a rule stands beside it; and what joins or goes on from them. */
 type Is = "plain" | "side" | "beside" | "extension" | "who" | "fact" | "number" | "joining" | "within";
 type Word = { readonly is: Is; readonly leads: readonly string[]; readonly isClose: boolean };
+
+/** The most columns between a cell that names the kind of a value and that value, as many as a row's words are told
+ *  across, and the longest such cell. */
+const REACH = 20;
+const KIND_CHARS = 60;
+/** The fewest digits of a figure that such a cell alone makes a telephone's. */
+const FEWEST = /(?:\d\D*){7}/;
+/** A cell that holds digits and what parts a number's, and nothing else. */
+const DIGITS_ALONE = new RegExp(`^\\+?[\\d\\s()./\u00b7${DASHES}]+$`);
+/** Such a cell that is a figure of another kind: with a sign, or in an account's brackets; in thousands after one or two
+ *  digits; with decimals; a day run together, with its time or not; a docket's or a parcel's number; two long figures
+ *  that a dash joins. */
+const FIGURE = new RegExp(
+  [
+    `[${DASHES}(]\\s?\\d+(?:[. ]\\d+)*\\s?\\)?`,
+    "\\d{1,2}(?:([. ])\\d{3})(?:\\1\\d{3})*",
+    "\\d+(?: \\d{3})*\\.\\d{1,2}",
+    "(?:19|20)\\d\\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?:\\s?\\d{4}|\\s?\\d{6})?",
+    "(?:0?[1-9]|1[0-2])(?:0[1-9]|[12]\\d|3[01])(?:19|20)\\d\\d",
+    `(?:\\d\\d|(?:19|20)\\d\\d)[${DASHES}]\\d{3,}`,
+    `\\d{3}([${DASHES}.])\\d{4}\\2\\d{2,3}(?:\\2\\d\\d)?`,
+    `\\d{7,}\\s?[${DASHES}]\\s?\\d{7,}`,
+  ]
+    .map((one) => `^(?:${one})$`)
+    .join("|"),
+);
+/** One in round thousands, as a budget's are. */
+const ROUND = /000$/;
+
+/** What the heading of one of two columns is, the kind of a thing and the thing: whether it names a telephone too. */
+type PairHeading = { readonly is: "kind" | "value" | "number"; readonly isOfPhones: boolean };
 
 const wordsOf = (text: string) => [...text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)];
 
@@ -47,7 +80,7 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     (Array.isArray(headers) ? headers : []).flatMap((one: Raw) =>
       isObj(one) && of(String(one["role"])) ? (compile(one["pattern"]) ?? []) : [],
     );
-  const list = (value: Is | "name") => patterns("list_heading_words", value);
+  const list = (value: Is | "name" | "which" | "kind" | "value") => patterns("list_heading_words", value);
   const references = patterns("reference_words");
   const others: readonly (readonly [Is, readonly RegExp[]])[] = [
     [
@@ -61,7 +94,7 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     ],
     ["extension", patterns("extension_words")],
     ["who", list("who")],
-    ["fact", [...list("fact"), ...roster((role) => !BESIDE.has(role)), ...patterns("parcel_words")]],
+    ["fact", [...list("fact"), ...list("which"), ...roster((role) => !BESIDE.has(role)), ...patterns("parcel_words")]],
     ["number", list("number")],
     ["joining", list("joining")],
     ["within", list("within")],
@@ -115,6 +148,55 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
     fits(references, word) || numbered.some((number) => fits(references, `${word} ${number}`));
   const [before, after] = [patterns("counting_heading_words", "before"), patterns("counting_heading_words", "after")];
   const totals = patterns("totals");
+  const isTotal = (written: string): boolean => {
+    const all = wordsOf(written).map(([word]) => word);
+    const [first = "", last = ""] = [all[0], all.at(-1)];
+    if (all.length === 0 || all.length > WORDS_MOST) return false;
+    return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
+  };
+
+  const pairWords = (["kind", "value", "number"] as const).map((is) => [is, list(is)] as const);
+  /** A heading of two such columns, `null` where it names a thing of its own, a year or a currency among them. */
+  function pairHeading(heading: string): PairHeading | null {
+    const plain = heading
+      .replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2")
+      .replace(/[_:.\p{Pd}]+/gu, " ")
+      .replace(/(?<![\p{Nd}])\p{Nd}(?![\p{Nd}])/u, " ");
+    const all = plain.split(/\s+/).filter((word) => word !== "");
+    // Each such heading has a word that is one by itself, so no other of a sheet's cells costs a look by the finder.
+    if (all.length > WORDS_MOST || !all.some((word) => pairWords.some(([, words]) => fits(words, word)))) return null;
+    const left = all.filter((word) => !/\p{L}/u.test(word) || !isPlain(word));
+    const is = pairWords.find(([, words]) => fits(words, left.join(" ")))?.[0];
+    return is === undefined ? null : { is, isOfPhones: left.length < all.length };
+  }
+  const [whose, numbers] = [[...list("who"), ...list("which")], list("number")];
+  /** The word by which a cell that names a value's kind says that it is a telephone's, and whether it says whose or which
+   *  too, as "Home phone" does; `null` where any of its words says another thing. */
+  function phoneKind(written: string, isOfPhones: boolean): { readonly word: string; readonly isOnes: boolean } | null {
+    if (written.length > KIND_CHARS || isTotal(written)) return null;
+    // Whatever the words leave, but for one figure that tells several apart, says more than they do.
+    if (!/^[\s():.,/\p{Pd}]*\d?[\s():.,/\p{Pd}]*$/u.test(written.replace(/\p{L}[\p{L}\p{M}'’-]*/gu, ""))) return null;
+    const all = wordsOf(written).filter(([word]) => !fits(numbers, word));
+    let told: string | null = null;
+    for (const [n, { 0: whole, index }] of all.entries()) {
+      const word = whole.replace(/['’]s$/, "");
+      const next = all[n + 1];
+      const isJoined = next !== undefined && /^\s+$/.test(written.slice(index + whole.length, next.index));
+      if (isPlain(word) && !(isJoined && isAnother(word, next[0]))) told = word;
+      else if (isLabel(word)) told ??= isOfPhones ? word : null;
+      // Who or which stands before the word: "Phone owner" is no telephone.
+      else if (told !== null || !fits(whose, word)) return null;
+    }
+    return told === null ? null : { word: told, isOnes: all.length > 1 };
+  }
+  const extension = new RegExp(`,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}$`, "iu");
+  /** Whether a cell holds a telephone's digits alone, in no other thing's shape. */
+  function isNumberAlone(cell: string, isOnes: boolean): boolean {
+    if (!FEWEST.test(cell)) return false;
+    const digits = plainSigns(cell).trim().replace(extension, "");
+    if (!DIGITS_ALONE.test(digits) || !FEWEST.test(digits)) return false;
+    return !FIGURE.test(digits) && !isOfAnother(digits) && (isOnes || !ROUND.test(digits));
+  }
 
   return {
     inLine: (line) => {
@@ -135,17 +217,37 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
         return isAlone || (isBeside && !isOfNext) ? leads : [];
       });
     },
-    isTotal: (written) => {
-      const all = wordsOf(written).map(([word]) => word);
-      const [first = "", last = ""] = [all[0], all.at(-1)];
-      if (all.length === 0 || all.length > WORDS_MOST) return false;
-      return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
-    },
+    isTotal,
     isAnothers: (written) => {
       if (reference.test(written)) return true;
       const all = wordsOf(written).map(([word]) => word);
       const last = all.at(-1);
       return last !== undefined && isThing(last) && (all.every(isThing) || /^\p{Ll}/u.test(last));
+    },
+    inRows: (headings) => {
+      const kindOf = new Map<
+        number,
+        { readonly at: number; readonly kind: PairHeading; readonly value: PairHeading }
+      >();
+      let last: { readonly at: number; readonly kind: PairHeading } | null = null;
+      for (const [at, heading] of headings) {
+        const read = pairHeading(heading);
+        if (read?.is === "kind") last = { at, kind: read };
+        else if (read !== null && last !== null && at - last.at <= REACH) kindOf.set(at, { ...last, value: read });
+      }
+      if (kindOf.size === 0) return null;
+      return (cells, at) => {
+        const pair = kindOf.get(at);
+        if (pair === undefined) return "";
+        const [cell, said] = [cells.get(at) ?? "", cells.get(pair.at) ?? ""];
+        if (!FEWEST.test(cell)) return "";
+        for (let between = pair.at + 1; between < at; between++) if (/\S/.test(cells.get(between) ?? "")) return "";
+        const phone = phoneKind(said, pair.kind.isOfPhones);
+        if (phone === null || !isNumberAlone(cell, phone.isOnes)) return "";
+        // "Number" may be over any numbers, and a request comes in by "Phone" too.
+        const isAnyones = pair.value.is === "number" && !pair.kind.isOfPhones && !pair.value.isOfPhones;
+        return isAnyones && !phone.isOnes ? "" : headingLabel(phone.word);
+      };
     },
   };
 }

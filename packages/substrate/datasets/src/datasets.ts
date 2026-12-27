@@ -374,6 +374,7 @@ function build(
     }
     if (given.slice(width).some((cell) => cell !== null && cell.trim() !== "")) return null;
     const row: (string | null)[] = [];
+    const besideOf = leaving.besideOf(given);
     for (let k = 0; k < width; k++) {
       const place = `${number}:${read.firstColumn + k}`;
       const column = cols[k] as Column;
@@ -393,6 +394,7 @@ function build(
             (leaving.columns[k]?.(isStoredNumber ? plainDigits(written) : written, {
               isOfType: why === null,
               isStoredTyped: isStoredNumber || kind === "date" || kind === "boolean",
+              beside: besideOf(k),
             }) ?? null);
       if (cut !== null) {
         row.push(cut);

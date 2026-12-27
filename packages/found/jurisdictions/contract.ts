@@ -640,8 +640,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
  *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
  *  as in "address count". Of a word that heads a list it is what stands under it: `name`, a name or a title; `who`, the
- *  person by what they are; or `fact`, any other thing told of one; or else `number`, what follows the name of a number;
- *  `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
+ *  person by what they are; `which`, which of several a thing is ("primary"); or `fact`, any other thing told of one; or
+ *  `kind` and `value`, the headings of two columns that name nothing of their own ("Kind", "Value"); or else `number`,
+ *  what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -975,7 +976,7 @@ export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
 export const headingLabel: (heading: string) => string = headingLabelImpl;
 
 /** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words stand over a column of
- *  telephone numbers. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
+ *  telephone numbers, and of a table's row which cell names another a telephone's. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
  *  nothing is a heading. Pure; none throws.
  *
  *  `inLine` answers their labels, as `headingLabel` writes them, in the line's order. A line of headings is one made up of
@@ -996,12 +997,28 @@ export const headingLabel: (heading: string) => string = headingLabelImpl;
  *  `isAnothers` says whether the words that stand between a figure and what is before it on its line name another thing's
  *  number: "Permit", "account" or "Case no.", as `contactFinder` has it, and "Parcel". What it takes for one only with
  *  "no.", "file" or "order", does so here too where nothing else stands there, "Purchase order", or in small letters; so
- *  "Jimmy Page" names nobody's file, and "Page" alone does. */
+ *  "Jimmy Page" names nobody's file, and "Page" alone does.
+ *
+ *  `inRows` is for a table whose rows name the kind of a value in a cell of their own, "Home phone" before "5550142".
+ *  It takes the headings of the columns, by the columns' places from the left, and answers `null` where no two of them are
+ *  such a pair; else what takes a row's cells, by the same places, and the place of one, and answers the label to put
+ *  before that cell, as `headingLabel` writes it, empty where no cell speaks for it. **The first cell speaks for the next
+ *  only where that one's heading names nothing of its own:** "Value", "Details" and "Contact" do not, nor does "Number";
+ *  "Request", "Amount", "Value ($)", a year and an empty heading do, or may. The first one's heading must be a kind's
+ *  too, "Kind", "Type", "Contact type" or "Phone type", since under "Item" a budget's line stands and under "Source" the
+ *  way that a request came in; and nothing filled may stand between the two. The first cell is a telephone's with who or
+ *  which before it and nothing more, "Phone", "Owner's cell", "Fax 2", and no total; "Home" and "Office" alone are where
+ *  the first heading says "phone". Under "Number" it must say whose or which. The next holds digits alone, 7 or more, with
+ *  an extension or none, in no shape of a sum, a day, years, a docket's or a parcel's number; and in no round thousands
+ *  where the first says only "Phone". */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TelephoneHeadings = {
   readonly inLine: (line: string) => readonly string[];
   readonly isTotal: (words: string) => boolean;
   readonly isAnothers: (words: string) => boolean;
+  readonly inRows: (
+    headings: ReadonlyMap<number, string>,
+  ) => ((cells: ReadonlyMap<number, string>, at: number) => string) | null;
 };
 /** Takes a view, and returns what tells the headings of telephone numbers in its language. It is made once and asked of
  *  many lines. */

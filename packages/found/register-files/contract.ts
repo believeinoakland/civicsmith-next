@@ -280,8 +280,10 @@ export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_cod
 /** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
  *  `found/jurisdictions`' `contactFinder`, by itself and with its column's heading before it (`headingLabel`), so that
- *  "612 345 678" is found under "Home", but not by another cell of its row; whoever reads the file counts the cells by column. Whose a number is, the
- *  source seldom says, so an office's is left out as a person's is. */
+ *  "612 345 678" is found under "Home"; and so is "5550142" after a cell that names its kind, "Home phone" under "Kind"
+ *  and the number under "Value" (`inRows` of its `telephoneHeadings`), but by no other cell of its row; whoever
+ *  reads the file counts the cells by column. Whose a number is, the source seldom says, so an office's is left out as a
+ *  person's is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
 
@@ -336,7 +338,8 @@ export type RowCutter = {
 /** Takes the view of the active profiles, what becomes of each column, and each column's heading in the same order, and
  *  returns the cutter. It is made once and asked of many rows. It works from these alone, so the same cells under the
  *  same view and headings are always cut alike; whoever compares two readings of a row holds the headings to be the same.
- *  A heading only adds numbers to what is found without it. As many headings as columns, or it is a defect and throws. */
+ *  A heading only adds numbers to what is found without it, and so does a cell that names a number's kind, which speaks
+ *  for it from a `left_out` column too. As many headings as columns, or it is a defect and throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const rowCutter: (view: View, columns: readonly ColumnCut[], headings: readonly string[]) => RowCutter =
