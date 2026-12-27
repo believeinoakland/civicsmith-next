@@ -378,8 +378,8 @@ export type Derivation = {
  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
  *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
- *  trigger; and `matchRemoved` what went of an event or a payment matched to it, without which an earlier match governs,
- *  or none, so that it may be met no more, or on another day. No recorded change has either. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
+ *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence

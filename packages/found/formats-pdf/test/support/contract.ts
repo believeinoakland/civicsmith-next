@@ -11,6 +11,7 @@ export const readPdfRange = async (bytes: unknown, range: C.PageRange): Promise<
 export const openPdfRange = async (bytes: unknown, options?: C.OpenOptions): Promise<Answer> =>
   C.openPdfRange(bytes, options);
 export const openPdf = async (bytes: unknown): Promise<Answer> => C.openPdf(bytes);
+export const pdfRevision = (doc: C.PdfDocument): Answer => C.pdfRevision(doc);
 export const pdfTitle = (bytes: unknown): string | null => C.pdfTitle(bytes);
 export const pageImages = async (doc: C.PdfDocument, pageIndex: number): Promise<Answer> =>
   C.pageImages(doc, pageIndex);

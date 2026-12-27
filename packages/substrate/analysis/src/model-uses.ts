@@ -231,7 +231,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
       args: calculation,
     },
     calculations_of: {
-      purpose: "List the calculations a project focuses on, or that use an input.",
+      purpose:
+        "List the calculations a project focuses on, or that use an input. `removed` names a letter from which something behind one that is listed no more was removed, and the day: say so.",
       args: record("Which calculations: a project's or an input's, never both.", {
         focus: orNull(text("The project's id; null where an input is given.")),
         input: orNull(text("The input's id or key; null where a project is given.")),

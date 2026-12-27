@@ -2,7 +2,8 @@
 // that takes a citation asks the record first and admits what the record cannot tell as unchecked; what is held already
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
-import { findIn } from "@civicsmith/kernel-dimension";
+import { findIn, relationshipsRemoved } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
 import { fire } from "@civicsmith/kernel-scheduler";
@@ -242,6 +243,19 @@ export const Cases = casesObject({
       const day = "2026-12-21";
       const TOLD = [day, day, day, day];
       assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, [day, "", "", ""]]);
+      const walked = (ctx: CallContext) =>
+        [theme, person].map((node) =>
+          relationshipsRemoved(w.reader, ctx, TIES_PACKAGE.name, { node: node as Id<string>, kinds: null }).map(
+            ({ on }) => on,
+          ),
+        );
+      assert.deepEqual(
+        [walked(w.ctx.ann), walked(w.ctx.bo)],
+        [
+          [[day], [day]],
+          [[day], []],
+        ],
+      );
       assert.deepEqual(await notes(w.ctx.assistant), [day, "", "", ""], "a page of connections says `membersOnly`");
       const up = { proposal: hunch, taken: { uptake: "as_proposed" } };
       refusedWith(await act(w, acceptThemeProposal, up), "proposal_unknown");

@@ -14,6 +14,7 @@ import { pageFacts as pageFactsImpl } from "./src/facts.ts";
 import { isFilling as isFillingImpl } from "./src/filling.ts";
 import { pageImages as pageImagesImpl } from "./src/images.ts";
 import { pdfTitle as pdfTitleImpl } from "./src/metadata.ts";
+import { weightOf } from "./src/object-table.ts";
 import { pageSource as pageSourceImpl } from "./src/page-source.ts";
 import { pageShowsText as pageShowsTextImpl } from "./src/pages.ts";
 import { classifyProducer as classifyProducerImpl } from "./src/producer.ts";
@@ -22,6 +23,7 @@ import {
   readPdf as readPdfImpl,
   readPdfRange as readPdfRangeImpl,
 } from "./src/reading.ts";
+import { pdfRevision as pdfRevisionImpl } from "./src/revision.ts";
 import { pdfWithoutPictures as pdfWithoutPicturesImpl } from "./src/without-pictures.ts";
 
 // ---- values ----
@@ -121,6 +123,45 @@ export interface PdfDocument {
 /** Opens a PDF: a document over `bytes`, or null when they are not a `Uint8Array` carrying the signature and its
  *  version (`%PDF-1.7`) in their first 1,024 bytes. Never rejects. */
 export const openPdf: (bytes: unknown) => Promise<PdfDocument | null> = openPdfImpl;
+
+/** The objects that a value leads to: their numbers in ascending order; the highest number that any of them names, there
+ *  or not; and whether every stream among them has an end. */
+export interface PdfReached {
+  readonly numbers: readonly number[];
+  readonly highest: number;
+  readonly isWhole: boolean;
+}
+
+/**
+ * The latest revision of a PDF for a rewrite, however many objects it has: each is parsed as it is asked for, and what
+ * is kept to be asked for again is held within a bound by its weight, so a value may be parsed anew each time and is
+ * known by its number, never by identity. What it reads over its life is bounded too (`limit.pdf.work_bytes` and a
+ * multiple of the file's length). Past that every answer is null, whatever the file holds, and `isSpent` says so: a
+ * caller that finds null asks it before it takes the null for an answer. No method throws.
+ */
+export interface PdfRevision {
+  /** The newest trailer. */
+  readonly trailer: PdfDictMap;
+  /** What `from` leads to, itself included where it is a reference; null once spent. */
+  reached(from: PdfValue): PdfReached | null;
+  /** The value of the object `num`, as `PdfDocument.resolve` answers a reference to it. */
+  object(num: number): PdfValue | PdfStream;
+  /** As `PdfDocument.streamRawBytes`. */
+  streamRawBytes(stream: PdfStream): Uint8Array | null;
+  /** As `PdfDocument.streamDecoded`. */
+  streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Whether what it may read is spent. */
+  isSpent(): boolean;
+  /** Lets go of all that is kept to be asked for again, for a caller about to need the memory; it is read anew. */
+  release(): void;
+}
+
+/** The latest revision of an opened PDF, for a rewrite; null when no trailer can be read, or for a document this package
+ *  did not open. */
+export const pdfRevision: (doc: PdfDocument) => PdfRevision | null = pdfRevisionImpl;
+
+/** What a value weighs in memory, in bytes about, by the figures `limit.pdf.object_weight` is counted in. */
+export const pdfWeight: (value: PdfValue | PdfStream) => number = weightOf;
 
 // ---- refusals and notes ----
 

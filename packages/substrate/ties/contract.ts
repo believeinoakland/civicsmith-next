@@ -1079,8 +1079,8 @@ export type Overlap = {
 };
 
 /** Takes two people and a moment, walks one hop from each over the registered overlap kinds through traverse, and
- *  answers every overlap, with every hub met named by its measured size and not walked. Derived on read; never
- *  stored. */
+ *  answers every overlap, with every hub met named by its measured size and not walked; and `removed`, what the walks tell went, by
+ *  which an overlap may be missing. Derived on read; never stored. */
 // canon:np6r98 — An overlap is derived on read, as of a date, as a preset of the one exploration, and never stored
 // canon:n3kccs — A hub is named "too common to walk" by its measured size
 export const overlaps: Op<
@@ -1092,7 +1092,7 @@ export const overlaps: Op<
       readonly kind: RelationshipKindName;
       readonly setSize: number;
     }[];
-  },
+  } & Removed,
   ArgumentsMalformed | EndUnknown | ForeignCode,
   "look"
 > = overlapsImpl;

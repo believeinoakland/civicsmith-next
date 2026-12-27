@@ -27,6 +27,7 @@ import { accept, refuse } from "./outcome.ts";
 import { linkRun, powersRun, usesRun } from "./powers.ts";
 import { acceptRun, openObligationsProposalsRun, proposeRun, setAsideObligationsProposalRun } from "./proposals.ts";
 import { namesRun, obligationsOfRun, readRun } from "./reads.ts";
+import { relationshipsRemoved } from "./removed.ts";
 import { ObligationsState } from "./state.ts";
 import { transitionsConsumer, transitionsRun } from "./transitions.ts";
 
@@ -69,6 +70,7 @@ export function startObligations(
     recordTypes: [OBLIGATION_TYPE],
     relationshipKinds: KINDS,
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
+    removed: (ctx, ask) => relationshipsRemoved(state.serve(), ctx, ask),
     rederive: (ctx, ask) => rederiveOf(state.serve(), ctx, ask),
     find: findDeclaration(state),
   });

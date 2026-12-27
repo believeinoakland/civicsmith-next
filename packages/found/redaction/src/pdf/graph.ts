@@ -1,28 +1,32 @@
-// A PDF's objects held for editing, and the file they are written into: every object reached from the newest catalog
+// A PDF's objects for editing, and the file they are written into: every object reached from the newest catalog
 // and properties, once, renumbered, under one fresh index, so that nothing of an earlier revision and no object left
-// out is in it.
+// out is in it. An object is read as it is asked for (`found/formats-pdf`'s `PdfRevision`), so that a small file of
+// heavy ones doesn't fill the memory. One that was changed or added is held for good, and never read again; all of these
+// together, and what a file costs to read, have a bound, past which the file is too large.
 
 import {
   openPdf,
-  type PdfDictMap,
   type PdfDocument,
-  type PdfObjects,
-  type PdfStream,
+  type PdfRevision,
   type PdfValue,
+  pdfRevision,
+  pdfWeight,
 } from "@civicsmith/found-formats-pdf";
-import { bytesOf, concat, decodeAs, deflate, latin1, utf8 } from "../platform.ts";
-import { unreadable } from "../refusal.ts";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import { bytesOf, concat, decodeAs, deflate, inflate, latin1, utf8 } from "../platform.ts";
+import { Room, unreadable } from "../refusal.ts";
 
 export type { PdfValue };
 export type Dict = Record<string, PdfValue>;
 
-/** A stream held for editing: its dictionary, its bytes as stored, and, once known, those through its filters. */
+/** A stream for editing: its dictionary, its bytes as stored, the number of the file's stream whose bytes they are, or
+ *  `null` for bytes made here, and whether such a one was compressed here, so that it can be read again. */
 export interface Stream {
   readonly t: "stream";
   readonly dict: Dict;
-  raw: Uint8Array;
-  plain?: Uint8Array | null;
-  readonly from: PdfStream | null;
+  readonly raw: Uint8Array;
+  readonly isPacked?: true;
+  readonly from: number | null;
 }
 
 /** An object of the file. */
@@ -52,35 +56,134 @@ export function textOf(v: Obj | undefined): string | null {
 /** A dictionary with no inherited key, so that `constructor` is an ordinary one. */
 export const copyOf = (d: Readonly<Record<string, PdfValue>>): Dict => Object.assign(Object.create(null) as Dict, d);
 
+/** What the objects changed and added may weigh together: a fourth of a Worker's memory. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const CHANGED_MOST = 2 * boundOf("pdf", "object_weight");
+/** The same of the bytes of the streams made for the copy. */
+const MADE_MOST = 32 * 1024 * 1024;
+/** The streams of the file kept as they are through their filters, in bytes. */
+const PLAIN_MOST = 16 * 1024 * 1024;
+
+/** Tells `take` of each object that a value names. */
+export function eachRef(v: Obj, take: (n: number) => void): void {
+  if (v === null || typeof v !== "object") return;
+  if (v.t === "ref") take(v.n);
+  else if (v.t === "arr") for (const x of v.items) eachRef(x, take);
+  else if (v.t === "dict" || v.t === "stream")
+    for (const x of Object.values(v.t === "dict" ? v.map : v.dict)) eachRef(x, take);
+}
+
+/** How many bytes made for the copy an object holds. */
+const madeIn = (v: Obj): number => (isStream(v) && v.from === null ? v.raw.length : 0);
+
+/** The objects by number: the file's in their order, then those added in theirs. */
+export class Objects {
+  private readonly read: (n: number) => Obj;
+  private readonly file: readonly number[];
+  /** Of the file's, by their place among them: 1 for one that went. */
+  private readonly gone: Uint8Array;
+  private readonly changed = new Map<number, { readonly value: Obj; readonly weight: number }>();
+  private readonly room = new Room(CHANGED_MOST);
+  private readonly made = new Room(MADE_MOST);
+
+  /** The file's objects of the numbers `file`, in ascending order, each read by `read`. */
+  constructor(file: readonly number[], read: (n: number) => Obj) {
+    this.file = file;
+    this.read = read;
+    this.gone = new Uint8Array(file.length);
+  }
+
+  // Its place among the file's, or -1.
+  private placeOf(n: number): number {
+    let [lo, hi] = [0, this.file.length - 1];
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      const at = this.file[m]!;
+      if (at === n) return m;
+      if (at < n) lo = m + 1;
+      else hi = m - 1;
+    }
+    return -1;
+  }
+
+  has(n: number): boolean {
+    if (this.changed.has(n)) return true;
+    const place = this.placeOf(n);
+    return place >= 0 && this.gone[place] === 0;
+  }
+
+  /** The object `n` as it was last set, else as the file has it: a value to be known by its number alone. */
+  get(n: number): Obj | undefined {
+    const own = this.changed.get(n);
+    if (own) return own.value;
+    return this.has(n) ? this.read(n) : undefined;
+  }
+
+  /** Holds `value` as the object `n` from here on. */
+  set(n: number, value: Obj): void {
+    const weight = isStream(value) ? pdfWeight(dict(value.dict)) : pdfWeight(value);
+    this.letGo(n);
+    this.room.take(weight);
+    this.made.take(madeIn(value));
+    this.changed.set(n, { value, weight });
+  }
+
+  private letGo(n: number): void {
+    const was = this.changed.get(n);
+    if (!was) return;
+    this.room.give(was.weight);
+    this.made.give(madeIn(was.value));
+    this.changed.delete(n);
+  }
+
+  delete(n: number): void {
+    this.letGo(n);
+    const place = this.placeOf(n);
+    if (place >= 0) this.gone[place] = 1;
+  }
+
+  /** The numbers of the objects there are now. */
+  numbers(): number[] {
+    const added = [...this.changed.keys()].filter((n) => this.placeOf(n) < 0);
+    return [...this.file.filter((n) => this.has(n)), ...added];
+  }
+
+  /** Every object there is as this is asked for, less those that go meanwhile. */
+  *[Symbol.iterator](): Generator<[number, Obj]> {
+    for (const n of this.numbers()) {
+      const value = this.get(n);
+      if (value !== undefined) yield [n, value];
+    }
+  }
+}
+
 /** A PDF's objects. */
 export class Graph {
-  readonly objects = new Map<number, Obj>();
+  readonly objects: Objects;
   readonly version: string;
   readonly pages: readonly number[];
   root = 0;
   info: Dict | null = null;
-  private readonly doc: PdfDocument;
+  private readonly file: PdfRevision;
+  private readonly plains = new Map<number, Uint8Array | null>();
+  private plainsHeld = 0;
   private next: number;
 
   private constructor(doc: PdfDocument, bytes: Uint8Array) {
-    this.doc = doc;
-    const read = objectsOf(doc, bytes);
-    if (!read) throw unreadable("damaged");
+    const file = pdfRevision(doc);
+    if (!file) throw unreadable("damaged");
+    this.file = file;
+    const trailer = file.trailer.Root ? file.trailer : statedIn(bytes);
+    const reached = file.reached(dict(trailer));
+    if (!reached) throw unreadable("too_large");
+    if (!reached.isWhole) throw unreadable("damaged");
+    this.objects = new Objects(reached.numbers, (n) => this.fromFile(n));
     this.version = /%PDF-(\d\.\d)/.exec(latin1(bytes, 0, Math.min(1024, bytes.length)))?.[1] ?? "1.7";
-    let most = 0;
-    for (const { num, value } of read.objects) {
-      most = Math.max(most, num);
-      if (value !== null && typeof value === "object" && value.t === "stream") {
-        const raw = doc.streamRawBytes(value);
-        if (!raw) throw unreadable("damaged");
-        this.objects.set(num, { t: "stream", dict: copyOf(value.dict), raw, from: value });
-      } else this.objects.set(num, value);
-    }
-    this.next = most + 1;
-    const root = refOf(read.trailer.Root);
-    if (root === null || !this.dict(read.trailer.Root)) throw unreadable("damaged");
+    this.next = reached.highest + 1;
+    const root = refOf(trailer.Root);
+    if (root === null || !this.dict(trailer.Root)) throw unreadable("damaged");
     this.root = root;
-    const info = this.dict(read.trailer.Info);
+    const info = this.dict(trailer.Info);
     this.info = info ? copyOf(info) : null;
     this.pages = this.pagesOf();
     if (this.pages.length !== doc.pageCount) throw unreadable("damaged");
@@ -92,6 +195,23 @@ export class Graph {
     if (!doc) throw unreadable("damaged");
     if (doc.isEncrypted()) throw unreadable("encrypted");
     return new Graph(doc, bytes);
+  }
+
+  // An object as the file has it. One that was there and can't be read now is never taken for nothing.
+  private fromFile(n: number): Obj {
+    const value = this.file.object(n);
+    if (value === null) throw unreadable(this.file.isSpent() ? "too_large" : "damaged");
+    if (typeof value !== "object" || value.t !== "stream") return value;
+    const raw = this.file.streamRawBytes(value);
+    if (!raw) throw unreadable(this.file.isSpent() ? "too_large" : "damaged");
+    return { t: "stream", dict: value.dict, raw, from: n };
+  }
+
+  /** Lets go of what is kept to be asked for again, before the file or its copy is read whole. */
+  release(): void {
+    this.file.release();
+    this.plains.clear();
+    this.plainsHeld = 0;
   }
 
   // The pages' numbers in order. A page that is no object of its own cannot be told from another.
@@ -162,39 +282,60 @@ export class Graph {
 
   /** A stream's bytes through its filters, or null where one is not read. */
   async plain(s: Stream): Promise<Uint8Array | null> {
-    if (s.plain === undefined) s.plain = s.from ? await this.doc.streamDecoded(s.from) : null;
-    return s.plain;
+    if (s.from === null) return s.isPacked ? inflate(s.raw) : null;
+    const had = this.plains.get(s.from);
+    if (had !== undefined) {
+      this.plains.delete(s.from);
+      this.plains.set(s.from, had);
+      return had;
+    }
+    const plain = await this.decoded(s.from, null);
+    this.plains.set(s.from, plain);
+    this.plainsHeld += plain?.length ?? 0;
+    for (const [n, one] of this.plains) {
+      if (this.plainsHeld <= PLAIN_MOST || n === s.from) break;
+      this.plains.delete(n);
+      this.plainsHeld -= one?.length ?? 0;
+    }
+    return plain;
   }
 
   /** A stream's bytes through every filter but its last, a picture's own coding; null where one is not read. */
   async coded(s: Stream): Promise<Uint8Array | null> {
     const filters = this.array(s.dict.Filter);
     if (!filters || filters.length < 2) return s.raw;
-    if (!s.from) return null;
+    if (s.from === null) return null;
     const parms = this.array(s.dict.DecodeParms);
-    const outer: PdfDictMap = {
-      ...s.from.dict,
+    return this.decoded(s.from, {
       Filter: list(filters.slice(0, -1)),
       DecodeParms: parms ? list(parms.slice(0, -1)) : null,
-    };
-    return this.doc.streamDecoded({ ...s.from, dict: outer });
+    });
+  }
+
+  // The bytes of the file's stream `n` through its filters, what `instead` states taking the place of its own.
+  private async decoded(n: number, instead: Dict | null): Promise<Uint8Array | null> {
+    const from = this.file.object(n);
+    const isThere = from !== null && typeof from === "object" && from.t === "stream";
+    const plain = isThere
+      ? await this.file.streamDecoded(instead ? { ...from, dict: { ...from.dict, ...instead } } : from)
+      : null;
+    if (plain === null && this.file.isSpent()) throw unreadable("too_large");
+    return plain;
   }
 
   /** Forgets every object that nothing the file is written from leads to any longer. */
   forget(): void {
     const reached = new Set<number>();
-    const queue: Obj[] = [ref(this.root), ...Object.values(this.info ?? {})];
-    for (let v = queue.pop(); v !== undefined; v = queue.pop()) {
-      if (v === null || typeof v !== "object") continue;
-      if (v.t === "arr") for (const x of v.items) queue.push(x);
-      else if (v.t === "dict" || v.t === "stream")
-        for (const x of Object.values(v.t === "dict" ? v.map : v.dict)) queue.push(x);
-      else if (v.t === "ref" && !reached.has(v.n)) {
-        reached.add(v.n);
-        queue.push(this.objects.get(v.n) ?? null);
-      }
-    }
-    for (const n of [...this.objects.keys()]) if (!reached.has(n)) this.objects.delete(n);
+    const queue: number[] = [];
+    const reach = (n: number): void => {
+      if (reached.has(n) || !this.objects.has(n)) return;
+      reached.add(n);
+      queue.push(n);
+    };
+    reach(this.root);
+    eachRef(dict(this.info ?? {}), reach);
+    for (let n = queue.pop(); n !== undefined; n = queue.pop()) eachRef(this.objects.get(n) ?? null, reach);
+    for (const n of this.objects.numbers()) if (!reached.has(n)) this.objects.delete(n);
   }
 
   /** Adds an object, and answers its number. */
@@ -210,32 +351,15 @@ export class Graph {
   }
 }
 
-// The objects reached from the newest index. A file laid out for the web ends in the index of its later pages, which
-// may leave its catalog to the one its first page opens with: that one is then sought by name.
-function objectsOf(doc: PdfDocument, bytes: Uint8Array): PdfObjects | null {
-  const read = doc.objects();
-  if (!read || read.trailer.Root) return read;
+// A file laid out for the web ends in the index of its later pages, which may leave its catalog to the one its first page
+// opens with: that one is then sought by name.
+function statedIn(bytes: Uint8Array): Dict {
   const file = latin1(bytes);
   const stated = (key: string): PdfValue => {
     const n = [...file.matchAll(new RegExp(`/${key}\\s+(\\d{1,8})\\s+\\d+\\s+R`, "g"))].at(-1)?.[1];
     return n === undefined ? null : ref(Number(n));
   };
-  const trailer = { ...read.trailer, Root: stated("Root"), Info: stated("Info") };
-  const objects: { num: number; gen: number; value: PdfValue | PdfStream }[] = [];
-  const seen = new Set<number>();
-  const queue: (PdfValue | PdfStream)[] = [trailer.Root, trailer.Info];
-  for (let v = queue.pop(); v !== undefined; v = queue.pop()) {
-    if (v === null || typeof v !== "object") continue;
-    if (v.t === "arr") queue.push(...v.items);
-    else if (v.t === "dict" || v.t === "stream") queue.push(...Object.values(v.t === "dict" ? v.map : v.dict));
-    else if (v.t === "ref" && !seen.has(v.n)) {
-      seen.add(v.n);
-      const value = doc.resolve(v);
-      objects.push({ num: v.n, gen: v.g, value });
-      queue.push(value);
-    }
-  }
-  return { trailer, objects, unresolved: [] };
+  return { Root: stated("Root"), Info: stated("Info") };
 }
 
 /** A stream of `plain` bytes, compressed. */
@@ -245,8 +369,8 @@ export async function compressed(d: Readonly<Dict>, plain: Uint8Array): Promise<
     t: "stream",
     dict: copyOf({ ...rest, Filter: name("FlateDecode") }),
     raw: await deflate(plain, "deflate"),
-    plain,
     from: null,
+    isPacked: true,
   };
 }
 
