@@ -579,7 +579,8 @@ export type RestsOnLeft =
  *  - `reason_gone`: the words of a reason for leaving something out of these questions were expunged. It is laid again and
  *    left out anew.
  *  - `not_publishable`: what is stated inside can't be published. `cannotGo` has each document that counts for this rule
- *    and can't go, with why, `covered` where the words that travel don't hold or don't come to the same, though which of
+ *    and can't go, with why, `source_unnamed` where its source is withheld and the case doesn't carry it, so that it
+ *    couldn't say so, `covered` where the words that travel don't hold or don't come to the same, though which of
  *    them stands in the way isn't told; `unread`, each tied to the act that nobody laid or left out; and `held`, each
  *    question that a removal holds, `""` standing for the act's days or how the rule stood, with whether what went was
  *    removed for good (`gone`) or is only out of use or limited since. */
@@ -592,7 +593,12 @@ export type RuleUnstated =
       readonly is: "not_publishable";
       readonly cannotGo: readonly {
         readonly document: Id<string>;
-        readonly why: Exclude<CannotCarry, "not_told"> | "not_included" | "deleted_for_cause" | "covered";
+        readonly why:
+          | Exclude<CannotCarry, "not_told">
+          | "source_unnamed"
+          | "not_included"
+          | "deleted_for_cause"
+          | "covered";
       }[];
       readonly unread: readonly Id<string>[];
       readonly held: readonly { readonly question: string; readonly gone: boolean }[];

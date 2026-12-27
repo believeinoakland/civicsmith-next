@@ -157,7 +157,7 @@ export type RuleUnstated =
       readonly is: "not_publishable";
       readonly cannotGo: readonly {
         readonly document: Id<string>;
-        readonly why: Exclude<CannotCarry, "not_told"> | "not_included" | "deleted_for_cause" | "covered";
+        readonly why: Exclude<CannotCarry, "not_told"> | "source_unnamed" | "not_included" | "deleted_for_cause" | "covered";
       }[];
       readonly unread: readonly Id<string>[];
       readonly held: readonly { readonly question: string; readonly gone: boolean }[];
@@ -388,7 +388,7 @@ It stands right after `rule.states`, on the page and in the complete edition ali
 
 ## 14. 6b-2, to be written
 
-Written on 27 December 2026 against the contracts at 7af4eeda2 (3b-3), the open notices and `claude/br-3b4` at a6c80a50d. Nothing of it was run. Read a second time, blind, against the code of all it speaks of at d6970699f and `claude/br-3b4` at 2e4df3b2c, and a third time at 54c7a7d18, before B; what these found is mended in place. It keeps five things true: a rule's outcome is in a case only where all it rests on may be published (1, 2); no two owners get another case for what one of them can't see, and nothing of another project's papers shows in one (2); nothing is stated that no held paper shows any more (2); a copy read before anybody looked shows no address (3); and nobody is accused but by Civicsmith's statement of a rule that bound them (3).
+Written on 27 December 2026 against the contracts at 7af4eeda2 (3b-3), the open notices and `claude/br-3b4` at a6c80a50d. Nothing of it was run. Read a second time, blind, against the code of all it speaks of at d6970699f and `claude/br-3b4` at 2e4df3b2c, a third time at 54c7a7d18, before B, and a fourth at 761166c91, before C1; what these found is mended in place. It keeps five things true: a rule's outcome is in a case only where all it rests on may be published (1, 2); no two owners get another case for what one of them can't see, and nothing of another project's papers shows in one (2); nothing is stated that no held paper shows any more (2); a copy read before anybody looked shows no address (3); and nobody is accused but by Civicsmith's statement of a rule that bound them (3).
 
 ### 1. What a case carries is settled before it is composed
 
@@ -397,6 +397,14 @@ Written on 27 December 2026 against the contracts at 7af4eeda2 (3b-3), the open 
 **The papers by which a rule stood.** `statementOf` asks `mayGo` also of an adoption's paper, a line `part_of` and another law of the list. No page above had these judged, so an outcome could rest on an adoption paper that can't be published. They aren't carried, since how a rule stood is told as the team's word. So a round reaches whatever `mayGo` was asked about and the round didn't have, only to be judged by `cannotCarry`; it brings no want, since the composition doesn't reach it. `RuleEvidenceReader` doesn't give them: members would be asked to look through papers that never travel. Three more are judged so: what attests the act, which a case tells of though no list asks; what says of which bodies the office is part; and what holds the words of a rule without a list, for which `couldBring` gives nothing.
 
 Since nothing is wanted of these papers, two things must be seen to for them. One that can't be read just now (`unread`) is `null` of `cannotCarry`, which for a paper carried is right, as it is wanted; of these it would pass unjudged, an unnamed source's with it, so the part `determinations` is unread and the case waits. And once the case is held nobody else watches them: the mark of a determination doesn't move when an adoption's paper is limited to this project and another, and `evidenceStill` knows only what the case reaches. So the case keeps their ids too (`judgedAlone` of its pins), and goes by the same feeds and the same look as for what was held back. That no copy can be made of such a paper holds the outcome back where that is known as it is judged; where it comes to be known only later it voids nothing, since nothing of the file was to travel and nobody makes a copy for it.
+
+Three things more could tell of a paper that isn't in the case, and don't:
+
+- *Whether a standard binds, where a leg names it* (`bindingStated`, `src/cited.ts`). It was read in the preparer's own sight, with its ground ("the record holds that it adopted this") and the citation of a norm that takes it in, whatever paper shows that. So a leg could publish an adoption that only a confidential paper tells, and say "binds" beside a rule of which the same case says "What this case carries doesn't show it.", which tells that something is held back. Now it is read as how a rule stood is: by the whole record, as though what doesn't count in the project weren't there; and told only where what may go leads to the same, with the grounds that may go. For whatever isn't known it is one wording. Its papers are judged in the rounds, and carried no more than an adoption's is for a rule. *Cost:* a leg says "undetermined" where it said why.
+- *A paper whose source is withheld,* shown to be genuine, that is only judged or that the case comes not to carry. The case would rest on somebody unnamed and not say so, nor who vouches (`c9t9tb`). It is held back from every rule (`source_unnamed`), once it is settled what is carried. One that an outcome is worked out from is carried, with all that is said of its source, and stays.
+- *A rule's own words from a paper that the case doesn't carry,* as beside no outcome: nobody is asked to look through it, so an address in them would be published (`vkn739`). Where nobody has, and something in them has the form of one or of a telephone number, they aren't given.
+
+Nor is an event in the timeline whose day stands where the document's copy leaves it out: a day that the act isn't told by would stand there.
 
 **`slice/case-checks`,** the rule for its head:
 
@@ -419,8 +427,12 @@ Since nothing is wanted of these papers, two things must be seen to for them. On
 // than what was settled, something moved, and all begins anew, at most as often as for a source that moved. Then the
 // part `determinations` is unread, and the case waits.
 //
+// Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+// only where what may go leads to the same. Its papers are judged in the rounds.
+//
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
-// public (`unlawfulOver`), and no finding needs it; and, over what these leave, since how much of a text goes along is
+// public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
+// it would then rest on somebody unnamed and not say so; and, over what these leave, since how much of a text goes along is
 // counted over all that does, where only passages of it may go (`not_included`), but for one that only holds a rule's
 // own words or is only judged. From one rule alone it is held back where something in it is covered
 // and words that the rule reads there can't be given as they travel, where its copy gives other places than the answer, or
@@ -450,7 +462,9 @@ In "whose sight", after "by the draft's own entry and no more": "But of a docume
  *  can't be given, as where the copy leaves that part out, or an area of the photo is covered. `ruleWords`: a rule's own
  *  words, where the case may give them, with the passages of the case that hold them; `waits` alike; and `null` where
  *  they can't be read or may not be published: a document that holds them may not go, or they are of a text not known
- *  to be free (`src/unfree.ts`) and no finding relies on that passage. It asks of their documents as `mayGo` does. */
+ *  to be free (`src/unfree.ts`) and no finding relies on that passage, or they have what may be an address or a telephone
+ *  number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as `mayGo`
+ *  does. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type CarriedInCase = {
@@ -673,7 +687,7 @@ On one branch from `claude/br-3b3`'s head, or `main` once that is in; one pull r
 |---|---|---|---|---|
 | **A. The form** | `slice/case-document`: `contract.ts`, `src/determinations.ts`, `src/document-shape.ts`, `src/words.ts`, `src/content.ts`; `slice/case-judging`: `contract.ts`, `src/accusing.ts`, `src/hour.ts`, `src/checks.ts`; the page's reading of `why` in `ui/published` (`src/about.ts`); the rows of `thinking` and `words_accuse` in `src/specification.ts` of `tool/case-checker`; `edge/words` (`slice-case-document.ts`: `says_of_a_rule`) | nothing | B | 200,000 |
 | **B. The words and the contracts** | `slice/case-check-forms`: `contract.ts`, `src/checked.ts`, `test/contract-types.ts`; `slice/case-checks`: `contract.ts` whole, with its head; `src/pins.ts` (`heldBack`, `judgedAlone`); the comments of `slice/case-evidence` and `slice/case-preparation`; `edge/words` (`slice-case-checks.ts`, `unmet-types.ts`) | nothing | A | 200,000 |
-| **C1. What a case carries** | `slice/case-checks`: `src/once.ts`, new, with `src/calculations.ts`, `src/seen.ts`, `src/copied.ts`, `src/late.ts` and `src/concerned.ts` asking it; `src/slots.ts`; `src/settling.ts`, new; `src/compose.ts`; `src/materials.ts`; `src/opened.ts`; the slot in the tests' `world.ts` and `support.ts` | A, B | D | 350,000 |
+| **C1. What a case carries** | `slice/case-checks`: `src/once.ts`, new, with `src/calculations.ts`, `src/seen.ts`, `src/copied.ts`, `src/late.ts` and `src/concerned.ts` asking it; `src/slots.ts`; `src/settling.ts`, new; `src/compose.ts`; `src/materials.ts`; `src/cited.ts`; `src/timeline.ts`; `src/opened.ts`; the slot in the tests' `world.ts` and `support.ts` | A, B | D | 350,000 |
 | **D. What is stated of an act** | first `stoodFor` in `slice/norm-answers`, with one test, and `answers` in `app/plane`; then `slice/success-records`: merge `claude/br-3b4`, or `main` with it; `contract.ts`; `src/said.ts`; `src/ruling.ts`, new; `src/stating.ts`; `src/for-cases.ts`; `src/rests.ts`; `src/outcomes.ts`; `src/moved.ts`; its tests | B; **3b-4** | C1 | 430,000 |
 | **C2. How it is judged** | `slice/case-checks`: `src/foreseen.ts`, `src/judge.ts`, `src/checks.ts`, `src/notices.ts`, `src/moved.ts`, `src/now.ts`, `src/copied.ts` | C1 | the end of D | 300,000 |
 | **E. All together** | the tests over the real slot in `slice/success-records` (`test/workers/for-cases.cases.ts`); what they find; `CLAUDE.md` of the packages; `port/owed/br-6b2.md`; the pull request | C2, D | | 300,000 |
@@ -685,7 +699,7 @@ In `edge/words` (B): `shown_no_more`, "The document that showed this was removed
 **The tests worth having,** beside those of §10:
 
 - A and B: `againstOfficeStated` gives nothing for a benchmark; an opened reason and an opened claim that accuse stand left out and pass the checks, and one put in by hand is refused.
-- C1, over a slot filled by hand: an adoption's paper that can't be published is asked about, reaches no part of the case and is wanted of nobody; one that may go, asked about again once the case is composed, starts no round, and limited to another project beside this one it ends the case once held; a covered copy that hides one word starts one more round and silences one rule; an archive that is only being scanned is waited for.
+- C1, over a slot filled by hand: an adoption's paper that can't be published is asked about, reaches no part of the case and is wanted of nobody; one that may go, asked about again once the case is composed, starts no round, and limited to another project beside this one it ends the case once held; a covered copy that hides one word starts one more round and silences one rule; an archive that is only being scanned is waited for; a standard adopted by a paper limited to this project reads undetermined in a leg, as it does where nothing is known of it; a paper of a withheld source that only shows how a rule stood is held back.
 - C2: a review copy with a rule whose minutes nobody looked through shows neither the telephone number in a passage laid, in `says`, nor in a member's word on a sum.
 - D: a paper of a hidden project attests the act for another day, with somebody who took part, and says that the rule was repealed: the case of an owner who sees that project and of one who doesn't are the same, without that day, that name or the repeal, and neither is told of anything; an adoption shown by an open paper and by a confidential one leaves the outcome stated, in force and binding, and `judgeCase` finds no fault in it, and what it is said to rest on reads as in a case without the second; an act whose day a confidential paper alone gives has that day nowhere in the case, not in what the act is called either, and so has one whose words the copy covers, and a participant whom a member's word names beside such a paper; the paper of the act purged, it is stated from the event's own paper; that purged too, the determination is left out with `shownNoMore`, and nobody is told `unseen`; the same for a cure and a harm addressed; the cause of a purged paper reads not established.
 - E: one case from draft to `judgeCase` with a rule not followed, whole; and the same where the outcome rests on a paper that can't be published: the texts of the two differ in that rule alone.

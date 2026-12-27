@@ -55,6 +55,7 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     not_in_use: "It is out of use.",
     no_copy: "No copy of it can be made.",
     source_unconfirmed: "The case doesn't say who gave it, and nothing shows it to be genuine.",
+    source_unnamed: "Whoever gave it isn't named, and the case can say so only of a document that it carries.",
     not_included: "Only passages of it may be published.",
     deleted_for_cause: "It was deleted for cause from the public record.",
     covered: "Something in it is covered, and what is left doesn't give, or show, the same.",

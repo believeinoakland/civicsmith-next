@@ -46,9 +46,13 @@
 // settled, something moved, and all begins anew, at most as often as for a source that moved. Then the part
 // `determinations` is unread, and the case waits.
 //
+// Whether a standard that a leg names binds the body is told by the same: read by what counts in the project, and told
+// only where what may go leads to the same. Its papers are judged in the rounds.
+//
 // A document is held back from every rule where `cannotCarry` says why; where it was deleted for cause from what is
-// public (`unlawfulOver`), and no finding needs it; and, over what these leave, since how much of a text goes along is
-// counted over all that does, where only passages of it may go (`not_included`), but for one that only holds a rule's own
+// public (`unlawfulOver`), and no finding needs it; where its source is withheld and the case comes not to carry it, since
+// it would then rest on somebody unnamed and not say so; and, over what these leave, since how much of a text goes along
+// is counted over all that does, where only passages of it may go (`not_included`), but for one that only holds a rule's own
 // words or is only judged. From one rule alone it is held back where something in it is covered and words that the rule
 // reads there can't be given as they travel, where its copy gives other places than the answer, or where the words that
 // travel come to another outcome or to none: then each covered document of that rule. One that is only wanted, or whose
@@ -374,7 +378,7 @@ export const acknowledgeForCase: Op<
 
 /** What a case rests on, as it was composed: of each cause in `CHECKED` of `slice/case-check-forms`, the feed's
  *  position, the act or how the thing stood; every id it reaches; each document held back from a rule, and each that was
- *  judged and may go but that the case doesn't carry, as what shows how a rule stood or when the act was: by its id, which
+ *  judged and may go but that the case doesn't carry, as what shows how a rule stood, whether a standard binds or when the act was: by its id, which
  *  is all that is kept of one that the case doesn't state; each side its findings hold; and who prepared it. It is given with the case and kept by `slice/case-preparation`, which reads nothing in it; what the case rests on of
  *  its evidence stands beside it (`EvidencePins` of `slice/case-evidence`). It holds no words, no name and no source. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -755,8 +759,9 @@ export type RecordEvidence =
  *    given, as where the copy leaves that part out, or an area of the photo is covered.
  *  - `ruleWords`: a rule's own words, where the case may give them, with the passages of the case that hold them; `waits`
  *    alike; and `null` where they can't be read or may not be published: a document that holds them may not go, or they
- *    are of a text not known to be free and no finding relies on that passage. It asks of their documents as `mayGo`
- *    does.
+ *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
+ *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
+ *    `mayGo` does.
  *
  *  Of a document that is only judged, and that the case doesn't carry, each answers by what the rounds found of it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
