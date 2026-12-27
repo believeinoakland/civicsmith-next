@@ -1,0 +1,4 @@
+Cause: names.ts has two ways to find an attribute. `hrefOf` goes over every attribute in turn (ATTRIBUTE); `standingOf` searches by a pattern a name (`(?:^|\s)role\s*=`), which misses a name after a quote or a slash and takes one inside a quoted value.
+Mend: one generator, `attributesOf(attributes, cut)`, over ATTRIBUTE; hrefOf, wholeOf and standingOf rest on it. A name may begin with `=` (as browsers), so ` =role=x` is no role. Linear: sticky, each character in one group.
+Like: files/scan.ts `page()` looks for `\son[a-z]+=` in a srcdoc: same flaw; goes by the same helper over the tags. HANDLER and WITHIN_PAGE already take a quote or a slash; they go over text of any format, in which no quote is known to be open, so they stay.
+FORM of cursor.ts: raised (cut into units differs). Contract: no words change.

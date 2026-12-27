@@ -119,3 +119,7 @@
 - 971 81e4ee057 read by me: AUTO-MERGE ON, merged.sh 971 n7rk0wb7r runs. 951 is on main (Port B #5)
 - 965 36a01a419 (971 whole + main) pushed; a chain merges it after 971 and closes nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf. Then: tell Arch and B5; notice for (d); look at ntk3p16wc, nnp66pceb
 - 971 ci failed on formatting only: 1253357d8 pushed; 965 9527b9044. s2's reader ab54122 waits on a Bash permission prompt
+- 971 and 965 MERGED; notice on heldToPassages raised for (d)
+- 02:54 Arch #17: mend n58n2vqn6 (first, small), nyt66wh6g, n22n6v7d2; look at nnp66pceb reports 1 and 3 (966 item 948): close with 966+965 or tell what is left; then stop, s2 landed or handed to Port B #5
+- 02:57 Port B #5 has n22n6v7d2 in 982; pdftime worker turned to nv0f7djw4 (readPdfRange) on top of 982; waits for 982
+- 03:03 BOB: wind down, no more work. nv0f7djw4 stopped (no owner). Finish word, names, s2's reading -> hand s2 to Port B #5; then stop

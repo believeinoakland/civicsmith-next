@@ -1,0 +1,70 @@
+(node:10037) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+nnp66pceb  flaw  composeCase  (open)
+  from: report by vm:12691 2026-12-26T17:41:32.647Z; report by vm:24173 2026-12-26T18:19:27.022Z; report by vm:13120 2026-12-26T21:21:42.305Z; report by vm:27293 2026-12-26T21:23:45.307Z
+      What goes wrong: every finding is stated with `againstOffice: null` (`src/chain.ts`, `findingStated`), which by `ChainFinding` of `slice/case-facts` says that it is against no office. A finding that an office didn't do what it had to is thus published as one against nobody: without its criteria, condition, cause (or "cause not established"), effect and recommendation. The owner who prepares the case isn't told. The office also has no standing as the case's subject on the docket, since `subjectsOf` of `slice/docket` takes it from this field (`ta9082`), unless it is among the persons named.
+      
+      What it breaks: `nh6ewp`; `bas156`, which has the published case show the five for a finding against an office.
+      
+      Why: no record holds them of a finding. A determination holds the like of an act, and can't stand in: it rests on findings already published, checked and held, or accepted (`zx7qjw`), so one on this case's finding waits for the next edition, while this form is part of the finding's own signed text from the first.
+      
+      How sure: read in the code and the contracts on `main`; no run was made.
+      
+      Mend: a member says it as the project concludes: that the finding is against an office, which of its legs state what the office had to do and which what it did, and in their own words the cause, the effect and the action recommended, each of the first two with the legs that show it. `slice/project-stances` keeps it with the conclusion, as it keeps the falsifier; `slice/basis` has its form; this package states it, the criteria and the condition filled from what those legs say.
+      
+      A case publishes the whole text of a standard that is sold where a leg cites a passage of the document that holds it, and no leg names the standard.
+      
+      `composeCase` lets a document travel as the passages relied on only where a leg names the standard (`standardStated`), or a duty or a power it names rests on it (`dutyBehind`, both in `src/cited.ts`). A leg on content of the same document marks nothing: composed over a standard of kind `standard` with access `paywalled`, whose text is a captured document, with one leg on a paragraph of that document, the case wants nothing and the material travels `whole`, with its text. It breaks z2ae71 and rjqgja, and a publication can't be taken back. Like it: a side, a calculation or a money fact read from such a document.
+      
+      What to do: ask of every document a case reaches which norms' text is held in it, and hold each to its access as `normBehind` does. Nothing answers that today: `normDocuments` of `substrate/norms` goes from a norm to its documents, and no item goes the other way, so `substrate/norms` first needs a read of the norms whose text a document holds.
+      
+      A case, and a draft's review copy, give out words of a text kept inside the team (a reading-room or paywalled standard), by a search that a sentence of the draft cites.
+      
+      What goes wrong: `looksNamed` (`src/searched.ts`) states each cited look by `askedFor`, and of a look at a reference that is `subject.reference`: the words of the document that mentions it. Where these lie in a text kept inside the team, they stand in the case's statement of what was searched, which is published, and in the draft's review copy, whose reader may be outside the team. `composeCase` runs in a member's session, so `readLook` of `slice/looks` rightly gives the words, and says nothing of their being kept. `mayShowCited` (`src/copied.ts`, case `look`) asks of such a document only whether it is open to the project.
+      
+      What it breaks: `5cajqx`, "It is answered to no caller that is not a member."; `z2ae71`, "A publication quotes no more of a copyrighted standard than the passages a finding relies on." A look is no evidence and no leg can rest on one, so its words are no passage that a finding relies on. A publication can't be taken back.
+      
+      What to do: before the words of a reference are stated, ask `keptFrom` of `intake/text` with `anyone`, as its contract has it for whoever writes in a call what others read later: `state.given.text` is at hand. A look holds no place, so the reference isn't stated where `keptFrom` answers anything but `null` for its document, unless the same words lie in a passage that a finding of the case relies on. Judge what the case then says of that search, and don't leave the owner without being told; and have `mayShowCited` answer by the same rule for a copy already taken. `slice/looks` needs no change for it. An address isn't the text (harvest map item 906, (8)). Judge too a look under an extraction or a derivation from such a document that names an entity, whose label `askedFor` gives: `slice/looks` withholds it from everybody but members.
+      
+      How sure: read in the code on claude/sm-b3-kept2, 26 December 2026, where it is as on `main`; no run was made. The fault is older than that branch.
+      
+      What goes wrong: a document that holds other files in it, an e-mail with attachments or a PDF with embedded files, is judged by its own text as read alone, when a case (`src/unfree.ts` of `slice/case-checks`) or `heldToPassages` asks whether it may be published whole. Intake opens neither, so nobody knows what is attached. One that was fetched and that holds a sold standard as an attachment goes out whole with it.
+      
+      What it breaks: `z2ae71`, `rjqgja`; and a publication can't be taken back. An archive (a zip and the like) is asked of file by file, and one that can't be told is held back; these are not.
+      
+      What to do: have it known that a file carries others within it (the parts of an e-mail that are attachments, the embedded files of a PDF), if not what they are, and hold such a document to its passages unless each attachment is known and free; or publish a copy without them, saying so. Which of the two is a session's to decide, by what intake can tell surely.
+      
+      How sure: read in the code of claude/sm-23-e, 26 December 2026; no run was made.
+
+nv691neya  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cqtrxbx3z: Harvest map §6 item 957 (Bob, 27 December 2026, his own words in chat, on q5xdnrxsn, option 1): a policy holds for the whole of the body that issued it, an office that relied on one is held to it, and a finding may rest on uneven use alone.
+  change cqahcvrzk: Harvest map §6 item 959 (Bob, 27 December 2026, his own words in chat): that a body hasn't taken on a widely accepted standard or policy may itself be an issue, and Civicsmith recognizes the difference, at least when asked. The design is the session's reading.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+  cited at: packages/slice/case-checks/contract.ts (CaseNotice), packages/slice/case-checks/contract.ts (DeterminationsForCases), packages/slice/case-checks/src/notices.ts (NOTICES.cause_not_established), packages/slice/case-checks/src/office.ts (officeStated), packages/slice/case-checks/test/workers/against.cases.ts (Cases.a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone), packages/slice/case-checks/test/workers/against.cases.ts (Cases.what an office did is said by a document's title where it is cited whole, by what a calculation came to, and by another finding's claim)
+
+ndgxpr5m5  flaw  startCaseChecks  (open)
+  from: report by vm:9266 2026-12-27T01:37:58.837Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/case-checks takes `binds`, the duty behind a leg, and events. It doesn't hand that note on.
+      
+      What a member would wrongly read: Whoever prepares a case isn't told that "binds" is what is left.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: a want or a notice for the preparer, never in the case's text nor in what it seals. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+n58n2vqn6  flaw  heldToPassages  (open)
+  from: report by vm:9708 2026-12-27T02:54:22.233Z
+      What goes wrong: a member's word on what a file holds of a sold standard (`saySoldText`), given with other files, may still answer for the sum after one of those files went. slice/case-checks takes no word from before a file was expunged or went out of use (`closedAt`, src/unfree.ts), but three cases are left. (1) A file that was purged gives no time to compare with. (2) A page or an archive that is held for one of its parts alone gives none either. (3) A word given later, on another docket and with other files, answers here too, though it was not given on the files that are together here.
+      
+      What it breaks: item 937: a word given for a set of files speaks for that set alone. A sender's last part of a standard could go out on an old word with nobody asked.
+      
+      What to do: for (1) and (2) take the time from what intake/withholding and intake/file-safety keep of the purge and of the part; for (3) let a word on one file answer for a sum only where it says `none`, or was given with what is public on this docket.
+      
+      How likely: rare, it takes a standard sent in parts and a file that went between. How sure: read in the code by the last reader of pull request 965, 27 December 2026; not run.
