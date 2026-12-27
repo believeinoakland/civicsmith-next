@@ -589,6 +589,9 @@ test("what the keeper of the record wrote, and what outranks what", () => {
   assert.equal(by("by 5 March 2026", "2026-03-05"), "no");
   // Nor does a stretch that begins after the last day tell of what was done before it.
   assert.equal(by("between 10 March 2026 and 1 April 2026", "2026-03-03"), "other_day");
+  // A day after a comma may be a meeting's, unless the letter is of that day.
+  const bare = letter("The council took no vote on the contract, 10 March 2026.", "2026-04-02");
+  assert.equal(reads(vote(), { keeper: [bare] }), "other_day");
   assert.equal(
     reads(vote(), { keeper: [letter("It took no vote on 24-119, and approved 24-118.", "2026-04-02")] }),
     "says_both",
