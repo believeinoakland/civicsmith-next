@@ -403,13 +403,17 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeToTime, "propose_reading", listed(openTimeProposals)],
   [surfaceQuestion, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
   [surfaceNoticed, "propose_question", null, (answer) => thingOf(textAt(answer, "question"))],
-  [suggestVersion, "propose_version", listed(openSuggestedVersions)],
+  [
+    suggestVersion,
+    "propose_version",
+    listed(openSuggestedVersions, (proposal) => ({ question: at(proposal, "question") })),
+  ],
   [
     proposeHypothesis,
     "propose_hypothesis",
     listed(openHypothesisProposals, (proposal) => ({ question: at(proposal, "question") })),
   ],
-  [proposeStep, "propose_step", listed(openStepProposals)],
+  [proposeStep, "propose_step", listed(openStepProposals, () => ({ question: null }))],
   [
     proposeJudgment,
     "propose_judgment",

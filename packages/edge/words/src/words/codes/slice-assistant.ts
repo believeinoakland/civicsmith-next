@@ -62,7 +62,7 @@ export const assistantRunWaitFor = vocabulary<Codes<At<Assistant.RunWait, "for">
   member: "You: the provider doesn't allow this work while nobody is there",
   until: "A limit to begin again, or other work to end",
   captures: "The pages it asked for to be captured",
-  login: "You, to let it use a sign-in",
+  login: "A sign-in at a site it wants to read",
   paused: "The provider to answer again",
 });
 

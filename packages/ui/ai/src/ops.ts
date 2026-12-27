@@ -20,6 +20,7 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
   Pick<typeof review, "heldDocument"> &
   Pick<
     typeof assistant,
+    | "answerRunWait"
     | "answerTaken"
     | "attendRun"
     | "finds"
@@ -32,6 +33,7 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "setFindAside"
     | "startRun"
     | "stopRun"
+    | "testConnection"
   > &
   Pick<typeof litigationHolds, "litigationHolds"> &
   Pick<typeof publicRead, "listCases"> &
@@ -105,6 +107,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   allowAis: opRef("allow_ais"),
   answerCheck: opRef("answer_ai_check"),
   answerExploring: opRef("answer_ai_exploring"),
+  answerRunWait: opRef("answer_run_wait"),
   answerTaken: opRef("answer_taken"),
   attendRun: opRef("attend_run"),
   beginSearchKey: opRef("begin_web_search_key"),
@@ -166,6 +169,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   switchRetests: opRef("switch_ai_retests"),
   switchSuggestions: opRef("switch_ai_suggestions"),
   teamZone: opRef("team_zone"),
+  testConnection: opRef("test_connection"),
   toldOfCourt: opRef("told_of_court"),
   writeCheck: opRef("write_ai_check"),
 };

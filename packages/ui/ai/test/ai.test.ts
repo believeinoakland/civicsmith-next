@@ -468,8 +468,25 @@ test("an account goes from its key to its warning to being switched on, a step a
   // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
   assert.ok(stands(free).acts.includes(OPS.acceptWarning.name) && !stands(free).acts.includes(OPS.switchAccount.name));
   const { acts } = stands({ ...free, warningAccepted: { version: "2", by: "ana", at: AT } });
-  assert.ok(acts.includes(OPS.switchAccount.name) && acts.includes(OPS.orderAccounts.name));
+  // It may be switched on though nobody tested it.
+  for (const { name } of [OPS.testConnection, OPS.switchAccount, OPS.orderAccounts])
+    assert.ok(acts.includes(name), name);
   assert.ok(!acts.includes(OPS.acceptWarning.name));
+});
+
+// canon:7gsw18 — Connect an AI
+test("a test of the connection says that the AI answered, or what went wrong", () => {
+  const tested = (came: object) => {
+    const one = account({ on: false });
+    const readings = { owned: ownedBy([one]) };
+    return connecting({}, { subject: one.account, readings, memory: { ...NOT_BEGUN, tested: came } }).says;
+  };
+  const worked = tested({ answered: true, answeredBy: "north-1-large", trouble: null });
+  assert.ok(worked("screen.connect-ai.test-worked") && worked("screen.connect-ai.test-answered-by"));
+  assert.ok(!worked("screen.connect-ai.test-failed"));
+  const failed = tested({ answered: false, answeredBy: null, trouble: { what: "no_credit" } });
+  assert.ok(failed("screen.connect-ai.test-failed") && failed(codeWord("ai-accounts", "no_credit")));
+  assert.ok(!failed("screen.connect-ai.test-worked"));
 });
 
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
@@ -926,7 +943,8 @@ test("without the assistant's worker the panel says so and takes no question", (
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 test("what is asked is begun only beside what it would take, and not where somebody is still to be told of", () => {
-  const about = (over: object) => beside({ quote: { asked: asked(QUESTION), cut: 0, came: yes(quoted(over)) } });
+  const about = (over: object) =>
+    beside({ quote: { asked: asked(QUESTION), cut: 0, run: null, came: yes(quoted(over)) } });
   const shown = about({});
   assert.deepEqual(shown.acts, [OPS.startRun.name]);
   for (const key of ["screen.assistant.estimate", "screen.ai.goes-to", "screen.assistant.may-do"])
@@ -966,6 +984,139 @@ test("what was left out is said with why, and an answer with nothing left is und
     "screen.assistant.left-out",
     codeWord("answer-check", "left_project"),
     "screen.assistant.not-established",
+  ])
+    assert.ok(says(key), key);
+});
+
+// ---- when the AI can't go on ----
+
+const TEAM = { kind: "team" };
+const PROJECT = { kind: "project", project: "PROJ-1" };
+const NORTH = { provider: "north", host: "north" };
+const adds = { known: false };
+const DECIDE = { admins: yes(["rosa"]), owners: yes(["mai"]) };
+const stoppedBy = (cannot: object) =>
+  beside({ quote: { asked: asked(QUESTION), cut: 0, run: null, came: yes(quoted({ cannot })) } }, DECIDE);
+
+// canon:7h7gk4 — When the AI can't go on
+test("what can't begin says whose account it is, what stopped it and who could change that, and begins nothing", () => {
+  const all = [
+    [
+      "limit_reached",
+      { account: "AIACCT-1", payer: TEAM, limit: { covers: "all", counts: "everyone", per: "month" }, until: AT },
+      ["screen.assistant.which-limit", "screen.ai.begins-again", "screen.assistant.set-by-admins"],
+      [],
+    ],
+    // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+    [
+      "use_switched_off",
+      { account: "AIACCT-1", payer: PROJECT },
+      ["screen.assistant.which-account", "screen.assistant.set-by-owners", "screen.assistant.other-account"],
+      [],
+    ],
+    [
+      "no_ai_offered",
+      {
+        notOffered: [
+          { ai: "north-1", why: [{ why: "model_gone", plan: "north-api" }] },
+          { ai: "south-1", why: [{ why: "part_not_passed", part: "ask", verdict: "not_suitable" }] },
+        ],
+      },
+      [
+        codeWord("ai-catalog.not-offered.why", "model_gone"),
+        codeWord("ai-catalog.not-offered.why", "part_not_passed"),
+        "screen.assistant.choose-ai",
+      ],
+      [OPS.preferAi.name],
+    ],
+    // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+    [
+      "payer_not_agreed",
+      { account: "AIACCT-1", payer: TEAM, next: { account: "AIACCT-2", payer: PROJECT, adds } },
+      ["screen.assistant.next-pays", "screen.assistant.would-add", "screen.assistant.go-next"],
+      [],
+    ],
+  ] as const;
+  for (const [code, detail, words, acts] of all) {
+    const shown = stoppedBy({ code, detail });
+    for (const key of [...words, "screen.assistant.without"]) assert.ok(shown.says(key), `${code} ${key}`);
+    assert.deepEqual(shown.acts, acts, code);
+  }
+});
+
+// canon:7h7gk4 — When the AI can't go on
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+test("work that waits says for what, one moment at a time, with each way on and with stopping it", () => {
+  const { account: id, owner, name, plan: of, ais, on } = account();
+  const other = { ai: "north-1", adds, account: { account: id, owner, name, plan: of, ais, on } };
+  const { answerRunWait, stopRun } = OPS;
+  const all: readonly (readonly [wait: object, words: readonly string[], answers: number])[] = [
+    [{ for: "estimate" }, ["screen.assistant.see-estimate"], 0],
+    [
+      { for: "payer", next: { account: "AIACCT-2", payer: PROJECT, adds } },
+      ["screen.assistant.next-pays", "screen.assistant.stop-here"],
+      1,
+    ],
+    // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+    [{ for: "recipient", recipient: NORTH }, ["screen.ai.goes-to", "screen.assistant.dont-send"], 1],
+    // Switching at once, and once the member has waited.
+    [
+      { for: "provider_down", others: [{ ...other, recipientToTell: null }], movesAt: AT },
+      ["screen.assistant.down-says", "screen.assistant.moves-at", "screen.assistant.switch-now"],
+      2,
+    ],
+    // Nothing moves later by itself to somebody the member was not told of.
+    [
+      { for: "provider_down", others: [{ ...other, recipientToTell: NORTH }], movesAt: null },
+      ["screen.ai.goes-to", "screen.assistant.switch-told", "screen.assistant.without"],
+      1,
+    ],
+    [
+      {
+        for: "member",
+        ruledOut: [{ account: "AIACCT-1", words: [{ text: null, page: "https://n.example", read: AT }] }],
+      },
+      ["screen.assistant.stay-here", "screen.ai.page-silent"],
+      0,
+    ],
+    [{ for: "until", until: AT }, ["screen.assistant.goes-on-at", "screen.assistant.set-by-admins"], 0],
+    [{ for: "captures", until: AT }, ["screen.assistant.captures-until"], 0],
+    // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+    [
+      { for: "login", address: "https://people.example/1", directed: null },
+      ["screen.assistant.login-at", "screen.assistant.login-add"],
+      0,
+    ],
+    [{ for: "paused" }, ["screen.assistant.by-itself"], 0],
+  ];
+  for (const [wait, words, answers] of all) {
+    const { acts, says } = beside(followed({ state: "waiting", since: AT, wait }), DECIDE);
+    const which = (wait as { readonly for: string }).for;
+    for (const key of [codeWord("assistant.run-wait.for", which as "payer"), ...words])
+      assert.ok(says(key), `${which} ${key}`);
+    assert.deepEqual(acts, [...Array(answers).fill(answerRunWait.name), stopRun.name], which);
+  }
+});
+
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+test("a move to another account is shown while the work goes on, with why, and the work can be stopped", () => {
+  const state = { state: "working", step: "look", pass: 1 };
+  const memory = followed(state);
+  const { shown } = memory.held.followed["RUN-1"];
+  const moves = [{ at: AT, from: "AIACCT-1", to: "AIACCT-2", why: "limit" }];
+  memory.held.followed["RUN-1"].shown = { ...shown, own: { ...shown.own, moves } } as unknown as typeof shown;
+  const { acts, says } = beside(memory);
+  assert.ok(says("screen.assistant.moved") && says(codeWord("ai-use.moved-from.why", "limit")));
+  assert.deepEqual(acts, [OPS.stopRun.name]);
+});
+
+// canon:7h7gk4 — When the AI can't go on
+test("work that ended since no account could serve it says why, and who could change that", () => {
+  const { says } = beside(followed({ ...ENDED, end: { why: "refused", code: "limit_reached" } }), DECIDE);
+  for (const key of [
+    codeWord("assistant.run-end.why", "refused"),
+    "screen.assistant.set-by-admins",
+    "screen.assistant.other-account",
   ])
     assert.ok(says(key), key);
 });
