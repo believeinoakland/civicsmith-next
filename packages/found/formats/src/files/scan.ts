@@ -672,8 +672,7 @@ export class Files<P> {
     if (mark.startsWith("git")) {
       // `literal` is a whole file, `delta` what changed in one.
       const large = Array.from(mark.matchAll(/(literal|delta) (\d+)/g)).filter(([, , size]) => Number(size) >= LEAST);
-      if (large.length > 0)
-        this.tellAt(large.some(([, how]) => how === "literal") ? "embedded-file" : "unread", index);
+      if (large.length > 0) this.tellAt(large.some(([, how]) => how === "literal") ? "embedded-file" : "unread", index);
       return after;
     }
     if (mark === "<~") {
