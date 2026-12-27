@@ -159,6 +159,7 @@ import {
   lineReader as lineReaderImpl,
   officeReadAs as officeReadAsImpl,
   officeReadings as officeReadingsImpl,
+  officesReadAlike as officesReadAlikeImpl,
   officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
@@ -887,10 +888,9 @@ export const sectorsOf: Op<
 export const sectorRemoved: Op<{ readonly entity: string }, Removed, ArgumentsMalformed | EntityRefused, "look"> =
   sectorRemovedImpl;
 
-/** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
- *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
- *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
- *  `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
+/** An office seeded from a profile, as organisations' own table holds it (rule: an office): the office entity, the system
+ *  rule that asserts it (the profile and its entry, the key that keeps seeding idempotent), machine-written, and when.
+ *  `rule.entry` is written `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export type SeededOffice = {
   readonly office: EntityId;
@@ -918,8 +918,8 @@ export const seedOffices: Op<
 export const seededOffice: (organisations: Organisations, ctx: CallContext, office: EntityId) => SeededOffice | null =
   seededOfficeImpl;
 
-/** Takes up to 200 offices, and answers how each stands (`OfficeState`), in the order given: for a page of
- *  `substrate/entities`' `entityDirectory`, or for one office. An id that names no office is refused. */
+/** Takes up to 200 offices, and answers how each stands (`OfficeState`), in the order given. An id that names no
+ *  office is refused. */
 // canon:8a58kc — Places and offices
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const officesAsHeld: Op<
@@ -957,11 +957,16 @@ export const correctOffice: Op<
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
+/** Takes the handle and an office, and answers at once every office that `officeReadAs` answers the same for, itself
+ *  among them. Internal: it applies no sight. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officesReadAlike: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadAlikeImpl;
+
 /** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
- *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
- *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
- *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
- *  long it was knows how often that changed since. It applies no sight, since none is hidden (`officesAsHeld`). */
+ *  and last the one `officeReadAs` gives now. An entry is added only where an act made it read as another, so whoever
+ *  keeps how long the list was knows how often that changed since; it is the same in a team's copy put back. It
+ *  applies no sight, since none is hidden (`officesAsHeld`). */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadForImpl;
@@ -970,14 +975,13 @@ export const officesReadFor: (organisations: Organisations, office: EntityId) =>
  *  office read as itself from the first. Two offices that one act made read as another have one place. */
 export type OfficeReading = { readonly office: EntityId; readonly act: number };
 
-/** What `officesReadFor` answers, each with its act: so a package above that keeps what two offices came to can tell
- *  whether they were read as one all the while. The same in a team's copy put back. */
+/** What `officesReadFor` answers, each with its act, by which whoever keeps what two offices came to can tell whether
+ *  they were read as one all the while. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadings: (organisations: Organisations, office: EntityId) => readonly OfficeReading[] =
   officeReadingsImpl;
 
-/** Takes the handle, and answers at once the place of the last act on any office, 0 where there is none: while it is the
- *  same, every office is read as it was. */
+/** The place of the last act on any office, 0 for none: while it is the same, every office is read as it was. */
 export const lastOfficeAct: (organisations: Organisations) => number = lastOfficeActImpl;
 
 // ---- reads of lines and structure ----

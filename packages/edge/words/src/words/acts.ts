@@ -1380,6 +1380,18 @@ export const ACTS = {
     "Point out these sentences",
     "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
   ],
+  assemble_packet: [
+    "Prepare this packet",
+    "It is kept for a lawyer to review, and leaves only when somebody takes a copy of it out. Every earlier version stays as it was.",
+  ],
+  ask_for_theories: [
+    "Ask for theories a lawyer might weigh",
+    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+  ],
+  propose_theory: [
+    "Suggest this theory",
+    "It waits for a member, who decides whether it goes into a packet. It is for a lawyer to weigh, and no claim.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1768,5 +1780,10 @@ export const WARNED_ACTS = {
   expunge_from_filings: [
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
+  expunge_from_packets: [
+    "Remove these words for good",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

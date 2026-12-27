@@ -2260,12 +2260,16 @@ export const REFUSALS = {
     "Choose what it is about, and check what is in it. For another action or project, make a new packet.",
   ],
   packet_moved: [
-    "Another version of the packet was made since the one you read.",
+    "Since you read the packet, another version was made, or words of it were removed.",
     "Read it again as it now stands, then decide.",
+  ],
+  words_accuse: [
+    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
+    'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
   ],
   packet_unknown: ["There is no such packet that you can see.", "Go back to the list of packets."],
   packet_withheld: [
-    "The packet holds something you can't see, so you can't take it out.",
+    "The packet holds something you can't see, or has to disclose it, so you can't take it out.",
     "Ask a member who can see it.",
   ],
   risk_unstated: [
