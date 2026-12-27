@@ -1,6 +1,6 @@
 // What is used of a question's reading by more than one part: the order of its codes and of its ways.
 import type { NotReadCode, Shown, ValueRead } from "../contract.ts";
-import { figureKey } from "./passages.ts";
+import { figureKey } from "./reader.ts";
 
 /** The codes, in the contract's order, so that what is told is in one order whatever was laid first. */
 const CODES: readonly NotReadCode[] = [
@@ -13,6 +13,7 @@ const CODES: readonly NotReadCode[] = [
   "says_nothing",
   "says_several",
   "says_both",
+  "words_unknown",
   "unit_differs",
   "figure_unsettled",
   "held_unread",

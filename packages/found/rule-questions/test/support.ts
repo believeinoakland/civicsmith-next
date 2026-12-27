@@ -26,7 +26,11 @@ const settling = (document: string, calls: string, holds: string[] = [], fromBod
 });
 const terms = [
   { term: "number", calls: "the contract's number", needed: true, most: 3 },
-  { term: "contractor", calls: "the contractor's name", needed: false, most: 4 },
+  { term: "contractor", calls: "the contractor's name", needed: true, most: 4 },
+];
+const recorded = [
+  { term: "number", words: "7. Contract 24-118 with Acme Paving", as: "24-118" },
+  { term: "contractor", words: "7. Contract 24-118 with Acme Paving", as: "Acme Paving" },
 ];
 const quote = (words: string) => ({ of: "rule" as const, words });
 const law = (citation: string, title: string, text: string) => ({
@@ -89,10 +93,12 @@ export const contracts = () => ({
           record: "council-minutes",
           calls: "the council's approved minutes",
           listed: settling("calendar", "the council's calendar of meetings") as rq.Settling | null,
+          yearly: true,
           each: settling("minutes", "the council's approved minutes", ["approved minutes"]),
           from: { the: "before", count: 2, unit: "months", of: { the: "act" } } as rq.DayFrom,
           elsewise: ["continued to", "withdrawn"],
           terms,
+          samples: recorded,
           keeper: { by: settling("letter", "a letter of the clerk"), words: ["took no vote"] },
         } as rq.AbsenceFrom | null,
       },
@@ -110,7 +116,7 @@ export const contracts = () => ({
     },
     {
       question: "emergency",
-      asks: "Was an emergency declared by then?",
+      asks: "Did the manager declare an emergency by then?",
       quotes: [quote("an emergency has been declared")],
       takes: {
         kind: "done" as const,
@@ -122,10 +128,12 @@ export const contracts = () => ({
           record: "orders",
           calls: "the manager's file of orders",
           listed: null as rq.Settling | null,
+          yearly: false,
           each: settling("orders", "the manager's file of orders"),
           from: { the: "before", count: 1, unit: "months", of: { the: "act" } } as rq.DayFrom,
           elsewise: [] as string[],
-          terms: [{ term: "emergency", calls: "what an emergency is declared for", needed: true, most: 3 }],
+          terms: [{ term: "emergency", calls: "that an emergency is declared", words: ["emergency"] }],
+          samples: [{ term: "emergency", words: "The manager declares an emergency.", as: "emergency" }],
           keeper: null,
         } as rq.AbsenceFrom | null,
       },
@@ -136,7 +144,7 @@ export const contracts = () => ({
         no: "{{record}} hold no declaration.",
         notKnown: "Whether an emergency was declared is not known.",
       },
-      samples: [] as rq.RuleQuestion["samples"],
+      samples: [{ words: "On 2 March 2026 the manager declares an emergency.", reads: "yes" }],
     },
   ] as rq.RuleQuestion[],
   covers: { question: "amount" } as rq.Turn | null,
@@ -236,7 +244,9 @@ export const look = (
       of: doc("calendar", { dated: "2026-04-01" }),
       through: "whole",
       days: MEETINGS.map((day) => ({ day, read: read(day) })),
-      begins: "2026-01-01",
+      // Another reach is given by its own days.
+      begins: over.listed ? "2026-01-01" : "2026-01-13",
+      year: over.listed ? null : read("Calendar of meetings for 2026"),
       reaches: "2026-12-31",
       ...over.listed,
     },
@@ -247,7 +257,10 @@ export const look = (
     through: "whole",
     named: over.items?.[day] ? [read(over.items[day])] : [],
   })),
-  terms: [{ term: "number", read: read("24-118") }],
+  terms: [
+    { term: "number", read: read("24-118") },
+    { term: "contractor", read: read("Acme Paving") },
+  ],
 });
 /** The manager's file of orders, one file, whole to the end of March. */
 export const orders = (
@@ -255,9 +268,11 @@ export const orders = (
   over: Partial<rq.RecordLooked["listed"][number]> = {},
 ): rq.RecordLooked => ({
   looked: "orders look",
-  listed: [{ of: doc("orders"), through: "whole", days: [], begins: "2025-01-01", reaches: "2026-03-31", ...over }],
+  listed: [
+    { of: doc("orders"), through: "whole", days: [], begins: "2025-01-01", reaches: "2026-03-31", year: null, ...over },
+  ],
   held: [{ day: "2026-03-31", of: doc("orders"), through: "whole", named: items.map((x) => read(x)) }],
-  terms: [{ term: "emergency", read: read("emergency") }],
+  terms: [],
 });
 
 export const yes = { reads: "yes" } as const;
