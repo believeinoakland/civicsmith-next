@@ -1,5 +1,6 @@
 // The text as it is read, unit by unit, line by line, and with what stands beside it.
 import assert from "node:assert/strict";
+import { madeFrom } from "@civicsmith/intake-capture";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -8,11 +9,14 @@ import {
   besideOf,
   besideText,
   endBody,
+  keptFrom,
   landPiece,
   linesOf,
   passageText,
   readText,
+  TEXT_PACKAGE,
   textsHeld,
+  tiesKept,
   type UnitShown,
   unitsNamed,
 } from "../../contract.ts";
@@ -21,7 +25,7 @@ import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./
 import { FILE, one, readOf, runs } from "./one.ts";
 import { OTHER, PLACE, painted, pictures, read } from "./pictures.ts";
 import { MAIN, OCR, PROFILE, reading } from "./pieces.ts";
-import { codeOf, value, world } from "./world.ts";
+import { codeOf, HOUR, value, world } from "./world.ts";
 
 const json = (place: object): JsonValue => ({ ...place, ref: "a place" }) as unknown as JsonValue;
 const texts = (items: readonly Pick<UnitShown, "text">[]) => items.map(({ text }) => text);
@@ -48,6 +52,12 @@ async function copies(...given: Parameters<typeof one>) {
   };
   return { w, project, other, readWhole, readBy };
 }
+
+/** The tables as a team's copy put back has them: those that never leave have no row there. */
+const putBack = (state: DurableObjectState): void => {
+  for (const { name, exportClass } of TEXT_PACKAGE.tables)
+    if (exportClass === "never") state.storage.sql.exec(`DELETE FROM corpus__intake_text__${name}`);
+};
 
 export const Cases = casesObject({
   // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
@@ -255,16 +265,11 @@ export const Cases = casesObject({
       [await readBy("assistant", later), await readBy("ann", later)],
       ["not_a_session", ["zero", "one", false]],
     );
-    const marks = w.tombstones().filter(({ table }) => table.startsWith("kept_copy"));
-    assert.deepEqual(
-      marks.map(({ table, key }) => [table, key]),
-      ["kept_copy", "kept_copy_of"].map((table) => [table, { document: second }]),
-    );
-
-    // In a team's copy put back, which carries no row of this table, nobody can tell whose text it is.
-    state.storage.sql.exec("DELETE FROM corpus__intake_text__kept_copy_of");
-    w.here.kept.clear();
+    // So it is in a team's copy put back, and a correction opens it there too.
+    putBack(state);
     assert.equal(await readBy("assistant", later), "not_a_session");
+    w.here.kept.clear();
+    assert.deepEqual(await readBy("assistant", later), ["zero", "one", false]);
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -295,6 +300,281 @@ export const Cases = casesObject({
       w.here.kept.set(standard, () => true);
       await w.expunged(standard);
       assert.deepEqual(await readBy("assistant", minutes), ["zero", "one", false]);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a text is kept whole in what its document was made from and in what was made from it, by each way, and in nothing beside":
+    async (state, env) => {
+      const { w, project } = await copies(state, env);
+      const page = (n: number) => ({ kind: "pdf-page", ref: `p. ${n + 1}`, page: n }) as const;
+      const others = await w.brought("another document");
+      /** Declares a text from the first page of a document, and tells how much of each document is kept. */
+      const declared = async (from: Id<string>, ...asked: readonly Id<string>[]) => {
+        w.here.kept.set(from, (place) => place.kind !== "pdf-page" || place.page === 0);
+        const told = keptFrom(w.text, await w.as("assistant"));
+        const all = [...asked, others].map((one) => {
+          const test = told(one);
+          return test === null ? "open" : test(page(1)) ? "whole" : "by place";
+        });
+        w.here.kept.delete(from);
+        assert.equal(all.pop(), from === others ? "by place" : "open");
+        return all;
+      };
+
+      // A redacted copy, another of the same document, and a copy of a copy; each way along the line.
+      const original = await w.brought("a standard and a name");
+      const copy = await w.redacted(original, "a standard and [removed]");
+      const second = await w.redacted(original, "a [removed] and a name");
+      const further = await w.redacted(copy, "a [removed] and [removed]");
+      const line = [original, copy, second, further];
+      assert.deepEqual(await declared(original, ...line), ["by place", "whole", "whole", "whole"]);
+      assert.deepEqual(await declared(copy, ...line), ["whole", "by place", "whole", "whole"]);
+      assert.deepEqual(await declared(further, ...line), ["whole", "whole", "whole", "by place"]);
+
+      // A copy that was held already, as it came in by itself.
+      const before = await w.brought("another standard and [removed]");
+      const whole = await w.brought("another standard and a name");
+      assert.equal(await w.redacted(whole, "another standard and [removed]"), before);
+      assert.deepEqual(await declared(before, whole, before), ["whole", "by place"]);
+      assert.deepEqual(await declared(whole, whole, before), ["by place", "whole"]);
+
+      const register = await w.brought("name,amount\nx,1\ny,2");
+      const part = await w.partOfRegister(register, "name,amount\ny,2");
+      assert.deepEqual(await declared(register, register, part), ["by place", "whole"]);
+      const beside = await w.partOfRegister(register, "name,amount\nx,1");
+      assert.deepEqual(await declared(part, register, part, beside), ["whole", "by place", "open"]);
+
+      const markup = "<!doctype html><title>t</title><p>a page";
+      const served = await w.fetched(markup);
+      const parts = [
+        await w.partOfPage(served, markup, "one part"),
+        await w.partOfPage(served, markup, "another part"),
+      ];
+      assert.deepEqual(await declared(served, ...parts), ["whole", "whole"]);
+      assert.deepEqual(await declared(parts[0] as Id<string>, served, ...parts), ["whole", "by place", "open"]);
+
+      const files = { "a.txt": "a file with a name", "b.txt": "a file beside it" };
+      const archive = await w.brought(zipOf(files));
+      await w.pass(HOUR);
+      const [a, b] = [await w.brought(files["a.txt"]), await w.brought(files["b.txt"])];
+      assert.deepEqual(await declared(archive, a, b), ["whole", "whole"]);
+      assert.deepEqual(await declared(a, archive, a, b), ["whole", "by place", "open"]);
+      // Of an archive's redacted copy, the file that differs may be any of those that differ in the original.
+      const covered = { ...files, "a.txt": "a file with [removed]" };
+      await w.redacted(archive, zipOf(covered));
+      await w.pass(HOUR);
+      const other = await w.brought(covered["a.txt"]);
+      assert.deepEqual(await declared(a, other, b), ["whole", "open"]);
+      assert.deepEqual(await declared(other, a, b), ["whole", "open"]);
+      assert.deepEqual(await declared(b, a, other), ["open", "open"]);
+      // Asked by itself and what it came out of, a document is kept by nothing that came out of it.
+      const above = async (from: Id<string>, ...asked: readonly Id<string>[]) => {
+        w.here.kept.set(from, () => true);
+        const told = keptFrom(w.text, await w.as("assistant"));
+        const all = asked.map((one) => told(one, "above") !== null);
+        w.here.kept.delete(from);
+        return all;
+      };
+      assert.deepEqual(await above(a, archive, a, b), [false, true, false]);
+      assert.deepEqual(await above(archive, archive, a, b), [true, true, true]);
+      assert.deepEqual(await above(part, register, part, beside), [false, true, false]);
+      assert.deepEqual(await above(other, a, b), [true, false]);
+
+      // One between goes, and one of the same bytes that a project alone sees was all that joined the two.
+      const limited = await w.brought("the first words", "ann", [project]);
+      const open = await w.brought("the first words");
+      const made = await w.redacted(open, "the first [removed]");
+      const last = await w.redacted(made, "the [removed] [removed]");
+      await w.expunged(made);
+      assert.deepEqual(await declared(open, limited, last), ["by place", "whole"]);
+      w.here.kept.set(limited, () => true);
+      await w.expunged(open);
+      w.here.kept.delete(limited);
+      assert.deepEqual(await declared(limited, limited, last), ["by place", "whole"]);
+      assert.deepEqual(await declared(last, limited), ["whole"]);
+      // Whoever reads a team's copy finds no id there of what was removed, and once it is put back all is kept as it was.
+      const sealed = JSON.stringify([...state.storage.sql.exec("SELECT * FROM corpus__intake_text__gone_line")]);
+      assert.ok(sealed.length > 2 && ![made, open, limited, last].some((one) => sealed.includes(one)));
+      putBack(state);
+      assert.deepEqual(await declared(limited, limited, last), ["by place", "whole"]);
+      assert.deepEqual(await declared(others, last), ["open"]);
+
+      // It goes with the last document of its line, but where a text is declared from one still, and then once none is.
+      const left = () => state.storage.sql.exec("SELECT * FROM corpus__intake_text__gone_line").toArray().length;
+      assert.ok(left() > 0);
+      await w.expunged(last);
+      assert.ok(left() > 0);
+      w.here.kept.set(open, () => true);
+      const waiting = left();
+      await w.expunged(limited);
+      assert.ok(left() >= waiting);
+      const looked = () =>
+        value(
+          w.inTx((tx) => {
+            tiesKept(w.text)?.look(tx);
+            return { ok: true, value: true };
+          }),
+        );
+      looked();
+      assert.ok(left() >= waiting);
+      assert.ok(Date.parse(tiesKept(w.text)?.next ?? "") > Date.parse(w.now()));
+      w.here.kept.delete(open);
+      looked();
+      assert.ok(left() < waiting);
+      // A purge, which tells nothing here, takes the last one of a line.
+      const [one, purged] = [
+        await w.brought("words of its own", "ann", [project]),
+        await w.brought("words of its own"),
+      ];
+      const then = left();
+      await w.expunged(one);
+      looked();
+      assert.ok(left() > then);
+      state.storage.sql.exec("DELETE FROM corpus__intake_capture__document WHERE document = ?", purged);
+      looked();
+      assert.equal(left(), then);
+      // Rows whose key was left behind may be of any document.
+      await w.expunged(further);
+      state.storage.sql.exec("DELETE FROM corpus__intake_text__line_key");
+      w.here.kept.set(others, () => true);
+      assert.equal(keptFrom(w.text, await w.as("assistant"))(b)?.(page(1)), true);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a text stays kept along the line of a document that is expunged, by the way each came, however many came of it":
+    async (state, env) => {
+      const { w, project } = await copies(state, env);
+      const page = (n: number) => ({ kind: "pdf-page", ref: `p. ${n + 1}`, page: n }) as const;
+      const declare = (from: Id<string>) => {
+        w.here.kept.clear();
+        w.here.kept.set(from, (place) => place.kind !== "pdf-page" || place.page === 0);
+      };
+      const extents = async (...asked: readonly Id<string>[]) => {
+        const told = keptFrom(w.text, await w.as("assistant"));
+        return asked.map((one) => {
+          const test = told(one);
+          return test === null ? "open" : test(page(1)) ? "whole" : "by place";
+        });
+      };
+
+      // Two that go, one after the other: the second has not the first one's bytes, but was made of them.
+      const limited = await w.brought("words of one kind", "ann", [project]);
+      const original = await w.brought("words of one kind");
+      const sent = await w.brought("words of [removed]", "ann", [project]);
+      const copy = await w.redacted(original, "words of [removed]");
+      declare(limited);
+      await w.expunged(original);
+      await w.expunged(copy);
+      assert.deepEqual(await extents(limited, sent), ["by place", "whole"]);
+
+      // An archive that a project alone saw, which no arrival of what the team held already tells of.
+      const [first, second] = [await w.brought("the first file"), await w.brought("the second file")];
+      const closed = await w.brought(zipOf({ "a.txt": "the first file", "b.txt": "the second file" }), "ann", [
+        project,
+      ]);
+      await w.pass(HOUR);
+      declare(first);
+      assert.deepEqual(await extents(closed, second), ["whole", "open"]);
+      await w.expunged(closed);
+      assert.deepEqual(await extents(first, second), ["by place", "open"]);
+
+      // An archive in an archive: what stands in the redacted copy as it was is no other file covered.
+      const inner = (name: string) => zipOf({ "a.txt": name, "b.txt": "a file as it was" });
+      const outer = await w.brought(zipOf({ "i.zip": inner("a name in a file") }));
+      await w.pass(HOUR);
+      await w.redacted(outer, zipOf({ "i.zip": inner("a [removed] in a file") }));
+      await w.pass(HOUR);
+      const [named, hidden, asItWas] = [
+        await w.brought("a name in a file"),
+        await w.brought("a [removed] in a file"),
+        await w.brought("a file as it was"),
+      ];
+      declare(asItWas);
+      assert.deepEqual(await extents(named, hidden), ["open", "open"]);
+      declare(named);
+      assert.deepEqual(await extents(hidden, asItWas), ["whole", "open"]);
+
+      // A document that a page names as its part, and that came in by itself; its redacted copy, once it is gone.
+      const served = await w.fetched("<!doctype html><title>t</title><p>a page with a part");
+      const part = await w.brought("a part with a name");
+      await w.namedAsPart(served, "a part with a name");
+      const covered = await w.redacted(part, "a part with [removed]");
+      declare(served);
+      assert.deepEqual(await extents(part, covered), ["whole", "whole"]);
+      await w.expunged(part);
+      assert.deepEqual(await extents(covered), ["whole"]);
+      declare(covered);
+      assert.deepEqual(await extents(served), ["whole"]);
+      declare(served);
+      const beside = await w.brought("another part");
+      await w.namedAsPart(served, "another part");
+      await w.expunged(served);
+      assert.deepEqual(await extents(beside, covered), ["whole", "whole"]);
+
+      // A part of a page goes: the page is kept by it, and its other part is not, in a team's copy put back as before.
+      const markup = "<!doctype html><title>t</title><p>a page with two parts";
+      const paged = await w.fetched(markup);
+      const [gone, other] = [
+        await w.partOfPage(paged, markup, "of a kind"),
+        await w.partOfPage(paged, markup, "of two"),
+      ];
+      const later = await w.redacted(paged, "<!doctype html><title>t</title><p>a page [removed]");
+      declare(gone);
+      await w.expunged(gone);
+      assert.deepEqual(await extents(paged, later, other), ["whole", "whole", "open"]);
+      putBack(state);
+      assert.deepEqual(await extents(paged, later, other), ["whole", "whole", "open"]);
+      w.here.kept.clear();
+      assert.deepEqual(await extents(paged, later, other), ["open", "open", "open"]);
+
+      // A text declared only after one between went is kept past it there too.
+      const [kept, between] = [await w.brought("a rule of a kind"), "a rule of [removed]"];
+      const went = await w.redacted(kept, between);
+      const past = await w.redacted(went, "a [removed] of [removed]");
+      await w.expunged(went);
+      putBack(state);
+      declare(kept);
+      assert.deepEqual(await extents(kept, past), ["by place", "whole"]);
+
+      // The same file brought in again stands where the one that went did, and what was made of that goes by it.
+      const standard = await w.brought("a rule of its own");
+      const cleaned = await w.redacted(standard, "a rule of [removed] own");
+      await w.expunged(standard);
+      const again = await w.brought("a rule of its own");
+      for (const [from, to] of [
+        [again, cleaned],
+        [cleaned, again],
+      ] as const) {
+        declare(from);
+        assert.deepEqual(await extents(to, from), ["whole", "by place"]);
+      }
+
+      // A picture that a page has, which came in by itself only once the page was gone.
+      const words = "<!doctype html><title>t</title><p>a page with a picture";
+      const holding = await w.fetched(words);
+      const shown = await w.redacted(holding, "<!doctype html><title>t</title><p>a [removed]");
+      await w.namedAsPart(holding, "a picture");
+      await w.expunged(holding);
+      const picture = await w.brought("a picture");
+      declare(holding);
+      assert.deepEqual(await extents(picture, shown, again), ["whole", "whole", "open"]);
+      declare(picture);
+      assert.deepEqual(await extents(picture, shown, again), ["by place", "whole", "open"]);
+
+      // As many files as an archive holds, and none closed for their number.
+      const many = Object.fromEntries(Array.from({ length: 510 }, (_, n) => [`${n}.txt`, `file ${n}`]));
+      const whole = await w.brought(zipOf({ "x.txt": "all of them" }));
+      await w.pass(HOUR);
+      const parts = await w.redacted(whole, zipOf(many));
+      for (let n = 0; n < 40 && madeFrom(w.capturing, parts).length < 510; n += 1) await w.pass(HOUR);
+      const files = madeFrom(w.capturing, parts).map(({ document }) => document);
+      assert.equal(files.length, 510);
+      declare(first);
+      assert.deepEqual(new Set(await extents(parts, ...files)), new Set(["open"]));
+      declare(whole);
+      await w.expunged(parts);
+      putBack(state);
+      assert.deepEqual(new Set(await extents(...files)), new Set(["whole"]));
     },
 
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence

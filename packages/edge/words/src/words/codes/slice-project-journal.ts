@@ -61,9 +61,8 @@ export const projectJournal = vocabulary<Met | Told>()({
 
 /** The kinds of the projects' lane of the timeline, whose items name their source `projects` (`projectsTimeline`), and so
  *  find their words among those of `slice/projects`. */
-export type InTheLane = "project_concluded" | "project_conclusion_over" | "project_milestone";
 export const IN_THE_LANE = {
   project_concluded: "The project concluded",
   project_conclusion_over: "The project concluded, and has since changed or taken it back",
   project_milestone: "The project's own date",
-} as const satisfies Readonly<Record<InTheLane, string>>;
+} as const satisfies Readonly<Record<Journal.ProjectsLaneKind, string>>;

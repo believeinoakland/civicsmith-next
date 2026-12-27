@@ -811,6 +811,20 @@ export type Placement = {
   readonly proposal: WorkProposalId | null;
 } & Unchecked;
 
+/** A placement that was taken out of a theme, and stands in it no more: the placement as it stood; whether it was
+ *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the handle
+ *  of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a member took
+ *  up and placed elsewhere was not taken out, and is none. */
+// canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export type TakenOut = {
+  readonly placement: Placement;
+  readonly ended: "withdrawn" | "rejected";
+  readonly endedByHandle: string;
+  readonly endedAt: Instant;
+  readonly reason: string | null;
+};
+
 /** No theme has that id. */
 export type ThemeUnknown = "theme_unknown";
 /** No placement stands in the theme at that target. */
@@ -901,7 +915,7 @@ export const setAsideThemeProposal: Op<
 > = setAsideThemeProposalImpl;
 
 /** Takes a theme, a target and a reason, and withdraws a membership (its placer alone; an administrator may not) or
- *  rejects a hunch (any member), the act kept. */
+ *  rejects a hunch (any member), the act kept: `readTheme` tells who, when and why. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
@@ -921,8 +935,11 @@ export const themes: Op<
   "look"
 > = themesImpl;
 
-/** Takes a theme and a limit, and answers it with its memberships and its hunches apart, never mixed, each list
- *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. */
+/** Takes a theme and a limit (at most 2,000), and answers it with its memberships, its hunches and what was taken out,
+ *  each apart and never mixed. The first two are in the order placed; what was taken out is the newest first, and has
+ *  each time that one target was. Each list is bounded by the limit: `truncated` says whether memberships or hunches were
+ *  cut, and `takenOut.truncated` whether what was taken out was. A placement in a document the call cannot see is left
+ *  out uncounted, and no part of the answer tells of it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const readTheme: Op<
   { readonly theme: string; readonly limit: number },
@@ -931,6 +948,7 @@ export const readTheme: Op<
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
+    readonly takenOut: { readonly placements: readonly TakenOut[]; readonly truncated: boolean };
   },
   ArgumentsMalformed | ThemeUnknown,
   "look"

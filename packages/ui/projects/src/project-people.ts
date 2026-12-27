@@ -159,26 +159,63 @@ function leaving(view: ProjectView, one: Who, isSelf: boolean): View {
 
 // ---- the members ----
 
+/** Whether an act on a change of owners is still the reader's to make: none waits, or it waits for them. */
+const mayAct = ({ me }: ProjectView, waits: Who["ownership"]): boolean =>
+  waits === null || waits.tally.awaited.some((one) => one === me?.member);
+
+const votingOut = (view: ProjectView, member: Who["member"]): View => {
+  const project = projectOf(view.address);
+  return act(OPS.voteOwnerRemoval, {
+    on: project,
+    key: member,
+    reason: "asked",
+    tone: "quiet",
+    args: ({ reason }) => ({ project, member, reason }),
+    ...court(view, OPS.voteOwnerRemoval).after,
+    then: ({ written: standing }) => view.remember({ owners: { member, standing } }),
+  });
+};
+
+/** A change of owners that waits: who began it, who has acted, and for whom it waits, or why it can't take effect. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+function waiting({ member, owner, ownership }: Who): View | null {
+  if (ownership === null) return null;
+  const { by, tally } = ownership;
+  const { acted, awaited, needed, eligible } = tally;
+  const named = (all: readonly string[]): View => joined(all.map((one) => called(one)));
+  return layout(
+    "note",
+    sentences(
+      said({
+        key: owner ? "screen.project.owner-removal" : "screen.project.owner-proposed",
+        values: { by, member, acted: acted.length, needed },
+      }),
+      line(
+        together(said(owner ? "screen.project.owner-voted" : "screen.project.owner-agreed"), space, named(acted)),
+        awaited.length === 0
+          ? null
+          : together(
+              said(acted.length >= needed ? "screen.project.owner-again" : "screen.project.owner-awaits"),
+              space,
+              named(awaited),
+            ),
+      ),
+      eligible < needed ? said("screen.project.owner-cannot") : null,
+    ),
+  );
+}
+
 /** What an owner may do about another who takes part. Whether each is offered is judged by the program. */
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 // canon:r8gy5z — Only an owner removes a participant
-function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving: asks }: Who): View {
+function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving: asks, ownership }: Who): View | null {
   const project = projectOf(view.address);
   const { remember } = view;
-  if (owner)
-    return act(OPS.voteOwnerRemoval, {
-      on: project,
-      key: member,
-      reason: "asked",
-      tone: "quiet",
-      args: ({ reason }) => ({ project, member, reason }),
-      ...court(view, OPS.voteOwnerRemoval).after,
-      then: ({ written: standing }) => remember({ owners: { member, standing } }),
-    });
+  if (owner) return mayAct(view, ownership) ? votingOut(view, member) : null;
   return layout(
     "acts",
-    isJoined && asks === null
+    isJoined && asks === null && mayAct(view, ownership)
       ? act(OPS.agreeOwner, {
           on: project,
           key: member,
@@ -201,9 +238,16 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
   );
 }
 
-/** What the reader may do about themself: go, once what the project would be left with stood before them. Whoever hasn't
- *  joined has nothing to leave. */
-function aboutYou(view: ProjectView, { member, owner, joined: isJoined, leaving: asks }: Who): View | null {
+/** What the reader may do about themself: go, once what the project would be left with stood before them; and, as one of
+ *  two owners, vote on their own removal while it waits for them. Whoever hasn't joined has nothing to leave. */
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+const aboutYou = (view: ProjectView, one: Who): View =>
+  layout(
+    "acts",
+    one.owner && one.ownership !== null && mayAct(view, one.ownership) ? votingOut(view, one.member) : null,
+    weighingOwn(view, one),
+  );
+function weighingOwn(view: ProjectView, { member, owner, joined: isJoined, leaving: asks }: Who): View | null {
   return !isJoined || asks !== null || view.memory.leaving === member
     ? null
     : press({
@@ -264,29 +308,19 @@ function memberRow(view: ProjectView, one: Who): View {
     ),
     end: isSelf ? aboutYou(view, one) : isOwner(view) ? aboutThem(view, one) : null,
     says: together(
+      waiting(one),
       asks === null ? null : remarkShown(view, asks.comment, asks.words),
       weighs ? (isJoined ? leaving(view, one, isSelf) : uninviting(view, one)) : null,
     ),
   });
 }
 
-/** What the reader's agreement or vote on an owner came to, for whom it still waits among them. */
+/** That the reader's agreement or vote changed who owns the project; one that still waits is told beside its member. */
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
 const decided = ({ memory: { owners } }: ProjectView): View | null =>
-  owners === null
-    ? null
-    : layout(
-        "note",
-        owners.standing.done
-          ? said({ key: "screen.project.owners-done", values: { member: owners.member } })
-          : sentences(
-              said({
-                key: "screen.project.owners-waits",
-                values: { member: owners.member, count: owners.standing.needed },
-              }),
-              joined(owners.standing.outstanding.map((one) => called(one))),
-            ),
-      );
+  owners?.standing.done
+    ? layout("note", said({ key: "screen.project.owners-done", values: { member: owners.member } }))
+    : null;
 
 const inviting = (view: ProjectView): View => {
   const project = projectOf(view.address);

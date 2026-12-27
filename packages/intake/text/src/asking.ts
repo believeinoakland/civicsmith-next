@@ -2,19 +2,18 @@
 // answered.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { holdersOf } from "@civicsmith/intake-capture";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { readBundle } from "@civicsmith/kernel-record";
-import { parsePackageName, sql } from "@civicsmith/kernel-store";
+import { parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
 import { accountOf } from "./held.ts";
+import { fileOf, Line } from "./line.ts";
 import { byKey, type Key } from "./missing.ts";
+import { isDocument } from "./sealing.ts";
 import { type Body, State } from "./state.ts";
-import { KEPT_COPY, KEPT_COPY_OF } from "./tables.ts";
 import { accept, bytesOf, must, refuse } from "./values.ts";
 
 /** The text of a document as it may be given to a call: the one read, or what has landed of a first. */
@@ -36,50 +35,54 @@ export function textFor(
  *  scheduler's own call, which answers nobody. */
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
-/** The documents that hold the bytes a document does, itself first, whoever may see each. */
-function ofSameBytes(state: State, ctx: CallContext, document: string): ReadonlySet<string> {
-  const view = readBundle(state.given.record, ctx, document as Id<string>);
-  const files = view.ok ? view.value.files : [];
-  const holders = files.flatMap((file) => (file.held === "large" ? holdersOf(state.given.capturing, file.sha256) : []));
-  return new Set([document, ...holders.map((one) => one.document)]);
+type Asked = ReturnType<typeof C.keptFrom>;
+type Kept = ReturnType<Asked>;
+const WHOLE = (): boolean => true;
+/** What tells which words of a document, or of a file, are kept inside the team, with what each rests on read once; or
+ *  `null` where no text at all is. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function keptBy(state: State): Asked | null {
+  // Until the slot is filled nothing says which texts are kept, so all are.
+  if (state.kept === null) return () => WHOLE;
+  const declared = state.kept();
+  if (declared === null) return null;
+  const read = (one: string) => (isDocument(one) ? declared(one) : null);
+  const line = new Line(state);
+  // What was written of documents that went can't be read, so any document may be one they were tied to.
+  if (line.isLost()) return () => WHOLE;
+  const among = new Map<ReadonlySet<string>, readonly string[]>();
+  /** Those of some documents that have a text kept, looked through once for all that are given the same ones. */
+  const keptAmong = (documents: ReadonlySet<string>): readonly string[] => {
+    const kept = among.get(documents) ?? [...documents].filter((one) => read(one) !== null);
+    among.set(documents, kept);
+    return kept;
+  };
+  return (of, by) => {
+    // A file is no document that anything was declared from: it's judged by those that have it and what it came out of.
+    const [document, isAbove] = typeof of === "string" ? [of, by === "above"] : [fileOf(of.file), true];
+    const same = line.sameAs(document);
+    // No place in one document of a line is told to be the same place in another, unless they have the same bytes.
+    for (const one of line.along(document, isAbove)) if (!same.has(one) && read(one) !== null) return WHOLE;
+    if (keptAmong(line.coveredIn(document, isAbove)).some((one) => !same.has(one))) return WHOLE;
+    const tests = [...same].flatMap((one) => read(one) ?? []);
+    return tests.length === 0 ? null : (place) => tests.some((holds) => holds(place));
+  };
 }
-/** The held copies of expunged documents whose text was kept inside the team, each with the ids of those documents; none
- *  where they are untold, and the copy is kept whole. */
-export function keptCopies(state: State): ReadonlyMap<string, readonly string[]> {
-  const copies = new Map<string, string[]>();
-  for (const { document, gone } of state.rows(
-    sql`SELECT c.document, o.gone FROM ${KEPT_COPY} c LEFT JOIN ${KEPT_COPY_OF} o ON o.document = c.document ORDER BY c.document, o.gone`,
-  )) {
-    const of = copies.get(String(document)) ?? [];
-    copies.set(String(document), gone === null ? of : [...of, String(gone)]);
-  }
-  return copies;
-}
+
 /** What of each document's text is kept from a call, or from anyone who reads what it writes, as `keptFrom` says. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function keptFor(state: State, ctx: CallContext, readBy?: "anyone"): ReturnType<typeof C.keptFrom> {
-  if (readBy === undefined && isGivenAll(ctx)) return () => null;
-  const { kept } = state;
-  // Until the slot is filled nothing says which texts are kept, so all are.
-  if (kept === null) return () => () => true;
-  type Asked = { readonly read: ReturnType<C.KeptTexts>; readonly copies: ReturnType<typeof keptCopies> };
-  let asked: Asked | undefined;
-  const known = new Map<string, ((place: Extent) => boolean) | null>();
-  return (document) => {
-    asked ??= { read: kept(), copies: keptCopies(state) };
-    const { read, copies } = asked;
-    if (read === null && copies.size === 0) return null;
-    const before = known.get(document);
+export function keptFor(state: State, ctx: CallContext | null, readBy?: "anyone"): Asked {
+  if (readBy === undefined && ctx !== null && isGivenAll(ctx)) return () => null;
+  let asked: ReturnType<typeof keptBy> | undefined;
+  const known = new Map<string, Kept>();
+  return (of, by) => {
+    if (asked === undefined) asked = keptBy(state);
+    if (asked === null) return null;
+    const key = `${by ?? ""} ${typeof of === "string" ? of : fileOf(of.file)}`;
+    const before = known.get(key);
     if (before !== undefined) return before;
-    // The same bytes hold the same text at the same places, whichever document it was declared from, one since expunged
-    // too.
-    const tests = [...ofSameBytes(state, ctx, document)].flatMap((one) => {
-      const gone = copies.get(one);
-      if (gone?.length === 0) return () => true;
-      return [one, ...(gone ?? [])].flatMap((id) => read?.(id) ?? []);
-    });
-    const found = tests.length === 0 ? null : (place: Extent) => tests.some((holds) => holds(place));
-    known.set(document, found);
+    const found = asked(of, by);
+    known.set(key, found);
     return found;
   };
 }
