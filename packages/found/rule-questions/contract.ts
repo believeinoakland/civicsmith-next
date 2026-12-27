@@ -159,9 +159,11 @@
 // and is none (`other_day`), and so is one that says what was not done "on" a day, whichever, that names a day to which
 // no "by" or "to" leads and that isn't the writing's own, or that names two days in one sentence, as those between which
 // it wasn't done. A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both ways;
-// one that counts more outranks them, and they outrank one that counts less.
-// An item found that isn't accounted for, with a word in the paragraph that names the act by which the thing is undone
-// or lost, keeps a yes from being known too.
+// one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted for,
+// with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being known
+// too; so does one accounted for by such a word, by `last` only where it is of no earlier day than the yes, and one of
+// no earlier day that says so in words the list lacks ("was rescinded"). A no by the keeper, or by a passage of another
+// document, isn't known while an item isn't accounted for, or a paper of a look was read in part or by a machine alone.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //

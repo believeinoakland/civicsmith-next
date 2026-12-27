@@ -1,6 +1,6 @@
 # `br-3b-1`: what the evidence shows about a rule
 
-Unit 3b-1 of [`civicsmith-states-breach.md`](civicsmith-states-breach.md): `slice/norm-answers`, new. Its contract is described in [`determinations-answers.md`](../../contracts/determinations-answers.md), section 1, points 19 to 52.
+Unit 3b-1 of [`civicsmith-states-breach.md`](civicsmith-states-breach.md): `slice/norm-answers`, new. Its contract is described in [`determinations-answers.md`](../../contracts/determinations-answers.md), section 1, points 19 to 55.
 
 ## Must act
 
@@ -11,3 +11,4 @@ Unit 3b-1 of [`civicsmith-states-breach.md`](civicsmith-states-breach.md): `slic
 - `slice/determinations` * -> none: comments, which say what a benchmark is by its new name.
 - `substrate/calendar` * -> none: `correctedDays` is new, and `app/plane` gives it here.
 - `slice/case-judging` * -> none: a paper of a record is searched by the terms of every look before its question, as the copy searches it.
+- `found/rule-questions` * -> none: a no by the keeper or by a passage, and a yes, isn't known while an item of the record says or may say otherwise; `slice/norm-answers` and `slice/case-judging` take it as it is.

@@ -129,7 +129,7 @@ function clearSums(state: State, tx: Transaction, { rows }: Working): void {
 }
 /** Notes each removal once, with whether it holds, or which document laid since ended that; and drops what was noted of a document that counts again. */
 function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }: WorkedOut, at: Instant): void {
-  for (const { key, lost, held, endedBy } of parts.values()) {
+  for (const { key, lost, held, rests, endedBy } of parts.values()) {
     const missing = new Set(lost.map(({ document }) => document));
     const ended = held || endedBy === null ? null : written(endedBy);
     for (const { n, holds, document } of rows.removed.filter((one) => one.key === key)) {
@@ -138,7 +138,7 @@ function noteRemovals(state: State, tx: Transaction, { pair, rows, list, parts }
       else if (holds && lost.some((one) => one.document === document && isOpen(one)))
         runIn(
           tx,
-          sql`UPDATE ${REMOVED} SET holds = ${held || ended !== null ? 1 : 0}, ended_by = ${ended} WHERE n = ${n}`,
+          sql`UPDATE ${REMOVED} SET holds = ${held || rests || ended !== null ? 1 : 0}, ended_by = ${ended} WHERE n = ${n}`,
         );
     }
     for (const { document, place } of lost.filter(({ isNew }) => isNew))

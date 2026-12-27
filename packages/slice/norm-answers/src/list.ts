@@ -31,7 +31,7 @@ import {
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { type Line, type LineId, lineSeenBy, linesConcerning, seededOffice } from "@civicsmith/substrate-organisations";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventDocuments as citedBy, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld, type Days } from "./act.ts";
 import { allCount } from "./counts.ts";
@@ -199,9 +199,12 @@ export const documentsOf = (state: State, norm: string): readonly string[] => {
   const read = normDocuments(state.given.norms, state.given.whole(), norm as NormId);
   return read.ok ? read.value : [];
 };
-const eventDocuments = (state: State, event: string): readonly string[] => {
-  const read = eventOf(state.given.time, state.given.whole(), event);
-  return read.ok ? documentsIn(read.value) : [];
+/** The documents by which an event is held: those that its attestations name, and those of the dated facts that attest it,
+ *  which it names by the fact alone. */
+export const eventDocuments = (state: State, event: string): readonly string[] => {
+  const { time, whole } = state.given;
+  const [read, cited] = [eventOf(time, whole(), event), citedBy(time, whole(), event)];
+  return [...new Set([...(read.ok ? documentsIn(read.value) : []), ...(cited.ok ? cited.value : [])])];
 };
 type Rule = Pick<Pair, "project" | "norm" | "portion">;
 /** The passages by which the facts are held that bound a norm in time, by the fact's id. */
@@ -486,8 +489,23 @@ function besideIt(state: State, norm: string, on: readonly string[]): readonly s
   return [...idsIn([supersedes, supersededBy, answers], "STD")];
 }
 
+/** The documents by which it is told whether a portion was overridden: of each override, of the norm that overrides, and of
+ *  what may have ended that, an event or a later version. */
+function overrideDocuments(state: State, { norm, portion }: Omit<Rule, "project">, on: readonly string[]) {
+  const { norms, whole } = state.given;
+  return (portion === null ? [] : on).flatMap((date) => {
+    const read = overridesAt(norms, whole(), { norm, path: portion as PortionPath, date });
+    return (read.ok ? read.value : []).flatMap(({ override: { by, cites, until }, ends }) => [
+      ...documentsIn(cites),
+      ...timeDocuments(state, by.norm),
+      ...[...idsIn(ends, "STD")].flatMap((one) => timeDocuments(state, one)),
+      ...[...idsIn([until, ends], "EVT")].flatMap((event) => eventDocuments(state, event)),
+    ]);
+  });
+}
+
 /** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it or
- *  another version of it in time, of what overrides it, of what makes it bind, of the list's other laws, and of the bodies by which the list was found. */
+ *  another version of it in time, of what overrides it or another law of the list, of what makes it bind, of the list's other laws, and of the bodies by which the list was found. */
 export function ruleDocuments(
   state: State,
   within: CallContext | null,
@@ -495,21 +513,17 @@ export function ruleDocuments(
   { list, shownBy }: ListHeld,
   days: Days | null,
 ): readonly string[] {
-  const { norms, bindings, whole } = state.given;
+  const { bindings, whole } = state.given;
   const on = days === null ? [] : [...new Set([days.first, days.last])];
-  const overrides = (portion === null ? [] : on).flatMap((date) => {
-    const read = overridesAt(norms, whole(), { norm, path: portion as PortionPath, date });
-    return read.ok ? read.value.map(({ override }) => override) : [];
-  });
   const adoptions = adoptionsOf(bindings, whole(), norm);
   const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
-  const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law).map((rule) => rule.norm));
+  const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law));
   const withVersions = (of: readonly string[]) =>
     [...new Set(of.flatMap((one) => [one, ...besideIt(state, one, on)]))].flatMap((one) => timeDocuments(state, one));
   const all = [
     ...shownBy,
-    ...withVersions([norm, ...laws]),
-    ...overrides.flatMap(({ by, cites }) => [...documentsIn(cites), ...timeDocuments(state, by.norm)]),
+    ...withVersions([norm, ...laws.map((law) => law.norm)]),
+    ...[{ norm, portion }, ...laws].flatMap((rule) => overrideDocuments(state, rule, on)),
     ...(adoptions.ok ? adoptions.value.flatMap(({ adoption }) => documentsIn(adoption.cites)) : []),
     ...(leads.ok ? leads.value : []).flatMap(({ norm: one, laws, events }) => [
       ...withVersions([one, ...laws]),

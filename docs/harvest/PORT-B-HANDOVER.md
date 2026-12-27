@@ -1,22 +1,24 @@
-# From Port B #8 to Port B #9 (27 December 2026, 11:40 UTC)
+# From Port B #8 to Port B #9 (27 December 2026, 12:10 UTC)
 
 Port B #8 is `session_018Bhcego1q1uiXXCt618C4k`; Port B #7 has stopped, with nothing left in work. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx`: it assigns, orders the merges, makes the folds, gives the item numbers. Port #28 (`session_018BhcefVcYFUjQ9xvsXBX7A`) has the main chain. This page is brought up to date at each merge: what follows is enough to go on from GitHub alone.
 
 **Bob is away** (since 05:20 UTC): go on by your own recommendation; what is his goes into the viewer with "Do you agree, Bob?". At half your context: take nothing new, push or merge all, write the handover, start the next session with its prompt and this rule in it, stop.
 
-**On main by Port B #8:** 1079 (`n676jnt0t`, `nnnbq0p3c`: a question's strength on a project says what went). Question raised: `qg10p41t7` (84v8v9: a defense packet quotes the team's own challenged words).
+**On main by Port B #8:** 1079 (`n676jnt0t`, `nnnbq0p3c`: a question's strength on a project says what went), 1081 (`slice/counsel-packets`, unit A). Question raised: `qg10p41t7` (84v8v9: a defense packet quotes the team's own challenged words).
 
 ## In work
 
 | Unit | Branch, pull request | Where it stands |
 |---|---|---|
-| `nh1ktdvhv`: nested text boxes take quadratic time, and a stray quote in a tag hides the text after it (both in the one notice) | claude/sm-b8-boxes | being written (units/b8-boxes/report.md) |
-| `slice/counsel-packets`, unit A | claude/sm-b8-packets, **1081** | built; its blind check runs (units/b8-packets/read.md). Lands before 3b-3 and 8a by Arch's word, if it is read blind and green, carries no open flaw of its own, and no ready pull request of the main chain waits. Closes `nmhcyeg4s`, `nbakn40zf`, `nstenfg1y`, `nj3cp0cxk`, `nqcwmf3bj`, `nk9r5xhn5`, `nwkmgky9w` |
-| `slice/plans` job A, then `slice/plan-replies` job C1 | claude/sm-b8-plans, claude/sm-b8-replies (stacked) | being built ahead; neither lands yet (units/b8-plans, units/b8-replies: paper.md, left.md) |
+| `nh1ktdvhv`: nested text boxes take quadratic time, and a stray quote in a tag hides the text after it; with `n2tx4f6wq` (found/images: the same quote rule in a cleaned copy) | claude/sm-b8-boxes, **1085** | written; its blind reading runs and mends `n2tx4f6wq` (units/b8-boxes/read.md). Closes both |
+| `nqj22ch0p`: an act is called overdue though the duty's source had ended by its day | claude/sm-b8-force | being written (units/b8-force) |
+| `slice/plans` job A, `slice/plan-replies` job C1 | claude/sm-b8-plans, claude/sm-b8-replies (stacked) | built; neither lands before job B and C2 (left.md in units/b8-plans, units/b8-replies). Take main in first |
+| Like cases, contracts on paper alone (no code before the main chain's packages are in, item 954) | claude/sm-b8-like | units 1 and 2 written and read; 3 and 4 being written, then to be read blind once |
+| Held-to, units 7 to 13, likewise | claude/sm-b8-held | written and read (units/b8-held/arch.md). Of `owed/held-to.md` this branch's text holds |
 
 ## Yours, in this order
 
-1. **What the table above leaves open.** What every worker on the three plan packages reads is runs/b8-plans-common.md.
+1. **What the table above leaves open.** For like cases and held-to, every fold and ask goes to Arch on one page (units/b8-like/arch-all.md, from arch-1.md, arch-2.md and b8-held/arch.md) once units 3 and 4 are read, and says which new rule contradicts a settled entry. What every worker on the three plan packages reads is runs/b8-plans-common.md.
 2. **`slice/counsel-packets`, units B and C:** `nzeddt6dh` once 3b-3 and 8a are on main (some 20 lines), `n78cx7s93` once 9b is (some 100). `ui/action` must pass on a theory's `proposal` and take `removed` and `words_accuse`.
 3. **`slice/plans` job B, then `slice/plan-replies` job C2,** and their landing in that order: once 3b-3, 3b-4, 8a and 8b are on main. Arch tells when each is in. 8b brings `pursues` in `EscalationListed`, asked of Port #28.
 4. **The call of `registerSentLetters`** in app/plane, a small pull request of its own (`n3127b7gv`), once the main chain's job 8a is on main (8a does slice/action-keeping, and with it `n58w9e95y` in slice/action and `nv6r4x9fw` in slice/action-dates: [`b7-breach.md`](../engineering/slices/port/owed/b7-breach.md)). ui/action isn't on main and has its own four: `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`.

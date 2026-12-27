@@ -324,6 +324,14 @@ import {
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
 import {
+  actionOfPacket,
+  COUNSEL_PACKETS_PACKAGE,
+  COUNSEL_PACKETS_TYPES,
+  packetsResting,
+  startCounselPackets,
+  THEORIES_WORK,
+} from "@civicsmith/slice-counsel-packets";
+import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
   DETERMINATIONS_PACKAGE,
@@ -418,6 +426,7 @@ import {
   holdsResting,
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
+  registerBundleAction,
   registerRemovedUnderHold,
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
@@ -2501,6 +2510,20 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  const packets = kept(
+    startCounselPackets({
+      ...holds(COUNSEL_PACKETS_PACKAGE),
+      ...common,
+      record: recordOf(COUNSEL_PACKETS_PACKAGE, COUNSEL_PACKETS_TYPES),
+      work: workOf(COUNSEL_PACKETS_PACKAGE, [THEORIES_WORK]),
+      ...{ filings, actions, stances, inquiries, reading, publication, contents, norms, time, calendar },
+      holds: litigation,
+      determinations: determining,
+      profiles: jurisdiction,
+    }),
+  );
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  kept(registerBundleAction(litigation, COUNSEL_PACKETS_PACKAGE.name, (bundle) => actionOfPacket(packets, bundle)));
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2558,7 +2581,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, scripts, actions, dates, escalations, filings },
+    ...{ guides, scripts, actions, dates, escalations, filings, packets },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2653,6 +2676,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
+    [COUNSEL_PACKETS_PACKAGE.name]: packetsResting(packets),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2869,6 +2893,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     litigation,
     dates,
     filings,
+    packets,
     pursued,
     signingCases,
   };
