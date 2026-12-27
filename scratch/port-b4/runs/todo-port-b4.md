@@ -74,3 +74,12 @@
 - 00:14 Arch #17: keyed digest OK, five conditions (passed to 956's reader); item text must say it as Arch #17's reading Bob may overturn
 - 951+tel2 read (read951b.md): not clean; ONE mender takes both, tel2 merged into 951 = one PR (closes nq7gh8sab nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT n45qf3qcc). NEXT places: 935 join, small-cause, rows, find
 - 956 fourth reading: none worse than main; a small fourth mender (1,2,5; 3 said plainly; 4 left) then I read the diff's scope by a short reader and MERGE
+- 965 mended d05adc7d0; second reading started -> read965b.md; then takes 967 + webin (left.md lines), main, lands. norms contract 99,932 (join notes at head of p2-norms-shorter.md)
+- webin? = PR 971, unsubscribed
+- 971 (webin) ready 11741b91b: reading -> read971.md; closes n7rk0wb7r; 965 adapts holdsFiles, HOLDS_NO_FILE
+- 956 last mend 44a93d51d read by me (55 lines): AUTO-MERGE ON; merged.sh 956 nzyzy66w2,nydta7erw,n32sdjch8 runs. On landing tell Arch #17 (replaces 921(3), rulings/936 'ids alone' to correct, tie kept for every expunged doc)
+- 935 JOIN worker started (worktree /home/user/sm-23-g, report p19/small-join/join.md)
+- 00:35 Arch #17: ORDER: 965 (967, 971) and 935 side by side; then 951, 956; then rest. nr5373ct1 goes to Port #24 (told: not begun). slice/filings 2nd half (Port #24) stands on claude/sm-b4-p2: tell Arch in a line if removePassage, registerSentLetters, whenExpunged change. Tell when 935 is joined and on which branch
+- 965 second reading: 8 findings (read965b.md), second mender started; then third reading; then 967+971 in, land
+- 956 MERGED; notices closed
+- 967 mended fb9d9fdc8; second reading started -> read967b.md; clean => auto-merge + merged.sh 967 n5ebpyxhx

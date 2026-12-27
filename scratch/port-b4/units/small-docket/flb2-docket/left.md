@@ -4,9 +4,10 @@
 
 **967, claude/sm-b4-pdfin (d82efd496):** `FILES_WITHIN` must take `"joined-bytes"` and `"xfa"`. Both stand in it already (it is a set of strings), so nothing changes in the code. In flb2-docket.md, "Found beneath": the line on `n5ebpyxhx` goes.
 
-**claude/sm-b4-webin (not pushed on 27 December; read in its working tree, so look again):** it tells `embedded-file` and `object` of html, text, json, delimited and xml, and says that it looked. In `holdsFiles` then go:
-- `if (format === "xml") return true;` with its comment, and `"xml"` goes into `WITHOUT_PARTS`;
+**claude/sm-b4-webin (59588323b, its page flb2-webin.md read):** it tells `embedded-file` and `object` of html, text, json, delimited and xml, and says that it looked. In `holdsFiles` then go:
+- `if (format === "xml") return true;` with its comment;
 - `if (!active.value.lookedFor) return !WITHOUT_PARTS.has(format);` becomes `if (!active.value.lookedFor) return true;`, its comment gone.
+`HOLDS_NO_FILE` holds only `jpeg` and `png` already, as that page asks, and `WITHOUT_PARTS` then says alone whose links are told elsewhere or name no file within; what was read before that reader counts as not looked for, and waits.
 The test "what a member found in a file whose words are all read" expects each XML file untold: it is then told by what is in it. Cases to add: a page with a PDF in a `data:` address, an `.mbox` and an `.emlx` with an attachment: `[null, null]`. In flb2-docket.md the line on `n7rk0wb7r` goes, and in the description "Known faults beneath".
 
 ## Norms' contract
