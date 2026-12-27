@@ -27,12 +27,11 @@ const table = (
 
 // ---- acts and their words ----
 
-/** Each act here, by whom and when: the one place that says either. `bundle` is the text or the team's template it was
- *  on, `null` for a review of a starter one. */
+/** Each act here, by whom and when: the one place that says either. `bundle` is the text it was on. */
 export const ACT = table(
   "act",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
   ],
   { key: ["act"], bundleColumn: "bundle" },
 );
@@ -40,7 +39,7 @@ export const ACT = table(
 export const SAID = table(
   "said",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, drafted TEXT, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, drafted TEXT, UNIQUE (act, slot))`,
   ],
   { key: ["act", "slot"], bundleColumn: "bundle" },
 );
@@ -48,39 +47,9 @@ export const SAID = table(
 export const WORDS = table(
   "words",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT, words TEXT NOT NULL, UNIQUE (act, slot))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, slot TEXT NOT NULL, bundle TEXT NOT NULL, words TEXT NOT NULL, UNIQUE (act, slot))`,
   ],
   { mode: "mutable", key: ["act", "slot"], bundleColumn: "bundle" },
-);
-
-// ---- templates ----
-
-/** A team's template: `act` first wrote it and gave its title, `retired` ended it. */
-export const TEMPLATE = table(
-  "template",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT PRIMARY KEY, kind TEXT NOT NULL, use TEXT NOT NULL, purpose TEXT, profiles TEXT, act TEXT NOT NULL, retired TEXT)`,
-  ],
-  { mode: "mutable", key: ["template"], bundleColumn: "template" },
-);
-/** A version of a team's template: what it was made from; `starter_born`, fixed as it is written, whether at whatever
- *  remove that is a starter one (rule: the label); and whether a member has it in use. */
-export const TEMPLATE_VERSION = table(
-  "template_version",
-  (t) => [
-    sql`CREATE TABLE ${t} (template TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, made_from TEXT, starter_born INTEGER NOT NULL, in_use INTEGER NOT NULL, PRIMARY KEY (template, version))`,
-  ],
-  { mode: "mutable", key: ["template", "version"], bundleColumn: "template" },
-);
-/** A review a member recorded of a version, of a starter one too, which its digest names beside its number. `own` is
- *  whether it is the member's, or a professional's they recorded. */
-export const REVIEW = table(
-  "review",
-  (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, bundle TEXT, template TEXT NOT NULL, version INTEGER NOT NULL, digest TEXT, own INTEGER NOT NULL, as_lawyer INTEGER NOT NULL, found TEXT NOT NULL, whole INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_template ON ${t} (template, version)`,
-  ],
-  { key: ["act"], bundleColumn: "bundle" },
 );
 
 // ---- texts ----
@@ -315,21 +284,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[
-    ACT,
-    SAID,
-    WORDS,
-    TEMPLATE,
-    TEMPLATE_VERSION,
-    REVIEW,
-    OUTGOING,
-    OUTGOING_VERSION,
-    FILL,
-    PASSAGE,
-    MARK,
-    CITE,
-    COVERED,
-  ],
+  ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, MARK, CITE, COVERED],
   ...[
     APPROVAL,
     SENDING,

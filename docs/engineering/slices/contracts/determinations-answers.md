@@ -153,11 +153,13 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export type ListRef = { readonly list: string; readonly version: number; readonly sha256: Sha256Hex };
 /** Why Civicsmith states no outcome of a norm: it has no `list`; it has one for that citation, tied to `other_wording`
- *  than the text held; the norm's own words are not held, or can't be read now (`words_unread`); another norm overrode
+ *  than the text held; it has one for these very words, and none that names the records of this office
+ *  (`other_body`), or the citation held isn't that one's (`other_citation`), each told so that what is held can be
+ *  mended; the norm's own words are not held, or can't be read now (`words_unread`); another norm overrode
  *  it that day and the list doesn't name that one (`overridden`); or something that counts is `withheld` from the
  *  call. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
-export type NotStated = "no_list" | "other_wording" | "words_unread" | "overridden" | "withheld";
+export type NotStated = "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
 /** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, and the last day
  *  that each record it rests on reaches; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -695,7 +697,7 @@ export type RuleStated = {
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
       readonly says: string;
     }
-  | { readonly none: "no_list" | "other_wording" | "overridden" | "not_stated" }
+  | { readonly none: "no_list" | "other_wording" | "other_body" | "other_citation" | "overridden" | "not_stated" }
 );
 /** Takes a list, what was worked out, and the act and the office in words, and returns the whole of what Civicsmith says:
  *  the sentences of the list with their blanks filled, what is missing or was shown two ways, how the act compares with

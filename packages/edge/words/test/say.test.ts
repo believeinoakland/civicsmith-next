@@ -98,7 +98,7 @@ test("what says who can see something, or warns of what leaves the team, is prot
     "withholding.opening-tells.giver",
     "review-copies.what_leaves_cannot_be_revoked",
     "member-sign-ins.source_sees_your_address",
-    "filings.starter",
+    "filing-templates.starter",
     "guides.legal_information_not_legal_advice",
     "screen.contradictions.first-act",
   ])
