@@ -1,5 +1,7 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the held
 // packages of actions over it (`family.ts`), and itself.
+
+import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Transaction, transact } from "@civicsmith/kernel-store";
@@ -26,7 +28,14 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, determinationsOf, importingOf, stancesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
-import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
+import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  sentLetters,
+  startFilings,
+} from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
 /** What a test says of the stake a project declares in its matter. */
@@ -36,7 +45,8 @@ export const givenOf = starter("what a test gives", (): { stake: string | null; 
 export const filingsOf = starter("slice-filings", (w) => {
   const own = w.holds(FILINGS_PACKAGE);
   const { authority } = w;
-  return value(
+  const { withholding } = captureFamilyOf(w);
+  const made = value(
     startFilings({
       store: own.store,
       ops: own.ops,
@@ -55,6 +65,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       importing: importingOf(w),
       publicRead: publicReadOf(w),
       capturing: captureFamilyOf(w).capturing,
+      withholding,
       texts: textKeepingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
@@ -80,6 +91,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
+  value(registerSentLetters(withholding, sentLetters(made)));
+  return made;
 });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {

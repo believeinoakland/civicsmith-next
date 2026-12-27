@@ -9,9 +9,10 @@ import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
 import { blanksGiven, claimsRead, givenSeen, type PassageGiven, passagesGiven } from "./blanks.ts";
+import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import type { ClaimsRead } from "./given.ts";
-import { fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
+import { documentsIn, fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
 import { Library } from "./library.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
@@ -20,7 +21,7 @@ import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { blanksRefused, templateNamed, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, wordsOf } from "./values.ts";
-import { type BlankKept, keepVersion, makeText, type VersionKept } from "./write.ts";
+import { type BlankKept, keepVersion, makeText, type PassageKept, type VersionKept } from "./write.ts";
 
 const WORDS = { most: FILINGS_MAX.words, in: "bytes" } as const;
 
@@ -82,7 +83,7 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     const was = earlier.get(name);
     if (was?.value === value) {
       const { from, acts, through } = was;
-      fills.push({ name, value, from, acts, through });
+      fills.push({ name, value, from, acts, through, passages: partsOf(was) });
       continue;
     }
     // Words given for this may be of a document that went since they were read, of which nothing is left to tell them by.
@@ -90,24 +91,41 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     if (recorded?.value === value) fills.push(recorded);
     else {
       const changed = changedIn(value, was, name === PASSAGES ? passages : []);
-      fills.push({ name, value, from: changed.length > 0 ? { changed } : "member", acts: [], through: [] });
+      const from = changed.length > 0 ? { changed: documentsOf(changed) } : ("member" as const);
+      // What a member changed goes whole with any document whose words it was made from.
+      const of = [...new Set(changed.flatMap((one) => one.of))];
+      const whole = of.length === 0 ? [] : [{ of, bare: bareWords(value) }];
+      fills.push({ name, value, from, acts: [], through: [], passages: whole });
     }
   }
   return accept(fills);
 }
 /** The one blank that is filled with passages of documents. */
 const PASSAGES: C.BlankName = "act";
-/** The documents whose passages a member changed in what they state: each whose passage stood there in the version
- *  before, however little of it is left, and each of which it holds words that the record gives now. */
+/** The passages of a blank by its words as they stand. */
+function partsOf({ value, passages }: ReturnType<typeof fillsHeld>[number]): readonly PassageKept[] {
+  const words = parted(
+    value ?? "",
+    passages.map(({ length }) => length),
+  );
+  return passages.map(({ of }, at) => ({ of, bare: bareWords(words[at] ?? "") }));
+}
+/** Documents that a blank names as what it was filled from, with those whose words these are. */
+type Changed = { readonly documents: readonly Id<string>[]; readonly of: readonly Id<string>[] };
+const documentsOf = (changed: readonly Changed[]) => [...new Set(changed.flatMap((one) => one.documents))];
+/** What a member changed in what they state: the passage that stood there in the version before, however little of it is
+ *  left, and each of which it holds words that the record gives now. */
 const changedIn = (
   value: string,
   was: ReturnType<typeof fillsHeld>[number] | undefined,
   given: readonly PassageGiven[],
-): readonly Id<string>[] => [
-  ...new Set<Id<string>>([
-    ...(was === undefined || was.value === null ? [] : passagesIn(was)),
-    ...given.filter(({ words }) => holdsPassage(value, words)).map(({ document }) => document),
-  ]),
+): readonly Changed[] => [
+  ...(was === undefined || was.value === null || passagesIn(was).length === 0
+    ? []
+    : [{ documents: documentsIn(was), of: was.passages.flatMap((one) => one.of) }]),
+  ...given
+    .filter(({ words }) => holdsPassage(value, words))
+    .map(({ document, passages }) => ({ documents: [document], of: passages.flatMap((one) => one.of) })),
 ];
 /** The date of the action by which an answer is asked for. */
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {

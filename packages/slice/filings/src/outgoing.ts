@@ -12,6 +12,7 @@ import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { passageElsewhere } from "./as-sent.ts";
 import { basisMoved, basisSeen } from "./basis.ts";
 import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
@@ -357,6 +358,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     signatories: signaturesHeld(state, text.text).map((one) => signatoryShown(eyes, one)),
     latest: latestOf(state, text).version.version,
     asApproved: asApproved(eyes, of),
+    passageElsewhere: passageElsewhere(state, eyes.ctx, text.text),
     basisMoved: basisMoved(eyes, upon(eyes, of), version.basis),
     seen: seenNow(eyes, of),
   };

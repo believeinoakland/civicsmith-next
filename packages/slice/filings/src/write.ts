@@ -11,11 +11,14 @@ import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { followBundle, makeBundle } from "./bundle.ts";
+import { bared, passageMark } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
   type CiteHeld,
+  documentsIn,
   fillSlot,
   type MarkHeld,
+  markKey,
   type ReasonHeld,
   reasonSlot,
   type TemplateHeld,
@@ -36,6 +39,7 @@ import {
   MARK,
   OUTGOING,
   OUTGOING_VERSION,
+  PASSAGE,
   PROPOSAL,
   PROPOSED,
   REVIEW,
@@ -62,7 +66,11 @@ export type BlankKept = {
   readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
   readonly acts: readonly ActionActId[];
   readonly through: readonly Id<string>[];
+  /** The passages of documents it holds, in their order, by the documents whose words each is; left out, a value that
+   *  names documents is one passage of them all. */
+  readonly passages?: readonly PassageKept[];
 };
+export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: string };
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
 export type MarkKept = {
   readonly sentence: string;
@@ -113,16 +121,36 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts, through } of kept.fills) {
+  for (const { name, value, from, acts, through, passages } of kept.fills) {
     act.gives(fillSlot(name), value);
     add(tx, FILL, {
       ...{ outgoing: text, version, blank: name },
       ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
     });
+    const documents = documentsIn({ from });
+    const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
+    keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
   }
   for (const [mark, one] of kept.marks.entries()) keepMark(tx, act, { text, version, mark }, one);
   followText(state, tx, ctx, text);
   return version;
+}
+/** Keeps the passages of a blank in the place of any it had. */
+export function keepPassages(
+  state: State,
+  tx: Transaction,
+  { text, version, blank }: { readonly text: string; readonly version: number; readonly blank: string },
+  passages: readonly PassageKept[],
+): void {
+  runIn(tx, sql`DELETE FROM ${PASSAGE} WHERE outgoing = ${text} AND version = ${version} AND blank = ${blank}`);
+  if (passages.length === 0) return;
+  const [key, secret] = markKey(state, tx);
+  for (const [place, { of, bare }] of passages.entries())
+    for (const source of new Set(of))
+      runIn(
+        tx,
+        sql`INSERT INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${text}, ${version}, ${blank}, ${place}, ${source}, ${bare.length}, ${passageMark(bare, secret)}, ${key})`,
+      );
 }
 type MarkAt = { readonly text: C.TextId; readonly version: number; readonly mark: number };
 function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt, one: MarkKept): void {
@@ -182,15 +210,22 @@ export function keepTakenBack(
   act.gives("why", of.why.words, of.why.drafted);
   runIn(tx, sql`UPDATE ${APPROVAL} SET taken_back = ${act.act} WHERE act = ${of.approval}`);
 }
-/** Keeps that a version was sent, by the entry of its action that records it, written in the same commit. */
+/** Keeps that a version was sent, by the entry of its action that records it, written in the same commit, and by the
+ *  document that entry is held by. */
 export function keepSending(
   state: State,
   tx: Transaction,
   ctx: CallContext,
-  of: { readonly text: C.TextId; readonly version: number; readonly entry: EntryId },
+  of: {
+    readonly text: C.TextId;
+    readonly version: number;
+    readonly entry: EntryId;
+    readonly document: InformationId;
+  },
 ): void {
   const act = new Writing(state, tx, ctx, "sent", of.text);
-  add(tx, SENDING, { outgoing: of.text, version: of.version, act: act.act, entry: of.entry });
+  const { text: outgoing, version, entry, document } = of;
+  add(tx, SENDING, { outgoing, version, act: act.act, entry, document });
 }
 /** Keeps a partner's signature. */
 export function keepSignature(

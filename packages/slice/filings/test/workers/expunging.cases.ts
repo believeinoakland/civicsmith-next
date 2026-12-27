@@ -1,21 +1,23 @@
 // Words removed for good, wherever this package holds them: by a member's act here, and by the same member's in another
 // package whose words stand here too.
 import assert from "node:assert/strict";
+import { passageText } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { bundleHistory, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import { copiesEmptied } from "@civicsmith/slice-action";
+import { copiesEmptied, entryOf } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
 import { determine } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { bring } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { oneOfEach } from "@civicsmith/world-actions/cases";
+import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   compareCopy,
   expungeFromFilings,
@@ -60,6 +62,19 @@ const letter =
   (w: World, says = "Please send every lease.") =>
   async (project: Id<string> | null = TIPS) =>
     prepared(w, await opened(w, await entity(w, "office", "Harbour Master"), {}, { project }), says);
+
+/** What a member determines of the act that `oneOfEach` makes, shown by other pieces. */
+const judging = (one: OneOfEach, shownBy: readonly object[], requires: object) =>
+  ({
+    ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy }, cause: null, comparison: null },
+    findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
+    norms: [
+      {
+        ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
+        rows: [{ requires, did: { piece: shownBy[0] }, reading: "diverges", note: null }],
+      },
+    ],
+  }) as never;
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -369,7 +384,7 @@ export const Cases = casesObject({
       const [left] = after.approvals.map((one) => one.left);
       assert.deepEqual(left?.words, ["What you did: ", place, " For our post box."]);
       assert.ok((left?.exhibits.length ?? 0) > 0, "what was printed with it stays");
-      assert.deepEqual([after.sent?.version, after.asApproved], [1, true]);
+      assert.deepEqual([after.sent?.version, after.asApproved], [1, "undetermined"]);
       // By the fingerprint alone a copy that somebody shows is told to be that letter.
       const same = async (words: string) =>
         (await w.done("ann", compareCopy, { text: sent.text, version: 1, words })).same;
@@ -405,6 +420,67 @@ export const Cases = casesObject({
         [{ name: "act", value: instead.fills.act, from: "member" }, false],
       );
       assert.deepEqual(await refusals(w, held.text), []);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a passage goes from the letter as it was sent once no hold keeps it, and another's from what that left, each with its day":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const other = "The harbour book shows none.";
+      const book = await bring(w, other);
+      const shownBy = [await passage(w, one.document, 1), await passage(w, book.document, 0)];
+      const { determination } = await w.done(
+        "ann",
+        determine,
+        judging(one, shownBy, await passage(w, one.document, 0)),
+      );
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      const action = await opened(w, one.office, { rests, tier: "file_freely" });
+      const fills = { contact: "our post box" };
+      const { text } = await prepare(w, action, "What you did: {{act}} For {{contact}}.", { fills });
+      await approve(w, text);
+      const letterhead = "Port Ellery Watch\n\nWhat you did: ";
+      const went = await bring(w, `${letterhead}No lease was\npublished in May. ${other} For our post box.\n\nPage 1`);
+      const { sent } = await send(w, text, 1, went.document);
+      const words = async () => {
+        const whole = { kind: "document", ref: "document" } as const;
+        const read = value(passageText(textKeepingOf(w), await w.as("ann"), went.document, whole));
+        return read.parts.map((part) => part.text).join("\n\n");
+      };
+      const removed = async () => value(entryOf(actionsOf(w), await w.as("ann"), sent?.entry)).passageRemoved;
+      const came = sha256(went.bytes);
+
+      w.here.hold = went.document;
+      await w.done("ann", expungeDocument, {
+        document: one.document,
+        ground: CONFIDENTIAL,
+        reason: "It names a child.",
+      });
+      await w.settle();
+      assert.equal((await readAs(w, text)).blanks.find(({ name }) => name === "act")?.value, null);
+      assert.ok((await words()).includes("published in May."), "a hold on the letter keeps it as it was sent");
+      assert.equal(await removed(), null);
+
+      w.here.hold = false;
+      await w.pass(DAY);
+      const today = () => at(w.clock.now()).slice(0, 10);
+      const [first] = [today()];
+      const note = (day: string) => `[A passage was removed here on ${day}.]`;
+      assert.deepEqual(await removed(), { came, removedOn: [first] });
+      assert.ok((await words()).endsWith(`${letterhead}${note(first)} ${other} For our post box.\n\nPage 1`));
+
+      await w.pass(DAY);
+      await w.done("ann", expungeDocument, { document: book.document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.settle();
+      const left = `${letterhead}${note(first)} ${note(today())} For our post box.\n\nPage 1`;
+      assert.ok((await words()).endsWith(left));
+      assert.deepEqual((await removed())?.removedOn, [first, today()]);
+      const { asApproved, passageElsewhere } = await readAs(w, text);
+      assert.deepEqual([asApproved, passageElsewhere], ["undetermined", []]);
+      for (const gone of ["published in May", other]) assert.deepEqual(everywhere(w, gone), [], gone);
     },
 
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
@@ -515,19 +591,7 @@ export const Cases = casesObject({
     });
     const did = { document: observation, address: String(address) };
     const requires = await passage(w, one.document, 0);
-    const { determination } = await w.done("ann", determine, {
-      ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy: [did] }, cause: null },
-      ...{
-        comparison: null,
-        findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
-      },
-      norms: [
-        {
-          ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
-          rows: [{ requires, did: { piece: did }, reading: "diverges", note: null }],
-        },
-      ],
-    } as never);
+    const { determination } = await w.done("ann", determine, judging(one, [did], requires));
     const rests = [{ on: { determination }, as: "rests_on" }] as never;
     const { text } = await prepare(w, await opened(w, one.office, { rests, tier: "file_freely" }), "Please send it.");
     assert.equal((await readAs(w, text)).exhibits.length, 2);

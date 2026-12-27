@@ -370,7 +370,8 @@ export const Cases = casesObject({
 
     // Sent it is closed, and opens again as the entry of the sending is taken back.
     const entry = await letter(w, action, "2026-05-03");
-    await writing(w, "ann", (its, tx, ctx) => keepSending(its, tx, ctx, { text, version: 4, entry }));
+    const document = (await bring(w, "It was sent.")).document as never;
+    await writing(w, "ann", (its, tx, ctx) => keepSending(its, tx, ctx, { text, version: 4, entry, document }));
     assert.deepEqual(await open(w), []);
     const refused = (who: Who, args: ReturnType<typeof proposing>) => w.refused(who, proposeForFilings, args as never);
     assert.equal(await refused("ann", proposing(text, 1, first)), "text_sent");

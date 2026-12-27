@@ -757,7 +757,7 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { escalationReaders } from "./escalating.ts";
-import { filingsReaders } from "./filings.ts";
+import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { officeFinder } from "./offices.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -2154,8 +2154,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
       record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
-      // Nothing takes a passage out of a document yet; what does so answers this.
-      passagesRemoved: () => null,
+      passagesRemoved: passagesRemoved(withholding),
       determinations: determining,
       successes,
       steps,
@@ -2397,7 +2396,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
       ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ norms, time, analysis, obligations, entities, organisations },
+      ...{ norms, time, analysis, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
       texts: text,
@@ -2405,7 +2404,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       stake: stakeReader(projects),
     }),
   );
-  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal, withholding }))
+    kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),

@@ -133,7 +133,7 @@ export function partsFilled(
 // ---- telling words in a copy of them ----
 
 /** Letters, digits and marks alone, by which words are told wherever the lines and pages of a copy end. */
-const bare = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+export const bareOf = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
 /** By what words are told in a copy once some of them are removed here: the digest of all of them, bare, and how many
  *  characters those are; and, where that digest is kept under a secret of the team's copy, by which (`key`). */
 export type Print = { readonly digest: string; readonly length: number; readonly key?: string };
@@ -144,7 +144,7 @@ export const keyedPrint = ({ digest, length }: Print, key: string, secret: strin
 });
 const underSecret = (digest: string, secret: string): string => sha256(`${secret}\n${digest}`);
 export const printOf = (words: string): Print => {
-  const all = bare(words);
+  const all = bareOf(words);
   return { digest: sha256(all), length: all.length };
 };
 /** The most characters digested to tell words in one copy. */
@@ -159,8 +159,8 @@ export function holdsPrinted(
   secret: string | null,
 ): boolean | null {
   if (key !== undefined && secret === null) return null;
-  const within = bare(copy);
-  const [first, last] = [left[0], left.at(-1)].map((one) => (typeof one === "string" ? bare(one) : "")) as [
+  const within = bareOf(copy);
+  const [first, last] = [left[0], left.at(-1)].map((one) => (typeof one === "string" ? bareOf(one) : "")) as [
     string,
     string,
   ];

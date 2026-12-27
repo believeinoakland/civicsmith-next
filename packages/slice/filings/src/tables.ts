@@ -114,6 +114,21 @@ export const FILL = table(
   ],
   { key: ["outgoing", "version", "blank"], bundleColumn: "outgoing" },
 );
+/** Each passage of documents in a blank of a version, in its order (`place`), by the document whose words it is, which is
+ *  the one that another letter of the team's had them from where they came out of that: of several (`source`) for a
+ *  value that a member changed, or for words that two documents have. `length` and `digest`, of its letters, digits and
+ *  marks alone, tell it in the document of a letter that was sent, under a secret (`MARK_KEY`), once its words are gone
+ *  here; they are 0 and empty for one of which only the document is known. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const PASSAGE = table(
+  "passage",
+  (t) => [
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, blank TEXT NOT NULL, place INTEGER NOT NULL, source TEXT NOT NULL, length INTEGER NOT NULL, digest TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (outgoing, version, blank, place, source))`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+  ],
+  { mode: "mutable", key: ["outgoing", "version", "blank", "place", "source"], bundleColumn: "outgoing" },
+);
 /** What a member said of a sentence of a version, which its key names (`sentenceKey`): how it is stated and how it was
  *  resolved. Why it stands is a slot of the version's act. Once words of the sentence are removed its key goes too,
  *  since a short one could be guessed by it, and `expunged.<mark>` stands there. */
@@ -158,13 +173,14 @@ export const APPROVAL = table(
   ],
   { mode: "mutable", key: ["act"], bundleColumn: "outgoing" },
 );
-/** A version recorded as sent, by the entry of the action that records it. Whether that entry stands is the action's to
+/** A version recorded as sent, by the entry of the action that records it, and the document that entry is held by. Whether that entry stands is the action's to
  *  say (rule: how a text stands). */
 export const SENDING = table(
   "sending",
   (t) => [
-    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, entry TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, entry TEXT NOT NULL, document TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { key: ["act"], bundleColumn: "outgoing" },
 );
@@ -203,8 +219,19 @@ export const EMPTIED = table(
   { key: ["act", "slot"], bundleColumn: "outgoing" },
 );
 
-/** Each secret under which the print of an approval is kept once words of it went, drawn at the first of them; no answer,
- *  log or refusal tells one. It goes along in the team's own copy, marked for administrators, or no copy put back could
+/** What was taken out of the document of a letter that was sent, by the document whose words it was, in the order it
+ *  went; and the documents that might hold it still (`removePassage`). A document named here goes on being a letter sent. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const TAKEN = table(
+  "taken",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, outgoing TEXT NOT NULL, elsewhere TEXT NOT NULL, UNIQUE (document, source))`,
+  ],
+  { key: ["document", "source"], bundleColumn: "outgoing" },
+);
+
+/** Each secret under which a passage is known again, and the print of an approval once words of it went; no answer,
+ *  log or refusal tells one. It is drawn at the first need. It goes along in the team's own copy, marked for administrators, or no copy put back could
  *  tell the letter that a sending recorded later was of; where it is missing, that can't be told, and another is drawn. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
@@ -238,11 +265,22 @@ export const DRAWN = table(
   },
 );
 
-/** Where the record's feed of documents expunged is read to, and those of which words are still to go from texts here. */
+/** Where the record's feed of documents expunged is read to, and those, and the files that gave way, of which words are
+ *  still to go from texts here. */
 export const EXPUNGED = declareExpungedTables();
 
 // ---- what never leaves ----
 
+/** What is still to be taken out of the document of a letter that was sent, by the document whose words it is, and when
+ *  that is next tried; `waited` once it was put off because the text of the letter was still to be read. A copy put back
+ *  works it out anew (`followEmptied`). */
+export const LEAVING = table(
+  "leaving",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+  ],
+  { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
+);
 /** A proposal of sentences to point out, and by whom it was made: `machine` for the assistant's work. It outlives what it
  *  says, so that one removed is known as such. */
 export const PROPOSAL = table(
@@ -259,26 +297,44 @@ export const PROPOSED = table(
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, outgoing TEXT NOT NULL, says TEXT NOT NULL)`],
   { mode: "mutable", key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
 );
-/** The secret that `TextSeen` and a page's positions are made under, and the last position of the feed. */
+/** The secret that `TextSeen` and a page's positions are made under, the last position of the feed, and that the letters
+ *  emptied before were followed. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   ...{ mode: "mutable", key: ["name"], exportClass: "never" },
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[ACT, SAID, WORDS, TEMPLATE, TEMPLATE_VERSION, REVIEW, OUTGOING, OUTGOING_VERSION, FILL, MARK, CITE, COVERED],
+  ...[
+    ACT,
+    SAID,
+    WORDS,
+    TEMPLATE,
+    TEMPLATE_VERSION,
+    REVIEW,
+    OUTGOING,
+    OUTGOING_VERSION,
+    FILL,
+    PASSAGE,
+    MARK,
+    CITE,
+    COVERED,
+  ],
   ...[
     APPROVAL,
     SENDING,
     SIGNATURE,
     REMOVAL,
     EMPTIED,
+    TAKEN,
     MARK_KEY,
     FEED,
     DRAWN,
+    LEAVING,
     PROPOSAL,
     PROPOSED,
     KEPT,
     EXPUNGED.read,
     EXPUNGED.gone,
+    EXPUNGED.gaveWay,
   ],
 ]);

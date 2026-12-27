@@ -91,6 +91,11 @@
 // place where the passage was and the day it went; and so does what a member wrote themself, though it says the same,
 // what was only known by the document, as a day, and a norm's citation. A search finds a passage in its document alone.
 //
+// It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
+// its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach, stops
+// it. Words out of another letter of the team's are of the document that letter had them from. Where it can't be told
+// which those are, the blank is `undetermined`. A passage read from a letter whose file gave way since goes here alike.
+//
 // Rule: the label. A version carries the label that it needs competent review before filing where it is a starter one,
 // or where it or an earlier version of its template was made, at whatever remove, from a starter one, reviewed or not,
 // or from an approved text that, in it or an earlier version, took its words from one. It comes off by a review of the
@@ -133,7 +138,7 @@ import type { TemplateBlank } from "@civicsmith/found-jurisdictions";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { TextKeeping } from "@civicsmith/intake-text";
-import type { RestingReader } from "@civicsmith/intake-withholding";
+import type { RestingReader, SentLetterReader, WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -247,6 +252,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { sentLetters as sentLettersImpl } from "./src/as-sent.ts";
 import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
@@ -356,6 +362,7 @@ export type FilingsStart = {
   readonly importing: Importing;
   readonly publicRead: PublicRead;
   readonly capturing: Capturing;
+  readonly withholding: WithholdingActs;
   readonly texts: TextKeeping;
   readonly contents: Contents;
   readonly norms: Norms;
@@ -381,7 +388,7 @@ export type FilingsStart = {
  *  items; fills `registerWordsCopied` of `slice/action` and `registerPublisherWordsCopied` of `slice/import`, by which
  *  words expunged in an action, or a publisher's, go first from every file and every blank here that carries them, on
  *  the same member's act, the hold on each text being asked before anything of it goes; registers with the scheduler
- *  what follows the expunging of a document (rule: a document's passage in a text); provides every op below; and
+ *  what follows the expunging of a document, here and in the letters sent (rule: a document's passage in a text); provides every op below; and
  *  returns the handle, or refuses. Called once by the composition root, at startup.
  *
  *  A text's bundle has an edge only to what every reader of the text may see; anything else it cites is a row here, of
@@ -1052,7 +1059,9 @@ export type TextListed = {
  *  stands when read; its language, and whether a list of phrasings is held for it; the lines it would carry; what is
  *  shown once; its exhibits and the venue's standard; the approvals and signatories; for one sent, whether the document
  *  sent holds the words approved, as `compareCopy` tells it: `true` where its own text has them, else `undetermined`,
- *  as of a scan, a venue's form, a text not read yet or a version since expunged; whether something it rests on moved
+ *  as of a scan, a venue's form, a text not read yet, one that a passage was taken out of, or a version since expunged;
+ *  which other documents that the call may see might still hold a passage taken out of the letter sent, as told when it
+ *  went, each of which goes only by an act of its own; whether something it rests on moved
  *  since the version was written (rule: what moved); whether anything is withheld; and how it read. Where `words` reads
  *  `null`, its sentences, blanks, lines and exhibits are none, since they would say some of it again. What it says
  *  stays a draft until a member approves it. */
@@ -1079,6 +1088,7 @@ export type OutgoingShown = TextListed & {
   readonly signatories: readonly Signatory[];
   readonly latest: number;
   readonly asApproved: true | "undetermined" | null;
+  readonly passageElsewhere: readonly InformationId[];
   readonly basisMoved: boolean;
   readonly withheld: boolean;
   readonly seen: TextSeen;
@@ -1436,8 +1446,8 @@ export const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, or while none could be asked, in order, those of an act of
  *  `slice/action-dates` that emptied a file here and those that followed a document's among them, for
- *  `slice/litigation-holds` (`registerRemovedUnderHold`): `over` is the text or the template that the hold was asked
- *  of, by which whoever placed it is found. Internal: it applies no sight. */
+ *  `slice/litigation-holds` (`registerRemovedUnderHold`): `over` is the text, the template, or the document whose file
+ *  gave way, that the hold was asked of, by which whoever placed it is found. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const filingsExpungedUnderHold: (
   filings: Filings,
@@ -1465,6 +1475,14 @@ export const stakeCopies: (
  *  signature to which is held by one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const textsResting: (filings: Filings) => RestingReader = textsRestingImpl;
+
+/** Takes the handle, and returns the reader by which `intake/withholding` knows a document as a letter that was sent
+ *  (`registerSentLetters`): while the entry of a text's sending stands that names it; and for good once a passage was
+ *  taken out of it. One whose sending was taken back before that is no letter sent, and nothing is taken
+ *  out of it. Internal: it applies no sight. */
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const sentLetters: (filings: Filings) => SentLetterReader = sentLettersImpl;
 
 /** Takes the handle, the call's context, a kind of action or `null`, and pieces, and returns each as an exhibit beside
  *  the standard of that kind's venue, `null` where there is none; and whether any was left out because it is withheld

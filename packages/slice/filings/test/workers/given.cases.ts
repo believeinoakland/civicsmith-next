@@ -136,7 +136,12 @@ export const Cases = casesObject({
   "a request to a federal office goes to a venue that no profile can name, and none is printed": async (state, env) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
     const office = await entity(w, "office", "Records Officer");
-    const action = await opened(w, office, { claimsBreach: true, override: OVERRIDE }, { kind: "federal_records_request" });
+    const action = await opened(
+      w,
+      office,
+      { claimsBreach: true, override: OVERRIDE },
+      { kind: "federal_records_request" },
+    );
     const { blanks, refusedFor } = await before(w, action, "ann", OWN);
     const { venue, venue_how } = read(blanks);
     assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", ["risk_unstated"]]);

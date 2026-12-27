@@ -4,10 +4,12 @@ import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { claimStands } from "@civicsmith/slice-action";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { followSending } from "./as-sent.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stakeDeclared, stampFor } from "./disclosures.ts";
@@ -20,7 +22,7 @@ import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
 import { fingerprintsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { LONG, wordingOf } from "./templates.ts";
-import { accept, asJson, blanksIn, fingerprintOf, refuse, spelled, utf8 } from "./values.ts";
+import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack } from "./write.ts";
 
 type Refusal = {
@@ -197,9 +199,12 @@ export async function recordTextSentRun(state: State, ctx: CallContext, args: Ar
     const entry = recordSentFor(state.given.dates, tx, ctx, { ...sent, action, held: { document } });
     state.moved();
     if (!entry.ok) return entry;
-    keepSending(state, tx, ctx, { text, version, entry: entry.value });
+    const held = must(parseId(INFORMATION_ID, document), "the document of a sending");
+    keepSending(state, tx, ctx, { text, version, entry: entry.value, document: held });
+    followSending(state, tx, text, held);
     return accept(text);
   });
+  if (done.ok) await arm(state.given.scheduler);
   return done.ok ? accept({ text: await nowShown(state, ctx, done.value, version) }) : done;
 }
 
