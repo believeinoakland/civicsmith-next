@@ -200,7 +200,9 @@ export type Trial = (rows: Rows) => Rows;
 /** What the evidence shows now, by what counts in the project. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
-  return workedNow(state, within, pair, trial ?? ((rows) => rows));
+  const call = within ?? state.within;
+  const isApart = call === null || call === state.given.whole();
+  return workedNow(isApart ? state.apart() : state, within, pair, trial ?? ((rows) => rows));
 }
 function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
   const rows = trial(rowsOf(state, pair));

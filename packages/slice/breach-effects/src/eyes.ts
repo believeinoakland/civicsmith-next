@@ -98,13 +98,13 @@ export class Showing {
 
 /** What the call sees of a determination and of what hangs on it; or `null` for nothing. */
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-function eyesOn(state: State, ctx: CallContext, determination: unknown): Eyes | null {
+function eyesOn(state: State, ctx: CallContext, determination: unknown, asked = state.during(ctx)): Eyes | null {
   const sight = determinationSight(state.given.determinations, ctx, determination);
-  return sight === null ? null : new Eyes(state, ctx, sight.determination, sight.gate, sight.kept);
+  return sight === null ? null : new Eyes(asked, ctx, sight.determination, sight.gate, sight.kept);
 }
 /** The whole record's own sight on a determination, for what is so. */
 export const wholeEyes = (state: State, determination: string): Eyes => {
-  const eyes = eyesOn(state, state.given.whole(), determination);
+  const eyes = eyesOn(state, state.given.whole(), determination, state);
   if (eyes === null) throw new TypeError("breach-effects: the scheduler's own context sees no such determination");
   return eyes;
 };
@@ -115,7 +115,7 @@ export type Seen<Kept> = { readonly kept: Kept; readonly eyes: Eyes };
 export function determinationSeen(state: State, ctx: CallContext, asked: unknown): Seen<InLine> | null {
   const eyes = eyesOn(state, ctx, asked);
   const kept =
-    eyes === null ? undefined : lineOf(state, eyes.of).find(({ determination }) => determination === eyes.of);
+    eyes === null ? undefined : lineOf(eyes.state, eyes.of).find(({ determination }) => determination === eyes.of);
   return kept === undefined || eyes === null ? null : { kept, eyes };
 }
 export function consequenceSeen(

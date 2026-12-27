@@ -21,7 +21,7 @@ import {
   wholeSentences,
 } from "@civicsmith/found-rule-questions";
 import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
@@ -39,6 +39,7 @@ import {
   wordsIn,
 } from "./found.ts";
 import type { ListHeld } from "./list.ts";
+import { onceIn } from "./once.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
 import { dayOfInstant, orNullText } from "./values.ts";
@@ -152,6 +153,11 @@ export function slotsHeld(state: State, laid: string): readonly Slot[] {
  *  checked against the page. */
 export function pieceRead(state: State, piece: PieceAsked | undefined): Read | null {
   if (piece === undefined) return null;
+  return onceIn(state, null, `held piece ${canonicalJson([piece.document, piece.address])}`, () =>
+    pieceNow(state, piece),
+  );
+}
+function pieceNow(state: State, piece: PieceAsked): Read | null {
   const { contents, whole } = state.given;
   const [held = null] = contentNamed(contents, whole(), [piece as unknown as PieceNamed]);
   if (held === null || held.withdrawn || held.text.words === null || !held.text.whole) return null;

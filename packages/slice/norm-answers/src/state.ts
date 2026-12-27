@@ -26,10 +26,18 @@ export class State {
   readonly mayGo: ((document: Id<string>) => boolean) | null;
   /** The call it answers now, `null` for none, by which what was worked out is found again (`once.ts`). */
   readonly within: CallContext | null;
-  private constructor(given: C.NormAnswersStart, mayGo: State["mayGo"], within: CallContext | null) {
+  /** What one working found, where it answers no call, `null` for nothing kept (`once.ts`). */
+  readonly found: Map<string, unknown> | null;
+  private constructor(
+    given: C.NormAnswersStart,
+    mayGo: State["mayGo"],
+    within: CallContext | null,
+    found: State["found"] = null,
+  ) {
     this.given = given;
     this.mayGo = mayGo;
     this.within = within;
+    this.found = found;
   }
   static begin(given: C.NormAnswersStart): State {
     return new State(given, null, null);
@@ -42,6 +50,11 @@ export class State {
    *  What is kept for a call is what is so for both, and never which may go. */
   narrowed(mayGo: (document: Id<string>) => boolean): State {
     return new State(this.given, mayGo, this.within);
+  }
+  /** The same for one working that answers no call, or that of the scheduler's class, for which nothing is kept: what it
+   *  finds is found again until it ends, since it writes nothing. */
+  apart(): State {
+    return new State(this.given, this.mayGo, null, new Map());
   }
   static of(handle: C.NormAnswers | State): State {
     if (!(handle instanceof State)) throw new TypeError("norm-answers: not a handle of startNormAnswers");

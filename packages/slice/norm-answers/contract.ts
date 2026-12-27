@@ -154,8 +154,9 @@
 // known.
 //
 // Rule: asked once. In one call these are worked out once and handed on, and again only if anything was written since
-// (`onceInCall` of `kernel/ops`): which documents count, the text of each, and which laws are held. What this call may see
-// is asked each time, and so is what turns on the time of day; nothing is kept past its call.
+// (`onceInCall` of `kernel/ops`): which documents count, the text of each, the words of each piece, and which laws are
+// held. What this call may see is asked each time, and so is what turns on the time of day; nothing is kept past its
+// call. Where no call is named, that is so of each norm that is worked out, by itself.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds.

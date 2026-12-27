@@ -23,7 +23,7 @@ import { accept, refuse } from "./values.ts";
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export const breachEnded: typeof C.breachEnded = (handle, ctx, determination) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(ctx);
   const line = lineOf(state, determination);
   const at = line.findIndex((one) => one.determination === determination);
   const newest = line.at(-1);
@@ -54,11 +54,11 @@ export const breachEnded: typeof C.breachEnded = (handle, ctx, determination) =>
 // ---- one part, one cure ----
 
 export const consequenceOf: typeof C.consequenceOf = (handle, ctx, id) => {
-  const seen = consequenceSeen(State.of(handle), ctx, id);
+  const seen = consequenceSeen(State.of(handle).during(ctx), ctx, id);
   return seen === null ? refuse("consequence_unknown") : accept(consequenceShown(seen.eyes, seen.kept));
 };
 export const cureOf: typeof C.cureOf = (handle, ctx, id) => {
-  const seen = cureSeen(State.of(handle), ctx, id);
+  const seen = cureSeen(State.of(handle).during(ctx), ctx, id);
   return seen === null ? refuse("cure_unknown") : accept(cureShown(seen.eyes.showing(), seen.kept));
 };
 

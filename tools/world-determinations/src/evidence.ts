@@ -119,14 +119,17 @@ async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcom
   const its = { as: "confirmed_minutes", marks: [0], dated: 1, day: 1 };
   await laid(w, of, minutes.document, [{ question: "approved_first", shows: 2, ...its }], who);
 }
-/** The bylaw on complaints: one answered ninety days after it came in, which nobody withdrew; or nothing. */
+/** The bylaw on complaints: one answered ninety days after it came in, which nobody withdrew; or an answer alone, or
+ *  nothing. What answers is of the act, since it dates it, and is never left out. */
 async function onReplies(w: World, of: Of, norm: NormRead, outcome: NormOutcome, day: string, who: Who) {
   if (outcome === "compliant") throw new Error("by the bylaw on complaints no evidence shows that it was followed");
-  for (const question of ["received", "answered_in_time", "was_withdrawn"]) await clear(w, of, norm, question, who);
+  for (const question of ["received", "was_withdrawn"]) await clear(w, of, norm, question, who);
   if (outcome === "unclear") return;
   papers += 1;
-  const answer = await ofAct(w, of.event, day, `Dated ${spoken(day)}, in answer to your complaint ${papers}.`, who);
-  await laid(w, of, answer, [{ question: "answered_in_time", as: "answer", shows: 0, marks: [0] }], who);
+  if (!isLaid(norm, "answered_in_time")) {
+    const answer = await ofAct(w, of.event, day, `Dated ${spoken(day)}, in answer to your complaint ${papers}.`, who);
+    await laid(w, of, answer, [{ question: "answered_in_time", as: "answer", shows: 0, marks: [0] }], who);
+  }
   const came = `Complaint ${papers}, received ${spoken(daysOn(day, -90))}.`;
   const register = await bring(w, `Register of complaints.\n\n${came}\n\nComplaint ${papers}: not withdrawn.`, {}, who);
   const as = { as: "complaints_register", marks: [0] };
