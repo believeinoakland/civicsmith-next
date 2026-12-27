@@ -17,6 +17,7 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-query": "workspace:*",
+    "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",

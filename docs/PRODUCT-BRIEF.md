@@ -32,7 +32,7 @@ It supports a member along one path: questioning, exploring, discovering, docume
 1. Our government is held accountable only when we are paying sustained attention. There are no shortcuts and no substitutes.
 2. It is our duty as citizens to verify that our government is acting lawfully. The law guarantees our right to do so.
 3. Accountability is built on credible facts. Nothing else holds up.
-4. Our government must follow the law and its stated policies. No exceptions.
+4. Our government is bound by its laws, its stated policies, the standards it has taken on, and the judgments of the courts. No exceptions.
 
 **Operational principles**
 

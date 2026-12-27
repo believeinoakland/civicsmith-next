@@ -48,7 +48,7 @@ async function readIn(state: State, ctx: CallContext, document: Id<string>) {
   const read = await printedDetails(state.given.renditions, ctx, document);
   if (read.ok) return accept<Read>({ told: read.value, why: null });
   if (read.code === "not_looked_through" && read.why !== undefined)
-    return accept<Read>({ told: { details: [], readsStreets: false, unread: [] }, why: read.why });
+    return accept<Read>({ told: { details: [], readsStreets: false, unread: [], unheaded: [] }, why: read.why });
   return read.code === "files_unavailable" || read.code === "document_not_in_use"
     ? refuse(read.code)
     : refuse("not_in_the_case");
@@ -85,6 +85,7 @@ function shownBy(
     })),
     marked: look?.marked ?? [],
     unread: told.unread,
+    unheaded: told.unheaded,
     readsStreets: told.readsStreets,
     notLookedThrough: why,
     checked: look === null ? null : { by: look.by, at: look.at },

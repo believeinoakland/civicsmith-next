@@ -5,7 +5,7 @@ import { ACQUISITION_PAGE_MAX, type DocumentProfile, textsHeld } from "@civicsmi
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { Contacts } from "./contacts.ts";
+import { Contacts, LEAVES } from "./contacts.ts";
 import { aboutDocument, contextOf, judgesNow, kindsFor, stackOf } from "./kinds.ts";
 import { giveWay } from "./platform.ts";
 import { Landing } from "./state.ts";
@@ -84,6 +84,7 @@ export const kindReadersNewer: typeof C.kindReadersNewer = (kinds, ctx, document
     // One that nothing recognized was judged by all of them, and any that changed may recognize it now.
     if (type === null) return found !== undefined && String(found.judges) !== now.all;
     const current = now.versions.get(type);
-    return String(version) !== current || (found !== undefined && String(found.version) !== current);
+    if (String(version) !== current) return true;
+    return found !== undefined && (String(found.version) !== current || !String(found.judges).endsWith(` ${LEAVES}`));
   });
 };

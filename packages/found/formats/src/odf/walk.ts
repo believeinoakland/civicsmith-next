@@ -8,7 +8,7 @@ import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contrac
 import { holdsFile } from "../files/scan.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
+import { type CellAt, isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
 import { Backgrounds, HIDDEN, HidingStyles, type Rests, Standing, type Stretch } from "./hidden.ts";
 import { Lists } from "./lists.ts";
 import type { TreeReader } from "./tree.ts";
@@ -52,6 +52,7 @@ export type Signed = { author: string | null; date: string | null; initials: str
 
 const NOTHING_RESTS: Rests = new Set();
 const NO_NUMBERS: ReadonlyMap<number, string> = new Map();
+const NO_CELLS: ReadonlyMap<number, CellAt> = new Map();
 
 /** What holds paragraphs: the body, a slide's shape, or a piece of text outside the body. */
 export class Holder {
@@ -75,6 +76,15 @@ export class Holder {
     return this.counted ?? NO_NUMBERS;
   }
   private counted: Map<number, string> | null = null;
+  /** The cells of the tables it holds that its paragraphs stand in, by their lines. */
+  get cells(): ReadonlyMap<number, CellAt> {
+    return this.inCells ?? NO_CELLS;
+  }
+  private inCells: Map<number, CellAt> | null = null;
+  inCell(line: number, cell: CellAt): void {
+    this.inCells ??= new Map();
+    this.inCells.set(line, cell);
+  }
   /** Its words rest on these too. Most holders' rest on one alone, whose set is theirs together. */
   restsOn(stretches: ReadonlySet<Stretch>, alone: (stretches: ReadonlySet<Stretch>) => Rests): void {
     if (this.rests.size === 0) this.rests = alone(stretches);
@@ -94,7 +104,7 @@ export class Holder {
     return this.said.text;
   }
   get said(): Said {
-    return saidOf(this.lines, this.numbers);
+    return saidOf(this.lines, this.numbers, this.cells);
   }
 }
 
@@ -167,6 +177,55 @@ const isUnseen = (attrs: Attributes): boolean =>
 /** The same in a deck, whose page numbers the program fills in where a slide is shown: the file holds a placeholder. */
 const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
 
+/** A repeat as a file states it; one it states wrongly is one. */
+export const repeated = (value: string | null): number => {
+  const n = value !== null && /^\d{1,15}$/.test(value.trim()) ? Number(value) : 1;
+  return n > 0 ? n : 1;
+};
+
+/** The tables open in a part, each with what holds it. */
+class Cells {
+  private count = 0;
+  private readonly open: {
+    readonly holder: Holder | null;
+    readonly table: number;
+    row: number;
+    rows: number;
+    column: number;
+    columns: number;
+    isIn: boolean;
+  }[] = [];
+  enter(name: string, attrs: Attributes, holder: Holder | null): void {
+    if (name === "table:table") {
+      const table = this.count++;
+      this.open.push({ holder, table, row: 0, rows: 0, column: 0, columns: 0, isIn: false });
+      return;
+    }
+    const top = this.open.at(-1);
+    if (top === undefined) return;
+    if (name === "table:table-row") {
+      top.row = top.rows + 1;
+      top.rows += repeated(attrs.get("number-rows-repeated"));
+      top.columns = 0;
+    } else if (CELLS.has(name)) {
+      top.column = top.columns + 1;
+      top.columns += repeated(attrs.get("number-columns-repeated"));
+      top.isIn = true;
+    }
+  }
+  leave(name: string): void {
+    const top = this.open.at(-1);
+    if (name === "table:table") this.open.pop();
+    else if (top !== undefined && CELLS.has(name)) top.isIn = false;
+  }
+  /** The cell that a paragraph of a holder stands in, where the holder itself holds the table. */
+  of(holder: Holder): CellAt | null {
+    const top = this.open.at(-1);
+    return top?.isIn && top.holder === holder ? { table: top.table, row: top.row, column: top.column } : null;
+  }
+}
+const CELLS: ReadonlySet<string> = new Set(["table:table-cell", "table:covered-table-cell"]);
+
 /** The frames open in a part, for the pictures in them. A frame may hold one picture in several forms, and beside an
  * object or a table a likeness of it, so a frame is asked once, when it closes. */
 export class Frames {
@@ -211,6 +270,7 @@ export abstract class Walk implements TreeReader {
   protected paragraphsOpen = 0;
   private skipped = 0;
   private readonly noText: ReadonlySet<string>;
+  private readonly cells = new Cells();
   /** `others` are the lists of the parts whose styles this one uses besides its own. */
   constructor(part: string, gathered: Gathered, others: readonly Lists[] = [], deck = false) {
     this.noText = deck ? DECK_NO_TEXT : NO_TEXT;
@@ -345,6 +405,7 @@ export abstract class Walk implements TreeReader {
         return;
     }
     this.lists.open(name, attrs, this.holder);
+    this.cells.enter(name, attrs, this.holder);
     this.enter(name, attrs);
     if (this.noText.has(name)) this.skipped = 1;
     // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -404,6 +465,7 @@ export abstract class Walk implements TreeReader {
         break;
     }
     if (SIGNATURE.has(name) && this.holder !== null) this.holder.field = null;
+    this.cells.leave(name);
     this.leave(name);
   }
 
@@ -461,6 +523,11 @@ export abstract class Walk implements TreeReader {
     if (holder.passing) return ({ text }) => this.gathered.release(0, text.length);
     this.gathered.paragraph();
     const at = holder.lines.push("") - 1;
+    const cell = this.cells.of(holder);
+    if (cell !== null) {
+      this.gathered.paragraph();
+      holder.inCell(at, cell);
+    }
     return ({ text, number }) => {
       holder.lines[at] = text;
       if (number === "") return;

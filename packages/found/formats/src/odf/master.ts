@@ -4,14 +4,12 @@
 import type { DocumentLink, UnitKind, UnreadCode } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible, joined, NOTHING, type Said } from "../units.ts";
+import { type CellAt, isVisible, joined, NOTHING, type Said, saidOf } from "../units.ts";
 import { Changes } from "./changes.ts";
 import { Frames, type Holder, LINKS, type Made, type Paragraph, Piece, type Signed, unsigned, Walk } from "./walk.ts";
 
-const lineSaid = (text: string, number: string | undefined): Said => ({
-  text,
-  numbers: number === undefined ? [] : [{ at: 0, number }],
-});
+const lineSaid = (text: string, number: string | undefined, cell: CellAt | undefined): Said =>
+  saidOf([text], new Map(number === undefined ? [] : [[0, number]]), new Map(cell === undefined ? [] : [[0, cell]]));
 
 const RUNNING = /^(?:style|loext):((header|footer)(?:-left|-first)?)$/;
 
@@ -26,7 +24,8 @@ export class MasterPiece extends Piece {
    * page fills in. */
   override get said(): Said {
     if (this.signed !== null) return super.said;
-    return joined(this.lines.map((line, k) => (isVisible(line) ? lineSaid(line, this.numbers.get(k)) : NOTHING)));
+    const said = (line: string, k: number) => lineSaid(line, this.numbers.get(k), this.cells.get(k));
+    return joined(this.lines.map((line, k) => (isVisible(line) ? said(line, k) : NOTHING)));
   }
 }
 
