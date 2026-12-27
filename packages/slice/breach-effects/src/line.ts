@@ -20,7 +20,7 @@ export type InLine = DeterminationInLine;
 export type NormInLine = InLine["norms"][number];
 /** The line a determination is in, from the first to the newest. */
 export const lineOf = (state: State, determination: string): readonly InLine[] =>
-  determinationLine(state.given.determinations, idOf(determination));
+  determinationLine(state.given.determinations, idOf(determination), state.within ?? undefined);
 /** How a determination stands, for whoever asks. */
 export function standingOf(state: State, determination: string): D.Standing["is"] {
   const stands = determinationStands(state.given.determinations, idOf(determination));

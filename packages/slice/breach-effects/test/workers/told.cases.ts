@@ -24,7 +24,9 @@ function listening(w: World) {
   return (of?: string) => {
     const { changes, next } = determinationsChangedAfter(determinationsOf(w), after, 500);
     after = next;
-    return changes.filter(({ determination }) => of === undefined || determination === of).map(({ did }) => did);
+    return changes
+      .filter(({ determination, did }) => (of === undefined || determination === of) && did !== "answered")
+      .map(({ did }) => did);
   };
 }
 const items = async (w: World, who: Who = "ann") =>
@@ -99,21 +101,26 @@ export const Cases = casesObject({
     const { office, its, withdraw, of } = await begun(w);
     const id = await judged(w, of, "unclear");
     const broken = await judged(w, { ...of, inPlaceOf: id }, "noncompliant");
-    const found = { ...of, event: await event(w, day("2024-09-10")) };
+    const found = { ...of, event: await event(w, day("2026-09-10")) };
     const curing = await judged(w, found, "compliant");
     const linking = { breach: broken, norm: its.norm, portion: null, by: curing, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
     const heard = listening(w);
     await w.settle();
-    assert.deepEqual(heard(broken), ["made", "cured"]);
+    assert.deepEqual(heard(broken), ["made", "restated", "cured"]);
     const { mark, ...stands } = outcomeStands(breachEffectsOf(w), cure.cure) ?? assert.fail("there is such a cure");
     assert.deepEqual([stands, mark === null], [{ of: [broken, curing], statement: null, stands: true }, false]);
-    // The breach falls with whom the norm binds; that the act kept it doesn't, and the cure stands.
+    // Whom the rule binds bears on both acts alike: neither reads that it was broken or kept while that isn't known.
     await withdraw();
     await w.settle();
-    assert.deepEqual([heard(broken), (await seenBy(w, curing)).standing.is], [["unsettled"], "live"]);
+    assert.deepEqual(
+      [heard(broken).sort(), (await seenBy(w, curing)).norms[0]?.reads],
+      [["cure_moved", "restated"], "undetermined"],
+    );
     assert.equal(outcomeStands(breachEffectsOf(w), cure.cure)?.stands, false);
     await adopts(w, its, office);
+    await w.settle();
+    assert.deepEqual(heard(broken).sort(), ["cure_moved", "restated"]);
     const unclear = await judged(w, { ...found, inPlaceOf: curing }, "unclear");
     await w.settle();
     assert.deepEqual(heard(broken), ["cure_moved"]);

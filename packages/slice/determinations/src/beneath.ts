@@ -1,6 +1,7 @@
 // What `slice/breach-effects` is answered of determinations, and what it is asked in its turn (`State.effects`).
 import { joinTransaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { heldFor, spokenOf } from "./answers.ts";
 import { determinationSeen } from "./eyes.ts";
 import { tell } from "./feed.ts";
 import { figureNow, figurePin } from "./figures.ts";
@@ -20,13 +21,21 @@ export const registerBreachEffects: typeof C.registerBreachEffects = (handle, ef
   state.effects = effects;
   return accept(true);
 };
-export const determinationLine: typeof C.determinationLine = (handle, id) => {
+export const determinationLine: typeof C.determinationLine = (handle, id, within) => {
   const state = State.of(handle);
   const kept = determinationKept(state, id);
-  return (kept === null ? [] : lineOf(state, kept.line)).map(({ determination, project, event, office, norms }) => ({
-    ...{ determination, project, event, office },
-    norms: norms.map(({ norm, portion, outcome }) => ({ norm, portion, determined: outcome })),
-  }));
+  return (kept === null ? [] : lineOf(state, kept.line)).map((one) => {
+    const { determination, project, event, office, norms } = one;
+    const held = heldFor(state, one, norms, within ?? null);
+    return {
+      ...{ determination, project, event, office },
+      norms: norms.map(({ norm, portion }, at) => {
+        const reads = held[at]?.reads ?? null;
+        const { determined } = spokenOf(reads, false);
+        return { norm, portion, reads, determined, wasBroken: held[at]?.wasBroken ?? false };
+      }),
+    };
+  });
 };
 export const determinationStands: typeof C.determinationStands = (handle, id) => {
   const state = State.of(handle);
@@ -34,11 +43,12 @@ export const determinationStands: typeof C.determinationStands = (handle, id) =>
   return kept === null ? null : standingOf(state, kept).is;
 };
 export const restsOnHeld: typeof C.restsOnHeld = (handle, id) => isPending(State.of(handle), id);
-export const determinationsMark: typeof C.determinationsMark = (handle, of) => {
+export const determinationsMark: typeof C.determinationsMark = (handle, of, within) => {
   const state = State.of(handle);
   return markOf(
     state,
     of.flatMap((id) => determinationKept(state, id) ?? []),
+    within ?? null,
   );
 };
 export const determinationSight: typeof C.determinationSight = (handle, ctx, id) => {

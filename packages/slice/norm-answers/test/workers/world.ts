@@ -2,6 +2,7 @@
 // the calendar are those of Port Ellery, the made-up place of tests.
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -59,6 +60,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       },
       place: { shipped, corrected: () => correctedDays.get(w) ?? [] },
       whole: w.whole,
+      writes: () => writesSoFar(w.store),
       clock: w.clock,
       randomness: w.randomness,
     }),
@@ -74,9 +76,18 @@ export const beforeEach = new WeakMap<object, () => void>();
 /** The package's own store, for what a package above asks within its transaction. */
 export const storeOf = starter("the store of slice-norm-answers", (w) => w.holds(NORM_ANSWERS_PACKAGE).store);
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, given);
   answersOf(w);
   storeOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

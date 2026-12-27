@@ -28,7 +28,6 @@ import {
   leaving,
   questionOf,
   read,
-  rested,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -61,7 +60,6 @@ export const Cases = casesObject({
       await eventAlso(w, tips.event, note, "2026-03-03");
       const dues = inProject(tips, DUES);
       const out = (question: string) => async (of: typeof tips) => {
-        await rested();
         return w.done("ann", leaveOut, leaving(of, question, { document: note }, "says_nothing"));
       };
       const put = (question: string, lays: Lays) => (of: typeof tips) => laid(w, of, question, lays);
@@ -137,7 +135,7 @@ export const Cases = casesObject({
     assert.deepEqual([gone.reads, gone.removedSince], ["undetermined", null]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day":
     async (state, env) => {
       const w = world(state, env);
