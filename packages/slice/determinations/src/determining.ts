@@ -167,7 +167,7 @@ const pinnedOf =
 const questionsIn = (asked: readonly C.FindingAsked[]): readonly string[] =>
   asked.filter((one) => isOurs(findingNamed(one))).map((one) => one.finding);
 
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 export const runBegin: RunOf<typeof C.beginDetermination> = (state, ctx, { project, ...asked }) =>
   acting(
@@ -233,7 +233,7 @@ function pinnedNow(state: State, kept: DeterminationKept) {
 type PinnedNow = ReturnType<typeof pinnedNow>[number];
 const isSeen = (eyes: Eyes, { named }: PinnedNow): boolean => eyes.sees(isOurs(named) ? named.finding : named.work);
 /** A finding kept, pinned anew. It is refused only for what would leave the determination undetermined still. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 function keptAnew(eyes: Eyes, one: PinnedNow): Judged<Rests, C.FindingRefused> {
   const pin = pinAnew(eyes.state, one.pin, isSeen(eyes, one));
   const fallen = findingFallen(eyes.state, pin);

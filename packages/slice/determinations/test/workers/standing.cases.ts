@@ -100,7 +100,7 @@ const revisionOf = (citation: string, document: string, start: string) =>
   }) as never;
 
 export const Cases = casesObject({
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
   "one that rests on a held finding stands while its check does, moves to the edition, and falls with it": async (
     state,
@@ -188,7 +188,7 @@ export const Cases = casesObject({
     assert.notEqual(after.determination.seen, before.determination.seen);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
   "a norm that is found not to bind fells a breach, still once it is put back, and stirs what found no breach": async (
     state,
@@ -257,7 +257,7 @@ export const Cases = casesObject({
     assert.deepEqual([await stands(w, byThem), await stirred()], ["norm_moved", ["norm_reads_otherwise"]]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "what cites a norm leaves what names it standing, however often": async (state, env) => {
     const w = world(state, env);
     const { office, its, act, found } = await begun(w);
@@ -274,7 +274,7 @@ export const Cases = casesObject({
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:zpzwpr — A member may record that a held version is known to be in force through a date
   "that a norm or its next version is known to be in force for longer leaves what names it standing; that it was unknown for a while fells a breach":
     async (state, env) => {
@@ -319,7 +319,7 @@ export const Cases = casesObject({
       assert.deepEqual(await both(single), ["norm_moved", "live"]);
     },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   "a portion that was overridden for a while leaves what names it to be looked at, whatever ends the override": async (
     state,
@@ -359,7 +359,7 @@ export const Cases = casesObject({
     assert.deepEqual(await both(), ["norm_moved", "norm_moved"]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "a breach stands while something unmoved binds the office, and falls by a move told under an id since merged": async (
     state,
     env,
@@ -424,7 +424,7 @@ export const Cases = casesObject({
       assert.deepEqual(await read(null), ["undetermined", "date_undetermined", "eventUndated", "live"]);
     },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "an act placed at another day and back again leaves its norms to be looked at": async (state, env) => {
     const w = world(state, env);
     const { office, its, act, found } = await begun(w);
@@ -442,7 +442,7 @@ export const Cases = casesObject({
     assert.equal(breach(w, id), "superseded");
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "an act that gave no day for a while, being put off or canceled, leaves its norms to be looked at": async (
     state,
     env,
@@ -648,7 +648,7 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "what goes with a document is marked beside the norm, and one removal is one change of it": async (state, env) => {
     const w = world(state, env);
     value(normsFollowExpunged(normsOf(w), w.holds(NORMS_PACKAGE).scheduler));

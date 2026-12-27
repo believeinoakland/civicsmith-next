@@ -6,7 +6,7 @@ import { fellBy, type NowOf, type Pin } from "../src/findings.ts";
 const pin = <Arm extends Pin["arm"]>(arm: Arm, more: object = {}) =>
   ({ arm, ...more }) as unknown as Extract<Pin, { readonly arm: Arm }>;
 
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 test("a held or published finding falls by what its case came to", () => {
   const held = pin("held");
   assert.deepEqual(fellBy("held", held, "held"), []);
@@ -18,7 +18,7 @@ test("a held or published finding falls by what its case came to", () => {
   assert.deepEqual(fellBy("published", published, null), ["check_unread"]);
 });
 
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 test("an accepted finding falls by its acceptance and by its publisher's moves, though either was put back", () => {
   const since = "2026-02-01T00:00:00.000Z";
   const known = ["new_edition", 2, null] as const;

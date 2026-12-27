@@ -83,7 +83,7 @@ export const Cases = casesObject({
     assert.deepEqual(await searched(), [false, false]);
   },
 
-  // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+  // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   "a determination keeps an outcome for each norm, its cause, and the questions it opens in its project": async (
     state,
@@ -524,7 +524,7 @@ export const Cases = casesObject({
     assert.deepEqual([all[0]?.rows.length, rests.length], [1, 2]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   "a look keeps a finding whose case has a newer edition, and none that was withdrawn, but for another": async (
     state,

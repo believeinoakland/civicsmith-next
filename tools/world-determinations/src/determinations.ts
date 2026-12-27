@@ -1,6 +1,9 @@
 // `slice/determinations` over a world of `tools/world` and of `tools/world-stances`, for the tests of every package above
 // it. The prepared cases, which it asks and which stand above it, are what a test sets. It starts nothing that rests on
 // determinations, since the tests of `slice/breach-effects` begin their world over it too.
+
+import { combine, get } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -9,8 +12,6 @@ import {
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
-import { combine, get } from "@civicsmith/found-jurisdictions";
-import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import { starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";

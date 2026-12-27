@@ -24,6 +24,8 @@ type Before = {
   readonly shows: number;
   readonly marks: readonly number[];
   readonly dated?: number;
+  /** The paragraph that gives the day of the thing done. */
+  readonly day?: number;
   readonly keeper?: boolean;
 };
 
@@ -34,7 +36,7 @@ const daysOn = (day: string, by: number) =>
 
 async function laid(w: World, of: Of, document: string, all: readonly Before[], who: Who) {
   const at = (one: number): Promise<PieceAsked> => passage(w, document, one, who);
-  for (const { question, as, shows, marks, dated, keeper } of all)
+  for (const { question, as, shows, marks, dated, day, keeper } of all)
     await w.done(who, lay, {
       ...{ ...of, question, drafted: null },
       lays: {
@@ -43,7 +45,7 @@ async function laid(w: World, of: Of, document: string, all: readonly Before[], 
           ...{ document, as, marks: await Promise.all(marks.map(at)) },
           dated: dated === undefined ? null : await at(dated),
         },
-        ...{ shows: await at(shows), day: null, votes: null },
+        ...{ shows: await at(shows), day: day === undefined ? null : await at(day), votes: null },
       },
     });
 }
@@ -75,7 +77,7 @@ let papers = 0;
 async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcome, day: string, who: Who) {
   papers += 1;
   if (!isLaid(norm, "over_limit")) {
-    const words = `Signed on ${spoken(day)}.\n\nThe total price is £72,000.\n\nThe Supplier is a private company, by paper ${papers}.\n\nThe Supplier is a private company.`;
+    const words = `Signed on ${spoken(day)}.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.\n\nPaper ${papers}.`;
     const contract = await ofAct(w, of.event, day, words, who);
     const as = { as: "signed_contract", marks: [0] };
     await laid(
@@ -84,7 +86,7 @@ async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcom
       contract,
       [
         { question: "over_limit", shows: 1, ...as },
-        { question: "with_public_body", shows: 3, ...as },
+        { question: "with_public_body", shows: 2, ...as },
       ],
       who,
     );
@@ -104,11 +106,11 @@ async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcom
   if (!voted) return;
   const minutes = await bring(
     w,
-    `Minutes of the sitting of ${spoken(daysOn(day, -7))}, confirmed.\n\nItem ${papers}: contract, approved, 5 votes to 0.`,
+    `Minutes of the sitting of ${spoken(daysOn(day, -7))}. Confirmed.\n\nItem 7: contract with Dray and Sons, approved, 5 votes to 0.\n\nPaper ${papers}.`,
     {},
     who,
   );
-  const its = { as: "confirmed_minutes", marks: [0], dated: 0 };
+  const its = { as: "confirmed_minutes", marks: [0], dated: 0, day: 0 };
   await laid(w, of, minutes.document, [{ question: "approved_first", shows: 1, ...its }], who);
 }
 /** The bylaw on complaints: one answered ninety days after it came in, which nobody withdrew; or nothing. */
@@ -148,5 +150,7 @@ export async function shows(w: World, of: Of, outcome: NormOutcome, who: Who) {
   const now = (await w.done(who, readNormAnswers, of)).norm;
   if (now.reads === COMES[outcome]) return;
   const why = now.answers.map(({ question, reads }) => `${question}: ${reads?.reads} ${reads?.why?.join() ?? ""}`);
-  throw new Error(`the evidence shows ${now.reads} and not ${outcome} (${JSON.stringify(now.shows).slice(0, 200)}; ${why.join("; ")})`);
+  throw new Error(
+    `the evidence shows ${now.reads} and not ${outcome} (${JSON.stringify(now.shows).slice(0, 200)}; ${why.join("; ")})`,
+  );
 }

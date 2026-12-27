@@ -115,7 +115,7 @@ type ForceChanged = { readonly places: Places; readonly mayFail: boolean };
 
 /** Reads what was changed since a look, by the day the act has now, and, where it was moved since, by what was pinned of
  *  the day it had then. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export function changesSince(
   state: State,
   mark: Mark,

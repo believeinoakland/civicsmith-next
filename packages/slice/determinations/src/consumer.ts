@@ -172,7 +172,7 @@ type Noted = "none" | "noted";
 /** The note of a fall, by how the determination stands: a fall is told once, with the note that a To-do is read from, and
  *  which stays, with when it ended, once it has;
  *  a further cause is added and told to nobody; and one that reads live again by itself is told as settled. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 const NOTES: Readonly<Record<Noted, Readonly<Record<"live" | "undetermined", "nothing" | "note" | "add" | "end">>>> =
   Object.freeze({

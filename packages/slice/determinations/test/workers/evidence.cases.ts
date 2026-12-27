@@ -6,7 +6,7 @@ import { expungeDocument } from "@civicsmith/intake-withholding";
 import { lay } from "@civicsmith/slice-norm-answers";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { holdEventFound } from "@civicsmith/substrate-time";
-import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
+import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";

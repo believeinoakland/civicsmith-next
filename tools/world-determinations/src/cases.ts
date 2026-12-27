@@ -5,9 +5,9 @@
 import { ruleList } from "@civicsmith/found-jurisdictions";
 import type { PieceAsked } from "@civicsmith/slice-content";
 import {
+  beginDetermination,
   type DeterminationAsked,
   type DidAsked,
-  beginDetermination,
   type FindingAsked,
   type NormAsked,
   type NormOutcome,

@@ -64,11 +64,9 @@
 // Rule: the day of the act is `slice/norm-answers`', and so are for whom an answer counts, what was laid and what is
 // withheld of it. No rule of these is worked out here.
 //
-// Rule: asked once. In one call each of these is worked out once and handed on, and again only if anything was written
-// since: whether the call sees a determination, how it stands, what it is as it is held, and what changed of a norm since a
-// look. What this call may see and what is so are two answers, kept apart. What turns on the time of day is not kept, and
-// nothing is kept past its call. `within` is the context of the call in which something without sight is asked, `null` or
-// absent for none, by which only what that call worked out is found again.
+// Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call and handed on, by
+// `slice/norm-answers`, and again only if anything was written since. `within` is the context of the call in which
+// something without sight is asked, `null` or absent for none, by which that is found again.
 //
 // Rule: a line. Determinations that took one another's place are one line. What a breach of one did, and its cures, are
 // told on the pages here and go by its looks: `slice/breach-effects` keeps them, and answers what is asked of it through
@@ -1064,7 +1062,7 @@ export const determinationWhole: (
   id: unknown,
 ) => Promise<Outcome<DeterminationShown, DeterminationUnknown>> = reading.determinationWhole;
 /** Takes the handle, the call's context, a project from outside, or `null` for work of none, and a finding as given,
- *  and judges whether it is one to rest on: what it is, and the pin to keep of it; or refuses, as `determine` does.
+ *  and judges whether it is one to rest on: what it is, and the pin to keep of it; or refuses, as `beginDetermination` does.
  *  With `null`, and for a project whose thinking the caller may not read, a published or an accepted finding is judged
  *  alike and a held one is `not_held`. It is for `slice/filings`. It is a promise, so whoever writes asks
  *  `findingStands` of the pin once more in the transaction. */

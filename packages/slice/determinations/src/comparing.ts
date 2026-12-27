@@ -185,7 +185,7 @@ function judgeCompared(
 // ---- asking for one ----
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-// canon:n6hchy — Reaching a determination: a machine comparison, a member's outcome per norm
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 export const runAsk: RunOf<typeof C.askForComparison> = async (state, ctx, args) => {
   const eyes = actingIn(state, ctx, args.project);
   if (!eyes.ok) return eyes;
@@ -218,7 +218,7 @@ async function foundBarred(state: State, ctx: CallContext, { project, event, off
   return null;
 }
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
-// canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
 export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, { request, proposal }) => {
   const { norms, unanswered } = proposal;
   const begun = proposingIn(state, ctx, proposal.project);
