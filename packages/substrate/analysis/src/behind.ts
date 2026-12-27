@@ -51,9 +51,12 @@ export class Beneath {
   readonly #noted: ReadonlySet<string>;
   /** Whether an id is of a package's row, which with no reader of rows given is all that can't be told. */
   readonly #isRow: (id: string) => boolean;
+  /** What a package above noted of an id, nothing where none asks. */
+  readonly #above: (id: string) => readonly string[];
 
-  constructor(state: AnalysisState) {
+  constructor(state: AnalysisState, above: (id: string) => readonly string[] = () => []) {
     this.#state = state;
+    this.#above = above;
     const stands = standsOutside(state.record, {})({ documents: [], within: [], projects: [] });
     this.#noted = new Set(state.rows(sql`SELECT DISTINCT holder FROM ${BEHIND}`).map(({ holder }) => text(holder)));
     this.#isRow = (id) => stands(id as Id<string>) === null;
@@ -66,14 +69,25 @@ export class Beneath {
     if (known !== undefined) return known;
     const found = new Set<string>();
     this.#under.set(holder, found);
-    for (const name of namesOf(this.#state, holder)) for (const one of this.#at(name)) found.add(one);
+    for (const name of [...namesOf(this.#state, holder), ...this.#above(holder)])
+      for (const one of this.#at(name)) found.add(one);
     return found;
+  }
+
+  /** The same behind some names. */
+  behind(names: readonly string[]): ReadonlySet<string> {
+    return new Set(names.flatMap((name) => [...this.#at(name)]));
+  }
+
+  /** Whether anything is noted of an id, here or above. */
+  isNoted(id: string): boolean {
+    return this.#noted.has(id) || this.#above(id).length > 0;
   }
 
   #at(name: string): Iterable<string> {
     if (isCalculation(name)) return [name, ...this.under(name)];
     const key = shaKey(name);
-    if (key === null) return this.#noted.has(name) ? [name, ...this.under(name)] : [name];
+    if (key === null) return this.isNoted(name) ? [name, ...this.under(name)] : [name];
     const known = this.#under.get(name);
     if (known !== undefined) return known;
     const found = new Set<string>();
@@ -86,9 +100,10 @@ export class Beneath {
     return found;
   }
 
-  /** The ids behind a holder, of another package's rows, that a call which sees everything is answered no more. */
-  gone(ctx: CallContext, holder: string): readonly string[] {
-    return [...this.under(holder)].filter((id) => {
+  /** Of what stands behind something, the ids of another package's rows that a call which sees everything is answered no
+   *  more. */
+  gone(ctx: CallContext, behind: ReadonlySet<string>): readonly string[] {
+    return [...behind].filter((id) => {
       const known = this.#isGone.get(id);
       if (known !== undefined) return known;
       const isGone = !isCalculation(id) && this.#isRow(id) && !this.#state.sees(ctx, id);

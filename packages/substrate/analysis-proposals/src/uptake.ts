@@ -4,11 +4,10 @@ import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ProposalSetAside, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
-import { keepNames } from "./behind.ts";
+import { keepNames, notedBy } from "./behind.ts";
 import { heldAs, hold } from "./held.ts";
-import { notedBy } from "./noted.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type AnalysisState, runIn } from "./state.ts";
+import { type ProposalsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
 /** A proposal being taken up: its id, the uptake kept with it, and what stands behind what a member put in the proposal's
@@ -24,7 +23,7 @@ export type Taking = {
  *  already decided, and the refusal, returned from the transaction, undoes the act with it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function takeUp(
-  state: AnalysisState,
+  state: ProposalsState,
   tx: Transaction,
   ctx: CallContext,
   taking: Taking,

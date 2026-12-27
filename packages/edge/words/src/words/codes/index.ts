@@ -269,6 +269,7 @@ import {
   wizardScriptsUsed,
 } from "./slice-wizard-scripts.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { datasets } from "./substrate-datasets.ts";
@@ -565,6 +566,7 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  "analysis-proposals": analysisProposals,
   datasets,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,

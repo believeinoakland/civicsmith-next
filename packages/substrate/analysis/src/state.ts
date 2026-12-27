@@ -29,7 +29,6 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { WorkHold } from "@civicsmith/kernel-work";
 import type { CaptureReader, Datasets, HypothesisTest, KeptReader } from "@civicsmith/substrate-datasets";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
@@ -37,7 +36,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
-import type { AnalysisStart, SheetEngine, SuggestionsReader } from "../contract.ts";
+import type { AnalysisStart, SheetEngine } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { EXPUNGED } from "./tables.ts";
 
@@ -47,7 +46,6 @@ export class AnalysisState {
   readonly dimension: DimensionHold;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
-  readonly work: WorkHold;
   readonly datasets: Datasets;
   readonly time: Time;
   readonly money: Money;
@@ -67,7 +65,6 @@ export class AnalysisState {
   served = false;
   hypothesis: HypothesisTest | null = null;
   account: ((id: Id<string>) => boolean) | null = null;
-  suggestions: SuggestionsReader | null = null;
 
   constructor(given: AnalysisStart) {
     this.store = given.store;
@@ -75,7 +72,6 @@ export class AnalysisState {
     this.dimension = given.dimension;
     this.record = given.record;
     this.scheduler = given.scheduler;
-    this.work = given.work;
     this.datasets = given.datasets;
     this.time = given.time;
     this.money = given.money;
