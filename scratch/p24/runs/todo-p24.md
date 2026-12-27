@@ -41,3 +41,4 @@
 - 23:33 966 = b3; mends after 136b95741 being READ, auto-merge OFF; then merged.sh 966 with its five ids. Owed: slice/citing refuses a benchmark named as a duty at concluding.
 - 23:40 966 at 196b8dfea read by the coordinator, sound; merged.sh runs. Then case-signing joined on it (+ sm-b4-docket).
 - 23:45 966 (b3) MERGED: unit B whole.
+- 23:55 case-signing joined at d322ceff6; once 965 (sm-b4-docket) is on main: SAY="$(cat say-24-signing-land.txt)" python3 land.py six-pieces-4-case-signing six-case-signing land.

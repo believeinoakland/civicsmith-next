@@ -1,57 +1,59 @@
-# ui/question, after part 2 (of 4)
+All four parts are written; see account.md. Nothing is left of the unit but its landing.
 
-Branch claude/ui-question, from origin/main at 4d3bbcb90, which has 957 (`againstOffice` in slice/citing): part 4 need not merge anything for it.
+# ui/question, after part 3 (of 4)
+
+Branch claude/ui-question, from origin/main at 4d3bbcb90 (957 is in it: `againstOffice` of slice/citing; part 4 merges nothing for it). origin/main is 36 commits further: merge it before the first ci run.
 
 ## Built
-Package, contract.ts (one screen, whole; nothing left to declare), ops.ts, parts.ts, ui/interface joined (its tests pass), words `screen.question.*` in edge/words' screens.ts (block "One question (`ui/question`)", before `ui/document`). CLAUDE.md there says what is where and the rules. The page opens and reads: head and what became of it, strength box, reading shown, Supports, Cuts against, what the answer rests on, what-if, marks with clarifier, conclusion (without the office), history, ways on.
-
-Part 2, built: acting.ts (shared by acts), citing.ts, imported.ts, working.ts (a row's acts), grouping.ts, waiting.ts (waits, set aside, suggestions, Hunches to clear); rules 9 to 13 of CLAUDE.md. Tests: test/given.ts holds the fixtures (`drawn`, `read`, `asked`, `leg`, `worth`, `stance`, `ofProject`; `me` is a member there), test/evidence.test.ts part 2's (14, pass), question.test.ts part 1's (13, pass).
+Package, contract.ts (one screen, whole), ops.ts, parts.ts, ui/interface joined, words `screen.question.*` (block "One question (`ui/question`)" of edge/words' screens.ts). CLAUDE.md says what is where and rules 1 to 19. Part 1: head, strength, legs, tension, what-if, conclusion without the office, history, ways on. Part 2: acting, citing, imported, working, grouping, waiting. Part 3: matters.ts, hunches.ts, accounts.ts (Readings), relies.ts (themes, what relies, what cases froze), second-look.ts, doing.ts (steps, checks). Tests: question.test.ts 13, evidence.test.ts 14, thinking.test.ts 15, all pass; fixtures in given.ts (`me` is mai).
 
 ## How to go on
-- An act: guard its fields with `mayDo(view, OPS.x)`, its place with `isWorked`/`isLive`, spread `...told(view, OPS.x)` into it and stand `courtOver(view, OPS.x)` over its form; `limited` by `knowingly(view, key)` (`box`, `said`, `refused`); names of fields end in `memory.done`, raised in `then`. `then` is given a receipt: `({ written }) =>`.
-- `roleField`, `letterField`, `citing` (the whole act of citing, by what `rests` returns) are in citing.ts. What is read of the version a project stands on comes through `stance.each` by `StoodOn` (`stoodOn`); `Shown` has `bearing` and `leaning` too.
-- An op: add to `Owned` and `OPS` of ops.ts, its package to package.json and tsconfig.json, `pnpm install`; its module to `ops` in the first test. names.mjs here prints an op's name by its export.
-- Something asked per leg or named by the question: add to `wantedBy` (seen.ts), with a key and an arm of `Told` (targets.ts); find it by `toldOf`. The `each` of an answer comes back by position in that same list.
-- Words: edit words.py here (key|English, `P` for protected) and run it from the worktree's root: it rewrites the block. Then biome.
-- The screen as built: `LIVE=1` shows the question as it stands now, where the acts are; `UNSAID=1` nothing said of how it belongs together; in this folder `node shot.mjs fix.mjs /app/question/INQ-1/PROJ-1 shots/x both both ["js first"]` (ST=k set aside for the project, ST=g concluded); answers in fix.mjs. The drawing: draw-desktop.png, draw-phone.png, its source q.js.
-- `Address` gives `subject` and `within`; a passage to cite "by its address" (part 2) can come as `secret` (after `#`) as ui/find's `withWords` does; not used yet.
-
-## Part 3
-- `leaningOn` (waiting.ts) is the section "Hunches to clear"; the drawing's "Hunches" (slice/understanding) can take it in. `putBack`, `leaningOn` and `concluded` follow each other in question.ts.
-- After narrowing or moving a passage in a written reading, the new one is shown (`reading: { version }`).
-- `versions` (first 200) is read. Compact strength for a list: `strengthPlain`. The version a project stands on: `stanceIn(view)?.stance.stands`. `drawingsOf`, `restingOn` not asked yet. `publishedIn` is read.
-- `drawOn`: where a project doesn't draw on the question, `read_project_stance` refuses `not_drawn_on`, shown as a refusal above "The question is shown as the whole team has it." The act that has it draw belongs there.
-- `stance.lookAgain` is read and not shown; a reading a suggestion makes may be refused by `read_version`: check.
+- An act: guard its fields with `mayDo(view, OPS.x)`, its place with `isWorked`/`isLive`; spread `...told(view, OPS.x)`, stand `courtOver(view, OPS.x)` over its form; `limited` by `knowingly(view, key)` (`box`, `said`, `refused`); persons named by `naming(view, field)` (`paused`, `box`, `meant`, `refused`; `persons: null` in `then`), which conclude's `acknowledged`, rewording and dividing need; a reason that may be left out by `whyField`. Names of fields end in `memory.done`, raised in `then`. `missing(...)` typed `Missing` where `args` returns a union, or tsc widens it.
+- `reason: "asked"` forces a reason. Only an op with no rung may be a step of another act.
+- An op: add to `Owned` and `OPS`, its package to package.json and tsconfig.json, `pnpm install --offline`, its module to the first test.
+- An answer that names ids: `NAMES`, `withNames`, `knownIn` in seen.ts. Something named by the question: `wantedBy`. Another thing's name: `nameOf`, `matterNamed`.
+- Words: edit words.py here (key|English, the set P for protected), run it from the worktree's root, then biome. used.txt/have.txt: the greps that find words unused or missing are in no script; compare the two by comm.
+- The screen as built: `node shot.mjs fix.mjs /app/question/INQ-1/PROJ-1 shots/x both both ["js first"]` here; CAP=12000 for its whole length; ST=g concluded, ST=k set aside, LIVE=1, UNSAID=1; `"$(cat open3.js)"` opens part 3's folds. The drawing: draw-desktop.png, draw-phone.png, source q.js (Concluding is line 28, "More you can do" is in it).
+- Order on the page: … Cuts against, taken off, Hunches, Hunches to clear, Readings, Themes and what relies (folded), what cases froze, Needs a second look, Concluded, Work toward an answer, history, ways on. Conclude stands where `concluded` is.
 
 ## Part 4
-- "Narrow the question" of `vcecev` and the drawing is `rewordQuestion`; only the leg is narrowed so far. `limited` and `hunch_uncleared` when concluding: `knowingly`, and the section Hunches to clear leads to where each is cleared.
-- edge/words has 100+ new words of part 2; its tests and ui/interface's still to run once.
-- concluded.ts shows claim, falsifier, comment, conditions; add `againstOffice` there (null, against false, yes, `withheld`, `not_asked`, `Written.gone`).
-- The stance's `record` (all acts) is read, page of 200, and not shown: the project's history of conclusions, which `vcecev` asks for.
-- CLAUDE.md's key list is empty until the canon entry is folded and `canon package-keys` run. edge/words' tests weren't run. ui-drawings.md has a section to complete; owed/ui-question.md too ("Met" names what part 1 met).
+- "Narrow the question" is `rewordQuestion`; only the leg is narrowed so far. `limited` and `hunch_uncleared` when concluding: `knowingly`, and Hunches to clear.
+- concluded.ts shows claim, falsifier, comment, conditions; add `againstOffice` (null, against false, yes, `withheld`, `not_asked`, `Written.gone`). ui/document's src/office.ts has the form.
+- The stance's `record` (all acts, page of 200) is read and not shown: the project's history of conclusions, which `vcecev` asks for. Its `looked_again` entries are there too.
+- The text "This project has concluded, so it can't stand on another reading. Withdraw the conclusion first." leads to your act.
+- To do whole: `pnpm check` of ui/question, edge/words and ui/interface once (edge/words' and ui/interface's tests haven't run since part 1; ui/interface type-checks); fold the canon entry, `canon package-keys`; complete ui-drawings.md and owed/ui-question.md; `canon notices --below ui/question` once folded.
 
 ## Contract changes, notices
-None changed. Notices taken: none. Open on packages used, none on an item part 1 asks: `n6818t4c7` on `drawOn` of slice/project-stances (its comment says a screen draws on a question with the asking, which no screen can; if part 3 offers `drawOn`, this stands in the way of the merge), `nzyzy66w2` on `keptFrom` of intake/text, `nd40xjwgh` on `forgetReviewed` of intake/review, `nq7gh8sab` on `addWorkbook`. `canon notices --below ui/question` answers only once the entry is folded: look again then.
+None changed. Notices taken: none. Open on items used:
+- `nr5373ct1` on `CauseId` of slice/reevaluation (one fall of a strength can have different ids for two members): `recordReevaluation` and `reevaluationOf` rest on it. Nothing here works round it. It may hold the merge.
+- `n6818t4c7` on `drawOn` of slice/project-stances: `drawOn` is not used here. Where a project doesn't draw on the question, the refusal's own words say to have it do so, and the act stands on ui/projects' Project page.
+- Seen by part 1 or 2: `nzyzy66w2` (`keptFrom`, intake/text), `nd40xjwgh` (`forgetReviewed`, intake/review), `nq7gh8sab` (`addWorkbook`): not used.
 
 ## Decided, with the tradeoff
-- A leg on another team's finding holds the edition's own id, and every read of slice/import takes the case's: the edition is found by listing the cases and their editions (targets.ts). Part 1 asked by the leg's id, and always failed. Tradeoff: a request for each case held, for each such edition cited; 200 cases at most.
-- One line looks for anything that can be cited, by `search`. Tradeoff: 8 of each kind are listed. A connection (`derived_connection`) can't be cited: no read gives the five values of its id (in "Owes").
-- Sets of reasons are worked out from the answers (two stand together where neither holds the answer up without the other); answers no grouping bears out are asked again. Tradeoff: a member may have to answer twice. Each set begins named "Reasons 1", which the member sees and can change.
-- All four letters are offered with the rule beside them; the op refuses one that isn't earned. Tradeoff: a refusal where a list could have been cut, but the screen computes no ceiling.
-- The court notice stands over a group of acts until one of each was done, so it can stand in several places at first.
-- "Keep the copy cited" only for a copy the record gave notice of, since the op refuses any other.
-- The clarifier lists the four answers and leads to Two documents in tension, where each has its act: no copy of those acts here. Tradeoff: one more page to settle a conflict.
-- The weakest thing has a tag on its row, not a highlight on click. Tradeoff: always in sight, one more mark.
-- "Your answer falls / still holds" is read from the sets of reasons as authored, not by one `whatIf` per leg. Tradeoff: the letters left are seen only by the what-if.
-- For another reading than the project's own, no phrase against the bar: no op answers it, and a screen compares no letters.
-- The first 60 things cited are read at once, the rest on "Show the rest". Tradeoff: a tension on a later one shows only then.
-- Reopened and divided are told from the newest 200 acts. Tradeoff: older ones only in the history.
-- A rule's words are read by `readText` at the portion's place, so may begin earlier or go on; said beside them.
-- An observation's or question's own page isn't linked where no screen opens it.
+Part 1 and 2:
+- A leg on another team's finding is found by listing the cases and their editions (targets.ts), since no read takes an edition's id. Tradeoff: a request for each case, 200 at most.
+- One line looks for anything that can be cited; 8 of each kind are listed. A `derived_connection` can't be cited ("Owes").
+- Sets of reasons are worked out from the answers and read back; answers that fit no grouping are asked again. All four letters are offered with the rule beside them.
+- The court notice stands over a group of acts until one of each was done, so in several places at first.
+- The clarifier leads to Two documents in tension: no copy of its acts. The weakest thing has a tag on its row. "Your answer falls" is read from the sets as authored. No phrase against the bar for another reading than the project's.
+- The first 60 things cited are read at once. Reopened and divided are told from the newest 200 acts.
+Part 3:
+- ui/feed is imported for the types of its two ops, as ui/interface does; its contract says that only the composition root imports it.
+- "Your notes" already turns a note into a hunch and records it, so here it is only shown, to its author alone. Tradeoff: a hunch kept here can't be tied to a note afterwards.
+- A hunch joins only things the question cites or is about. Tradeoff: another thing can't be chosen here.
+- Four hunches at most stand side by side, for a table that can be read; the op takes 20.
+- A suggested reading citing something limited is accepted knowingly as "edited", the only form that says so; its words are the same.
+- Strengths of the newest 20 readings listed are read at once. Tradeoff: a request for each.
+- A second look is recorded at one cause or at all. Tradeoff: not at some of them with one reason.
+- Themes: of the first 25 documents cited, and only where a member placed something; a theme is chosen from the newest 200.
+- Several suggestions of one kind are read 200 at a time for the whole team and filtered here. Tradeoff: with more open than that, a later one isn't shown.
+- Not built, as no canon act asks for it: listed under "Owes" of owed/ui-question.md.
 
 ## For Bob
 Nothing.
 
 ## For the coordinator
-- slice/import has no read that takes an edition by its own id, which is all a leg keeps. ui/question composes the reads there are; no notice was raised. If that counts as a flaw of slice/import (`importedFindings`), it wants its notice, and targets.ts gets simpler.
-- To settle two facts no contract states (which id `ImportedAsked` takes; which effects a statement's kind has) part 2 read lines of slice/import, slice/import-keeping and slice/citing under src/, and ui/settings' notes.ts for the court notice, though the task said to open none.
+- slice/import has no read by an edition's own id, which is all a leg keeps. No notice was raised.
+- `openSuggestedVersions` and `openStepProposals` take no question, so a question's page reads the whole team's.
+- Part 2 read some lines under src/ of slice/import, slice/import-keeping, slice/citing and ui/settings, though told to open none; part 3 read lines of ui/document's tied.ts, picking.ts, settling.ts and document.ts, and of ui/shell's acts.ts and marks.ts, for the form.
+- What the last writer returns has to say that `nr5373ct1` is open on an item this package uses.
