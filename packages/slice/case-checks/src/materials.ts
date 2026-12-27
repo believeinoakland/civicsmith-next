@@ -319,7 +319,10 @@ async function documentStated(
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
     origin,
-    archivedCopy: archive !== undefined && "locator" in archive ? archive.locator : null,
+    // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+    ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
+    // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
+    archivedCopy: !confirmed.cutFromServed && archive !== undefined && "locator" in archive ? archive.locator : null,
     attestations: [...vouched, ...confirmed.shown, on({ by: "project", at: held.entered }), { by: "team" }],
     captureGrade: one.grade,
     selfAttested: isRelied ? selfAttestedOf(making, one) : null,

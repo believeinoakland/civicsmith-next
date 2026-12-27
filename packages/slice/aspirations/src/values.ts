@@ -59,6 +59,9 @@ export const parser = <A>(
   return (input) => (check(input) ? accept(input as A) : refuse("arguments_malformed"));
 };
 export const wording: Check = fieldsOf({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** A member's reason, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = fieldsOf({ words: text, drafted: (value) => value === null });
 export const ground: Check = either(
   fieldsOf({ ground: oneOf("unlawful_to_hold", "confidential") }),
   fieldsOf({ ground: oneOf("court_order"), order: text }),

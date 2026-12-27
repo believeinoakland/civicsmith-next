@@ -226,13 +226,9 @@ export const Cases = casesObject({
             "P.E.B.L. § 21: No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.",
             "B",
           ],
+          // The evidence shows that the rule wasn't followed, so what was done beside it is no open point.
+          ["finding", "No lease was published in May.", "B"],
           ["finding", "It was not.", null],
-          // What the rule asks beside what was done is a comparison that nobody settles, and no finding of ours.
-          [
-            "uncertain",
-            "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.",
-            null,
-          ],
         ],
       );
       assert.deepEqual(first.points[0]?.cites, [{ determination: mine.determination }]);
