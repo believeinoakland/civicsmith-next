@@ -132,7 +132,7 @@ export const forgetting = (view: CaseView, on: On, key: string): View =>
   });
 
 /** How something is named now, and what of it is still open. */
-// canon:2s39kf — Attribution weighs evidence
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export const standsNow = ({ for: what, chosen, asked: when }: Omit<Credit, "mine" | "last">): View =>
   line(
     chosen !== null
