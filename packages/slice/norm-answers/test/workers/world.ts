@@ -54,13 +54,16 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       joined: authority.joined,
       jurisdiction: () => w.jurisdiction(),
       view: () => w.jurisdiction().view,
-      place: { shipped, corrected: () => [] },
+      place: { shipped, corrected: () => correctedDays.get(w) ?? [] },
       whole: w.whole,
       clock: w.clock,
       randomness: w.randomness,
     }),
   );
 });
+
+/** The days for which the team holds a correction of the calendar, of a world whose test names some. */
+export const correctedDays = new WeakMap<object, readonly string[]>();
 
 /** The package's own store, for what a package above asks within its transaction. */
 export const storeOf = starter("the store of slice-norm-answers", (w) => w.holds(NORM_ANSWERS_PACKAGE).store);

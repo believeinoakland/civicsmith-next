@@ -111,11 +111,12 @@ const FAR = { value: "9999-12-31", precision: "day" } as const;
 /** Of a body's lines `part_of` those that hold on every day the act may have been. One with no end recorded is taken to
  *  hold on where it began by then and none that begins after it, by then, says otherwise: an end that nobody recorded is
  *  not noticed. It only finds which list reads the norm, and never settles whether that binds. */
-function linesThen(state: State, lines: readonly Line[], days: Days) {
+function linesThen(state: State, lines: readonly Line[], days: Days, zone: string) {
   const jurisdiction = state.given.jurisdiction();
   const at = (line: Line, to: Bound, day: string) => {
     const read = line.valid as unknown as Validity;
-    return validAt({ ...read, valid: { ...read.valid, to } }, day, { jurisdiction });
+    const when = { value: day, precision: "day", zone } as const;
+    return validAt({ ...read, valid: { ...read.valid, to } }, when, { jurisdiction });
   };
   const endOf = (line: Line): Bound => (line.valid as unknown as Validity).valid.to;
   const isOn = (line: Line, to: Bound) => [days.first, days.last].every((day) => at(line, to, day) === "in");
@@ -140,11 +141,11 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const shownBy = new Set<string>();
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   const all = new Set<EntityId>([office]);
-  if (days !== null)
+  if (zone !== null && days !== null)
     for (const body of all) {
       const read = linesConcerning(organisations, whole(), body, ["part_of"], "from", null, LINES);
       const lines = read.ok ? read.value.lines.filter((line) => lineCounts(state, within, project, line)) : [];
-      for (const { line, still: isStill } of linesThen(state, lines, days)) {
+      for (const { line, still: isStill } of linesThen(state, lines, days, zone)) {
         if (isStill) still.push(line.id);
         all.add(line.to.entity);
         for (const one of lineDocuments(state, line) ?? []) shownBy.add(one);

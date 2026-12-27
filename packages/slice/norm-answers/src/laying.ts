@@ -203,8 +203,7 @@ function judged(state: State, at: Named, asked: string, lays: C.LaidAsked, taken
   );
   const isSame = (row: LaidRow) =>
     lays.lays === "look" ? isWithin(row, slots) : row.lays === lays.lays && spellingOf(row.slots) === spellingOf(slots);
-  if (stands.some(isSame))
-    return refuse("laid_already");
+  if (stands.some(isSame)) return refuse("laid_already");
   const gaveWay = still.filter((row) => givesWay(row, lays, slots));
   const size = stands.filter((row) => !gaveWay.includes(row)).length + 1;
   return size > NORM_ANSWERS_MAX.laid

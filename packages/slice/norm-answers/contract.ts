@@ -78,7 +78,9 @@
 //   aside. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read.
 //
-// One that nobody had read holds its question however the rest reads, since what it said isn't known. How the norm stood
+// One that nobody had read holds its question however the rest reads, since what it said isn't known; and so does one
+// that was laid and by what couldn't be read of it kept its question from being known, and each that attested the act
+// while its days weren't known. How the norm stood
 // is held alike where a document went that told of it. A document that goes before the act and the norm were first held
 // here is not known to matter.
 //
@@ -91,7 +93,10 @@
 // whose list names a kind of document it may be, until one or the other is done. It may be of a kind whose words
 // (`Settling.holds`) all stand in it, or that needs none, or while not every page of it was read. It is tied where it
 // attests the event, or was laid in this project for the act before the same question of the same list, under another
-// norm, portion or office, or before one that the list asks no more.
+// norm, portion or office, or before one that the list asks no more. One left out is unread again once what was said of it
+// isn't so: the text, as it reads now, says what is asked, or holds the words of the kind; or it attests this very event,
+// as where two were merged since. Of a look, so is each paper of which not every page was read, and a list in which no day
+// can be read.
 //
 // Rule: how a document is searched. Each unit of its current reading is asked by itself, in the text's order, and an
 // item of a record is one unit; then the units are asked joined, each by one line break. A place that is found only so,
@@ -562,7 +567,8 @@ export type NotForThisProject = "not_for_this_project";
 /** What is laid isn't of the form the question takes: a kind of document that the list doesn't name, or a look, a day
  *  or a count where it asks for none, or lacks one. */
 export type LaidMalformed = "laid_malformed";
-/** The same is laid there already, with the same kind, day, counts and marks, and stands. */
+/** The same is laid there already, with the same kind, day, counts and marks, and stands; or a look that holds all that
+ *  this one would. */
 export type LaidAlready = "laid_already";
 /** Why a piece is not taken. */
 export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
@@ -754,23 +760,20 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  With such a reader it is worked out from the documents that may go alone and names no other, and is
  *  `not_publishable` unless all of this holds:
  *
- *  - every question of the list reads as it does from all that counts: the same answer, by the same amounts and days
- *    and for the same reasons, though other documents show it;
- *  - the act's first and last day are the same, and stand in the words that give them, as `daysIn` finds them: a month
- *    alone is read within the team, and no reader finds its days;
- *  - whether the norm was in force, whether it bound the office, what overrode it, and whether each other law of the
- *    list was in force, each rest, as worked out from all that counts, on no adoption, imposition, bound or
- *    known-through day that stands in a document that may not go; nor does the list found, on a line by which the
- *    office is part of a body (`stillPartOf` among them). The office's level is the profile's own, and rests on none;
+ *  - by the same list, the outcome is the one that all that counts leads to, with the same missing of it, the same reasons
+ *    why the rule asked nothing, the same judgments, and the act comparing alike. By which amounts and days a question reads,
+ *    and whether one that makes no difference is shown two ways, may differ: what is kept back and changes no outcome
+ *    silences none;
+ *  - the act's first and last day, as those documents give them, stand in the words that do, as `daysIn` finds them: a
+ *    month alone is read within the team, and no reader finds its days;
  *  - nothing before a question is unread, and no removal holds one or the act's days;
- *  - none left out as saying nothing says something by its text as it reads now; and
- *    each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
+ *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
  *    (rule: a removal gives no outcome). Where the words went, it is laid again and left out anew;
  *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.
  *
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
- *  stand in the way. So nothing that speaks otherwise is passed over in silence, and no published answer tells that something was removed
+ *  stand in the way. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (

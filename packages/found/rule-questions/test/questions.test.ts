@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
-import { daysIn, sameSum, standsIn, sumsIn } from "../contract.ts";
+import { daysIn, mayBeDay, sameSum, standsIn, sumsIn } from "../contract.ts";
 import {
   answer,
   asking,
@@ -719,6 +719,10 @@ test("what can't be read is never told as what isn't there", () => {
     daysIn("Meetings: 2 March, 16 March 2026", place).map((d) => d.day),
     [null, "2026-03-16"],
   );
+  // A day that lacks its year or its date may be one of that month alone.
+  const may = (day: string) => ["10 March", "March 2026", "10"].filter((one) => mayBeDay(one, day, place));
+  assert.deepEqual(may("2026-03-10"), ["10 March", "March 2026", "10"]);
+  assert.deepEqual(may("2026-02-10"), ["10"]);
   // One that takes its month from the next is a day that can't be told, and a room's or an item's number is none.
   for (const words of ["3, 10 and 24", "3-24", "The 3rd and the 24th of", "Meetings: 3, 24"])
     assert.deepEqual(

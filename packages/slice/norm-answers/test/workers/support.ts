@@ -50,6 +50,7 @@ export async function declared(
   document: string,
   from: string,
   ends?: { readonly on: string; readonly by: string },
+  citation = "P.E.B.L. § 21",
 ) {
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
@@ -58,7 +59,7 @@ export async function declared(
       ? bound("2027-12-31")
       : { stated: true, date: day(ends.on), cites: { document: ends.by, extent: paragraph(0) } };
   const { id: norm } = await w.done("ann", declareNorm, {
-    citation: "P.E.B.L. § 21",
+    citation,
     kind: "policy",
     issuer: { name: "The Selectboard" },
     held: { state: "text", text: [cites] },
@@ -73,19 +74,26 @@ export async function declared(
   } as never);
   return String(norm);
 }
+/** The bylaw on answers to complaints, letter for letter. */
+export const COMPLAINTS = {
+  citation: "P.E.B.L. § 22",
+  text: "The Town Clerk shall answer a written complaint within 10 business days after the day it is received. The answer shall be sent promptly to the person who complained. No answer is needed where the complaint was withdrawn.",
+};
 /** The city as an office, the bylaw in force and adopted by it, and the signing of a contract that a paper dates. */
 export async function begun(
   w: World,
   paper: string = contract("£72,000"),
   date = "2026-03-03",
   repeal: string | null = null,
+  rule: { readonly text: string; readonly citation?: string } = { text: BYLAW },
 ) {
+  await rested();
   const office = await entity(w, "office", "City of Port Ellery");
-  const { document: text } = await bring(w, BYLAW);
+  const { document: text } = await bring(w, rule.text);
   const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
   const adopted = await eventOn(w, adoption, "2019-05-01");
   const by = repeal === null ? null : (await bring(w, repeal)).document;
-  const norm = await declared(w, text, "2019-05-01", by === null ? undefined : { on: "2026-02-01", by });
+  const norm = await declared(w, text, "2019-05-01", by === null ? undefined : { on: "2026-02-01", by }, rule.citation);
   await w.done("ann", recordAdoption, {
     norm,
     body: office,
@@ -95,6 +103,7 @@ export async function begun(
     detail: null,
     reason: "The minutes say so.",
   } as never);
+  await rested();
   const { document } = await bring(w, paper);
   const event = await eventOn(w, document, date);
   const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
@@ -118,9 +127,17 @@ export const laying = async (w: World, document: string, as: string, para: numbe
   votes: null,
 });
 export type Lays = Awaited<ReturnType<typeof laying>>;
-export const laid = (w: World, of: Of, question: string, lays: Lays, who: Who = "ann") =>
-  w.done(who, lay, { ...of, question, lays, drafted: null });
-export const read = async (w: World, of: Of, who: Who = "ann") => (await w.done(who, readNormAnswers, of)).norm;
+export const laid = async (w: World, of: Of, question: string, lays: Lays, who: Who = "ann") => {
+  await rested();
+  return w.done(who, lay, { ...of, question, lays, drafted: null });
+};
+export const read = async (w: World, of: Of, who: Who = "ann") => {
+  await rested();
+  return (await w.done(who, readNormAnswers, of)).norm;
+};
+/** Lets the runtime write what was stored. A case otherwise works without a pause from its first act to its last, and on a
+ *  loaded machine the runtime gives up a write that waits so long. */
+export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 /** The reading of one question. */
 export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   norm.answers.find((one) => one.question === question);

@@ -28,6 +28,7 @@ import {
   leaving,
   questionOf,
   read,
+  rested,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -59,8 +60,10 @@ export const Cases = casesObject({
       const { document: note } = await bring(w, "The signed page was filed on 3 March 2026.");
       await eventAlso(w, tips.event, note, "2026-03-03");
       const dues = inProject(tips, DUES);
-      const out = (question: string) => (of: typeof tips) =>
-        w.done("ann", leaveOut, leaving(of, question, { document: note }, "says_nothing"));
+      const out = (question: string) => async (of: typeof tips) => {
+        await rested();
+        return w.done("ann", leaveOut, leaving(of, question, { document: note }, "says_nothing"));
+      };
       const put = (question: string, lays: Lays) => (of: typeof tips) => laid(w, of, question, lays);
       const acts = [
         out("over_limit"),
@@ -201,7 +204,11 @@ export const Cases = casesObject({
     };
     const cells = "3 January 2017\n\n5 May 2020\n\nFebruary\n\n24, 2026\n\n10 March 2026";
     assert.deepEqual(await listing(2, cells), ["not_known", "record_incomplete"]);
+    const untoldDay = "3 January 2017\n\n5 May 2020\n\n10 and 24 February 2026\n\n10 March 2026";
+    assert.deepEqual(await listing(4, untoldDay), ["not_known", "record_incomplete"], "the 10th has no month");
     assert.deepEqual(await listing(3, "1\n\n3 January 2017\n\n2\n\n5 May 2020\n\n3\n\n10 March 2026"), ["no"]);
+    const otherMonth = await minutes("5 March");
+    assert.deepEqual(await look({ [then]: otherMonth }), ["not_known", "record_incomplete"], "of another month");
     // The other party's name stands whole in one item, and runs over into another that isn't told.
     const over = "Item 1: the roof of the hall, by Dray\n\nand Sons of the quay.";
     const parted = await minutes("5 May 2020", `Item 2: Dray and Sons, withdrawn.\n\n${over}`);
@@ -212,6 +219,17 @@ export const Cases = casesObject({
     const { document: scan } = await bring(w, new TextEncoder().encode("%PDF-1.7 calendar of sittings"));
     const untold = await look({ [then]: first }, [await as(scan, "calendar_of_sittings", false)]);
     assert.deepEqual([untold[0], untold.includes("held_unread")], ["not_known", true]);
+    // So may one that tells its sittings by a rule, in which no day stands.
+    const { document: ruled } = await bring(w, "Calendar of sittings.\n\nEvery second Tuesday.");
+    const byRule = await look({ [then]: first }, [await as(ruled, "calendar_of_sittings")]);
+    assert.deepEqual([byRule[0], byRule.includes("held_unread")], ["not_known", true]);
+    // A look that one laid already holds adds nothing, whichever came first.
+    const of_ = await as(first, "confirmed_minutes");
+    const whole = { ...of, question: "approved_first", drafted: null };
+    const lays = { lays: "look" as const, listed, held: [{ day: then, of: of_ }], terms };
+    const { norm } = await w.done("ann", lay, { ...whole, lays } as never);
+    assert.equal(questionOf(norm, "approved_first")?.reads?.reads, "no");
+    assert.equal(await w.refused("ann", lay, { ...whole, lays: { ...lays, held: [] } } as never), "laid_already");
   },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

@@ -132,7 +132,9 @@ function answerOf(
     laid: of("passage"),
     keeper: of("keeper"),
     looks: looks.map(({ laid, slots }) => lookLaid(state, held, question, laid, slots)),
-    unread: [...new Set([...unread, ...unreadFor(state, within, pair, held, question, rows, tied, act)])].sort().map(idOf),
+    unread: [...new Set([...unread, ...unreadFor(state, within, pair, held, question, rows, tied, act)])]
+      .sort()
+      .map(idOf),
     removed: false,
   };
 }
@@ -219,7 +221,15 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
     const given = { key, digest, all, noted, rows, counts, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
-    return { key, counted, unread, untold: [...new Set([...unread, ...untold])].filter(counts).sort(), digest, lost, held: holds(state, given, lost) };
+    return {
+      key,
+      counted,
+      unread,
+      untold: [...new Set([...unread, ...untold])].filter(counts).sort(),
+      digest,
+      lost,
+      held: holds(state, given, lost),
+    };
   };
   const parts = [
     part(ACT_DAYS, act.documents, [[], act.days === null ? act.documents : []], act.days as JsonValue, null),

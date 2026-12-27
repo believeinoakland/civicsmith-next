@@ -44,7 +44,7 @@ Rules a change must keep.
 | which list; how the rule and its other laws stood        | `list.ts`                                                               |
 | the words of what was laid, as they read now             | `laid.ts`, over `found.ts`, which searches a document                   |
 | what is laid, left out and removed; what still stands    | `standing.ts`                                                           |
-| what nobody read; what a removal holds, and what ends it | `unread.ts`; `removed.ts`                                               |
+| what nobody read, or was left out for what isn't so now; what a removal holds, and what ends it | `unread.ts`; `removed.ts`                                               |
 | the outcome, and each part that it turns on              | `workingOf` (`outcome.ts`)                                              |
 | the noting, the history, the feed, the mark              | `note`, `markOf` (`noted.ts`)                                           |
 | what the copy finds itself of a reason to leave out      | `leaving.ts`                                                            |
