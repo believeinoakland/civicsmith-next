@@ -5,9 +5,9 @@ import { registerTranscriber } from "@civicsmith/intake-acquisition";
 import { type Capturing, documentFacts } from "@civicsmith/intake-capture";
 import { type Fetching, registerMandateReader } from "@civicsmith/intake-fetch";
 import { type Gathering, registerRunReader } from "@civicsmith/intake-gathering";
-import { askForReading, READING_WORK } from "@civicsmith/intake-interpretation";
+import { askForReading, READING_WORK, type ReadingWork } from "@civicsmith/intake-interpretation";
 import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withholding";
-import type { PositionReader } from "@civicsmith/kernel-authority";
+import type { KeepAwayReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
 import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
@@ -35,13 +35,7 @@ import {
   transcriber,
   translator,
 } from "@civicsmith/slice-assistant";
-import {
-  askForPolicyReading,
-  type Bias,
-  createBiasSet,
-  POLICY_STATEMENTS_WORK,
-  registerWorkProducts,
-} from "@civicsmith/slice-bias";
+import { askForPolicyReading, type Bias, POLICY_STATEMENTS_WORK, registerWorkProducts } from "@civicsmith/slice-bias";
 import { askForDrafting, DRAFTING_WORK, startDraft, writeDraft } from "@civicsmith/slice-case-drafts";
 import { askForVersions, citeLeg, VERSION_WORK } from "@civicsmith/slice-citing";
 import { markCitable, recordObservation } from "@civicsmith/slice-content";
@@ -81,7 +75,7 @@ import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-foll
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
 import { type Looks, registerAuthority } from "@civicsmith/slice-looks";
-import { plantRequest, watchDocument } from "@civicsmith/slice-operations";
+import { plantRequest } from "@civicsmith/slice-operations";
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { type HeldQuestions, heldQuestion } from "@civicsmith/slice-question-keeping";
@@ -107,6 +101,7 @@ import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { Known } from "./named.ts";
+import { ofJudging, ofRegisters } from "./tools.ts";
 
 /** A kind of work, whatever it asks and proposes, with the part of the assistant that it is. */
 const work = (part: WorkTaken["part"], ...kinds: readonly unknown[]): readonly WorkTaken[] =>
@@ -120,29 +115,33 @@ const judging = (kind: unknown, told: WorkTaken["told"], sees: unknown): WorkTak
   only: [sees as NonNullable<WorkTaken["only"]>[number]],
 });
 /** The kinds of work it takes. Each is the part that is asked for the like of it: what is read out of a document is
- *  extracting; what looks for more is investigating; what a member asks for in their own words, as a follow or a guide,
- *  is asked; the rest is checking and planning. */
+ *  extracting; what looks for more is investigating; what a member asks for in their own words, as a follow or a guide
+ *  for reading, is asked; the rest is checking and planning, a guide for a procedure among it, whose routes rest on
+ *  law. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("extract", READING_WORK, POLICY_STATEMENTS_WORK, ...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND),
   ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
   ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
-  ...work("ask", FOLLOW_WORK, STANDING_WORK, REGISTER_WORK, ...GUIDE_WORK_KINDS),
-  ...work("check", STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
+  ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
+  ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
-  judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
-  judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
+  ...ofJudging(
+    judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
+    judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
+  ),
 ];
 
 /** The fields a draft may be made for, each an argument of the act that keeps its words. A field that states a member's
- *  reason for an act is none of them, as a lead's words are; nor is one that says what the member did or how they know
- *  something, or what the team has at stake, which it alone knows. */
+ *  reason for an act is none of them, as a lead's words are, nor one that holds such a field within, as each statement
+ *  of a bias set has its justification; nor is one that says what the member did or how they know something, or what
+ *  the team has at stake, which it alone knows. */
+// canon:hvxmph — Assembling what a member already wrote is allowed; generating new words for a justification is forbidden
 // canon:7rprh4 — "Help me write this" never adds a fact, is never offered in a reason or on a refused or irreversible act
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export const DRAFTED: readonly DraftField[] = (
   [
     [setTeamDescription, "description"],
-    [createBiasSet, "content"],
     [recordObservation, "words"],
     [plantRequest, "fields"],
     [draftSweep, "fields"],
@@ -164,17 +163,18 @@ export const DRAFTED: readonly DraftField[] = (
 ).map(([op, field, part = "draft"]) => ({ op: op as DraftField["op"], field, part }));
 
 /** The acts an answer may offer its member to do next. Each can be undone, and none of them removes, publishes, sends or
- *  concludes anything, or changes who sees what; nor asks anything of a source, which can't be taken back: an address to
- *  capture is suggested in the answer itself. None begins a determination, or lays, leaves out or says anything before a
+ *  concludes anything, or changes who sees what. None has a page captured, or watched as one is, for a public archive may
+ *  save it then, which can't be taken back: an address to capture is suggested in the answer itself. A follow has its
+ *  source read from then on, until it is ended, and nothing saved elsewhere. None begins a determination, or lays, leaves out or says anything before a
  *  norm's question. */
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
 export const OFFERED = [
-  ...[watchDocument, plantRequest, followSubject, flagSecondLook],
+  ...[followSubject, flagSecondLook],
   ...[markCitable, openQuestion, citeLeg, setWait, planStep, setStepWait, drawOn, holdHypothesis, writeNote],
   ...[startDraft, createAction],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
   ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForTheories],
-  ...[askForFollow, askForStanding, askForRegisters],
+  ...[askForFollow, askForStanding, ...ofRegisters(askForRegisters)],
 ] as unknown as AssistantStart["offers"];
 
 type Read = {
@@ -268,14 +268,28 @@ export function explorersOf(given: {
   };
 }
 
-/** Whether the package that asks for judgments lets a request be handed over now; every other one lets each be. */
+/** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
+ *  to a project whose material is kept from AI too: what is to be judged must be there for it, and a document to be
+ *  read, with the question it is read for. Every other package's request concerns the very thing its work is of, which
+ *  the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+// canon:hjk254 — The assistant never reads material under a keep-away limit
 export const handOverJudge =
-  (acts: ContradictionActs): AssistantStart["mayHandOver"] =>
-  async (ctx, { kind, ask }) =>
-    kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name
-      ? mayHandOver(acts, ctx, ask as unknown as Parameters<typeof mayHandOver>[2])
-      : true;
+  (acts: ContradictionActs, record: RecordHold, kept: KeepAwayReader): AssistantStart["mayHandOver"] =>
+  async (ctx, { kind, ask }, project) => {
+    // Where it can't be read what is kept, the assistant refuses the request itself.
+    const keptAway = kept()?.projects ?? [];
+    const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
+    if (kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name)
+      return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
+    if (kind !== READING_WORK.name) return true;
+    const { document, for: purpose } = ask as unknown as ReadingWork;
+    const alone = under({ projects: project === null ? [] : [project], skeleton: [], administers: false });
+    return [document, purpose?.question ?? null].every(
+      (one) => one === null || heldAndVisible(record, alone, one as Id<string>).ok,
+    );
+  };
 
 type Beneath = {
   readonly ops: Ops<string, string>;

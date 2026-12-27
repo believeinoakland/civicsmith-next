@@ -33,13 +33,13 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
  *  by. `moved` is when it last moved. `cut_short` is 1 once it was ended as it was being opened, and 2 once the
  *  credential that had opened it is revoked too. `false_alarms` is what `Chosen.falseAlarms` said.
- *  `stopped_by` is the account whose setting or limit ended it, as `StoppedBy`.
+ *  Which account's setting or limit ended it stands with the answer it was at (`came`), and doesn't travel.
  *  `finished` numbers the runs in the order they ended. No word that was asked, read or answered stands here, nor an
  *  address. */
 export const RUN = table(
   "run",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, stopped_by TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, finished INTEGER UNIQUE, UNIQUE (member, shown))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, finished INTEGER UNIQUE, UNIQUE (member, shown))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item, n)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, n)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
@@ -51,11 +51,12 @@ export const RUN = table(
  *  span; `taken_up` says that the worker has it. `step` is the id of the step to do, `done` that of the last one done.
  *  `wait` names what it waits for, and never an address. `hold` is the room held on the account chosen; `heard` when the
  *  worker last asked something; `attended` when its member was last known to be there; `agreed` whom they agreed may
- *  pay; `picked` the account they picked, or the one that a run explores on; `reply_in` that the run began at a reply, with the project whose account it is
+ *  pay; `picked` the account they picked, or the one that a run explores on; `picked_payer` whose that
+ *  is, where the run moved to it by itself, which they agreed to for as long as it stays picked; `reply_in` that the run began at a reply, with the project whose account it is
  *  chosen for. `asks` is what a step was given out with, and `short` the bound that a use of a tool met, each naming the
  *  step or the answer it is of, so that it says nothing of the next. */
 export const WORK = table("work", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, reads INTEGER, asks TEXT, short TEXT)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, picked_payer TEXT, moves_at TEXT, moves_to TEXT, moves_payer TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, reads INTEGER, asks TEXT, short TEXT)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
 ]);
 /** Each answer that a run works or worked toward: 1, or each reading's in turn. It stays when its words go. `act` is the

@@ -213,7 +213,6 @@ export async function becomes(
           for: "provider_down",
           others: await state.given.accounts.others(ctx, { ...asked, instead: null }),
           movesAt: null,
-          payer: detail.payer ?? null,
         },
       };
     case "payer":
@@ -258,13 +257,14 @@ export async function chooses(
     if (!Object.hasOwn(BECOMES, code)) return refusedEnd(code, null);
     return becomes(state, ctx, run, { present: false }, { ok: false, code: code as ChooseCode, detail });
   }
+  // Whose the account picked is, where they set the run to move to it, is agreed to while it is asked for, and no longer.
   const ask = (instead: Work["picked"]) =>
     useAsked(
       { ...run, replyIn: work.replyIn },
       {
         act: said(act, "the act an answer is charged under"),
         present,
-        agreed: work.agreed,
+        agreed: instead === null || work.pickedPayer === null ? work.agreed : [...work.agreed, work.pickedPayer],
         instead,
         room: { tokens: Math.max(left.tokens, 0), calls: Math.max(left.calls, 0) },
         reads: work.reads ?? 0,
@@ -273,7 +273,9 @@ export async function chooses(
   let asked = ask(work.picked);
   let answered = await state.given.accounts.choose(ctx, asked);
   if (!answered.ok && answered.code === "pick_not_open" && work.picked !== null) {
-    state.transact(null, (tx) => accept(void runIn(tx, sql`UPDATE ${WORK} SET picked = NULL WHERE n = ${run.n}`)));
+    state.transact(null, (tx) =>
+      accept(void runIn(tx, sql`UPDATE ${WORK} SET picked = NULL, picked_payer = NULL WHERE n = ${run.n}`)),
+    );
     asked = ask(null);
     answered = await state.given.accounts.choose(ctx, asked);
   }
