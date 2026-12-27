@@ -18,7 +18,7 @@ import {
 import type { ActSaid } from "../contract.ts";
 
 // Every mark that is drawn as a double quotation mark or can be taken for one, and two single ones together.
-const QUOTATION = /["“”„‟«»＂ʺˮ״❝❞❠〝〞〟⹂]|['‘’‚‛＇`´]{2,}/gu;
+const QUOTATION = /["“”„‟«»＂″‴‶‷ʺˮ״❝❞❠〝〞〟⹂]|['‘’‚‛＇`´]{2,}/gu;
 
 /** Words of somebody else's, in quotation marks that nothing in them can end. */
 const quoted = (words: string): string =>

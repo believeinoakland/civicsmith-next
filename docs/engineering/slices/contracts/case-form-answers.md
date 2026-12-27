@@ -23,7 +23,7 @@
    | the digests of the list and of the place's profile | nothing | both are Civicsmith's own |
    | that a document gives its own day | that the team holds it, where no question has it | `dated` holds only the days of documents in the answers |
    | the record's own reason why it isn't known whether the rule was in force or bound the office | a paper held back or removed | `stands` has one word for it, whatever the reason (`rule_untold`, `law_untold`) |
-| the act and the office, in a member's words, within Civicsmith's statement | nothing; but words that closed their own quotation would go on in Civicsmith's voice | `civicsmithSays` makes every quotation mark in them a single one |
+   | the act and the office, in a member's words, within Civicsmith's statement | nothing; but words that closed their own quotation would go on in Civicsmith's voice | `civicsmithSays` makes every quotation mark in them a single one |
    | a member's words on why something was left out | a source, if written so | `source_not_consented` and `person_without_basis` cover every text, these too; `hour_told` judges them (§4) |
 
    After an expunging nothing of the document is in any later case, since nothing is stated. A signed edition keeps what it quoted, as it does of every passage (`693q64`): its file goes, and the checker says that it is missing.
