@@ -1111,7 +1111,7 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 //
 // Rule: where the data stands. One file for each list, `src/lists/<place>/<list>.ts`, holding its newest version alone;
 // `src/lists/held.ts` names the files; and `src/lists/past.ts` has one line for each earlier version ever shipped, its id,
-// version and digest, and never less than it had. `contract.ts` holds none of it.
+// version and digest, with what the version after it says it corrects, and never less than it had. `contract.ts` holds none of it.
 //
 // | A version of a list is | When | Moved on by |
 // |---|---|---|
@@ -1152,8 +1152,10 @@ export type RuleListFound =
   | { readonly found: "none" };
 /** Takes a view, the words of a rule or of the portion of it at issue as a team holds them, whole, and its citation or
  *  `null`; and returns the list of that rule. It is found by the words alone, against the list's text and each other
- *  printing it gives (`sameRuleText`); the citation never finds one, and only tells `other_wording` from `none`. Words
- *  that hold more or less than the rule's text or a printing find none. Never throws. */
+ *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`; but
+ *  where the words are those of several lists, as when two cities passed one text, it finds that of the citation, and
+ *  `none` where that names no one of them. Words that hold more or less than the rule's text or a printing find none.
+ *  Never throws. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export declare const ruleListFor: (
   view: View,
@@ -1169,7 +1171,8 @@ export declare const ruleListsOf: (
 ) => readonly Pick<RuleListHeld, "list" | "version" | "citation" | "title">[];
 
 /** Takes the id, version and digest of a list as somebody else's file states it, and returns whether it is one that was
- *  shipped: `current`; `corrected`, with the newest version and what it says it corrects; or `not_known`: never shipped,
+ *  shipped: `current`; `corrected`, with the newest version and, for each version after the one named, the oldest first,
+ *  what it says it corrects; or `not_known`: never shipped,
  *  shipped after this copy or checker was made, or changed by somebody. A file whose list is not known states nothing
  *  that a reader should take for Civicsmith's. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
@@ -1179,5 +1182,13 @@ export declare const ruleListKnown: (named: {
   readonly sha256: string;
 }) =>
   | { readonly is: "current" }
-  | { readonly is: "corrected"; readonly by: number; readonly why: string; readonly changed: readonly string[] }
+  | {
+      readonly is: "corrected";
+      readonly by: number;
+      readonly corrections: readonly {
+        readonly version: number;
+        readonly why: string;
+        readonly changed: readonly string[];
+      }[];
+    }
   | { readonly is: "not_known" };

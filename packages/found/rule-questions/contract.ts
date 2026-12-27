@@ -15,7 +15,7 @@
 //
 // | Step | Where the evidence shows it so | Else |
 // |---|---|---|
-// | 1. another rule overrides this one that day, and the list names none for it | none is stated (`rule_overridden`) | 2 |
+// | 1. another rule overrides this one that day, and no exception of the list stands in it | none is stated (`rule_overridden`) | 2 |
 // | 2. the rule was not in force on the day of the act (`in_force`) | `asked_nothing` | 3 |
 // | 3. it does not bind the office (`binds`) | `asked_nothing` | 4 |
 // | 4. it doesn't cover the act (`covers`) | `asked_nothing` | 5 |
@@ -25,24 +25,45 @@
 // Beside a rule that doesn't bind the office, or of which that isn't known, stands how the act compares (`compares`): a
 // difference, and never that the rule wasn't followed.
 //
-// An exception matters only where what the rule asks wasn't done, and is then always asked after. Where the ways differ: `no_measure` if everything they differ by is a question that no document can answer
-// (`judgment`), and else `undetermined`, naming each thing they differ by. What makes no difference is not named missing.
+// An exception matters only where what the rule asks wasn't done, and is then always asked after. The ways differ by a
+// thing where two of them that are alike in all else come to different outcomes; that none is stated counts as one.
+// Where everything they differ by is a question that no document can answer (`judgment`), it is `no_measure`; else
+// `undetermined`, naming each. What makes no difference is not named missing.
 //
 // Rule: why two teams come to the same outcome. By kind of question, from the same documents:
 //
 // | Kind | Read from the passage | What would make two teams differ, and what prevents it |
 // |---|---|---|
-// | `figure` | its one amount, against the rule's limit | another amount picked: a passage with two is not read; of two documents the list says which counts, and where neither does both are tried |
-// | `day` | its one day, against a day or a count from one | another calendar: only the shipped one is counted by; a day that the order within it would matter for is not known |
-// | `done` | one of the list's words for it | another reading of the words: they are the list's, and so are the words that undo them |
+// | `figure` | the amount called as the list says, against the rule's limit | another amount picked: a document of this act alone is searched whole, and every amount called so in it is tried; of two documents the list says which counts, and where neither does both are tried |
+// | `day` | the day called as the list says, against a day or a count from one | the same; and another calendar: only the shipped one of the list's place is counted by; a day that the order within it would matter for is not known |
+// | `done` | one of the list's words for it, and its day | another reading of the words: they are the list's, and so are the words that undo them; a passage of the wrong day taken for the only one |
 // | `vote` | the words that it carried or was lost, or its counts where the rule asks for a share | the same |
-// | `named` | which of the list's names the document gives itself | a member's opinion of what a thing is: none is taken |
+// | `named` | which of the list's names the document gives itself | a member's opinion of what a thing is: none is taken, and a document that gives both reads both ways |
 // | `judgment` | nothing | nobody answers it |
 // | not done | nothing found in a record the list names, held whole for the days | a gap in what one team holds: with a gap it is not known, never no |
 //
 // So what one team lacks leaves it at `undetermined`. Two teams can still differ in two ways, and `setBeside` names both: by
-// a document that one lacks and that undoes one the other relied on, as an unlisted meeting's minutes would; and by a
-// passage laid as being about this act that is about another, which only whoever lays it says, and anybody can check.
+// a document that one lacks and that undoes one the other relied on, as an unlisted meeting's minutes or a later
+// amendment would; and by what only a member says, that a document is about this act or about another: of a passage laid,
+// of a document left out, of the term a record is searched by. Each stands in the case, and anybody can check it.
+//
+// Rule: one passage doesn't speak for its document. Of a kind that is of one act alone (`ofOneAct`), such as a signed
+// contract, the program itself finds every place in the document where what is asked stands (`standsIn`), and each is
+// read beside the passage laid: "$48,000" in one clause and "not to exceed $72,000" in another are both tried, whoever
+// laid which. Of a document on several acts, such as a staff report on ten contracts, the passage alone is read.
+//
+// Rule: a thing done, or voted. It is a yes by a passage that shows it on a day that stands as asked. By a passage that
+// shows it on another day, or undone or lost, it is a no only where it can be done but once (`once`), such as a signing:
+// else it may have been done on a day besides, as a vote in February before one in March, and it is no only by silence or
+// by the keeper. Of several passages whose days stand as asked: with `last` that of the latest day governs, one that shows
+// it undone needing the silence too; with `each` a yes and an undoing show it both ways.
+//
+// Rule: silence. A record is silent on the act where each day listed, from the first looked at to the last, is held and
+// was read whole; its list of days reaches the last; every term needed is there; and each item that names the act is
+// accounted for: it holds one of the words by which the record says that the thing wasn't done there (`elsewise`, and for
+// a vote those of a lost one) and none by which it says that it was; or a passage of it was laid that shows it undone or
+// lost. Any other item that names the act leaves the question not known (`named_unread`): a contract adopted with a whole
+// consent calendar is named in an item that says nothing of a vote, and that is no silence.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //
@@ -50,14 +71,19 @@
 // - of a kind the list names for the question (`settledBy`), holding the words that such a document must hold;
 // - had from the body itself where the list asks that;
 // - words that are the file's own, or that a member checked against the page. What a machine read off an image counts
-//   for nothing until checked, since a digit misread changes an outcome.
+//   for nothing until checked, since a digit misread changes an outcome; nor is a record silent whose pages were so read.
+//
+// Rule: what was laid and gives no reading isn't passed over, since it may say otherwise. While it stands, and is of a kind
+// that counts no less than the one that governs, the question is not known, with why; only leaving it out, which every
+// reader of a case sees, ends that. Set aside by the program itself is what is no evidence for anybody (`no_copy`,
+// `not_from_body`), and a day that isn't the one asked for (`other_day`).
 //
 // A letter beyond that changes nothing: teams hold copies of one document under different letters.
 //
 // Rule: several documents. The first kind in `settledBy` that gives a reading governs; what a later kind gives is
 // `outranked`, and shown. A later kind by itself answers only where the list says so (`alone`): else the question is not
-// known, and what is missing is the better document, since that one might say otherwise and another team may hold it. Within one kind, by the question's `several`: `each` is tried, or the `last` one before the act
-// is taken, by the documents' own dates. A thing shown done by a passage of a record undoes that record's silence.
+// known, and what is missing is the better document, since that one might say otherwise and another team may hold it. Within one kind, by the question's `several`: `each` is tried, or the `last`
+// alone of those dated no later than the act, by the documents' own dates, and for a thing done or voted by its days. A thing shown done by a passage of a record undoes that record's silence.
 //
 // Rule: versions. What the steps, a reading or the canonical form of a list does is fixed by `OutcomeMethod` and
 // `ListForm`. A change that could move an outcome is a new version, a change beneath in what is read of an amount or a
@@ -89,7 +115,7 @@ export type Day = string;
 /** The text of a law a list rests on: how it is cited, its title, and its words, whole. `printings` are the same words
  *  as they are printed elsewhere with a heading, a number or a note of history about them: each holds `text` whole, and
  *  what else it holds is no part of the rule. `stood` is the first and the last day on which this wording is known to
- *  have been in force, each `null` where that isn't known. `basis` is where and on what day the text was read, in a
+ *  have been in force, each `null` where that isn't known, which then settles nothing (`RuleStands`). `basis` is where and on what day the text was read, in a
  *  profile's form. */
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 export type LawText = {
@@ -119,8 +145,9 @@ export type Settling = {
 };
 
 /** A kind of document in the order in which they count for a question: `alone`, whether its reading answers while none of
- *  a kind before it was laid. The first always does. */
-export type SettlingInTurn = Settling & { readonly alone: boolean };
+ *  a kind before it was laid, which the first always does; and `ofOneAct`, whether such a document is of one act alone,
+ *  so that it is searched whole (rule: one passage). */
+export type SettlingInTurn = Settling & { readonly alone: boolean; readonly ofOneAct: boolean };
 
 /** A day that another is held against: the act's; the one read for another question; or a day counted from either, by a
  *  time rule written as a profile's deadlines are, or a plain number of days, months or years back. */
@@ -137,8 +164,9 @@ export type DayFrom =
 /** The act's day, or the one read for another question. */
 export type DayPlain = Extract<DayFrom, { readonly the: "act" | "question" }>;
 
-/** How a day must stand to another. Days are compared whole: two that are one day are neither `before` nor `after`, and
- *  the question reads not known (`same_day`), since the order within the day isn't told. */
+/** How a day must stand to another. Days are compared whole. Where the two are one day, `on_or_before` and `on_or_after`
+ *  are met, and `before` and `after` read not known (`same_day`), since the order within the day isn't told. A limit in
+ *  hours is written so: 72 hours before a meeting is `before` the day three days earlier. */
 export type DayTest = {
   readonly stands: "before" | "on_or_before" | "on_or_after" | "after";
   readonly than: DayFrom;
@@ -147,9 +175,13 @@ export type DayTest = {
 /** From what a thing's not having been done is known: `record`, a record that would show it, held whole. `listed` is the
  *  kind of document that lists the record's days, such as the body's own calendar of meetings; `each`, what must be held
  *  for each day listed, such as its approved minutes; `from`, the first day looked at, the last being the day the
- *  question tests against, or the act's. `terms` are what such a record would name the act by, each what it is called,
- *  and whether a look needs it. `keeper` is the document in which whoever keeps the record says so in writing, with the
- *  words by which they say it, or `null` where that settles nothing. */
+ *  question tests against, or the act's, that day among them, and the latest where it may be several. A question whose
+ *  test is `after` or `on_or_after` has no last day, so it has no such record (`field_invalid`). `elsewise` are the words
+ *  by which an item that names the act says that the thing wasn't done there ("continued to", "withdrawn"). `terms` are
+ *  what such a record would name the act by: each what it is called, whether a look needs it, and the most words it may
+ *  hold, so that nobody finds a silence by searching for a longer name than the record uses. `keeper` is the document in
+ *  which whoever keeps the record says so in writing, with the words by which they say it, or `null` where that settles
+ *  nothing; it counts only when dated on or after the last day looked at. */
 // canon:q6he54 — An absence is never generalized without an authority for the generalization
 // canon:5bp3ng — Absence at one level is not evidence of absence at the next
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -159,7 +191,13 @@ export type AbsenceFrom = {
   readonly listed: Settling;
   readonly each: Settling;
   readonly from: DayFrom;
-  readonly terms: readonly { readonly term: string; readonly calls: string; readonly needed: boolean }[];
+  readonly elsewise: readonly string[];
+  readonly terms: readonly {
+    readonly term: string;
+    readonly calls: string;
+    readonly needed: boolean;
+    readonly most: number;
+  }[];
   readonly keeper: { readonly by: Settling; readonly words: readonly string[] } | null;
 };
 
@@ -170,10 +208,14 @@ export type AbsenceFrom = {
  *    and the last whose `from` isn't after the act holds.
  *  - `day`: with `test`, yes where the day read stands so; with `null` it gives a day for others to count from, and is
  *    named in no turn.
+ *  - Of both, `called` are the words by which a document calls the amount or the day asked for ("not to exceed", "total
+ *    compensation"): what is read is each that one of them stands before in the same sentence, row or line, with no other
+ *    amount or day between; with none in `called`, each there is.
  *  - `done`: yes where the passage holds one of `words` and none of `undoneBy`, and, with a `test`, the day it was done
- *    stands so. No only by `absence`, or by a day that fails the test; with `absence` `null` it is never no by silence.
+ *    stands so. One that holds a word of `undoneBy` alone shows it undone. When it is no: rule, a thing done. With
+ *    `absence` `null` and `once` false it is never no.
  *  - `vote`: as `done`, by the words that it `carried` or was `lost`. With `share`, by the counts alone: those in favor
- *    against those voting, or against the seats that the list states.
+ *    against those voting for or against, those present, or the seats that the list states; short of it, it was lost.
  *  - `named`: yes or no by which of the names the document gives itself.
  *  - `judgment`: words that ask for a judgment that no binding text and no court has given a measure ("promptly"). It is
  *    never answered. `beside` are the questions whose readings are set beside it, and `span` two of them whose days are
@@ -184,12 +226,14 @@ export type Takes =
       readonly kind: "figure";
       readonly stands: "over" | "at_least" | "under" | "at_most";
       readonly limits: readonly { readonly from: Day | null; readonly limit: Figure }[];
+      readonly called: readonly string[];
     }
-  | { readonly kind: "day"; readonly test: DayTest | null }
+  | { readonly kind: "day"; readonly test: DayTest | null; readonly called: readonly string[] }
   | {
       readonly kind: "done";
       readonly words: readonly string[];
       readonly undoneBy: readonly string[];
+      readonly once: boolean;
       readonly test: DayTest | null;
       readonly absence: AbsenceFrom | null;
     }
@@ -197,8 +241,9 @@ export type Takes =
       readonly kind: "vote";
       readonly carried: readonly string[];
       readonly lost: readonly string[];
+      readonly once: boolean;
       readonly share: {
-        readonly of: "voting" | { readonly seats: number };
+        readonly of: "voting" | "present" | { readonly seats: number };
         readonly stands: "more_than" | "at_least";
         readonly part: readonly [number, number];
       } | null;
@@ -253,7 +298,9 @@ export type Excepted = {
 };
 
 /** One stretch of a law's text and what was made of it. All stretches of a text, joined, are the text: nothing is passed
- *  over in silence. `asked` names the questions or exceptions it stands in; `asks_nothing` says why. */
+ *  over in silence. `asked` names the questions or exceptions it stands in; `asks_nothing` says why. `judgment` is for words
+ *  that no document can answer, never for what a document could answer and this form can't ask: a rule with such a part
+ *  gets no list, since "no measure" would be untrue of it. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
 export type TextPart = { readonly of: Quoted["of"]; readonly words: string } & (
   | { readonly is: "asked"; readonly by: readonly string[] }
@@ -343,7 +390,8 @@ export type ListFaultCode =
   /** A turn, a part, a day or a span names no question or exception of the list; a day question without a test, or a
    *  judgment's own reading, is used as a yes. */
   | "name_unknown"
-  /** A question is in no turn and nothing counts from it or stands beside a judgment by it. */
+  /** A question is in no turn and nothing counts from it or stands beside a judgment by it; or nothing is quoted from
+   *  another law of the list and no exception stands in it. */
   | "question_unused"
   /** Days are counted from one another in a circle. */
   | "days_circular"
@@ -402,34 +450,49 @@ export type DocumentLaid<D extends string = string> = {
 };
 
 /** One passage laid before one question: the caller's id for it; the document; what it shows; for a thing done or voted,
- *  the passage that gives its day, `null` where the one shown does or none is given; and for a vote with a share, the
- *  passages that give the counts. It holds no yes and no no. */
+ *  the passage that gives its day, `null` where the one shown does or none is given, and where both do they must give one
+ *  day (`says_several`); for a vote with a share, the passages that give the counts, `present` where the share is of
+ *  those; and `elsewhere`, every other place of a document of one act alone where what is asked stands, as `standsIn`
+ *  finds them and never as somebody chose, none for another kind of document. It holds no yes and no no. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export type Laid<D extends string = string> = {
   readonly laid: string;
   readonly of: DocumentLaid<D>;
   readonly shows: WordsRead<D>;
   readonly day: WordsRead<D> | null;
-  readonly votes: { readonly inFavor: WordsRead<D>; readonly against: WordsRead<D> } | null;
+  readonly votes: {
+    readonly inFavor: WordsRead<D>;
+    readonly against: WordsRead<D>;
+    readonly present: WordsRead<D> | null;
+  } | null;
+  readonly elsewhere: readonly WordsRead<D>[];
 };
 
-/** One look through a record: the caller's id for it; the documents that list its days, each with the days read there and
- *  the last day it reaches; for every day held, the document, whether it was looked through whole, and every item of it
- *  in which one of the terms stands, whole, so that what is named there is seen and not passed over; and the terms, each
- *  as a document of the act itself writes it. */
+/** How far a document of a record was read: every page of it, in words that are the file's own or that a member checked;
+ *  every page, some by a machine alone (`unchecked`), whose misreading of a name would look like silence; or only in
+ *  `part`. */
+export type ReadThrough = "whole" | "unchecked" | "part";
+
+/** One look through a record: the caller's id for it; the documents that list its days, each with how far it was read,
+ *  the days read there and the last day it reaches, which is never after the day it was made (`dated`), nor, where it
+ *  gives none, after the day its copy was had: a calendar printed in January can't tell that no meeting was added in
+ *  February; for every day held, the document, how far it was read, and every item of it in which one of the terms
+ *  stands, whole, so that what is named there is seen and not passed over; and the terms, each as a document of the act
+ *  itself writes it. */
 // canon:r6qz6p — A statement of absence names the search level it was found at
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type RecordLooked<D extends string = string> = {
   readonly looked: string;
   readonly listed: readonly {
     readonly of: DocumentLaid<D>;
+    readonly through: ReadThrough;
     readonly days: readonly { readonly day: Day; readonly read: WordsRead<D> }[];
     readonly reaches: Day;
   }[];
   readonly held: readonly {
     readonly day: Day;
     readonly of: DocumentLaid<D>;
-    readonly whole: boolean;
+    readonly through: ReadThrough;
     readonly named: readonly WordsRead<D>[];
   }[];
   readonly terms: readonly { readonly term: string; readonly read: WordsRead<D> }[];
@@ -454,6 +517,17 @@ export type AnswerGiven<D extends string = string> = {
  *  phrase here is held to, so that a copy and a checker find the same items. */
 export declare const termStands: (text: string, term: string) => boolean;
 
+/** Takes a list, a question of it, the whole text of a document, and the place by whose language it is read, and returns
+ *  each stretch in which what the question asks stands, by offset, in the order of the text: the amount or the day with
+ *  the word that calls it so, or a name. Two that read alike are both given. None for a kind of question but `figure`,
+ *  `day` and `named`. A copy fills `Laid.elsewhere` by this, and a checker finds the same in the text it has. */
+export declare const standsIn: (
+  list: RuleList,
+  question: string,
+  text: string,
+  place: Jurisdiction,
+) => readonly { readonly start: number; readonly end: number }[];
+
 // ---- what the record says of the rule itself ----
 
 /** Whether something is so, as its owner works it out from the record; or not known, with the owner's reason as a
@@ -462,7 +536,9 @@ export type Told = { readonly reads: "yes" | "no" } | { readonly reads: "not_kno
 /** How the rule stood on the day of the act: whether it was in force; whether it bound the office; what overrode it or
  *  the part of it at issue, each by the key the list gives that law, `null` for one the list doesn't name, or `null` in
  *  all where that can't be told; and whether each other law of the list was in force. The list's own days (`stood`) can
- *  take an outcome away here and never give one. `binds` is `no` only where the record shows that the rule doesn't reach
+ *  take an outcome away here and never give one: where the record says that a law was in force on a day outside them, or
+ *  that it wasn't on a day within both, it is not known (`rule_untold`, `law_untold`), so that a team's record of the law
+ *  can't turn an outcome that every other copy states. `binds` is `no` only where the record shows that the rule doesn't reach
  *  the office. That a member declared it a benchmark is not that, and reads not known: another team, holding the
  *  adoption that this one lacks, would else be contradicted. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -491,7 +567,7 @@ export type NotReadCode =
   | "not_from_body"
   /** The passage holds no amount, no day, or none of the words. */
   | "says_nothing"
-  /** It holds more than one amount or day: a narrower passage is laid. */
+  /** It holds more than one amount or day called as the list says, and they differ. */
   | "says_several"
   /** It holds words that do and words that undo. */
   | "says_both"
@@ -505,6 +581,11 @@ export type NotReadCode =
   | "evidence_removed"
   /** Its day is not given. */
   | "day_missing"
+  /** A day is given that can't be told: without its year, in figures that two orders of day and month read as two days, or
+   *  with an hour in another zone than the place's. */
+  | "day_unsettled"
+  /** It shows the thing done on a day other than asked for, or undone, and it may have been done on another day too. */
+  | "other_day"
   /** The two days are one, and the rule asks which came first. */
   | "same_day"
   /** The day it is held against isn't known. */
@@ -519,9 +600,9 @@ export type NotReadCode =
   | "last_untold"
   /** A day of the record is listed and not held whole, or no list of its days reaches the last day needed. */
   | "record_incomplete"
-  /** The look lacks a term it needs. */
+  /** The look lacks a term it needs, or a term holds more words than it may. */
   | "term_missing"
-  /** The record names the act in an item that holds the words sought, and no passage of it was laid. */
+  /** The record names the act in an item that isn't accounted for (rule: silence). */
   | "named_unread"
   /** The evidence shows it both ways. */
   | "shown_both_ways"
@@ -567,10 +648,11 @@ export type QuestionRead = {
   readonly outranked: readonly string[];
 };
 
-/** By what days are counted and words are read: the place's profile as shipped, never with a team's own correction; the
- *  days for which the team holds one that differs, which a count over them can't be told by; the level of the office
- *  that acted; and the first and the last day the act may have been on, `null` where that isn't known. A stranger's
- *  checker makes the same from the case. */
+/** By what days are counted and words are read: the profile of the list's own `place` alone, as shipped, never joined with
+ *  another that a team has active nor with its own correction; the days for which the team holds one that differs, which
+ *  a count over them can't be told by; the level of the office that acted; and the first and the last day the act may
+ *  have been on, in that place's zone and not the team's, `null` where no document gives it: a day that a member alone
+ *  states is none. A stranger's checker makes the same from the case. */
 // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
 export type ReadBy = {
   readonly place: Jurisdiction;
@@ -580,7 +662,8 @@ export type ReadBy = {
 };
 
 /** Takes a list, a question of it, one passage, and by what it is read, and returns what the program reads there, or why
- *  nothing: what a member is shown before they lay it. A question or a kind of document that the list hasn't got is
+ *  nothing: what a member is shown before they lay it. Where what stands elsewhere in the document reads otherwise it is
+ *  `says_several`. A question or a kind of document that the list hasn't got is
  *  `not_that_document`. It holds the day against nothing. */
 export declare const readLaid: <D extends string>(
   list: RuleList,
@@ -618,8 +701,13 @@ export type AskedNothing = "not_in_force" | "not_bound" | "not_covered" | { read
 
 /** What the evidence shows of one rule and one act: the outcome, and what it rests on.
  *
- *  - `followed`, `not_followed`: `restsOn` names every thing which, read otherwise or not known, could have moved it, and
- *    `bothWays` each question that the evidence shows two ways, the outcome being the same by each: both are printed.
+ *  `restsOn` names what the steps were taken by, `in_force` and `binds` first, then the list's questions in its order: of
+ *  each step up to the one that ended it, what made it so, which of an `all` that is so, or an `any` that isn't, is every
+ *  part, and of the others the parts that made it. Where there are several ways it is those of every way, but for a
+ *  question of which nothing is shown. `bothWays` are the questions among them that the evidence shows two ways, the
+ *  outcome being the same by each: both are printed.
+ *
+ *  - `followed`, `not_followed`: no more than that.
  *  - `asked_nothing`: why, all that hold where the ways differ in that alone.
  *  - `undetermined`: each thing missing.
  *  - `no_measure`: the judgment questions it turns on, with the days counted between two readings where the list asks
@@ -627,7 +715,8 @@ export type AskedNothing = "not_in_force" | "not_bound" | "not_covered" | { read
  *
  *  Where the rule doesn't bind the office, or that isn't known, `compares` says whether the act was as the rule asks, by
  *  the steps from `covers` on: a difference, which is stated beside the outcome and is none. It is `null` where the rule
- *  binds, where the act isn't one it covers, and where that can't be told.
+ *  binds, where it wasn't in force or that isn't known, where the act isn't one it covers or an exception holds, and
+ *  where that can't be told.
  *
  *  It is of one rule, and never of several joined; and it has no member's name, since no member made it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -660,14 +749,20 @@ export type Asked<D extends string = string> = {
   readonly by: ReadBy;
 };
 
-/** An outcome worked out: by which method, from which version of which list, what is stated, and how each question of the
- *  list reads, in its order. */
+/** How one thing of the rule itself was taken, the list's own days held beside what the record says. */
+export type StoodRead = {
+  readonly needs: Exclude<Needed, { readonly question: string }>;
+  readonly reads: "yes" | "no" | "not_known";
+};
+/** An outcome worked out: by which method, from which version of which list, what is stated, how the rule and the list's
+ *  other laws stood as they were taken, and how each question of the list reads, in its order. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export type Worked = {
   readonly method: OutcomeMethod;
   readonly list: string;
   readonly version: number;
   readonly states: Stated;
+  readonly stood: readonly StoodRead[];
   readonly reads: readonly QuestionRead[];
 };
 /** Another rule overrode this one on the day of the act, and the list doesn't name it: no outcome is stated, and the
@@ -713,19 +808,20 @@ export declare const sayings: (list: RuleList, worked: Worked) => readonly Sayin
 
 // ---- two sets of answers side by side ----
 
-/** How two workings of one list on one act stand to each other: `same`, that no question reads otherwise; `one_knows_more`,
- *  that wherever they differ one side doesn't know, and whose outcome is told by more; `differ`, naming each question
- *  that one reads yes and the other no, with what each rests on; or `not_alike`, that they are by another list or
- *  version, and are worked out again by one first. */
+/** How two workings of one list on one act stand to each other: `same`, that no question and nothing of the rule itself
+ *  reads otherwise; `one_knows_more`, that wherever they differ one side doesn't know, with what each knows that the other
+ *  doesn't; `differ`, naming each thing that one reads yes and the other no, whether of a question, with what each rests
+ *  on, or of whether the rule was in force, bound the office or was overridden, which rest on no reading here; or
+ *  `not_alike`, that they are by another list, version or method, and are worked out again by one first. */
 export type Beside =
   | { readonly is: "same" }
-  | { readonly is: "one_knows_more"; readonly first: readonly string[]; readonly second: readonly string[] }
+  | { readonly is: "one_knows_more"; readonly first: readonly Needed[]; readonly second: readonly Needed[] }
   | {
       readonly is: "differ";
       readonly on: readonly {
-        readonly question: string;
-        readonly first: readonly Shown[];
-        readonly second: readonly Shown[];
+        readonly needs: Needed;
+        readonly first: { readonly reads: "yes" | "no"; readonly shown: readonly Shown[] };
+        readonly second: { readonly reads: "yes" | "no"; readonly shown: readonly Shown[] };
       }[];
     }
   | { readonly is: "not_alike" };
