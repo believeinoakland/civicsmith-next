@@ -74,3 +74,4 @@
 - (01:49 UTC) HANDED OVER: claude/six-filings (d0d07a606); the last step's account: account.md in small-p24-h/fl24-h. How it goes on stands in the 02:05 line.
 - (six-filings) d0d07a606 is unread, src/cutting.ts and src/as-sent.ts above all. To close at landing: n4fh9ga3g,nvq71ak2d,ncg7qyzzt,naxjzfdbt,n3tfw8vcm,ntgfk1rjj (nesz30c95: check). It raised n5tc2hjyh and nast1mwzd on intake/withholding (935's: Arch told); both must be settled before filings lands. A question to Bob on a poor scan of a sent letter is in the viewer on xr88q9; option 1 is built.
 - (01:55 UTC) HANDED OVER: claude/ui-ai-panel (d7d3bd401); the last step's account: account.md in screens-ai/ui-ai-panel. How it goes on stands in the 02:05 line.
+- THE END OF PORT #24: nothing runs; every branch is merged or handed over. Port #25 has the whole.
