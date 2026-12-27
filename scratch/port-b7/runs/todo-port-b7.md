@@ -15,3 +15,7 @@
 - office STARTED (njx2k57rv, sm-b7-office off sm-b6-images)
 - 1050 opened
 - breach DONE 1050 (escalation, case-checks; closes nnpqf7m1q,nf1nezz68; negv8yfwd,nr1zc9ssx,na4sck5pp looked met). action (n58w9e95y) + action-dates (nv6r4x9fw) go with the main chain's 8a: Port #27 TOLD, also of 1042. breach-read STARTED -> p19/b7-breach/read.md. Tell Arch in the next landing's message
+- breach-read DONE e77cb7bdc: 1050 READY, queued behind 1038 (ids nnpqf7m1q,nf1nezz68,n3bgzmqxz). Closed negv8yfwd,nr1zc9ssx (1030), na4sck5pp (1001)
+- 1042 MERGED; Port #26 and Arch told
+- images-read DONE 9f2ab6e1c (large mends: hidden objects, hostile JPX/JBIG2); a second reader of that commit + the 1,337 PDF comparison again STARTED; then land 1045 (nka772ee5,n2vyfnx2y, perhaps nbjgke0xc). sm-b7-office must take 9f2ab6e1c in at its end
+- 1038 MERGED; tell Arch with 1050

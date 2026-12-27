@@ -21,8 +21,21 @@ The most that array buffers came to while a page near the ceiling was looked thr
 - **A copy may come to 32 MiB**, twice the largest document cleaned; past that it is refused. None of 1,337 real files comes near.
 - **A PDF that costs more to read than its length allows is refused as `document-too-large`,** by the bounds of 1002.
 - **`PdfDocument.revision()` stands in place of `objects()` and `pdfRevision`.** Nothing is left that gives all of a PDF's values at once.
-- **A page's content may come to 24 MiB, where it was 64** (`limit.pdf.page_content`). It stands in memory beside one of its own strings, a form that it draws or its parts joined, so 64 could not be read in a Worker in any case. The largest of 1,327 real files is some 3 MB. Past it the page is told as unread, as before, and its document isn't cleaned. A picture keeps its 64, as `limit.pdf.picture_stream`.
+- **A page's content may come to 24 MiB, where it was 64** (`limit.pdf.page_content`). It stands in memory beside one of its own strings, a form that it draws or its parts joined, so 64 could not be read in a Worker in any case. The largest of 1,327 real files is some 3 MB. Past it the page is told as unread, as before, and its document isn't cleaned: it is refused as `document-too-large`. A picture keeps its 64, as `limit.pdf.picture_stream`.
 - **A stream that comes to more than 4 MB is inflated once for its length and once more into its place,** and a predictor is undone in place. The tradeoff: large ones are inflated twice.
+
+- **The bitmaps of a JBIG2 picture that live at once may come to 84 MiB** (`limit.image.bitmaps`), and what is drawn in all to four times the largest picture. Each was held to 120 MB alone and nothing counted them together. A letter page at 600 points an inch, its content and one more picture over it, stays within; a picture of which more is held could not be read in a Worker in any case.
+- **A JPEG 2000 file whose orders name its packets a hundred times over is refused as `corrupt`,** and one whose packets state more than 250,000 segments as `image-too-large`.
+
+## Mended after the blind reading
+
+- A PDF that held a second definition of an object in an object stream, or bytes after its end or before its signature, was answered as carrying nothing to remove, so what it hid would have travelled. It is rewritten now.
+- A JPEG painted inline whose entries are parted between two of a page's contents was not seen. It is refused now.
+- A predictor undone in place changed the bytes of the file itself, where a cross-reference stream stands under no filter.
+- A copy of a PDF whose objects begin from 0 could be cut short.
+- One list of annotations or glyphs named by 60,000 objects was gone through for each (650 KB: not done in 60 s; now 5 s). The comments of 24 MB of a JBIG2 picture's globals were taken out by a list of its segments.
+- Hostile JPEG 2000 files: one of 82 bytes was decoded without end; one of 200 KB with 81,000 precincts, and one with a segment for each pass, ran out of memory. Hostile JBIG2 files: 13 MB of empty segments ran out of memory, and 147 KB of stripes ran without end. Each is now decoded or refused within two seconds.
+- A page's one content was still held twice by `found/redaction`; a member of a ZIP took the room its directory declares, whatever it holds.
 
 ## Mended on the way
 
@@ -36,11 +49,11 @@ The most that array buffers came to while a page near the ceiling was looked thr
 
 ## Tests
 
-`found/images` `test/heavy.test.ts`: twenty heavy lists, each changed, are copied in a process with a heap of 110 MB; and a copy that would be too large is refused. One case each for the object stream and the manifest. Two tests of `found/formats-pdf` that stated the ceiling of 64 state 24.
+`found/images` `test/heavy.test.ts`: twenty heavy lists, each changed, are copied in a process with a heap of 110 MB; and a copy that would be too large is refused. One case each for the object stream and the manifest, and for each fault that the blind reading found. Two tests of `found/formats-pdf` that stated the ceiling of 64 state 24.
 
 ## Looked for in its like
 
-Every other place that opens a PDF, a picture or an office file whole was gone through. One is a unit of its own: `redactFile` of a Word, Excel or OpenDocument file holds every part and its markup, and files of 12 to 95 KB end it: `njx2k57rv`. The decoders of JPEG 2000 and JBIG2 have limits, and no hostile file was tried on them.
+Every other place that opens a PDF, a picture or an office file whole was gone through. One is a unit of its own: `redactFile` of a Word, Excel or OpenDocument file holds every part and its markup, and files of 12 to 95 KB end it: `njx2k57rv`. The decoders of JPEG 2000 and JBIG2 were tried with hostile files after the blind reading (above).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
