@@ -109,3 +109,5 @@
 - 965 CAN LAND (read965d.md); its reader mends small points a-i meanwhile; then 971's two lines, land
 - h1 DONE 0c4f5aa53 (Port B #5 told)
 - h2 DONE 498411019; slice/understanding noticed.cases.ts FAILS on sm-23-g itself (decision's words show after an expunging): told Port B #5
+- s2 written 403367cbe; blind reading started -> readS2.md; asked Arch #17 on unseenConflicts
+- 02:02 Arch #17 on unseenConflicts: untold; ADDITION if cheap (no new record, no other package): "stands again, for a reason you may not see", same words whatever the cause; the decision with its tradeoff in the description. For s2's mender, with (a) EVIDENCE.shown.fact and (b) HELD_CONCERN
