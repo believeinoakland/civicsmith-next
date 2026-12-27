@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { changeAction, changeWithReason } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
@@ -607,4 +608,14 @@ export const Cases = casesObject({
       const { brief, gone } = holdsOf(later);
       assert.deepEqual([later.moved, gone, brief !== null && "template" in brief && brief.words], [true, true, null]);
     },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "the reason a packet is made for takes no mark of a machine's draft, and its briefing does": async (state, env) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who signed the lease?", { project: TIPS });
+    const marked = { words: "Please weigh this.", drafted: { draft: newDraftId(w.randomness), edited: true } };
+    const about = [{ question }];
+    assert.deepEqual(await refusedFor(w, { about, reason: marked as never }), ["arguments_malformed"]);
+    assert.equal(await refusedFor(w, { about, brief: marked }), "accepted");
+  },
 });

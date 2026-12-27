@@ -201,6 +201,7 @@ const material = ({ document, file }: Paper, at: string): Material =>
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${document}`,
+    cutFromServed: false,
     archivedCopy: null,
     attestations: [{ by: "project", at }],
     selfAttested: { by: { level: "team" }, at, reason: "The page takes no archive" },
