@@ -13,7 +13,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { FileStanding } from "@civicsmith/slice-register-list";
 import { bar, freezeAll, leaveBarring } from "./barring.ts";
-import { dropCarriers, leaveCarrier } from "./carriers.ts";
+import { forgetCarrier } from "./carriers.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
 import { changeFile, fileAt, filesFrom, setCutTold } from "./files.ts";
 import { type Barring, jobOf, rowOf } from "./moving.ts";
@@ -35,8 +35,7 @@ export const forgetter =
     forgetKept(state, tx, document, going);
     forgetSource(state, tx, document, going);
     forgetWords(state, tx, document, going, hold);
-    leaveCarrier(state, tx, document);
-    dropCarriers(state, tx, document);
+    forgetCarrier(tx, document);
   };
 type Going = Pick<Barring, "ground" | "by" | "at">;
 

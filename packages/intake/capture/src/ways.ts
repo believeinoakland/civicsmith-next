@@ -2,7 +2,7 @@
 // fetches, what is noted when its bytes came again, and what stands at an address.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { partsNamed } from "@civicsmith/intake-captured-files";
-import { canonicalJson } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress, isSameAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
@@ -72,6 +72,15 @@ export const tiesOf: typeof C.tiesOf = (capturing, documents) => {
   const parts = partsNamed(state.given.fileHold, documents).map((one) => ({ ...one, way: "part" }));
   return [...ties, ...parts] as unknown as ReturnType<typeof C.tiesOf>;
 };
+
+export const digestsOf: typeof C.digestsOf = (capturing, documents) =>
+  new Map(
+    State.of(capturing)
+      .rows(
+        sql`SELECT document, capture FROM ${DOCUMENT} WHERE capture IS NOT NULL AND document IN (SELECT value FROM json_each(${canonicalJson(documents)}))`,
+      )
+      .map((row) => [String(row.document), String(row.capture) as Sha256Hex]),
+  );
 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const arrivalNamed: typeof C.arrivalNamed = (capturing, arrival) => {

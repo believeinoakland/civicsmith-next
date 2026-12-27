@@ -1,6 +1,12 @@
 // Which documents may hold the text of another: those of the same bytes, those it was made from and those made from it, up
 // and down the line. Capture says it of the documents held; what goes with one that is expunged is written down here.
 //
+// A file stands in the line as a document does, by its digest: every document of those bytes has the same; it came out of
+// each page or archive that names it or that a register's reading took it from; and what was kept of it as a register's
+// came out of it, wherever it was read. That is the one place where a kept file and the documents that are its file meet
+// (`FilesRead`), and nobody works it out beside `Line`. Of a document that is expunged the file stays by a digest keyed by
+// this copy's own secret, so that the same file is known for what it was, held in the meantime or not.
+//
 // Whether what was declared from the one is looked for in the other, by the way that leads there:
 //
 //   way                                                       followed                        at what place
@@ -17,14 +23,22 @@
 //
 // No line is cut short, however long: what stands next to a document is read once, and for as many at once as are met;
 // and what two forms of an archive don't have in common is worked out once, for all the files that stand in the same ones.
-import { tiesOf } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
-import { isAnyLost, type Seal, type Sealed, sealDrawn, sealHeld } from "./sealing.ts";
-import type { State, Writing } from "./state.ts";
-import { GONE_LINE } from "./tables.ts";
+import { digestsOf, holdersOf, tiesOf } from "@civicsmith/intake-capture";
+import { type Id, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { joinTransaction, run as runAs, type Statement, sql } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { isAnyLost, isDocument, type Seal, type Sealed, sealDrawn, sealHeld } from "./sealing.ts";
+import { State, type Writing } from "./state.ts";
+import { GONE_LINE, LINE_KEY } from "./tables.ts";
+import { must } from "./values.ts";
 
-/** A document that has the bytes of another, or came out of it, and how. */
+/** What stands in the line for a file: its digest; or, where only a document that went tells of it, its mark. */
+export const fileOf = (sha: Sha256Hex): string => `file ${sha}`;
+const markedOf = (mark: string): string => `mark ${mark}`;
+/** The digest, or the mark, that one stands for, `null` where it stands for a document. */
+const digestIn = (one: string): Sha256Hex | null => (one.startsWith("file ") ? (one.slice(5) as Sha256Hex) : null);
+const markIn = (one: string): string | null => (one.startsWith("mark ") ? one.slice(5) : null);
+/** A document or a file that has the bytes of another, or came out of it, and how. */
 export type Tie = {
   readonly document: string;
   readonly source: string;
@@ -47,6 +61,8 @@ const AT_ONCE = 5000;
 export class Line {
   private readonly state: State;
   private seal: Seal | null | undefined;
+  /** The files that a register's rows were read from, each by its mark. */
+  private files: ReadonlyMap<string, Sha256Hex> | null = null;
   private readonly known = new Map<string, Beside>();
   private readonly kin = new Map<string, ReadonlySet<string>>();
   private readonly inside = new Map<string, ReadonlySet<string>>();
@@ -68,7 +84,7 @@ export class Line {
         kept: new Set(),
       });
     // Its own arrivals and its bytes go with a document; what was made of it still names it.
-    for (const tie of [...tiesOf(this.state.given.capturing, fresh as Id<string>[]), ...this.leftOf(fresh)]) {
+    for (const tie of [...tiesHeld(this.state, fresh), ...this.leftOf(fresh)]) {
       const [up, down] = sidesOf(tie.way);
       if (tie.document === tie.source) continue;
       this.known.get(tie.document)?.[up].add(tie.source);
@@ -76,19 +92,45 @@ export class Line {
     }
   }
   /** What was written down of these as one of a tie was expunged. */
-  private leftOf(documents: readonly string[]): readonly Tie[] {
+  private leftOf(asked: readonly string[]): readonly Tie[] {
     if (this.seal === undefined) this.seal = sealHeld(this.state);
     const { seal } = this;
     if (seal === null) return [];
+    // A document goes by the mark of its file too: by it one that came in after another went is known for the same.
+    const digests = digestsOf(this.state.given.capturing, asked.filter(isDocument));
+    const byMark = new Map<string, string[]>();
+    const note = (mark: string, one: string): void => void byMark.set(mark, [...(byMark.get(mark) ?? []), one]);
+    for (const one of asked) {
+      note(markIn(one) ?? seal.markOf(one), one);
+      const sha = digests.get(one);
+      if (sha !== undefined) note(seal.markOf(fileOf(sha)), one);
+    }
     const ties: Tie[] = [];
-    for (let from = 0; from < documents.length; from += AT_ONCE) {
-      const marks = JSON.stringify(documents.slice(from, from + AT_ONCE).map(seal.markOf));
+    const marks = [...byMark.keys()];
+    for (let from = 0; from < marks.length; from += AT_ONCE) {
+      const some = JSON.stringify(marks.slice(from, from + AT_ONCE));
       const rows = this.state.rows(
-        sql`SELECT gone, other, said FROM ${GONE_LINE} WHERE gone IN (SELECT value FROM json_each(${marks})) UNION SELECT gone, other, said FROM ${GONE_LINE} WHERE other IN (SELECT value FROM json_each(${marks}))`,
+        sql`SELECT gone, other, said FROM ${GONE_LINE} WHERE gone IN (SELECT value FROM json_each(${some})) UNION SELECT gone, other, said FROM ${GONE_LINE} WHERE other IN (SELECT value FROM json_each(${some}))`,
       );
-      for (const row of rows) ties.push(...seal.open(row as Sealed));
+      for (const row of rows as readonly Sealed[])
+        for (const tie of seal.open(row)) {
+          const file = markedOf(row.other);
+          if (tie.document !== file && tie.source !== file) ties.push(tie);
+          else
+            for (const one of [file, ...(byMark.get(row.other) ?? [])])
+              ties.push(tie.document === file ? { ...tie, document: one } : { ...tie, source: one });
+        }
+    }
+    // What a mark stands for is told of a register's file alone, since those are listed.
+    for (const one of asked) {
+      const sha = markIn(one) === null ? undefined : this.filesRead(seal).get(String(markIn(one)));
+      if (sha !== undefined) ties.push({ document: one, source: fileOf(sha), way: "same_bytes" });
     }
     return ties;
+  }
+  private filesRead(seal: Seal): ReadonlyMap<string, Sha256Hex> {
+    this.files ??= new Map((this.state.read?.files() ?? []).map((sha) => [seal.markOf(fileOf(sha)), sha]));
+    return this.files;
   }
   /** Whether something is written here that can't be read, so that no document can be told not to stand in it. */
   isLost(): boolean {
@@ -134,7 +176,7 @@ export class Line {
   wholeOf(document: string, isHeld: (one: string) => boolean): ReadonlySet<string> | null {
     const all = new Set([document]);
     for (const one of all) {
-      if (isHeld(one)) return null;
+      if (isDocument(one) && isHeld(one)) return null;
       for (const others of Object.values(this.at(one))) for (const other of others) all.add(other);
     }
     return all;
@@ -213,27 +255,62 @@ const sidesOf = (way: Tie["way"]): readonly [up: Side, down: Side] => {
   return way === "redacted" ? ["alike", "alike"] : ["around", "within"];
 };
 
+/** How what is held stands to these documents and files. */
+function tiesHeld(state: State, asked: readonly string[]): readonly Tie[] {
+  const { capturing } = state.given;
+  const documents = asked.filter(isDocument) as Id<string>[];
+  const ties: Tie[] = documents.length === 0 ? [] : [...tiesOf(capturing, documents)];
+  const files = asked.flatMap((one) => digestIn(one) ?? []);
+  if (files.length === 0 && state.read === null) return ties;
+  const own = digestsOf(capturing, documents);
+  const read = state.read?.of(documents, [...new Set([...own.values(), ...files])]) ?? [];
+  const having = [
+    ...files.flatMap((file) =>
+      holdersOf(capturing, file).map(({ document }) => ({ file, document: String(document) })),
+    ),
+    ...read.flatMap(({ as, file, document }) => (as === "source" ? [{ file, document }] : [])),
+  ];
+  const digests = digestsOf(
+    capturing,
+    having.map(({ document }) => document),
+  );
+  for (const { file, document } of having)
+    ties.push(
+      digests.get(document) === file
+        ? { document, source: fileOf(file), way: "same_bytes" }
+        : { document: fileOf(file), source: document, way: "part" },
+    );
+  const known = new Set(read.map(({ file }) => file));
+  for (const [document, file] of own)
+    if (known.has(file)) ties.push({ document, source: fileOf(file), way: "same_bytes" });
+  for (const { as, document, file } of read)
+    if (as === "kept") ties.push({ document, source: fileOf(file), way: "register_part" });
+  return ties;
+}
+
 /** Writes down, before a document goes, what of its line only its own arrivals and bytes tell: what it was made from,
- *  who has its bytes, and which files it named that no arrival says came out of it. Each is written with the one it is of
- *  and by its way, so that what goes on is judged as it was while the document stood. */
+ *  who has its bytes, which files it named that no arrival says came out of it, and, by its mark, its file. Each is
+ *  written with the one it is of and by its way, so that what goes on is judged as it was while the document stood. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function leaveLine(w: Writing): void {
   const { document, state } = w;
-  const ties = tiesOf(state.given.capturing, [document]);
+  const own = digestsOf(state.given.capturing, [document]).get(document);
+  const ties: readonly Tie[] = [
+    ...tiesHeld(state, [document]),
+    ...(own === undefined ? [] : [{ document, source: fileOf(own), way: "same_bytes" } as const]),
+  ];
   const told = new Set(
     ties.flatMap((tie) =>
       tie.source === document && sidesOf(tie.way)[1] === "within" && tie.way !== "part" ? [tie.document] : [],
     ),
   );
-  const lost = new Map<string, Tie[]>();
+  const lost = new Map<string, readonly Tie[]>();
   for (const tie of ties) {
     const isUp = tie.document === document;
     if (!isUp && (tie.way !== "part" || told.has(tie.document))) continue;
     const other = isUp ? tie.source : tie.document;
-    const of = lost.get(other) ?? [];
-    lost.set(other, of);
-    of.push(tie);
+    lost.set(other, [...(lost.get(other) ?? []), tie]);
   }
   if (lost.size > 0) {
     const seal = sealDrawn(w);
@@ -244,32 +321,54 @@ export function leaveLine(w: Writing): void {
       );
     }
   }
-  dropLines(w);
-}
-/** Takes away what is written of a line of which no document is held any more, once this one is gone, and for one of
- *  which no text is declared as kept. Where one still is, that is marked, and looked at again as the next document goes. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-function dropLines(w: Writing): void {
-  const { state, document } = w;
   const seal = sealHeld(state);
-  if (seal === null) return;
+  if (seal !== null) for (const mark of marksDone(state, seal, [document], document)) dropMark(w.run.bind(w), mark);
+}
+
+// ---- when it goes ----
+
+const dropMark = (run: (statement: Statement) => unknown, mark: string): void => {
+  run(sql`DELETE FROM ${GONE_LINE} WHERE gone = ${mark}`);
+  run(sql`DELETE FROM ${GONE_LINE} WHERE other = ${mark}`);
+};
+/** The marks of what is written of the lines of some documents, where no document of the line is held any more, but for
+ *  one that is going, and no text is declared from one as kept. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function marksDone(state: State, seal: Seal, from: Iterable<string>, going: string | null): readonly string[] {
   const line = new Line(state);
   const read = state.kept === null ? null : state.kept();
   const isKept = (one: string): boolean => state.kept === null || (read?.(one) ?? null) !== null;
-  const waiting = state
-    .rows(sql`SELECT gone, other, said FROM ${GONE_LINE} WHERE waits = 1 AND under = ${seal.name}`)
-    .flatMap((row) => seal.open(row as Sealed).map((tie) => tie.document));
-  const looked = new Set<string>();
-  for (const from of [document, ...waiting]) {
-    if (looked.has(from)) continue;
-    const all = line.wholeOf(from, (one) => one !== document && state.isHeld(one as Id<string>));
+  const [looked, done] = [new Set<string>(), new Set<string>()];
+  for (const document of from) {
+    if (looked.has(document)) continue;
+    const all = line.wholeOf(document, (one) => one !== going && state.isHeld(one as Id<string>));
     if (all === null) continue;
     for (const one of all) looked.add(one);
-    const stays = [...all].some(isKept);
-    for (const mark of [...all].map(seal.markOf))
-      for (const statement of stays
-        ? [sql`UPDATE ${GONE_LINE} SET waits = 1 WHERE gone = ${mark}`]
-        : [sql`DELETE FROM ${GONE_LINE} WHERE gone = ${mark}`, sql`DELETE FROM ${GONE_LINE} WHERE other = ${mark}`])
-        w.run(statement);
+    const documents = [...all].filter(isDocument);
+    if (!documents.some(isKept)) for (const one of documents) done.add(seal.markOf(one));
   }
+  return [...done];
 }
+
+/** How long after one look the next one is. */
+const DAY = 24 * 60 * 60_000;
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const tiesKept: typeof C.tiesKept = (text) => {
+  const state = State.of(text);
+  const [last] = state.rows(sql`SELECT looked FROM ${LINE_KEY} WHERE EXISTS (SELECT 1 FROM ${GONE_LINE})`);
+  if (last === undefined) return null;
+  return {
+    next: instantAt(last.looked === null ? 0 : Date.parse(String(last.looked)) + DAY, "millisecond"),
+    look: (open) => {
+      const tx = joinTransaction(open, state.given.store);
+      const run = (statement: Statement): unknown => must(runAs(tx, statement), "a statement");
+      const seal = sealHeld(state);
+      if (seal === null) return;
+      const gone = state
+        .rows(sql`SELECT gone, other, said FROM ${GONE_LINE} WHERE under = ${seal.name}`)
+        .flatMap((row) => seal.goneIn(row as Sealed));
+      for (const mark of marksDone(state, seal, gone, null)) dropMark(run, mark);
+      run(sql`UPDATE ${LINE_KEY} SET looked = ${state.instant()}`);
+    },
+  };
+};

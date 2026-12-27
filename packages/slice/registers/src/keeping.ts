@@ -4,7 +4,6 @@
 import { KEPT_FILE_MAX, writeLine } from "@civicsmith/found-register-files";
 import {
   armCapture,
-  arrivalsOf,
   type DocumentUnknown,
   documentFacts,
   holdersOf,
@@ -31,6 +30,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { describedNow, registerRead } from "@civicsmith/slice-register-list";
 import type * as C from "../contract.ts";
+import { filedAs, isRead } from "./carriers.ts";
 import { amends, type Cells, type Column, cellsKept, comparedOf, keptColumns, leftOut } from "./cells.ts";
 import { asPlaced, cellsAsRead, displace, notBarred, noteFound, type ToKeep, takePlace, toKeep } from "./comparing.ts";
 import { dataHeld, fileAt, fileHeld, judgeLesser, noteFile } from "./files.ts";
@@ -333,7 +333,7 @@ async function mean(
     });
     const columns = keptColumns(read);
     const put = await putRowsBy(state, run, keep, columns);
-    const sha = put.rows === 0 ? null : await apart(state, put.hash, []);
+    const sha = put.rows === 0 ? null : await apart(state, put.hash, [source.from.sha256]);
     if (sha !== null) {
       // Before any of its bytes is put by, so that they go by themselves whatever stops this run.
       state.transact(null, (tx) => accept(letGoFrom(tx, sha.sha256, unlessNamed(state))));
@@ -516,13 +516,17 @@ async function* linesOf(
   }
   yield utf8(text + "\n".repeat(blank));
 }
-/** Bytes that nobody holds: the file's own, with as many blank lines after them as that takes. */
+/** Bytes that nobody holds, and that no register's file has, or the kept file would be that file too, and one line of it
+ *  its whole: the file's own, with as many blank lines after them as that takes. */
 export async function apart(state: State, hash: ReturnType<typeof startSha256>, held: readonly string[]) {
   const line = utf8("\n");
   for (let blank = 0; ; blank += 1) {
     const sha256 = startSha256(hash.snapshot()).digest();
     const isTaken =
-      held.includes(sha256) || holdersOf(state.given.capturing, sha256).length > 0 || isNamedBy(state, sha256);
+      held.includes(sha256) ||
+      holdersOf(state.given.capturing, sha256).length > 0 ||
+      isNamedBy(state, sha256) ||
+      isRead(state, sha256);
     if (!isTaken) return { sha256, blank };
     hash.update(line);
   }
@@ -562,14 +566,6 @@ const noteKept = (tx: Transaction, reading: string, file: number, rows: number):
   void runIn(tx, sql`UPDATE ${PASS} SET owed = max(0, owed - ${rows}) WHERE file = ${file} AND reading = ${reading}`);
 
 // ---- 2. filed ----
-
-/** The document that was filed under this meaning, if it was: its bytes are nobody else's, so it is the one that arrived
- *  as a register's part since. */
-const filedAs = (state: State, { sha256, at }: Meant): InformationId | null =>
-  holdersOf(state.given.capturing, sha256).find(({ document }) => {
-    const [first] = arrivalsOf(state.given.capturing, document);
-    return first?.came === "register_part" && first.at >= at;
-  })?.document ?? null;
 
 /** The reason that stands with the file the rows were read from, and whether it is of the member whose bringing in this
  *  is, as whose the record files the document. */

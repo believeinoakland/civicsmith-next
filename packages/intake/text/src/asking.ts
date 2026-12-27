@@ -10,8 +10,9 @@ import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX, ASSISTANT_READS } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
 import { accountOf } from "./held.ts";
-import { Line } from "./line.ts";
+import { fileOf, Line } from "./line.ts";
 import { byKey, type Key } from "./missing.ts";
+import { isDocument } from "./sealing.ts";
 import { type Body, State } from "./state.ts";
 import { accept, bytesOf, must, refuse } from "./values.ts";
 
@@ -37,14 +38,15 @@ const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
 type Asked = ReturnType<typeof C.keptFrom>;
 type Kept = ReturnType<Asked>;
 const WHOLE = (): boolean => true;
-/** What tells which words of a document are kept inside the team, with what each document rests on read once; or `null`
- *  where no text at all is. */
+/** What tells which words of a document, or of a file, are kept inside the team, with what each rests on read once; or
+ *  `null` where no text at all is. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function keptBy(state: State): Asked | null {
   // Until the slot is filled nothing says which texts are kept, so all are.
   if (state.kept === null) return () => WHOLE;
-  const read = state.kept();
-  if (read === null) return null;
+  const declared = state.kept();
+  if (declared === null) return null;
+  const read = (one: string) => (isDocument(one) ? declared(one) : null);
   const line = new Line(state);
   // What was written of documents that went can't be read, so any document may be one they were tied to.
   if (line.isLost()) return () => WHOLE;
@@ -55,8 +57,9 @@ function keptBy(state: State): Asked | null {
     among.set(documents, kept);
     return kept;
   };
-  return (document, by) => {
-    const isAbove = by === "above";
+  return (of, by) => {
+    // A file is no document that anything was declared from: it's judged by those that have it and what it came out of.
+    const [document, isAbove] = typeof of === "string" ? [of, by === "above"] : [fileOf(of.file), true];
     const same = line.sameAs(document);
     // No place in one document of a line is told to be the same place in another, unless they have the same bytes.
     for (const one of line.along(document, isAbove)) if (!same.has(one) && read(one) !== null) return WHOLE;
@@ -72,13 +75,13 @@ export function keptFor(state: State, ctx: CallContext | null, readBy?: "anyone"
   if (readBy === undefined && ctx !== null && isGivenAll(ctx)) return () => null;
   let asked: ReturnType<typeof keptBy> | undefined;
   const known = new Map<string, Kept>();
-  return (document, by) => {
+  return (of, by) => {
     if (asked === undefined) asked = keptBy(state);
     if (asked === null) return null;
-    const key = `${by ?? ""} ${document}`;
+    const key = `${by ?? ""} ${typeof of === "string" ? of : fileOf(of.file)}`;
     const before = known.get(key);
     if (before !== undefined) return before;
-    const found = asked(document, by);
+    const found = asked(of, by);
     known.set(key, found);
     return found;
   };

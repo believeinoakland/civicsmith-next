@@ -16,6 +16,7 @@ import {
   readText,
   TEXT_PACKAGE,
   textsHeld,
+  tiesKept,
   type UnitShown,
   unitsNamed,
 } from "../../contract.ts";
@@ -407,10 +408,33 @@ export const Cases = casesObject({
       const waiting = left();
       await w.expunged(limited);
       assert.ok(left() >= waiting);
+      const looked = () =>
+        value(
+          w.inTx((tx) => {
+            tiesKept(w.text)?.look(tx);
+            return { ok: true, value: true };
+          }),
+        );
+      looked();
+      assert.ok(left() >= waiting);
+      assert.ok(Date.parse(tiesKept(w.text)?.next ?? "") > Date.parse(w.now()));
       w.here.kept.delete(open);
-      await w.expunged(further);
-      assert.ok(left() > 0 && left() < waiting);
+      looked();
+      assert.ok(left() < waiting);
+      // A purge, which tells nothing here, takes the last one of a line.
+      const [one, purged] = [
+        await w.brought("words of its own", "ann", [project]),
+        await w.brought("words of its own"),
+      ];
+      const then = left();
+      await w.expunged(one);
+      looked();
+      assert.ok(left() > then);
+      state.storage.sql.exec("DELETE FROM corpus__intake_capture__document WHERE document = ?", purged);
+      looked();
+      assert.equal(left(), then);
       // Rows whose key was left behind may be of any document.
+      await w.expunged(further);
       state.storage.sql.exec("DELETE FROM corpus__intake_text__line_key");
       w.here.kept.set(others, () => true);
       assert.equal(keptFrom(w.text, await w.as("assistant"))(b)?.(page(1)), true);

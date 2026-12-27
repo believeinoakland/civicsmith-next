@@ -1,136 +1,95 @@
-// Which documents have a register's file, since it is noted once, whichever of them it was read from first: each that it
-// was read from, and each that has its bytes or names them as a file of its own. Of one that is expunged the id stays,
-// sealed, for as long as rows of the file are held or a text is declared from it: a row is kept by it as before. Whoever
-// can open the administrators' part of a copy can read there which removed documents had which file. The program alone
-// uses it: no read, search, refusal or log hands out any of it.
-import { documentFacts, holdersOf } from "@civicsmith/intake-capture";
-import { keptFrom } from "@civicsmith/intake-text";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+// What a register's files are to the documents of the record: which they were read from, and which keep rows of them. It is
+// told to `intake/text` alone (`FilesRead`), whose `keptFrom` says by it, and by what it knows of documents itself, what
+// of a row, a kept file and a file is kept inside the team. Nothing here works that out, and no read, search, refusal or
+// log hands out any of it.
+import { arrivalsOf, documentFacts, holdersOf, type InformationId } from "@civicsmith/intake-capture";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { barKey, barKeyDrawn, runIn, type State, textOrNull } from "./state.ts";
+import type * as C from "../contract.ts";
+import { runIn, State } from "./state.ts";
 import { CARRIER, FILE, FILE_ALONE, KEPT_FILE, MEANT } from "./tables.ts";
-import { jsonOf } from "./values.ts";
+import { jsonOf, there } from "./values.ts";
 
-// ---- the seal ----
-
-/** An id is filled up to this, so that its length tells nothing. */
-const FILLED_TO = 64;
-const HEX = 16;
-const crossed = (secret: string, salt: string, bytes: readonly number[]): readonly number[] => {
-  const stream = [0, 1].map((n) => sha256(`${secret}\ncarrier\n${salt}\n${n}`)).join("");
-  return bytes.map((byte, at) => byte ^ Number.parseInt(stream.slice(2 * at, 2 * at + 2), HEX));
-};
-const checkOf = (secret: string, salt: string, document: string): string =>
-  sha256(`${secret}\ncarrier\n${salt}\n${document}`).slice(0, 2 * HEX);
-function sealed(secret: string, salt: string, document: string): string {
-  const bytes = crossed(
-    secret,
-    salt,
-    Array.from(document.padEnd(FILLED_TO), (one) => one.charCodeAt(0)),
-  );
-  return [salt, checkOf(secret, salt, document), bytes.map((one) => one.toString(HEX).padStart(2, "0")).join("")].join(
-    ".",
-  );
-}
-/** The id that was sealed, `null` where the secret is not the one it was sealed by. */
-function opened(secret: string | null, gone: string): string | null {
-  const [salt = "", check, said = ""] = gone.split(".");
-  if (secret === null) return null;
-  const bytes = Array.from({ length: said.length / 2 }, (_, at) =>
-    Number.parseInt(said.slice(2 * at, 2 * at + 2), HEX),
-  );
-  const document = String.fromCharCode(...crossed(secret, salt, bytes)).trimEnd();
-  return checkOf(secret, salt, document) === check ? document : null;
-}
-
-// ---- who has a file ----
-
-const isHeld = (state: State, document: string): boolean =>
-  documentFacts(state.given.capturing, [document as Id<string>])[0] !== null;
-
-/** The documents that have a file of these bytes, or had it as they were expunged; `"untold"` where one that did can't be
- *  read any more. */
-export function carriersOf(state: State, sha: string): ReadonlySet<string> | "untold" {
-  const found = new Set(holdersOf(state.given.capturing, sha as never).map(({ document }) => String(document)));
-  for (const { register, document, gone } of state.rows(
-    sql`SELECT f.register, c.document, c.gone FROM ${CARRIER} c JOIN (SELECT n, register FROM ${FILE} WHERE sha256 = ${sha} UNION ALL SELECT n, register FROM ${FILE_ALONE} WHERE sha256 = ${sha}) f ON f.n = c.file`,
-  )) {
-    const one = textOrNull(document) ?? opened(barKey(state, String(register)), String(gone));
-    if (one === null) return "untold";
-    found.add(one);
-  }
-  return found;
-}
 /** Notes that a file was read from a document that is held, whether or not the file was noted already. */
 export const noteCarrier = (state: State, tx: Transaction, file: number, document: string | null): void => {
-  if (document !== null && isHeld(state, document))
+  if (document !== null && documentFacts(state.given.capturing, [document as Id<string>])[0] !== null)
     runIn(tx, sql`INSERT INTO ${CARRIER} (file, document) VALUES (${file}, ${document}) ON CONFLICT DO NOTHING`);
 };
+/** Forgets a document that goes; `intake/text` has written down by then what it was to the files. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const forgetCarrier = (tx: Transaction, document: string): void =>
+  void runIn(tx, sql`DELETE FROM ${CARRIER} WHERE document = ${document}`);
 
-/** Seals, before a document goes, that it had the files it had. */
+/** Whether a file of some bytes was read, of any register. */
+export const isRead = (state: State, sha: string): boolean =>
+  state.one(
+    sql`SELECT 1 AS held FROM ${FILE} WHERE sha256 = ${sha} UNION ALL SELECT 1 AS held FROM ${FILE_ALONE} WHERE sha256 = ${sha} LIMIT 1`,
+  ) !== null;
+
+/** The files of some numbers, or of some bytes, by their numbers. */
+const filesOf = (
+  state: State,
+  by: "n" | "sha256",
+  list: readonly (number | string)[],
+): ReadonlyMap<number, Sha256Hex> =>
+  new Map(
+    [FILE, FILE_ALONE]
+      .flatMap((table) =>
+        state.rows(
+          by === "n"
+            ? sql`SELECT n, sha256 FROM ${table} WHERE n IN (SELECT value FROM json_each(${jsonOf(list)}))`
+            : sql`SELECT n, sha256 FROM ${table} WHERE sha256 IN (SELECT value FROM json_each(${jsonOf(list)}))`,
+        ),
+      )
+      .map((row) => [Number(row.n), String(row.sha256) as Sha256Hex]),
+  );
+
+/** What `intake/text` is told. A copy that took a kept file's place keeps its rows as that did, and one that is filed and
+ *  not held here yet keeps those it is to hold. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function leaveCarrier(state: State, tx: Transaction, document: string): void {
-  const files = runIn(
-    tx,
-    sql`SELECT n, register, sha256 FROM ${FILE} UNION ALL SELECT n, register, sha256 FROM ${FILE_ALONE}`,
-  );
-  const noted = new Set(
-    runIn(tx, sql`DELETE FROM ${CARRIER} WHERE document = ${document} RETURNING file`).map(({ file }) => Number(file)),
-  );
-  const having = new Map<string, boolean>();
-  const isHolder = (sha: string): boolean => {
-    const known =
-      having.get(sha) ??
-      holdersOf(state.given.capturing, sha as never).some((holder) => String(holder.document) === document);
-    having.set(sha, known);
-    return known;
+export const filesRead: typeof C.filesRead = (registers) => {
+  const state = State.of(registers);
+  return {
+    of: (documents, files) => {
+      const [asked, named] = [new Set(documents), filesOf(state, "sha256", files)];
+      const [list, numbers] = [jsonOf(documents), jsonOf([...named.keys()])];
+      const isAsked = (document: string, file: number): boolean => asked.has(document) || named.has(file);
+      const kept = state.rows(
+        sql`SELECT document, file FROM ${KEPT_FILE} WHERE document IS NOT NULL AND file IS NOT NULL AND stands <> 'gone' AND (document IN (SELECT value FROM json_each(${list})) OR file IN (SELECT value FROM json_each(${numbers})))`,
+      );
+      const meant = state.rows(sql`SELECT * FROM ${MEANT}`).flatMap((row) => {
+        const document = filedAs(state, { sha256: String(row.sha256) as Sha256Hex, at: String(row.at) });
+        return document !== null && isAsked(document, Number(row.file)) ? [{ document, file: row.file }] : [];
+      });
+      const sources = state.rows(
+        sql`SELECT document, file FROM ${CARRIER} WHERE document IN (SELECT value FROM json_each(${list})) OR file IN (SELECT value FROM json_each(${numbers}))`,
+      );
+      const found = [
+        ...[...kept, ...meant].map(({ document, file }) => ({ document, file, as: "kept" as const })),
+        ...sources.map(({ document, file }) => ({ document, file, as: "source" as const })),
+      ];
+      if (found.length === 0) return [];
+      const bytes = filesOf(state, "n", [...new Set(found.map(({ file }) => Number(file)))]);
+      return found.map(({ as, document, file }) => ({
+        as,
+        document: String(document),
+        file: there(bytes.get(Number(file)), "the file of a kept file"),
+      }));
+    },
+    files: () =>
+      [FILE, FILE_ALONE].flatMap((table) =>
+        state.rows(sql`SELECT DISTINCT sha256 FROM ${table}`).map(({ sha256 }) => String(sha256) as Sha256Hex),
+      ),
   };
-  for (const { n = null, register, sha256: sha } of files) {
-    if (!noted.has(Number(n)) && !isHolder(String(sha))) continue;
-    const gone = sealed(barKeyDrawn(state, tx, String(register)), state.drawn(), document);
-    runIn(tx, sql`INSERT INTO ${CARRIER} (file, gone) VALUES (${n}, ${gone})`);
-  }
-}
-/** Takes away what is sealed of a file of which nothing is held any more once a document is gone, neither rows nor a
- *  document that has it, unless a text is declared still from the one that went; that is looked at again as the next
- *  document goes. */
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function dropCarriers(state: State, tx: Transaction, document: string): void {
-  const rows = runIn(
-    tx,
-    sql`SELECT c.n, c.gone, f.register, f.sha256 FROM ${CARRIER} c JOIN (SELECT n, register, sha256 FROM ${FILE} UNION ALL SELECT n, register, sha256 FROM ${FILE_ALONE}) f ON f.n = c.file WHERE c.gone IS NOT NULL`,
-  );
-  if (rows.length === 0) return;
-  const keptIn = keptFrom(state.given.text, null);
-  const needed = new Map<string, boolean>();
-  const isNeeded = (sha: string): boolean => {
-    const known = needed.get(sha) ?? isAnyHeld(state, tx, sha, document);
-    needed.set(sha, known);
-    return known;
-  };
-  for (const { n = null, gone, register, sha256: sha } of rows) {
-    if (isNeeded(String(sha))) continue;
-    const one = opened(barKey(state, String(register)), String(gone));
-    if (one !== null && keptIn(one, "above") === null) runIn(tx, sql`DELETE FROM ${CARRIER} WHERE n = ${n}`);
-  }
-}
-/** Whether a document is held, other than one that goes, that has a file or keeps rows of it. */
-function isAnyHeld(state: State, tx: Transaction, sha: string, going: string): boolean {
-  const { capturing } = state.given;
-  const files = jsonOf(
-    runIn(
-      tx,
-      sql`SELECT n FROM ${FILE} WHERE sha256 = ${sha} UNION ALL SELECT n FROM ${FILE_ALONE} WHERE sha256 = ${sha}`,
-    ).map(({ n }) => Number(n)),
-  );
-  return (
-    holdersOf(capturing, sha as never).some((holder) => String(holder.document) !== going) ||
-    runIn(tx, sql`SELECT file FROM ${MEANT} WHERE file IN (SELECT value FROM json_each(${files})) LIMIT 1`).length >
-      0 ||
-    runIn(
-      tx,
-      sql`SELECT document FROM ${KEPT_FILE} WHERE document IS NOT NULL AND file IN (SELECT value FROM json_each(${files})) UNION SELECT document FROM ${CARRIER} WHERE document IS NOT NULL AND file IN (SELECT value FROM json_each(${files}))`,
-    ).some(({ document }) => document !== going && isHeld(state, String(document)))
-  );
-}
+};
+
+/** The document that was filed under a meaning, if it was: its bytes are nobody else's, so it is the one that arrived as a
+ *  register's part since. */
+export const filedAs = (
+  state: State,
+  { sha256, at }: { readonly sha256: Sha256Hex; readonly at: string },
+): InformationId | null =>
+  holdersOf(state.given.capturing, sha256).find(({ document }) => {
+    const [first] = arrivalsOf(state.given.capturing, document);
+    return first?.came === "register_part" && first.at >= at;
+  })?.document ?? null;

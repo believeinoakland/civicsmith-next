@@ -67,6 +67,7 @@ import { startCaptureFamily } from "@civicsmith/world-capture";
 import {
   arrivingRow,
   type FileToPlace,
+  filesRead,
   filterFor,
   type ImportsSeen,
   keepRows,
@@ -306,7 +307,7 @@ const started = starter("slice-registers", (w) => {
   value(registerReasonKept(gathering, (...given) => keepReasonBroughtIn(reviewing, ...given)));
   const places = rowPlaces(registers);
   value(registerRowPlaces(contents(w).contents, places));
-  value(registerRegisterFiles(contents(w).text, places.holds));
+  value(registerRegisterFiles(contents(w).text, places.holds, filesRead(registers)));
   const imports: Imports = { asked: new Map(), seen: () => [], listing: null };
   value(
     registerImportsSeen(
@@ -326,6 +327,8 @@ export const captureOf = (w: World) => capture(w);
 export const contentsOf = (w: World) => contents(w).contents;
 export const scannerOf = (w: World) => safe(w).scan;
 
+/** What tells which texts are kept, and of which documents. */
+export const textOf = (w: World) => contents(w).text;
 /** The package of whoever reads imports, whose transaction a stretch is marked in. */
 const READER: PackageDeclaration<"corpus"> = {
   name: packageName("registers-reader"),

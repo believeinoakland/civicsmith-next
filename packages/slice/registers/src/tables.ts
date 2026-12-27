@@ -47,17 +47,14 @@ const file = (t: Creating): readonly Statement[] => [
 /** By its bytes a file is found that another document has too. */
 const byBytes = (t: Creating): readonly Statement[] => [sql`CREATE INDEX ${t}_by_bytes ON ${t} (sha256)`];
 export const FILE = table("file", file, {}, byBytes);
-/** Every document that a file was read from, though it is noted once (`FILE.document`), or that had it as it was
- *  expunged. Of one that is gone `document` is `NULL`, and `gone` its id, sealed by the register's secret (`carriers.ts`),
- *  since a text may be declared from it still. Such a row goes once neither a kept file with rows of the file nor a
- *  document that has it is held, and no text is declared from the one that went. For administrators alone, as the secret
- *  is: whoever can open their part of a copy can read there which removed documents had which file. */
+/** Every document that a file was read from, though the file is noted once (`FILE.document`). A row goes with the
+ *  document; what that was to the file, `intake/text` keeps then. For administrators alone, since it tells that a
+ *  document has a file in it, whoever may see either. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const CARRIER = table(
   "carrier",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, file INTEGER NOT NULL, document TEXT, gone TEXT, UNIQUE (file, document))`,
+    sql`CREATE TABLE ${t} (file INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (file, document)) WITHOUT ROWID`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   forAdministrators,
@@ -156,10 +153,15 @@ export const MOVED = table("moved", (t) => [
  *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
  *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
  *  that is read for the rows it still has. */
-export const KEPT_FILE = table("kept_file", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
-  sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
-]);
+export const KEPT_FILE = table(
+  "kept_file",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
+    sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
+  ],
+  {},
+  (t) => [sql`CREATE INDEX ${t}_by_file ON ${t} (file)`],
+);
 /** A file that a reading was to keep and of which every row had been removed: none was made. For administrators alone,
  *  since it would tell of a hidden project's reading. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not

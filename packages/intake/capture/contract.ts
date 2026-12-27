@@ -179,6 +179,7 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
+  digestsOf as digestsOfImpl,
   documentsAt as documentsAtImpl,
   madeFrom as madeFromImpl,
   tiesOf as tiesOfImpl,
@@ -1462,8 +1463,8 @@ export const madeFrom: (
 
 /** Takes the handle and documents, expunged since or not, and returns each `document` held that has the same bytes as
  *  another, its `source`, or whose bytes came out of it by any arrival or by none that says so (`arrivalsUntold`), once
- *  for each way, wherever one of the two is asked of. `part`: a page or an archive names the file as its own. It may have
- *  come in by itself, so this is no ground to remove or limit it. Internal: it applies no sight. */
+ *  for each way, wherever one of the two is asked of. `part`: a page or an archive names its file, which may have come in
+ *  by itself, so this is no ground to remove or limit it. It applies no sight. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const tiesOf: (
   capturing: Capturing,
@@ -1473,6 +1474,9 @@ export const tiesOf: (
   readonly source: InformationId;
   readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
 }[] = tiesOfImpl;
+/** Gives the digest of each document held. No sight. */
+export const digestsOf: (capturing: Capturing, documents: readonly string[]) => ReadonlyMap<string, Sha256Hex> =
+  digestsOfImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the
