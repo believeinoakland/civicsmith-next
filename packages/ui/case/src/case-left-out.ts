@@ -1,0 +1,216 @@
+// What a draft leaves out: its sentences and each thing left out, by name and with why; who wrote it and who else read
+// it; and saying that one read it.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  act,
+  called,
+  expunged,
+  field,
+  form,
+  layout,
+  row,
+  said,
+  section,
+  state,
+  strong,
+  subsection,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { type CaseView, type Draft, draftOf, mayWrite, projectOf } from "./case-seen.ts";
+import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
+import { opening, overtaken, isWriting, saving, sentencesBack, writtenBy } from "./case-writing.ts";
+import { OPS } from "./ops.ts";
+import { asked, byAndWhen, courtOver, line, member, missing, orNull, sentences, told } from "./parts.ts";
+
+type LeftOut = NonNullable<Draft["parts"]["left_out"]["words"]>;
+const NONE: LeftOut = { sentences: [], exclusions: [] };
+const whole = ({ sentences: said, exclusions }: LeftOut, more: { sentences?: unknown; exclusions?: unknown } = {}) => ({
+  sentences: sentencesBack(said),
+  exclusions,
+  ...more,
+});
+
+/** Something named as left out, and why, which is another statement. Empty it is a new one. */
+function naming(view: CaseView, draft: Draft, now: LeftOut, at: number | null): View {
+  const of = `exclusion-${at}-${view.memory.done}`;
+  const one = at === null ? undefined : now.exclusions[at];
+  const over = at === null ? draft.parts.left_out.stamp : (view.memory.writing?.over ?? draft.parts.left_out.stamp);
+  return form(
+    at === null ? null : overtaken(view, draft),
+    field({
+      name: `${of}-what`,
+      label: "screen.case.exclusion-what",
+      help: "screen.case.exclusion-what-help",
+      takes: "line",
+      ownWords: true,
+      most: SENTENCE_MAX,
+      ...(one !== undefined && { starts: one.what }),
+    }),
+    field({
+      name: `${of}-why`,
+      label: "screen.case.exclusion-why",
+      help: "screen.case.exclusion-why-help",
+      takes: "lines",
+      ownWords: true,
+      most: SENTENCE_MAX,
+      ...(one !== undefined && { starts: one.why }),
+    }),
+    layout(
+      "acts",
+      saving(view, {
+        ...{ part: "left_out", over, key: of, label: at === null ? "screen.case.exclusion-add" : "screen.case.save" },
+        words: ({ typed }) => {
+          const [what, why] = [orNull(typed(`${of}-what`)), orNull(typed(`${of}-why`))];
+          if (what === null) return missing("screen.case.exclusion-what-needed");
+          if (why === null) return missing("screen.case.exclusion-why-needed");
+          return whole(now, {
+            exclusions:
+              one === undefined
+                ? [...now.exclusions, { key: null, what, why }]
+                : now.exclusions.map((each, place) => (place === at ? { ...each, what, why } : each)),
+          });
+        },
+      }),
+    ),
+  );
+}
+
+/** Who else read the statement as it now stands: each, in their own words; or that nobody but its author did. */
+// canon:jwzyms — The document states the acknowledgments of the statement, or that only its author acknowledged it
+function readers(view: CaseView, draft: Draft): View {
+  const { stamp, words } = draft.parts.left_out;
+  const read = asked(view.readings.copy);
+  return subsection(
+    "screen.case.readers",
+    layout(
+      "stack",
+      layout("small", said("screen.case.readers-say")),
+      state(
+        read,
+        ({ readings: { read: all, writer } }) => {
+          const mine = all.some(({ by }) => "member" in by && by.member === view.me?.member);
+          const may = mayWrite(view, draft) && writer !== null && writer !== view.me?.member && !mine;
+          const of = `acknowledge-${view.memory.done}`;
+          return [
+            all.length === 0
+              ? layout("note", said("screen.case.readers-none"))
+              : layout(
+                  "sheet",
+                  ...all.map(({ by, words: theirs, at }, place) =>
+                    row({
+                      key: `reader-${place}`,
+                      mark: withIcon("accepted"),
+                      words:
+                        "member" in by
+                          ? member(by.member)
+                          : by.recipient === null
+                            ? expunged
+                            : line(called(by.recipient), said("screen.case.outside-reader")),
+                      beneath: byAndWhen(null, at),
+                      says: theirs === null ? expunged : written(theirs),
+                    }),
+                  ),
+                ),
+            !may
+              ? null
+              : form(
+                  courtOver(view, OPS.acknowledgeStatement),
+                  field({
+                    name: of,
+                    label: "screen.case.acknowledge-words",
+                    help: "screen.case.acknowledge-help",
+                    takes: "lines",
+                    ownWords: true,
+                    most: SENTENCE_MAX,
+                  }),
+                  layout(
+                    "acts",
+                    act(OPS.acknowledgeStatement, {
+                      reason: "own",
+                      args: ({ typed }) => {
+                        const mineSaid = orNull(typed(of));
+                        return mineSaid === null
+                          ? missing("screen.case.acknowledge-needed")
+                          : {
+                              project: projectOf(view.address),
+                              draft: draftOf(view.address) ?? "",
+                              statement: stamp,
+                              words: mineSaid,
+                            };
+                      },
+                      ...told(view, OPS.acknowledgeStatement),
+                      then: () => view.remember({ done: view.memory.done + 1 }),
+                    }),
+                  ),
+                ),
+          ];
+        },
+        { none: () => words === null, empty: layout("note", said("screen.case.readers-nothing-yet")) },
+      ),
+    ),
+  );
+}
+
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+// canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
+export function leftOut(view: CaseView, draft: Draft): View {
+  const part = draft.parts.left_out;
+  const now = part.words ?? NONE;
+  const may = mayWrite(view, draft);
+  const isEmpty = now.sentences.length === 0 && now.exclusions.length === 0;
+  return section(
+    codeWord("case-document", "left_out"),
+    layout(
+      "stack",
+      isEmpty && part.removed === null ? layout("note", said("screen.case.left-out-none")) : null,
+      sentencesOf(view, draft, "left_out", now.sentences, (all) => whole(now, { sentences: all })),
+      now.exclusions.length === 0
+        ? null
+        : layout(
+            "sheet",
+            ...now.exclusions.map((one, at) =>
+              row({
+                key: one.key,
+                mark: withIcon("finding"),
+                words: line(said("screen.case.left-out"), strong(written(one.what))),
+                beneath: sentences(said("screen.case.why"), written(one.why)),
+                // Its sentences and what it names are one part, so an entry stands after the last sentence's place.
+                says: isWriting(view, "left_out", now.sentences.length + at) ? naming(view, draft, now, at) : null,
+                end: may
+                  ? layout(
+                      "acts",
+                      opening(
+                        view,
+                        { part: "left_out", over: part.stamp, at: now.sentences.length + at },
+                        "screen.case.change",
+                        "screen.case.change-means",
+                      ),
+                      saving(view, {
+                        ...{ part: "left_out", over: part.stamp, key: `out-${one.key}`, tone: "quiet" },
+                        label: "screen.case.take-out",
+                        words: () => whole(now, { exclusions: now.exclusions.filter((_, place) => place !== at) }),
+                      }),
+                    )
+                  : null,
+              }),
+            ),
+          ),
+      writtenBy(part),
+      may ? courtOver(view, OPS.writeDraft) : null,
+      may
+        ? adding(view, draft, "left_out", now.sentences, {
+            label: "screen.case.left-out-write",
+            help: "screen.case.left-out-help",
+            wrap: (all) => whole(now, { sentences: all }),
+          })
+        : null,
+      may ? naming(view, draft, now, null) : null,
+      may ? layout("note", said("screen.case.left-out-silence")) : null,
+      readers(view, draft),
+    ),
+    { means: "screen.case.left-out-means" },
+  );
+}

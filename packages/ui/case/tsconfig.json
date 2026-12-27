@@ -1,0 +1,86 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../slice/action-keeping"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-checks"
+    },
+    {
+      "path": "../../slice/case-document"
+    },
+    {
+      "path": "../../slice/case-drafts"
+    },
+    {
+      "path": "../../slice/case-facts"
+    },
+    {
+      "path": "../../slice/case-preparation"
+    },
+    {
+      "path": "../../slice/citing"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/projects"
+    },
+    {
+      "path": "../../slice/public-read"
+    },
+    {
+      "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/review-copies"
+    },
+    {
+      "path": "../../slice/success-records"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../shell"
+    }
+  ]
+}

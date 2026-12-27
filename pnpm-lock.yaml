@@ -15073,6 +15073,91 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/case:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-inbox':
+        specifier: workspace:*
+        version: link:../../intake/inbox
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/slice-action-keeping':
+        specifier: workspace:*
+        version: link:../../slice/action-keeping
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../../slice/bias
+      '@civicsmith/slice-case-checks':
+        specifier: workspace:*
+        version: link:../../slice/case-checks
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../../slice/case-document
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../../slice/case-drafts
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../../slice/case-facts
+      '@civicsmith/slice-case-preparation':
+        specifier: workspace:*
+        version: link:../../slice/case-preparation
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../slice/citing
+      '@civicsmith/slice-contradiction':
+        specifier: workspace:*
+        version: link:../../slice/contradiction
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../../slice/project-stances
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../../slice/projects
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../../slice/publication
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
+      '@civicsmith/slice-review-copies':
+        specifier: workspace:*
+        version: link:../../slice/review-copies
+      '@civicsmith/slice-success-records':
+        specifier: workspace:*
+        version: link:../../slice/success-records
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/document:
     dependencies:
       '@civicsmith/edge-words':
@@ -15587,6 +15672,9 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
+      '@civicsmith/ui-case':
+        specifier: workspace:*
+        version: link:../case
       '@civicsmith/ui-document':
         specifier: workspace:*
         version: link:../document
