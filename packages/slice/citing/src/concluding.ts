@@ -131,8 +131,6 @@ export function concludingWrites(
     falsifier,
     // A mark with no text under it would say that a machine drafted nothing.
     drafted: "stated" in falsifier ? asked.drafted : null,
-    // Nobody is asked: what is kept has the field until it goes from its form.
-    againstOffice: null,
     applied: [],
     lens: stampLens(state.given.bias, ctx, null),
     by: ctx.caller,

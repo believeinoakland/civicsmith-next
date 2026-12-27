@@ -129,7 +129,7 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
-import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
@@ -504,8 +504,6 @@ export const VOCABULARIES = {
   "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
-  "basis.office-answer-part": basisOfficeAnswerPart,
-  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
