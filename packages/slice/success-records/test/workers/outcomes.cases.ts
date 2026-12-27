@@ -2,7 +2,8 @@
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { endCure, reviseConsequence, supersede } from "@civicsmith/slice-determinations";
+import { endCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
+import { supersede } from "@civicsmith/slice-determinations";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";

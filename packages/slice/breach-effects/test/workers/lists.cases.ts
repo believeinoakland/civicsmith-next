@@ -1,21 +1,16 @@
 // The list of determinations, by what they name, for who sees all of it, some of it and nothing of it; and what the
 // packages above are answered of a part and a cure.
 import assert from "node:assert/strict";
-import { correctOffice } from "@civicsmith/substrate-organisations";
-import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import {
-  type ConsequenceId,
-  consequenceOf,
-  cureOf,
   type DeterminationsPage,
   determinations,
   determinationsOnFindings,
   determine,
-  linkCure,
-  outcomeStands,
-  stateAddressed,
-} from "../../contract.ts";
+} from "@civicsmith/slice-determinations";
+import { correctOffice } from "@civicsmith/substrate-organisations";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { type ConsequenceId, consequenceOf, cureOf, linkCure, outcomeStands, stateAddressed } from "../../contract.ts";
 import {
   begun,
   day,
@@ -31,7 +26,7 @@ import {
   seenBy,
   stating,
 } from "./support.ts";
-import { determinationsOf, world } from "./world.ts";
+import { breachEffectsOf, determinationsOf, world } from "./world.ts";
 
 const ANY = {
   project: null,
@@ -145,12 +140,13 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { its, of } = await begun(w);
     const handle = determinationsOf(w);
+    const effects = breachEffectsOf(w);
     const norms = [{ ...its, outcome: "noncompliant" as const }];
     const id = await determined(w, { ...of, norms });
     const part = await recorded(w, id, partOf(its));
     /** How one stands, which is marked while it does and not otherwise. */
     const stands = (one: ConsequenceId) => {
-      const { mark, ...now } = outcomeStands(handle, one) ?? assert.fail("there is such a part");
+      const { mark, ...now } = outcomeStands(effects, one) ?? assert.fail("there is such a part");
       assert.equal(mark !== null, now.stands === true);
       return now;
     };
@@ -169,9 +165,9 @@ export const Cases = casesObject({
     assert.deepEqual(stands(part.consequence), { of: [id], statement, stands: true });
 
     const whole = await w.as("ann");
-    const read = consequenceOf(handle, whole, part.consequence);
+    const read = consequenceOf(effects, whole, part.consequence);
     assert.ok(read.ok && read.value.addressed[0]?.why.words === "Paid.");
-    const unseen = [consequenceOf(handle, await w.as("dee"), part.consequence), consequenceOf(handle, whole, id)];
+    const unseen = [consequenceOf(effects, await w.as("dee"), part.consequence), consequenceOf(effects, whole, id)];
     assert.deepEqual(
       unseen.map((one) => (one.ok ? "read" : one.code)),
       ["consequence_unknown", "consequence_unknown"],
@@ -181,7 +177,7 @@ export const Cases = casesObject({
     assert.deepEqual(stands(part.consequence), { of: [anew], statement, stands: true });
     const other = await revised(w, part.consequence, partOf(its));
     assert.deepEqual([stands(part.consequence).stands, stands(other.consequence).stands], [false, false]);
-    assert.equal(outcomeStands(handle, id as never), null);
+    assert.equal(outcomeStands(effects, id as never), null);
 
     // A cure shows to who sees both its determinations, one that was ended too.
     const complies = {
@@ -192,7 +188,7 @@ export const Cases = casesObject({
     const by = await w.done("ann", determine, { project: TIPS, ...(await stating(w, complies)) });
     const linking = { breach: anew, norm: its.norm, portion: null, by: by.determination, why: null };
     const { cure } = await w.done("ann", linkCure, linking);
-    const seen = [cureOf(handle, whole, cure.cure), cureOf(handle, await w.as("dee"), cure.cure)];
+    const seen = [cureOf(effects, whole, cure.cure), cureOf(effects, await w.as("dee"), cure.cure)];
     assert.deepEqual(
       seen.map((one) => (one.ok ? one.value.stands : one.code)),
       [true, "cure_unknown"],

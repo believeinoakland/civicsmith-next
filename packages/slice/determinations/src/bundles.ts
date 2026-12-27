@@ -1,4 +1,4 @@
-// The record's own hold of these records: the two types of bundle, the edges by which each says what it rests on, and
+// The record's own hold of these records: the type of its bundle, the edges by which each says what it rests on, and
 // its document, from which a search reads the team's words.
 //
 // A document is written from the tables and never the other way, so it is no second holder of anything: whoever expunges
@@ -32,17 +32,8 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
 import { openToAll } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { CONSEQUENCE_ID, DETERMINATION_ID } from "./declare.ts";
-import {
-  type ConsequenceStated,
-  consequenceKept,
-  type DeterminationStated,
-  determinationKept,
-  latestLook,
-  type RowKept,
-  restsAt,
-  statementsOn,
-} from "./kept.ts";
+import { DETERMINATION_ID } from "./declare.ts";
+import { type DeterminationStated, determinationKept, latestLook, type RowKept, restsAt } from "./kept.ts";
 import { notesKept } from "./noted.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
@@ -55,19 +46,13 @@ import { actKept, noteSlot, type Slot, type Texts } from "./words.ts";
 const headings = Object.freeze({
   cause: must(parseHeading("## Cause"), "a heading"),
   note: must(parseHeading("## Notes"), "a heading"),
-  affected: must(parseHeading("## Affected"), "a heading"),
 });
 type Part = keyof typeof headings;
 const nameOf = (name: string): ObjectTypeName => must(parseObjectTypeName(name), "a type's name");
 export const DETERMINATION_TYPE = nameOf("determination");
-export const CONSEQUENCE_TYPE = nameOf("consequence");
 /** The one state: a record is never edited, and how it stands is worked out at each read. */
 const RECORDED = "recorded";
-const oneState = (
-  name: ObjectTypeName,
-  kind: typeof DETERMINATION_ID | typeof CONSEQUENCE_ID,
-  parts: readonly Part[],
-) =>
+const oneState = (name: ObjectTypeName, kind: typeof DETERMINATION_ID, parts: readonly Part[]) =>
   must(
     declareBundleType(name, kind, [
       {
@@ -80,11 +65,9 @@ const oneState = (
   );
 const PARTS: Readonly<Record<string, readonly Part[]>> = Object.freeze({
   [DETERMINATION_TYPE]: ["cause", "note"],
-  [CONSEQUENCE_TYPE]: ["affected"],
 });
 export const DETERMINATIONS_TYPES: readonly BundleType[] = Object.freeze([
   oneState(DETERMINATION_TYPE, DETERMINATION_ID, PARTS[DETERMINATION_TYPE] ?? []),
-  oneState(CONSEQUENCE_TYPE, CONSEQUENCE_ID, PARTS[CONSEQUENCE_TYPE] ?? []),
 ]);
 
 /** A bundle here is written by an act of this package's that names it, and by nothing else: its document says which act
@@ -214,46 +197,17 @@ export function determinationDocument(
     ],
   };
 }
-/** A part of a harm names the determination it was recorded under, so that whatever moves that one reaches it; and with
- *  what it states, whatever a member said shows that it was put right, or wasn't (`saidBy`). */
-export function consequenceDocument(
-  act: C.DeterminationActId,
-  determination: C.DeterminationId,
-  { norm, affected, extent, followsBy }: ConsequenceStated,
-  wordsAt: WordsAt,
-  saidBy: readonly C.Evidence[] = [],
-): Document {
-  const figure = extent.state === "computed" ? extent.from : null;
-  return {
-    type: CONSEQUENCE_TYPE,
-    act,
-    names: [
-      ...all([determination], "breach"),
-      ...all([norm], "norm"),
-      ...all(affected.is === "person" && affected.named !== null ? [affected.named.in.document] : [], "affected"),
-      ...all(figure === null ? [] : ["calculation" in figure ? figure.calculation : figure.fact], "figure"),
-      ...all(extent.state === "assessed" ? evidenceNamed(extent.restsOn) : [], "assessed"),
-      ...all(followsBy === null ? [] : [followsBy.question], "follows_by"),
-      ...all(evidenceNamed(saidBy), "addressed"),
-    ],
-    shown: shownAs("affected", wordsAt("affected")),
-  };
-}
 /** The document of a record as the tables hold it now. */
 function documentNow(state: State, bundle: string): Document {
   const kept = determinationKept(state, bundle);
-  if (kept !== null)
-    return determinationDocument(
-      state,
-      kept.act,
-      kept,
-      restsAt(state, latestLook(state, kept.determination).act),
-      wordsKept(state, kept.act),
-    );
-  const part = consequenceKept(state, bundle);
-  if (part === null) throw new TypeError("determinations: no record of that id");
-  const saidBy = statementsOn(state, part.consequence).flatMap(({ shownBy }) => shownBy);
-  return consequenceDocument(part.act, part.determination, part, wordsKept(state, part.act), saidBy);
+  if (kept === null) throw new TypeError("determinations: no record of that id");
+  return determinationDocument(
+    state,
+    kept.act,
+    kept,
+    restsAt(state, latestLook(state, kept.determination).act),
+    wordsKept(state, kept.act),
+  );
 }
 
 /** Each thing named that the record holds, once, by an edge that says what for. */
@@ -353,7 +307,4 @@ const teamText = (type: ObjectTypeName): TeamText => ({
     values: {},
   }),
 });
-export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([
-  teamText(DETERMINATION_TYPE),
-  teamText(CONSEQUENCE_TYPE),
-]);
+export const DETERMINATIONS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([teamText(DETERMINATION_TYPE)]);

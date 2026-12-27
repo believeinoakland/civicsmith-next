@@ -1,4 +1,4 @@
-// What the package declares of itself: its name, its two kinds of id, what it depends on, and its bounds. Its ops are
+// What the package declares of itself: its name, its kind of id, what it depends on, and its bounds. Its ops are
 // declared by the file of the section each is of.
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -28,16 +28,11 @@ export const DETERMINATION_ID: IdKind<"DETR"> = must(
   declareIdKind("DETR", "opaque", null, false),
   "the id kind of a determination",
 );
-export const CONSEQUENCE_ID: IdKind<"HARM"> = must(
-  declareIdKind("HARM", "opaque", null, false),
-  "the id kind of a part of a consequence",
-);
-
 export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([DETERMINATION_ID, CONSEQUENCE_ID]),
+  idKinds: Object.freeze([DETERMINATION_ID]),
   dependsOn: Object.freeze(
     ["store", "ops", "record", "scheduler", "work", "notice", "authority", "passages"]
       .map((name) => `kernel-${name}`)
@@ -63,7 +58,6 @@ export const DETERMINATIONS_MAX = Object.freeze({
   rows: 200,
   questions: 20,
   evidence: 50,
-  parts: 200,
 } as const);
 
 // ---- makers of ops ----
