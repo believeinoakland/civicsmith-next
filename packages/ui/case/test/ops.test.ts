@@ -34,7 +34,6 @@ import * as renditions from "@civicsmith/slice-renditions";
 import * as copies from "@civicsmith/slice-review-copies";
 import * as success from "@civicsmith/slice-success-records";
 import * as time from "@civicsmith/substrate-time";
-import * as feed from "@civicsmith/ui-feed";
 import { misnamed } from "@civicsmith/ui-shell";
 import { OPS } from "../src/ops.ts";
 
@@ -45,7 +44,7 @@ test("every op these screens ask for is the one its owner has under that name", 
       ...{ ...review, ...authority, ...instance, ...actions, ...bias, ...checks, ...caseDrafts },
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
       ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time },
-      ...{ ...inbox, ...text, ...evidence, ...renditions, ...feed, ...credentials, ...signing, ...journal },
+      ...{ ...inbox, ...text, ...evidence, ...renditions, ...credentials, ...signing, ...journal },
       ...{ ...docket, ...docketInbox, ...docketSigning, ...find, ...imports, ...arrivals, ...lenses },
     } as unknown as Parameters<typeof misnamed>[1]),
     [],

@@ -145,6 +145,7 @@ import {
   grants as grantsImpl,
   openReviewCopy as openReviewCopyImpl,
   REVIEW_COPIES_PACKAGE as REVIEW_COPIES_PACKAGEImpl,
+  readingsWaiting as readingsWaitingImpl,
   readReviewCopy as readReviewCopyImpl,
   recordReading as recordReadingImpl,
   revokeReview as revokeReviewImpl,
@@ -897,6 +898,33 @@ export const acknowledgeStatement: Op<
   "authored"
 > = acknowledgeStatementImpl;
 
+/** What a reader sent on a draft that waits: the inbox item, by which `recordReading` takes it in and `discardItems` of
+ *  `intake/inbox` puts it away; whether it is a comment, and then the part it is on, or `null` for the whole draft, or
+ *  an acknowledgment; the reader, by the name on their grant, and the grant; their words; and when it came. The name is
+ *  `null` once it was expunged. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+export type ReadingWaiting = {
+  readonly item: InboxId;
+  readonly by: { readonly recipient: ReaderName; readonly grant: GrantId };
+  readonly words: string;
+  readonly at: Instant;
+} & ({ readonly is: "comment"; readonly on: DraftPart | null } | { readonly is: "acknowledgment" });
+
+/** Takes a draft, a position (or `null`) and a limit, and answers what its readers sent that waits in the inbox, the
+ *  oldest first: all of it, whatever became of the draft or of the link it came by, and nothing that was recorded,
+ *  discarded or expunged. An item whose recording was stopped before the inbox was told waits until it is recorded
+ *  again. An empty page that has no `next`, asked for from the start, says that nothing waits. Admitted to a session of
+ *  a member who has joined the project, whether or not they may record it. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+export const readingsWaiting: Op<
+  { readonly project: string; readonly draft: string; readonly after: string | null; readonly limit: number },
+  DraftsPage<ReadingWaiting>,
+  ArgumentsMalformed | NotASession | DraftUnknown | PositionMalformed,
+  "look"
+> = readingsWaitingImpl;
+
 /** No inbox item of that id is a reader's, about a draft of that project, that the caller may see. */
 export type ReadingUnknown = "reading_unknown";
 
@@ -1030,7 +1058,8 @@ export type CopyEvidenceCode = "evidence_no_longer_shown" | "findings_changed";
  *  only by who has joined the project.
  *
  *  A To-do for each thing a reader sent that waits in the inbox, to the project's owners; any member who has joined and
- *  holds contribute may resolve it. It leaves by `recordReading`, or by `discardItems` of `intake/inbox`.
+ *  holds contribute may resolve it. It leaves by `recordReading`, or by `discardItems` of `intake/inbox`. Its subject is
+ *  the draft, and it rests on the inbox item; what waits on one draft is `readingsWaiting`'s to answer.
  *
  *  A To-do for each draft with a live grant whose evidence is `no_longer_shown`, or names a finding in `Drawn.moved`,
  *  to the member whose sight it was drawn with and the owners. It leaves by `drawCopy`, and by itself once no grant is

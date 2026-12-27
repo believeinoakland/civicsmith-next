@@ -30,7 +30,6 @@ import {
   formOf,
   isIn,
   isOwner,
-  isUnread,
   line,
   missing,
   note,
@@ -39,10 +38,9 @@ import {
   small,
   told,
   turning,
-  valueIn,
 } from "./parts.ts";
 import { removingFrom, stillHeld } from "./review-removing.ts";
-import { isOpen, MOST, type ReviewView, waitingIn, which } from "./review-seen.ts";
+import { isOpen, type ReviewView, which } from "./review-seen.ts";
 import { readerNamed } from "./review-shown.ts";
 
 type Draft = Answer<"readDraft">;
@@ -128,69 +126,60 @@ function commenting(view: ReviewView): View {
   );
 }
 
+type Waiting = Answer<"readingsWaiting">["items"][number];
+
+/** Taking in what a reader sent, or putting it away, which any member who takes part and may contribute does. */
+const takingIn = (view: ReviewView, item: string): View =>
+  layout(
+    "acts",
+    act(OPS.recordReading, {
+      key: item,
+      reason: "none",
+      args: () => ({ project: view.address.subject ?? "", item }),
+      ...told(view, OPS.recordReading),
+      then: ({ written: { counts } }) => view.remember({ uncounted: counts === false }),
+    }),
+    act(OPS.discardItems, {
+      key: item,
+      tone: "quiet",
+      args: ({ reason }) => ({ items: [item], reason }),
+      ...told(view, OPS.discardItems),
+    }),
+  );
+
+const waitingRow = (view: ReviewView, one: Waiting): View =>
+  row({
+    key: `waiting-${one.item}`,
+    mark: withIcon("clock"),
+    words: written(one.words),
+    beneath: line(
+      said(codeWord("review-copies.reading-sent.is", one.is)),
+      one.by.recipient === null ? expunged : called(one.by.recipient),
+      said("screen.case.outside-reader"),
+      byAndWhen(null, one.at),
+      one.is === "acknowledgment" || one.on === null
+        ? null
+        : sentences(said("screen.review-copy.on"), said(codeWord("case-drafts", one.on))),
+    ),
+    end: isIn(view) && contributes(view) ? takingIn(view, one.item) : null,
+  });
+
 /** What readers sent that no member has taken in yet, in their own words, which join the draft once one does. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 function waiting(view: ReviewView): View {
-  const read = asked(view.readings.waiting);
-  const may = isIn(view) && contributes(view);
+  const { memory, readings, remember } = view;
   return subsection(
     "screen.review-copy.waiting",
     layout(
       "stack",
       isOwner(view) ? null : small(said("screen.review-copy.waiting-owners")),
-      state(read, ({ given, each }) => {
-        const all = waitingIn(given, view.address.within ?? "");
-        const isWhole =
-          given.items.length < MOST && given.next === null && given.sources.every(({ failure }) => failure === null);
-        return [
-          all.length === 0
-            ? isOwner(view)
-              ? note(isWhole ? "screen.review-copy.waiting-none" : "screen.review-copy.waiting-part")
-              : null
-            : layout(
-                "sheet",
-                ...all.map(({ item, code, recipient }, place) => {
-                  const one = each[place];
-                  const held = valueIn(one);
-                  return row({
-                    key: `waiting-${item}`,
-                    mark: withIcon("clock"),
-                    words: held?.words == null ? said("screen.review-copy.waiting-unread") : written(held.words),
-                    beneath: line(
-                      said(
-                        codeWord(
-                          "review-copies.reading-sent.is",
-                          code === "acknowledgment_waits" ? "acknowledgment" : "comment",
-                        ),
-                      ),
-                      typeof recipient === "string" ? called(recipient) : null,
-                      held === null || isUnread(one) ? null : byAndWhen(null, held.received),
-                    ),
-                    end: may
-                      ? layout(
-                          "acts",
-                          act(OPS.recordReading, {
-                            key: item,
-                            reason: "none",
-                            args: () => ({ project: view.address.subject ?? "", item }),
-                            ...told(view, OPS.recordReading),
-                            then: ({ written: { counts } }) => view.remember({ uncounted: counts === false }),
-                          }),
-                          act(OPS.discardItems, {
-                            key: item,
-                            tone: "quiet",
-                            args: ({ reason }) => ({ items: [item], reason }),
-                            ...told(view, OPS.discardItems),
-                          }),
-                        )
-                      : null,
-                  });
-                }),
-              ),
-          all.length > 0 && !isWhole ? small(said("screen.review-copy.waiting-part")) : null,
-        ];
-      }),
-      view.memory.uncounted ? note("screen.review-copy.uncounted") : null,
+      state(asked(readings.waiting), ({ items, next }) => [
+        items.length === 0 && memory.waitingOn.length === 0
+          ? note("screen.review-copy.waiting-none")
+          : layout("sheet", ...items.map((one) => waitingRow(view, one))),
+        turning("waiting", memory.waitingOn, next, (waitingOn) => remember({ waitingOn })),
+      ]),
+      memory.uncounted ? note("screen.review-copy.uncounted") : null,
     ),
   );
 }

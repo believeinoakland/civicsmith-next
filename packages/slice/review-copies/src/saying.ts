@@ -1,7 +1,7 @@
 // What readers say: a member's comment and acknowledgment, and a member's recording of what a reader outside sent. What a
 // reader sends stands in `intake/inbox`, and joins a draft only here, by that member's act.
 
-import { type InboxItem, inboxItem, itemRecorded } from "@civicsmith/intake-inbox";
+import { type InboxItem, inboxItem, itemRecorded, itemsWaiting } from "@civicsmith/intake-inbox";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -14,7 +14,8 @@ import {
   draftHeld,
 } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
-import { type About, aboutOf } from "./about.ts";
+import { type About, aboutOf, beginningOf } from "./about.ts";
+import { saidBy } from "./links.ts";
 import { accept, refuse } from "./outcome.ts";
 import { afterIn, positionIn } from "./positions.ts";
 import { entered, isSession, reach } from "./reach.ts";
@@ -124,6 +125,29 @@ export const commentsRun: RunOf<typeof C.commentsOnDraft> = async (state, ctx, a
     next: last === undefined ? null : positionIn(list, Number(last.n)),
   });
 };
+
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+export const waitingRun: RunOf<typeof C.readingsWaiting> = async (state, ctx, args) => {
+  const reached = reach(state, ctx, args.project, args.draft, ["session"]);
+  if (!reached.ok) return reached;
+  const { shelf, draft } = reached.value;
+  const most = limitOf(args.limit, DRAFTS_PAGE_MAX);
+  const page = itemsWaiting(state.inbox, ctx, beginningOf(draft.draft), args.after, most);
+  if (!page.ok) return page;
+  return accept({ items: page.value.items.map((item) => waitingShown(shelf, item)), next: page.value.next });
+};
+
+function waitingShown(shelf: Shelf, item: InboxItem): C.ReadingWaiting {
+  const about = aboutOf(item);
+  if (about === null || item.words === null) throw new TypeError("review-copies: what waits says nothing");
+  return {
+    item: item.item,
+    ...(about.is === "comment" ? { is: about.is, on: about.on } : { is: about.is }),
+    by: { recipient: saidBy(shelf, about.grant), grant: about.grant },
+    words: item.words,
+    at: item.received,
+  };
+}
 
 // canon:h5yvqb — Acknowledge the exclusion statement as a second person
 // canon:n55d14 — Who may acknowledge the statement
