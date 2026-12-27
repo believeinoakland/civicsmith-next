@@ -49,7 +49,7 @@ The order among them is what the dependencies force.
 
 ### Texts for Arch to fold
 
-None is in the canon yet (looked up at 15:52 UTC), and none is Bob's word:
+**Folded since, by item [1085](rulings/1085.md):** `v2vz12`, `vs0tsj`, `gvzb94`, `7jqj2r`, and `wd1f1s`, by which the system never offers a reason for opening an escalation. Left for later: `c02xkd`, `kx7enk` and `62dj9f`. As it stood before:
 
 - `units/br-3b4/for-arch.md`: `v2vz12`, `vs0tsj`, `gvzb94`. Their code is on `main`.
 - `units/br-6b2/for-arch.md`: `7jqj2r`, `c02xkd`, with 6b-2; and one thing for Port B to know (`np3zwz5dp`).
