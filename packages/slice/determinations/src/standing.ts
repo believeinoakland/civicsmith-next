@@ -2,11 +2,10 @@
 // whoever asks. Nothing here is stored.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { EntityId } from "@civicsmith/substrate-entities";
-import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { answersPinned, heldFor, isBroken } from "./answers.ts";
+import { type BodiesPin, bodiesPinned } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
@@ -25,9 +24,9 @@ import type { State } from "./state.ts";
 
 /** What is pinned of a norm: what its owners' answers name, `null` where they couldn't be asked; how far the feeds went
  *  that tell what these turn on; what it turned on whether it was in force, and whether another version that the answer
- *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); how
- *  many offices had been read in the office's place by then; and the adoptions and impositions that were gone by then
- *  though no feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
+ *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); by
+ *  what a correction of an office is (`bodies.ts`); and the adoptions and impositions that were gone by then though no
+ *  feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
 // canon:2fvj3r — Expunging
 export type NormPin = {
   readonly named: Naming | null;
@@ -35,11 +34,9 @@ export type NormPin = {
   readonly forces: readonly Force[];
   readonly bound: Bound;
   readonly grounds: Grounds;
-  readonly offices: number;
+  readonly offices: BodiesPin;
   readonly gone: readonly string[];
 };
-const officesRead = (state: State, office: string): readonly EntityId[] =>
-  officesReadFor(state.given.organisations, office as EntityId);
 const jsonOf = (pin: NormPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
 export const pinIn = <T extends NormPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
 
@@ -56,7 +53,6 @@ export function eventReads(state: State, event: string): readonly unknown[] {
 export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
   const { state } = eyes;
   const day = actDay(state, stated.event);
-  const offices = officesRead(state, stated.office).length;
   const marked = mark(state, tx);
   const figures = stated.norms.flatMap(({ rows }) =>
     rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [{ calculation: did.calculation }] : [])),
@@ -71,6 +67,7 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
       const bound = boundBy(state, one, stated, day);
       const grounds = groundsOf(state, state.given.whole(), one, stated.office);
       const leads = [...new Set(grounds.grounds.map(({ lead }) => lead))];
+      const offices = bodiesPinned(state, one.norm);
       const gone = goneFacts(state, stated.office, leads).map(({ thing }) => thing);
       return {
         what: "norm" as const,

@@ -1529,6 +1529,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
+      readAs: (body) => officeReadAs(organisations, body),
     }),
   );
   kept(bindingsFollowExpunged(bindings, bindingsHolds.scheduler));

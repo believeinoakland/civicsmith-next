@@ -16,6 +16,7 @@ import type {
   HypothesisTest,
   Line,
   LineKind,
+  OfficeReading,
   Organisations,
   ProceedingParties,
   ProjectConcernsReader,
@@ -29,7 +30,7 @@ import type {
 import { standingLine } from "./line-acts.ts";
 import { linesAt } from "./lines.ts";
 import { partiesGone } from "./notes.ts";
-import { lastOf, readFor } from "./office-acts.ts";
+import { lastOf, lastPlace, readFor } from "./office-acts.ts";
 import { seededOfficeFor } from "./offices.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { OrgState, type OrgState as State } from "./state.ts";
@@ -152,7 +153,12 @@ export const officeReadAs = (organisations: Organisations, office: EntityId): En
   lastOf(OrgState.of(organisations).serve(), office);
 
 export const officesReadFor = (organisations: Organisations, office: EntityId): readonly EntityId[] =>
+  officeReadings(organisations, office).map((one) => one.office);
+
+export const officeReadings = (organisations: Organisations, office: EntityId): readonly OfficeReading[] =>
   readFor(OrgState.of(organisations).serve(), office);
+
+export const lastOfficeAct = (organisations: Organisations): number => lastPlace(OrgState.of(organisations).serve());
 
 export function holderOf(
   organisations: Organisations,

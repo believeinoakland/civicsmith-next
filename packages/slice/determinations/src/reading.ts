@@ -10,6 +10,7 @@ import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { heldFor, isBroken, readFor, spokenOf, untold } from "./answers.ts";
+import { unsteadyBodies } from "./bodies.ts";
 import { saysOf } from "./called.ts";
 import { normChanges } from "./changed.ts";
 import { foundToLay } from "./comparisons.ts";
@@ -293,8 +294,10 @@ function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood:
   };
   const ofFacts = [...factsTold("bindings"), ...factsTold("benchmarks")];
   const incorporations = since(state, "incorporations", stood.mark);
-  const count = moved.size + ofFacts.length + incorporations.of(bound).length;
-  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone)))];
+  // Every office read in the place of this one is told of beside this (`markOf`).
+  const corrected = new Set(unsteadyBodies(state, kept.office, one.norm, stood.offices).flatMap(({ acts }) => acts));
+  const count = moved.size + ofFacts.length + incorporations.of(bound).length + corrected.size;
+  const told = [[...moved], factsTold("unbound"), incorporations.of(new Set([...bound].map(undone))), [...corrected]];
   return count > 1 && told.some((places) => places.length > 0) ? told : [];
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they

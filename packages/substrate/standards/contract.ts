@@ -274,7 +274,8 @@ export type EditionRead = EditionInForce & { readonly removed: readonly RemovedN
 
 /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and
  *  answers which edition was in force for that body then, from the body's adoptions of every edition held under that
- *  designation; writes nothing. An adoption whose act, or an edition, is a
+ *  designation; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
+ *  that name in `substrate/norm-binding`'s contract), so an adoption by either is. An adoption whose act, or an edition, is a
  *  norm the call may not see is neither read, named nor counted (the core's `NormUnknown`). */
 // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
 export const editionInForce: Op<

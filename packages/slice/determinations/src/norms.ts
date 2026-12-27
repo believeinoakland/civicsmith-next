@@ -2,21 +2,13 @@ import { type Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { daysOfAct } from "@civicsmith/slice-norm-answers";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
-import { type BindingTurnsOn, bindingTurnsOn, bindsWithout } from "@civicsmith/substrate-norm-binding";
-import {
-  type NormId,
-  normDocuments,
-  normOf,
-  type Relation,
-  relationsAt,
-  roleKinds,
-  versionInForce,
-} from "@civicsmith/substrate-norms";
+import { type BindingTurnsOn, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
+import { type NormId, normDocuments, normOf, type Relation, relationsAt, roleKinds } from "@civicsmith/substrate-norms";
 import { type ActOf, readFor } from "./answers.ts";
 import { type Own, ownOf } from "./forces.ts";
 import type { ActDay, ActDayOf, NormThen } from "./forms.ts";
 import type { NormKept } from "./kept.ts";
-import { isOffice, officeNow } from "./spelling.ts";
+import { isOffice } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 
 // ---- what a norm said then ----
@@ -90,54 +82,6 @@ export function incorporationsOf(
   const relations = relationsAt(norms, ctx, norm, "referential");
   return relations.ok ? relations.value.filter(({ kind, to }) => kind === incorporates && to.norm === norm) : [];
 }
-/** Whether something that stood at a look, and that nothing moved since, bound the office by itself all the while, on
- *  the day of the act, which is the one it had then: nothing that was done meanwhile changed whether the norm binds it. It may bind by a norm
- *  that incorporates this one, however far, where each step between stood unmoved too. What was done to the norm's own
- *  force is not asked. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-export function boundThroughout(
-  state: State,
-  { norm }: { readonly norm: NormId },
-  { office }: { readonly office: string },
-  day: ActDay,
-  stood: Bound,
-  now: Bound,
-  isMoved: {
-    readonly force: (norm: NormId) => boolean;
-    readonly incorporation: (relation: string) => boolean;
-    readonly event: (event: string) => boolean;
-  },
-): boolean {
-  const { bindings, norms, whole } = state.given;
-  const were = new Set<string>(stood.by.flatMap(({ facts }) => facts));
-  const without = new Set<string>([
-    ...now.by.flatMap(({ facts }) => facts).filter((fact) => !were.has(fact)),
-    ...now.by.flatMap(({ events }) => events).filter(isMoved.event),
-    ...now.by.flatMap((lead) => [lead.norm, ...lead.laws]).filter((one) => one !== norm && isMoved.force(one)),
-  ]);
-  const body = officeNow(state, office);
-  const isInForce = (one: NormId, date: string): boolean => {
-    const own = versionInForce(norms, whole(), { norm: one, date });
-    return own.ok && own.value.answer.answer === "in_force";
-  };
-  /** Whether a norm binds the office by a ground of its own, not by one that incorporates it. */
-  const isGrounded = (one: NormId, date: string): boolean => {
-    const answer = bindsWithout(bindings, whole(), { norm: one, body, date }, without);
-    return answer.ok && answer.value.answer === "binds" && !answer.value.restsOn.some((by) => "incorporatedBy" in by);
-  };
-  const isBound = (date: string): boolean => {
-    const leading = new Set([norm]);
-    // Those found on the way are gone through too: a set gives what is added to it while it is read.
-    for (const one of leading) {
-      if (isGrounded(one, date)) return true;
-      for (const { id, from } of incorporationsOf(state, one))
-        if (!isMoved.incorporation(id) && !isMoved.force(from.norm) && isInForce(from.norm, date))
-          leading.add(from.norm);
-    }
-    return false;
-  };
-  return day !== "undated" && [...new Set([day.first, day.last])].every(isBound);
-}
 /** The norms that a norm's answers name: the versions of its instrument between which it can't be told, and each by
  *  whose binding it binds. By id alone, so that it may be kept: a day that an answer gives may be one that a document
  *  states, which is not to outlast it. */
@@ -158,14 +102,4 @@ export function versionsIn(
   const others = new Set(named.flat());
   others.delete(norm);
   return { others: [...others], isAnother: named.some((each) => each.length > 0 && !each.some((one) => one === norm)) };
-}
-/** By whose binding a norm binds the office, for what its answers name: itself, and each norm that leads to it there.
- *  Nothing else that leads to it put it in force for the office, or the answers would name it. */
-export function leadsIn(
-  { norm }: { readonly norm: NormId },
-  answers: readonly Naming[],
-  bounds: readonly Bound[],
-): { readonly bound: ReadonlySet<string>; readonly leads: readonly BindingTurnsOn[] } {
-  const bound = new Set<string>([norm, ...answers.flatMap(({ binding }) => binding)]);
-  return { bound, leads: bounds.flatMap(({ by }) => by).filter((one) => bound.has(one.norm)) };
 }
