@@ -50,12 +50,10 @@ const yearsFirstDay = (question: string, asks: string, test: rq.DayTest) =>
     ],
     [{ words: "The fiscal year began on 1 July 2026.", reads: { day: "2026-07-01" } }],
   );
-/** Both halves, vacancies and recruitment and retention, and that it was a public hearing: with one of them wanting it
+/** Held, since one that was only opened may have been put off with nothing presented. Both halves, vacancies and recruitment and retention, and that it was a public hearing: with one of them wanting it
  *  can't be told. */
 const HEARD = ["a", "the"].flatMap((the) => [
-  `${the} public hearing on vacancies, recruitment and retention was opened`,
   `${the} public hearing on vacancies, recruitment and retention was held`,
-  `${the} public hearing on the status of vacancies and recruitment and retention efforts was opened`,
   `${the} public hearing on the status of vacancies and recruitment and retention efforts was held`,
 ]);
 const ordinary = {
@@ -151,7 +149,21 @@ export const hearingOnJobVacancies: rq.RuleList = {
           ...ownWords(
             "vacancies",
             "job vacancies, recruitment or retention",
-            ["vacancies", "vacancy", "recruitment", "retention", "staffing", "3502.3"],
+            // By its bill's number too, and by the words such an item is often called by.
+            [
+              "vacancies",
+              "vacancy",
+              "vacant",
+              "recruitment",
+              "retention",
+              "staffing",
+              "hiring",
+              "workforce",
+              "unfilled",
+              "3502.3",
+              "ab 2561",
+              "assembly bill 2561",
+            ],
             "Report on vacancies, received and filed.",
             "vacancies",
           ),
@@ -164,7 +176,8 @@ export const hearingOnJobVacancies: rq.RuleList = {
         "Whether the board held such a public hearing before it adopted the budget is not known.",
       ],
       [
-        yes("The public hearing on vacancies, recruitment and retention was opened."),
+        yes("The public hearing on vacancies, recruitment and retention was held."),
+        nothing("The public hearing on vacancies, recruitment and retention was opened."),
         nothing("The report on vacancies was received and filed on the consent calendar."),
         nothing("The public hearing on vacancies was opened."),
       ],
