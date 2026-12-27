@@ -11,6 +11,7 @@ import {
   headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
+import { telephoneHeadings as telephoneHeadingsImpl } from "./src/heading-lines.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
@@ -20,6 +21,7 @@ import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
+import { numberSigns as numberSignsImpl } from "./src/signs.ts";
 import { needsLawyerReview as needsLawyerReviewImpl } from "./src/templates.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -605,7 +607,8 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
  *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
- *  pattern writes them. To a word of counting `#` and `%` are words too.
+ *  pattern writes them. To a word of counting `#` and `%` are words too. One more, read by `telephoneHeadings`, is what
+ *  the headings of a list of people are made of (`list_heading_words`).
  *
  *  Six more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
@@ -636,7 +639,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  heading that is these words alone, one blank between them. Of a telephone number it is `word` or `whole`. Of a part
  *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
  *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
- *  as in "address count".
+ *  as in "address count". Of a word that heads a list it is what stands under it: `name`, a name or a title; `who`, the
+ *  person by what they are; or `fact`, any other thing told of one; or else `number`, what follows the name of a number;
+ *  `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -838,10 +843,10 @@ export type ContactFinder = {
  * By a word: where one of the language's words for a telephone (`phone_words`) stands right before digits, with only
  * blanks, a note in parentheses and signs such as ":" between, or in parentheses right after them, as in "91 123 45 67
  * (his mobile)", any 5 to 15 digits are a number, whatever their shape, run together or parted by blanks, dashes,
- * points, slashes or parentheses; and so is each of 7 digits or more that follows in one list on that line, or after
+ * points, slashes or parentheses, whichever of them Unicode has (`numberSigns`); and so is each of 7 digits or more that follows in one list on that line, or after
  * "/", a blank or a line's end. Where such unlike numbers have only blanks between, where one ends is a guess. Where a
  * parcel's word is the nearer before them, they are the parcel's. None is a whole date or a range of dates, a time, or
- * an amount with commas. "Ph" is none before what the pH of water or a phase is written with: a figure such as "6.55";
+ * an amount with commas; a comma after groups enough for a number ends it, "612 345 678,214". "Ph" is none before what the pH of water or a phase is written with: a figure such as "6.55";
  * or, with no colon, one digit and then only a year, two years or an amount with cents, "Ph. 2 2025-26", "Ph. 2
  * 125000.00". "Ph: 4-1234567" is a number. A number ends at a sentence's point, at a line's end after nine digits run
  * together, and before a date, a time, a street or a North American number.
@@ -856,7 +861,7 @@ export type ContactFinder = {
  * to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign, but for a letter with a
  * colon, which takes digits of any shape, these are none by theirs: a postal code with four digits more, "94612-2034",
  * before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and spans of them; two clock
- * hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two fours that begin with 1
+ * hours that a dash joins, their minutes by fives, "0900-1700"; a range of two fives less than 2,000 apart, or of two fours that begin with 1
  * or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and
  * a section of a code, "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a
  * name's initial and a sum or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1
@@ -968,6 +973,49 @@ export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
  *  is found whatever its heading says, so a caller asks of both. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const headingLabel: (heading: string) => string = headingLabelImpl;
+
+/** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words stand over a column of
+ *  telephone numbers. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
+ *  nothing is a heading. Pure; none throws.
+ *
+ *  `inLine` answers their labels, as `headingLabel` writes them, in the line's order. A line of headings is one made up of
+ *  heading words alone (`list_heading_words`, the words of a telephone, an address, an e-mail address or an extension, a
+ *  parcel's, "case no." and the like, the profiles' `roster_headers`), however they are parted, with "and", "of", "no." and
+ *  "number" among them: "Name and Phone", "Name Phone Term of Office", "Phone Number". Any other word makes a name or a
+ *  sentence of it, and it answers none: "Oakland Mobile Crisis Team", "Telephone or Zoom", and "Vessel Phone Berth" too.
+ *  In such a line a word that says so with no colon, as "phone" and "mobile" do in `contactFinder`, counts at the line's
+ *  end, before "number" or another such word, and anywhere beside a name, who is listed, an address, an e-mail address or
+ *  an extension; not before what it is no telephone's before, "mobile home". One that a colon alone makes so, as "home",
+ *  "office" or "contact", counts where the line is it alone, or beside a name, a title, one of those addresses or an
+ *  extension, but not where a blank alone parts it from the heading of another column but an extension's, "Home Address",
+ *  "Work Type" or "Work Order No.". None counts after "of". A name made of such words alone,
+ *  "Department Telephone", can't be told from a heading and counts.
+ *
+ *  `isTotal` says whether the words before a figure count or sum up, as "Grand total" does and "Per Olsen" doesn't.
+ *
+ *  `isAnothers` says whether the words that stand between a figure and what is before it on its line name another thing's
+ *  number: "Permit", "account" or "Case no.", as `contactFinder` has it, and "Parcel". What it takes for one only with
+ *  "no.", "file" or "order", does so here too where nothing else stands there, "Purchase order", or in small letters; so
+ *  "Jimmy Page" names nobody's file, and "Page" alone does. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type TelephoneHeadings = {
+  readonly inLine: (line: string) => readonly string[];
+  readonly isTotal: (words: string) => boolean;
+  readonly isAnothers: (words: string) => boolean;
+};
+/** Takes a view, and returns what tells the headings of telephone numbers in its language. It is made once and asked of
+ *  many lines. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const telephoneHeadings: (view: View) => TelephoneHeadings = telephoneHeadingsImpl;
+
+/** Takes a text, and returns it with every sign that may stand between the digits of one number written as the
+ *  keyboard's: "-" for each dash, hyphen and minus that Unicode has, "." for each full stop, "\u00b7" for each dot at half
+ *  height, "/" for each stroke, and a blank for what parts digits and shows nothing. A comma that parts a number of 7 to
+ *  15 digits from the next cell is written ";", so that "612 345 678,214" ends where the number does and "214,612 345
+ *  678" begins where it does, which no amount's thousands would tell. Every character keeps its place. Whoever reads the
+ *  numbers of a text by its own patterns reads them in this, so that there is one list of such signs. Pure. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const numberSigns: (text: string) => string = numberSignsImpl;
 
 /** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
 export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;
