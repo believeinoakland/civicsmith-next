@@ -489,7 +489,8 @@ export type CaseMoved = {
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
  *  given before it began had marked is dealt with, and is `untold` no more. A text of a form or a method this program no
- *  longer writes is `check_fails`. Internal: it applies no sight. */
+ *  longer writes is `check_fails`, and so is one of which the published record refuses since what it states of a rule or
+ *  what a member's own words say. Internal: it applies no sight. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
