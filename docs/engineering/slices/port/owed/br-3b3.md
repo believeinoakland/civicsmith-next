@@ -8,13 +8,18 @@ Unit 3b-3 of [`determinations-answers.md`](../../contracts/determinations-answer
 - From `br-3a.md`: a declared benchmark is taken and reads undetermined; `norm_not_binding` and `norm_binding_undetermined` are gone.
 - From `screens-answers.md` §7: 1 (`NormShown.says`), 2 (`QuestionShown.form`, `NormRead.list`), 3 (`LaidShown.asLaid`), 4 (the words), 11 (`readBeforeLaying` tells no outcome), and `actCalled`.
 
+## Owed by others
+
+- `ui/matter`, not on `main` yet (unit 10a): `DeterminationHeld.causesSaid` of `slice/determinations` gives the acts that said a cause, to be removed for good though the page gives no cause now.
+
 ## Must act
 
 - `slice/determinations` `actCalled` -> `slice/success-records`, `slice/filings`: call an act by it, and take the table of kinds out of `slice/success-records` (`src/said.ts`). Units 6b-2 and 9b.
 - `slice/determinations` `NormShown.outcome` -> `slice/success-records` (`src/stating.ts`, `normStated`): until 6b-2 a case takes the bridge's `outcome` and never asks `statementOf` with which documents may go. So it could print "noncompliant" where the outcome rests on a paper it can't publish, or one left out on a member's word that it doesn't show; and "unclear" for a rule that asked nothing or has no list. No case may be published from a copy with this unit and without 6b-2.
-- `slice/determinations` `DeterminationHeld.causesSaid` -> `ui/matter`: the acts that said a cause, to be removed for good though the page gives no cause now. Unit 10a.
-- `slice/determinations` `DeterminationInLine` -> `slice/breach-effects`: read `reads` and `wasBroken`; `determined` goes with unit 3b-4.
+- `slice/determinations` `DeterminationInLine` -> `slice/breach-effects`: read `reads` and `wasBroken`; `determined` goes with unit 3b-4. It names its call already (`within`), so that a norm is worked out once in one.
 - `slice/determinations` `DeterminationsChanged` -> `slice/success-records`, `slice/escalation`: hear `restated`, `answered` and `cause`. Units 6b-2 and 8.
+- `slice/determinations` `determinations` -> none: a listing may leave out `reads`, as `ui/case` does.
 - `slice/determinations` * -> none: the rest compiles by the bridge's names until 12a.
 - `slice/norm-answers` `readBeforeLaying` -> none: nobody read its outcome.
 - `slice/norm-answers` * -> none: fields added, `Shows.aboutOthers` and `NormHeld.toldToAll` among them.
+- `found/jurisdictions` * -> none: a third list for the place of tests, `port-ellery-contracts-harbour-board`, by which one act keeps one rule and breaks another; `ruleOf(w, "board", office)` of `tools/world-determinations` gives its rule.
