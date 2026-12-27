@@ -6,8 +6,8 @@
 // | It is told of | By |
 // |---|---|
 // | a determination on the case's findings, or one that an outcome names | how it stands and, while live, the mark of how it reads, with what is said of another team's work it rests on; `determinationsChangedAfter` |
-// | a cure carried | whether it stands, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
-// | a harm carried | its latest statement, whether it stands, and the mark of its determination |
+// | a cure carried | whether it stands, what is held of what shows it, and the mark of both its determinations; `determinationsChangedAfter`, of its breach |
+// | a harm carried | its latest statement, whether it stands, what is held of what shows it, and the mark of its determination |
 // | a success carried | what took its place; what the questions that show it come to, and whether that is more than the team's own acts; `questionsChangedAfter` and `projectChangedAfter`, of each question under it |
 // | an outcome carried, withdrawn, stated or expunged | the feed here |
 // | anything that rests on a held finding | nothing, until its case is known to be published |
@@ -26,7 +26,8 @@ import {
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
-import { type Carried, carriedHeld, evidenceOf, waitingFor } from "./outcomes.ts";
+import { thingOf } from "./eyes.ts";
+import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
 import type { Happened, State } from "./state.ts";
 import { replacedBy } from "./successes.ts";
@@ -87,11 +88,14 @@ const isOnHeld = (state: State, { of }: Carried): boolean =>
   of.kind !== "success" && outcomeStands(state.given.effects, of.id as Id<"HARM">)?.stands === null;
 
 /** What of a determination changes what a case says of it. That it was made, that another took its place and what was
- *  said of its harm is in how things stand, as are words of it that no case states. */
+ *  said of its harm is in how things stand, as are words of it that no case states. That something was laid, left out or
+ *  asked for, and no outcome changed, isn't told by the feed: what bears on an outcome is in the mark. */
 const TELLS: ReadonlySet<DeterminationsChanged["did"]> = new Set<DeterminationsChanged["did"]>([
   "unsettled",
   "settled",
   "republished",
+  "restated",
+  "cause",
   "cause_expunged",
 ]);
 /** What moved on a question that bears on what its answer rests on. */
@@ -123,16 +127,20 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
       for (const question of rests.rests.keys()) questions.add(question);
       const later = replacedBy(state, id);
       const { shows } = showsOtherwise(state, rests, evidence);
+      const shownBy = outcomeShownBy(state, one.of).map(thingOf);
       // One that is over by its own record is so whatever its evidence comes to.
       if (shows === "untold" && later === null && gone !== "expunged") return null;
-      stands.push([carried, gone, later, shows, answers]);
+      stands.push([carried, gone, later, shows, answers, shownBy]);
       continue;
     }
     const now = outcomeStands(effects, id as Id<"HARM">);
     if (now?.stands === null) continue;
     for (const determination of now?.of ?? []) told.add(determination);
     if (kind === "cure") for (const determination of now?.of ?? []) breaches.add(determination);
-    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, now?.statement === statement]);
+    // What showed it may have gone, by which it is stated no more.
+    const shownBy = outcomeShownBy(state, one.of).map(thingOf);
+    const same = now?.statement === statement;
+    stands.push([carried, gone, now?.of ?? null, now?.stands ?? null, now?.mark ?? null, same, shownBy]);
   }
   return { stood: markOf(stands), told, breaches, questions };
 }

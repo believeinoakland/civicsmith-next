@@ -18,7 +18,7 @@ import {
   type SuccessActId,
   withdrawCarried,
 } from "../../contract.ts";
-import { caseOf } from "./given.ts";
+import { caseOf, readsOf } from "./given.ts";
 import {
   breach,
   carrying,
@@ -71,17 +71,14 @@ export const Cases = casesObject({
       const read = await given.read();
       assert.ok(read);
       assert.deepEqual(given.faults(read), []);
-      assert.deepEqual(
-        read.determinations.map(({ norms: judged }) => judged.map(({ outcome }) => outcome)),
-        [["noncompliant"], ["noncompliant"], ["unclear"], ["compliant"]],
-      );
-      const [first, one, open] = read.determinations;
+      assert.deepEqual(readsOf(read), [["not_followed"], ["not_followed"], ["undetermined"], ["followed"]]);
+      const [, one] = read.determinations;
       assert.deepEqual(
         [one?.determination, one?.act, one?.rests, one?.cause, one?.by],
         [
           broken,
           {
-            what: "An award",
+            what: "An award of 2024-07-01",
             office: OFFICE,
             when: { value: "2024-07-01", precision: "day", zone: "America/Halifax" },
             actedBy: [],
@@ -91,29 +88,28 @@ export const Cases = casesObject({
           { level: "name", name: "ann" },
         ],
       );
-      assert.deepEqual(open?.norms[0]?.questions, ["Was the rule waived for that lease?"]);
       const { edition } = other;
       const [own, their] = read.determinations[3]?.rests ?? [];
       assert.deepEqual(own, { from: "this_case", finding: given.key });
       const theirs = their?.from === "published" ? [their.case, their.edition, their.finding, their.claim] : [];
       assert.deepEqual(theirs, [edition.case, edition.edition, other.question, "It was not"]);
       assert.equal(their?.from === "published" && their.published.address, editionAddress(edition));
-      const [judged] = one?.norms ?? [];
+      const [judged] = one?.rules ?? [];
+      assert.deepEqual([one?.norms, one?.effect, judged?.rows, judged && "before" in judged], [[], null, [], false]);
       assert.deepEqual(
         [judged?.citedAs, judged?.inForce.answer, judged?.binding.answer, judged?.binding.body],
         [its.citation, "in_force", "binds", OFFICE],
       );
-      // Whether the case carries a document or not, none of its words are said here.
-      assert.deepEqual(judged?.done, {
-        says: "What was done stands in the material shown here.",
-        shownBy: [{ to: "material", material: given.paper }],
-      });
-      assert.deepEqual(first?.norms[0]?.done, {
-        says: "What was done stands in material that this case does not carry.",
-        shownBy: [{ notCarried: true }],
-      });
+      // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+      assert.ok(judged && "says" in judged && judged.says.includes("“An award of 2024-07-01”"), JSON.stringify(judged));
+      // What it brings is settled alike each time, and once more of what was composed.
+      const [once, again] = [given.settle(), given.settle()];
+      assert.deepEqual(once.answer, again.answer);
+      assert.deepEqual([once.answer?.brings, once.answer?.holdBack], [once.could, []]);
+      assert.ok(once.answer?.brings.every(({ findings }) => findings.join() === its.found.question));
       assert.deepEqual(read.drafted, [{ part: "determinations", then: "adopted" }]);
       assert.deepEqual([read.undetermined, read.waiting, read.ended, read.unseen], [[], [], [], false]);
+      assert.deepEqual([read.unstated, read.otherwise, read.unbroken, read.shownNoMore], [[], [], [], []]);
 
       // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
       // Whose act each is of is told before the case can state any, of the same ones.
@@ -135,7 +131,7 @@ export const Cases = casesObject({
       assert.deepEqual(after?.determinations[1]?.cause, "not_established");
       assert.deepEqual([given.faults(after as never), after?.drafted], [[], []]);
 
-      // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
       given.moved();
       await placed(w, edition, { kind: "withdrawal", shelf: "listed", reason: "We misread the log." }, null);
       assert.equal(given.moved(), true, "it fell, though nobody noted it yet");

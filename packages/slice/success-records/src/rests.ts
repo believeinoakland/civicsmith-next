@@ -11,10 +11,12 @@ import {
   type Evidence,
   type NormShown,
 } from "@civicsmith/slice-determinations";
+import { type LaidShown, stoodFor } from "@civicsmith/slice-norm-answers";
 import { adoptionsOf, type BindingBasis, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import {
   type Norm,
   type NormId,
+  normDocuments,
   normOf,
   overridesAt,
   relationsAt,
@@ -22,6 +24,8 @@ import {
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import { eventDateHeld, eventDocuments } from "@civicsmith/substrate-time";
+import { attestedBy } from "./act-told.ts";
+import { countsIn, isHeld } from "./held.ts";
 import { type Carried, evidenceOf } from "./outcomes.ts";
 import { isPiece } from "./said.ts";
 import type { State } from "./state.ts";
@@ -217,22 +221,53 @@ const findingRests = (on: DeterminationHeld["rests"][number]): readonly RestedOn
   return [{ kind: "published_case", case: on.at.case, edition: on.at.edition, finding: on.finding }];
 };
 
+/** The documents that count for a rule in its project: what was laid before a question of its list, looked through, or
+ *  left out, with what shows why; and what says how the rule stood and of which bodies the office is part, whatever list
+ *  it has or lacks. Held back from a case or not, each is among them. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function answersRests(state: State, { project, act }: DeterminationHeld, norm: NormShown): readonly RestedOn[] {
+  const laid = (one: LaidShown): readonly string[] =>
+    one.is === "stands" ? one.documents.flatMap(({ document }) => document ?? []) : [];
+  const answers = norm.answers.flatMap((one) => [
+    ...one.laid.flatMap(laid),
+    ...one.leftOut.flatMap(({ what, shownBy: by }) => [
+      ...("document" in what ? [what.document] : what.laid.documents.flatMap(({ document }) => document ?? [])),
+      ...by.map(({ document }) => document),
+    ]),
+  ]);
+  const of = { project, event: act.event ?? "", office: act.office, norm: norm.norm, portion: norm.portion };
+  const stood = stoodFor(state.given.answers, of, null, null);
+  const all = new Set<string>([...answers, ...(stood?.rests ?? []), ...(stood?.partOf ?? [])]);
+  return [...all].filter((one) => countsIn(state, project, one)).map((one) => ({ document: one as Id<string> }));
+}
+/** Leaves out what is held and doesn't count in the project: another project's paper moves nothing here, and nothing says
+ *  so. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const countingIn = (state: State, project: Id<string>, all: readonly RestedOn[] | null): readonly RestedOn[] | null =>
+  all?.filter((one) => {
+    if ("document" in one) return !isHeld(state, one.document) || countsIn(state, project, one.document);
+    if (!("kind" in one) || one.kind !== "standard") return true;
+    const read = normDocuments(state.given.norms, state.given.whole(), one.norm);
+    return !read.ok || read.value.every((document) => !isHeld(state, document) || countsIn(state, project, document));
+  }) ?? null;
+
 /** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. */
 export function determinationRests(state: State, project: Id<string> | null, id: string): readonly RestedOn[] | null {
   const read = determinationOf(state.given.determinations, state.given.whole(), id);
   if (!read.ok || (project !== null && read.value.project !== project)) return null;
   const { curedBy: _, cures: __, ...own } = read.value;
-  const { act, rests, norms, cause, withheld } = own;
-  if (withheld || act.event === null) return null;
-  const days = daysOf(state, act.event);
+  const { act, rests, norms, cause } = own;
+  const days = act.event === null ? [] : daysOf(state, act.event);
+  const inProject = (all: readonly RestedOn[] | null) => countingIn(state, own.project, all);
   return together([
     removedOf(own),
     papers(...act.shownBy),
-    eventRests(state, act.event),
+    attestedBy(state, own.project, act.event).map((document) => ({ document })),
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
-      forceRests(state, norm, days),
-      bindingRests(state, act.office, norm, days),
+      answersRests(state, read.value, norm),
+      inProject(forceRests(state, norm, days)),
+      inProject(bindingRests(state, act.office, norm, days)),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },

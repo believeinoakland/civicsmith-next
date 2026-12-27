@@ -40,7 +40,7 @@ async function begun(w: World) {
   const said = says(`Told by ${SECRET}.`);
   const cause = { says: said, shownBy: [shown.given] };
   const first = await recorded(w, stating(matter, [shown.given], { says: said, sequence: said, cause }));
-  const replaces = { success: first.success, why: said };
+  const replaces = { success: first.success, why: said.words };
   const second = await recorded(w, stating(matter, [shown.given], { replaces }));
   const { carried } = await w.done("ann", carryOutcome, { ...carrying({ success: second.success }, its), says: said });
   return { its, first, second, carried };

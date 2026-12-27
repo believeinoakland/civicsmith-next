@@ -235,7 +235,7 @@ export const Cases = casesObject({
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "own_acts_unreadable"]);
     acts.own = new Set();
     assert.deepEqual(await holds(w, its), [true]);
-    const replaces = { success, why: says("Anew.") };
+    const replaces = { success, why: "Anew." };
     await w.done("ann", recordSuccess, { ...asked, replaces });
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "nothing_to_carry"]);
   },

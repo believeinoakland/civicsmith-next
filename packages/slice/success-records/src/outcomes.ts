@@ -9,7 +9,9 @@ import { type DeterminationActId, determinationOf, type Evidence } from "@civics
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { actShownBy } from "./act-told.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
+import { stillHeld } from "./held.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath } from "./removed.ts";
 import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
@@ -119,10 +121,30 @@ function isUndone({ given: { effects, whole } }: State, id: string): boolean {
   const cure = cureOf(effects, whole(), id);
   return cure.ok && "undone" in cure.value.by;
 }
+/** What shows an outcome, of what the record holds still: what was given to show the statement; of a cure, the act of the
+ *  later determination, or the office's own document. None where nothing shows it any more (rule: what no paper shows any
+ *  more). */
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export function outcomeShownBy(state: State, { kind, id, statement }: Subject): readonly Evidence[] {
+  const { determinations, effects, whole } = state.given;
+  if (kind === "success") return stillHeld(state, evidenceOf(state, id));
+  if (kind === "addressed") {
+    const part = consequenceOf(effects, whole(), id);
+    const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;
+    return stillHeld(state, said?.shownBy ?? []);
+  }
+  const cure = cureOf(effects, whole(), id);
+  if (!cure.ok) return [];
+  const { by } = cure.value;
+  if ("undone" in by) return stillHeld(state, [{ piece: by.undone }]);
+  const later = determinationOf(determinations, whole(), by.followed);
+  return later.ok ? actShownBy(state, later.value).map((piece) => ({ piece })) : [];
+}
 /** Why an outcome is none to publish, by the sight of the whole record, or `null` where it is one: `carryOutcome`
- *  refuses by this alone, and one that waits holds while this is `null`. */
+ *  refuses by this alone, and one that waits holds while this is `null`. Where nothing held shows it any more that is
+ *  told by no item. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export function outcomeRefused(
   state: State,
   ctx: CallContext,
@@ -133,12 +155,22 @@ export function outcomeRefused(
   if (of.kind === "success") {
     const later = replacedBy(state, of.id);
     if (later !== null) return refuse("nothing_to_carry", { items: [later] });
+    if (outcomeShownBy(state, of).length === 0) return refuse("nothing_to_carry");
     return ownActRefused(state, ctx, gathered.get(of.id) ?? { project, rests: new Map() }, evidenceOf(state, of.id));
   }
   if (of.kind === "cure" && isUndone(state, of.id)) return refuse("nothing_to_carry");
   const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
   const same = now !== null && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
-  return same && (now.stands ?? standsOnHeld(state, of)) ? null : refuse("nothing_to_carry");
+  const isShown = outcomeShownBy(state, of).length > 0;
+  return same && (now.stands ?? standsOnHeld(state, of)) && isShown ? null : refuse("nothing_to_carry");
+}
+/** Whether an outcome is over for that alone, that nothing held shows it any more. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function isShownNoMore(state: State, of: Subject): boolean {
+  if (outcomeShownBy(state, of).length > 0) return false;
+  if (of.kind === "success") return replacedBy(state, of.id) === null;
+  const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
+  return now?.stands === true && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
 }
 
 // ---- reading what waits ----
