@@ -11,7 +11,6 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
-import type { OfficePart } from "@civicsmith/slice-case-facts";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
 import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
@@ -165,17 +164,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
         from.set(JSON.stringify([finding.key, at]), heldIn.map(String));
         return legCut(leg, unlooked, cut);
       });
-      const isUnlooked = (at: number) =>
-        from.get(JSON.stringify([finding.key, at]))?.some((one) => unlooked.has(one)) === true;
-      const sideCut = (side: OfficePart) => (side.legs.some(isUnlooked) ? { ...side, says: cut(side.says) } : side);
-      const { againstOffice: against } = finding;
-      if (against === null) return { ...finding, legs };
-      const { criteria, condition } = against;
-      const sides = {
-        criteria: sideCut(criteria),
-        condition: sideCut(condition),
-      };
-      return { ...finding, legs, againstOffice: { ...against, ...sides } };
+      return { ...finding, legs };
     }) ?? null;
   const contradictions =
     facts.contradictions?.map((one) => ({

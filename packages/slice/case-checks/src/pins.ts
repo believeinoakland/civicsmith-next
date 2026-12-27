@@ -28,8 +28,8 @@ export type FindingPin = {
   readonly key: string;
   readonly opens: Opens;
   readonly origins: string | null;
-  /** The office that it is a finding against, as it is read (`offices`), `null` for none. */
-  readonly office: string | null;
+  /** The offices whose acts the case's determinations on it are of, as they are read (`Pins.offices`). */
+  readonly offices: readonly string[];
 };
 export type MaterialPin = {
   readonly material: string;
@@ -103,6 +103,9 @@ export type Pins = {
    *  imposed on, with the one read in its place (`readAs` of `making.ts`): itself, but for an office that an
    *  administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
+  /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
+   *  that couldn't be told, when whom the case concerns isn't either. */
+  readonly concerned: readonly string[] | null;
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */

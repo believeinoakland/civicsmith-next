@@ -15,7 +15,6 @@ import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
@@ -199,11 +198,10 @@ const TOLD: Told = {
     const isNamed = named.some((norm) => pins.norms.includes(norm));
     const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
     if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
-    looking.untold ||= isTexts === null || (!isNamed && mayBeDuty(state, named, pins));
+    looking.untold ||= isTexts === null;
   },
-  bindings: (looking, { pins }, { norms }, state) => {
+  bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
-    else looking.untold ||= mayBeDuty(state, norms, pins);
   },
   // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
   lens: (looking, { pins, draft, at }, entry) => {
@@ -251,17 +249,6 @@ const TOLD: Told = {
     looking.moveAt(check, cause, material);
   },
 };
-/** Whether one of these norms, which the case doesn't name, may be what an office had to do by a passage alone: it states
- *  a finding against one, and a document of it holds that norm's words, or the passage that cites it. Whether it binds
- *  the office is judged as the case is composed again. */
-// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-function mayBeDuty({ given }: State, norms: readonly NormId[], { findings, materials }: Pins): boolean {
-  if (findings.every(({ office }) => office === null)) return false;
-  return norms.some((norm) => {
-    const documents = normDocuments(given.norms, given.whole(), norm);
-    return !documents.ok || documents.value.some((one) => materials.some(({ material }) => material === one));
-  });
-}
 const EVIDENCE = {
   credit: ["person_without_basis", "credit_changed"],
   cover: ["home_details_unchecked", "copy_lapsed"],
@@ -473,9 +460,9 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   for (const { named, read } of pins.offices) {
     const now = looking.ask(() => officeReadAs(given.organisations, named as EntityId), null);
     if (now === null || now === read) continue;
-    const against = pins.findings.filter(({ office }) => office === read);
-    if (against.length === 0) looking.move("finding_moved", "finding_moved");
-    for (const { question } of against) looking.moveOf("finding_moved", "finding_moved", question);
+    const on = pins.findings.filter(({ offices }) => offices.includes(read));
+    if (on.length === 0) looking.move("finding_moved", "finding_moved");
+    for (const { question } of on) looking.moveOf("finding_moved", "finding_moved", question);
   }
   const texts = looking.ask(() => textsMark(state, pins), null);
   if (!markStands(looking, after, "texts", pins.texts, texts)) looking.move("standard_misstated", "standard_changed");

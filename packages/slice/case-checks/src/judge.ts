@@ -249,7 +249,7 @@ export async function judgeCase(
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
   const shown = noticesOf({ document, now, stances });
   const unshown = new Set<EvidencePart>(shown.unread);
-  const show = <T>(part: EvidencePart, of: () => readonly T[]): readonly T[] =>
+  const show = <T>(part: EvidencePart, of: () => readonly T[] | null): readonly T[] =>
     orElse<readonly T[] | null>(of, null) ?? (unshown.add(part), []);
   const documents = show("materials", () => documentsShown(now));
   const findings = show("findings", () => findingsWeighed(now, document));

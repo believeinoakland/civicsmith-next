@@ -1,69 +1,36 @@
-// A finding against an office, as the member who concluded it answered; and what a sentence's search would tell of a text
-// that isn't known to be free.
+// Against whom a leg on a standard is measured and whom a case concerns, by the determinations it states; and what a
+// sentence's search would tell of a text that isn't known to be free.
 
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
-import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { CASE_FORMAT, writeFinding } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
-import { type OfficeFinder, registerOfficeFinder } from "@civicsmith/slice-citing";
+import type { ChainFinding } from "@civicsmith/slice-case-facts";
+import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
-import { conclude, expungeStanceWords, readStance } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { readQuestion } from "@civicsmith/slice-question-reading";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE } from "@civicsmith/substrate-obligations";
-import { correctOffice } from "@civicsmith/substrate-organisations";
+import { correctOffice, declareTie } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { citingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { joiningOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
-import { namedWithoutBasis } from "../../src/persons.ts";
 import type { State } from "../../src/state.ts";
-import {
-  CODE,
-  calculated,
-  column,
-  composed,
-  drafted,
-  finding,
-  judged,
-  kept,
-  normIn,
-  pause,
-  sheet,
-  standard,
-  wants,
-  worded,
-} from "./support.ts";
-import { checksOf, world } from "./world.ts";
+import { CODE, composed, drafted, finding, judged, kept, normIn, pause, standard, wants, worded } from "./support.ts";
+import { checksOf, slotsOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board let the pier go unseen.\n\nNobody inspected it.";
-type Notice = CaseNotice["notice"];
-
-/** Gives a project's answer on a finding anew, and answers its stance. */
-async function answered(w: World, question: string, againstOffice: object) {
-  const { stance } = await w.done("ann", readStance, { project: TIPS, question, after: null, limit: 1 });
-  const said = { falsifier: { none: true }, falsifierDrafted: null, comment: null, limited: false, seen: null };
-  const made = await w.done("ann", conclude, {
-    ...{ project: TIPS, question, version: "first", ...said, againstOffice, was: stance.act },
-  } as never);
-  await w.settle();
-  await pause();
-  await w.pass(SECOND);
-  return made.stance;
-}
 const office = async (w: World, label: string) =>
   (await w.done("ann", createEntity, { kind: "office", label, aliases: [] })).entity;
-/** A finding on what an office did and a standard's portion, and its case. */
-async function findingOn(w: World) {
-  const port = await office(w, "Port Office");
+/** A finding that rests on a passage, on a standard's portion and on another finding, which rests on that portion too,
+ *  and its case; the standard was issued by the first office, and ended since. What is asked is about `about`. */
+async function findingOn(w: World, port: string, about: readonly string[]) {
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
   // A policy that has ended bound the office that issued it; whether it binds any other is not recorded.
   const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
@@ -76,185 +43,131 @@ async function findingOn(w: World) {
   const passage = { document: code, extent: paragraph(1) };
   await w.done("ann", holdPortion, { norm, path: "1.01.2", passage, requires: [] } as never);
   const rule = { target: { kind: "standard", norm, portion: "1.01.2" } } as never;
-  const question = await finding(w, [{ document, place: paragraph(1) }, rule]);
-  const { basis } = await w.done("ann", readQuestion, { question });
-  const [did = "", duty = ""] = basis.legs.map(({ leg }) => leg as string);
+  const asks = { about: about.map((entity) => ({ entity })) as never };
+  const beneath = await finding(w, [rule], asks, "Every pier is to be seen each year");
+  const on = [{ document, place: paragraph(1) }, rule, { target: { kind: "inquiry", inquiry: beneath } } as never];
+  const question = await finding(w, on, asks);
   const draft = await drafted(w, [question], [document, code]);
   const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
   const made = async () => {
     await pause();
+    await w.pass(SECOND);
     return composed(w, draft, { as }, "ann", worded(question));
   };
-  return { port, question, did, duty, made, code };
+  return { question: question as QuestionId, beneath: beneath as QuestionId, made };
 }
+/** Against whom each finding's leg on a standard is measured, those of the finding chosen first, and what comes of it. */
+const measured = (of: C.CaseComposed) =>
+  (of.evidence.facts.chain ?? assert.fail(wants(of).join())).flatMap(({ legs }) =>
+    legs.flatMap((leg) => ("standard" in leg ? [[leg.standard.binding.body, leg.standard.binding.answer]] : [])),
+  );
 
 export const Cases = casesObject({
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-  // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  "a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone":
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a leg on a standard is measured against the office whose act the case judges on its finding, and without one against the body asked about":
     async (state, env) => {
       const w = world(state, env);
-      const { port, question, did, duty, made, code } = await findingOn(w);
-      const against = async () => (await made()).evidence.facts.chain?.[0]?.againstOffice;
-      const told = async (of: C.CaseComposed) =>
-        (await judged(w, of)).notices.flatMap((one) =>
-          (["cause_not_established", "effect_left_out"] as Notice[]).includes(one.notice) ? [one] : [],
-        );
-      assert.equal(await against(), null, "the member said no");
-
-      const yes = { against: true, office: port, duty: [duty], applied: true, did: [did], action: "Inspect the pier." };
-      await answered(w, question, {
-        ...yes,
-        cause: { says: "Nobody was sent.", legs: [] },
-        effect: { says: "It rotted.", legs: [did] },
-      });
-      const first = await made();
-      const rule = "Port Ellery Municipal Code 1.01, 1.01.2: Every pier is inspected each year.";
-      const form = {
-        office: "Port Office",
-        criteria: { says: rule, legs: [1] },
-        condition: { says: "Nobody inspected it.", legs: [0] },
-        cause: "not_established",
-        effect: { says: "It rotted.", legs: [0] },
-        recommendation: "Inspect the pier.",
+      const port = await office(w, "Port Office");
+      const [harbor, dredging] = [await office(w, "Harbor Office"), await office(w, "Dredging Office")];
+      const { question, beneath, made } = await findingOn(w, port, [port]);
+      const slots = slotsOf(w);
+      const judgedOn = (findings: readonly QuestionId[], ...offices: readonly string[]) => {
+        slots.offices = () =>
+          offices.map((one, n) => ({ determination: `DTM-${n}` as Id<string>, office: one as EntityId, findings }));
       };
-      assert.deepEqual(first.evidence.facts.chain?.[0]?.againstOffice, form);
-      assert.deepEqual(await told(first), [{ notice: "cause_not_established", finding: question }]);
-      const { concerns, faults } = await judged(w, first);
+      const [its, unrecorded] = [
+        ["Port Office", "undetermined"],
+        ["Harbor Office", "undetermined"],
+      ] as const;
+      const nobody = ["the body measured against it", "undetermined"];
+      assert.deepEqual(measured(await made()), [its, its], "the body asked about, where nothing is judged");
+      judgedOn([question], harbor);
+      assert.deepEqual(measured(await made()), [unrecorded, its], "the one office judged, for that finding alone");
+      judgedOn([question, beneath], harbor, port);
+      assert.deepEqual(measured(await made()), [its, its], "of several, the one asked about");
+      judgedOn([question], harbor, dredging);
+      const several = await made();
+      assert.deepEqual(measured(several), [nobody, its]);
+      const [, rule] = several.evidence.facts.chain?.[0]?.legs ?? [];
+      assert.ok(rule !== undefined && "standard" in rule);
+      assert.match(rule.standard.binding.because, /acts of more than one body/);
+
+      // It is told in which text the case states each finding, though no leg is measured yet.
+      const told: (string | null)[] = [];
+      const [own, under] = (several.evidence.facts.chain ?? []).map((one) =>
+        sha256(writeFinding(one as unknown as ChainFinding, CASE_FORMAT)),
+      );
+      assert.ok(own !== undefined && under !== undefined);
+      slots.offices = (states) => {
+        told.push(states(question, own), states(beneath, under), states(beneath, own));
+        return [];
+      };
+      assert.deepEqual((await made()).evidence.facts.findings?.[0]?.sha256, own);
+      assert.deepEqual(told, ["chosen", "beneath", null]);
+
+      // Whose acts are judged can't be told, so neither can whom the case concerns, and it has no text.
+      slots.offices = () => null;
+      const untold = await made();
       assert.deepEqual(
-        concerns.map(({ entity }) => entity),
-        [port],
+        [untold.text, wants(untold)],
+        [null, ["readable determinations", "readable outcomes", "readable people"]],
       );
-      const measured = (of: C.CaseComposed) =>
-        of.evidence.facts.chain?.[0]?.legs
-          .flatMap((leg) => ("standard" in leg ? [leg.standard.binding] : []))
-          .map(({ body, answer, because }) => [body, answer, because.includes("may have been on the day")]);
-      assert.deepEqual(measured(first), [["Port Office", "undetermined", true]], "the question is about nobody");
-      assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
-
-      const stance = await answered(w, question, {
-        ...yes,
-        cause: { says: "Nobody was sent.", legs: [did] },
-        effect: { says: "It rotted.", legs: [] },
-      });
-      const second = await made();
-      assert.deepEqual(second.evidence.facts.chain?.[0]?.againstOffice, {
-        ...form,
-        cause: { says: "Nobody was sent.", legs: [0] },
-        effect: null,
-      });
-      assert.deepEqual(await told(second), [{ notice: "effect_left_out", finding: question }]);
-      const before = kept(first);
-      assert.deepEqual(C.whatMoved(checksOf(w), before, null).causes, ["finding_moved"]);
-      assert.ok((await judged(w, before)).faults.some(({ check, leg }) => check === "finding_moved" && leg === null));
-
-      const right = await office(w, "Harbor Office");
-      const was = kept(second);
-      const { causes, untold } = C.whatMoved(checksOf(w), was, null);
-      assert.deepEqual([causes, untold], [[], false]);
-      // A policy recorded in what the case brings may be what a passage of it cites as the office's duty.
-      await normIn(w, code, { kind: "policy", issuer: { entity: right }, citation: "Harbor Policy 2" });
-      assert.equal(C.whatMoved(checksOf(w), was, null).untold, true);
-      await w.done("ann", correctOffice, { office: port, to: right });
-      assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
-      const corrected = await made();
-      assert.equal(corrected.evidence.facts.chain?.[0]?.againstOffice?.office, "Harbor Office");
-      // What stands under the id it had bears on it still: by the new one alone nothing would be recorded of the policy.
-      assert.deepEqual(measured(corrected), [["Harbor Office", "undetermined", true]]);
-      assert.deepEqual(
-        (await judged(w, corrected)).concerns.map(({ entity }) => entity),
-        [right],
-      );
-
-      // What binds the office is asked again as the case is composed.
-      let binds = false;
-      const finder = { isOffice: () => true, bearsThere: () => null, mayBind: () => binds } as unknown as OfficeFinder;
-      value(registerOfficeFinder(citingOf(w), finder));
-      const isOwed = ({ wants: all }: C.CaseComposed) =>
-        all.some((one) => one.want === "office_answered" && one.finding === question);
-      assert.ok(isOwed(await made()));
-      binds = true;
-      assert.ok(!isOwed(await made()));
-
-      const act = stance.conclusion?.act ?? assert.fail("not concluded");
-      const ground = { ground: "unlawful_to_hold" } as const;
-      value(
-        await expungeStanceWords(joiningOf(w), await w.as("ann"), TIPS, [act], ground as never, "It names a child."),
-      );
-      await w.settle();
-      const gone = await made();
-      assert.equal(gone.text, null);
-      assert.ok(isOwed(gone));
+      assert.deepEqual((await judged(w, untold)).concerns, []);
     },
 
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  "what an office did is said by a document's title where it is cited whole, by what a calculation came to, and by another finding's claim":
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a case concerns each office whose act it judges, though no question is about it: a tie to it is disclosed, and a correction of it voids the case":
     async (state, env) => {
       const w = world(state, env);
-      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-      const paid = await sheet(w, "paid.csv", [column("vendor"), column("fund")], ["V-1,A", "V-2,A", "V-3,"], true);
-      const where = [{ field: "fund", test: "eq", value: "A" }];
-      const steps = [
-        { as: "of", op: "select", from: "paid", where },
-        { as: "count", op: "count", from: "of" },
-      ];
-      const calculation = await calculated(w, {
-        inputs: [{ name: "paid", ref: paid.ref }],
-        recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
-      });
-      const beneath = await finding(w, [{ document, place: paragraph(0) }], {}, "The pier went unseen");
-      const question = await finding(w, [
-        document,
-        { target: { kind: "calculation", calculation } } as never,
-        { target: { kind: "inquiry", inquiry: beneath } } as never,
-      ]);
-      const { basis } = await w.done("ann", readQuestion, { question });
-      const did = basis.legs.map(({ leg }) => leg as string);
-      const no = { duty: did.slice(0, 1), applied: true, cause: null, effect: null, action: "Inspect the pier." };
-      await answered(w, question, { against: true, office: await office(w, "Port Office"), did, ...no });
-      const made = await composed(w, await drafted(w, [question], [document, paid.document]));
-      const against = made.evidence.facts.chain?.[0]?.againstOffice ?? assert.fail(wants(made).join());
-      const says = against.condition.says.split("\n\n");
-      assert.match(says[0] ?? "", /^The document ".+", as a whole\.$/);
-      assert.deepEqual(says.slice(1), [
-        "How many were paid? 2. 1 row could not be counted, and is set apart.",
-        "The pier went unseen",
-      ]);
-    },
+      const [port, other] = [await office(w, "Port Office"), await office(w, "Pier Office")];
+      const { question, made } = await findingOn(w, port, []);
+      const tie = { kind: "holds", capacity: "employee", note: "I keep its books.", attribution: "team" };
+      await w.done("ann", declareTie, { entity: port, ...tie });
+      const disclosed = (of: C.CaseComposed) =>
+        (of.document ?? assert.fail(wants(of).join())).ties.flatMap(({ ties }) => ties);
+      const concerned = async (of: C.CaseComposed) =>
+        (await judged(w, of)).concerns.map(({ entity, declared }) => [entity, declared]);
+      const before = await made();
+      assert.deepEqual([disclosed(before), await concerned(before)], [[], []]);
 
-  // canon:0pq0q9 — The check covers every place a case names someone
-  // canon:jvqnp3 — "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
-  "a person named in a side of a finding against an office is looked for but where the words are a document's": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { port, question, did, duty, made } = await findingOn(w);
-    await w.done("ann", createEntity, { kind: "person", label: "Lena Ortiz", aliases: [] });
-    const none = { cause: null, effect: null, action: "Inspect the pier." };
-    await answered(w, question, { against: true, office: port, duty: [duty], applied: true, did: [did], ...none });
-    const { document } = await made();
-    const [one] = document?.chain ?? [];
-    if (document === null || one?.againstOffice == null) assert.fail("it is not stated");
-    const { againstOffice } = one;
-    const [leg, rule] = one.legs;
-    if (leg === undefined || !("passages" in leg) || rule === undefined) assert.fail("it rests on no passage");
-    const quoted = "Lena Ortiz signed it.";
-    const legs = [{ ...leg, passages: leg.passages.map((passage) => ({ ...passage, quoted })) }, rule];
-    const ctx = await w.as("ann");
-    const named = (says: string) => {
-      const condition = { ...againstOffice.condition, says };
-      const chain = [{ ...one, legs, againstOffice: { ...againstOffice, condition } }];
-      const found = namedWithoutBasis(checksOf(w) as unknown as State, ctx, { ...document, chain } as never);
-      return found.map(({ name }) => name);
-    };
-    assert.deepEqual(named(quoted), []);
-    // As the claim of a finding of another team, or a title, stands beside it.
-    assert.deepEqual(named(`${quoted}\n\nLena Ortiz let the pier rot.`), ["Lena Ortiz"]);
-  },
+      // The second is judged by what an outcome alone names, on none of the case's findings.
+      const act = (one: string, findings: readonly QuestionId[]) => ({
+        ...{ determination: `DTM-${one}` as Id<string>, office: one as EntityId, findings },
+      });
+      slotsOf(w).offices = () => [act(port, [question]), act(other, [])];
+      const first = await made();
+      assert.deepEqual(disclosed(first), ["Port Office"]);
+      assert.deepEqual(await concerned(first), [
+        [port, true],
+        [other, false],
+      ]);
+      const was = kept(first);
+      const moved = () => {
+        const { causes, findings, untold } = C.whatMoved(checksOf(w), was, null);
+        return { causes, findings, untold };
+      };
+      assert.deepEqual(moved(), { causes: [], findings: [], untold: false });
+      const [right, pier] = [await office(w, "Harbor Office"), await office(w, "Pier Board")];
+      await w.done("ann", correctOffice, { office: other, to: pier });
+      assert.deepEqual(moved(), { causes: ["finding_moved"], findings: [], untold: false });
+      await w.done("ann", correctOffice, { office: port, to: right });
+      assert.deepEqual(moved(), { causes: ["finding_moved"], findings: [question], untold: false });
+      const corrected = await made();
+      // What stands under the id it had bears on it still: by the new one alone nothing would be recorded of the policy.
+      const [, rule] = corrected.evidence.facts.chain?.[0]?.legs ?? [];
+      assert.ok(rule !== undefined && "standard" in rule);
+      assert.equal(rule.standard.binding.body, "Harbor Office");
+      assert.match(rule.standard.binding.because, /may have been on the day/);
+      assert.deepEqual(
+        (await concerned(corrected)).map(([entity]) => entity),
+        [right, pier],
+      );
+    },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on

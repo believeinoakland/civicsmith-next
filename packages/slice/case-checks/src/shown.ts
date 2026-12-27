@@ -51,13 +51,15 @@ export function findingsWeighed(
   });
 }
 
-/** Everyone the case concerns, each once: whom its questions are about, with whether whoever prepares it declared a tie to
- *  them, which the case then discloses (`tiesStated`). */
+/** Everyone the case concerns (`concernedBy`), with whether whoever prepares it declared a tie to them, which the case
+ *  then discloses (`tiesStated`); `null` where that can't be told. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-export function concernsShown({ making, pins }: Composition): readonly ConcernsShown[] {
+export function concernsShown({ making, pins }: Composition): readonly ConcernsShown[] | null {
   const { ctx, state } = making;
   const { given } = state;
-  const all = concernedBy(state, ctx, pins.findings, making.reach.calculations);
+  const { findings, concerned } = pins;
+  const all = concernedBy(state, ctx, { findings, calculations: making.reach.calculations, concerned });
+  if (all === null) return null;
   const tied = new Set(tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) => to.entity));
   return all.flatMap((id) => {
     const entity = entityOf(given.entities, ctx, id);
