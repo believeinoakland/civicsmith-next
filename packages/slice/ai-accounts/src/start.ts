@@ -12,7 +12,7 @@ import {
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerAccountsOnPlans } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { noteUnnamed } from "./account.ts";
+import { accountsExploring, noteUnnamed } from "./account.ts";
 import * as acts from "./acts.ts";
 import { onPlans } from "./catalog.ts";
 import * as connecting from "./connect.ts";
@@ -23,7 +23,7 @@ import * as looks from "./looks.ts";
 import type { Declared } from "./ops.ts";
 import { accept, must } from "./outcome.ts";
 import { rankAccounts } from "./ranking.ts";
-import { wantsSuggestions } from "./settings.ts";
+import { exploringSetBy, wantsSuggestions } from "./settings.ts";
 import { AiState } from "./state.ts";
 import { upkeepConsumer } from "./upkeep.ts";
 
@@ -100,6 +100,16 @@ export const suggestionsReader = (root: C.AiAccountsRoot): C.SuggestionsReader =
       return false;
     }
   };
+};
+
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export const exploringAccounts = (root: C.AiAccountsRoot): (() => readonly C.AccountExploring[]) => {
+  const state = AiState.of(root);
+  return () =>
+    accountsExploring(state).flatMap(({ account, owner, exploring }) => {
+      const setBy = exploringSetBy(state, owner, account);
+      return setBy === null || exploring === "no" ? [] : [{ account, owner, exploring, setBy }];
+    });
 };
 
 export const accountsHeld = (root: C.AiAccountsRoot): C.AccountsHeld => heldOf(AiState.of(root));

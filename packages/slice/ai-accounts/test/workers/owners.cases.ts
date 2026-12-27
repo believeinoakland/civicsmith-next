@@ -1,7 +1,7 @@
 // What owners set and members read: the lists, accounts opened to others, what is allowed and required, what is kept
 // away and why, and each one's own page.
 import assert from "node:assert/strict";
-import { setProjectSight } from "@civicsmith/kernel-authority";
+import { agreeOwner, type Remark, setProjectSight } from "@civicsmith/kernel-authority";
 import { allowAis, keepFromAi, type OwnerGiven, requireCheck, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -13,6 +13,8 @@ import {
   orderAccounts,
   ownersAi,
   preferAi,
+  setExploring,
+  switchAccount,
   switchSuggestions,
 } from "../../contract.ts";
 import { from, LARGE, NORTH, SMALL } from "./lists.ts";
@@ -93,6 +95,34 @@ export const Cases = casesObject({
       refusedWith(await w.pays("bob"), "no_account");
     },
 
+  // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+  "an account that is on and explores is told with who last had it so, and one that is off or explores nothing is not":
+    async (state) => {
+      const w = await world(state);
+      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+      const project = await w.project(ann, "The Harbor");
+      const own = await w.account(bob, OWN);
+      const { account, owner } = await w.account(ann, { kind: "project", project });
+      await w.account(w.fay, TEAM);
+      await w.join(project, ann, "bob", bob);
+      await w.done(ann, agreeOwner, { project, member: actor("bob"), reason: "We share it" as Remark });
+      await w.done(bob, setExploring, { account, exploring: "ask_every_day" });
+      await w.done(ann, setExploring, { account, exploring: "yes" });
+      await w.done(bob, setExploring, { account: own.account, exploring: "ask_every_day" });
+      const theirs = { account, owner, exploring: "yes", setBy: "ann" };
+      const bobs = { account: own.account, owner: own.owner, exploring: "ask_every_day", setBy: "bob" };
+      assert.deepEqual(
+        new Map(w.exploring().map((one) => [one.account, one])),
+        new Map<string, object>([
+          [account, theirs],
+          [own.account, bobs],
+        ]),
+      );
+      await w.done(ann, switchAccount, { account, on: false });
+      await w.done(bob, setExploring, { account: own.account, exploring: "no" });
+      assert.deepEqual(w.exploring(), []);
+    },
+
   // canon:62q7rj — Your AI
   "a member's page has what they set and their accounts whole, and the team's are lines to them": async (state) => {
     const w = await world(state);
@@ -117,27 +147,30 @@ export const Cases = casesObject({
     refusedWith(await w.act(ann, ownersAi, { of: { kind: "project", project } }), "not_a_participant");
   },
 
-  "another owner's account on a project's list is shown there without its limits, to the project's owners too": async (
-    state,
-  ) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    const project = await w.project(ann, "The Harbor");
-    const team = await w.account(w.fay, TEAM);
-    const canAdd = async () => {
-      const seen = await w.look(ann, ownersAi, { of: { kind: "project", project } });
-      return seen.canAdd?.map(({ account }) => account);
-    };
-    // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
-    assert.deepEqual(await canAdd(), [], "one that isn't opened isn't there to be added");
-    await w.done(w.fay, openAccount, { account: team.account, to: { projects: true, members: false } });
-    assert.deepEqual(await canAdd(), [team.account]);
-    await w.done(ann, addTeamAccount, { project, account: team.account });
-    assert.deepEqual(await canAdd(), []);
-    const [seen] = (await w.look(ann, ownersAi, { of: { kind: "project", project } })).accounts;
-    assert.ok(seen !== undefined && "limits" in seen && !("place" in seen));
-    assert.equal(seen.limits, null);
-  },
+  "an account opened to projects is told to who may add it, and on a project's list is shown without its limits, to the project's owners too":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      const project = await w.project(ann, "The Harbor");
+      const team = await w.account(w.fay, TEAM);
+      const bob = await w.member("bob");
+      await w.join(project, ann, "bob", bob);
+      const yard = await w.account(ann, { kind: "project", project: await w.project(ann, "The Yard") });
+      const page = (session = ann) => w.look(session, ownersAi, { of: { kind: "project", project } });
+      const addable = async (session = ann) => (await page(session)).canAdd.map((line) => line.account).sort();
+      assert.deepEqual(await addable(bob), []);
+      const to = { projects: true, members: false };
+      await w.done(w.fay, openAccount, { account: team.account, to });
+      await w.done(ann, openAccount, { account: yard.account, to });
+      // Whoever joined adds the team's alone, and an owner any that is opened.
+      // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
+      assert.deepEqual([await addable(bob), await addable()], [[team.account], [team.account, yard.account].sort()]);
+      await w.done(ann, addTeamAccount, { project, account: team.account });
+      const [seen] = (await page()).accounts;
+      assert.deepEqual(await addable(bob), []);
+      assert.ok(seen !== undefined && "limits" in seen && !("place" in seen));
+      assert.equal(seen.limits, null);
+    },
 
   // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
   // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why

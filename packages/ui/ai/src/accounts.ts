@@ -77,7 +77,7 @@ export type AnyAccount = Answer<"ownersAi">["accounts"][number];
 export const isWhole = (account: AnyAccount | AccountLine): account is AiAccount => "connection" in account;
 
 /** Whose an account is, as an act about it says. */
-const ownerGiven = (owner: AccountOwner) =>
+export const ownerGiven = (owner: AccountOwner) =>
   owner.kind === "project"
     ? ({ kind: "project", project: owner.project } as const)
     : ({ kind: owner.kind === "member" ? "own" : "team" } as const);

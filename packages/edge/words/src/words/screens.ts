@@ -10066,8 +10066,9 @@ export const SCREEN_WORDS = {
   "screen.connect-ai.what-why": {
     en: "Who receives what is sent, what it costs, and the provider's terms if you want them.",
   },
-  "screen.project-ai.add": { en: "Add one of your team's accounts" },
-  "screen.project-ai.add-none": { en: "Your team has opened no other account to projects." },
+  "screen.project-ai.add": { en: "Add an account" },
+  "screen.project-ai.add-lent": { en: "Let this account pay for this project" },
+  "screen.project-ai.add-none": { en: "There is no other account to add. Your team has opened no more to projects." },
   "screen.project-ai.add-says": {
     en: "Anyone who has joined this project can add an account that your team has opened to projects. Your team then pays for work done here with it.",
   },
@@ -10252,14 +10253,13 @@ export const SCREEN_WORDS = {
   "screen.test-ai.figures": { en: "How it did, in figures" },
   "screen.test-ai.form": { en: "How it has to be asked" },
   "screen.test-ai.form-help": {
-    en: "Each AI takes questions in one form. The provider's own pages say which. Beside each form are AIs that are asked the same way.",
+    en: "Each AI takes questions in one form. The provider's own pages say which.",
   },
   "screen.test-ai.form-is": { en: "How it is asked" },
   "screen.test-ai.form-needed": { en: "Choose how it has to be asked first." },
   "screen.test-ai.form-none": {
-    en: "No AI can be added now. How an AI can be asked is read from the list of AIs, and that isn't here or names none that is asked this way.",
+    en: "No AI can be added here. This Civicsmith has no form in which it can ask an AI of your own.",
   },
-  "screen.test-ai.form-used-by": { en: "used by" },
   "screen.test-ai.gateway-add": { en: "Choose to add a provider, and give it any name you like." },
   "screen.test-ai.gateway-base": { en: "In the box named “Base URL”, enter exactly this, with nothing after it:" },
   "screen.test-ai.gateway-correct": { en: "Give the right name" },

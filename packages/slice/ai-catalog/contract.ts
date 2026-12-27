@@ -166,7 +166,7 @@ export const wayLimits: (way: ConnectWay) => readonly KeyholderLimit[] = wayLimi
 
 /** Takes what a plan is signed in to by, and returns the words of its provider's own that leave a doubt whether the plan
  *  may be used so, in the order shown: each as it stands, with its page and the day it was read. Every screen that
- *  offers the plan shows them, as a quotation, before the member connects. Empty where no such words are known. Nothing
+ *  offers the plan shows them, as a quotation, before the member connects; `aiCatalog` answers them to it by plan. Empty where no such words are known. Nothing
  *  here is refused for them. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const doubtfulWords: (signIn: PlanSignIn | null) => readonly ProviderWords[] = doubtfulWordsImpl;
@@ -810,10 +810,17 @@ export type CatalogEntry = {
   readonly notOffered: { readonly [P in AiPart]: readonly NotOffered[] };
 };
 
+/** A form in which this copy can ask, and test, an AI at an address of the team's own: the adapter's name, which
+ *  `saveOwnAi` takes, and what the form is called for the person who chooses it. */
+// canon:jg6v82 — Test an AI that isn't listed
+export type OwnForm = { readonly adapter: string; readonly called: ListedWords };
+
 /** Takes a project, or `null` for work in none, and answers the list's state, `null` where the copy holds none it
- *  can use; the providers and plans, those of the team's own AIs among them; each plan whose provider's own words leave
- *  a doubt of it, with those words, as `doubtfulWords` has them, and no plan that has none; the checks the team wrote;
- *  and every AI with why it is or is not offered for the caller's work there. A session's look, for every member. */
+ *  can use; the providers and plans, those of the team's own AIs among them; `doubtful`, the words of `doubtfulWords`
+ *  for each plan that has some, so a plan not in it has none known; `ownForms`, every form a team's own AI can be asked
+ *  and tested in here, whatever the list holds, and none where this copy speaks through no such adapter; the checks the
+ *  team wrote; and every AI with why it is or is not offered for the caller's work there. A session's look, for every
+ *  member. */
 // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
 // canon:a77h97 — AI providers
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
@@ -828,6 +835,7 @@ export const aiCatalog: Op<
       readonly plan: AiPlanId;
       readonly words: readonly Pick<ProviderWords, "text" | "page" | "read">[];
     }[];
+    readonly ownForms: readonly OwnForm[];
     readonly teamChecks: readonly TeamCheck[];
     readonly entries: readonly CatalogEntry[];
   },

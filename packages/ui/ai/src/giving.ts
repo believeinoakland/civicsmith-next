@@ -425,16 +425,18 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
       : layout("stack", layout("small", said("screen.connect-ai.told-first")), limitsTold(limits)),
     // For a new account the first step says it, open; for one connected again that step is closed.
     // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-    again === null
-      ? null
-      : layout(
-          "small",
-          receiversOf(
-            known,
-            reachedBy(plan.plan, known).map(({ ai }) => ai.ai),
+    ...(again === null
+      ? []
+      : [
+          doubtShown(plan.plan, known),
+          layout(
+            "small",
+            receiversOf(
+              known,
+              reachedBy(plan.plan, known).map(({ ai }) => ai.ai),
+            ),
           ),
-        ),
-    doubtShown(plan.plan, known),
+        ]),
     way === undefined ? null : byWay(way, connected, known),
   );
 }

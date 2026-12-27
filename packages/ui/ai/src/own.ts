@@ -3,15 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import type {
-  CheckAnswer,
-  ConnectWay,
-  Fact,
-  Metered,
-  OwnAi,
-  PriceLine,
-  PrivacyCheck,
-} from "@civicsmith/slice-ai-catalog";
+import type { CheckAnswer, Fact, Metered, OwnAi, PriceLine, PrivacyCheck } from "@civicsmith/slice-ai-catalog";
 import {
   act,
   called,
@@ -38,27 +30,17 @@ import {
 import { SUGGESTED } from "./checks.ts";
 import { checksShown, pricesShown } from "./listed.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { dayIn, type Fields, factShown, isOwn, type Known, listing, receiversOf, space, told } from "./parts.ts";
+import { dayIn, type Fields, factShown, inLanguage, type Known, receiversOf, space, told } from "./parts.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
 
-/** The ways whose calls go to an address with a key or none, as those to an AI of the team's own do. */
-const AT_AN_ADDRESS: ReadonlySet<ConnectWay> = new Set(["key", "key_at_gateway", "reference"]);
-/** The forms in which this copy can ask an AI at an address of its own, by the name each has in the list, with the AIs
- *  that are asked so. No form is named here, since each has a provider's name in it. */
+/** The forms in which an AI of the team's own can be asked and tested here, each by what it is called. No form is named
+ *  here, since each has a provider's name in it. */
 // canon:ytmrs2 — The rest of the system never names a provider
-function formsIn({ catalog }: Known): ReadonlyMap<string, readonly string[]> {
-  const forms = new Map<string, Set<string>>();
-  for (const { ai } of catalog?.entries ?? [])
-    for (const { ways, adapter } of isOwn(ai)
-      ? [{ ways: ["key"] as const, adapter: { name: ai.adapter } }]
-      : ai.plans.flatMap(({ asked }) => asked))
-      if (ways.some((way) => AT_AN_ADDRESS.has(way)))
-        forms.set(adapter.name, (forms.get(adapter.name) ?? new Set()).add(ai.name));
-  return new Map([...forms].sort(([one], [other]) => one.localeCompare(other)).map(([name, ais]) => [name, [...ais]]));
-}
-/** How many AIs asked in a form are named beside it. */
-const NAMED = 3;
+const formNamed = (adapter: string, { catalog, language }: Known): View => {
+  const form = catalog?.ownForms.find((one) => one.adapter === adapter);
+  return form === undefined ? identifier(adapter) : called(inLanguage(form.called, language) || adapter);
+};
 
 /** What is chosen on the page of an AI being stated, by which its other fields are drawn. Blank where nothing is. */
 export type Stated = {
@@ -280,8 +262,7 @@ const LINE_MOST = 200;
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
 export function statingForm(own: OwnAi | null, { fields, chosen, choose, saved, now }: Saves, known: Known): View {
   const of = `own-${own?.ai ?? "new"}`;
-  const forms = [...formsIn(known)];
-  // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
+  const forms = known.catalog?.ownForms ?? [];
   if (forms.length === 0) return told("undetermined", said("screen.test-ai.form-none"));
   const at: NameOf = (part, held = "") => `${of}-${part}-${fields.mark(of, held)}`;
   const line = (part: string, label: Phrase, help: Phrase | null, starts = "", most = LINE_MOST): View =>
@@ -353,16 +334,7 @@ export function statingForm(own: OwnAi | null, { fields, chosen, choose, saved, 
       label: "screen.test-ai.form",
       help: "screen.test-ai.form-help",
       takes: {
-        one: forms.map(([value, ais]) => ({
-          value,
-          words: together(
-            identifier(value),
-            called(" · "),
-            said("screen.test-ai.form-used-by"),
-            space,
-            listing(...ais.slice(0, NAMED).map(called)),
-          ),
-        })),
+        one: forms.map(({ adapter: value }) => ({ value, words: formNamed(value, known) })),
       },
       choices: "plain",
       atOnce: { stands: adapter, choose: (value) => choose({ adapter: value }) },
@@ -511,7 +483,7 @@ export function ownShown(own: OwnAi, saves: Saves, removed: (what: RemovedAi) =>
   const rows: readonly (readonly [Phrase, ViewPart])[] = [
     ["screen.test-ai.address-is", identifier(own.address)],
     ["screen.test-ai.model", identifier(own.model)],
-    ["screen.test-ai.form-is", identifier(own.adapter)],
+    ["screen.test-ai.form-is", formNamed(own.adapter, known)],
     ["screen.ai.made-by", called(own.developer)],
     ["screen.test-ai.takes-key", said(own.takesKey ? "screen.test-ai.takes-key-yes" : "screen.test-ai.takes-key-no")],
     ["screen.ai.prices", factShown(own.prices, (prices) => pricesShown(prices, known.language))],

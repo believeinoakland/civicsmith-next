@@ -119,6 +119,7 @@ export const catalog = (over: object = {}): Answer<"aiCatalog"> =>
       }),
     ],
     doubtful: [],
+    ownForms: [{ adapter: "plain", called: { en: "The plain form" } }],
     teamChecks: [],
     entries: [
       entry(ai()),
@@ -198,7 +199,7 @@ export const teamsAi = (accounts: readonly object[], over: object = {}): Answer<
     decide: ["ana"],
     order: { owner: { kind: "team" }, accounts: accounts.map((one) => (one as AiAccount).account) },
     accounts,
-    canAdd: null,
+    canAdd: [],
     removed: [],
     federated: [],
     allowed: null,

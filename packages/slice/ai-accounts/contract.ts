@@ -89,6 +89,7 @@ import { openingStatement as openingStatementImpl } from "./src/openings.ts";
 import { AI_ACCOUNTS_READINGS as AI_ACCOUNTS_READINGSImpl } from "./src/readings.ts";
 import {
   accountsHeld as accountsHeldImpl,
+  exploringAccounts as exploringAccountsImpl,
   registerUseOfAccounts as registerUseOfAccountsImpl,
   startAiAccounts as startAiAccountsImpl,
   suggestionsReader as suggestionsReaderImpl,
@@ -304,6 +305,24 @@ export type SuggestionsReader = (member: Actor) => boolean;
  *  there is one switch for all of them. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const suggestionsReader: (root: AiAccountsRoot) => SuggestionsReader = suggestionsReaderImpl;
+
+/** An account that is on and whose owner has it explore: whose it is, how, and the member who last set that, on whose
+ *  act a run that explores by it rests (`ExploringFor` of `kernel/credentials`). */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export type AccountExploring = {
+  readonly account: AiAccountId;
+  readonly owner: AccountOwner;
+  readonly exploring: Exclude<Exploring, "no">;
+  readonly setBy: Actor;
+};
+
+/** Takes the hold, and returns what answers every such account at the instant it is asked, by account id, which the
+ *  composition root gives the package that explores. It says what owners set and no more: whether an account may serve
+ *  the work now is `AccountsForWork.choose`'s of `slice/ai-use` to say, and whether an owner said yes today where it is
+ *  `ask_every_day`, that package's too. It judges nobody's sight, so what it answers is told to no caller. One whose
+ *  record of who set it went with a purge is left out. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export const exploringAccounts: (root: AiAccountsRoot) => () => readonly AccountExploring[] = exploringAccountsImpl;
 
 // ---- codes shared by the ops ----
 
@@ -1052,11 +1071,12 @@ export const agreeToRecipient: Op<Recipient, Recipient, ArgumentsMalformed | Not
 
 /** An owner's AI: who decides, the team's administrators or the project's owners; the accounts in order; the accounts
  *  removed, `null` to who may not set them; the AIs allowed, `null` where nothing is narrowed; and the checks it
- *  requires. `canAdd` is the team's accounts opened to projects that aren't on the project's list yet, each of which
- *  whoever asks may add there (`addTeamAccount`), and `null` for the team. `accounts` is whole to who may set them, with its limits to others who joined the project, and the line
+ *  requires. `accounts` is whole to who may set them, with its limits to others who joined the project, and the line
  *  alone to others for the team's. `federated` is every federated account the deployment names for this owner, to who
- *  may set its accounts, and `null` to others. `assistantChosen` is what the founder chose at setup, `null` for a
- *  project and while nobody has chosen. */
+ *  may set its accounts, and `null` to others. `canAdd` is every account not on the list that the caller may add to it,
+ *  by account id: to a project's owners each that `orderAccounts` takes, being opened to projects or lent to this one;
+ *  to others who joined it the team's opened ones, which `addTeamAccount` takes; and none for the team.
+ *  `assistantChosen` is what the founder chose at setup, `null` for a project and while nobody has chosen. */
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:a77h97 — AI providers
 // canon:s8y8kv — AI for this project
@@ -1065,7 +1085,7 @@ export type OwnersAi = {
   readonly decide: readonly Actor[];
   readonly order: AccountOrder;
   readonly accounts: readonly (AiAccount | AccountWithLimits | AccountLine)[];
-  readonly canAdd: readonly AccountLine[] | null;
+  readonly canAdd: readonly AccountLine[];
   readonly removed: readonly RemovedAccount[] | null;
   readonly federated: readonly Omit<FederatedAccount, "owner">[] | null;
   readonly allowed: readonly AiId[] | null;

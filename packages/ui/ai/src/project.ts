@@ -22,7 +22,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { accountList, inOrder, isWhole, nameIn, type Removal } from "./accounts.ts";
+import { accountList, inOrder, isWhole, nameIn, ownerGiven, type Removal } from "./accounts.ts";
 import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
 import { askChanges, type Changes, changesPart, type Turned } from "./changes.ts";
 import { checksPart } from "./checks.ts";
@@ -34,6 +34,7 @@ import {
   type Catalog,
   fieldsOf,
   type Known,
+  line,
   listing,
   memberNamed,
   planNamed,
@@ -73,12 +74,12 @@ const knownOf = ({ readings: { catalog, standing }, liking }: ForProject): Known
   projects: [standing],
 });
 
-/** The team's accounts opened to projects that aren't on the project's list, each to be added by anybody who has
- *  joined it. */
+/** The accounts that whoever reads may add to the project's list: the team's that are opened to projects; and for its
+ *  owners also one that a member lent to it, which goes on by the order they set. */
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 function adding(view: ForProject, ai: ItsAi, project: string): View {
   const known = knownOf(view);
-  const others = ai.canAdd ?? [];
+  const others = ai.canAdd;
   const accounts = layout(
     "stack",
     layout("small", said("screen.project-ai.add-says")),
@@ -86,15 +87,28 @@ function adding(view: ForProject, ai: ItsAi, project: string): View {
       ? layout("note", said("screen.project-ai.add-none"))
       : layout(
           "sheet",
-          ...others.map(({ account, name, plan, ais }) =>
+          ...others.map(({ account, owner, name, plan, ais }) =>
             row({
               key: account,
               words: strong(called(name)),
-              beneath: called(planNamed(known, plan)),
+              beneath: line(called(planNamed(known, plan)), owner.kind === "member" ? memberNamed(owner.member) : null),
               says: layout(
                 "stack",
                 layout("small", receiversOf(known, ais)),
-                layout("acts", act(OPS.addTeamAccount, { reason: "none", args: () => ({ project, account }) })),
+                layout(
+                  "acts",
+                  owner.kind === "team"
+                    ? act(OPS.addTeamAccount, { reason: "none", args: () => ({ project, account }) })
+                    : act(OPS.orderAccounts, {
+                        key: `on-${account}`,
+                        label: "screen.project-ai.add-lent",
+                        reason: "none",
+                        args: () => ({
+                          owner: ownerGiven(ai.order.owner),
+                          accounts: [...ai.order.accounts, account],
+                        }),
+                      }),
+                ),
               ),
             }),
           ),

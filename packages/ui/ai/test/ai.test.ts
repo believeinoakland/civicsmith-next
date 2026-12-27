@@ -309,6 +309,10 @@ test("an owner sets a project's AI; another who joined it reads the same, with w
   // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
   const none = project(["mai"], { canAdd: [] });
   assert.ok(none.says("screen.project-ai.add-none") && !none.acts.includes(OPS.addTeamAccount.name));
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  const lent = lineOf(account({ account: "AIACCT-9", owner: { kind: "member", member: "mai" } }));
+  const back = project(["ana"], { canAdd: [lent] });
+  assert.ok(back.says("screen.project-ai.add-lent") && !back.acts.includes(OPS.addTeamAccount.name));
 });
 
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
@@ -675,6 +679,12 @@ const tested = (own: object, tests: readonly object[] = [], more: Given & { read
 // canon:jg6v82 — Test an AI that isn't listed
 test("only an administrator adds an AI or tests one", () => {
   assert.deepEqual(tested({}, [], { subject: null }).acts, [OPS.saveOwnAi.name]);
+  // The forms it can be asked in are those this copy has, whatever the list holds; where it has none, none is added.
+  const formless = { subject: null, readings: { catalog: yes(catalog({ ownForms: [] })) } };
+  assert.ok(tested({}, [], formless).says("screen.test-ai.form-none"));
+  assert.deepEqual(tested({}, [], { subject: null, readings: { catalog: yes(catalog({ list: null })) } }).acts, [
+    OPS.saveOwnAi.name,
+  ]);
   const theirs = tested({}, [], { administrator: false });
   assert.deepEqual(theirs.acts, []);
   assert.ok(theirs.says("screen.test-ai.administrators") && theirs.says("screen.ai-results.title"));

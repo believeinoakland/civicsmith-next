@@ -52,6 +52,7 @@ import {
   type Catalog,
   connectAt,
   done,
+  doubtShown,
   factShown,
   inLanguage,
   isAccount,
@@ -138,6 +139,7 @@ function whatItIs(plan: ListedPlan, whose: Whose, known: Known): View {
   return layout(
     "stack",
     trainingWarning(plan, language),
+    doubtShown(plan.plan, known),
     facts([
       [
         "screen.connect-ai.sent",

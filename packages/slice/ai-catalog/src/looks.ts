@@ -1,4 +1,5 @@
 // The looks: what is kept away, the catalog as a caller may use it, and what teams' tests found.
+import { TEST_FORMS } from "@civicsmith/fleet-ai-tester";
 import type { NotASession, PositionCode, ProjectId } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -55,9 +56,12 @@ export async function aiCatalog(state: AiState, ctx: CallContext, { project }: {
     ],
     plans: catalog.plans,
     // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-    doubtful: catalog.plans
-      .map(({ plan, signIn }) => ({ plan, words: doubtfulWords(signIn) }))
-      .filter(({ words }) => words.length > 0),
+    doubtful: catalog.plans.flatMap(({ plan, signIn }) => {
+      const words = doubtfulWords(signIn);
+      return words.length === 0 ? [] : [{ plan, words }];
+    }),
+    // canon:jg6v82 — Test an AI that isn't listed
+    ownForms: TEST_FORMS.filter((form) => state.given.adapters.some(({ name }) => name === form.adapter)),
     teamChecks: teamChecks(state),
     entries: catalog.views.map((view) => ({
       ai: view.entry,
