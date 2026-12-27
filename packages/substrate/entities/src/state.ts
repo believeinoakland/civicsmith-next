@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
-  originalsOf,
+  originalsGone,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -110,7 +110,7 @@ export class EntitiesState {
 
   /** When the file that a document has now took the place of another, or `null` where it is its first. */
   since(document: string): Instant | null {
-    return this.record === null ? null : (originalsOf(this.record, document as Id<string>).gone.at(-1)?.at ?? null);
+    return this.record === null ? null : (originalsGone(this.record, document as Id<string>).at(-1)?.at ?? null);
   }
 
   /** When something read now of a document (`null` for none) is held as made: the present, or just after its present

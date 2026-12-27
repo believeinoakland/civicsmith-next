@@ -4,6 +4,7 @@
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import {
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -46,6 +47,7 @@ class Outside {
   readonly #state: AnalysisState;
   readonly #hidden: HiddenReader;
   readonly #within: LimitAsked["within"];
+  readonly #gone: (went: readonly string[]) => StandsOutside;
   readonly #how: (id: Id<string>) => Told;
   readonly #counted: ReturnType<CountedOutside>;
   readonly #known = new Map<string, Told>();
@@ -54,6 +56,7 @@ class Outside {
     this.#state = state;
     this.#hidden = hidden;
     this.#within = asked.within;
+    this.#gone = goneOutside(state.record, asked);
     const how = stands(asked);
     // A calculation is analysis's own, and is asked of nobody else.
     this.#how = (id) => this.#once(id, () => (parseId(CALCULATION_ID, id).ok ? this.calculation(id) : how(id)));
@@ -82,16 +85,16 @@ class Outside {
     return (this.#hidden(project)?.hidden ?? true) ? ["hidden"] : [];
   }
 
-  /** How what was read of an id at an instant stands: seen by nobody once it stands no more. */
+  /** How what was read of an id at an instant stands: as `goneOutside` says once it stands no more. */
   readonly #read =
     (at: unknown) =>
     (id: string): Told =>
-      restStands(this.#state, id, text(at) as Instant) ? this.id(id) : "hidden";
+      restStands(this.#state, id, text(at) as Instant) ? this.id(id) : this.#gone([id]);
 
   /** What values told rest on, each seen by any one of its statements; kept without it, they are seen by nobody. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   #stated(rests: Rests | undefined, how: (id: string) => Told): readonly Told[] {
-    return rests?.map((statements) => byAny(statements.map((ids) => together(ids.map(how))))) ?? (["hidden"] as const);
+    return rests?.map((statements) => byAny(statements.map((ids) => together(ids.map(how))))) ?? [this.#gone([])];
   }
 
   #ref(ref: InputRef, how: (id: string) => Told): readonly Told[] {
@@ -142,7 +145,7 @@ class Outside {
   calculation(id: string): Told {
     const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
     if (row === undefined) return "apart";
-    return row.gone === null ? together(this.computed(row)) : "hidden";
+    return row.gone === null ? together(this.computed(row)) : this.#gone([]);
   }
 }
 

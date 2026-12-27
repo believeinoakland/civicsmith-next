@@ -172,7 +172,7 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       if (against === null) return { ...finding, legs };
       const { criteria, condition } = against;
       const sides = {
-        criteria: criteria === "none_cited" ? criteria : sideCut(criteria),
+        criteria: sideCut(criteria),
         condition: sideCut(condition),
       };
       return { ...finding, legs, againstOffice: { ...against, ...sides } };

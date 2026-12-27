@@ -21,6 +21,16 @@ export const replacedOf = (reach: Reach, bundle: Id<string>): readonly VersionRe
     ).map((row) => Object.freeze({ version: String(row.version) as VersionKey, on: String(row.at).slice(0, 10) })),
   );
 
+/** The bundles of which an original ever gave way, in each place given. */
+export const bundlesGaveWayIn = (reaches: readonly Reach[]): ReadonlySet<Id<string>> =>
+  new Set(
+    reaches.flatMap((reach) =>
+      query(reach, sql`SELECT DISTINCT bundle FROM ${REPLACED} WHERE project IS ${reach.project}`).map(
+        ({ bundle }) => String(bundle) as Id<string>,
+      ),
+    ),
+  );
+
 /** Each time the original of a bundle gave way, looked for in each place given in turn, oldest first, with the act that
  *  the tombstones of the versions that went then state. */
 export function originalsGoneIn(reaches: readonly Reach[], bundle: Id<string>): OriginalsOf["gone"] {

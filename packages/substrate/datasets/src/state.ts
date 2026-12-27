@@ -9,6 +9,7 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
+  originalsGone,
   originalsOf,
   purgedBundle,
   type RecordHold,
@@ -146,7 +147,7 @@ export class DatasetsState {
    *  same place may hold other words since, so the act judges again what it cites. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   fileMoved(document: string | null): () => boolean {
-    const times = () => (document === null ? 0 : originalsOf(this.record, document as Id<string>).gone.length);
+    const times = () => (document === null ? 0 : originalsGone(this.record, document as Id<string>).length);
     const before = times();
     return () => times() !== before;
   }
@@ -172,7 +173,7 @@ export class DatasetsState {
    *  since what is made up to that instant counts as read in it (`readBefore`). */
   nowOf(documents: readonly string[]): Instant {
     const gone = documents.flatMap((document) =>
-      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+      originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
     return instantAt(Math.max(this.#clock.now(), ...gone), "millisecond");
   }

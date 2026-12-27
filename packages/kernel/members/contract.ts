@@ -1017,9 +1017,8 @@ export const proposeAdministrator: Op<
 /** The member is not an administrator. */
 export type NotAdministrator = "not_administrator";
 
-/** The caller is the target of the removal, and the target does not vote on it here. */
+/** The caller is the administrator whose removal is voted on, who doesn't vote on it. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
-// canon:bwh1tx — Removing an owner takes a majority of all owners
 export type TargetCannotVote = "target_cannot_vote";
 
 /** The caller already voted on this removal, and it hasn't the votes it needs yet. */

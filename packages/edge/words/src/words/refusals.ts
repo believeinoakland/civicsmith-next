@@ -445,6 +445,10 @@ export const REFUSALS = {
     "Your team already holds this same material open to everyone, so limiting it would protect nothing.",
     "Talk to the member who brought in the open copy.",
   ],
+  letter_as_sent: [
+    "This is a letter your team sent, as it was before a passage was removed from the team's copy, so the file isn't kept again.",
+    "Open the team's copy of the letter instead.",
+  ],
   limited_already: ["This document is already limited to certain projects.", "Open it to see which."],
   not_a_page: ["This document is not a web page.", "Use what this kind of document offers instead."],
   not_an_archive: [
@@ -1293,19 +1297,19 @@ export const REFUSALS = {
   ],
   office_answer_malformed: [
     "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
-    "Name the office, at least one thing that shows what it did, and the action you recommend, each text on one line.",
+    "Name the office, a rule or a duty that applied, at least one thing that shows what the office did, and the action you recommend, each text on one line.",
   ],
   office_answer_missing: [
     "It isn't said whether this is a finding against an office.",
-    "Say yes or no. If yes, name the office and what it did.",
+    "Say yes or no. If yes, name the office, a rule or a duty that applied, and what the office did.",
   ],
   office_duty_unnamed: [
-    "This rests on a rule or a duty that binds the office, or may, and it isn't named as what the office had to do.",
-    "Name it as what shows what the office had to do, or conclude on a version that leaves it out.",
+    "This finds fault with an office, and names no rule or duty that applied to what the office did.",
+    "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   ],
   office_duty_benchmark: [
-    "By what the record holds, this policy or standard doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out of what the office had to do. Or, if it does bind the office, first record that the office adopted it or that a law imposes it, and conclude again.",
+    "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
+    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [

@@ -10,6 +10,7 @@
 // |                       | any of the three         | removed by `forgetCaptured`; a purge leaves nothing of it      | its arrivals' names in `gone_arrival`, and its rows of `material`; what other documents have of it (below) |
 // | its file              | the one that came        | a copy without a passage, by `replaceFile`                     | its digest and size, in `gave_way`; the copy's in `document` |
 // |                       | a copy                   | another copy, by the same                                      | the copy's in `document`; of the one that goes nothing is kept, here or by provenance (`forgetFile`) |
+// | the digest it came by | plain                    | a mark, by `coverCame`, for good                               | the mark in its place, here and by provenance |
 // | its use, as told here | `out_since` an instant   | `null` as `useJudged` finds it in use                          | set as it is filed            |
 // |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing, nor does one by which it can't be told |
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |

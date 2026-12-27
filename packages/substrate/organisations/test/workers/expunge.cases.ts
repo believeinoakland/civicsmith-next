@@ -440,6 +440,42 @@ export const Cases = casesObject({
     assert.deepEqual(await told(), [0, 1, 1]);
   },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a line that stands, bounded by an event that a letter alone stated, is told of once the event goes with the letter's file":
+    async (s) => {
+      const w = await world(s);
+      const [letter, gone] = [document(w), document(w)];
+      const fact = await dated(w, letter, "2024-01-01");
+      const { id } = await wrote(w, holdEvent, {
+        ...{ kind: "appointment", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { datedFact: fact.id, passage: onPage(letter) },
+      });
+      const { pat, office } = await post(w, {
+        basis: { passage: onPage(document(w)) },
+        valid: { valid: { from: { event: id, edge: "start" }, to: null, precision: "day", zone: ZONE } },
+      });
+      const told = async () => {
+        const lines = { kinds: null, direction: "both", withdrawn: false, after: null, limit: 9 };
+        const of = await looked(w, linesOf, { entity: pat, ...lines });
+        const { holder, removed } = await looked<unknown, HolderAt, string>(w, holderAt, { office, at: "2024-06-01" });
+        return [of.items.length, of.removed, holder, removed];
+      };
+      const [, , none] = await told();
+      assert.deepEqual(await told(), [1, [], none, []]);
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      w.clock.advance(86_400_000);
+      await w.givesWay(letter, gone);
+      refusedWith(await act(w, readEvent, { event: id }), "event_unknown");
+      const [, went] = await told();
+      assert.deepEqual(
+        (went as readonly { readonly document: string }[]).map((one) => one.document),
+        [letter],
+      );
+      assert.deepEqual(await told(), [0, went, null, went]);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [0, went, null, went]);
+    },
+
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a purge of a line's document brings back no mark of the lines above a body": async (s) => {
     const w = await world(s);

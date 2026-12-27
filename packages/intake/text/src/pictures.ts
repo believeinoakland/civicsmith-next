@@ -163,6 +163,7 @@ export const landPicture: typeof C.landPicture = (landing, tx, ctx, document, ga
     ...placer(state, body)(beside),
     n: numbersFor(w, 1),
     kind: "picture-words",
+    machine: false,
     place: beside.place,
     text,
     lead: "",

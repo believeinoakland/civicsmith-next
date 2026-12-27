@@ -77,6 +77,7 @@ export const READ_AS: Readonly<
     refusal: [
       "DocumentNotInUse",
       "HeldOpenly",
+      "LetterAsSent",
       "LetterMalformed",
       "NotTheCapturer",
       "NothingCaptured",

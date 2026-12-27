@@ -2,7 +2,7 @@
 // document that concerned it, what a declared relation cites, or a reference of the letter's own, and the day.
 // `kernel/passages` judges who is told and says it; here is where each is noted. An entity may be a person or an
 // organisation whatever its kind says, and a relation joins two of them, so what stands on either is of a party.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -13,7 +13,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
@@ -53,6 +53,12 @@ export function toldOf(
   return removedNotes({ store, record, tables: EXPUNGED }, ctx, noted(of, field), what);
 }
 
+/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+function gaveWayIn({ record }: EntitiesState, ctx: CallContext): string | null {
+  const gaveWay = record === null ? null : bundlesGaveWay(record, ctx);
+  return gaveWay === null || gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
+}
+
 /** Marks that rows go from a field, given each row's document and when it was read. */
 export function keepNote(
   { store, record }: EntitiesState,
@@ -71,9 +77,10 @@ export function keepNote(
  *  which nothing says any more. Only what no longer stands is handed over, since the rest of a list tells nothing. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity: EntityId): readonly RemovedNote[] {
-  if (!isGivenAll(ctx)) return [];
+  const letters = isGivenAll(ctx) ? gaveWayIn(state, ctx) : null;
+  if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT DISTINCT r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}`,
+    sql`SELECT DISTINCT r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity} AND r.document IN (SELECT value FROM json_each(${letters}))`,
   );
   return toldOf(state, ctx, entity, "documents", gone(state.standing(), rows));
 }
@@ -87,7 +94,7 @@ function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
   const files = new Map<string, readonly number[]>();
   return rows.filter(({ document, at, given, withdrawn }) => {
     const id = text(document);
-    const ends = files.get(id) ?? originalsOf(record, id as Id<string>).gone.map((one) => Date.parse(one.at));
+    const ends = files.get(id) ?? originalsGone(record, id as Id<string>).map((one) => Date.parse(one.at));
     files.set(id, ends);
     const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
     const until = ends.find((one) => read <= one);
@@ -96,9 +103,9 @@ function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
   });
 }
 
-/** The references that an alias of an entity names, and those of a document that one of any entity does. */
-const namedBy = (entity: EntityId): Statement =>
-  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${ALIAS} a JOIN ${REFERENCE} f ON (f.text_fold = a.fold OR f.name_fold = a.fold) WHERE a.entity = ${entity}`;
+/** The references in some letters that an alias of an entity names, and those of a document that one of any entity does. */
+const namedBy = (entity: EntityId, letters: string): Statement =>
+  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${ALIAS} a JOIN ${REFERENCE} f ON (f.text_fold = a.fold OR f.name_fold = a.fold) WHERE a.entity = ${entity} AND f.document IN (SELECT value FROM json_each(${letters}))`;
 const namingIn = (document: DocumentId): Statement =>
   sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${REFERENCE} f JOIN ${ALIAS} a ON (a.fold = f.text_fold OR a.fold = f.name_fold) WHERE f.document = ${document}`;
 
@@ -106,8 +113,9 @@ const namingIn = (document: DocumentId): Statement =>
  *  those that concern it, to a caller that something may be kept from. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function namingRemoved(state: EntitiesState, ctx: CallContext, entity: EntityId): readonly RemovedNote[] {
-  if (!isGivenAll(ctx)) return [];
-  const rows = gone(state.standing(), state.rows(namedBy(entity)));
+  const letters = isGivenAll(ctx) ? gaveWayIn(state, ctx) : null;
+  if (letters === null) return [];
+  const rows = gone(state.standing(), state.rows(namedBy(entity, letters)));
   return toldOf(state, ctx, entity, "naming", namedThen(state, rows));
 }
 
@@ -125,7 +133,7 @@ export function keepNamingNotes(
 /** What the call is told went from the references read in a letter: nothing where any of its words are kept from it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function referencesRemoved(state: EntitiesState, ctx: CallContext, document: DocumentId) {
-  if (keptIn(state, ctx)(document) !== null) return [];
+  if (gaveWayIn(state, ctx) === null || keptIn(state, ctx)(document) !== null) return [];
   const rows = state.rows(sql`SELECT DISTINCT document, read_at AS at FROM ${REFERENCE} WHERE document = ${document}`);
   return toldOf(state, ctx, document, "references", rows);
 }

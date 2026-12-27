@@ -6,6 +6,7 @@ import {
   age,
   called,
   due,
+  expunged,
   fold,
   hint,
   itemClass,
@@ -52,12 +53,15 @@ function sentence({ liking }: Reader, kind: string, { code, values }: Item["summ
 const WRITTEN: Readonly<Record<string, readonly string[]>> = {
   authority_undetermined: ["note"],
   check_asked: ["note", "said"],
+  ballot_open: ["reason"],
   join_asked: ["comment"],
 };
 /** What members wrote with an item, in their own words, and who passed it on where its sentence doesn't say. */
 function writtenWith({ kind, summary, detail }: Item): ViewPart {
   const values = { ...summary.values, ...detail.values };
   const { from } = values;
+  // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  const isGone = summary.code === "owner_removal" && values.reason === null;
   const words = (WRITTEN[kind] ?? [])
     .map((name) => values[name])
     .filter((one) => typeof one === "string" && one !== "");
@@ -66,6 +70,7 @@ function writtenWith({ kind, summary, detail }: Item): ViewPart {
       ? said({ key: "screen.queue.passed-by", values: { member: from } })
       : null,
     ...words.map((one) => written(String(one))),
+    isGone ? expunged : null,
   ];
 }
 

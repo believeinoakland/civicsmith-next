@@ -11,7 +11,7 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   heldAndVisible,
-  originalsOf,
+  originalsGone,
   purgedBundle,
   type RecordHold,
   wholeExpunging,
@@ -182,7 +182,7 @@ export class ObligationsState {
    *  waited: the same place may hold other words since, so the act judges again what it cites. */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   filesOf(documents: readonly string[]): () => boolean {
-    const gaveWay = (document: string) => originalsOf(this.record, document as Id<string>).gone.length;
+    const gaveWay = (document: string) => originalsGone(this.record, document as Id<string>).length;
     const files = [...new Set(documents)].map((document) => ({ document, times: gaveWay(document) }));
     return () => files.some(({ document, times }) => gaveWay(document) !== times);
   }
@@ -198,7 +198,7 @@ export class ObligationsState {
   nowOf(documents: readonly string[]): Instant {
     const now = this.now();
     const gone = [...new Set(documents)]
-      .flatMap((document) => originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at)))
+      .flatMap((document) => originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at)))
       .filter((at) => at >= Date.parse(now));
     return gone.length === 0 ? now : instantAt(Math.max(...gone) + 1000, "second");
   }

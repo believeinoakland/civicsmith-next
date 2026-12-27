@@ -16,7 +16,7 @@ import {
   type FileWent,
   whenExpunged,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { originalsGone } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import { expungeTableFacts } from "@civicsmith/substrate-money";
@@ -68,7 +68,7 @@ const readFrom = (state: DatasetsState, went: Went): readonly Row[] =>
 /** The frozen tables of uses found to have gone with what went, or with an earlier file of the document. */
 const wentUses = (state: DatasetsState, went: Went): readonly number[] => {
   const { document } = went;
-  const files = originalsOf(state.record, document).gone.filter(({ at }) => goesWith(went, at));
+  const files = originalsGone(state.record, document).filter(({ at }) => goesWith(went, at));
   const lists = [...(went.went === "document" ? [null] : []), ...files.map(({ at }) => at)];
   return lists.flatMap((until) => heldList<number>(state, listOf.went(document, until)));
 };

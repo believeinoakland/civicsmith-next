@@ -156,6 +156,8 @@ export type UnitKept = {
   readonly words: number;
   /** The request a picture's words came of (`PICTURE_TRY.n`), `null` for the document's own text. */
   readonly tried: number | null;
+  /** Whether a machine had read these words in the file that a copy stands in the place of. */
+  readonly machine: boolean;
 };
 export const writeUnits = (w: Writing, body: Body, units: readonly UnitKept[]): void =>
   written(
@@ -170,8 +172,8 @@ export const writeUnits = (w: Writing, body: Body, units: readonly UnitKept[]): 
       lineRows: jsonOrNull(unit.lineRows),
     })),
     (json) =>
-      sql`INSERT INTO ${UNIT[body.side]} (body, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words, try)
-        SELECT ${body.body}, value ->> 'n', ${body.document}, value ->> 'seq', value ->> 'atSeq', value ->> 'page', value ->> 'kind', value ->> 'spot', value ->> 'place', value ->> 'text', value ->> 'lead', value ->> 'numbers', value ->> 'hidden', value ->> 'level', value ->> 'cell', value ->> 'anchor', value ->> 'lineRows', value ->> 'words', value ->> 'tried'
+      sql`INSERT INTO ${UNIT[body.side]} (body, n, document, seq, at_seq, page, kind, spot, place, text, lead, numbers, hidden, level, cell, anchor, line_rows, words, try, machine)
+        SELECT ${body.body}, value ->> 'n', ${body.document}, value ->> 'seq', value ->> 'atSeq', value ->> 'page', value ->> 'kind', value ->> 'spot', value ->> 'place', value ->> 'text', value ->> 'lead', value ->> 'numbers', value ->> 'hidden', value ->> 'level', value ->> 'cell', value ->> 'anchor', value ->> 'lineRows', value ->> 'words', value ->> 'tried', value ->> 'machine'
         FROM json_each(${json})`,
   );
 
@@ -193,7 +195,12 @@ export const unitOf = (row: Row): UnitKept =>
     lineRows: readOrNull(row.line_rows),
     words: row.words,
     tried: row.try,
+    machine: row.machine === 1,
   }) as unknown as UnitKept;
+
+/** Whether any words of a text are a machine's by the notes of the copy that holds them. */
+export const isMachinesAny = (state: State, body: Body): boolean =>
+  state.rows(sql`SELECT 1 FROM ${UNIT[body.side]} WHERE body = ${body.body} AND machine = 1 LIMIT 1`).length > 0;
 
 /** A unit as the index is given it. A picture's words are a machine's whatever the document's chain says, which no
  *  picture's reading moves. */
@@ -207,7 +214,7 @@ export const indexed = (unit: UnitKept, chain: Chain | null): C.UnitIndexed => (
   lead: unit.lead,
   ...(unit.numbers === null ? {} : { numbers: unit.numbers }),
   hidden: unit.hidden,
-  machineRead: unit.kind === "picture-words" || machineRead(chain, unit.page),
+  machineRead: unit.kind === "picture-words" || unit.machine || machineRead(chain, unit.page),
 });
 
 /** Where a unit stands in the document's order. */

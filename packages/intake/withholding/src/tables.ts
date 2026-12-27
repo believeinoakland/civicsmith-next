@@ -44,18 +44,20 @@ export const REMOVED = table(
   { mode: "append-only", key: ["n"], bundleColumn: "document", exportClass: "administrators_only" },
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
 );
-/** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground,
+/** One row for each document of which a passage was taken out of one that stays, and one more for each time that more of
+ *  the same went: when, by whose act and on what ground,
  *  which are those of that document's own expunging; and the files that the one that stays held then as an archive, by
  *  their documents (`within`, a list); and whether it was limited to projects then, 1 too where a purge had taken what
- *  would tell, so that a copy put back, which doesn't know what was purged, tells nobody more. The day alone is ever
+ *  would tell, so that a copy put back, which doesn't know what was purged, tells nobody more. `days` has the day of each
+ *  of its places, in the letter's order, as the last copy gives them, and its latest row alone is read. The day alone is ever
  *  told, so that nobody learns from the document that stays which other it was. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, limited INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, limited INTEGER NOT NULL, days TEXT NOT NULL, PRIMARY KEY (document, source, at))`,
   ],
-  { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
+  { key: ["document", "source", "at"], bundleColumn: "document", exportClass: "administrators_only" },
 );
 /** Each copy that stood in the place of a letter's file and gave way in its turn, only while something else holds that
  *  very file, by whose own rows its digest is held anyway: which of the document's files it was, from 0, and the digest.
