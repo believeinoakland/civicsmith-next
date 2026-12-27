@@ -1,6 +1,6 @@
 # The first tests of the assistant with an AI
 
-Bob, 27 December 2026: limits and budgets are to be in the first tests, "so that we have the proper safeguards in and debugged before investing in parts with more substance". This is the smallest thing that does it: the real `slice/ai-use`, `slice/ai-accounts` and `fleet/agent`, joined in a small world with invented words, and a money guard before anything that goes out. It is no package: no `pnpm check`, `ci` or lint runs it.
+Bob, 27 December 2026: limits and budgets are to be in the first tests, "so that we have the proper safeguards in and debugged before investing in parts with more substance". This is the smallest thing that does it: the real `slice/assistant` with its own desk and gate, `slice/ai-use`, `slice/ai-accounts`, `slice/ai-catalog` and `fleet/agent`, joined in a small world with invented words, whose kernel is that of the packages' own tests, and a money guard before anything that goes out. It is no package: no `pnpm check`, `ci` or lint runs it.
 
 ## Step 1: no AI
 
@@ -8,11 +8,15 @@ Bob, 27 December 2026: limits and budgets are to be in the first tests, "so that
 
 It takes about a minute, and prints what each limit did. `--only=<words>` runs one case, `--each-call` adds a line for each call. The providers are stand-ins (`stand-ins.ts`): one overspends, hangs, states no use, has no credit, is at its limit, or asks for more without end.
 
-Not tried here, since other tests show it: a run's own bounds (`slice/assistant`, desk cases), and that an account's limit binds each member apart (`slice/ai-use`, limits cases). The desk here is a few lines that ask the accounts as `slice/assistant`'s does; it is not that desk. A ledger that can be read and not written isn't tried where the tests run as root.
+Each case but the last starts a run as a member does and lets it go on to its end. The last is the test of a connection, which is what the first real call asks. A run with a stand-in never gets past its first step, since none of them gives an answer in its form: what a run says and proposes is `slice/assistant`'s own tests' to show.
+
+Not tried here: that an account's limit binds each member apart (`slice/ai-use`, limits cases), and a report of a call that fails, comes late or never comes (`slice/assistant`, desk cases).
+
+What the real desk does that a limit in the account can't: one answer that is longer than it was let be is paid for whole, so a limit can be passed by that one call. The guard and the limit at OpenAI stand behind it.
 
 ## The guard (`guard.ts`)
 
-It trusts nothing before it. `settings.ts` holds its numbers: one model, its prices, 2,000 tokens an answer, $0.05 a step, $1 for all calls ever written in one ledger.
+It trusts nothing before it, nor takes over what the accounts now do: a call that the provider refused goes on counting here as all it could. `settings.ts` holds its numbers: one model, its prices, 2,000 tokens an answer (16,000 to a stand-in, as the desk lets a run), $0.05 a step, $1 for all calls ever written in one ledger.
 
 - The most a call can cost is written in the ledger before it is sent: a token for each byte, at the dearest price. What it cost is written after. One that states nothing goes on counting as all it could.
 - Nothing is sent where the ledger is gone, can't be read or written, is locked, or isn't whole; where a ceiling could be passed; where a call before cost more than it could; or where the request holds what can't be reckoned (another model, no bound, a picture, a search or an earlier answer of the provider's).
@@ -23,7 +27,7 @@ The ledger is kept on this machine alone and is not committed. A new machine has
 
 ## Step 2: the first real call
 
-It asks one short question, after the statement that every new connection is told: two calls, well under a cent. It needs, all by Bob:
+It is the test of a connection (`testConnection`), as a member has it made in Civicsmith: one short question, after the statement that every new connection is told: two calls, well under a cent. A run of the assistant with a real AI is the next step, and its answers may be longer than the guard allows now (`MOST_WRITTEN`). It needs, all by Bob:
 
 1. an OpenAI project of its own with a hard limit, prepaid credit, and auto-reload off; and a key of it;
 2. the key stored in Cloudflare's AI Gateway (Provider Keys), under an alias;
