@@ -1082,7 +1082,10 @@ export const Cases = casesObject({
       for (const document of [two, own]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
       await fired();
       const went = noted();
-      assert.deepEqual([await seen(over), await seen(early), went.get(over), went.get(early)], [false, false, [two], [own]]);
+      assert.deepEqual(
+        [await seen(over), await seen(early), went.get(over), went.get(early)],
+        [false, false, [two], [own]],
+      );
     },
 
   // canon:tnxf4b — The removal of cited material is never silent

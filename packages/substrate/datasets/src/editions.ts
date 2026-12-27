@@ -37,11 +37,7 @@ const markOf = (secret: string, vintage: string): string => sha256(canonicalJson
  *  or with the document itself. One left before stays, though the letter goes later. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function keepEditionMarks(
-  state: DatasetsState,
-  tx: Transaction,
-  declarations: readonly number[],
-): void {
+export function keepEditionMarks(state: DatasetsState, tx: Transaction, declarations: readonly number[]): void {
   const named = canonicalJson(declarations as JsonValue);
   const keyed = runIn(
     tx,

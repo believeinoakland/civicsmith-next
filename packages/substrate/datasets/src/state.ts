@@ -8,8 +8,8 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
-  heldAndVisible,
   expungedSeen,
+  heldAndVisible,
   originalsGone,
   originalsOf,
   purgedBundle,

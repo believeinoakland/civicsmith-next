@@ -80,8 +80,7 @@ export function lostOf(
       ids.every((id) => isSeen(id) || (!isEvent(id) && state.saw(ctx, id)) || wentBy(id).length > 0),
     );
     if (seenOnce === undefined) return [];
-    for (const id of seenOnce)
-      if (!isSeen(id)) for (const one of state.saw(ctx, id) ? [id] : wentBy(id)) lost.add(one);
+    for (const id of seenOnce) if (!isSeen(id)) for (const one of state.saw(ctx, id) ? [id] : wentBy(id)) lost.add(one);
   }
   return [...lost];
 }

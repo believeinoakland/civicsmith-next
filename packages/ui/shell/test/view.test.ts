@@ -471,7 +471,11 @@ test("what went is told once a letter, with the last of its days, and leads to t
   const on = (document: string, day: string, went: "passage" | "document" = "passage") => ({ went, document, on: day });
   const all = [on("INFO-1", "2026-12-20"), on("INFO-2", "2026-12-01"), on("INFO-1", "2026-12-24")];
   const gone = [on("INFO-3", "2026-12-22", "document"), on("INFO-4", "2026-12-21", "document")];
-  const said = removedSaid([...all, ...gone], (letter) => (letter === "INFO-2" ? null : `/app/document/${letter}`), "en");
+  const said = removedSaid(
+    [...all, ...gone],
+    (letter) => (letter === "INFO-2" ? null : `/app/document/${letter}`),
+    "en",
+  );
   const drawn = JSON.stringify(said);
   assert.deepEqual(
     [
