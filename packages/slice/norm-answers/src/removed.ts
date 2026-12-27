@@ -7,7 +7,7 @@ import { searchedIn } from "./found.ts";
 import { wentAt } from "./gone.ts";
 import type { ListHeld } from "./list.ts";
 import type { NotedRow } from "./noted-row.ts";
-import { documentsLaid, laidStill, type RemovedRow, type Rows } from "./standing.ts";
+import { documentsLaid, isTerm, type LaidRow, laidStill, type RemovedRow, type Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 
 /** The place of a kind of document in the order in which a question counts them: a record's own writings as the kind
@@ -27,6 +27,8 @@ type Given = {
   readonly digest: string;
   /** The documents it has now, whether or not they count. */
   readonly all: readonly string[];
+  /** Those by which it reads as it does (`Part`). */
+  readonly tells: readonly string[] | null;
   readonly noted: NotedRow | null;
   readonly rows: Rows;
   readonly counts: (document: string) => boolean;
@@ -56,15 +58,17 @@ const NONE: Hold = Object.freeze({ held: false, endedBy: null, isAgain: false })
 export function holdOf(state: State, given: Given, lost: readonly Lost[]): Hold {
   const open = lost.filter(isOpen);
   if (open.length === 0) return NONE;
-  const { key, digest, noted, rows, counts } = given;
+  const { key, digest, tells, noted, rows } = given;
+  const isTelling = (document: string) => tells === null || tells.includes(document);
   const names = new Set(open.map(({ document }) => document));
   const known = rows.removed.filter((one) => one.key === key && one.holds && names.has(one.document));
   const isAgain = known.some(({ endedBy }) => endedBy !== null);
   const before = noted?.each[key];
   const isCompared = !isAgain && before !== undefined && !open.some(({ document }) => before.u.includes(document));
   if (isCompared && before.d === digest) {
-    // What was held reads as noted by what was laid since.
-    const since = known.length === 0 ? [] : standingIn(given).filter((one) => counts(one) && !before.c.includes(one));
+    // What was held reads as noted by what was laid since, though it was laid while the hold lasted and noted then.
+    const isSince = (one: string) => !before.c.includes(one) || before.h?.includes(one) === true;
+    const since = known.length === 0 ? [] : standingIn(given).filter((one) => isSince(one) && isTelling(one));
     return since.length === 0 ? NONE : { ...NONE, endedBy: since };
   }
   if (open.some(({ isNew }) => isNew)) return { ...NONE, held: true, isAgain };
@@ -118,15 +122,34 @@ function textOf(state: State, document: string): string | null {
     .replace(/s/g, "5")
     .replace(/b/g, "8");
 }
-/** The documents laid since that end a hold, none while it lasts: each that entered the record after the removal, and is of a kind that counts
+/** Whether a document stands in the place of each that went. A passage or the keeper's writing says itself what is asked. A
+ *  paper of a look says it only with all the others, so it takes the place of one alone that a look held for the same
+ *  day, or that listed days as it does. */
+function takesPlace({ key, rows }: Pick<Given, "key" | "rows">, document: string, went: readonly string[]): boolean {
+  const still = laidStill(rows, key).filter(({ slots }) => documentsLaid([{ slots }]).includes(document));
+  if (still.some(({ lays }) => lays !== "look")) return true;
+  const inLooks = rows.laid.filter((row) => row.question === key && row.lays === "look");
+  const placesOf = (of: readonly LaidRow[], one: string) =>
+    of.flatMap(({ slots }) =>
+      slots
+        .filter((slot) => slot.document === one && !isTerm(slot))
+        .map(({ slot, day }) => `${slot.split(":")[0]} ${day}`),
+    );
+  const its = placesOf(still, document);
+  return went.every((one) => placesOf(inLooks, one).some((place) => its.includes(place)));
+}
+/** The documents laid since that end a hold, none while it lasts: each by which the question reads as it does, that
+ *  entered the record after the removal, and is of a kind that counts
  *  more than what went, or of one that counts no less, and has another text than every document that the record holds.
- *  So neither a new copy nor a new scan of what was left does. Of one that isn't read whole that can't be told. */
+ *  So neither a new copy nor a new scan of what was left does, nor one that says nothing or tells of something else. Of
+ *  one that isn't read whole that can't be told. How the rule stood is held until it reads as it did, since of many
+ *  facts that bear on it a new one says nothing of the one that went. */
 export function endersOf(
   state: State,
-  given: Pick<Given, "key" | "all" | "counts" | "rows" | "list">,
+  given: Pick<Given, "key" | "all" | "tells" | "counts" | "rows" | "list">,
   held: readonly Pick<RemovedRow, "document" | "at" | "place">[],
 ): readonly string[] {
-  const { key, rows, list } = given;
+  const { key, tells, rows, list } = given;
   // An act or a firing may note a removal long after it was: a document that came between is one that came after it.
   const last = held
     .map(({ document, at }) => [at, wentAt(state, document) ?? at].sort()[0] ?? at)
@@ -136,7 +159,11 @@ export function endersOf(
   const most = Math.min(...held.map(({ place }) => place));
   const question = list.list.questions.find((one) => one.question === key);
   const slots = laidStill(rows, key).flatMap((one) => one.slots);
-  const now = standingIn(given);
+  const isAsked = question !== undefined;
+  const went = held.map(({ document }) => document);
+  const now = standingIn(given).filter(
+    (one) => tells?.includes(one) === true && (!isAsked || takesPlace(given, one, went)),
+  );
   const facts = documentFacts(state.given.capturing, now.map(idOf));
   const since = now.filter((_, n) => {
     const entered = facts[n]?.entered;

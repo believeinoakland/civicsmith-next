@@ -7,9 +7,14 @@ import { NOTED } from "./tables.ts";
 import { orNullText, readAs } from "./values.ts";
 
 /** Of each question, and of the act's days and the rule: the digest of how it read, the documents that counted for it,
- *  and those of them that nobody had read. */
+ *  and those of them that nobody had read; and while a removal holds it, `h`, those of the counted that came to it since. */
 export type EachNoted = {
-  readonly [key: string]: { readonly d: string; readonly c: readonly string[]; readonly u: readonly string[] };
+  readonly [key: string]: {
+    readonly d: string;
+    readonly c: readonly string[];
+    readonly u: readonly string[];
+    readonly h?: readonly string[];
+  };
 };
 export type NotedRow = {
   readonly list: string | null;

@@ -104,7 +104,7 @@ export const laidStill = ({ laid, leftOut }: Rows, question: string): readonly L
   return laid.filter((one) => one.question === question && one.gaveWay === null && !out.has(one.laid));
 };
 /** The documents of what was laid, but for those of the act that only give the terms a record is searched by. */
-export const documentsLaid = (laid: readonly LaidRow[]): readonly string[] => [
+export const documentsLaid = (laid: readonly Pick<LaidRow, "slots">[]): readonly string[] => [
   ...new Set(laid.flatMap(({ slots }) => slots.filter((one) => !isTerm(one)).map(({ document }) => document))),
 ];
 /** The documents of one thing left out: what was laid, or the one that nobody laid. */

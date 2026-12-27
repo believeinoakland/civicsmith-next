@@ -1,5 +1,17 @@
 // Whether a record is silent on the act (rule: silence), and what its keeper wrote.
-import type { AbsenceFrom, Day, DayTest, Laid, NotReadCode, ReadBy, RecordLooked, Shown } from "../contract.ts";
+import type {
+  AbsenceFrom,
+  Day,
+  DayTest,
+  DocumentLaid,
+  Laid,
+  NotReadCode,
+  ReadBy,
+  ReadThrough,
+  RecordLooked,
+  Settling,
+  Shown,
+} from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
 import { CARRYING, countDenies, DAY_BARE, type Own } from "./known.ts";
 import { documentCode, type Read, unknownIn } from "./passages.ts";
@@ -22,6 +34,8 @@ export type Silence = {
   readonly why: ReadonlySet<NotReadCode>;
   readonly missing: readonly Day[];
   readonly undone: boolean;
+  /** Why a paper held in a look can't be told to say nothing: not every page of it was read, or a machine alone read it. */
+  readonly unread: ReadonlySet<NotReadCode>;
 };
 
 type Asked = {
@@ -219,23 +233,34 @@ export function silenceOf(a: Asked): Silence {
   }
 
   const silent: Shown[] = [];
+  const oneFile = absence.listed === null;
+  // A paper laid that couldn't be read whole may name the act, whatever another of the same day says (rule: silence).
+  const notWhole = (of: DocumentLaid, through: ReadThrough, as: Settling): readonly NotReadCode[] => {
+    const code = documentCode(of, as);
+    if (code?.aside) return [];
+    if (through === "unchecked" || code?.why === "text_unchecked") return ["text_unchecked", "record_incomplete"];
+    return through === "part" ? ["record_incomplete"] : [];
+  };
+  const looked = a.looks.flatMap((x) => x.held);
+  const unread = new Set(looked.flatMap((h) => notWhole(h.of, h.through, absence.each)));
   if (a.looks.length === 0 || first === null || last === null) {
     const off = !until.ok ? until.why : !from.ok && a.since === null ? from.why : null;
     if (off) for (const l of a.looks) gave.push({ by: l.looked, why: off, aside: false, sentences: [] });
     if (off && a.looks.length > 0) why.add(off);
-    return { silent, kept, gave, why, missing: [], undone: false };
+    return { silent, kept, gave, why, missing: [], undone: false, unread };
   }
 
   // The days of the record are those that any look lists, and an item that any look found is every look's.
-  const oneFile = absence.listed === null;
   const listing = absence.listed ?? absence.each;
   const within = (d: Day) => d >= first && d <= last;
   const listed = new Map<Day, number>();
   const stretches: { from: Day; to: Day }[] = [];
   const files = new Set<string>();
   const lists = new Set<NotReadCode>();
+  const untold = new Set(unread);
   for (const l of a.looks.flatMap((x) => x.listed)) {
     const code = documentCode(l.of, listing);
+    for (const c of notWhole(l.of, l.through, listing)) untold.add(c);
     if (code) lists.add(code.why);
     if (code?.aside) continue;
     // A day on which one list has two meetings needs the minutes of two.
@@ -270,7 +295,7 @@ export function silenceOf(a: Asked): Silence {
     ...a.looks.flatMap((x) => x.terms.filter((t) => asked.has(t.term)).map((t) => t.read.words)),
   ];
   const sentences = new Set<string>();
-  for (const h of a.looks.flatMap((x) => x.held)) {
+  for (const h of looked) {
     const code = documentCode(h.of, absence.each);
     if (code?.aside || !(oneFile || within(h.day))) continue;
     const laid = a.undid.filter((r) => r.laid.of.document === h.of.document).map((r) => r.laid.shows.words);
@@ -284,7 +309,7 @@ export function silenceOf(a: Asked): Silence {
   }
 
   for (const l of a.looks) {
-    const codes = new Set<NotReadCode>();
+    const codes = new Set(untold);
     if (!covered) {
       codes.add("record_incomplete");
       for (const c of lists) codes.add(c);
@@ -336,5 +361,5 @@ export function silenceOf(a: Asked): Silence {
     for (const c of codes) why.add(c);
     gave.push({ by: l.looked, why: [...codes][0] as NotReadCode, aside: false, sentences: [...sentences] });
   }
-  return { silent, kept, gave, why, missing: [...missing].sort(), undone };
+  return { silent, kept, gave, why, missing: [...missing].sort(), undone, unread };
 }

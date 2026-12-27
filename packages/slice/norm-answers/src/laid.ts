@@ -299,10 +299,17 @@ function yearRead(document: string, units: ReturnType<typeof searchedIn>["units"
     ? wordsIn(document, first.unit)
     : null;
 }
-/** Whether a paper laid as a list of a record's days gives none, whatever it says of them. */
-export const listsNoDay = (state: State, { place }: ListHeld, { slot, document }: Slot): boolean =>
-  slot.startsWith("listed:") &&
-  !searchedIn(state, document).units.some(({ text }) => daysIn(text, place).some(({ day }) => day !== null));
+/** Whether a paper laid as a list of a record's days gives none, whatever it says of them; or the words given for the day
+ *  it was made don't tell that day now, without which it would seem to reach further than it does. */
+export function isListUntold(state: State, held: ListHeld, listed: Slot): boolean {
+  if (!listed.slot.startsWith("listed:")) return false;
+  const { units } = searchedIn(state, listed.document);
+  const isDated = !listed.pieces.has("dated") || letterOf(state, listed.document) === null;
+  return (
+    !units.some(({ text }) => daysIn(text, held.place).some(({ day }) => day !== null)) ||
+    !(isDated || datedBy(state, held, listed) !== null)
+  );
+}
 /** Whether a text names a day, or one that can't be told and may be that. */
 function namesDay(units: ReturnType<typeof searchedIn>["units"], day: string, { place }: ListHeld): boolean {
   const isIt = (one: string | null, words: string) => (one === null ? mayBeDay(words, day, place) : one === day);
@@ -313,7 +320,8 @@ function namesDay(units: ReturnType<typeof searchedIn>["units"], day: string, { 
 }
 /** A look through a record. The terms are as the act's own documents write them; the days listed, how far a list reaches
  *  and the items that name the act are found here. A list begins by the first day it lists and reaches the last, but
- *  one that the list says is of a year and that names it (`year`), and never past the day it was made or, where it gives none, the day its copy was had. */
+ *  one that the list says is of a year and that names it (`year`), and never past the day it was made or, where it gives none, the day its copy was had. Its papers are searched by the terms
+ *  of the other looks before the question too, `beside`: by whichever a paper names the act, it does. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function lookLaid(
   state: State,
@@ -321,6 +329,7 @@ export function lookLaid(
   question: RuleQuestion,
   looked: string,
   slots: readonly Slot[],
+  beside: readonly Slot[] = [],
 ): RecordLooked<Id<string>> {
   const of = (kind: string) => slots.filter(({ slot }) => slot.startsWith(`${kind}:`));
   const absence = "absence" in question.takes ? question.takes.absence : null;
@@ -358,7 +367,8 @@ export function lookLaid(
       },
     ];
   });
-  const sought = [...terms.map(({ read }) => read.words), ...ownWords];
+  const others = beside.flatMap(({ pieces }) => pieceRead(state, pieces.get("term"))?.words ?? []);
+  const sought = [...new Set([...terms.map(({ read }) => read.words), ...others, ...ownWords])];
   const isNamed = (text: string): boolean => sought.some((words) => termStands(text, words));
   const heldDays = of("held").map((slot) => {
     const { units, through } = searchedIn(state, slot.document);

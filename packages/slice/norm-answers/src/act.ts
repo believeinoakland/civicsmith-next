@@ -29,15 +29,19 @@ export type ActHeld = {
 };
 type Dated = Days & { readonly shown: WordsRead<Id<string>> | null; readonly unread: boolean };
 
-/** Both ends of a when, as days of a zone; `null` where it has an open end. */
-function endsOf(when: Parameters<typeof bounds>[0], zone: string): Days | null {
+/** Both ends of a when, as days of a zone, each `null` where it is open. */
+type Ends = { readonly first: string | null; readonly last: string | null };
+function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
   const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
-  if (earliest === null || latest === null) return null;
+  const dayAt = (instant: string): string | null => {
+    const day = localDay(instant, zone);
+    return typeof day === "string" ? day : null;
+  };
   // `latest` is the first instant after it, so the last day is that of the second before.
-  const before = `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
-  const [first, last] = [localDay(earliest, zone), localDay(before, zone)];
-  return typeof first === "string" && typeof last === "string" ? { first, last } : null;
+  const before = latest === null ? null : `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
+  return { first: earliest === null ? null : dayAt(earliest), last: before === null ? null : dayAt(before) };
 }
+const isBounded = (ends: Ends | null): ends is Days => ends !== null && ends.first !== null && ends.last !== null;
 
 /** What one attestation rests on, and the day it gives; `null` for one that rests on no document held. */
 function restingOn(state: State, { by }: Attestation, zone: string) {
@@ -98,7 +102,7 @@ export function actHeld(
   if (each.some(({ fact, isEvidence }, n) => isEvidence && fact.stale && !isRead(fact.passage.document, n)))
     return { days: null, shownBy: [], documents };
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
-    if (ends === null || (ends.first === ends.last && past.has(ends.first))) return [];
+    if (!isBounded(ends) || (ends.first === ends.last && past.has(ends.first))) return [];
     const shown = textAt(state, fact.passage as Passage<Id<string>>);
     return [{ ...ends, shown, unread: shown === null || shown.text === "machine" }];
   });
@@ -109,6 +113,11 @@ export function actHeld(
     .map((one) => one.last)
     .sort()
     .at(-1) as string;
+  // One with an open end, as "after 10 March", gives no day, and may say that it wasn't this one.
+  const isDenied = each.some(
+    ({ ends }) => ends !== null && !isBounded(ends) && ((ends.first ?? first) > first || (ends.last ?? last) < last),
+  );
+  if (isDenied) return { days: null, shownBy: [], documents };
   return { days: { first, last }, shownBy: exact.flatMap(({ shown }) => shown ?? []), documents };
 }
 /** Every day written in an answer. */

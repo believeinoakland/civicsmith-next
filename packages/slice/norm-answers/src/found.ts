@@ -61,7 +61,8 @@ export type Searched = {
 const NOTHING: Searched = Object.freeze({ reading: "", units: Object.freeze([]), through: "part" });
 const BATCH = 500;
 
-/** One that is out of use, waits to be read or can't be read has no units, and was read in part. */
+/** One that is out of use, waits to be read or can't be read has no units, and was read in part; so was one that hides
+ *  words of its own, which no reader sees and which may say otherwise. */
 export const searchedIn = (state: State, document: string): Searched =>
   onceIn(state, null, `held text ${document}`, () => {
     const { text, whole } = state.given;
@@ -69,17 +70,18 @@ export const searchedIn = (state: State, document: string): Searched =>
     if (held === null || held === undefined || typeof held === "string") return NOTHING;
     const units: Unit[] = [];
     let after: Parameters<typeof unitsHeld>[2] = null;
-    let reading = "";
+    let [reading, hides] = ["", false];
     do {
       const batch = unitsHeld(text, idOf(document), after, BATCH);
       if (!batch.ok) return NOTHING;
       reading = batch.value.reading;
       for (const unit of batch.value.units)
-        if (unit.says === "document" && !unit.hidden)
+        if (unit.says === "document" && unit.hidden) hides = true;
+        else if (unit.says === "document")
           units.push({ place: unit.place, text: unit.text, read: unit.machineRead ? "machine" : "own" });
       after = batch.value.next;
     } while (after !== null);
-    const isWhole = held.stands === "read" && held.complete === "whole";
+    const isWhole = held.stands === "read" && held.complete === "whole" && !hides;
     const read = units.map((unit) =>
       unit.read === "machine" && isChecked(state, document, unit.place, unit.text)
         ? { ...unit, read: "checked" as const }
@@ -215,6 +217,6 @@ export function holdsAll(state: State, document: string, phrases: readonly strin
     .join("\n");
   return phrases.every((phrase) => stands(joined, phrase));
 }
-/** The same, or, where it wasn't read whole, whether they may. */
+/** The same, or, where it wasn't read whole, or by a machine that may have misread them, whether they may. */
 export const mayHold = (state: State, document: string, phrases: readonly string[], stands: Stands): boolean =>
-  phrases.length === 0 || searchedIn(state, document).through === "part" || holdsAll(state, document, phrases, stands);
+  phrases.length === 0 || searchedIn(state, document).through !== "whole" || holdsAll(state, document, phrases, stands);

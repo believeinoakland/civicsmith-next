@@ -156,7 +156,9 @@ const eachOf = (parts: Iterable<Part>, before: NotedRow | null): EachNoted =>
       if (!held) return [key, { d: digest, c: counted, u: untold }];
       const join = (one: readonly string[] = [], other: readonly string[] = []) =>
         [...new Set([...one, ...other])].sort();
-      return [key, { d: isAgain ? "" : (was?.d ?? ""), c: join(was?.c, counted), u: join(was?.u, untold) }];
+      const since = was === undefined ? [] : counted.filter((one) => !was.c.includes(one));
+      const now = { c: join(was?.c, counted), u: join(was?.u, untold), h: join(was?.h, since) };
+      return [key, { d: isAgain ? "" : (was?.d ?? ""), ...now }];
     }),
   );
 

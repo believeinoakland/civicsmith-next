@@ -4,7 +4,7 @@ import { daysIn, type RuleQuestion, type WordsRead } from "@civicsmith/found-rul
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { countsHere, type Eyes, toldOf } from "./counts.ts";
+import { countsHere, type Eyes, isGone, toldOf } from "./counts.ts";
 import { wentAt } from "./gone.ts";
 import { datedBy } from "./laid.ts";
 import { named } from "./named.ts";
@@ -21,34 +21,39 @@ import { accept, refuse } from "./values.ts";
 
 /** One thing left out, with the documents of it and the kind it was laid as. */
 type Out = { readonly one: LeftOutRow; readonly documents: readonly string[]; readonly as: string | null };
-/** The passage of something laid, where its document is of many acts: each such passage is left out by itself, since what
- *  else is laid of the document says nothing of it. `null` where the document stands for the whole. */
-function passageOf({ lays, slots: [slot] }: LaidRow, { settledBy }: RuleQuestion): string | null {
-  if (lays === "look" || slot === undefined) return null;
-  if (settledBy.some((kind) => kind.ofOneAct && kind.document === slot.as)) return null;
-  return slot.pieces.get("shows")?.address ?? "";
+const WHOLE = "whole";
+/** How much of its documents a thing laid says: a document of one act alone the `whole`; a passage of one of many acts
+ *  itself, and a look what it was searched for. Each is left out by itself, since what else is laid of the document says
+ *  nothing of it. */
+function partOf({ lays, slots: [slot] }: LaidRow, { settledBy }: RuleQuestion): string {
+  if (lays === "look" || slot === undefined) return "look";
+  if (settledBy.some((kind) => kind.ofOneAct && kind.document === slot.as)) return WHOLE;
+  return `at ${slot.pieces.get("shows")?.address ?? ""}`;
 }
 /** What was left out of each question and not laid again since: of one left out more than once, the last alone. One that
  *  is gone, and that the copy itself had found to be beside the point, is none any more. */
 function outsOf(state: State, { rows, list, pair }: WorkedOut): readonly Out[] {
   const counts = (document: string) => countsHere(state, null, pair.project, document);
   return list.list.questions.flatMap((question) => {
-    const key = (document: string, passage: string | null) => canonicalJson([document, passage]);
+    // Of a document that nobody laid, `null`, whatever is laid of it since is all that there is to say.
+    const key = (document: string, part: string | null) => canonicalJson([document, part]);
     const still = laidStill(rows, question.question);
     const laidNow = new Set([
       ...documentsLaid(still).map((document) => key(document, null)),
-      ...still.flatMap((row) => documentsLaid([row]).map((document) => key(document, passageOf(row, question)))),
+      ...still.flatMap((row) => documentsLaid([row]).map((document) => key(document, partOf(row, question)))),
     ]);
+    const isLaid = (document: string, part: string | null) =>
+      laidNow.has(key(document, part)) || laidNow.has(key(document, WHOLE));
     const last = new Map<string, Out>();
     for (const one of rows.leftOut.filter((each) => each.question === question.question)) {
       const laid = rows.laid.find((row) => row.laid === one.laid);
       const documents = one.document === null ? documentsLaid(laid === undefined ? [] : [laid]) : [one.document];
       const as = laid?.slots[0]?.as ?? null;
-      const passage = laid === undefined ? null : passageOf(laid, question);
+      const part = laid === undefined ? null : partOf(laid, question);
       for (const document of documents) {
-        const its = key(document, passage);
+        const its = key(document, part);
         last.delete(its);
-        if (!laidNow.has(its)) last.set(its, { one, documents: [document], as });
+        if (!isLaid(document, part)) last.set(its, { one, documents: [document], as });
       }
     }
     return [...last.values()].filter(({ one, documents }) => !one.checked || documents.every(counts));
@@ -79,7 +84,8 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
   );
   const went = documents.filter((id) => !counts(id)).map((id) => ({ document: id, at: wentAt(state, id), place }));
   const known = went.flatMap(({ at, ...one }) => (at === null ? [] : [{ ...one, at }]));
-  const given = { key: one.question, all: [], counts, rows: working.rows, list: working.list };
+  const tells = working.parts.get(one.question)?.tells ?? [];
+  const given = { key: one.question, all: [], tells, counts, rows: working.rows, list: working.list };
   return known.length < went.length || endersOf(state, given, known).length === 0;
 }
 
@@ -151,7 +157,12 @@ function stated(state: State, eyes: Eyes, working: WorkedOut, outs: readonly Out
     datedBy: datesOf(state, working),
     worked,
     leftOut: onceEach(outs)
-      .filter(({ documents }) => documents.every((id) => countsHere(state, null, pair.project, id)))
+      // Within the team one that is gone for good is told too, by its id: the member's word is all that is left of it.
+      .filter(({ documents }) =>
+        documents.every(
+          (id) => countsHere(state, null, pair.project, id) || (state.mayGo === null && isGone(state, id)),
+        ),
+      )
       .flatMap(({ one, documents }) =>
         documents.map((document) => ({
           question: one.question,

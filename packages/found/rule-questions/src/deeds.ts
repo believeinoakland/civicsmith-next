@@ -166,7 +166,10 @@ export function readDeed(q: RuleQuestion, given: AnswerGiven, reads: readonly Re
   if (silence && !passagesFirst) {
     const kept = new Set(given.keeper.map((k) => k.laid));
     for (const g of silence.gave) if (!g.aside && kept.has(g.by)) t.why.add(g.why);
-    if (yes.length > 0 && !recordFirst && silence.undone) t.why.add("named_unread");
+    if (yes.length > 0 && !recordFirst) {
+      if (silence.undone) t.why.add("named_unread");
+      for (const c of silence.unread) t.why.add(c);
+    }
     if (t.ways.length === 0) {
       for (const c of silence.why) t.why.add(c);
       t.missing = silence.missing;

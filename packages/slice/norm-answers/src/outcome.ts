@@ -19,7 +19,7 @@ import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
-import { listsNoDay, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
+import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
 import { type Hold, holdOf, type Lost, lostOf } from "./removed.ts";
@@ -43,6 +43,9 @@ export type Part = {
   /** Those of which it isn't known what they say: the unread, and while the thing isn't known each that gave no reading. */
   readonly untold: readonly string[];
   readonly digest: string;
+  /** The documents by which it reads as it does now, that alone can end what a removal holds; `null` of the rule, of which
+   *  that isn't told by document. */
+  readonly tells: readonly string[] | null;
   readonly lost: readonly Lost[];
 } & Hold;
 export type WorkedOut = {
@@ -122,9 +125,9 @@ function answerOf(
   const unread = [
     ...passages.flatMap(({ slot, shows }) => (shows === null ? [slot.document] : [])),
     // What the pages that nobody read list or name isn't known, though another document of the record covers its days.
-    // Nor is it of a list in which no day can be read, as "every second Tuesday".
+    // Nor is it of a list in which no day can be read, as "every second Tuesday", or that no longer tells when it was made.
     ...inLooks
-      .filter((slot) => searchedIn(state, slot.document).through === "part" || listsNoDay(state, held, slot))
+      .filter((slot) => searchedIn(state, slot.document).through === "part" || isListUntold(state, held, slot))
       .map(({ document }) => document),
     // A record searched without a term that can't be read now would be silent for want of it.
     ...termsOf.filter(({ pieces }) => pieceRead(state, pieces.get("term")) === null).map(({ document }) => document),
@@ -133,7 +136,7 @@ function answerOf(
     question: question.question,
     laid: of("passage"),
     keeper: of("keeper"),
-    looks: looks.map(({ laid, slots }) => lookLaid(state, held, question, laid, slots)),
+    looks: looks.map(({ laid, slots }) => lookLaid(state, held, question, laid, slots, termsOf)),
     unread: [...new Set([...unread, ...unreadFor(state, within, pair, held, question, rows, tied, act)])]
       .sort()
       .map(idOf),
@@ -169,6 +172,13 @@ const KNOWN: ReadonlySet<string> = new Set(["no_copy", "not_from_body", "other_d
 function untoldOf({ reads, why, gave }: QuestionRead, rows: readonly LaidRow[]): readonly string[] {
   if (reads !== "not_known") return [];
   const by = new Set(gave.filter((one) => why.includes(one.why) && !KNOWN.has(one.why)).map((one) => one.by));
+  return documentsLaid(rows.filter(({ laid }) => by.has(laid)));
+}
+/** The documents of what gives a question's readings. */
+function tellingOf({ shown }: QuestionRead, rows: readonly LaidRow[]): readonly string[] {
+  const by = new Set(
+    shown.flatMap(({ by: one }) => ("laid" in one ? one.laid : ["looked" in one ? one.looked : one.keeper])),
+  );
   return documentsLaid(rows.filter(({ laid }) => by.has(laid)));
 }
 const HELD = { reads: "not_known", why: "evidence_removed" } as const;
@@ -217,10 +227,11 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
     [unread, untold]: readonly [readonly string[], readonly string[]],
     way: JsonValue,
     asks: JsonValue,
+    tells: readonly string[] | null,
   ): Part => {
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
-    const given = { key, digest, all, noted, rows, counts, list };
+    const given = { key, digest, all, tells, noted, rows, counts, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
     return {
@@ -229,13 +240,15 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
       unread,
       untold: [...new Set([...unread, ...untold])].filter(counts).sort(),
       digest,
+      tells,
       lost,
       ...holdOf(state, given, lost),
     };
   };
+  const dating = act.shownBy.map(({ passage }) => passage.document);
   const parts = [
-    part(ACT_DAYS, act.documents, [[], act.days === null ? act.documents : []], act.days as JsonValue, null),
-    part(RULE, ruleDocuments(state, within, pair, list, act.days), [[], []], standsAs(left.stands), null),
+    part(ACT_DAYS, act.documents, [[], act.days === null ? act.documents : []], act.days as JsonValue, null, dating),
+    part(RULE, ruleDocuments(state, within, pair, list, act.days), [[], []], standsAs(left.stands), null, null),
     ...questions.map((question, n) => {
       const { question: key } = question;
       const still = laidStill(rows, key);
@@ -245,7 +258,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
       const unread = left.answers[n]?.unread ?? [];
       const asks = { takes: question.takes, settledBy: question.settledBy, several: question.several };
       const untold = read === undefined ? [] : untoldOf(read, still);
-      return part(key, [...new Set([...laid, ...unread])], [unread, untold], way, asks as unknown as JsonValue);
+      const tells = read === undefined ? [] : tellingOf(read, still);
+      return part(key, [...new Set([...laid, ...unread])], [unread, untold], way, asks as unknown as JsonValue, tells);
     }),
   ];
   const byKey = new Map(parts.map((one) => [one.key, one]));

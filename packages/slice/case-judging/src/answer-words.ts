@@ -434,14 +434,16 @@ function isRecordOtherwise(
   // What the list itself has a record searched by needs no passage.
   const own = takes !== undefined && "absence" in takes ? (takes.absence?.terms ?? []) : [];
   const phrases = own.flatMap((one) => ("words" in one ? one.words : []));
-  return looks.some(({ listed, held, terms }) => {
+  // By whichever look's terms a paper names the act, it does.
+  const terms = [...new Set([...looks.flatMap((one) => one.terms.map(({ read }) => read.words)), ...phrases])];
+  return looks.some(({ listed, held }) => {
     const hasDays = listed.some(({ days }) => days.length > 0);
     return held
       .filter(({ of }) => of.document === material)
       .some(({ day, through, named }) => {
         if (hasDays && asked.names(day, place, `${sha256}`) === false) return true;
         const given = named.filter(({ passage }) => passage.document === material).flatMap(asked.given.bind(asked));
-        return [...terms.map(({ read }) => read.words), ...phrases].some((term) => {
+        return terms.some((term) => {
           const { within, across } = asked.items(term);
           return [...within, ...(through === "whole" ? across : [])].some((unit) => !asked.isWhole(unit, given));
         });

@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { ActHeld } from "./act.ts";
 import { countsHere } from "./counts.ts";
-import { holdsAll, mayHold, placesIn } from "./found.ts";
+import { holdsAll, mayHold, placesIn, searchedIn } from "./found.ts";
 import { asksOf, lookLaid } from "./laid.ts";
 import type { ListHeld } from "./list.ts";
 import { type Pair, pairsOfAct } from "./spelling.ts";
@@ -20,7 +20,7 @@ export function kindsOf(question: RuleQuestion): readonly Settling[] {
   return [...question.settledBy, ...ofRecord].filter((kind) => kind !== null);
 }
 /** Whether a document may be of a kind that a question names: whose words all stand in it, or that needs none, or while
- *  not every page of it was read. */
+ *  not every page of it was read, or a machine alone read some of it. */
 export const mayBe = (state: State, document: string, kinds: readonly Settling[]): boolean =>
   kinds.some(({ holds }) => mayHold(state, document, holds, termStands));
 
@@ -47,7 +47,7 @@ export function tiedTo(state: State, { project, event }: Pair, { ref, list }: Li
 }
 /** Whether what was left out is otherwise now than was said: of `says_nothing`, what the question asks stands in it as it
  *  reads now, or of a look a paper names the act; of `other_kind`, it holds the words of a kind
- *  that the question names, whichever it was laid as; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
+ *  that the question names, whichever it was laid as; of either that the copy found so itself, it isn't read whole any more; of `another_act`, it attests this very event, and nobody laid it, or as of one act alone. It
  *  is what `leaving.ts` refuses, asked again: a text may be read anew, an event attested or merged since. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function isOverruled(
@@ -56,9 +56,11 @@ export function isOverruled(
   question: RuleQuestion,
   { laid }: Rows,
   act: ActHeld,
-  { laid: id, why }: LeftOutRow,
+  { laid: id, why, checked }: LeftOutRow,
   document: string,
 ): boolean {
+  // What the copy found so itself it found in a text read whole, and says of no other.
+  if (checked && searchedIn(state, document).through !== "whole") return true;
   const row = laid.find((one) => one.laid === id);
   const as = row?.slots.find((slot) => slot.document === document && !isTerm(slot))?.as;
   // Laid as what it isn't and left out for that, it may be another that the question names.
