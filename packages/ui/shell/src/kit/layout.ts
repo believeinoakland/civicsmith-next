@@ -3,6 +3,7 @@
 import type { IconName } from "@civicsmith/ui-assets";
 import type {
   ArticleShown,
+  DoorShown,
   LayoutName,
   PartState,
   RowParts,
@@ -332,6 +333,16 @@ export const link = (
         "data-tone": options.as === "primary" ? "primary" : null,
       },
       parts(words),
+    ),
+  );
+
+export const door = ({ name, says, open, does }: DoorShown): View =>
+  made(
+    element(
+      "button",
+      { type: "button", class: "mk-door", "aria-expanded": open ? "true" : "false" },
+      [element("b", {}, [sayIt(name)]), element("span", {}, [sayIt(says)])],
+      { key: `door-${typeof name === "string" ? name : name.key}`, on: { click: does } },
     ),
   );
 
