@@ -14854,6 +14854,61 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/ai:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../../fleet/keyholder
+      '@civicsmith/fleet-provider-programs':
+        specifier: workspace:*
+        version: link:../../fleet/provider-programs
+      '@civicsmith/found-ai-gate':
+        specifier: workspace:*
+        version: link:../../found/ai-gate
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../../slice/ai-catalog
+      '@civicsmith/slice-ai-use':
+        specifier: workspace:*
+        version: link:../../slice/ai-use
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
+      '@civicsmith/slice-web-search':
+        specifier: workspace:*
+        version: link:../../slice/web-search
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../assets
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/assets:
     devDependencies:
       '@types/node':
@@ -15377,6 +15432,9 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
+      '@civicsmith/ui-ai':
+        specifier: workspace:*
+        version: link:../ai
       '@civicsmith/ui-document':
         specifier: workspace:*
         version: link:../document
@@ -15690,6 +15748,12 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
+      '@civicsmith/slice-ai-use':
+        specifier: workspace:*
+        version: link:../../slice/ai-use
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -15742,6 +15806,9 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../../fleet/keyholder
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
