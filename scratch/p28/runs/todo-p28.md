@@ -52,3 +52,4 @@
 - 12:50 1091 MERGED.
 - 12:55 1092 = the handoff to Port #29. 6a913fca8 read by me; d7077046d restores code already read. Port #29 may BEGIN 3b-4 at once on claude/br-3b3's head (code stands; only 3b-3's tests and landing are left).
 - 12:56 1092 MERGED: the handoff is on main. PORT #29 STARTED: session_018BhcedKXm9omxjhxY9Nthj; its at once: 3b-4, 10a (on claude/br-3b3), 7b (on claude/br-7a2). PORT #28 STILL FINISHES: 3b-3 (claude/br-3b3, -r), 8a (claude/br-8a), 1088 (claude/br-7a2). Each gets here a line MERGED or HANDED OVER.
+- 13:07 1088 read blind (1b6e5297b: a leak mended); short second reader STARTED on it. New flaw njh17h8dw (slice/case-judging, StatedCheck: a case can't open a project's thinking where an old reason accuses somebody): PORT #29's, with 6b-2.
