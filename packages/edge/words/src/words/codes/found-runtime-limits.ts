@@ -52,6 +52,7 @@ export const runtimeLimits = vocabulary<Met>()({
   worker_bytes: "the size of the PDF",
   need_mb: "the memory the PDF needs",
   page_content: "the size of one page",
+  picture_stream: "the size of one picture in the PDF",
   object_stream: "the size of one part of the PDF",
   cmap: "the size of a table of letters",
   embedded_file: "the size of a file inside the PDF",

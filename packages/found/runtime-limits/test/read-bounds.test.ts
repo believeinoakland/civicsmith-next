@@ -115,7 +115,8 @@ test("the protective figures hold their stated values", () => {
     sheet: { columns: 16_384, cell_chars: 32_767, cell_kept_chars: mib, sheets: 1000 },
     archive: { members: 10_000, depth: 3, ratio: 1100, directory: 16 * mib, name: 4096 },
     pdf: {
-      page_content: 64 * mib,
+      page_content: 24 * mib,
+      picture_stream: 64 * mib,
       object_stream: 32 * mib,
       cmap: mib,
       embedded_file: 64 * mib,

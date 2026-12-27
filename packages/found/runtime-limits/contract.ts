@@ -163,6 +163,8 @@ export type BoundNames = {
     | "worker_bytes"
     | "need_mb"
     | "page_content"
+    /** What one picture of a PDF comes to once its stream is inflated. */
+    | "picture_stream"
     | "object_stream"
     | "cmap"
     | "embedded_file"

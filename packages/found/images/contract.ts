@@ -640,21 +640,30 @@ export interface PdfStream {
   readonly dict: Readonly<Record<string, PdfValue>>;
 }
 
-/** Every object reachable from the latest trailer: the trailer, each object by number, and the references that
- *  could not be read. */
-export interface PdfObjects {
+/** A PDF's latest revision, read one object at a time however many it has: what a value leads to, and an object by its
+ *  number. What it may read is bounded; past that every answer is null, and `isSpent` says so. */
+export interface PdfRevision {
   readonly trailer: Readonly<Record<string, PdfValue>>;
-  readonly objects: readonly { readonly num: number; readonly value: PdfValue | PdfStream }[];
-  readonly unresolved: readonly { readonly num: number; readonly gen: number }[];
+  /** The numbers of the objects that `from` leads to, ascending, and of its references that lead to nothing that of the
+   *  lowest number; null once spent. */
+  reached(from: PdfValue): {
+    readonly numbers: readonly number[];
+    readonly lost: { readonly n: number; readonly g: number } | null;
+  } | null;
+  /** The object `num`, through any object that only names another; parsed anew, it may be, at each asking. */
+  object(num: number): PdfValue | PdfStream;
+  streamRawBytes(stream: PdfStream): Uint8Array | null;
+  streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  isSpent(): boolean;
+  /** Lets go of what is kept to be asked for again. */
+  release(): void;
 }
 
 /** An opened PDF, as far as cleaning reads one. */
 export interface PdfDocument {
   isEncrypted(): boolean;
-  objects(): PdfObjects | null;
-  resolve(value: PdfValue): PdfValue | PdfStream | undefined;
-  streamRawBytes(stream: PdfStream): Uint8Array | null;
-  streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Null when no trailer can be read. */
+  revision(): PdfRevision | null;
 }
 
 /** The PDF reader's open: a document, or null when the bytes are not a readable PDF. */

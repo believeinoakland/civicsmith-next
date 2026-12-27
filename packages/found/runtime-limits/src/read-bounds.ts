@@ -79,7 +79,10 @@ const table: ReadBoundsTable = {
     bytes: heavy(24 * mib, mb100, "pdf", "bytes"),
     worker_bytes: heavy(64 * mib, mb100, "pdf", "worker_bytes"),
     need_mb: same(100, "pdf", "need_mb"),
-    page_content: same(64 * mib, "pdf", "page_content"),
+    // A page's content stands beside a string of it, or a form that it draws, and what is kept of the file: a fifth of a
+    // Worker's memory, and seven times the largest of 1,327 real files.
+    page_content: same(24 * mib, "pdf", "page_content"),
+    picture_stream: same(64 * mib, "pdf", "picture_stream"),
     // 16 MiB refused a real government file's 18.55 MiB object stream.
     object_stream: same(32 * mib, "pdf", "object_stream"),
     cmap: same(mib, "pdf", "cmap"),

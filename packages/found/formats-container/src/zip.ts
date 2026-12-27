@@ -437,25 +437,20 @@ async function inflateRaw(u8: Uint8Array, limit: number): Promise<{ bytes: Uint8
     })
       .pipeThrough(inflater())
       .getReader();
-    const chunks: Uint8Array[] = [];
+    // Written where it stays, so that a large part isn't held twice.
+    const bytes = new Uint8Array(limit);
     let total = 0;
     for (;;) {
       const r = await reader.read();
       if (r.done) break;
-      total += r.value.length;
-      if (total > limit) {
+      if (total + r.value.length > limit) {
         reader.cancel().catch(() => {});
-        return { over: total };
+        return { over: total + r.value.length };
       }
-      chunks.push(r.value);
+      bytes.set(r.value, total);
+      total += r.value.length;
     }
-    const bytes = new Uint8Array(total);
-    let at = 0;
-    for (const c of chunks) {
-      bytes.set(c, at);
-      at += c.length;
-    }
-    return { bytes };
+    return { bytes: bytes.subarray(0, total) };
   } catch {
     return null;
   }
