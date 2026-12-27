@@ -208,6 +208,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-check-forms"
+    },
+    {
       "path": "../../slice/case-checks"
     },
     {
@@ -236,6 +239,9 @@
     },
     {
       "path": "../../slice/contradiction-acts"
+    },
+    {
+      "path": "../../slice/breach-effects"
     },
     {
       "path": "../../slice/determinations"

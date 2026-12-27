@@ -101,10 +101,20 @@ const absence = object({
   record: words,
   calls: words,
   listed: orNull(object(settling)),
+  yearly: flag,
   each: object(settling),
   from: dayFrom(0),
   elsewise: list(words),
-  terms: list(object({ term: words, calls: words, needed: flag, most: count }), 1),
+  terms: list(
+    (v, path, say) =>
+      object(
+        isObject(v) && Object.hasOwn(v, "words")
+          ? { term: words, calls: words, words: list(words, 1) }
+          : { term: words, calls: words, needed: flag, most: count },
+      )(v, path, say),
+    1,
+  ),
+  samples: list(object({ term: words, words, as: words })),
   keeper: orNull(object({ by: object(settling), words: list(words, 1) })),
 });
 const share = object({

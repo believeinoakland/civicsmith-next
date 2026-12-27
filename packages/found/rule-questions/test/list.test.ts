@@ -42,6 +42,15 @@ test("a whole list is taken, and each fault of one is told by its code", () => {
     ["questions[0].question field_invalid", (l) => (l.questions[0].question = "binds")],
     ["questions[1].takes.absence field_invalid", (l) => (l.questions[1].takes.test.stands = "after")],
     ["questions[1].takes.absence.terms field_invalid", (l) => (l.questions[1].takes.absence.terms[0].needed = false)],
+    ["questions[1].takes.absence.from field_invalid", (l) => (l.questions[1].takes.absence.from = { the: "act" })],
+    ["questions[2].takes.absence.yearly field_invalid", (l) => (l.questions[2].takes.absence.yearly = true)],
+    ["questions[1].takes.once field_invalid", (l) => (l.questions[1].takes.once = true)],
+    ["questions[1].takes.absence.samples example_missing", (l) => l.questions[1].takes.absence.samples.pop()],
+    [
+      "questions[2].takes.absence.samples[0] sample_differs",
+      (l) => (l.questions[2].takes.absence.samples[0].as = "order"),
+    ],
+    ["questions[2].samples example_missing", (l) => l.questions[2].samples.pop()],
     [
       "questions[1].takes.test.than field_invalid",
       (l) => (l.questions[1].takes.test.than = { the: "deadline", rule: { units: "moons" }, from: { the: "act" } }),

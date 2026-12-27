@@ -3,6 +3,7 @@
 // `tools/world-stances`. It starts none of the four, so each of them, and whoever stands above them, begins its own world
 // over it. What a package beneath still lacks of its code is stood in for by its contract, under the name its code takes
 // later: the prepared cases.
+import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from "@civicsmith/slice-breach-effects";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -90,6 +91,31 @@ export const determinationsOf = starter("slice-determinations", (w) => {
   );
 });
 
+/** What the team's breaches did, and what cured them. */
+export const breachEffectsOf = starter("slice-breach-effects", (w) => {
+  const own = w.holds(BREACH_EFFECTS_PACKAGE);
+  return value(
+    startBreachEffects({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(BREACH_EFFECTS_TYPES),
+      determinations: determinationsOf(w),
+      inquiries: inquiriesOf(w),
+      stances: stancesOf(w),
+      contents: contentsOf(w),
+      reviewing: reviewingOf(w),
+      time: timeOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: w.authority.contribute,
+      jurisdiction: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
 /** Where the public reads an edition. */
 export const editionAddress = (at: { readonly case: string; readonly edition: number }) =>
   `https://team.example/${at.case}/${at.edition}`;
@@ -103,6 +129,7 @@ export const successesOf = starter("slice-success-records", (w) => {
       ops: own.ops,
       record: own.record(SUCCESS_RECORDS_TYPES),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),

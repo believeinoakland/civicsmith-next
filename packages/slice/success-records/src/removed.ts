@@ -3,7 +3,8 @@
 // it.
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { consequenceOf, cureOf, type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
+import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
 import type { Carried } from "./outcomes.ts";
 import type { State } from "./state.ts";
 
@@ -43,13 +44,13 @@ export function removedUnder(
  *  rests on what shows it, and on no norm. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function removedBeneath(state: State, ctx: CallContext, { of }: Carried): readonly RemovedNote[] {
-  const { determinations } = state.given;
+  const { effects } = state.given;
   if (of.kind === "success") return [];
   if (of.kind === "addressed") {
-    const part = consequenceOf(determinations, ctx, of.id);
+    const part = consequenceOf(effects, ctx, of.id);
     return part.ok ? removedUnder(state, ctx, part.value.determination, part.value) : [];
   }
-  const cure = cureOf(determinations, ctx, of.id);
+  const cure = cureOf(effects, ctx, of.id);
   if (!cure.ok) return [];
   const { breach, by } = cure.value;
   return oneEach([breach, by].flatMap((id) => removedUnder(state, ctx, id, cure.value)));

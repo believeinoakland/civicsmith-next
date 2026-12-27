@@ -455,6 +455,9 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/breach-effects/test"
+    },
+    {
       "path": "packages/slice/success-records/test"
     },
     {
@@ -483,6 +486,9 @@
     },
     {
       "path": "packages/slice/case-evidence/test"
+    },
+    {
+      "path": "packages/slice/case-check-forms/test"
     },
     {
       "path": "packages/slice/case-checks/test"

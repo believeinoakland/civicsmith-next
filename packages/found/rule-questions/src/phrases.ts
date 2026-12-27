@@ -1,5 +1,4 @@
-// The one comparison that every phrase of a list is held to (rule: phrases), and what else is told of a text by its words
-// alone: where a sentence ends.
+// The one comparison that every phrase of a list is held to (rule: phrases).
 
 /** A text as phrases are compared: small letters, one space for any spacing, one mark for each way of drawing it, with
  *  the offsets in the text that each of its characters was made from. */
@@ -103,30 +102,6 @@ export function hits<S extends string>(text: string, sets: Readonly<Record<S, re
 
 /** Whether a term stands in a text. */
 export const termStands = (text: string, term: string): boolean => hits(text, { term: [term] }).length > 0;
-
-/** Whether a sentence ends, or a blank line stands, in the text from `a` to `b`. A stop after one of the language's
- *  abbreviations ends none. */
-export function endsBetween(text: string, a: number, b: number, abbreviations: readonly RegExp[]): boolean {
-  if (/(?:\r\n|\r|\n)[^\S\r\n]*(?:\r\n|\r|\n)/.test(text.slice(a, b))) return true;
-  for (const m of text.slice(a, b).matchAll(/[.!?]["'”’)\]]*(?=\s)/gu)) {
-    const before = text.slice(Math.max(0, a + m.index - 40), a + m.index);
-    if (!m[0].startsWith(".") || !abbreviations.some((r) => r.test(before))) return true;
-  }
-  return false;
-}
-
-/** Where one thing said ends and another may begin, by offset, in the order of the text: a sentence's end, a semicolon,
- *  a blank line, and a line that begins as a new item or a new sentence does. More of them than there are does no harm to
- *  who asks whether two words are of one sentence: it is told no. */
-export function breaksIn(text: string, abbreviations: readonly RegExp[]): readonly number[] {
-  const out: number[] = [];
-  const all = /[.!?]["'”’)\]]*(?=\s)|;|(?:\r\n|\r|\n)(?=\s*(?:(?:\r\n|\r|\n)|[\p{Lu}\p{N}([•·*–—-]))/gu;
-  for (const m of text.matchAll(all)) {
-    const stop = m[0].startsWith(".") && text.slice(Math.max(0, m.index - 40), m.index);
-    if (stop === false || !abbreviations.some((r) => r.test(stop))) out.push(m.index);
-  }
-  return out;
-}
 
 /** Whether a phrase has another of its own form beside it: "24-119" beside "24-118". */
 export function othersAlike(text: string, term: string): boolean {

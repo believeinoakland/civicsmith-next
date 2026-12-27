@@ -1,9 +1,9 @@
 // Every text of a case, with where it stands: what a check that reads the case's words goes through.
+import type { CaseFault } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import type * as C from "../contract.ts";
 import { isObject } from "./values.ts";
 
-type Place = Extract<C.CaseFault, { readonly check: "not_publishable" }>;
+type Place = Extract<CaseFault, { readonly check: "not_publishable" }>;
 /** Where something stands in a case, as a fault says it. */
 export type Where = Omit<Place, "check" | "told" | "unmade" | "why" | "by" | "name" | "hour">;
 export const NOWHERE: Where = Object.freeze({

@@ -1,17 +1,24 @@
 // Whether a record is silent on the act (rule: silence), and what its keeper wrote.
 import type { AbsenceFrom, Day, DayTest, Laid, NotReadCode, ReadBy, RecordLooked, Shown } from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
-import { saidHits, saysOf } from "./doubts.ts";
-import { documentCode, type Read } from "./passages.ts";
+import { CARRYING, countDenies, DAY_BARE, type Own } from "./known.ts";
+import { documentCode, type Read, unknownIn } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
 import type { Reader } from "./reader.ts";
 
+type Gave = {
+  readonly by: string;
+  readonly why: NotReadCode;
+  readonly aside: boolean;
+  /** The sentences that couldn't be read. */
+  readonly sentences: readonly string[];
+};
 /** What the looks and the keeper's writings come to: the ways they show a no; why each other gives none; and `undone`,
  *  that an item found, not accounted for, says that the thing was undone or lost. */
 export type Silence = {
   readonly silent: readonly Shown[];
   readonly kept: readonly Shown[];
-  readonly gave: readonly { readonly by: string; readonly why: NotReadCode; readonly aside: boolean }[];
+  readonly gave: readonly Gave[];
   readonly why: ReadonlySet<NotReadCode>;
   readonly missing: readonly Day[];
   readonly undone: boolean;
@@ -19,6 +26,7 @@ export type Silence = {
 
 type Asked = {
   readonly absence: AbsenceFrom;
+  readonly own: Own;
   readonly test: DayTest | null;
   readonly words: { readonly did: readonly string[]; readonly undid: readonly string[] };
   /** Whether a word of losing by itself accounts for an item: of a vote alone. */
@@ -45,47 +53,130 @@ function reach(stretches: readonly { from: Day; to: Day }[], first: Day, last: D
   return false;
 }
 
-/** What an item that names the act says of it. An item can be a whole page, with other matters on it: so what accounts for
- *  it is said of the act alone, in a sentence that names it and says nothing else (`saysOf`), and at each place that
- *  does; while a word by which the thing was done, or for a vote any by which one is told to have carried, counts
- *  wherever in the item it stands. */
-function itemOf(text: string, terms: readonly string[], laid: readonly string[], a: Asked) {
-  const breaks = a.reader.breaks(text);
-  const { doubts } = a.reader;
-  const did_ = a.lost ? [...a.words.did, ...(doubts?.carrying ?? [])] : a.words.did;
-  const found = saidHits(text, { ...a.words, did: did_, elsewise: a.absence.elsewise }, doubts);
+/** Words by which a calendar is of a part of a year, of one that isn't the calendar's, or not yet settled. */
+const PART_OF_YEAR =
+  /(?<!\p{L})(?:fiscal|fy|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|spring|summer|fall|autumn|winter|quarter(?:ly)?|half|semester|term|first|second|third|fourth|last|early|late|mid|part|rest|remain\p{L}*|through|until|till|from|since|after|before|beginning|starting|ending|draft|tentative|proposed|preliminary|[qh]\d)(?!\p{L})/iu;
+/** The one year that a calendar's words name; `null` for none, for two ("2025-26"), or where they name a part of it. */
+function yearIn(words: string): string | null {
+  const named = new Set(words.match(/(?<![\p{L}\p{N}])(?:19|20)\d\d(?![\p{L}\p{N}])/gu));
+  const [year] = named;
+  return year && named.size === 1 && !/\d\s*[-–—/]\s*\d/u.test(words) && !PART_OF_YEAR.test(words) ? year : null;
+}
+
+/** Where a new item begins on a page of several. */
+const ITEMS = /(?:\r\n|\r|\n)(?=[^\S\r\n]*(?:\(?\p{N}{1,3}(?:\.\p{N}{1,3})*[.):]?\s+\p{L}|[•·*]\s))/u;
+
+/** Several items named together, the act's own among them or not ("items 3 through 7"). */
+const ITEMS_NAMED = /(?<!\p{L})items\s+\p{N}/iu;
+const MOVED_AGAIN = /(?<!\p{L})(?:motion|moved|seconded)(?!\p{L})/iu;
+
+/** Whether a sentence that puts the act off tells of what was before: "continued to this meeting", or to the day of the
+ *  meeting that the record is of, or of anything on an earlier one, after which it may have been taken up here. */
+function broughtHere(words: string, elsewise: readonly string[], day: Day | null, reader: Reader): boolean {
+  const said = hits(words, { elsewise });
+  if (said.some((h) => /^\s*(?:to\s+)?(?:this|the\s+(?:present|current))(?!\p{L})/iu.test(words.slice(h.end))))
+    return true;
+  if (day === null || said.length === 0) return false;
+  const year = day.slice(0, 4);
+  const to = said.find((h) => /(?<!\p{L})(?:to|until)$/iu.test(words.slice(0, h.end)))?.end ?? words.length;
+  const past = (from: string, till: "before" | "by", next: boolean) =>
+    reader.dates(from).some((d) => {
+      if (d.value === null || (next && Number(day.slice(5, 7)) - Number(d.value.slice(5, 7)) > 6)) return false;
+      return till === "by" ? d.value <= day : d.value < day;
+    });
+  // A day without its year is of the record's own, or, half a year back or more, of the next.
+  if (reader.dates(words.replace(DAY_BARE, (d) => " ".repeat(d.length))).some((d) => d.value === null)) return true;
+  const bare = (text: string) =>
+    (text.match(DAY_BARE) ?? []).map((d) => (/^\p{N}/u.test(d) ? `${d} ${year}` : `${d}, ${year}`)).join("; ");
+  return [[words.slice(0, to), "before"] as const, [words.slice(to), "by"] as const].some(
+    ([text, till]) => past(text, till, false) || past(bare(text), till, true),
+  );
+}
+
+/** What an item that names the act says of it. An item can be a whole page, with other matters on it, each beginning
+ *  with a number of its own; a matter that names the act is accounted for only where every sentence of it is known, no
+ *  other act's number stands in it, and each sentence that names the act, or the one after it, says that it wasn't
+ *  decided there. Nothing in the item, in whichever matter, may hold a word by which the thing was done, nor for a vote
+ *  any by which one is told to have carried. */
+function itemOf(text: string, terms: readonly string[], laid: readonly string[], a: Asked, day: Day | null) {
+  const { did, undid } = a.words;
+  const { elsewise } = a.absence;
+  const own: Own = { phrases: [...undid, ...elsewise], terms, who: a.own.who, answers: true };
+  const found = hits(text, { did: a.lost ? [...did, ...CARRYING] : did, undid, elsewise });
   const shown = hits(text, { laid });
   const inShown = (x: Hit) => shown.some((s) => s.start <= x.start && x.end <= s.end);
-  const did = found.some((x) => x.of === "did" && !inShown(x));
-  const undid = found.filter((x) => x.of === "undid" && !inShown(x));
-  const accounts = found.filter((x) => x.how === "so" && (x.of === "elsewise" || (a.lost && x.of === "undid")));
-  const names = terms.flatMap((term) => hits(text, { term: [term] }));
-  const days = a.reader.days(text, []);
-  const accounted = names.every((n) => {
-    const from = breaks.findLast((at) => at < n.start) ?? 0;
-    const to = breaks.find((at) => at >= n.end) ?? text.length;
-    if (othersAlike(text.slice(from, to), n.phrase)) return false;
-    if (inShown(n)) return doubts !== null && !doubts.aside.test(text.slice(from, to));
-    const at = (x: { start: number; end: number }) => ({ start: x.start - from, end: x.end - from });
-    const others = [...days, ...names.filter((o) => o.end <= n.start || o.start >= n.end)];
-    const inside = others.filter((o) => o.start >= from && o.end <= to).map(at);
-    return accounts.some(
-      (x) => x.start >= from && x.end <= to && saysOf(text.slice(from, to), at(n), at(x), inside, doubts),
+  const done = found.some((x) => x.of === "did" && !inShown(x));
+  let names = 0;
+  let unaccounted = 0;
+  const sentences: string[] = [];
+  let undone = false;
+  const matters = text.split(ITEMS);
+  const ofAct = matters.filter((m) => hits(m, { terms, laid }).length > 0);
+  // Another matter that takes the act's own item up again, by its number or as a reconsideration, speaks of it.
+  const numbers = ofAct.flatMap((m) => /^\s*(?:items?\s+)?\(?(\p{N}{1,3}(?:\.\p{N}{1,3})*)/iu.exec(m)?.[1] ?? []);
+  const again = matters
+    .filter((m) => !ofAct.includes(m))
+    .filter(
+      (m) =>
+        /reconsider/iu.test(m) || numbers.some((n) => hits(m, { n: [`item ${n}`] }).length > 0) || ITEMS_NAMED.test(m),
     );
-  });
-  // Undone in the paragraph that names the act: it ends at a blank line, or where a line begins with an item's number.
-  const near = (x: Hit) =>
-    names.some((n) => {
-      const between = x.start > n.end ? text.slice(n.end, x.start) : text.slice(x.end, n.start);
-      return !/(?:\r\n|\r|\n)\s*(?:(?:\r\n|\r|\n)|\(?[\p{N}\p{L}]{1,3}[.)]\s|[•·*])/u.test(between);
+  if (again.length > 0) {
+    unaccounted++;
+    sentences.push(...again.map((m) => m.trim()));
+  }
+  for (const matter of matters) {
+    const said = hits(matter, { terms });
+    const ofShown = hits(matter, { laid });
+    if (said.length === 0 && ofShown.length === 0) continue;
+    names++;
+    if (hits(matter, { undid }).length > 0) undone = true;
+    const unknown = unknownIn(matter, "undone", own, a.reader, did);
+    let [lostAt, movedAt] = [-1, -1];
+    const parts = a.reader.sentences(matter, own).map((s, k) => {
+      const words = matter.slice(s.start, s.end);
+      const at = (x: Hit) => x.start < s.end && s.start < x.end;
+      const accounts =
+        (hits(words, { elsewise }).length > 0 && !/motion(?!\s+(?:was\s+)?(?:made\s+)?by\s)/iu.test(words)) ||
+        ofShown.some(at) ||
+        (a.lost && hits(words, { undid }).length > 0);
+      if (a.lost && hits(words, { undid }).length > 0) lostAt = k;
+      else if (MOVED_AGAIN.test(words)) movedAt = k;
+      const here = broughtHere(words, elsewise, day, a.reader);
+      return { words, names: said.some(at) || ofShown.some(at), accounts: accounts && !here, here };
     });
-  const whole = accounted && !did && (names.length > 0 || shown.length > 0);
-  return { accounted: whole, undone: !whole && undid.some((x) => names.length === 0 || near(x)) };
+    // After a motion that was lost another was made, of which nothing is told.
+    const more = parts.filter(
+      (p, k) =>
+        p.here ||
+        (lostAt !== -1 && k === lostAt && countDenies(matter, false)) ||
+        (lostAt !== -1 && k === movedAt && movedAt > lostAt),
+    );
+    const open = parts.filter((p, k) => p.names && !p.accounts && !(parts[k + 1]?.accounts && !parts[k + 1]?.names));
+    const alike = said.some((n) => othersAlike(matter, n.phrase));
+    sentences.push(...new Set([...unknown, ...open.map((p) => p.words), ...more.map((p) => p.words)]));
+    if (unknown.length > 0 || open.length > 0 || more.length > 0 || alike) unaccounted++;
+    // The number that begins a matter is its own; any other is another item's.
+    else if (/(?<!\p{L})items?\s+\p{N}/iu.test(matter.replace(/^\s*items?\s+\p{N}+/iu, ""))) unaccounted++;
+  }
+  const accounted = names > 0 && unaccounted === 0 && !done;
+  return { accounted, undone: !accounted && undone, sentences: accounted ? [] : sentences };
+}
+
+const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
+/** Whether a keeper's words speak of one day alone: "on 3 March 2026 the council took no vote", or "on Tuesday". */
+function ofOneDay(text: string, days: readonly { readonly start: number; readonly end: number }[]): boolean {
+  let rest = text;
+  for (const d of days) {
+    const before = text.slice(0, d.start).replace(new RegExp(String.raw`${WEEKDAY}[,\s]*$`, "iu"), "");
+    if (/(?<!\p{L})on\s*(?:the\s+)?$/iu.test(before) || /^\s*[:,]\s*\p{L}/u.test(text.slice(d.end))) return true;
+    rest = rest.slice(0, before.length) + " ".repeat(d.end - before.length) + rest.slice(d.end);
+  }
+  return new RegExp(String.raw`(?<!\p{L})${WEEKDAY}`, "iu").test(rest);
 }
 
 export function silenceOf(a: Asked): Silence {
   const { absence } = a;
-  const gave: { by: string; why: NotReadCode; aside: boolean }[] = [];
+  const gave: Gave[] = [];
   const why = new Set<NotReadCode>();
   const missing = new Set<Day>();
   const from = possible(absence.from, a.by, a.daysOf);
@@ -100,12 +191,14 @@ export function silenceOf(a: Asked): Silence {
     const code = by ? documentCode(k.of, by.by) : ({ why: "not_that_document", aside: false } as const);
     let off: NotReadCode | null = code?.why ?? null;
     let aside = code?.aside ?? false;
+    let sentences: readonly string[] = [];
     if (!off && by) {
+      const own: Own = { phrases: by.words, who: a.own.who, answers: true };
+      sentences = unknownIn(k.shows.words, "kept", own, a.reader);
       if (k.shows.text === "machine") off = "text_unchecked";
       else if (!by.words.some((w) => termStands(k.shows.words, w))) off = "says_nothing";
       else if (hits(k.shows.words, { ...a.words, by: by.words }).some((h) => h.of === "did")) off = "says_both";
-      else if (saidHits(k.shows.words, { by: by.words }, a.reader.doubts).some((h) => h.how !== "so"))
-        off = "says_both";
+      else if (sentences.length > 0) off = "words_unknown";
       else if (last === null) off = until.ok ? "against_unknown" : until.why;
       else if (k.of.dated === null) off = "day_missing";
       else if (k.of.dated < last) {
@@ -114,19 +207,21 @@ export function silenceOf(a: Asked): Silence {
       }
       // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others.
       else {
-        const days = a.reader.days(k.shows.words, []).map((d) => d.value);
+        const all = a.reader.daysSeen(k.shows.words);
+        const days = all.map((d) => d.value);
         if (days.includes(null)) off = "day_unsettled";
+        else if (ofOneDay(k.shows.words, all)) off = "other_day";
         else if (until.ok && days.some((d) => (d as Day) < (until.days[0] as Day))) off = "other_day";
       }
     }
-    if (off) gave.push({ by: k.laid, why: off, aside });
+    if (off) gave.push({ by: k.laid, why: off, aside, sentences: off === "words_unknown" ? sentences : [] });
     else kept.push({ reads: "no", value: null, day: k.of.dated, against, by: { keeper: k.laid } });
   }
 
   const silent: Shown[] = [];
   if (a.looks.length === 0 || first === null || last === null) {
     const off = !until.ok ? until.why : !from.ok && a.since === null ? from.why : null;
-    if (off) for (const l of a.looks) gave.push({ by: l.looked, why: off, aside: false });
+    if (off) for (const l of a.looks) gave.push({ by: l.looked, why: off, aside: false, sentences: [] });
     if (off && a.looks.length > 0) why.add(off);
     return { silent, kept, gave, why, missing: [], undone: false };
   }
@@ -154,23 +249,37 @@ export function silenceOf(a: Asked): Silence {
       continue;
     }
     if (oneFile) files.add(l.of.document);
-    stretches.push({ from: l.begins, to: l.of.dated && l.of.dated < l.reaches ? l.of.dated : l.reaches });
+    // A list of days in which none was found wasn't read: it doesn't tell of a year without a meeting.
+    else if (l.days.length === 0) continue;
+    const year = absence.yearly && l.year && l.year.text !== "machine" ? yearIn(l.year.words) : null;
+    const [from, to] = year ? [`${year}-01-01`, `${year}-12-31`] : [l.begins, l.reaches];
+    // One that gives no day of its own was made by the day its copy was had, past which it never reaches.
+    const made = l.of.dated ?? l.reaches;
+    stretches.push({ from, to: made < to ? made : to });
   }
   const covered = reach(stretches, first, last);
 
   let named: "named_unread" | null = null;
   let undone = false;
   const unchecked = new Set<NotReadCode>();
-  const terms = a.looks.flatMap((x) => x.terms.map((t) => t.read.words));
+  // The list's own phrases are looked for in every item, whatever a look says of them (rule: silence).
+  const ofList = absence.terms.flatMap((t) => ("words" in t ? t.words : []));
+  const asked = new Set(absence.terms.flatMap((t) => ("words" in t ? [] : [t.term])));
+  const terms = [
+    ...ofList,
+    ...a.looks.flatMap((x) => x.terms.filter((t) => asked.has(t.term)).map((t) => t.read.words)),
+  ];
+  const sentences = new Set<string>();
   for (const h of a.looks.flatMap((x) => x.held)) {
     const code = documentCode(h.of, absence.each);
     if (code?.aside || !(oneFile || within(h.day))) continue;
     const laid = a.undid.filter((r) => r.laid.of.document === h.of.document).map((r) => r.laid.shows.words);
     for (const item of h.named) {
-      const read = itemOf(item.words, terms, laid, a);
+      const read = itemOf(item.words, terms, laid, a, oneFile ? null : h.day);
       if (read.undone) undone = true;
       if (item.text === "machine") unchecked.add("text_unchecked");
       if (!read.accounted || item.text === "machine") named = "named_unread";
+      for (const x of read.sentences) sentences.add(x);
     }
   }
 
@@ -180,18 +289,22 @@ export function silenceOf(a: Asked): Silence {
       codes.add("record_incomplete");
       for (const c of lists) codes.add(c);
     }
-    let terms = 0;
+    const words: string[] = [];
     for (const t of absence.terms) {
+      if ("words" in t) continue;
       const given = l.terms.filter((x) => x.term === t.term);
       const good = given.filter((x) => {
         const count = folded(x.read.words).split(" ").filter(Boolean).length;
         return count > 0 && count <= t.most;
       });
-      if (good.some((x) => x.read.text !== "machine")) terms++;
+      const sure = good.filter((x) => x.read.text !== "machine").map((x) => folded(x.read.words));
+      if (sure.length > 0) words.push(...sure);
       else if (t.needed) codes.add(good.length > 0 ? "text_unchecked" : "term_missing");
       if (good.length < given.length) codes.add("term_missing");
     }
-    if (terms === 0 && codes.size === 0) codes.add("term_missing");
+    // Without a phrase of the list's own, silence doesn't rest on one word that somebody chose.
+    const apart = words.some((x, i) => words.some((y, k) => k > i && !x.includes(y) && !y.includes(x)));
+    if (ofList.length === 0 && !apart && codes.size === 0) codes.add("term_missing");
     const whole = l.held.filter((h) => {
       const code = documentCode(h.of, absence.each);
       if (!code && h.through === "whole") return true;
@@ -221,7 +334,7 @@ export function silenceOf(a: Asked): Silence {
       continue;
     }
     for (const c of codes) why.add(c);
-    gave.push({ by: l.looked, why: [...codes][0] as NotReadCode, aside: false });
+    gave.push({ by: l.looked, why: [...codes][0] as NotReadCode, aside: false, sentences: [...sentences] });
   }
   return { silent, kept, gave, why, missing: [...missing].sort(), undone };
 }
