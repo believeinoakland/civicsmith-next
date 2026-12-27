@@ -9,6 +9,7 @@ import {
   type CanonicalExtent,
   canonicalExtent,
   type Extent,
+  extentsBeside,
   type SheetCellExtent,
   type SheetRangeExtent,
 } from "@civicsmith/found-passages";
@@ -19,7 +20,16 @@ import { blackPicture, hashesOf, provePictures, renameParts, stripPictures } fro
 import { type OfficeFormat, Parts, UNPACKED_MOST } from "./package.ts";
 import type { Asked } from "./places.ts";
 import { digestOf } from "./platform.ts";
-import { isWithout, type Piece, pieceWeight, type Reading, readPieces, type Stretch, stretchesIn } from "./reading.ts";
+import {
+  isWithout,
+  type Piece,
+  pieceWeight,
+  placesOf,
+  type Reading,
+  readPieces,
+  type Stretch,
+  stretchesIn,
+} from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
 import {
@@ -670,12 +680,19 @@ async function copyOf(
   const named = new Map<number, Piece>();
   const kinds: Piece["kind"][] = [];
   const said: (string | null)[] = [];
+  // Every element is asked of the places on its own paragraph, table or slide alone, or many places in a long document
+  // would each be set against all of it.
+  const inText = asked.flatMap(({ place, index }) =>
+    place.at === "extent" && isInText(place.extent) ? [{ extent: place.extent, index }] : [],
+  );
+  const beside = extentsBeside(inText.map(({ extent }) => extent));
   const look = async (p: Piece): Promise<void> => {
     const piece = kinds.length;
     kinds.push(p.kind);
-    for (const { place, index } of asked) {
-      if (place.at !== "extent" || !isInText(place.extent)) continue;
-      const here = stretchesIn(p, piece, place.extent);
+    const near = new Set(inText.length > 0 ? placesOf(p).flatMap((extent) => beside(extent)) : []);
+    for (const at of [...near].sort((a, b) => a - b)) {
+      const { extent, index } = inText[at]!;
+      const here = stretchesIn(p, piece, extent);
       if (!here.length) continue;
       if (!named.has(piece)) room.take(pieceWeight(p));
       named.set(piece, p);

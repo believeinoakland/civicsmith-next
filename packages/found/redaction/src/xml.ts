@@ -128,13 +128,17 @@ export class Element {
       out.push({ name: names[values.at(i)]!, from: values.at(i + 1), to: values.at(i + 2) });
     return out;
   }
+  /** The place of the first element after all that stand in it. */
+  get past(): number {
+    return this.own(PAST);
+  }
   /** Whether no element stands in it. */
   get isLeaf(): boolean {
-    return this.own(PAST) === this.index + 1;
+    return this.past === this.index + 1;
   }
   /** The elements that stand in it and in no other within it. */
   *children(): Generator<Element> {
-    const end = this.own(PAST);
+    const end = this.past;
     for (let i = this.index + 1; i < end; i = this.m.tags.at(i * OF_ELEMENT + PAST)) yield new Element(this.m, i);
   }
   /** The first of its children that `test` says yes to. */
@@ -276,17 +280,29 @@ function attrsOf(s: string, at: number, end: number, take: (name: string, from: 
   }
 }
 
-const [GT, QUOTE, APOSTROPHE] = [">", '"', "'"].map((c) => c.charCodeAt(0)) as [number, number, number];
+const [GT, QUOTE, APOSTROPHE, EQUALS] = [">", '"', "'", "="].map((c) => c.charCodeAt(0)) as [
+  number,
+  number,
+  number,
+  number,
+];
 
-// The `>` that ends the tag opened at `lt`, one inside a quoted value passed over; -1 where none does.
+// The `>` that ends the tag opened at `lt`, one inside a quoted value passed over; -1 where none does. A quote begins a
+// value only as the first of one, as a browser has it, and is otherwise a character of a name or of a value with none.
 function tagEnd(s: string, lt: number): number {
+  let at: "outside" | "equals" | "value" = "outside";
   for (let i = lt + 1; i < s.length; i++) {
     const c = s.charCodeAt(i);
     if (c === GT) return i;
-    if ((c === QUOTE || c === APOSTROPHE) && /=\s*$/.test(s.slice(Math.max(lt, i - 8), i))) {
+    if (/\s/.test(s[i]!)) {
+      if (at === "value") at = "outside";
+    } else if (at === "equals") {
+      at = "value";
+      if (c !== QUOTE && c !== APOSTROPHE) continue;
       i = s.indexOf(s[i]!, i + 1);
       if (i < 0) return -1;
-    }
+      at = "outside";
+    } else if (at === "outside" && c === EQUALS) at = "equals";
   }
   return -1;
 }

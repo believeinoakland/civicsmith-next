@@ -54,33 +54,111 @@ async function usesIn(parts: Parts): Promise<Map<string, Use[]>> {
   return out;
 }
 
-const within = (e: Element, x: Element): boolean => x.from >= e.from && x.to <= e.to;
-const above = (e: Element, local: string): Element | null => {
-  for (let x: Element | null = e; x; x = x.parent) if (x.local === local) return x;
-  return null;
-};
+/** An element, and which of those in it another stands in. */
+type Around = { readonly around: Element; readonly child: Element | null };
 
-// The other pictures a program may show in the place of one: a drawing beside the points made of it, and what is given
-// to a program that knows less.
-function* twinsOf(m: Markup, uses: readonly Use[], use: Use, index: number): Generator<string> {
+// The nearest element of a name that others stand in, or are. They stand in one another as deep as a file makes them,
+// so what is found is kept for each gone past.
+function nearest(local: string): (e: Element) => Around | null {
+  const known = new Map<number, Around | null>();
+  return (e) => {
+    const passed: number[] = [];
+    let found: Around | null = null;
+    let child: Element | null = null;
+    for (let x: Element | null = e; x; x = x.parent) {
+      if (x.local === local) {
+        found = { around: x, child };
+        break;
+      }
+      const at = known.get(x.index);
+      if (at !== undefined) {
+        found = at;
+        break;
+      }
+      passed.push(x.index);
+      child = x;
+    }
+    for (const one of passed) known.set(one, found);
+    return found;
+  };
+}
+
+// The other pictures a program may show in the place of the picture `own`, wherever a part's markup names it: a drawing
+// beside the points made of it, and what is given to a program that knows less. `uses` stand in their elements' order,
+// so those in an element are one stretch of them.
+function* twinsOf(m: Markup, uses: readonly Use[], own: string, index: number): Generator<string> {
   const byOf = (u: Use): Element => m.elements.at(u.by)!;
-  const own = byOf(use);
-  const blip = above(own, "blip");
-  const frame = own.name === "draw:image" ? own.parent : null;
-  const beside = (u: Use): boolean =>
-    (blip !== null && within(blip, byOf(u))) ||
-    (frame?.name === "draw:frame" && byOf(u).parent?.index === frame.index && byOf(u).name === "draw:image");
-  for (const u of uses) if (beside(u)) yield u.part;
-  const either = above(own, "AlternateContent");
-  const branch = either?.child((c) => within(c, own));
-  if (!either || !branch) return;
-  const pictured = uses.filter((u) => within(either, byOf(u)) && PICTURE_OR_DRAWING.test(u.part));
-  const here = new Set(pictured.filter((u) => within(branch, byOf(u))).map((u) => u.part));
-  const there = pictured.filter((u) => !within(branch, byOf(u)) && !here.has(u.part));
-  // Where a group holds several, which of the others stands for this one cannot be told.
-  if (there.length && pictured.some((u) => within(branch, byOf(u)) && u !== use && !beside(u)))
-    throw unproven("picture_unread", index);
-  for (const u of there) yield u.part;
+  const isPicture = (u: Use): boolean => PICTURE_OR_DRAWING.test(u.part);
+  // Where among `all`, in their order, those from an element on begin.
+  const placeOf = (all: readonly Use[], element: number): number => {
+    let [low, high] = [0, all.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (all[middle]!.by < element) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const byPart = new Map<string, Use[]>();
+  const inFrame = new Map<number, Use[]>();
+  const frameOf = (e: Element): number => {
+    const frame = e.name === "draw:image" ? e.parent : null;
+    return frame?.name === "draw:frame" ? frame.index : -1;
+  };
+  const add = <K>(to: Map<K, Use[]>, key: K, u: Use): void => {
+    const those = to.get(key);
+    if (those) those.push(u);
+    else to.set(key, [u]);
+  };
+  for (const u of uses) {
+    add(byPart, u.part, u);
+    const frame = frameOf(byOf(u));
+    if (frame >= 0) add(inFrame, frame, u);
+  }
+  const holds = (e: Element, part: string): boolean => {
+    const those = byPart.get(part) ?? [];
+    return (those[placeOf(those, e.index)]?.by ?? e.past) < e.past;
+  };
+
+  const blipOf = nearest("blip");
+  const eitherOf = nearest("AlternateContent");
+  // How far the blips told go, one in another being told with it; the frames told; and what stands beside each branch.
+  let told = 0;
+  const framesTold = new Set<number>();
+  const others = new Map<number, readonly Use[]>();
+  for (const use of byPart.get(own) ?? []) {
+    const element = byOf(use);
+    const blip = blipOf(element)?.around ?? null;
+    if (blip && blip.index >= told) {
+      told = blip.past;
+      for (let i = placeOf(uses, blip.index); i < uses.length && uses[i]!.by < told; i++) yield uses[i]!.part;
+    }
+    const frame = frameOf(element);
+    for (const u of framesTold.has(frame) ? [] : (inFrame.get(frame) ?? [])) yield u.part;
+    framesTold.add(frame);
+
+    const either = eitherOf(element);
+    const branch = either?.child;
+    if (!either || !branch) continue;
+    let there = others.get(branch.index);
+    if (there === undefined) {
+      const beside = [
+        ...uses.slice(placeOf(uses, either.around.index), placeOf(uses, branch.index)),
+        ...uses.slice(placeOf(uses, branch.past), placeOf(uses, either.around.past)),
+      ];
+      there = beside.filter((u) => isPicture(u) && !holds(branch, u.part));
+      others.set(branch.index, there);
+      for (const u of there) yield u.part;
+    }
+    if (!there.length) continue;
+    // Where a group holds several, which of the others stands for this one cannot be told.
+    for (let i = placeOf(uses, branch.index); i < uses.length && uses[i]!.by < branch.past; i++) {
+      const u = uses[i]!;
+      const isBeside =
+        (blip !== null && u.by >= blip.index && u.by < blip.past) || (frame >= 0 && frameOf(byOf(u)) === frame);
+      if (u !== use && !isBeside && isPicture(u)) throw unproven("picture_unread", index);
+    }
+  }
 }
 const PICTURE_OR_DRAWING = /\.(?:png|jpe?g|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic|svg)$/i;
 
@@ -117,7 +195,7 @@ export async function blackPicture(parts: Parts, sha256: string, index: number):
     for (const [by, all] of uses)
       if (all.some((u) => u.part === own))
         await parts.read(by, (m) => {
-          for (const u of all) if (u.part === own) for (const twin of twinsOf(m, all, u, index)) queue.push(twin);
+          for (const twin of twinsOf(m, all, own, index)) queue.push(twin);
         });
     if (isDrawing(parts, own)) {
       await parts.read(own, (m) => parts.write(own, m, blackDrawing(m)));

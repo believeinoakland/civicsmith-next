@@ -665,7 +665,7 @@ export class StoryReader {
     if (para === null) return;
     const field = this.fields.at(-1);
     if (field !== undefined && isVisible(text)) field.shown = true;
-    this.gathered.text(text.length);
+    this.gathered.stands(0, text.length);
     para.text.add(text);
     this.showsIn(para, text);
     this.insert(text);
@@ -759,7 +759,7 @@ export class StoryReader {
     this.shapes.push({ name, hidden });
     if (this.shapes.length <= this.deepest) return;
     this.deepest = this.shapes.length;
-    this.gathered.object();
+    this.gathered.stands(2, 0);
   }
 
   /** What may hide what is drawn here. */
@@ -1099,7 +1099,7 @@ export class StoryReader {
   }
 
   private openParagraph(empty: boolean): void {
-    this.gathered.paragraph();
+    this.gathered.stands(1, 0);
     const box = this.inBoxes.at(-1);
     const para: OpenParagraph = {
       number: this.count++,
@@ -1154,8 +1154,9 @@ export class StoryReader {
     for (const [number, one] of this.paragraphs.taken(end)) {
       const { text, of, cell } = one;
       const lines = this.linesOf(of);
-      if (lines === null || text === "") this.gathered.release(1, text.length);
-      else {
+      this.gathered.falls(1, text.length);
+      if (lines !== null && text !== "") {
+        this.gathered.spend(1, text.length);
         // The cell that a box itself stands in is none of its words'.
         const own = cell === null || cell.table <= (this.boxedIn.get(of.box) ?? NOWHERE) ? null : cellOf(cell);
         if (own !== null) this.gathered.paragraph();
