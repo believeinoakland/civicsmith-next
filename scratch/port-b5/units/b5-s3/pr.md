@@ -16,7 +16,7 @@ It mends the flaws n0ts8gnyx, n4798yckh, nsq4z07h9, nbc3z53wx, n24anftec and n8r
 1. No note is kept, sealed, digested or compared. A chain, a case and a frozen strength have none; what a project's closing keeps of its gaps has the stages' notes taken out; the scheduler's own reading of amounts asks for none.
 2. A strength says it once for each letter, over the legs the call may see, those beneath too. *Tradeoff:* which leg it was is read on the leg.
 3. An instance that its amount leaves out is in no list, so the need says what went of it. *Tradeoff:* the need doesn't say which instance.
-4. An amount also tells of whole facts that went, by `moneyOf` of whose instance it is: one read more for each instance. *Tradeoff:* a fact that concerned only an item placed in a stage, and not whose instance it is, is told of by the letter's own page alone, since `substrate/money` gives no note by such an item (flaw notice What, raised there).
+4. An amount also tells of whole facts that went, by `moneyOf` of whose instance it is: one read more for each instance. *Tradeoff:* a fact that concerned only an item placed in a stage, and not whose instance it is, is told of by the letter's own page alone, since `substrate/money` gives no note by such an item (flaw notice nghpmpx7h, raised there).
 5. A changed fact that is answered no more has every condition that asks an amount read again, since nothing says any longer whom it concerned. *Tradeoff:* some are read again for nothing.
 6. Whoever a published case alone let in is told of no letter that the case withholds.
 7. A refusal to attach an action says nothing of it; the look before the act does.
