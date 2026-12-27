@@ -103,7 +103,7 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
   office_answered:
-    "Whether this finding is against a public office has to be answered, or answered again: it hasn't been, or words of the answer were removed for good, or it doesn't say that a rule or a duty applied, or by what the record holds now, what it names doesn't bind the office. Conclude it again, and answer.",
+    "Whether this finding is against a public office has to be answered, or answered again: it hasn't been, or words of the answer were removed for good, or it doesn't say that a rule or a duty applied, or by what the record holds now, the office it names is no public office or body, or what it names as the duty doesn't bind it. Conclude it again, and answer.",
   cited_again:
     "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
