@@ -10,8 +10,8 @@
 
 ## Owed by others
 
-- `slice/citing` `openSuggestedVersions` and `slice/steps` `openStepProposals`: asking for those of one question. Until then a question's page reads the first 200 of the whole team's, and says so where there may be more.
-- `slice/import`: a read by an edition's own id, which is all a leg on another team's finding keeps. Until then the cases held are gone through, 200 at most, and one not found among them is said to be unread.
+- `slice/citing` `openSuggestedVersions` and `slice/steps` `openStepProposals`: asking for those of one question. Until then a question's page reads the whole team's, 200 at a time, and where there are more says so and lets the member turn to the next.
+- `slice/import`: a read by an edition's own id, which is all a leg on another team's finding keeps. Until then every case held is gone through, with a request for each, for every such leg.
 - `slice/project-stances` `ProjectReading`: what sets each of the project's own grades. Until then the page says that this isn't told, and gives what sets the team's as the team's.
 - `ui/feed`: that its contract lets a package of screens import its ops' types.
 

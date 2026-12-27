@@ -636,7 +636,7 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
             layout("small", said("screen.question.hunches-offered-says")),
             layout("sheet", ...offered.given.map((one) => offeredRow(view, given, knownIn("proposed", offered), one))),
           ),
-      suggestionsUntold(readings.proposed, offered?.given),
+      suggestionsUntold(readings.proposed, offered?.given, { view, list: "proposed", key: "proposed-pages" }),
     ),
     { means: "screen.question.hunches-means" },
   );

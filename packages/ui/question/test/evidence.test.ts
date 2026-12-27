@@ -186,7 +186,7 @@ test("another team's finding that is cited is found by its edition's own id, and
     drawn({
       readings: {
         ...read({}, legs),
-        question: naming(asked({}, legs), [yes({ of: "imported", cases: CASES, editions: [yes({ findings })] })]),
+        question: naming(asked({}, legs), [yes({ of: "imported", cases: CASES.items, editions: [yes({ findings })] })]),
       },
     });
   const held = shown(yes({ items: [finding("in_force")], next: null }));

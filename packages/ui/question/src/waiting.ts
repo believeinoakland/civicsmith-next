@@ -240,7 +240,7 @@ function setting(view: QuestionView, question: Question): View | null {
 function suggested(view: QuestionView, question: Question): View | null {
   const all = valueIn(view.readings.suggestions);
   if (!isWorked(question)) return null;
-  if (all === null) return suggestionsUntold(view.readings.suggestions, undefined);
+  if (all === null) return suggestionsUntold(view.readings.suggestions, undefined, null);
   if (all.given.length === 0) return null;
   const { given, each }: Naming<Answer<"heldSuggestions">> = all;
   const answer = (suggestion: string, taken: boolean): View =>

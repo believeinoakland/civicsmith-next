@@ -70,6 +70,26 @@ test("a suggested reading is accepted beside what it cites alone, and what could
   }
 });
 
+// canon:vcecev — Question
+test("where more is open or listed than one asking answers, there is a way to the rest and back", () => {
+  const given = { ...read(), ...versions(SUGGESTED) };
+  const other = (at: number) => ({ id: `Q-${at}`, proposal: { question: "INQ-2", propose: "refer", step: "STEP-1" } });
+  const full = Array.from({ length: 200 }, (_, at) => other(at));
+  for (const [name, as] of [
+    ["offered", yes],
+    ["stepsProposed", naming],
+  ] as const) {
+    const { says } = drawn({ readings: { ...given, [name]: as(full) } });
+    assert.ok(says("screen.question.suggestions-more") && says("screen.intake.page-next"), name);
+    const last = drawn({ readings: { ...given, [name]: as([]) }, memory: { onward: { [name]: ["Q-199"] } } });
+    assert.ok(last.says("screen.intake.page-back") && !last.says("screen.intake.page-next"), name);
+  }
+  const many = Array.from({ length: 21 }, (_, at) => listed({ name: `Account ${at}` }));
+  const readings = { ...read(), versions: naming({ items: many, next: null }) };
+  assert.ok(drawn({ readings }).says("screen.question.more-readings"));
+  assert.ok(!drawn({ readings, memory: { moreReadings: 1 } }).says("screen.question.more-readings"));
+});
+
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 test("a suggestion that only a hidden project sees is opened to the team knowingly, once taking it up was refused", () => {
   const { acts, says } = drawn({ readings: { ...read(), ...versions(SUGGESTED) }, memory: { toOpen: ["P-1"] } });

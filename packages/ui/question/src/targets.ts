@@ -49,6 +49,8 @@ type Read = Answer<"readText">;
 
 /** The findings of the edition looked for, where a case holds it; `null` where it doesn't. */
 type Held = { readonly findings: Reading<Answer<"importedFindings">> | null };
+/** The cases held, and in their order what was read of the editions of each. */
+type Cases = { readonly cases: Answer<"importedCases">["items"]; readonly editions: readonly Reading<Held>[] };
 
 /** What was read of one thing that legs name. */
 export type Told =
@@ -57,7 +59,7 @@ export type Told =
   | { readonly of: "observation"; readonly observation: Answer<"readObservation"> }
   | { readonly of: "question"; readonly question: Answer<"readQuestion"> }
   | { readonly of: "published"; readonly page: Answer<"readPublishedFinding"> }
-  | { readonly of: "imported"; readonly cases: Answer<"importedCases">; readonly editions: readonly Reading<Held>[] }
+  | ({ readonly of: "imported" } & Cases)
   | { readonly of: "rule"; readonly rule: Answer<"readNorm">; readonly words: readonly Reading<Read>[] }
   | { readonly of: "calculation"; readonly calculation: Answer<"readCalculation"> }
   | { readonly of: "duty"; readonly names: Answer<"namesOfObligations"> }
@@ -117,6 +119,37 @@ export const keyOf = (target: Target): string => {
 };
 
 const MANY = 200;
+/** The cases held from a position on, page after page to the last, and of each what its editions answer to the edition a
+ *  leg keeps. A page that couldn't be read stands as one edition that wasn't. */
+const casesFrom = (imported: string, edition: number, after: string | null): Ask<Cases> =>
+  taken(
+    each(look(OPS.importedCases, { after, limit: MANY }), ({ items, next }) => [
+      ...items.map((one) =>
+        taken(
+          each(look(OPS.importedEditions, { imported: one.imported, after: null, limit: MANY }), (held) =>
+            held.items.some(({ id }) => id === imported)
+              ? [look(OPS.importedFindings, { at: { imported: one.imported, edition }, after: null, limit: MANY })]
+              : [],
+          ),
+          ({ each: [findings] }): Held | Cases => ({ findings: findings ?? null }),
+        ),
+      ),
+      ...(next === null ? [] : [taken(casesFrom(imported, edition, next), (rest): Held | Cases => rest)]),
+    ]),
+    ({ given, each: read }) => {
+      const cases = [...given.items];
+      const editions: Reading<Held>[] = [];
+      for (const one of read) {
+        if (one.is !== "read") editions.push(one);
+        else if ("findings" in one.value) editions.push({ is: "read", value: one.value });
+        else {
+          cases.push(...one.value.cases);
+          editions.push(...one.value.editions);
+        }
+      }
+      return { cases, editions };
+    },
+  );
 /** What is asked to say what one leg rests on. */
 function wantedOf(target: Target): readonly Wanted[] {
   const key = keyOf(target);
@@ -149,27 +182,7 @@ function wantedOf(target: Target): readonly Wanted[] {
         {
           key,
           // A leg keeps the edition's own id, and an edition is asked for by its case: that is found among those held.
-          ask: taken(
-            each(look(OPS.importedCases, { after: null, limit: MANY }), ({ items }) =>
-              items.map((one) =>
-                taken(
-                  each(look(OPS.importedEditions, { imported: one.imported, after: null, limit: MANY }), (held) =>
-                    held.items.some(({ id }) => id === imported)
-                      ? [
-                          look(OPS.importedFindings, {
-                            at: { imported: one.imported, edition },
-                            after: null,
-                            limit: MANY,
-                          }),
-                        ]
-                      : [],
-                  ),
-                  ({ each: [findings] }): Held => ({ findings: findings ?? null }),
-                ),
-              ),
-            ),
-            ({ given, each: editions }) => ({ of: "imported" as const, cases: given, editions }),
-          ),
+          ask: taken(casesFrom(imported, edition, null), (all) => ({ of: "imported" as const, ...all })),
         },
       ];
     }
@@ -521,9 +534,8 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
     const missed = told.editions.find(({ is }) => is !== "read");
     if (findings === null && missed !== undefined) return unread(leg, missed);
     if (findings !== null && findings.is !== "read") return unread(leg, findings);
-    if (findings === null && told.cases.next !== null) return unread(leg, { is: "unreached" });
     const finding = findings?.value.items.find(({ ref }) => ref.finding === target.finding);
-    const team = told.cases.items[at]?.displayName ?? null;
+    const team = told.cases[at]?.displayName ?? null;
     const acceptance = finding?.acceptance ?? null;
     return {
       words: finding === undefined ? undetermined(said("screen.question.edition-not-found")) : written(finding.claim),

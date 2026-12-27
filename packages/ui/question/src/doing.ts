@@ -583,7 +583,9 @@ export function doing(view: QuestionView, question: Question): View {
             layout("small", said("screen.question.steps-offered-says")),
             layout("sheet", ...offered.map((one) => proposedRow(view, id, one))),
           ),
-      isWorked(question) ? suggestionsUntold(view.readings.stepsProposed, proposed) : null,
+      isWorked(question)
+        ? suggestionsUntold(view.readings.stepsProposed, proposed, { view, list: "stepsProposed", key: "steps-pages" })
+        : null,
       checking(view, id),
     ),
     { means: "screen.question.steps-means" },

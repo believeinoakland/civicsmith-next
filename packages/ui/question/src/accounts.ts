@@ -279,7 +279,11 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
             }),
           )
         : proposal === null
-          ? suggestionsUntold(read.offered, valueIn(read.offered) ?? undefined)
+          ? suggestionsUntold(read.offered, valueIn(read.offered) ?? undefined, {
+              view,
+              list: "offered",
+              key: `offered-${one.name}`,
+            })
           : takingUp(view, proposal),
     ];
   });
@@ -603,11 +607,12 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
     "screen.question.readings",
     together(
       courtOver(view, OPS.moveVersion, OPS.writeVersion),
-      state(read.versions, ({ given: { items }, each }) => {
+      state(read.versions, ({ given: { items, next }, each }) => {
         const listed = listedIn(memory, items);
         const unmarked = valueIn(read.claimMarks)?.each.find(({ is }) => is === "refused" || is === "unreached");
         const left = items.filter(({ hidden, state: at }) => hidden || at === "rejected").length;
-        const more = listedIn({ ...memory, everyReading: true }, items).length < items.length;
+        const more = next !== null || listedIn({ ...memory, everyReading: true }, items).length < items.length;
+        const isRestBelow = listedIn({ ...memory, moreReadings: items.length }, items).length > listed.length;
         return together(
           items.length === 0
             ? empty("screen.question.readings-none")
@@ -629,6 +634,18 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
                 }),
               ),
           more ? layout("small", said("screen.question.readings-more")) : null,
+          isRestBelow
+            ? layout(
+                "acts",
+                press({
+                  key: "more-readings",
+                  label: "screen.question.more-readings",
+                  means: "screen.question.more-readings-means",
+                  tone: "quiet",
+                  does: () => remember({ moreReadings: memory.moreReadings + 1 }),
+                }),
+              )
+            : null,
           unmarked === undefined
             ? null
             : layout("small", said("screen.question.claim-marks-unread"), space, untold(unmarked)),

@@ -14,8 +14,8 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { space, untold, valueIn } from "./parts.ts";
-import { isCutShort, type Question, type QuestionView, type Shown } from "./seen.ts";
+import { space, type Turned, turning, untold, valueIn } from "./parts.ts";
+import { isCutShort, type Onward, onwardIn, type Question, type QuestionView, type Shown } from "./seen.ts";
 
 /** Whether what members do with its evidence is offered at all: a question that was divided takes no more. */
 export const isWorked = ({ state }: Question): boolean => state !== "divided";
@@ -108,18 +108,30 @@ export const changedAs = ({ ticked }: Given, name: string): "own_words" | "edite
   ticked(name).length > 0 ? "own_words" : "edited";
 
 /** That what was suggested here couldn't be read, or that there may be more of it: each asking answers so many
- *  suggestions of the whole team's, whatever they are for. `null` where all of it is here, or is still being read. */
+ *  suggestions of the whole team's, whatever they are for. The ways to the rest stand with it, so that none is out of
+ *  reach. `null` where all of it is here, or is still being read. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 export const suggestionsUntold = (
   reading: Reading<unknown> | undefined,
-  all: readonly unknown[] | undefined,
-): View | null =>
-  reading?.is === "refused" || reading?.is === "unreached"
-    ? layout("small", said("screen.question.suggestions-unread"), space, untold(reading))
-    : all !== undefined && isCutShort(all)
-      ? layout("small", said("screen.question.suggestions-more"))
-      : null;
+  all: readonly { readonly id: string }[] | undefined,
+  pages: { readonly view: QuestionView; readonly list: Onward; readonly key: string } | null,
+): View | null => {
+  const turned = pages === null ? [] : onwardIn(pages.view.memory, pages.list);
+  const next = all !== undefined && isCutShort(all) ? (all.at(-1)?.id ?? null) : null;
+  const unread = reading?.is === "refused" || reading?.is === "unreached";
+  if (!unread && next === null && (turned.length === 0 || all === undefined)) return null;
+  return layout(
+    "stack",
+    unread
+      ? layout("small", said("screen.question.suggestions-unread"), space, untold(reading))
+      : layout("small", said("screen.question.suggestions-more")),
+    pages === null ? null : turning(pages.key, turned, next, (to) => turnTo(pages.view, pages.list, to)),
+  );
+};
+/** Turns one list to another page. */
+export const turnTo = ({ memory, remember }: QuestionView, list: Onward, to: Turned): void =>
+  remember({ onward: { ...memory.onward, [list]: to } });
 
 /** Why, where a member may leave it unsaid. */
 export const whyField = (name: string): View =>

@@ -13,11 +13,11 @@ import {
   state,
   type View,
 } from "@civicsmith/ui-shell";
-import { courtOver, mayDo } from "./acting.ts";
+import { courtOver, mayDo, turnTo } from "./acting.ts";
 import { afterCiting, citing } from "./citing.ts";
 import { OPS } from "./ops.ts";
-import { asked, untold } from "./parts.ts";
-import type { Question, QuestionView } from "./seen.ts";
+import { asked, turning, untold } from "./parts.ts";
+import { onwardIn, type Question, type QuestionView } from "./seen.ts";
 import { quoted } from "./targets.ts";
 
 const text = (value: { readonly charAt: unknown }): string => value as unknown as string;
@@ -42,6 +42,7 @@ export function citeImported(view: QuestionView, question: Question): View | nul
   const { items, next: more } = cases.value;
   if (items.length === 0) return null;
   const { case: of, edition } = memory.imported;
+  const turned = onwardIn(memory, "cases");
   const finding = `imported-finding-${memory.done}`;
   return section(
     "screen.question.cite-imported",
@@ -58,7 +59,11 @@ export function citeImported(view: QuestionView, question: Question): View | nul
         })),
         (chosen) => remember({ imported: { case: chosen, edition: null } }),
       ),
-      more === null ? null : layout("small", said("screen.question.imported-more")),
+      more === null || turned.length > 0 ? null : layout("small", said("screen.question.imported-more")),
+      turning("cases-pages", turned, more, (to) => {
+        remember({ imported: { case: null, edition: null } });
+        turnTo(view, "cases", to);
+      }),
       of === null
         ? null
         : state(asked(readings.editions), (held) =>

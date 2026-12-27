@@ -216,6 +216,10 @@ export type Memory = {
   readonly removed: boolean;
   /** Whether the readings that were rejected or put out of sight are listed too. */
   readonly everyReading: boolean;
+  /** How many times the member asked for more readings than are listed at first. */
+  readonly moreReadings: number;
+  /** The pages turned to in lists that are read so many at a time: what is suggested, and the cases held. */
+  readonly onward: Readonly<Partial<Record<Onward, Turned>>>;
   /** Two readings that are compared, the second being the one shown as they were; `null` for the question as it stands
    *  now. */
   readonly compare: { readonly first: string | null; readonly second: string | null } | null;
@@ -268,6 +272,8 @@ export const BEGINS: Memory = {
   unfit: null,
   removed: false,
   everyReading: false,
+  moreReadings: 0,
+  onward: {},
   compare: null,
   takenBack: false,
   beside: null,
@@ -285,6 +291,10 @@ export const BEGINS: Memory = {
 };
 
 export type QuestionView = ScreenView<Reads, Memory>;
+
+/** The lists whose further pages a member turns to where they stand. */
+export type Onward = "offered" | "stepsProposed" | "proposed" | "cases";
+export const onwardIn = ({ onward }: Memory, list: Onward): Turned => onward[list] ?? [];
 
 /** How many of the things cited are read at first, and how many acts of its history are shown on a page. */
 export const AT_FIRST = 60;
@@ -347,8 +357,10 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
 
 /** The readings that are listed, each with its strength: not those a member rejected or put out of sight, until asked. */
 const READINGS = 20;
-export const listedIn = ({ everyReading }: Memory, all: readonly Listed[]): readonly Listed[] =>
-  all.filter(({ hidden, state }) => everyReading || (!hidden && state !== "rejected")).slice(0, READINGS);
+export const listedIn = ({ everyReading, moreReadings }: Memory, all: readonly Listed[]): readonly Listed[] =>
+  all
+    .filter(({ hidden, state }) => everyReading || (!hidden && state !== "rejected"))
+    .slice(0, READINGS * (1 + moreReadings));
 
 /** The readings listed that were suggested, and that nobody has decided on. */
 export const isWaiting = ({ suggested, state }: Listed): boolean =>
@@ -475,7 +487,8 @@ type Asked = { readonly [Name in keyof Reads]?: Ask<Reads[Name]> };
 const LANES: readonly string[] = ["content", "passages", "documents", "team", "norms", "obligations", "analysis"];
 const FOUND = 50;
 /** What is asked while the member looks for something to cite, or says which part of it they mean. */
-function toCite({ citing, imported }: Memory): Asked {
+function toCite(memory: Memory): Asked {
+  const { citing, imported } = memory;
   const picked = citing?.picked ?? null;
   return {
     ...(citing !== null &&
@@ -507,7 +520,7 @@ function toCite({ citing, imported }: Memory): Asked {
       times: look(OPS.occurrencesOf, { obligation: picked.id, asOf: picked.at, from: null, to: null }),
     }),
     ...(picked?.is === "question" && { other: look(OPS.readQuestion, { question: picked.id }) }),
-    cases: look(OPS.importedCases, { after: null, limit: MANY }),
+    cases: look(OPS.importedCases, { after: pageAt(onwardIn(memory, "cases")), limit: MANY }),
     ...(imported.case !== null && {
       editions: look(OPS.importedEditions, { imported: imported.case, after: null, limit: MANY }),
     }),
@@ -567,9 +580,9 @@ const FEW = 50;
  *  toward it. */
 function around(question: string, project: string | null, memory: Memory): Asked {
   const { beside, besideTurned, elsewhere, persons, alike, takenBack } = memory;
-  const open = { request: null, after: null, limit: MANY };
+  const open = (list: Onward) => ({ request: null, after: pageAt(onwardIn(memory, list)), limit: MANY });
   return {
-    offered: look(OPS.openSuggestedVersions, open),
+    offered: look(OPS.openSuggestedVersions, open("offered")),
     suggestedVersions: each(look(OPS.versionsOf, { question, after: null, limit: MANY }), ({ items }) =>
       waitingIn(memory, items).map(({ name }) => versionAsk(question, name, memory.every, project)),
     ),
@@ -582,7 +595,7 @@ function around(question: string, project: string | null, memory: Memory): Asked
     drawings: withNames("drawings", look(OPS.drawingsOf, { question, after: null, limit: MANY })),
     resting: withNames("resting", look(OPS.restingOn, { on: question, after: null, limit: MANY })),
     hunches: withNames("hunches", look(OPS.hypotheses, { question, withdrawn: takenBack, after: null, limit: MANY })),
-    proposed: withNames("proposed", look(OPS.openHypothesisProposals, { question, ...open })),
+    proposed: withNames("proposed", look(OPS.openHypothesisProposals, { question, ...open("proposed") })),
     notes: look(OPS.notes, { after: null, limit: MANY }),
     ...(beside !== null && {
       weighed: withNames(
@@ -607,7 +620,7 @@ function around(question: string, project: string | null, memory: Memory): Asked
       "steps",
       look(OPS.steps, { which: { of: "question", question }, states: null, after: null, limit: FEW }),
     ),
-    stepsProposed: each(look(OPS.openStepProposals, open), (all) =>
+    stepsProposed: each(look(OPS.openStepProposals, open("stepsProposed")), (all) =>
       stepsNamedIn(question, all).map((step) => look(OPS.readStep, { step })),
     ),
     ...(alike !== null && { alike: look(OPS.alikeSteps, { work: alike.work }) }),

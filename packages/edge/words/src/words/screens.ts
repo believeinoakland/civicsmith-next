@@ -3231,6 +3231,8 @@ export const SCREEN_WORDS = {
   "screen.question.more-passages": {
     en: "More passages of this document are marked than are listed here. Look for words of the one you mean, or open the document.",
   },
+  "screen.question.more-readings": { en: "Show more readings" },
+  "screen.question.more-readings-means": { en: "Lists further readings of this question below these." },
   "screen.question.more-than-shown": { en: "There is more than is shown here." },
   "screen.question.move-against": { en: "Move it to the other side: it cuts against the answer" },
   "screen.question.move-supports": { en: "Move it to the other side: it supports the answer" },
@@ -3605,7 +3607,7 @@ export const SCREEN_WORDS = {
   "screen.question.suggestion-rests": { en: "It rests on this many things: {count}" },
   "screen.question.suggestion-take": { en: "I'll take it from here" },
   "screen.question.suggestions-more": {
-    en: "Your team has more open suggestions than can be read at once, so one for this question may be missing here.",
+    en: "Your team has more open suggestions than can be read at once, so one for this question may stand on another page.",
   },
   "screen.question.suggestions-unread": { en: "What was suggested here could not be read:" },
   "screen.question.supports": { en: "Supports" },
