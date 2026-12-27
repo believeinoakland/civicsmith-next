@@ -398,7 +398,7 @@ function wordsWithout(
   // The passage may stand typed elsewhere, as in an exhibit, and be misread in the letter.
   const isLost = ({ version, blanks: mine }: (typeof letters)[number]) =>
     !isTyped(state, version, typed) &&
-    mine.some(({ places }) => places.some((one) => one.is === "goes" && scanned?.missing.includes(one) !== false));
+    mine.some(({ places }) => places.some((one) => one.is === "goes" && scanned?.unsure.includes(one) !== false));
   const isAllOwn = read.isWhole && read.parts.every((one) => !one.machineRead);
   const lost = isAllOwn ? [] : letters.filter(isLost);
   if (lost.length === 0) return naming(cutOut(all, found.found));

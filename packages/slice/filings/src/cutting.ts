@@ -105,8 +105,13 @@ export type Found = Stretch & {
   readonly end: number;
   readonly isRest: boolean;
 };
-/** What was found, in order, and the passages, those not `others`, of which there is nothing in the text. */
-export type Located = { readonly found: readonly Found[]; readonly missing: readonly Place[] };
+/** What was found, in order; the passages, those not `others`, that have no place in the text; and those that are to go
+ *  of which it can't be told how far they reach there, those without a place among them. */
+export type Located = {
+  readonly found: readonly Found[];
+  readonly missing: readonly Place[];
+  readonly unsure: readonly Place[];
+};
 
 type Note = Stretch & { readonly start: number; readonly end: number };
 /** The notes that a copy has where passages were: each in brackets, with the day. */
@@ -325,10 +330,15 @@ const isOwnRun = (text: string, { length }: Sought, run: Run, own: readonly OwnR
 /** A place of a passage as the stretches of the text that are its own. What of it isn't as it was, since somebody changed
  *  it by hand, is what stands between what is; at its beginning or end, up to the letter's own words, or as much as it
  *  was, but no more than a little where neither those nor half of it are there. */
-function piecesOf(text: string, laid: Laid, left: number | null, right: number | null): readonly Stretch[] {
+function piecesOf(
+  text: string,
+  laid: Laid,
+  left: number | null,
+  right: number | null,
+): Pick<Span, "pieces" | "part" | "isWhole"> {
   const found = laid.flatMap((from, one) => (from === -1 ? [] : [[one, from] as const]));
   const [first, last] = [found[0], found.at(-1)];
-  if (first === undefined || last === undefined) return [];
+  if (first === undefined || last === undefined) return { pieces: [], part: { from: 0, to: 0 }, isWhole: false };
   const [ahead, behind] = [first[0], laid.length - 1 - last[0]];
   const [isLeft, isRight] = [
     left !== null && first[1] - left - 1 <= ahead + BREAK,
@@ -348,7 +358,11 @@ function piecesOf(text: string, laid: Laid, left: number | null, right: number |
   }
   const mine = pieces.at(-1);
   if (mine !== undefined && behind > 0) mine.to = ends;
-  return pieces;
+  return {
+    pieces,
+    part: { from: isLeft ? 0 : first[0], to: isRight ? laid.length : last[0] + 1 },
+    isWhole: (isLeft || ahead <= most) && (isRight || behind <= most),
+  };
 }
 
 // ---- which passage a place is ----
@@ -361,16 +375,15 @@ type Span = Stretch & {
   readonly runs: readonly Stretch[];
   /** Whether it stands where the letter has the passage. */
   readonly isBeside: boolean;
+  /** Which characters of the passage it accounts for: from the first found to the last, or up to the letter's own words. */
+  readonly part: Stretch;
+  /** Whether nothing of the passage can stand past its ends. */
+  readonly isWhole: boolean;
 };
-function spanOf(
-  key: string,
-  length: number,
-  pieces: readonly Stretch[],
-  { runs, isBeside }: Pick<Span, "runs" | "isBeside">,
-): Span | null {
-  const [first, last] = [pieces[0], pieces.at(-1)];
+function spanOf(of: Omit<Span, "from" | "to">): Span | null {
+  const [first, last] = [of.pieces[0], of.pieces.at(-1)];
   if (first === undefined || last === undefined) return null;
-  return { key, length, pieces, runs, isBeside, from: first.from, to: last.to };
+  return { ...of, from: first.from, to: last.to };
 }
 const stretchesFound = (laid: Laid): readonly Stretch[] =>
   runsOf(laid).map(({ from, length }) => ({ from, to: from + length }));
@@ -403,20 +416,24 @@ const placesOf = (text: string, words: string): readonly number[] => {
   if (words !== "") for (let one = text.indexOf(words); one !== -1; one = text.indexOf(words, one + 1)) found.push(one);
   return found;
 };
-/** Less of a longer passage than this, and than a third of it, or half where it is found better elsewhere, is no place of it where nothing of the letter is beside it,
- *  as the name of a law or of an office that others say too. */
+/** Less of a longer passage than this, and than a third of it, or half where it is found better elsewhere, is no place of
+ *  it where nothing of the letter is beside it, as the name of a law or of an office that others say too. It is `loose`:
+ *  it stays where the same words were found in a place of the passage, and else may be what is left of it, and goes. */
 const SOME = 100;
 const isLittle = (count: number, length: number, share = 1 / 3): boolean => count < Math.min(SOME, length * share);
+/** A little of a passage that stands by itself, looked through for more only where it is to go. */
+type Loose = { readonly key: string; readonly part: Stretch; readonly span: () => Span | null };
 /** The places where a text has one of the passages sought, by its words alone, but for what of them the letter's own
- *  words have. */
+ *  words have; and what is loose. */
 function spansIn(
   text: string,
   sought: ReadonlyMap<string, Sought>,
   sides: ReadonlyMap<string, Sides>,
   own: ReadonlyMap<string, readonly OwnRun[]>,
-): readonly Span[] {
+): { readonly spans: readonly Span[]; readonly loose: readonly Loose[] } {
   const hits = stretchesIn(text, [...sought.values()]);
-  return [...sought].flatMap(([key, one]) =>
+  const loose: Loose[] = [];
+  const spans = [...sought].flatMap(([key, one]) =>
     laidOf(one, hits.get(one) ?? []).flatMap((laid) => {
       const { lefts = [], rights = [] } = sides.get(key) ?? {};
       /** The letter's own words beside it. Farther away, they are those of another place. */
@@ -437,15 +454,29 @@ function spansIn(
       forgetOwn();
       const count = laid.length - laid.filter((from) => from === -1).length;
       // What one stretch more on either side would not make a place of it is not looked through for more.
-      if (count === 0 || (!isNear() && isLittle(count + 2 * STRETCH, one.length))) return [];
-      complete(text, one, laid, null, null);
-      forgetOwn();
+      if (count === 0) return [];
+      const more = () => {
+        complete(text, one, laid, null, null);
+        forgetOwn();
+      };
+      if (!isNear() && isLittle(count + 2 * STRETCH, one.length)) {
+        const span = () => {
+          more();
+          const found = { runs: stretchesFound(laid), isBeside: false };
+          return spanOf({ key, length: one.length, ...piecesOf(text, laid, null, null), ...found });
+        };
+        loose.push({ key, part: piecesOf(text, laid, null, null).part, span });
+        return [];
+      }
+      more();
       const isBeside = isNear();
       if (isBeside && laid.includes(-1)) complete(text, one, laid, ...near());
       const [left, right] = near();
-      return spanOf(key, one.length, piecesOf(text, laid, left, right), { runs: stretchesFound(laid), isBeside }) ?? [];
+      const found = { runs: stretchesFound(laid), isBeside };
+      return spanOf({ key, length: one.length, ...piecesOf(text, laid, left, right), ...found }) ?? [];
     }),
   );
+  return { spans, loose };
 }
 /** The last character of the letter's own words before a place, and the first after it, in order. */
 type Sides = { readonly lefts: readonly number[]; readonly rights: readonly number[] };
@@ -506,7 +537,8 @@ export function located(
       ([key, one]) => [key, saying.flatMap(({ said, hits }) => ownRuns(one, said, hits.get(one) ?? []))] as const,
     ),
   );
-  const spans = [...spansIn(bare, sought, sides, ownOf)];
+  const { spans: first, loose } = spansIn(bare, sought, sides, ownOf);
+  const spans = [...first];
 
   type Each = (typeof each)[number];
   /** Where what stands before a passage of a blank ends, and what stands after it begins. */
@@ -545,9 +577,10 @@ export function located(
         const [left, right] = [from - 1, isBoth ? to : null];
         if (mine !== null && (isBoth || place.length >= 12)) complete(bare, mine, laid, left, right);
         const changed = isBoth && !blank.others && isLong("left") && isLong("right") ? [{ from, to }] : [];
-        const pieces = piecesOf(bare, laid, left, right);
+        const laidOut = piecesOf(bare, laid, left, right);
         const there = { runs: stretchesFound(laid), isBeside: true };
-        const span = spanOf(key, place.length, pieces.length > 0 ? pieces : changed, there);
+        const all = { pieces: changed, part: { from: 0, to: place.length }, isWhole: true };
+        const span = spanOf({ key, length: place.length, ...(laidOut.pieces.length > 0 ? laidOut : all), ...there });
         if (span !== null) spans.push(span);
       }
       for (const to of after) {
@@ -555,7 +588,7 @@ export function located(
         const laid = Array<number>(place.length).fill(-1);
         complete(bare, mine, laid, null, to);
         const there = { runs: stretchesFound(laid), isBeside: true };
-        const span = spanOf(key, place.length, piecesOf(bare, laid, null, to), there);
+        const span = spanOf({ key, length: place.length, ...piecesOf(bare, laid, null, to), ...there });
         if (span !== null) spans.push(span);
       }
     }
@@ -609,7 +642,10 @@ export function located(
       // In a short letter most of it is near the passage's place, where that is found better.
       const isBetter = all.some((one) => one.span !== span && one.span.key === span.key && isHalf(one.span));
       const isKnownThere = like > 0 || (span.isBeside && !isBetter);
-      if (!isKnownThere && isLittle(countOf(span), span.length, isBetter ? 1 / 2 : 1 / 3)) return false;
+      if (!isKnownThere && isLittle(countOf(span), span.length, isBetter ? 1 / 2 : 1 / 3)) {
+        loose.push({ key: span.key, part: span.part, span: () => span });
+        return false;
+      }
       if (like > 0 || span.length >= ALONE) return true;
       // A few words alone may stand anywhere, and aren't the passage where that is found in its place.
       const isKnown = blanks.some(
@@ -626,15 +662,16 @@ export function located(
         one.span.from - other.span.from,
     );
   const placed: Span[] = [];
+  const isTaken = (where: Stretch) => placed.some(({ pieces }) => pieces.some((piece) => isOver(piece, where)));
+  /** Of one that another stands in, what was found beside that one is still its own. */
+  const untaken = (span: Span): Span | null => {
+    if (!span.pieces.some(isTaken)) return span;
+    const left = span.runs.filter((run) => !isTaken(run));
+    return spanOf({ ...span, pieces: left, runs: left });
+  };
   for (const { span } of told) {
-    const isTaken = (where: Stretch) => placed.some(({ pieces }) => pieces.some((piece) => isOver(piece, where)));
-    if (!span.pieces.some(isTaken)) placed.push(span);
-    else {
-      // Of one that another stands in, what was found beside that one is still its own.
-      const left = span.runs.filter((run) => !isTaken(run));
-      const rest = spanOf(span.key, span.length, left, { ...span, runs: left });
-      if (rest !== null && !isLittle(countOf(rest), rest.length, 1 / 2)) placed.push(rest);
-    }
+    const rest = untaken(span);
+    if (rest !== null && (rest === span || !isLittle(countOf(rest), rest.length, 1 / 2))) placed.push(rest);
   }
 
   const found: Found[] = [];
@@ -694,16 +731,40 @@ export function located(
       found.push({ place: way.place, from, to, start, end, isRest });
     }
   };
-  for (const span of placed.sort((one, other) => one.from - other.from))
-    give(best(waysOf((place) => keyOf(place) === span.key, span)), span.pieces);
+  const giveSpan = (span: Span) => give(best(waysOf((place) => keyOf(place) === span.key, span)), span.pieces);
+  const mine = each.flatMap(({ places, others }) => (others ? [] : places.filter((place) => place.length > 0)));
+  const going = new Set(mine.filter((place) => place.is === "goes").map(keyOf));
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const isLeftOver = ({ key, part }: Loose): boolean =>
+    going.has(key) && !placed.some((one) => one.key === key && one.part.from <= part.from && one.part.to >= part.to);
+  const leftOver = loose.filter(isLeftOver);
+  for (const span of placed.toSorted((one, other) => one.from - other.from)) giveSpan(span);
   const noted = notes.map((note) => {
     const ways = waysOf((place) => place.is !== "stays", note);
     return { note, ways, beside: ways.filter((one) => sum(one.like) > 0) };
   });
   // Those in their places first. Of the rest, brackets that are of no passage are the letter's.
+  const atNotes = new Set<string>();
   for (const { note, ways, beside } of noted.sort((one, other) => other.beside.length - one.beside.length)) {
     const way = best(beside.length > 0 ? beside : ways.filter(({ place }) => place.is === "gone" && !used.has(place)));
-    if (way !== undefined) found.push({ place: way.place, ...note, isRest: false });
+    if (way === undefined) continue;
+    atNotes.add(keyOf(way.place));
+    found.push({ place: way.place, ...note, isRest: false });
+  }
+  const keys = new Set([...used.keys()].map(keyOf));
+  const missing = mine.filter((place) => !used.has(place) && !keys.has(keyOf(place)));
+  const whole = new Set(placed.filter((one) => one.isWhole).map((one) => one.key));
+  const unsure = mine.filter(
+    (place) =>
+      place.is === "goes" && (missing.includes(place) || (!whole.has(keyOf(place)) && !atNotes.has(keyOf(place)))),
+  );
+  // They are no place of the passage, which is as little known as without them.
+  for (const one of leftOver) {
+    const span = one.span();
+    const rest = span === null ? null : untaken(span);
+    if (rest === null) continue;
+    placed.push(rest);
+    giveSpan(rest);
   }
   found.sort((one, other) => one.start - other.start || one.end - other.end);
   let till = 0;
@@ -712,11 +773,7 @@ export function located(
     till = Math.max(start, one.end);
     return { ...one, start, end: till };
   });
-  const keys = new Set([...used.keys()].map(keyOf));
-  const missing = each.flatMap(({ places, others }) =>
-    others ? [] : places.filter((place) => place.length > 0 && !used.has(place) && !keys.has(keyOf(place))),
-  );
-  return { found: ordered, missing };
+  return { found: ordered, missing, unsure };
 }
 /** Words with the passages that go or are gone taken out, each named by the document it was of in its place. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
