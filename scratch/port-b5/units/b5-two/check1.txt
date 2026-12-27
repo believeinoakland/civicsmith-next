@@ -1,0 +1,65 @@
+(node:15294) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-two
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/datasets packages/substrate/analysis
+
+--- @civicsmith/substrate-analysis#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a calculation with any input a caller may not see is answered to them exactly as an absent one (2218.499861ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + { items: [], next: null, removed: [] }
+  - { items: [], next: null }
+                           ^
+      at test/workers/calculations.cases.ts:663:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+--- @civicsmith/substrate-datasets#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ an office's staffing says that a roster read in a letter's old file went, or a crosswalk that matched one (1362.427887ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ [ [], [] ], [ [], [] ] ]
+  - [ [ [], [ 'DOC-2026-0002', 'DOC-2026-0003', 'DOC-2026-0004' ] ],
+  -   [ [], [ 'DOC-2026-0002', 'DOC-2026-0004' ] ] ]
+      at test/workers/resting.cases.ts:789:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 47 tasks in 2.2 minutes
+  39 had passed before (0 from the shared cache, 39 from this machine's)
+  8 ran, 2 failed
+  failed: @civicsmith/substrate-analysis#test
+  failed: @civicsmith/substrate-datasets#test
+  slowest: @civicsmith/substrate-analysis#test 131 s, @civicsmith/substrate-datasets#test 73 s
+  3 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798348012186.log
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	2m26.741s
+user	2m58.631s
+sys	0m11.369s
