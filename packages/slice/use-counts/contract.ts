@@ -15,7 +15,7 @@
 // |---|---|
 // | `followed` | followed |
 // | `not_followed` | not followed |
-// | `asked_nothing`, as of a contract under the limit, or one an exception holds for | none of the uses, and told apart |
+// | `asked_nothing`, as of a contract under the limit, one an exception holds for, or one of an office that the policy didn't bind that day | none of the uses, and told apart |
 // | `undetermined`, `no_measure`, none stated, or nobody set it beside the policy | `not_told`: it can't be told, and that is said wherever the others are |
 //
 // So whoever sets beside the policy only the acts in which it wasn't followed gets a count that says of how many it
@@ -25,6 +25,12 @@
 // nothing more: not a degree, and never why (`xq8p37`, `g666ab`). Where it was never followed, that is said, and each act
 // stands by itself.
 //
+// Rule: what is said beside the numbers, always. Which acts were counted: their kind, the limits by which the policy
+// itself leaves some out, the period, and the days on which that version of the policy stood. What was left out: how many
+// more such acts are held of its other days, how many have no known day, and how many lie outside the limits. And that
+// there may be others that the count doesn't have. A team chooses what it records and which months it looks at; so a
+// reader is told of both, and that no count is of all that an office did.
+//
 // Rule: what they have in common. For each column a member chose, of a table of the acts whose cells come from documents,
 // every value that an act of the count has is told, those with nothing left out among them, each with all four numbers. A
 // value that a document doesn't state is told as not stated. The values stand in the order of their text, so that no order
@@ -32,11 +38,17 @@
 // beside it. Nothing says that a value is a cause.
 //
 // Rule: groups of people. A column of race, ethnicity, sex, age or the like is told outside the team by numbers alone: no
-// act of the case says which value it has. A value of fewer than ten acts is told as that and no more; and where one
-// value alone is told so, so is the next smallest, since the total less the others would give its number.
+// act of the case says which value it has. But the case names the acts and what came of each, so a number can tell of a
+// person too. So a value is told by itself only where none of its four numbers is from one to nine, and none that isn't
+// zero is the number of all the acts that count so. Every other is joined: these are named together, with the numbers of
+// all of them, and of each only whether it has fewer than ten acts. Where the numbers so joined would themselves break
+// that rule, where one value alone would stand there, or where the number of one that has fewer than ten can be worked
+// out from what is told, the smallest of the others is joined too, the first by its text of two alike, and so on. Where
+// all would be joined, the column isn't given, and that is said. Nothing is ever told as fewer than ten that isn't.
 
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { RuleNamed } from "@civicsmith/slice-case-facts";
+import type { EventKind } from "@civicsmith/substrate-time";
 
 /** How one act counts (rule: how an act counts). */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
@@ -59,13 +71,27 @@ export type Tally = {
  *  (`not_told`). */
 // canon:7xt021 — People of whom no group is stated are counted, as "not stated"
 export type SharedValue = { readonly value: string } | { readonly none: "not_stated" | "not_told" };
-/** A column that a member counts by: its key in the table, what it is called there, and whether it says of people their
- *  race, ethnicity, sex, age or the like (rule: groups of people). */
-export type SharedColumn = { readonly column: string; readonly called: string; readonly ofPeople: boolean };
-/** The acts counted by one column, one entry for each value (rule: what they have in common). */
-export type SharedCounted = SharedColumn & {
-  readonly groups: readonly { readonly is: SharedValue; readonly of: Tally | "fewer_than_ten" }[];
-};
+/** A column that a member counts by: its place in the table, from zero; what it is called there, in the document's words
+ *  or Civicsmith's and never a member's; and whether it says of people their race, ethnicity, sex, age or the like (rule:
+ *  groups of people). */
+export type SharedColumn = { readonly column: number; readonly called: string; readonly ofPeople: boolean };
+/** The acts counted by one column, one entry for each value (rule: what they have in common). `joined` has, outside the
+ *  team and of a column of people alone, the values told together, `null` for none. Such a column may be `notGiven`: since
+ *  it would tell of one person, or since that edition of the case gave it already and fewer than ten acts came, went or
+ *  count otherwise since, when the difference would; `countUse` answers the first alone. */
+// canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+export type SharedCounted = SharedColumn &
+  (
+    | {
+        readonly groups: readonly { readonly is: SharedValue; readonly of: Tally }[];
+        readonly joined: {
+          readonly values: readonly { readonly is: SharedValue; readonly fewerThanTen: boolean }[];
+          readonly of: Tally;
+        } | null;
+      }
+    | { readonly notGiven: "tells_of_one" | { readonly inEdition: number } }
+  );
 
 /** A count: over all its acts, whether the use was uneven, and by each column. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
@@ -89,6 +115,30 @@ export declare const countUse: (
 
 // ---- what a case states ----
 
+/** A limit by which the policy itself leaves acts out: from a figure on or up to one, whether an amount of just that figure
+ *  is taken in, and the figure as the policy words it, in the words by which the policy is named. */
+export type UseLimit = {
+  readonly side: "from" | "up_to";
+  readonly including: boolean;
+  readonly figure: string;
+};
+/** Which acts a count takes in, and what it leaves out (rule: what is said beside the numbers, always): their kind, of the
+ *  record's closed list; the limits, none where the policy has none; the first and the last day of the period; those on
+ *  which this version of the policy was in force, each `null` where that isn't known to the day; how many more acts of the
+ *  kind that name the office are held of the other days on which this version stood (`otherDays`); of how many the day isn't
+ *  known, so that they may lie in the period or not (`undated`); and how many in the period lie outside the limits by an
+ *  amount the record holds (`outside`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type UseOver = {
+  readonly kind: EventKind;
+  readonly limits: readonly UseLimit[];
+  readonly from: string;
+  readonly to: string;
+  readonly stood: { readonly from: string | null; readonly to: string | null };
+  readonly otherDays: number;
+  readonly undated: number;
+  readonly outside: number;
+};
 /** One act of a count as a case states it: where the case sets it beside the policy, by the places of the determination and
  *  the rule (`JudgedRef` of `slice/case-document`); and the row of the act in the table the case carries, by its place
  *  from zero, `null` where no column is counted by, or none of the table's is carried. */
@@ -96,14 +146,13 @@ export type UseAct = { readonly determination: number; readonly norm: number; re
 /** The policy as a case names it, but how it stood on one day: that is each act's. */
 export type PolicyNamed = Omit<RuleNamed, "inForce" | "binding" | "takenOn">;
 /** How often an office followed a policy, as a case states it: the finding, by its key; the policy, with its words; the
- *  office; the duty that the acts come under, in the record's words, and the first and last day of the period; every act
- *  of it that the team's record holds, each stated in this case, in the order of its place; on how many more the day
- *  isn't known, so that they may lie in the period or not; how many the duty doesn't cover by an amount the record holds;
- *  the table that the columns are of, by the digest of the file
- *  the case carries (`CalculationInput`), `null` for none; the count; the columns of that table that say something of an
- *  act and by which nobody counted, by their names; and `says`, the whole of what Civicsmith says (`useSays`).
+ *  office; which acts it takes in and what it leaves out; every act counted, each stated in this case, in the order of its
+ *  place; the table that the columns are of, by the digest of the file the case carries (`CalculationInput`), `null` for
+ *  none; the count; the columns of that table that say something of an act and by which nobody counted, by their names; and
+ *  `says`, the whole of what Civicsmith says (`useSays`).
  *
- *  That these are all the acts the record holds is the team's word, and `says` says so. It names no member. */
+ *  That no act which counts for the project was left out is the team's word, and `says` never has that these are all. It
+ *  names no member, and has no word of one: what the duty is called in the record isn't told. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
@@ -111,12 +160,8 @@ export type UseStated = {
   readonly finding: string;
   readonly policy: PolicyNamed;
   readonly office: string;
-  readonly duty: string;
-  readonly from: string;
-  readonly to: string;
+  readonly over: UseOver;
   readonly acts: readonly UseAct[];
-  readonly undated: number;
-  readonly outside: number;
   readonly table: string | null;
   readonly counted: UseCounted;
   readonly notCountedBy: readonly string[];
@@ -124,13 +169,16 @@ export type UseStated = {
 };
 
 /** Takes a statement but for its words, and returns the whole of what Civicsmith says, the one place where a count is
- *  worded, so a page and a case say the same, and no letter carries it: "In the team's record are 26 acts, from 1 January to 31 December
- *  2025, to which this policy may apply. It was followed in 14 of them and not followed in 6. It asked nothing of 2. Of 4
- *  it can't be told whether it was followed."; then, where there are any, how many acts have no known day, and how many the policy doesn't cover by their amount; then each
- *  column: "By district: District 7: followed in 2, not followed in 5, can't be told of 1." Of each number that is none, but
- *  followed and not followed, nothing is said. The office's and the duty's words, which may be a member's, stand in quotation
- *  marks and are joined to no sentence, as `civicsmithSays` of `slice/case-facts` has it. It never says uneven, unlawful,
- *  often or why. */
+ *  worded, so a page and a case say the same, and no letter carries it: "Counted are 26 awards from 1 January to 31
+ *  December 2025 in which the team's record names this office. The policy was followed in 14 of them and not followed in 6.
+ *  It asked nothing of 2. Of 4 it can't be told whether it was followed."; then the days on which this version of the policy
+ *  stood; then, where there are any, how many more there are on its other days, how many have no known day, and how many
+ *  aren't counted since their amount is under or over what the policy states, with that figure; and always "There may be
+ *  others that this count doesn't have."; then each column: "By district: District 7: followed in 2, not followed in 5,
+ *  can't be told of 1.", those joined after the others, and of one not given that it isn't, and why, with the
+ *  edition that gave it. Of each number that is none, but followed and not followed, nothing is said. The names of the office, a column
+ *  and a value stand in quotation marks and are joined to no sentence, as `civicsmithSays` of `slice/case-facts` has it. It
+ *  never says uneven, unlawful, often or why, nor that these are all the acts, or all that the record holds. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:98nbyw — A body found noncompliant with its own policy has not thereby acted unlawfully
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists

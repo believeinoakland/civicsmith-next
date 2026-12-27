@@ -10309,6 +10309,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../substrate/norms
@@ -13991,6 +13994,9 @@ importers:
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
     devDependencies:
       typescript:
         specifier: 7.1.2

@@ -1,5 +1,5 @@
 diff --git a/packages/substrate/standards/contract.ts b/packages/substrate/standards/contract.ts
-index 76c1855d3..1d249677f 100644
+index 348af439e..70132e180 100644
 --- a/packages/substrate/standards/contract.ts
 +++ b/packages/substrate/standards/contract.ts
 @@ -13,7 +13,7 @@ import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageO
@@ -47,9 +47,9 @@ index 76c1855d3..1d249677f 100644
  
  /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and
 - *  answers which edition was in force for that body then, from the body's adoptions of every edition held under that
-- *  designation; writes nothing. An adoption whose act, or an edition, is a
+- *  designation; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
 + *  answers which edition was in force for that body then, from the adoptions, by the body and by each it is part of
-+ *  (`adoptionsFor` of `substrate/norm-binding`), of every edition held under that designation; writes nothing. An adoption whose act, or an edition, is a
++ *  (`adoptionsFor` of `substrate/norm-binding`), of every edition held under that designation; writes nothing. An office that was corrected and the one read in its place are one body (the rule of
+  *  that name in `substrate/norm-binding`'s contract), so an adoption by either is. An adoption whose act, or an edition, is a
   *  norm the call may not see is neither read, named nor counted (the core's `NormUnknown`). */
  // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
- export const editionInForce: Op<

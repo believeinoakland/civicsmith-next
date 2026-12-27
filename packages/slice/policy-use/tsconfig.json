@@ -19,6 +19,24 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../substrate/datasets"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
       "path": "../determinations"
     },
     {
@@ -29,21 +47,6 @@
     },
     {
       "path": "../use-counts"
-    },
-    {
-      "path": "../../substrate/datasets"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

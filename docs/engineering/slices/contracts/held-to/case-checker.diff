@@ -1,5 +1,5 @@
 diff --git a/packages/tool/case-checker/contract.ts b/packages/tool/case-checker/contract.ts
-index 4043be16d..1edd96bfe 100644
+index 4043be16d..7e5cc5855 100644
 --- a/packages/tool/case-checker/contract.ts
 +++ b/packages/tool/case-checker/contract.ts
 @@ -722,9 +722,20 @@ export type RuleCheck = { readonly at: JudgedRef } & (
@@ -8,13 +8,13 @@ index 4043be16d..1edd96bfe 100644
  
 +/** What came of one count of how often an office followed a policy, by its place in the document's `uses`: whether the
 + *  numbers and the sentences counted here are those stated; and of each column, by its key, whether it could be counted
-+ *  again, which one of people's race or the like, and one of a table not carried, can't be. That the acts are all that the
-+ *  team's record held is the team's word. */
++ *  again, which one of people's race or the like, and one of a table not carried, can't be. That no act was left out, and
++ *  how many the count says that it leaves out, is the team's word. */
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +export type UseCheck = {
 +  readonly use: number;
 +  readonly agrees: boolean;
-+  readonly columns: readonly { readonly column: string; readonly counted: boolean }[];
++  readonly columns: readonly { readonly column: number; readonly counted: boolean }[];
 +};
 +
  /** What came of checking a case file: by which checker; which case, edition and signed text, and the manifest's digest;

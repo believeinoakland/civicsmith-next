@@ -1,12 +1,12 @@
 diff --git a/packages/slice/case-checks/contract.ts b/packages/slice/case-checks/contract.ts
-index 4d39f3821..d2ddae559 100644
+index 4d39f3821..256a28750 100644
 --- a/packages/slice/case-checks/contract.ts
 +++ b/packages/slice/case-checks/contract.ts
-@@ -134,11 +134,12 @@ import type { QuestionReading } from "@civicsmith/slice-question-reading";
+@@ -134,16 +134,17 @@ import type { QuestionReading } from "@civicsmith/slice-question-reading";
  import type { Registers } from "@civicsmith/slice-registers";
  import type { Renditions } from "@civicsmith/slice-renditions";
  import type { Composed, DemandKindReader, DraftWhole, ReviewCopies } from "@civicsmith/slice-review-copies";
-+import type { SharedColumn, SharedValue } from "@civicsmith/slice-use-counts";
++import type { SharedColumn, SharedValue, UseOver } from "@civicsmith/slice-use-counts";
  import type { Analysis } from "@civicsmith/substrate-analysis";
  import type { Entities, EntityId } from "@civicsmith/substrate-entities";
  import type { Money } from "@civicsmith/substrate-money";
@@ -16,6 +16,12 @@ index 4d39f3821..d2ddae559 100644
  import type { Obligations } from "@civicsmith/substrate-obligations";
  import type { Organisations } from "@civicsmith/substrate-organisations";
  import type { Standards } from "@civicsmith/substrate-standards";
+ import type { Ties } from "@civicsmith/substrate-ties";
+-import type { Time } from "@civicsmith/substrate-time";
++import type { EventKind, Time } from "@civicsmith/substrate-time";
+ import {
+   acknowledgedAfter as acknowledgedAfterImpl,
+   caseWasPublished as caseWasPublishedImpl,
 @@ -168,6 +169,7 @@ import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
  import {
    registerDeterminations as registerDeterminationsImpl,
@@ -24,7 +30,7 @@ index 4d39f3821..d2ddae559 100644
  } from "./src/state.ts";
  
  // ---- starting ----
-@@ -815,6 +817,62 @@ export const registerDeterminations: (
+@@ -815,6 +817,75 @@ export const registerDeterminations: (
    given: DeterminationsForCases,
  ) => Outcome<true, DeterminationsRegistered> = registerDeterminationsImpl;
  
@@ -37,8 +43,12 @@ index 4d39f3821..d2ddae559 100644
 + *
 + *  A case states each count with its finding, over the determinations it states itself: of each act the one that rests on
 + *  that finding, else the first of them by its id. So an outcome that may not leave the team is one that can't be told in
-+ *  the case's count too, and nothing says why. A value in a column is stated from the row that the case carries; where the table
-+ *  isn't carried, no count is made by its columns but one of people's race or the like, which is given as numbers. A document
++ *  the case's count too, and nothing says why. An event, counted or left out, that no document which may leave the team
++ *  attests makes the whole count one that can't be told (`untold`), since its number would tell of it. Where no edition
++ *  before states the finding, or an act's determination waits, the count waits too (`use_waits`). A value in a column is stated from the row that the case carries; where the table
++ *  isn't carried, no count is made by its columns but one of people's race or the like, which is given as numbers, and the
++ *  others are named among those by which nobody counted. Where an edition before gave such a one, and fewer than ten acts came, went
++ *  or count otherwise since, the column isn't given, since the difference would tell of single persons, and the page leads to that edition. A document
 + *  that a determination of an act rests on crosses as it does without a count. */
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +// canon:8ghvb1 — Undetermined is a first-class answer
@@ -56,6 +66,12 @@ index 4d39f3821..d2ddae559 100644
 +        readonly policy: NormId;
 +        readonly portion: string | null;
 +        readonly office: EntityId;
++        readonly kind: EventKind;
++        readonly limits: readonly {
++          readonly side: "from" | "up_to";
++          readonly including: boolean;
++          readonly fact: Id<string>;
++        }[];
 +        readonly from: string;
 +        readonly to: string;
 +      };
@@ -65,9 +81,12 @@ index 4d39f3821..d2ddae559 100644
 +        readonly row: number | null;
 +        readonly values: readonly SharedValue[];
 +      }[];
-+      readonly undated: number;
-+      readonly outside: number;
++      readonly stood: UseOver["stood"];
++      readonly otherDays: readonly Id<string>[];
++      readonly undated: readonly Id<string>[];
++      readonly outside: readonly Id<string>[];
 +      readonly table: Sha256Hex | null;
++      readonly outdated: boolean;
 +      readonly columns: readonly SharedColumn[];
 +      readonly notCountedBy: readonly string[];
 +      readonly mark: string;
