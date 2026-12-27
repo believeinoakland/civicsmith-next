@@ -1151,6 +1151,13 @@ test("a day that a body states and the team's own are neither of them said to be
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const answer = { answer: "undetermined", reason: { boundNotStated: "end" }, version: null };
+  const derivation = { ...occurrence.derivation, sourceInForce: { source: "norm", answer } };
+  const doubted = shown(duty, { ahead: yes({ ahead: { ...none, occurrences: [{ ...occurrence, derivation }] } }) });
+  for (const key of ["obligations.overdue", "screen.due-date.force-beside", "screen.standard.end-untold"])
+    assert.ok(doubted.keys.includes(key), key);
+  assert.ok(!held.includes("screen.due-date.force-beside"));
   // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
   for (const part of [IMPLEMENTED.label, "page 9", "The City will do so by June."])
     assert.ok(text.includes(part), part);
