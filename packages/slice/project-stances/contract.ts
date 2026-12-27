@@ -90,6 +90,7 @@ import type {
   ConcludedElsewhere,
   EffectMalformed,
   HunchUncleared,
+  ReasonsWithheld,
   StatementNotInForce,
   VersionLegless,
   VersionNotAccepted,
@@ -929,6 +930,7 @@ export const conclude: Op<
   | FalsifierUnaccounted
   | FalsifierMalformed
   | WordsAccuse
+  | ReasonsWithheld
   | TextMalformed,
   "authored"
 > = concludeImpl;

@@ -809,14 +809,16 @@ function concluding(view: TensionView, one: Candidate): View {
                                 choose: (version) => remember({ version }),
                               },
                             })
-                          : layout(
-                              "note",
-                              said(
-                                next === null && first
-                                  ? "screen.contradiction.no-version"
-                                  : "screen.contradiction.no-version-on-page",
+                          : all.length > 0
+                            ? null
+                            : layout(
+                                "note",
+                                said(
+                                  next === null && first
+                                    ? "screen.contradiction.no-version"
+                                    : "screen.contradiction.no-version-on-page",
+                                ),
                               ),
-                            ),
                         accusing(
                           all.filter(({ accuses }) => accuses.length > 0),
                           asText(question),

@@ -935,6 +935,8 @@ test("a conflict isn't concluded on a version that says whether a rule was follo
         concludedOn: once({ basis: { legs: [{ leg: "l1", note: null, target: { kind: "standard" } }] } }),
       },
     };
+    // An accepted version is there, whether or not it can be concluded on.
+    assert.ok(!drawn(tension, given).keys.includes("screen.contradiction.no-version"));
     const { args } = optionsOf(given).get("conclude_candidate") as unknown as {
       readonly args: (given: object) => { readonly missing?: string; readonly version?: string };
     };

@@ -2470,6 +2470,10 @@ export const REFUSALS = {
   ],
   circle_found: ["This question would end up resting on itself.", "Remove one of the steps named here."],
   claim_missing: ["This version makes no statement.", "Write what it says."],
+  reasons_withheld: [
+    "This reading rests on something you can't see, which keeps you from concluding on it.",
+    "On the question's own page, write another reading from it: yours leaves out what you can't see. Or ask a member who can see all of it.",
+  ],
   concluded_elsewhere: [
     "This question is answered by settling the contradiction or the matter it came from.",
     "Open that instead.",

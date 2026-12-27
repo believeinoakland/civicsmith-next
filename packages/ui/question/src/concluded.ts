@@ -1,5 +1,6 @@
 // What was concluded: by the project the question was opened from, or, where it was opened as the team's, outside any
-// project. It is shown as it was made, with what would overturn it, and is taken back here. Beneath it stands all that the project decided on the question before.
+// project. It is shown as it was made, with what would overturn it, and is taken back here. Beneath it stands all that the
+// project decided on the question before.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {

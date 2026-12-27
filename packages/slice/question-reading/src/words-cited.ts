@@ -34,7 +34,7 @@ function portionWords(state: State, ctx: CallContext, { norm, portion }: Of<"sta
 export const wordsCited: typeof C.wordsCited = (reading, ctx, targets) => {
   const state = State.of(reading);
   return targets.flatMap((target) => {
-    // Everything is asked in the call's own context, so nothing is told here that is kept from it.
+    // Everything is asked in the context given, so nothing is told here that is kept from it.
     const words =
       target.kind === "content"
         ? passageWords(state, ctx, target)

@@ -12,62 +12,72 @@ import { accept, refuse } from "./values.ts";
 
 /** What a version says that is judged. */
 type Saying = Pick<HeldVersion, "claim"> & HeldBasis;
-type Judged = { readonly in: C.AccusingIn; readonly text: string; readonly isShown: boolean };
-type Found = { readonly in: C.AccusingIn; readonly words: string; readonly isShown: boolean };
+type Legs = HeldBasis["legs"];
+type Judged = { readonly in: C.AccusingIn; readonly text: string };
+type Found = { readonly in: C.AccusingIn; readonly words: string };
 
-/** The claim, and each set of reasons with its name and its statement; a set whose legs are all withheld from the call is
- *  withheld with them, as a basis is read. */
-function sayingsOf({ claim, grounds }: Saying, seen: HeldBasis["legs"]): readonly Judged[] {
-  return [
-    ...(claim === null ? [] : [{ in: "claim" as const, text: claim, isShown: true }]),
-    ...grounds.flatMap(({ label, statement }) => {
-      const isShown = seen.some((leg) => leg.ground === label);
-      return [label, ...(statement === null ? [] : [statement])].map((text) => ({
-        ...{ in: "reasons" as const, text, isShown },
-      }));
-    }),
-  ];
+/** The claim, and each set of reasons with its name and its statement: `shown`, what the call reads of them, and
+ *  `withheld`, a set whose legs are all kept from it, as a basis is read. */
+function sayingsOf({ claim, grounds }: Saying, seen: Legs): Readonly<Record<"shown" | "withheld", readonly Judged[]>> {
+  const said = (sets: HeldBasis["grounds"]): readonly Judged[] =>
+    sets.flatMap(({ label, statement }) =>
+      [label, ...(statement === null ? [] : [statement])].map((text) => ({ in: "reasons" as const, text })),
+    );
+  const isShown = ({ label }: HeldBasis["grounds"][number]): boolean => seen.some((leg) => leg.ground === label);
+  return {
+    shown: [...(claim === null ? [] : [{ in: "claim" as const, text: claim }]), ...said(grounds.filter(isShown))],
+    withheld: said(grounds.filter((one) => !isShown(one))),
+  };
 }
-/** Every stretch that accuses, in the order of the texts. A quotation is spared where its words stand in what the call may
- *  read of what a leg cites. */
+/** Every stretch of texts that accuses, in their order. A quotation is spared where its words stand in what the context
+ *  given may read of what these legs cite. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-function accusingIn(state: State, ctx: CallContext, version: Saying, more: readonly Judged[]): readonly Found[] {
-  const seen = seenIn(state, ctx, version.legs);
+function accusingIn(state: State, ctx: CallContext, legs: Legs, texts: readonly Judged[]): readonly Found[] {
   let cited: readonly string[] | null = null;
   const given = () => {
     cited ??= wordsCited(
       state.given.reading,
       ctx,
-      seen.map(({ target }) => target),
+      legs.map(({ target }) => target),
     );
     return cited;
   };
   const place = state.given.jurisdiction();
-  return [...sayingsOf(version, seen), ...more].flatMap(({ text, ...where }) =>
-    (accusingUnlessGiven(text, place, given) ?? []).map(({ words }) => ({ ...where, words })),
+  return texts.flatMap(({ in: within, text }) =>
+    (accusingUnlessGiven(text, place, given) ?? []).map(({ words }) => ({ in: within, words })),
   );
 }
 
 /** The words of a version for which nobody can conclude on it, of those the call may read. */
-export const accusesOf = (state: State, ctx: CallContext, version: Saying): C.VersionListed["accuses"] =>
-  accusingIn(state, ctx, version, []).flatMap(({ in: within, words, isShown }) =>
-    isShown && (within === "claim" || within === "reasons") ? [{ in: within, words }] : [],
+export function accusesOf(state: State, ctx: CallContext, version: Saying): C.VersionListed["accuses"] {
+  const seen = seenIn(state, ctx, version.legs);
+  return accusingIn(state, ctx, seen, sayingsOf(version, seen).shown).flatMap(({ in: within, words }) =>
+    within === "claim" || within === "reasons" ? [{ in: within, words }] : [],
   );
+}
 
 /** Whether a version, and what a member says as they conclude on it, may stand in a conclusion. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export function wordsJudged(state: State, ctx: CallContext, version: Saying, { falsifier, beside }: C.ConclusionWords) {
-  const found = accusingIn(state, ctx, version, [
-    ...(falsifier === null ? [] : [{ in: "falsifier" as const, text: falsifier, isShown: true }]),
-    ...beside.map((text) => ({ in: "beside" as const, text, isShown: true })),
+  const seen = seenIn(state, ctx, version.legs);
+  const { shown, withheld } = sayingsOf(version, seen);
+  const found = accusingIn(state, ctx, seen, [
+    ...shown,
+    ...(falsifier === null ? [] : [{ in: "falsifier" as const, text: falsifier }]),
+    ...beside.map((text) => ({ in: "beside" as const, text })),
   ]);
-  if (found.length === 0) return accept(true as const);
-  const facts = found
-    .filter(({ isShown }) => isShown)
-    .flatMap(({ in: within, words }): readonly RefusalFact[] => [
-      { name: "in", code: within, owner: PACKAGE_NAME },
-      { name: "words", value: words },
-    ]);
-  return refuse("words_accuse", { facts });
+  if (found.length > 0)
+    return refuse("words_accuse", {
+      facts: found.flatMap(({ in: within, words }): readonly RefusalFact[] => [
+        { name: "in", code: within, owner: PACKAGE_NAME },
+        { name: "words", value: words },
+      ]),
+    });
+  // What is withheld is judged by all that the version cites: judged by what the caller sees, a true quotation in it would
+  // stop them, and tell them what the thing withheld says. They wrote none of it, so to try words tells them nothing.
+  return accusingIn(state, state.given.whole(), version.legs, withheld).length > 0
+    ? refuse("reasons_withheld", { facts: [] })
+    : accept(true as const);
 }

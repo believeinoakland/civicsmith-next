@@ -69,6 +69,7 @@ import type {
   ClaimMissing,
   HunchUncleared,
   QuestionOpener,
+  ReasonsWithheld,
   VersionLegless,
   VersionNotAccepted,
   WordsAccuse,
@@ -1019,6 +1020,7 @@ export const concludeCandidate: Op<
   | FalsifierUnaccounted
   | FalsifierMalformed
   | WordsAccuse
+  | ReasonsWithheld
   | QuestionOver
   | TextMalformed,
   "authored"

@@ -1121,8 +1121,8 @@ export type LensUntold = "lens_untold";
 //
 // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
 // violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
-// `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so whoever drafted them, and whether they are put
-// as a fact, a denial or a question.
+// `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so
+// whoever drafted them, and whether they are put as a fact, a denial or a question.
 //
 //   words                                                    judged
 //   the claim of the version concluded on, and the name and  yes
@@ -1156,12 +1156,17 @@ export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
 /** Words of the conclusion say that somebody broke a rule or followed it (rule: words that accuse). For each such
  *  stretch, in the order of `AccusingIn`, two facts tell it: `in`, which words they are in, and `words`, themselves. The
  *  member says what happened instead, or quotes a cited document that says it; whether the rule was followed is
- *  Civicsmith's own statement, in a determination. A claim is changed by writing another version. A set of reasons whose
- *  legs are all withheld from the caller is judged too, since a case would state it, and nothing is told of it: where
- *  that alone stands in the way the refusal has no facts, and somebody who sees it writes the other version. */
+ *  Civicsmith's own statement, in a determination. A claim is changed by writing another version. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
 export type WordsAccuse = "words_accuse";
+/** A set of reasons whose legs are all withheld from the caller stands in the way: it is judged too, since a case would
+ *  state it, by all that the version cites, so that a quotation the caller can't check doesn't stop them. They are told
+ *  that something they can't see keeps this version from being concluded on, and neither what it is nor why; and only where
+ *  nothing they can see stands in the way. A version they write from this one is without that set, and can be concluded on;
+ *  or somebody who sees all of it writes the other. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+export type ReasonsWithheld = "reasons_withheld";
 /** What a package that concludes a version by its own act has a member say with it: what would overturn it, `null` where
  *  nothing is stated; and every other text of the same act. */
 export type ConclusionWords = { readonly falsifier: string | null; readonly beside: readonly string[] };
@@ -1177,7 +1182,8 @@ export const judgeConclusionWords: (
   question: Id<string>,
   version: string,
   said: ConclusionWords,
-) => Outcome<true, QuestionUnknown | VersionUnknown | WordsAccuse, OffendingItems> = judgeConclusionWordsImpl;
+) => Outcome<true, QuestionUnknown | VersionUnknown | WordsAccuse | ReasonsWithheld, OffendingItems> =
+  judgeConclusionWordsImpl;
 
 // ---- concluding outside any project ----
 
@@ -1198,8 +1204,8 @@ export type ConcludedElsewhere = "concluded_elsewhere";
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
  *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
- *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`). It moves no project's stance, and no project's conclusion moves it.
- *  It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
+ *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`, `reasons_withheld`). It
+ *  moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
  *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody.
  *  `againstOffice` is asked of nobody, read by nobody and kept nowhere: it may be left out, and goes once nothing sends
  *  it. Rung: reasoned; no machine concludes. */
@@ -1242,6 +1248,7 @@ export const concludeQuestion: Op<
   | FalsifierUnaccounted
   | FalsifierMalformed
   | WordsAccuse
+  | ReasonsWithheld
   | TextMalformed,
   "authored"
 > = concludeQuestionImpl;
@@ -1602,6 +1609,7 @@ export const concludeFor: (
   | FalsifierUnaccounted
   | FalsifierMalformed
   | WordsAccuse
+  | ReasonsWithheld
   | QuestionOver
   | TextMalformed
   | NotASession
