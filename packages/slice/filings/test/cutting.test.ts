@@ -45,6 +45,19 @@ test("a passage goes whole though the letter's own words share some of it, and t
   const both = { ...short, places: [placed(PASSAGE), placed(other, "stays")] };
   assert.equal(left(`You said: ${PASSAGE} ${other}\nYours`, both), `You said: <gone> ${other}\nYours`);
 });
+test("a little of a passage that stands by itself goes where the rest of it isn't found, and stays where it is", () => {
+  const little = PASSAGE.slice(-90, -5);
+  assert.ok(3 * bareWords(little).length < bareWords(PASSAGE).length);
+  const rewritten = `${HEAD}\n\nTo the clerk. Among other things we were told: ${little} We disagree with all of it.`;
+  const cut = left(rewritten, LETTER);
+  assert.ok(cut.includes("<gone>") && !cut.includes("asked for it"), cut);
+  const both = `${before}${PASSAGE}${after}\n\nFrom the rules of the council: ${little} So it says.`;
+  assert.equal(left(both, LETTER), both.replace(PASSAGE, "<gone>"));
+  // Where it can't be told how far the passage reaches, that is said.
+  const [place] = LETTER.places;
+  const unsure = (text: string) => located(bared(text), [LETTER], [before, after], [])?.unsure;
+  assert.deepEqual([unsure(rewritten), unsure(both)], [[place], []]);
+});
 test("a line that a passage has and hundreds of pages have too stays on those, and is looked through at once", () => {
   const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council Item 12";
   const says = Array.from({ length: 90 }, (_, one) => `Item ${one} was put off for the ${one * 7919}th time`).join(

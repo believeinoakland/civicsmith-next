@@ -221,14 +221,15 @@ export const EMPTIED = table(
 );
 
 /** What was taken out of the document of a letter that was sent, by the document whose words it was, in the order it
- *  went; and the documents that might hold it still (`removePassage`). A document named here goes on being a letter sent. */
+ *  went; the documents that might hold it still (`removePassage`); and which passages were known to be of that one then
+ *  (`knownBy`), since more may be known later, which goes in its turn. A document named here goes on being a letter sent. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const TAKEN = table(
   "taken",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, outgoing TEXT NOT NULL, elsewhere TEXT NOT NULL, UNIQUE (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, outgoing TEXT NOT NULL, elsewhere TEXT NOT NULL, known TEXT NOT NULL, UNIQUE (document, source, known))`,
   ],
-  { key: ["document", "source"], bundleColumn: "outgoing" },
+  { key: ["document", "source", "known"], bundleColumn: "outgoing" },
 );
 
 /** Each secret under which a passage is known again, and the print of an approval once words of it went; no answer,
@@ -283,6 +284,13 @@ export const LEAVING = table(
   ],
   { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
 );
+/** The document of a letter whose sendings were all taken back after a passage went, while something stops the digest of
+ *  what came from being forgotten, and when that is next tried. */
+export const FORGETTING = table(
+  "forgetting",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, again_at TEXT NOT NULL)`],
+  { mode: "mutable", key: ["document"], bundleColumn: "document", exportClass: "never" },
+);
 /** A proposal of sentences to point out, and by whom it was made: `machine` for the assistant's work. It outlives what it
  *  says, so that one removed is known as such. */
 export const PROPOSAL = table(
@@ -332,11 +340,13 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
     FEED,
     DRAWN,
     LEAVING,
+    FORGETTING,
     PROPOSAL,
     PROPOSED,
     KEPT,
     EXPUNGED.read,
     EXPUNGED.gone,
     EXPUNGED.gaveWay,
+    EXPUNGED.notes,
   ],
 ]);
