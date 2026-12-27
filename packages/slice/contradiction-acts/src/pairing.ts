@@ -219,10 +219,7 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
     if (areToldApart(idOf(a.amount), idOf(b.amount), standings, held)) return { apart: true };
     // What told the two apart may be what went.
     // canon:tnxf4b — The removal of cited material is never silent
-    return formedThrough(
-      { entity: payer },
-      togetherOf([held?.removed ?? [], first.standingRemoved ?? [], second.standingRemoved ?? []]),
-    );
+    return formedThrough({ entity: payer }, read.value.removed);
   }
   if (through === null) return null;
   if (key === "same_subject" && "entity" in through) {

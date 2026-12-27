@@ -4,7 +4,7 @@ import { dischargeStage } from "@civicsmith/substrate-calendar";
 import { declareRelation, testify } from "@civicsmith/substrate-entities";
 import { deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";

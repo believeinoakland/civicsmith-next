@@ -5,7 +5,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { endCure, reviseConsequence, supersede } from "@civicsmith/slice-determinations";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
