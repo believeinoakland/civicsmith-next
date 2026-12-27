@@ -163,6 +163,8 @@ export type BoundNames = {
     | "worker_bytes"
     | "need_mb"
     | "page_content"
+    /** What one picture of a PDF comes to once its stream is inflated. */
+    | "picture_stream"
     | "object_stream"
     | "cmap"
     | "embedded_file"
@@ -194,6 +196,8 @@ export type BoundNames = {
     | "cover_bytes"
     | "picture_frame"
     | "working_set"
+    /** What the bitmaps of a JBIG2 picture that live at once come to, a byte a point. */
+    | "bitmaps"
     | "retained_objects"
     | "picture_source"
     | "rows_pixels"
