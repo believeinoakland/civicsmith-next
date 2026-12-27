@@ -64,7 +64,7 @@ const laidDocument = (at: Fingerprint, { document, as, marks, copy, had, dated }
 
 function passageLaid(
   at: Fingerprint,
-  { of, shows, day, votes, elsewhere, through }: Laid,
+  { of, shows, day, votes, elsewhere, through, sums }: Laid,
 ): Omit<Laid<Sha256Hex>, "laid"> {
   const read = words(at);
   return {
@@ -76,8 +76,12 @@ function passageLaid(
       against: read(against),
       present: orNull(present, read),
     })),
-    elsewhere: elsewhere.map(read),
+    elsewhere: inOrder(elsewhere.map(read)),
     through,
+    sums: orNull(sums, ({ each, through }) => ({
+      each: inOrder(each.map((one) => ({ read: read(one.read), said: one.said }))),
+      through,
+    })),
   };
 }
 
@@ -88,14 +92,19 @@ function recordLooked(at: Fingerprint, { listed, held, terms }: RecordLooked): O
       listed.map(({ of, through, days, year, begins, reaches }) => ({
         of: laidDocument(at, of),
         through,
-        days: days.map((one) => ({ day: one.day, read: read(one.read) })),
+        days: inOrder(days.map((one) => ({ day: one.day, read: read(one.read) }))),
         year: orNull(year, read),
         begins,
         reaches,
       })),
     ),
     held: inOrder(
-      held.map(({ day, of, through, named }) => ({ day, of: laidDocument(at, of), through, named: named.map(read) })),
+      held.map(({ day, of, through, named }) => ({
+        day,
+        of: laidDocument(at, of),
+        through,
+        named: inOrder(named.map(read)),
+      })),
     ),
     terms: inOrder(terms.map((one) => ({ term: one.term, read: read(one.read) }))),
   };

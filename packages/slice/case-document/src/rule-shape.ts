@@ -97,6 +97,7 @@ const why = oneOf<NotReadCode>({
   left_open: true,
   words_unknown: true,
   rule_untold: true,
+  sum_unanswered: true,
 });
 
 // ---- what was laid ----
@@ -128,6 +129,7 @@ function answerIn(read: Shape<WordsRead<Sha256Hex>>): Shape<RuleAnswer> {
     votes: orNull(object({ inFavor: read, against: read, present: orNull(read) })),
     elsewhere: list(read),
     through: orNull(through),
+    sums: orNull(object({ each: list(object({ read, said: orNull(text) })), through })),
   });
   const looked: Shape<RecordLooked<Sha256Hex>> = object<RecordLooked<Sha256Hex>>({
     looked: text,
