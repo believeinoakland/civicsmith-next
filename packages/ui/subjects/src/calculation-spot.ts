@@ -7,14 +7,12 @@ import {
   called,
   facts,
   field,
-  fold,
   form,
   identifier,
   layout,
   link,
   type Missing,
   moment,
-  paragraph,
   type Reading,
   type SendStep,
   said,
@@ -45,6 +43,7 @@ import {
   atTimes,
   dateShown,
   drawAt,
+  ELSEWHERE,
   gapless,
   gradeOf,
   inLine,
@@ -432,24 +431,9 @@ function theSample(view: CalculationView, read: DrawnRead, spot: Reading<SpotRea
   );
 }
 
-/** How a spot-check works, in words that hold for every one. */
-// canon:qpzh0r — Help: How spot-checks work
+/** The way to the page that says how a spot-check works. */
 const howItWorks = (): View =>
-  fold(
-    "how",
-    "screen.calculation.how",
-    together(
-      ...(
-        [
-          "screen.calculation.how-does",
-          "screen.calculation.how-random",
-          "screen.calculation.how-result",
-          "screen.calculation.how-not",
-          "screen.calculation.how-visit",
-        ] as const
-      ).map((words) => paragraph(said(words))),
-    ),
-  );
+  layout("links", link(ELSEWHERE.spotChecks, withIcon("standard", said("screen.calculation.how"))));
 
 /** The sample that a page shows: the one drawn here, the one that its address names, or the one that the calculation
  *  rests on. */
