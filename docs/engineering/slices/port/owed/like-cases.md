@@ -43,15 +43,12 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 
 1 and 2 may go side by side; the rest in turn. Contracts of 1 and 4 are written and read before any code.
 
-## What waits for `q5xdnrxsn`
+## With what a policy holds
 
-Not units 1 and 3 to 5: a share, and who was left out, can be shown whichever way he answers. A duty of a department may be adopted from the city's policy today, since only a person is asked whether the source binds them.
+Units 7 to 12, on [the page beside this](held-to.md), follow: a policy holds for the departments of its issuer (item [957](../../../../harvest/rulings/957.md)), and an accepted standard may be compared with (item [959](../../../../harvest/rulings/959.md)). Units 1 and 3 to 5 don't need them. Unit 6 prints what the binding says, so unit 8 lands before it: until then a department that didn't follow the city's policy would be told as compared with a benchmark (`sdy0jj`, `rq3rct`). A finding on uneven use alone is unit 9's.
 
-- *Words.* Until he answers, a department that didn't follow the city's policy is told as a comparison with a benchmark, "not binding on" it, and never as nonconforming (`sdy0jj`, `rq3rct`). Unit 6 prints what the binding says.
-- *A finding on uneven use alone,* and an office held to a policy that it relied on elsewhere, are his option 1: units of their own, not in these.
+## Decided
 
-## To decide
+**By Arch** (item [956](../../../../harvest/rulings/956.md)): (a) reason and outcome in a package of their own, `substrate/office-acts`, and the recipes in `substrate/like-cases`; (b) the condition on a trigger, in unit 2; (c) a grouping's rows from the new package, and `substrate/analysis` isn't cut first.
 
-**Arch:** (a) reason and outcome in a package of their own, as here, or in `substrate/obligations`, which would come to some 92,000 bytes, past the 90 at which a drawing is cut again; (b) the condition on a trigger now, or a member marking by hand each act that the policy doesn't cover; (c) a grouping's rows from the new package, or from `substrate/analysis` after a cut.
-
-**Bob:** whether race, ethnicity or the like may be the class of a person in such a table. As written here it may, where a captured document states it of that person, and is never guessed from a name, a face or a neighborhood. The canon lets the record hold what cited documents state (`282yp2`); nothing says that it may be compared by, or published.
+**Open, Bob's:** whether race, ethnicity, sex, age or the like may be the class of a person in such a table, and be published: `q5aw0bnq8`, on `9pqt3j`. Until he answers, no such column is offered as a class. Unit 3 leaves room for it: it would be taken only where a captured document states it of that person, and never guessed from a name, a face or a neighborhood (`282yp2`).
