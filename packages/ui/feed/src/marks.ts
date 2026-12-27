@@ -22,9 +22,11 @@ const markOf = (row: Row): Mark => ({
   at: String(row.at) as Instant,
 });
 
-/** The mark by which a to-do is done now, `null` for one that is still to do: the latest since it was last brought back
- *  and since it was raised. What it holds may have been marked by several members, each of whom saw a part; one that
- *  holds an instance nobody marked is to do again. */
+/** The mark by which a to-do is done now, `null` for one that is still to do, of those since it was last brought back and
+ *  since it was raised. What it holds may have been marked by several members, each of whom saw a part: it is done by the
+ *  first by which all that the caller sees in it was marked. A later one is over what they may not see, and is told to
+ *  them by nothing. One that holds an instance nobody marked is to do again. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 // canon:pzk1wd — Resolution is attributed and visible, never a deletion
 export function doneBy(state: State, item: ReadItem): Mark | null {
   if (item.door !== "general_resolve") return null;
@@ -35,15 +37,17 @@ export function doneBy(state: State, item: ReadItem): Mark | null {
     )
     .map(markOf)
     .filter(({ at }) => raised === null || compareInstants(at, raised) >= 0);
-  const last = marks.at(-1);
-  if (last === undefined || item.instances.length === 0) return last ?? null;
+  if (marks.length === 0) return null;
   const held = JSON.stringify(marks.map(({ mark }) => mark));
-  const over = new Set(
-    state
-      .rows(sql`SELECT kind, id FROM ${DONE_OVER} WHERE mark IN (SELECT value FROM json_each(${held}))`)
-      .map((row) => `${String(row.kind)} ${String(row.id)}`),
+  const over = state.rows(
+    sql`SELECT mark, kind, id FROM ${DONE_OVER} WHERE mark IN (SELECT value FROM json_each(${held}))`,
   );
-  return item.instances.every(({ kind, id }) => over.has(`${kind} ${id}`)) ? last : null;
+  const left = new Set(item.instances.map(({ kind, id }) => `${kind} ${id}`));
+  for (const one of marks) {
+    for (const { mark, kind, id } of over) if (mark === one.mark) left.delete(`${String(kind)} ${String(id)}`);
+    if (left.size === 0) return one;
+  }
+  return null;
 }
 
 /** The latest mark of each to-do marked done since an instant and not brought back. */

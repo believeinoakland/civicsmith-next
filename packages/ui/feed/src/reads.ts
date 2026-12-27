@@ -138,15 +138,11 @@ export async function recentlyResolvedRun(state: State, ctx: CallContext) {
   for (const mark of markedSince(state, since)) {
     const item = await raised.of(mark);
     if (item === "unread") isRead = false;
-    else if (item !== null && doneBy(state, item) !== null && (await mayEnd(state, ctx, item)))
-      marked.push({
-        item: item.id,
-        kind: mark.kind,
-        subject: item.subject,
-        by: mark.by,
-        at: mark.at,
-        undecided: false,
-      });
+    if (item === "unread" || item === null) continue;
+    const done = doneBy(state, item);
+    if (done === null || compareInstants(done.at, since) < 0 || !(await mayEnd(state, ctx, item))) continue;
+    const { kind, by, at } = done;
+    marked.push({ item: item.id, kind, subject: item.subject, by, at, undecided: false });
   }
   const all = [...marked, ...resolved].sort(newest);
   return accept({
