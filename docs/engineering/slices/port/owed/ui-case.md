@@ -1,6 +1,6 @@
 # `ui-case`: `ui/case`, five screens
 
-Written so far: Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`) and Docket (`bpbtr1`).
+Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`), Docket (`bpbtr1`) and Another team's case (`czthvc`).
 
 ## Met
 
@@ -16,14 +16,21 @@ Written so far: Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremon
 - `six-case-signing-contracts.md`: `goOnPublishing` while a case is being published, asking for the password each time and saying until when; `settlePrepared` for one whose state can't be told; the stamp of each thing judged is read before the thing's words.
 - "Where a member files a response for somebody: the same, so that they tell the sender before filing (item 546)": above the form's fields, on filing one, one sent and one suggested.
 - "The dialogs of `placeEntry`, `withdrawEditions` and `deleteForCause`, which say what is final; that why an expunging was made is kept; and, before an entry with a copy is signed, to look in it for a home address": beside the entry and in the acts' own words. `docketHomeDetails` and `sender_not_asked`, which the row on the screens names, are no more: the member who files says it (`HomeDetails`), and an owner is told of what reads as a number or an address.
+- `owed/ui-question.md`, "Prepare a case from this": Question leads to its project's cases, where a project's reading of it is shown.
+- `owed/ui-projects.md`: Project leads to preparing a case, to each draft, its review copy, publishing it and its docket; the dashboard leads to preparing one; Projects leads to the cases other teams published. What waits of a case stands among the dashboard's steps, as its item, and leads to the case now.
+- `owed/ui-home.md`, "Items whose act has no screen yet": the rows of `ui/case` stand in `ELSEWHERE` of `packages/ui/home/src/acts.ts`, but `choose_credit`, which leads by the name of what is asked.
+- `slice/case-signing`'s `askedToSign` (its notice `nczn60sdx`): the ceremony says whether an owner is asked already, by whom and since when.
+- `slice/docket`'s `lookWith` and `lookTold`: a filing that waits for a look at a standard that is sold names the files to open together, and a member says what is in them.
 
 ## Owes
 
 - Review copy: what waits of readers is read from the member's feed, since `slice/review-copies` answers no read of it: its notice `nq2tprmth`. A member who is no owner is told only that owners are told.
-- The ceremony: publishing at a set time, moving that time and canceling it (item 82, after the beta). Whether an owner is asked to sign already, which no read of `slice/case-signing` answers: its notice `nczn60sdx`. The ceremony's walk as a wizard (`ui/wizards`).
+- The ceremony: publishing at a set time, moving that time and canceling it (item 82, after the beta). The ceremony's walk as a wizard (`ui/wizards`).
 - Docket: "Place a hold" beside what was marked as pressure (`ui/action`). "Help me write this" beside a summary, a disclosure and an outcome (`slice/assistant`, `ui/ai`).
 - Docket: a filing whose words were removed for good can't be stated anew here, since its read tells neither its case nor its edition: notice `n0tw934wq`. What was sent is matched to its case by an item's `about`, whose form no contract states: notice `n5d9tr7mw`.
 - Case: "Help me write this" beside its fields (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
+- Another team's case: "Help me write this" beside what is accepted, flagged and withdrawn (`slice/assistant`, `ui/ai`).
+- Another team's case: the edition itself, as its publisher laid it out, can be read nowhere, and no read gives a finding's reasons: `importedDocument` of `slice/import` is for the edge, which draws nothing of it. Notice `nk605np49`.
 
 ## What an op offers that the canon gives to no screen
 
@@ -31,6 +38,7 @@ Written so far: Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremon
 - `slice/case-evidence`: removing how a source knows, or another member's reasons, for good (`expungeFromEvidence`); no read shows either. `slice/case-checks`: the same of why a document was relied on (`expungeFromChecks`). The second is offered in the ceremony, where that reason is shown; the first nowhere, until a read shows those words.
 - `slice/renditions`: how a document would travel (`howItTravels`); the copy's own list says it.
 - `slice/docket-inbox`: a member's own suggestion of a response (`suggestResponse`). A member files it.
+- `slice/import-lens`: applying a statement of one's own to a reason of a finding, taking it off and removing its words (`applyOwnStatement`, `takeOffStatement`, `expungeAppliedWords`). No read lists the reasons one would choose among. `endRerun` is Project's.
 
 ## Decided
 
@@ -58,8 +66,16 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *A redacted copy is named by its id* when a filing is stated anew. *Tradeoff:* it has to be copied from the copy's page.
 - *The numbers a finding had are given as lines,* a number and a fingerprint on each. *Tradeoff:* none known.
 - *The entry is shown as its signed text,* which is data and not a page. *Tradeoff:* it reads less easily than the public page will; what was typed stands in it word for word.
+- *An edition named by its own id alone is looked for among the cases held,* since no read takes one so. *Tradeoff:* one press more, and a list read for each case.
+- *A case is brought in "beside" what is held unless that failed,* as `importFromAddress` has it for one that fits; going apart, into one that is named, or in spite of a removal is offered on the row that says why it failed. *Tradeoff:* a member who knows beforehand presses twice.
+- *One statement answers every gap of one kind and one cause,* since a case may lack many files for one reason. *Tradeoff:* where two of them want different words, both stand in one text.
+- *An edition's gaps are read up to 1,200,* and the page says where there are more. *Tradeoff:* a finding of such an edition whose gaps aren't all listed can't be accepted here.
+- *The files of a case are sent one at a time, each by one press,* and one sent in part goes on where it stopped once the same file is chosen again. *Tradeoff:* a case of many files takes many presses; its archives are few.
+- *Adding an edition's documents to the team's is offered where they are held back, or still wait an hour after the check,* since they join by themselves before that. *Tradeoff:* a stopped filing waits that hour.
 
 ## Must act
+
+- `edge/words` codeWord -> none: `case-checker` has three vocabularies more, of what differs and of signatures.
 
 - `edge/words` codeWord -> none: one sentence of `case-document` is another now.
 - `edge/words` acts, codeWord -> none: what `grant_review` says of when a link ends, and `draft_moved` of `review-copies`, are corrected.
