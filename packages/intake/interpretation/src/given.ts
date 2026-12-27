@@ -9,8 +9,10 @@ export const READER_TAKES = 8_388_608;
 
 /** What of a unit is looked at here, which a passage's parts have too. */
 export type UnitGiven = Pick<UnitIndexed, "kind" | "says" | "place" | "text" | "machineRead">;
-/** Where one unit stands in the text given: its place, from which offset up to which, and whether a machine read it. */
+/** Where one unit stands in the text given: what it is, its place, from which offset up to which, and whether a machine
+ *  read it. */
 export type Piece = {
+  readonly kind: UnitGiven["kind"];
   readonly place: Extent;
   readonly from: number;
   readonly to: number;
@@ -68,7 +70,7 @@ export class TextGiven {
       texts.push(seam, unit.text);
       const from = length + seam.length;
       length = from + unit.text.length;
-      pieces.push({ place: unit.place, from, to: length, machineRead: unit.machineRead });
+      pieces.push({ kind: unit.kind, place: unit.place, from, to: length, machineRead: unit.machineRead });
       before = unit.place;
     }
     this.text = texts.join("");
@@ -119,10 +121,10 @@ export class TextGiven {
     const own = this.pieces.filter(({ machineRead }) => !machineRead).length;
     if (own === 0 || own === this.pieces.length) return null;
     return new TextGiven(
-      this.pieces.map(({ place, from, to, machineRead }) => {
+      this.pieces.map(({ kind, place, from, to, machineRead }) => {
         const text = this.text.slice(from, to);
         return {
-          kind: "body",
+          kind,
           says: "document",
           place,
           text: machineRead ? text.replace(/\S/g, " ") : text,

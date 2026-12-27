@@ -153,6 +153,7 @@ const main = (service: Service): Stated => ({
     OCR_WORKER: optional(program("ocr-worker")),
     SHEET_WORKER: optional(program("sheet-worker")),
     KEYHOLDER: optional(program("keyholder", keyholderConfiguration.entrypoint)),
+    KEYHOLDER_ADDRESS: optional(value("keyholder_address")),
     AI_TESTER: optional(program("ai-tester")),
     AI: optional(ai),
     SEARCH_GATEWAY: optional(value("search_gateway")),

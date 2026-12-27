@@ -6,9 +6,8 @@ import type { AddressGiven, AreaMap, AreaRead, AreaUntold, LanguageWordKind, Loc
 import { compile, isObj, isStr, type Raw } from "./checks.ts";
 import { languageWords } from "./languages/words.ts";
 import { placesTogether, type TablePlace, tableNamed, tableReader } from "./places/table.ts";
+import { DASHES } from "./signs.ts";
 
-/** The marks written for a hyphen or a dash, as they stand inside a character class. */
-export const DASHES = "-\u2010\u2011\u2012\u2013\u2014\u2212";
 /** The most characters an address has: a longer text is none. */
 const ADDRESS_MOST = 1000;
 

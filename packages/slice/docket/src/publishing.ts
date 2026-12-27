@@ -63,8 +63,9 @@ async function leavesOut(state: State, ctx: CallContext, document: InformationId
   if (!isItself(await copyOf(state, ctx, document))) return true;
   const told = await printedDetails(renditions, ctx, document);
   if (!told.ok) return true;
-  const { details, readsStreets, unread } = told.value;
-  return details.length > 0 || !readsStreets || unread.some(({ machineRead }) => !machineRead);
+  const { details, readsStreets, unread, unheaded } = told.value;
+  const isUntold = unheaded.length > 0 || unread.some(({ machineRead }) => !machineRead);
+  return details.length > 0 || !readsStreets || isUntold;
 }
 
 /** What a filing states and rests on, as it changes with every restating. */

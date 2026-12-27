@@ -33,6 +33,9 @@ export const AT = {
   recoveryCodes: ["app", "recovery-codes"],
   ties: ["app", "ties"],
   notes: ["app", "notes"],
+  // The two of `ui/ai`, as its contract has them.
+  yourAi: ["app", "your-ai"],
+  aiProviders: ["app", "ai-providers"],
   identity: ["app", "team-identity"],
   members: ["app", "members", ":subject"],
   team: ["app", "team", ":subject"],

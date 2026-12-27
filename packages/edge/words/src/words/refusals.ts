@@ -444,6 +444,18 @@ export const REFUSALS = {
     "Open it as you would any other document.",
   ],
   not_aside: ["This document is not set aside.", "There is nothing more to do."],
+  grade_too_low: [
+    "The grade of this copy is below B, so it can't be vouched for.",
+    "Capture the document from its own address, then vouch for that copy.",
+  ],
+  never_in_a_batch: [
+    "This document is crucial or contested, or it can't be told whether it is, so it is never vouched for together with others.",
+    "Open it and vouch for it by itself.",
+  ],
+  attestations_unverified: [
+    "This document is crucial or contested, and what others vouch for of it has changed since you looked, or you haven't looked.",
+    "Open it, look at what stands there now, then vouch for it.",
+  ],
   not_collected: [
     "This document has already moved on from being newly collected.",
     "Open it to see where it stands and what can be done now.",
@@ -3702,12 +3714,47 @@ export const REFUSALS = {
   task_anothers: ["This is not yours to do. It is with the member named here.", "Ask them, or an administrator."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
+  class_not_set_aside: [
+    "Only what was noticed can be set aside for a project.",
+    "Do what this one asks, pass it on, or mute it for yourself where it offers that.",
+  ],
+  kind_not_set_aside: [
+    "This kind is not set aside for a project.",
+    "Use what it offers itself, or mute it for yourself.",
+  ],
+  told_to_one_member: ["This was told to you alone, so no project sets it aside.", "Mute it for yourself."],
+  no_project_home: ["This bears on no project that could set it aside.", "Mute it for yourself."],
+  not_under_project: [
+    "This is not on that project's list, or no longer.",
+    "Choose a project that it is under, or go back to your list.",
+  ],
   to_do_not_muted: [
     "Something to do can't be muted, since somebody is waiting for it.",
     "Do it, pass it on, or put off its question or project.",
   ],
   until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
   until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
+  cannot_hold: [
+    "That member can't be given this document: it is you, or they are not active, or have joined none of the projects that it, or something that goes with it, is limited to.",
+    "Choose another member. What is limited to another project is handed on first, by itself.",
+  ],
+  no_ocr_worker: [
+    "Your team's Civicsmith has no program that reads pictures of pages.",
+    "Ask whoever installed it to add one.",
+  ],
+  picture_not_readable: [
+    "No program here can read a picture of this kind.",
+    "Bring the document in as a file of another kind.",
+  ],
+  nothing_unread: ["Nothing is left to read here.", "There is nothing more to do."],
+  pictures_malformed: [
+    "No picture is named, one is named twice, or there are too many at once.",
+    "Choose each picture once, and fewer of them.",
+  ],
+  picture_is_page: [
+    "This picture is the whole page, so the page is read in its place.",
+    "Ask for the page to be read.",
+  ],
   ...OUTSIDE_REFUSALS,
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 

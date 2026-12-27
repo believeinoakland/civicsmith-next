@@ -13,8 +13,9 @@ import {
   screenAddress,
   together,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
-import { AT, wordsOf } from "./parts.ts";
+import { AT, PROJECT_AI, wordsOf } from "./parts.ts";
 import { told } from "./project-accounts.ts";
 import { cases, metSince } from "./project-cases.ts";
 import { flags, milestones, watching } from "./project-dates.ts";
@@ -27,6 +28,7 @@ import { reruns } from "./project-rerun.ts";
 import {
   asks,
   isClosedTo,
+  isIn,
   isOwner,
   type Memory,
   NOTHING,
@@ -60,7 +62,22 @@ const settings = (view: ProjectView): View =>
   fold(
     "settings",
     "screen.project.settings",
-    together(isOwner(view) ? barSetting(view) : null, whoCanFind(view), kindsOfWork(view), counsel(view)),
+    together(
+      isOwner(view) ? barSetting(view) : null,
+      whoCanFind(view),
+      kindsOfWork(view),
+      // What a project's AI is set to is told to those who take part alone.
+      isIn(view)
+        ? layout(
+            "links",
+            link(
+              screenAddress(PROJECT_AI, { subject: projectOf(view.address) }),
+              withIcon("machine", said("screen.project-ai.title")),
+            ),
+          )
+        : null,
+      counsel(view),
+    ),
   );
 
 // canon:e7r034 — Project

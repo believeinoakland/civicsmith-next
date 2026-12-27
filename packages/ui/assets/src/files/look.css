@@ -454,6 +454,10 @@
 .cs-row:last-child {
   border-bottom: 0;
 }
+/* The one row the member asked to be shown: a frame, so that no text stands on another color. */
+.cs-row[aria-current] {
+  box-shadow: inset 0 0 0 2px var(--c-capture);
+}
 .cs-row > * {
   min-width: 0;
 }

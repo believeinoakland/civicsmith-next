@@ -10,6 +10,7 @@ type Met = Codes<
   | At<Renditions.PhotoCopy, "format">
   | At<Renditions.Carried, "as">
   | At<Renditions.ContainerCarried, "why">
+  | At<Renditions.HeadingUnread, "why">
 >;
 
 export const renditions = vocabulary<Met>()({
@@ -35,6 +36,8 @@ export const renditions = vocabulary<Met>()({
   holds_unlooked_through:
     "No member has looked through each document in it for where a person lives or their telephone number.",
   holds_covered: "It holds a document in which something is covered.",
+  heading_unread:
+    "There are figures here that may be telephone numbers. A heading over them that says so can't be read here, so they are not covered. Look at them, and cover those that are a person's.",
 });
 
 /** What a member says of a file they opened, as they choose it and as it is shown. */
