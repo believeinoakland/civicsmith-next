@@ -1,0 +1,79 @@
+// What a case's rules name: each with its place, the documents it rests on, and the words read there.
+
+import type { DocumentLaid, Laid, WordsRead } from "@civicsmith/found-rule-questions";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CaseDetermination, CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
+import type { OutcomeTold, RuleAnswer } from "@civicsmith/slice-case-facts";
+import type { StatedCheck, StatedFault } from "../contract.ts";
+
+export type Read = WordsRead<Sha256Hex>;
+export type RuleWithOutcome = CaseRule & OutcomeTold;
+export type RuleAt = { readonly determination: number; readonly rule: number };
+
+export const hasOutcome = (rule: CaseRule): rule is RuleWithOutcome => !("none" in rule);
+
+/** Every rule that the case sets beside an act, with its place. */
+export const rulesOf = ({ determinations }: CaseDocument): readonly (RuleAt & { readonly of: CaseRule })[] =>
+  determinations.flatMap(({ rules = [] }, determination) => rules.map((of, rule) => ({ determination, rule, of })));
+
+/** Those of which an outcome is stated. */
+export const outcomesOf = (document: CaseDocument): readonly RuleWithOutcome[] =>
+  rulesOf(document)
+    .map(({ of }) => of)
+    .filter(hasOutcome);
+
+/** Each document that something laid before a question is of. */
+export const documentsLaid = ({ laid, looks, keeper }: RuleAnswer): readonly DocumentLaid<Sha256Hex>[] => [
+  ...[...laid, ...keeper].map(({ of }) => of),
+  ...looks.flatMap(({ listed, held }) => [...listed, ...held].map(({ of }) => of)),
+];
+
+/** The words of a passage laid that answer its question. */
+export const wordsLaid = ({ shows, day, votes, elsewhere }: Laid<Sha256Hex>): readonly Read[] => [
+  shows,
+  ...(day === null ? [] : [day]),
+  ...(votes === null ? [] : [votes.inFavor, votes.against, ...(votes.present === null ? [] : [votes.present])]),
+  ...elsewhere,
+];
+
+/** All words read in documents for one question. */
+export const wordsOf = (answer: RuleAnswer): readonly Read[] => [
+  ...[...answer.laid, ...answer.keeper].flatMap(wordsLaid),
+  ...answer.looks.flatMap(({ listed, held, terms }) => [
+    ...listed.flatMap(({ days }) => days.map(({ read }) => read)),
+    ...held.flatMap(({ named }) => named),
+    ...terms.map(({ read }) => read),
+  ]),
+  ...documentsLaid(answer).flatMap(({ marks }) => marks),
+];
+
+/** Every document an outcome rests on: laid before a question, or giving the day of the act or its own. */
+export const restedOn = ({ answers, by }: RuleWithOutcome): ReadonlySet<Sha256Hex> =>
+  new Set([
+    ...answers.flatMap(documentsLaid).map(({ document }) => document),
+    ...answers.flatMap(wordsOf).map(({ passage }) => passage.document),
+    ...[...by.actShownBy, ...by.dated.map(({ read }) => read)].map(({ passage }) => passage.document),
+  ]);
+
+/** Every document a rule names: those, the ones left out, and those that hold its words. */
+export const namedBy = (rule: CaseRule): ReadonlySet<Sha256Hex> =>
+  new Set([
+    ...rule.heldIn.map(({ document }) => document),
+    ...(hasOutcome(rule) ? [...restedOn(rule), ...rule.leftOut.map(({ document }) => document)] : []),
+  ]);
+
+/** The findings of this case that a determination rests on. */
+export const ownFindings = ({ rests }: CaseDetermination): readonly string[] =>
+  rests.flatMap((on) => (on.from === "this_case" ? [on.finding] : []));
+
+/** A fault, whatever it doesn't name being `null`. */
+export const statedFault = (check: StatedCheck, of: Partial<Omit<StatedFault, "check">>): StatedFault => ({
+  check,
+  determination: null,
+  rule: null,
+  question: null,
+  material: null,
+  at: null,
+  words: null,
+  ...of,
+});

@@ -410,9 +410,9 @@ export const officeTexts: (against: AgainstOffice | null) => readonly string[] =
 //
 // Rule: nothing held back shows by its trace. What is stated names no document that the case doesn't list, says of none
 // that it is missing here, and tells no id of the record's for what was laid: a document stands by the fingerprint its
-// `Material` states, sealed where that is, and what was laid by its place. A list whose order is neither the rule's nor a
-// document's own stands in the order of its entries' canonical JSON, since the record's order would tell what came first;
-// and of entries that are alike in everything one stands, since two would tell that two members laid the same.
+// `Material` states, sealed where that is, and what was laid by its place. A list whose order isn't the rule's own, the
+// places read in one document among them, stands in the order of its entries' canonical JSON, since the record's order
+// would tell what came first, and since anybody can then tell from the case alone that it stands as it must; and of entries that are alike in everything one stands, since two would tell that two members laid the same.
 // Where that can't be, nothing is stated of the rule but `not_stated`, whatever the cause.
 //
 // Rule: the words are those the case carries. Of a document that travels as a covered copy, words read there stand as in

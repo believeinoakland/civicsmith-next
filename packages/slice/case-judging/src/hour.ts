@@ -130,15 +130,17 @@ const NOT_OURS: ReadonlySet<string> = new Set([
   "calculations[].figures[].leftOut.listed[].period.written",
   "calculations[].workbook.results[].value",
 ]);
+/** The same of the words that a rule is worked out from. */
+const READ_THERE = /^determinations\[\]\.rules\[\]\..*\.words$/;
 
-type Text = {
+export type Text = {
   readonly path: readonly (string | number)[];
   readonly pattern: string;
   readonly text: string;
 };
 
 /** Every text of the facts, with its path and that path without its places. */
-function* textsOf(facts: unknown, path: readonly (string | number)[] = [], pattern = ""): Generator<Text> {
+export function* textsOf(facts: unknown, path: readonly (string | number)[] = [], pattern = ""): Generator<Text> {
   if (typeof facts === "string") yield { path, pattern, text: facts };
   else if (Array.isArray(facts)) {
     for (const [i, one] of facts.entries()) yield* textsOf(one, [...path, i], `${pattern}[]`);
@@ -452,13 +454,19 @@ function* ownOf(document: CaseDocument): Generator<Own> {
   for (const stake of [stakes.team, stakes.matter]) yield { text: stake?.says ?? null, on: stake?.since ?? null };
   yield { text: bar?.reason ?? null, on: bar?.declaredAt ?? null };
   for (const { text: says, justification } of lens.statements) for (const text of [says, justification]) yield { text };
-  for (const [determination, { cause, at: on, rests, norms }] of document.determinations.entries()) {
+  for (const [
+    determination,
+    { cause, effect = null, at: on, rests, norms, rules = [] },
+  ] of document.determinations.entries()) {
     if (cause !== "not_established") yield { text: cause.says, on, at: { determination } };
+    if (effect !== null) yield { text: effect.says, on, at: { determination } };
+    for (const rule of rules)
+      if ("leftOut" in rule) for (const { says: text } of rule.leftOut) yield { text, on, at: { determination } };
     for (const one of rests)
       if (one.from === "accepted")
         for (const text of saidOfAccepted(one.accepted))
           yield { text, on: one.accepted.accepted.at, at: { determination } };
-    for (const { inForce, binding } of norms)
+    for (const { inForce, binding } of [...norms, ...rules])
       for (const { because: text } of [inForce, binding]) yield { text, on, at: { determination } };
   }
   // What it tells of has a day of its own, beside the day it was carried here.
@@ -609,7 +617,8 @@ export function hourTold(document: CaseDocument): readonly Place[] {
       Object.hasOwn(JUDGED, pattern) && JUDGED[pattern as keyof typeof JUDGED] && !isDayAlone(text as CaseMoment);
     if (isInstant && days.has(dayIn(text as CaseMoment)))
       places.push({ ...at, hour: attestedBy(document, path) ?? "instant" });
-    if (!NOT_OURS.has(pattern) && isArchivedOn(text, days)) places.push({ ...at, hour: "archived_copy" });
+    if (!NOT_OURS.has(pattern) && !READ_THERE.test(pattern) && isArchivedOn(text, days))
+      places.push({ ...at, hour: "archived_copy" });
   }
 
   if (unnamed.length > 0) {

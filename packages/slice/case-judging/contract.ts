@@ -15,6 +15,8 @@
 // something was, and `hour_told` answers for each whether the instant there is judged: a field added to a case that holds
 // an instant does not compile here until it is given that answer.
 
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { RuleList } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { Axis } from "@civicsmith/slice-basis";
@@ -29,6 +31,7 @@ import type {
   StatementKind,
 } from "@civicsmith/slice-case-document";
 import type { CitedPassage, ExtractedUnit } from "@civicsmith/slice-case-facts";
+import { checkAnswerWords as checkAnswerWordsImpl } from "./src/answer-words.ts";
 import {
   caseFilePath as caseFilePathImpl,
   checkManifest as checkManifestImpl,
@@ -45,6 +48,7 @@ import {
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
 import { recordsNamed as recordsNamedImpl } from "./src/records.ts";
+import { checkStated as checkStatedImpl, readStatedParts as readStatedPartsImpl } from "./src/rules.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
 
 // ---- sentences ----
@@ -67,8 +71,7 @@ export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: the claim of a finding it cites, by itself or by a leg that rests on
  *  it, denied or stated as established where it is not adopted, or a leg that cuts against a finding read as supporting
  *  it. It is told where the sentence uses the claim's own words, in any tense, though what will or would be denies
- *  nothing of what was; a denial in other words is not. Or it says that an act complied, or did not, where no
- *  determination it cites found so by any norm, and nothing else it cites says so: told of `compliant`, `complied` and
+ *  nothing of what was; a denial in other words is not. Or it says that an act complied, or did not, where no determination it cites is called so by any rule, and nothing else it cites says so: told of `compliant`, `complied` and
  *  their denials, and not where the sentence says it as open, as another's word or of a later time. The refusal is
  *  final. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
@@ -147,7 +150,9 @@ export type DocumentCheck =
   // canon:fp4kz9 — What the case file holds
   | "chain_incomplete"
   /** A finding of the chain, a document or observation, or a calculation is in the document and nothing that a finding
-   *  of the case is or comes to rest on reaches it. Being an item's source in the timeline is no reason by itself. */
+   *  of the case is or comes to rest on reaches it. Being an item's source in the timeline is no reason by itself.
+   *  A document is reached too by a determination that rests on a finding of the case, or that an outcome names: one laid
+   *  before a question, left out as being about another act, giving a day, or holding the rule's words. */
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   // canon:md8pv8 — Nothing crosses to the public outside a signed case
   | "evidence_unreached"
@@ -164,7 +169,9 @@ export type DocumentCheck =
   | "hunch_uncleared"
   /** A relied-on finding rests on an anonymous account or attestation, or on a source whose identity is withheld and
    *  for whom no member the case names vouches, whatever its letter, that nothing independent bears out. A withheld
-   *  source's document that is shown to be genuine is neither: what shows it bears it out. */
+   *  source's document that is shown to be genuine is neither: what shows it bears it out. Or something laid before a
+   *  question of a rule, or that gives the day of its act, is of a document whose source is withheld and that nothing
+   *  shows to be genuine. */
   // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
@@ -175,7 +182,7 @@ export type DocumentCheck =
   | "independence_overstated"
   /** A leg rests on a document or observation the case does not list, or lists as another document's, one that holds a
    *  standard, an occurrence or a connection, or that a calculation's input was read from, included; or a standard, an
-   *  occurrence or a connection names no document that holds it. */
+   *  occurrence or a connection names no document that holds it. Or a rule names a document that the case does not list. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   | "material_unlisted"
   /** A leg on content quotes no passage under a relied-on finding; none it quotes is the one its target addresses;
@@ -186,9 +193,10 @@ export type DocumentCheck =
   /** A relied-on finding rests on a document or observation that travels as its fingerprint only; or, under any
    *  finding, one that is neither a photo nor a document a member supplied travels as a copy with nothing covered, an
    *  observation travels as a covered one, one carried whole is quoted and its extracted text is not stated, so nobody
-   *  could find the words in it, or one travels as the passages relied on alone and is a member's account, says its text
+   *  could find the words in it, by a leg or a rule, or one travels as the passages relied on alone and is a member's account, says its text
    *  may be had otherwise than every leg on a standard held in it that is not free does, where it holds no leg's
-   *  occurrence or connection, whose duty may rest on another standard there, or is a relied-on leg's and no words of it are quoted. */
+   *  occurrence or connection, whose duty may rest on another standard there, or is a relied-on leg's and no words of it are quoted. Or a document that a rule names travels as its fingerprint; or one laid before a question as the
+   *  passages relied on. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
@@ -232,7 +240,8 @@ export type DocumentCheck =
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   | "standard_text_carried"
   /** Words of such a standard are quoted that no finding of the case relies on: by a leg of one that nothing the case
-   *  holds rests on, or as a side of a contradiction, on the document itself, that no leg quotes. */
+   *  holds rests on, or as a side of a contradiction, on the document itself, that no leg quotes. A rule's words are relied on by the
+   *  findings of the case its determination rests on. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | "standard_passage_unrelied"
   /** The title, a finding's claim or its form against an office, or a sentence, says "nonconforming", "violated",
@@ -240,9 +249,10 @@ export type DocumentCheck =
    *  what rests on a standard that does not bind the body measured, or of which that is undetermined, and on no
    *  standard or obligation that binds. The title rests on what every relied-on finding does, and a sentence on all it
    *  cites: a document or observation it cites is every standard and obligation that a leg of the case says is held
-   *  there, a calculation those held in what its inputs were read from, a determination its norms, a harm addressed or
+   *  there, a calculation those held in what its inputs were read from, a determination its rules, or its norms where it has none, a harm addressed or
    *  a cure the breach it is of, a success what shows it, and the edition before another published edition. What a
-   *  determination says of a norm rests on that norm, and its act and its cause on all of them; an outcome's own words
+   *  determination says of a norm or of what was done beside a rule rests on that one, and its act, its cause and what
+   *  came of it on all of them, and what Civicsmith says there is not judged; an outcome's own words
    *  rest on what a sentence that cites it does. A sentence that cites none of these, and no finding or leg, rests on
    *  what the title does. Words that a sentence, a determination or an outcome quotes are another's and are not judged,
    *  and nor are those that what an office had to do, or did, quotes of the legs it is taken from; nor is what rests on
@@ -287,10 +297,13 @@ export type DocumentCheck =
   | "withheld_source_unexplained"
   /** A document that a relied-on finding rests on has no timestamp, or came from an address and has no archive's copy,
    *  and it is not said that an owner relies on it all the same, or the reason or their name is blank; or that is said
-   *  of one that lacks neither, or that no relied-on finding rests on. */
+   *  of one that lacks neither, or that no relied-on finding rests on. A relied-on finding rests too on the documents of
+   *  the rules stated in it. */
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   | "self_attested_undisclosed"
-  /** A leg on content states another letter for how its document was captured than the document itself does. */
+  /** A leg on content states another letter for how its document was captured than the document itself does; or so does
+   *  what was laid of a document before a rule's question, or a letter is given there of a member's account, which has
+   *  none. */
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   | "capture_grade_differs"
   /** Another team's finding a leg rests on recreated only in part, and nothing is said to have been missing; or the reason
@@ -303,7 +316,11 @@ export type DocumentCheck =
    *  judges by no norm, or by one norm and portion twice; or its act, its office, a name, a norm, an answer of force or
    *  binding, what was asked or done, the cause or a claim is blank, or what is said of another team's finding is what
    *  `acceptance_incomplete` refuses. Or what was asked, what was done or the cause is shown by nothing, or by a part
-   *  the case does not have; or the cause by nothing the case carries. */
+   *  the case does not have; or the cause by nothing the case carries. Of what came of it the same is asked as of the
+   *  cause, and of a rule: it is blank in its title, its citation, its words or what its force or binding rests on; two
+   *  are of one norm and portion; one is overridden by nothing, or by a rule left blank; a question is answered, or a
+   *  document left out of it, that `questions` doesn't tell, or one is told twice; one with no outcome has neither rows
+   *  nor `not_stated`; or a row is blank, or what was done there is shown by nothing. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -311,7 +328,11 @@ export type DocumentCheck =
   | "determination_unsupported"
   /** An act is found noncompliant with a norm that does not bind the office, or of which that is undetermined; what was
    *  done is not stated, and the outcome is not unclear; an unclear outcome names no question, or another names one; or
-   *  a cause is given though no norm was found noncompliant. */
+   *  a cause is given though no norm was found noncompliant. Of a rule: `worked` names another list or version than
+   *  `list`; what `stands` says of its force and binding isn't what `inForce` and `binding` say, where a benchmark is
+   *  one that doesn't bind or isn't known to; `worked` gives as a reason that something is unread or was removed
+   *  (`held_unread`, `evidence_removed`), which no case tells; `says` is blank; or a cause or an effect is given though
+   *  no rule was not followed, beside one of which no outcome is stated too, where it would tell that there was one. */
   // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -319,7 +340,8 @@ export type DocumentCheck =
   /** An outcome is blank, is stated twice, or is shown by nothing or by a part the case does not have; or a success is
    *  shown by the team's own acts alone. A harm addressed or a cure names a breach that no determination of the case
    *  finds; or a cure is no other determination that an act of the same office complied with the same norm and
-   *  portion, or its act came before the breach by the dates of both. */
+   *  portion, or its act came before the breach by the dates of both. A breach is a rule that reads `not_followed` too,
+   *  and a cure one that reads `followed`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
@@ -350,7 +372,8 @@ export type DocumentCheck =
    *    other material did, a comment, an exclusion, a stake, a tie, a reason, one that a norm binds or was in force
    *    included, a set of reasons' statement, what would overturn a finding, a bias statement, what a calculation
    *    counts, its method note and what is disclosed of it, what work it accepted lacks or leaves open, why another
-   *    document's author is undetermined, the publisher's words on a contradiction, the cause a determination gives, an
+   *    document's author is undetermined, the publisher's words on a contradiction, the cause and the effect a determination gives, why a
+   *    document was left out of a question, an
    *    outcome, and what is opened of its thinking; and in other material's title, the two written in digits as a
    *    device names a file;
    *  - a sentence that gives such a day with a time of day that nothing it cites gives: a text cited gives one where it
@@ -545,7 +568,7 @@ export type RecordCheck =
   // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
   // canon:11j3g7 — The risk classification is included in the evidence package's metadata
   | "actions_misstated"
-  /** What the team determined is not as the record holds it: a determination of the project's on a finding of this
+  /** What is stated of an act and its rules is not what the record gives now: a determination of the project's on a finding of this
    *  case, published before, is left out though it stands and waits for no publication; one is stated otherwise than it
    *  is, that something shows it which the case does carry included; or one stated reads undetermined, or was
    *  superseded. */
@@ -575,10 +598,103 @@ export type RecordCheck =
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | "framing_carried";
 
+// ---- what a case states of rules, and its members' own words ----
+
+/** The checks of what a case states of rules, and of the words its members wrote: judged from the case document with the
+ *  files of the case it names, and with what Civicsmith ships, so anyone runs them again. They need no record. */
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+export type StatedCheck =
+  /** What is stated of a rule isn't what its list gives from its answers (`askedAgain`, `workOut`), or `says` isn't what
+   *  Civicsmith says of it (`civicsmithSays`), or `questions` or `reaches` aren't what the list and the looks give; the
+   *  place's profile isn't of the list's `place`; what was laid doesn't stand by its places or in their order, so that it
+   *  would tell the record's; or a day is stated that the case itself doesn't bear out: of the act, of a document or of a
+   *  record, one that `daysIn` of `found/rule-questions` doesn't find in the words shown for it; or, of a copy, one that
+   *  isn't a day its material states, or that is given for a kind that shows more than that it was there. Words that a
+   *  machine read and nobody checked bear out no day. All but the days is told by stating it anew (`stateRule`). */
+  // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  | "determination_overstated"
+  /** The rule's words are not those of the list, nor of a printing it gives (`sameRuleText`); or a passage said to hold
+   *  them doesn't; or a piece of a rule set beside what was done doesn't stand in its words. */
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  | "rule_words_differ"
+  /** Words given of a document are not in its text at that place; or the text holds a place that the answer doesn't give:
+   *  of a document of one act alone, where what a question asks stands (`standsIn`); of a document of a record, where a
+   *  term stands (`termStands`); or a document held for a day of a record names no such day. A text is asked unit by unit, and joined: a place that runs over two units, which nothing
+   *  laid holds whole, in a document said to be read whole, is one not given. */
+  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  | "answer_words_differ"
+  /** The list isn't one that Civicsmith shipped, as far as is known here (`ruleListKnown`). */
+  // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+  | "list_not_ours"
+  /** Words that a member wrote say that somebody violated, broke or failed to follow a rule (`accusingWords`): in the
+   *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
+   *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
+   *  comment by a member, a calculation's question, terms or disclosure, an outward act, an item of the timeline,
+   *  what is opened of the project's thinking, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
+   *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
+   *  or an outcome; and in words quoted of a member's own account. Words in quotation marks are spared where they stand in
+   *  a passage, but of such an account, or a rule's words that the case gives, and else are judged as the member's. */
+  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  | "words_accuse";
+
+/** One fault: the check; the determination and the rule by their places, the question by its key and the document, each
+ *  `null` where it is none's; and of words that accuse, the path of their text in the document and the words, else
+ *  `null`. */
+export type StatedFault = {
+  readonly check: StatedCheck;
+  readonly determination: number | null;
+  readonly rule: number | null;
+  readonly question: string | null;
+  readonly material: Sha256Hex | null;
+  readonly at: string | null;
+  readonly words: string | null;
+};
+
+/** The lists and the profiles of places that a case names, each by its digest, read out of the case file; and those that
+ *  are not here, by their path: not given, or refused by whoever reads such a thing here (`readList`; `validate` and
+ *  `combine` of `found/jurisdictions`), as one of a later form may be. */
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+export type StatedParts = {
+  readonly lists: ReadonlyMap<Sha256Hex, RuleList>;
+  readonly places: ReadonlyMap<Sha256Hex, Jurisdiction>;
+  readonly lacking: readonly { readonly path: string; readonly why: "not_given" | "not_read" }[];
+};
+/** Takes a case document and a reader of the case file's texts by their path, `null` for one not at hand, and returns the
+ *  parts by which its rules are worked out again. Whoever gives a text has held it to its digest. Never throws. */
+export const readStatedParts: (document: CaseDocument, text: (path: string) => string | null) => StatedParts =
+  readStatedPartsImpl;
+
+/** Takes a case document and its parts, and returns every fault of `StatedCheck` that needs no document's text, in the
+ *  order `CHECKS` lists them. A rule whose list or place is lacking is not worked out, and that is no fault. Words are
+ *  read by the document's language, whatever place a rule is of. Never throws. */
+// canon:36t8tj — The checks before signing
+export const checkStated: (document: CaseDocument, parts: StatedParts) => readonly StatedFault[] = checkStatedImpl;
+
+/** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
+ *  being covered, or more being asked of it than one document is given; or `not_carried`, the case having no text of
+ *  it. */
+export type AnswerTextSearched = "whole" | "in_part" | "not_carried";
+/** Takes a case document, its parts, a document it lists and that one's extracted text, `null` where the case carries
+ *  none, and returns whether all that the rules give of it stands there and nothing asked was passed over
+ *  (`answer_words_differ`; `rule_words_differ` for a rule's own words), and how far that could be told. Words of a
+ *  register's row are held to its extract. The text is read once and the work is bounded, as `checkPassages`' is. Never
+ *  throws. */
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+export const checkAnswerWords: (
+  document: CaseDocument,
+  parts: StatedParts,
+  material: Sha256Hex,
+  extractedText: string | null,
+) => { readonly faults: readonly StatedFault[]; readonly searched: AnswerTextSearched } = checkAnswerWordsImpl;
+
 /** Every check of `CHECKS_VERSION`. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export const CHECKS: {
   readonly document: readonly DocumentCheck[];
+  readonly stated: readonly StatedCheck[];
   readonly record: readonly RecordCheck[];
 } = CHECKSImpl;
 
@@ -696,8 +812,9 @@ export const checkPassages: (
  *  and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation
  *  whole, its extracted text or a covered copy's, or the copy carried in its place; the signature of any document or
  *  observation, however it travels; an attestation's own file, by its digest; a container that something carried whole was
- *  taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's
- *  cleaned copy. */
+ *  taken from, by its digest; a calculation's input that is carried, or the readings of its identifiers; a workbook's
+ *  cleaned copy; and a rule's list, or the profile of its place, by its digest, each the canonical JSON of what
+ *  Civicsmith shipped. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:fp4kz9 — What the case file holds
 export type CaseFileEntry =
@@ -705,7 +822,7 @@ export type CaseFileEntry =
   | { readonly is: "finding" | "finding_signature"; readonly finding: string }
   | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex }
   | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex }
-  | { readonly is: "calculation_input" | "workbook"; readonly sha256: Sha256Hex };
+  | { readonly is: "calculation_input" | "workbook" | "rule_list" | "place_profile"; readonly sha256: Sha256Hex };
 
 /** Takes an entry and returns the one path it is carried at, the same in every part. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
