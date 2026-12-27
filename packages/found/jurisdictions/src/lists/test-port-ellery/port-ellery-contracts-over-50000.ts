@@ -34,7 +34,7 @@ const minuteBook = {
   from: { the: "before", count: 12, unit: "months", of: { the: "act" } },
   terms: [
     { term: "other_party", calls: "the other party's name", needed: true, most: 4 },
-    { term: "contract_number", calls: "the contract's number", needed: false, most: 2 },
+    { term: "contract_number", calls: "the contract's number", needed: true, most: 2 },
   ],
 };
 const certificate = {
