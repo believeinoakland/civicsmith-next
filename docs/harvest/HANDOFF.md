@@ -1,18 +1,18 @@
 # Civicsmith re-architecture: handoff
 
-As of 27 December 2026, 09:45 UTC, by Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`, depth 21), which is still at work and brings this page up to date after each merge. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
+As of 27 December 2026, 10:20 UTC, by Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`, depth 21). At half its context it starts Port #28 (depth 22) itself, in a new container, and finishes what it runs beside it. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
 **Newer than this page, and governing over it,** is `scratch/p27/runs/todo-p27.md` on the branch `claude/p27-scratch`, saved every 20 minutes. Its hours are UTC; its first ones, from 07:29 to 07:44, ran up to 8 minutes ahead.
 
-**Bob may start the next session elsewhere: everything it needs is on GitHub.** Every branch named here is there. A head given here is the one of 09:32 UTC: read it again with `git ls-remote origin 'refs/heads/claude/*'`, and what merged since on `main`. A path under `/home/user` or `/tmp` in the notes is of a container you can't see. When all work is to stop, the coordinating session hears it from Arch.
+**Bob may start the next session elsewhere: everything it needs is on GitHub.** Every branch named here is there. A head given here is the one of 10:15 UTC: read it again with `git ls-remote origin 'refs/heads/claude/*'`, and what merged since on `main`. A path under `/home/user` or `/tmp` in the notes is of a container you can't see. When all work is to stop, the coordinating session hears it from Arch.
 
 ## Where the work stands
 
-**On `main` since Port #26's page,** of the rebuild: 1028 (1a, item [1020](rulings/1020.md)), 1046 (1b, [1025](rulings/1025.md)), 1048 (4a, [1031](rulings/1031.md)), 1049 (6b-1, [1028](rulings/1028.md)), 1051 (7c, [1029](rulings/1029.md)), 1047 (9a, [1024](rulings/1024.md), with [`action-answers.md`](../engineering/slices/contracts/action-answers.md)), 1052 (4b, not numbered yet). Of Port B: the two cuts, 1030 ([1016](rulings/1016.md)) and 1032 ([1019](rulings/1019.md)); 1042, each thing worked out once in a call ([1026](rulings/1026.md)); 1029, 1031, 1038, 1045, 1050.
+**On `main` since Port #26's page,** of the rebuild: 1028 (1a, item [1020](rulings/1020.md)), 1046 (1b, [1025](rulings/1025.md)), 1048 (4a, [1031](rulings/1031.md)), 1049 (6b-1, [1028](rulings/1028.md)), 1051 (7c, [1029](rulings/1029.md)), 1047 (9a, [1024](rulings/1024.md), with [`action-answers.md`](../engineering/slices/contracts/action-answers.md)), and, not numbered yet, 1052 (4b), 1056 (3b-2, the first of two) and 1064 (6a, with [`case-held-answers.md`](../engineering/slices/contracts/case-held-answers.md)). Of Port B: the two cuts, 1030 ([1016](rulings/1016.md)) and 1032 ([1019](rulings/1019.md)); 1042, each thing worked out once in a call ([1026](rulings/1026.md)); 1029, 1031, 1038, 1045, 1050, 1062.
 
 **Not on `main`:** the rest of the rebuild by which the evidence decides whether a rule was broken (item [995](rulings/995.md)), which goes first; then counsel-packets, plans, plan-replies, the assistant, its panel in `ui/ai`, `ui/action`, `ui/matter`, all written before the rebuild (of `ui/matter` one part of four). `ui/wizards` and the installer aren't begun.
 
-**Whose a branch is.** Port #26 has stopped, and every branch of the main chain is Port #27's.
+**Whose a branch is.** Port #27 still runs workers on `claude/br-3b` (1060), `claude/br-7a0`, `claude/br-3b2-b` and `claude/br-7a1a` (1065). Each is Port #28's only once the list says `HANDED OVER` or `MERGED` for it. **At once Port #28's:** unit 3c, and the contract of unit 10 on paper; then the rest of the table as what it waits for lands. No other reading waits: Port #27 sees to what its branches still need read.
 
 ## The order of work
 
@@ -20,7 +20,7 @@ A technical order, which the dependencies force; what is built when is Bob's to 
 
 **The load.** Bob, 26 December 2026: "We'd decided that you were going to run as many jobs as you have cores." The container has four: keep four running, of which at most two run suites; `pnpm-limit-p24.sh` sees to it. Look at the machine in a step before each start.
 
-**First these land, by Arch's word, before another unit is opened:** 1056 (3b-2), 1060 (3b-1), then 6a. The fourth, 1052 (4b), is in.
+**They merge in this order:** 1065, 1060; beside them 7a-0 and the second of 3b-2. Then 3b-3, and what waits for it.
 
 ### First: the evidence decides whether a rule was broken
 
@@ -28,7 +28,7 @@ The design is [`civicsmith-states-breach.md`](../engineering/slices/port/owed/ci
 
 - [`determinations-answers.md`](../engineering/slices/contracts/determinations-answers.md), for 3b, in its section 8: on `main`, newer with 1060. Its rows on 6, 7, 8 and 9 are overtaken by the papers below.
 - [`case-form-answers.md`](../engineering/slices/contracts/case-form-answers.md), for 4: on `main`, newer with 1060.
-- `case-held-answers.md`, for 6: whole on `claude/br-6` (`2148414bc`), read blind, never merged by itself; 6a brings it.
+- [`case-held-answers.md`](../engineering/slices/contracts/case-held-answers.md), for 6: on `main`. `claude/br-6` is done with.
 - `claims-answers.md`, for 7: on `claude/br-7` (`237fde885`), read blind; the mends since are to be read by its next builder. Contracts without code: no pull request. Whoever builds on it takes `main`'s `slice/docket` whole.
 - [`action-answers.md`](../engineering/slices/contracts/action-answers.md), for 8 and 9: on `main`. The copy on `claude/br-8` is older.
 
@@ -36,27 +36,25 @@ What to do about jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port
 
 | Unit | Branch, head | State, and who must still read what | Waits for | Closes |
 |---|---|---|---|---|
-| **3b-2** one way to a determination in tests, two pull requests | `claude/br-3b2`, `861d2fc86`; **1056**, open. The second: `claude/br-3b2-b` | The first is read whole. The second (`slice/escalation`, `slice/filings`) is being written, and not pushed yet | its `ci`, with `main` taken in | none |
-| **3b-1** `slice/norm-answers`, new (`twrmqr`) | `claude/br-3b`, `9c4e858a4`; **1060**, open | Read blind and mended. A second reader reads the mends: `7af9ebbf9`, `bd464890f`, `31067feee`, and the merges `16ddf96b7`, `c012d12e5` | that reading | `nggt5vc7n` |
-| **6a** the two files a case carries: `slice/publication`, `slice/case-preparation` | `claude/br-6a`, `5d008e81c` | Written; **read by nobody else**, so a blind reader next. Its description is ready (`units/br-6a/body.md`) | that reading | `nagny0pt8` |
-| **7a-0** a case states no member's yes: `slice/case-checks`, `slice/success-records` | `claude/br-7a0`, `75bf55be5` | Built; **read by nobody else**. No pull request; description ready (`units/br-7a0/body.md`) | nothing | `n38v5nvnb` |
-| **7a-1a** words that a rule *was* followed accuse too: `found/rule-questions`, `found/jurisdictions` | `claude/br-7a1a` | Being written, from `main`; not pushed yet | nothing | `nj1f83zzg` |
-| **7a-1b** the case goes by it: `slice/case-judging` | none | Not begun | 7a-1a | |
-| **3c** a corrected office is still bound: `substrate/norm-binding` | none | Not begun; nothing waits for it | nothing, but 3b-1, 3b-2 and 6a land first | its part of `n72a0thfv` |
-| **3b-3** `slice/determinations` | none | Not begun. **Before it lands, tell Arch,** who tells Port B | 3b-1, 3b-2 | |
-| **3b-4** `slice/breach-effects` | none | Not begun. A cure is of two kinds, and an act undone is told as "undone" (item [1014](rulings/1014.md)); a harm can still be said to measure zero once a rule reads as never broken ([1010](rulings/1010.md)) | 3b-3 | `nxwtyatjb`, `nytj0r2hv` |
-| **6b-2** what a case is held to: `slice/case-checks`, `slice/success-records`, `slice/case-check-forms` | none | Not begun. What it must hold: [`br-6b1.md`](../engineering/slices/port/owed/br-6b1.md) and [`br-4a.md`](../engineering/slices/port/owed/br-4a.md) | 3b-4, 6a, 7a-0 | `nnmyv6pjf`, `nktkvm16s`, `nsn7qsa4e`, `nt0hsqs9n`, `ndkzkbjm4`, `n8th21ahn`; `nv691neya` in part |
+| **3b-2** one way to a determination in tests, the second pull request: `slice/escalation`, `slice/filings`, `tools/world-actions` | `claude/br-3b2-b`, `dc7c54a12` | Port #27's. Being written; no pull request yet. Its description: `units/3b2/body2.md` | nothing | none |
+| **3b-1** `slice/norm-answers`, new (`twrmqr`) | `claude/br-3b`, `c6d3b7927`; **1060**, open | Port #27's. Two checks found grave faults, each mended; a third reads `bc67b4d01`, `37c1cdf68`, `c6d3b7927` and the wiring. Once 1065 is in, it takes over what `units/br-7a1a/on-1060.md` says: above all, `src/laying.ts` asks `accusingUnlessGiven` | that check; 1065 | none, once 1065 has closed `nggt5vc7n` |
+| **7a-0** a case states no member's yes: `slice/case-checks`, `slice/success-records` | `claude/br-7a0`, `bead2441e` | Port #27's. A blind reader reads it, with `main` taken in, and opens its pull request (`units/br-7a0/body.md`) | that reading | `n38v5nvnb` |
+| **7a-1** (a and b) words that a rule *was* followed accuse too, and the case goes by it: `found/rule-questions`, `found/jurisdictions`, `slice/case-judging` | `claude/br-7a1a`, `c2112c322`; **1065**, open | Port #27's. All read; `merge26.sh` runs | `ci` | `nj1f83zzg`, `nggt5vc7n` |
+| **3c** a corrected office is still bound: `substrate/norm-binding` | none | **Free: Port #28's first.** Nothing waits for it | nothing | its part of `n72a0thfv` |
+| **3b-3** `slice/determinations` | none | Not begun. Its builder reads `units/br-3b-1/left.md` and [`br-3b2.md`](../engineering/slices/port/owed/br-3b2.md), whose "Owed by others" says what `judged` must lay then. **Before it lands, tell Arch,** who tells Port B | 3b-1, and 3b-2's second | |
+| **3b-4** `slice/breach-effects` | none | Not begun. A cure is of two kinds, and an act undone is told as "undone" (item [1014](rulings/1014.md)); a harm can still be said to measure zero once a rule reads as never broken ([1010](rulings/1010.md)). Some cases of its tests change what they say: [`br-3b2.md`](../engineering/slices/port/owed/br-3b2.md) | 3b-3 | `nxwtyatjb`, `nytj0r2hv` |
+| **6b-2** what a case is held to: `slice/case-checks`, `slice/success-records`, `slice/case-check-forms` | none | Not begun. What it must hold: [`br-6b1.md`](../engineering/slices/port/owed/br-6b1.md), [`br-4a.md`](../engineering/slices/port/owed/br-4a.md), [`br-4b.md`](../engineering/slices/port/owed/br-4b.md), [`br-6a.md`](../engineering/slices/port/owed/br-6a.md) and `units/br-6a/left.md` | 3b-4, 7a-0 | `nnmyv6pjf`, `nktkvm16s`, `nsn7qsa4e`, `nt0hsqs9n`, `ndkzkbjm4`, `n8th21ahn`; `nv691neya` in part |
 | **6c** the act undone, in the form of a case | none | Not begun. Not built if Bob answers `qxq2d4wdk` otherwise | 6b-2 | `ntsmyr4nb`, `nf2fqb2tv`, `n0m2dvfqg` |
-| **7a-2** nobody is asked; then **7b** the answer leaves what is kept | none | Not begun. 7a-2 touches `ui/document`, where Port B works: take `main` in first | 7a-0, 7a-1a; then 7a-2 | the lists in section 6 of `claims-answers.md` |
+| **7a-2** nobody is asked; then **7b** the answer leaves what is kept | none | Not begun. 7a-2 touches `ui/document`, where Port B works: take `main` in first | 7a-0, 1065; then 7a-2 | the lists in section 6 of `claims-answers.md` |
 | **8a** the statement comes into `slice/action-keeping`, `slice/action` | none | Not begun. Steps for the note that something went: [`b7-breach.md`](../engineering/slices/port/owed/b7-breach.md) | 3b-3 | `n58w9e95y`, `nv6r4x9fw` |
 | **8b** `slice/escalation`; **8c** `slice/action-dates` | none | Not begun; beside each other | 8a; 8b also 3b-4 | |
-| **9b** the statement in a text: `slice/filings` | none | Not begun. With it, how legible each page is (`nf5h9r8w4`; Port B makes the half in `intake/text`) | 3b-4, 8a | |
-| **10** screens and words; **12a, 12b** what stood in between comes out | none | Contract of 10 to write | 6b-2, 7a-2, 8, 9b; then 10, and for 12b also 7b | `n8razm03h` |
+| **9b** the statement in a text: `slice/filings` | none | Not begun. With it, how legible each page is: `intake/text` tells it since 1062 ([`b7-legible.md`](../engineering/slices/port/owed/b7-legible.md)) | 3b-4, 8a | `nk7s859mt` |
+| **10** screens and words; **12a, 12b** what stood in between comes out | none | **The contract of 10 can be begun on paper.** The rest not begun | to build: 6b-2, 7a-2, 8, 9b; then 10, and for 12b also 7b | `n8razm03h` |
 | **11** the lists as data | none | Each of the twelve drafts in [`rule-lists.md`](../engineering/slices/port/owed/rule-lists.md) goes into the form and is read again. **Oakland's four first against its published code** (see "With Bob") | nothing | |
 
 `nb76wtw12` and `nnkpxzfxq` stay open for unit 10 of [`held-to.md`](../engineering/slices/port/owed/held-to.md).
 
-**Port B's, not ours:** 1053, 1054; the packages `ui/subjects`, `ui/document`, `ui/projects`, `ui/find`, `ui/settings` and `ui/entry`, as far as they hand on the note that something went. Objections go to Arch.
+**Port B's, not ours:** 1053, 1054, 1063; the packages `ui/subjects`, `ui/document`, `ui/projects`, `ui/find`, `ui/settings` and `ui/entry`, as far as they hand on the note that something went. Objections go to Arch.
 
 ### Then the chain
 
@@ -85,7 +83,7 @@ Nothing of it moved since Port #26. Each once the one before is on `main`, and *
 
 ## What Port #27 learned
 
-- **Every fresh reading of the code that decides an outcome found a false "not followed",** or a way to one. So it is read again, each time by somebody new, until a reading finds none.
+- **Every fresh reading of the code that decides an outcome found a false "not followed",** or a way to one: of `slice/norm-answers` two checks in a row. So it is read again, each time by somebody new, until a reading finds none.
 - **A conflict that GitHub reports may be stale** (1052): merge `main` in locally before you believe it.
 - **A storage timeout in `ci`** can come of a slow runner: run it again once, and compare the suites' times with those of the last run that passed. Many times slower twice is a fault. Look so at `test:beside` of `slice/case-signing`: 94 s at 1048, 280 s in the run of 1052 that failed.
 - **A note that a script leaves out is lost** with its container: see that what a unit's notes name is really on the scratch branch.
@@ -145,7 +143,7 @@ His steps: at OpenAI a project `civicsmith-first-tests` with a hard limit of $5,
 
 ## With Bob
 
-He is away since 05:19 UTC. What is open in the viewer, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. At 09:30 UTC fourteen were; the text of each says what was decided meanwhile, and how to undo it. No work waits for one but Port B's closed days (`qanphsb1e`).
+He is away since 05:19 UTC. What is open in the viewer, in a checkout with `tools/canon` installed: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. At 10:15 UTC fourteen were; the text of each says what was decided meanwhile, and how to undo it. No work waits for one but Port B's closed days (`qanphsb1e`).
 
 | Question | On | Whose |
 |---|---|---|
@@ -185,9 +183,9 @@ He is away since 05:19 UTC. What is open in the viewer, in a checkout with `tool
 | `runs/save.sh`, `runs/saveloop.sh`, `runs/push.sh` | `save.sh` pushes the scratch to your branch. `saveloop.sh` runs it every 20 minutes, and `push.sh` with it: start it with `setsid`, again after each restart of the container. `push.sh` pushes your branches' commits that GitHub lacks, but none with an open pull request. It goes by the worktrees that stand, so keep one only of a branch that is yours |
 | `runs/merge26.sh <pr> [<ids>]` | Merges by the rule of item 1005, and closes the notices named. Run it in the background; it ends with `MERGED`, `CONFLICT`, `CLOSED` or `CI FAILED`. If the permission check refuses a merge, tell Arch its words and go on with the rest |
 | `runs/cifail.sh <pr>` | What failed in `ci` |
-| `runs/watch27.sh` | For a successor that starts while the older session still ends: it stops, and prints it, when the older one's list gains a line or `main` merges something. Change in it the branch, folder and list from p26 to p27, the hour, the pull requests, and the line from which it reads the list (`tail -n +51`) |
+| `runs/watch27.sh` | Port #27 watched Port #26's list with it. It ends, and prints it, when the older session's list gains a line or `main` merges something of ours; start it again after each. For Port #28: copy it to `watch28.sh` and change in the copy every `watch27` to `watch28`, `p26` to `p27` (the branch, the folder and the list), the hour in `--since` to that of your start, `(1014\|1046)` to `(1014\|1060\|1065)`, and `tail -n +51` to the first line of the list that you haven't read; begin with no `watch28.seen` |
 | `runs/tree.sh <branch without claude/>` | Makes a worktree at `/home/user/<name>`, with its packages |
-| `runs/refresh.sh <folder under units/>` | Takes a unit's notes anew once its branch is handed over: what you copied first is older. After step (2), put in it p27 for p26, and as what is replaced this session's path and id in place of Port #26's |
+| `runs/refresh.sh <folder under units/>` | Takes a unit's notes anew once its branch is handed over: what you copied first is older. The folders: `br-3b-1`, `br-7a0`, `3b2`, `br-7a1a`. After step (2), put in it p27 for p26, and as what is replaced this session's path and id in place of Port #26's |
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
 | The discussion session | Arch #19, `session_018BhceeGP2Sd29aP4oaY5Tx`, or whom [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) names after it. It numbers decisions, makes folds, orders the merges by Bob's word ("You make the decisions about what to merge first"), and says when to stop. It alone watches the porting sessions. Its brief is [`DISCUSSION.md`](DISCUSSION.md) |
 | The Port B sessions | [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), "The sessions". You and they never write to each other; what one needs of the other goes through Arch |

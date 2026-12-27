@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { type Found, JUDGED, OF_THE_TEXT, sourceNamed } from "./checks.ts";
 import { compositionOf } from "./compose.ts";
 import { declaredMark } from "./concerned.ts";
-import { type Check, documentFaults, faultOf, recordFaults } from "./judge.ts";
+import { type Check, documentFaults, faultOf, recordFaults, statedFaults } from "./judge.ts";
 import { LAPSED, type Look, type Looked, lookAt, lookedOf, movedOf, UNREADABLE } from "./moved.ts";
 import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
@@ -62,6 +62,8 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   // with nothing taken for told by what is wanted, since nothing wanted is told here.
   if (!look.foreseen)
     own.push(...documentFaults(document, "asked" in of ? compositionOf(of).undrawn : new Set<never>(), []));
+
+  own.push(...statedFaults(document, look.stated));
 
   // Only the session of whoever prepares it can be told what may be shown of a source.
   const isTheirs = isSession(ctx) && ctx.caller === pins.by;

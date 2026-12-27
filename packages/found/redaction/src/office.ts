@@ -470,8 +470,11 @@ async function readProbe(
         const between = bare(gap);
         let i = 0;
         const [from, to] = [last < 0 ? firstOf(words, next) : last + 1, next < 0 ? words.length : next];
+        // What ends a part given whole, as a slide's layout is, may be in a paragraph of its own.
+        const part = next < 0 && p.kind === "master-text" ? words.partOf(last) : null;
         for (let w = from; w < to && i < between.length; w++) {
-          if (!words.areTogether(w, last) && !words.areTogether(w, next)) {
+          const isOfThese = words.areTogether(w, last) || words.areTogether(w, next) || words.partOf(w) === part;
+          if (!isOfThese) {
             if (next < 0) break;
             continue;
           }
@@ -1374,32 +1377,42 @@ const FORMAT_NAME = new RegExp(
 
 const prefixOf = (name: string): string => name.slice(0, Math.max(0, name.indexOf(":")));
 
+/** Names so common that one says nothing of what was removed. */
+const COMMON_NAME = /^(?:code|data|date|item|name|type)$/i;
+
+/** The names in a part that no format gives: of its elements in another namespace, of what stands in those without a
+ *  prefix, and of other namespaces' prefixes. */
+function othersIn(m: Markup): ReadonlySet<string> {
+  // Their prefixes, "" for an element without one where none is declared for it.
+  const prefixes = new Set<string>();
+  let hasDefault = false;
+  for (const e of m.elements)
+    for (const a of e.attrs) {
+      if (!/^xmlns(?::|$)/.test(a.name)) continue;
+      if (a.name === "xmlns") hasDefault = true;
+      if (!FORMAT_NAME.test(m.source.slice(a.from, a.to))) prefixes.add(a.name.slice(6));
+    }
+  if (!hasDefault) prefixes.add("");
+  const out = new Set<string>();
+  for (const e of m.elements) {
+    // An older drawing's outermost element has none of its own.
+    const isOther = prefixes.has(prefixOf(e.name)) && e.name !== "xml";
+    if (isOther) out.add(e.name);
+    for (const a of e.attrs) {
+      const prefix = a.name.startsWith("xmlns:") ? a.name.slice(6) : prefixOf(a.name);
+      if (prefix === "" ? isOther : prefixes.has(prefix)) out.add(a.name);
+    }
+  }
+  return out;
+}
+
 /** The names of a part's elements and attributes. One that is in a namespace of the formats' and is written as they
  *  write theirs is their own; any other is anybody's, and nothing can stand in its place. */
 function* namesOf(m: Markup): Generator<Hidden> {
-  // The prefixes of other namespaces, "" for what has none.
-  let others: Set<string> | null = null;
-  const othersIn = (): Set<string> => {
-    const out = new Set<string>();
-    let hasDefault = false;
-    let isBare = false;
-    for (const e of m.elements) {
-      if (!e.name.includes(":") && e.name !== "xml") isBare = true;
-      for (const a of e.attrs) {
-        if (!/^xmlns(?::|$)/.test(a.name)) continue;
-        if (a.name === "xmlns") hasDefault = true;
-        // An attribute without a prefix is of its element's.
-        if (!FORMAT_NAME.test(m.source.slice(a.from, a.to))) out.add(a.name.slice(6)).add("");
-      }
-    }
-    return isBare && !hasDefault ? out.add("") : out;
-  };
+  let others: ReadonlySet<string> | null = null;
   for (const name of m.names) {
-    const isOwn = (): boolean => {
-      if (!/^[A-Za-z0-9:-]+$/.test(name)) return false;
-      others ??= othersIn();
-      return !others.has(name.startsWith("xmlns:") ? name.slice(6) : prefixOf(name));
-    };
+    if (COMMON_NAME.test(name) || FORMAT_WORDS.has(name.toLowerCase())) continue;
+    const isOwn = (): boolean => /^[A-Za-z0-9:-]+$/.test(name) && !(others ??= othersIn(m)).has(name);
     yield { says: name, figures: false, needed: true, isNone: isOwn, at: () => [] };
   }
 }
@@ -1510,7 +1523,7 @@ const spaceOf = (a: Attr, says: string, named: (says: string) => string): Hidden
 /** How far above its text a cell is looked for. */
 const CELL_WITHIN = 8;
 
-// Whether these texts say what their cell of an OpenDocument sheet shows by its value, and nothing else.
+// Whether these texts say what their cell of an OpenDocument sheet shows by its value, and nothing else that is looked for.
 function isEcho(m: Markup, g: Element | null, texts: readonly number[], above: Above): boolean {
   if (!above.is(g, IN_UNSHOWN_CELL) || above.is(g, IN_LINKED)) return false;
   let cell = g;
@@ -1518,7 +1531,11 @@ function isEcho(m: Markup, g: Element | null, texts: readonly number[], above: A
   if (!cell || !ODF_CELL.test(cell.local)) return false;
   const by = valueShown(m, cell);
   const says = texts.map((i) => textOf(m, m.texts.at(i)!)).join("");
-  return by !== null && fold(valueOf(m, cell, `office:${by}`) ?? "").letters === fold(says).letters;
+  const value = valueOf(m, cell, `office:${by}`) ?? "";
+  // A date is written another way, by the same year and, where that is short, the month's name.
+  if (by === "date-value" && !/\p{L}{4}/u.test(says))
+    return [...says.matchAll(/\d{3,}/g)].every(([year]) => value.includes(year));
+  return by !== null && fold(value).letters === fold(says).letters;
 }
 
 function* asidesOf(m: Markup): Generator<Hidden> {

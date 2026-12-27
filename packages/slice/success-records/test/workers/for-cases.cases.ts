@@ -2,13 +2,14 @@
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { newDraftId } from "@civicsmith/kernel-work";
-import { determine, expungeFromDeterminations, readDetermination, supersede } from "@civicsmith/slice-determinations";
+import { expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
 import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { OFFICE } from "@civicsmith/world-determinations/cases";
 import {
   carryOutcome,
   expungeFromSuccessRecords,
@@ -51,29 +52,18 @@ export const Cases = casesObject({
       const its = await breach(w);
       const given = caseOf(w, its.found);
       const paper = { piece: await passage(w, its.found.document) };
-      const at = await event(w, day("2024-07-01"));
-      const { act, norms, findings, ...rest } = await its.asked("noncompliant", at);
-      const [norm] = norms;
-      assert.ok(norm);
-      const rows = [
-        { requires: norm.rows[0]?.requires as never, did: paper, reading: "diverges", note: null },
-      ] as const;
+      const on = async (date: string) => event(w, day(date));
       const drafted = { draft: newDraftId(w.randomness), edited: false };
-      const cause = { says: { words: "The clerk was away.", drafted }, shownBy: [paper] };
-      const { determination: broken } = await w.done("ann", determine, {
-        project: TIPS,
-        ...{ ...rest, act, findings, norms: [{ ...norm, rows }], cause },
-      });
-      const questions = [{ ask: says("Was the rule waived for that lease?"), acknowledged: [] }];
-      const unclear = await its.asked("unclear", at);
-      await w.done("ann", determine, {
-        project: TIPS,
-        ...{ ...unclear, norms: unclear.norms.map((one) => ({ ...one, questions })) },
-      });
+      const cause = { says: { words: "The clerk was away.", drafted }, shownBy: [paper.piece] };
+      const more = { did: paper, cause };
+      const broken = await its.determined("noncompliant", await on("2024-07-01"), its.findings, more);
+      const asks = "Was the rule waived for that lease?";
+      await its.determined("unclear", await on("2024-07-02"), its.findings, { asks });
       // One of them rests on a finding of another case too.
       const other = await foundPublished(w, "Was the ferry on time?");
       const elsewhere = { from: "published", ...other.edition, finding: other.question } as const;
-      const [here] = findings;
+      const [here] = its.findings;
+      const at = await on("2024-07-03");
       const both = await its.determined("compliant", at, [here as typeof elsewhere, elsewhere]);
       // And one on that alone, which is none of this case's.
       await its.determined("compliant", at, [elsewhere]);
@@ -92,7 +82,7 @@ export const Cases = casesObject({
           broken,
           {
             what: "An award",
-            office: "Port Ellery Board",
+            office: OFFICE,
             when: { value: "2024-07-01", precision: "day", zone: "America/Halifax" },
             actedBy: [],
           },
@@ -111,7 +101,7 @@ export const Cases = casesObject({
       const [judged] = one?.norms ?? [];
       assert.deepEqual(
         [judged?.citedAs, judged?.inForce.answer, judged?.binding.answer, judged?.binding.body],
-        ["LP 101", "in_force", "binds", "Port Ellery Board"],
+        [its.citation, "in_force", "binds", OFFICE],
       );
       // Whether the case carries a document or not, none of its words are said here.
       assert.deepEqual(judged?.done, {
@@ -350,11 +340,8 @@ export const Cases = casesObject({
 
     // canon:fef1ad — The outside reviewer
     // A determination whose cause was removed, and an outcome of it, may be repeated in a sentence.
-    const cause = { says: says("The clerk was away."), shownBy: [shown.given] };
-    const { determination } = await w.done("ann", determine, {
-      project: TIPS,
-      ...{ ...(await its.asked("noncompliant")), cause },
-    });
+    const cause = { says: says("The clerk was away."), shownBy: [shown.given.piece] };
+    const determination = await its.determined("noncompliant", its.act, its.findings, { cause });
     const isRemoved = () =>
       slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
     assert.equal(isRemoved(), false);
@@ -390,18 +377,13 @@ export const Cases = casesObject({
     const { slot } = caseOf(w, its.found);
     const minutes = await piece(w, "The later minutes: a vote was held.");
     const later = await event(w, day("2024-09-10"));
-    const { act, ...asked } = await its.asked("compliant", later);
-    const { determination: by } = await w.done("ann", determine, {
-      project: TIPS,
-      ...{ ...asked, act: { ...act, shownBy: [minutes.given.piece] } },
-    });
+    const by = await its.determined("compliant", later, its.findings, { shownBy: [minutes.given.piece] });
     const cure = await cured(w, its, by);
     const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
     const isAsked = () =>
       slot.restsOn(TIPS, [{ carried }])[0]?.some((one) => "document" in one && one.document === minutes.document);
     assert.equal(isAsked(), true);
-    const otherwise = await its.asked("noncompliant", later);
-    await w.done("ann", supersede, { determination: by, by: otherwise, reason: says("It was misread.") });
+    await its.determined("noncompliant", later, its.findings, { inPlaceOf: by });
     assert.equal(isAsked(), true);
   },
 });
