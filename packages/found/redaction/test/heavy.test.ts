@@ -144,6 +144,23 @@ test("an office file with a part too heavy to be held is refused as too large", 
   assert.deepEqual([copy.code, copy.detail], ["file_unreadable", "too_large"]);
 });
 
+test("an office file whose parts stand in one another by the thousand is copied, or refused as too large", () => {
+  const deep = (open: string, close: string): string => open.repeat(200_000) + close.repeat(200_000);
+  const hidden = changed(fixture("report.docx"), {
+    "word/settings.xml": (s) => s.replace("</w:settings>", `${deep("<w:p>a", "</w:p>")}</w:settings>`),
+  });
+  assert.ok(within(hidden, false, true, para(1, [26, 45])).copy.ok);
+  const shown = changed(fixture("report.docx"), {
+    "word/document.xml": (s) =>
+      s.replace(
+        "<w:sectPr",
+        `${deep("<w:sdt><w:sdtContent>", "</w:sdtContent></w:sdt>").replace("><\/", "><w:p><w:r><w:t>end</w:t></w:r></w:p></")}<w:sectPr`,
+      ),
+  });
+  const { copy } = within(shown, false, true, para(1, [26, 45]));
+  assert.deepEqual([copy.code, copy.detail], ["file_unreadable", "too_large"]);
+});
+
 test("pages taken out whole count the letters of a font they share once, however many they are", async () => {
   const [all, fonts] = [Array.from({ length: 90 }, (_, i) => String.fromCharCode(33 + i)), [...Array(55).keys()]];
   const letters = all.filter((c) => !"()\\".includes(c)).join("");

@@ -559,3 +559,61 @@ test("a damaged package and an encrypted one are refused as unreadable", async (
   });
   assert.equal(refused(await redactFile(locked, [para(0)])), "file_unreadable/encrypted/null");
 });
+
+/** `cell` in a row before those of the sheet "Other" of an OpenDocument workbook. */
+const odsRow = (cell: string) => (s: string) =>
+  s.replace(
+    /(<table:table table:name="Other"[^>]*>(?:<table:table-column[^>]*\/>)*)/,
+    `$1<table:table-row>${cell}</table:table-row>`,
+  );
+const kept = '<table:table-cell office:value-type="string"><text:p>Maria Gonzalez</text:p></table:table-cell>';
+const inSheet = (row: string) => `<worksheet><sheetData><row r="1">${row}</row></sheetData></worksheet>`;
+
+test("a removed cell's words go from cells no reader is shown: a sheet nobody names, a link's own copy, a text its value stands for", async () => {
+  const hidden: readonly (readonly [string, Parameters<typeof changed>[1]])[] = [
+    ["payments.xlsx", { "xl/worksheets/sheet9.xml": inSheet('<c r="A1" t="str"><v>Maria Gonzalez</v></c>') }],
+    ["payments.xlsx", { "xl/worksheets/sheet9.xml": inSheet('<c r="A1" t="s"><v>3</v></c>') }],
+    [
+      "payments.ods",
+      {
+        "content.xml": (s) =>
+          s.replace(
+            "</office:spreadsheet>",
+            `<table:dde-links><table:dde-link><table:table><table:table-row>${kept}</table:table-row></table:table></table:dde-link></table:dde-links></office:spreadsheet>`,
+          ),
+      },
+    ],
+    ["payments.ods", { "content.xml": odsRow(kept.replace('"string"', '"float" office:value="3"')) }],
+  ];
+  for (const [file, changes] of hidden) {
+    const r = copied(await redactFile(changed(fixture(file), changes), [cells("Payments", "A2")]));
+    assert.doesNotMatch(holds(r.bytes), /Maria/, JSON.stringify(changes));
+  }
+});
+
+test("a cell that states a removed cell's words beside what it shows refuses the copy", async () => {
+  const beside = '<row r="50"><c r="A50"><v>5</v><is><t>Maria Gonzalez</t></is></c></row></sheetData>';
+  const file = changed(fixture("payments.xlsx"), {
+    "xl/worksheets/sheet2.xml": (s) => s.replace("</sheetData>", beside),
+  });
+  assert.equal(refused(await redactFile(file, [cells("Payments", "A2")])), "removal_unproven/still_hidden/null");
+});
+
+test("a removed name goes from a package's own lists, an instruction, and wherever it is written by codes", async () => {
+  const file = changed(fixture("payments.xlsx"), {
+    "[Content_Types].xml": (s) => s.replace("</Types>", "<!-- Maria Gonzalez --></Types>"),
+    "xl/_rels/workbook.xml.rels": (s) =>
+      s.replace(
+        "</Relationships>",
+        '<Relationship Id="q" Title="Maria Gonzalez" Target="styles.xml"/></Relationships>',
+      ),
+    "xl/styles.xml": (s) =>
+      s.replace(
+        "</styleSheet>",
+        '<?xml Maria Gonzalez?><x a="Mari&#x00000061; Gonzalez" b="Maria_x000a_Gonzalez" c="Maria_20_Gonzalez" xmlns:d="Maria Gonzalez"/></styleSheet>',
+      ),
+  });
+  const r = copied(await redactFile(file, [cells("Payments", "A2")]));
+  assert.doesNotMatch(holds(r.bytes), /Mari|Gonzalez/);
+  assert.ok(r.leftOut.includes("hidden_words"));
+});
