@@ -12,7 +12,7 @@ import { goneSince } from "./gone.ts";
 import { asLaid } from "./laid.ts";
 import { named } from "./named.ts";
 import { ACT_DAYS, countedFrom, outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
-import { outsOf, outsStated } from "./outs.ts";
+import { type Out, outsOf, outsStated } from "./outs.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, spellingsOf } from "./spelling.ts";
 import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
@@ -207,10 +207,17 @@ export function reachesOf({
   return [...last].map(([record, to]) => ({ record, to })).sort((a, b) => (a.record < b.record ? -1 : 1));
 }
 /** How many documents a statement within the team would say were left out as about another act, of those alone that the call
- *  is told were left out: any other is counted for nobody. */
+ *  is told were left out so, by whichever of its passages: any other is counted for nobody. */
 // canon:m3nb22 — A count is a disclosure
 function aboutOthers(state: State, eyes: Eyes, working: WorkedOut): number {
-  const outs = outsStated(state, working.pair, outsOf(state, working)).filter(({ one }) => one.why === "another_act");
+  const isOther = ({ one }: Out) => one.why === "another_act";
+  const each = outsOf(state, working);
+  const stated = new Set(
+    outsStated(state, working.pair, each)
+      .filter(isOther)
+      .flatMap(({ documents }) => documents),
+  );
+  const outs = each.filter((out) => isOther(out) && out.documents.every((document) => stated.has(document)));
   const all = outs.map((out) => ({ out, named: [...out.documents, ...documentsOfOut(state, working.rows, out.one)] }));
   const told = toldOf(
     state,

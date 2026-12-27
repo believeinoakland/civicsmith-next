@@ -767,7 +767,7 @@ export const daysOfAct: (
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
  *  whether it reads or ever read, by its history, that the norm was not followed; `toldToAll`, whether whoever sees the
- *  project may be told how it reads, since each document it turns on is open to every member or limited to that project
+ *  project may be told how it reads, since the norm and each document it turns on are open to every member or limited to that project
  *  alone, so that what a search reads may turn on it; and `mark`, opaque and shown to
  *  nobody, which in one copy changes when anything does by which it was worked out, though it is put back: the list, by
  *  its digest, or why there is none; the digest of the place's profile; what was laid and left out, by the acts that did
