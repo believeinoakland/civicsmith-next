@@ -692,3 +692,13 @@ test("a workbook's header or footer goes whole", async () => {
   const r = await redactFile(file, [{ at: "extent", extent: header.place }], { shownElsewhere: "allow" });
   assert.doesNotMatch(holds(copied(r).bytes), /CMaria/);
 });
+
+test("the text of a slide's layout goes whole, with a sign that stands alone at its end", async () => {
+  const layout = (await read(fixture("deck.pptx"), "pptx")).find(
+    (u) => u.kind === "master-text" && /‹#›$/.test(u.text),
+  )!;
+  const r = await redactFile(fixture("deck.pptx"), [{ at: "extent", extent: layout.place }], {
+    shownElsewhere: "allow",
+  });
+  assert.equal(copied(r).ok, true);
+});
