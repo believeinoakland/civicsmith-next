@@ -175,6 +175,7 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
         accountList(ai, known, {
           sets,
           administers: view.me?.administrator === true,
+          moves: true,
           removed: memory.removed,
           remember: (removed) => remember({ removed }),
           none: "screen.project-ai.no-accounts",

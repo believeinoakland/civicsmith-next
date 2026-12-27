@@ -146,6 +146,7 @@ export const attentionShown = (
           strong(said(codeWord("ai-use.ai-attention.about", one.about))),
           named === null ? null : [space, called(named.name)],
         ],
+        beneath: account?.owner.kind === "project" ? ownerNamed(known, account.owner) : null,
         says: layout("stack", layout("small", saysOf(one, waits, known)), actsOf(one, account, administers, known)),
       });
     }),

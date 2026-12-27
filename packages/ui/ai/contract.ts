@@ -12,6 +12,7 @@ import { back as backImpl } from "./src/back.ts";
 import { connect as connectImpl } from "./src/connect.ts";
 import { forProject as forProjectImpl } from "./src/project.ts";
 import { providers as providersImpl } from "./src/providers.ts";
+import { yours as yoursImpl } from "./src/yours.ts";
 
 // ---- the team's AI ----
 
@@ -48,3 +49,14 @@ export const connectAi: AnyScreen = defineScreen(connectImpl);
  *  came of it, with the way to begin again. What somebody else began is refused, and connects nothing. */
 // canon:7gsw18 — Connect an AI
 export const aiConnected: AnyScreen = defineScreen(backImpl);
+
+// ---- a member's own AI ----
+
+/** A member's own page, at `/app/your-ai`: which accounts pay for their work and in what order, for work in no project or
+ *  in one they have joined; which AI does each part of it, or why none does; choosing among the AIs the team allows;
+ *  what is left of their budgets on others' accounts; their own accounts, with all that is set on them, their limits,
+ *  and lending one to a project; the checks in force for them, those the team requires locked; suggestions; the search
+ *  engine that serves them; their use and cost; and which providers they were told of. Where no account reaches them,
+ *  one line says so, and of the rest only what is about accounts of their own stands. */
+// canon:62q7rj — Your AI
+export const yourAi: AnyScreen = defineScreen(yoursImpl);

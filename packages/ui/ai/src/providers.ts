@@ -128,6 +128,7 @@ const accounts = (view: Providers, ai: TeamsAi): View =>
     accountList(ai, knownOf(view), {
       sets: administers(view),
       administers: administers(view),
+      moves: true,
       removed: view.memory.removed,
       remember: (removed) => view.remember({ removed }),
       none: "screen.ai-providers.no-accounts",

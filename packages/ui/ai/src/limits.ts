@@ -47,13 +47,17 @@ import {
 export type Looked = { readonly account: string | null; readonly back: number; readonly all: boolean };
 export const LOOKED: Looked = { account: null, back: 0, all: false };
 
-/** An owner's AI, and the use of the one account that is looked at, where there is one. */
-export type Used = { readonly given: Answer<"ownersAi">; readonly each: readonly Reading<Answer<"aiUse">>[] };
+/** Whose accounts were asked for, and the use of the one that is looked at, where there is one. */
+export type Used = { readonly given: unknown; readonly each: readonly Reading<Answer<"aiUse">>[] };
 
 type Listed = Pick<AiAccount, "account" | "name">;
 /** The accounts whose use can be looked at: those whoever asks may set, in their order, and then those removed. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-const lookable = ({ accounts, order, removed }: Answer<"ownersAi">): readonly Listed[] => [
+export const lookable = ({
+  accounts,
+  order,
+  removed,
+}: Pick<Answer<"ownersAi">, "accounts" | "order" | "removed">): readonly Listed[] => [
   ...order.accounts.flatMap((id) => accounts.filter((one) => one.account === id && "connection" in one)),
   ...(removed ?? []),
 ];
@@ -65,23 +69,29 @@ export type PageOf = { readonly kind: "team" } | { readonly kind: "project"; rea
 
 /** How many days are shown at once. */
 const SHOWN = 30;
-/** Asks for the use of the account looked at, over the thirty days looked at and a day beyond on either side, since
- *  which day it is turns on the team's zone. */
-export function askUsed(of: PageOf, looked: Looked, now: () => number): Ask<Used> {
+/** The thirty days looked at and a day beyond on either side, since which day it is turns on the team's zone. */
+export function spanOf(
+  { back }: Pick<Looked, "back">,
+  now: () => number,
+): { readonly from: string; readonly to: string } {
   const today = dayIn(now(), "UTC");
-  return each(look(OPS.ownersAi, { of }), (ai) => {
-    const one = lookedAt(lookable(ai), looked);
+  return { from: daysAfter(today, -SHOWN * (back + 1)), to: daysAfter(today, 1 - SHOWN * back) };
+}
+/** Asks for the use of the account looked at, among those that what is asked first holds. */
+export const askUsedOf = <T>(
+  first: Ask<T>,
+  among: (answer: T) => readonly Listed[],
+  looked: Looked,
+  now: () => number,
+): Ask<Used> =>
+  each(first, (answer) => {
+    const one = lookedAt(among(answer), looked);
     return one === null
       ? []
-      : [
-          look(OPS.aiUse, {
-            of: { kind: "account", account: one.account },
-            from: daysAfter(today, -SHOWN * (looked.back + 1)),
-            to: daysAfter(today, 1 - SHOWN * looked.back),
-          }),
-        ];
+      : [look(OPS.aiUse, { of: { kind: "account", account: one.account }, ...spanOf(looked, now) })];
   });
-}
+export const askUsed = (of: PageOf, looked: Looked, now: () => number): Ask<Used> =>
+  askUsedOf(look(OPS.ownersAi, { of }), lookable, looked, now);
 
 // ---- limits ----
 
@@ -184,43 +194,72 @@ const missing = (what: Phrase): Missing => ({ missing: what });
 const DECIMAL = /^(?=.*[1-9])\d+(\.\d+)?$/;
 const WHOLE = /^[1-9]\d*$/;
 
+/** The fields in which an amount of an account's use is given, for a day or a month, and what they come to. `at` names
+ *  each field. */
+export function amountAsked(at: (part: string) => string, account: AiAccount, known: Known) {
+  return {
+    unit: field({
+      name: at("unit"),
+      label: "screen.ai.limit-unit",
+      takes: {
+        one: [
+          ...currenciesOf(account, known).map((currency) => ({
+            value: `money ${currency}`,
+            words: called(currencyNamed(currency, known.language)),
+          })),
+          ...(["tokens", "calls"] as const).map((value) => ({ value, words: said(codeWord("ai-accounts", value)) })),
+        ],
+      },
+      choices: "menu",
+    }),
+    per: field({
+      name: at("per"),
+      label: "screen.ai.limit-per",
+      takes: {
+        one: (["day", "month"] as const).map((value) => ({
+          value,
+          words: said(codeWord("ai-accounts.account-limit.per", value)),
+        })),
+      },
+      choices: "plain",
+    }),
+    most: field({ name: at("amount"), label: "screen.ai.limit-most", takes: "line", most: 20 }),
+    perGiven: (given: Given) => given.chosen(at("per")) as AccountLimit["per"] | null,
+    given(given: Given): Amount | Missing {
+      const [unit, typed] = [given.chosen(at("unit")), given.typed(at("amount")).trim()];
+      if (unit === null) return missing("screen.ai.limit-unit-needed");
+      if (unit === "tokens" || unit === "calls")
+        return WHOLE.test(typed) ? { in: unit, most: Number(typed) } : missing("screen.ai.limit-whole-needed");
+      return DECIMAL.test(typed)
+        ? { in: "money", most: { amount: typed, currency: unit.slice("money ".length) } }
+        : missing("screen.ai.limit-amount-needed");
+    },
+  };
+}
+
 /** One more limit on an account, or another amount for one it has. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 function limitForm(account: AiAccount, known: Known): View {
-  const { language } = known;
   const at = (part: string): string => `limit-${part}-${account.account}`;
+  const asked = amountAsked(at, account, known);
   const covers = ["all", ...Object.keys(account.uses), "explore"] as AccountLimit["covers"][];
   const words = (value: CodeIn<"ai-accounts">, means?: Phrase) => ({
     value,
     words: said(codeWord("ai-accounts", value)),
     ...(means === undefined ? {} : { means }),
   });
-  const amountGiven = (given: Given): Amount | Missing => {
-    const [unit, typed] = [given.chosen(at("unit")), given.typed(at("amount")).trim()];
-    if (unit === null) return missing("screen.ai.limit-unit-needed");
-    if (unit === "tokens" || unit === "calls")
-      return WHOLE.test(typed) ? { in: unit, most: Number(typed) } : missing("screen.ai.limit-whole-needed");
-    return DECIMAL.test(typed)
-      ? { in: "money", most: { amount: typed, currency: unit.slice("money ".length) } }
-      : missing("screen.ai.limit-amount-needed");
-  };
   const args = (given: Given) => {
-    const [on, counts, per, does] = [
-      given.chosen(at("covers")),
-      given.chosen(at("counts")),
-      given.chosen(at("per")),
-      given.chosen(at("does")),
-    ] as [
+    const [on, counts, does] = [given.chosen(at("covers")), given.chosen(at("counts")), given.chosen(at("does"))] as [
       AccountLimit["covers"] | null,
       AccountLimit["counts"] | null,
-      AccountLimit["per"] | null,
       AccountLimit["does"] | null,
     ];
+    const per = asked.perGiven(given);
     if (on === null) return missing("screen.ai.limit-covers-needed");
     if (counts === null) return missing("screen.ai.limit-counts-needed");
     if (per === null) return missing("screen.ai.limit-per-needed");
     if (does === null) return missing("screen.ai.limit-does-needed");
-    const amount = amountGiven(given);
+    const amount = asked.given(given);
     if ("missing" in amount) return amount;
     const limit = { covers: on, counts, per, amount, does };
     return { account: account.account, limits: limitsGiven(account, limit, [limit]) };
@@ -243,37 +282,9 @@ function limitForm(account: AiAccount, known: Known): View {
           choices: "plain",
         }),
       ),
-      layout(
-        "stack",
-        field({
-          name: at("unit"),
-          label: "screen.ai.limit-unit",
-          takes: {
-            one: [
-              ...currenciesOf(account, known).map((currency) => ({
-                value: `money ${currency}`,
-                words: called(currencyNamed(currency, language)),
-              })),
-              words("tokens"),
-              words("calls"),
-            ],
-          },
-          choices: "menu",
-        }),
-        field({
-          name: at("per"),
-          label: "screen.ai.limit-per",
-          takes: {
-            one: (["day", "month"] as const).map((value) => ({
-              value,
-              words: said(codeWord("ai-accounts.account-limit.per", value)),
-            })),
-          },
-          choices: "plain",
-        }),
-      ),
+      layout("stack", asked.unit, asked.per),
     ),
-    field({ name: at("amount"), label: "screen.ai.limit-most", takes: "line", most: 20 }),
+    asked.most,
     field({
       name: at("does"),
       label: "screen.ai.limit-does",
@@ -296,7 +307,8 @@ function daysOf(lines: readonly UseLine[], { back }: Looked, zone: string | null
 
 /** How many lines of use are shown at first. */
 const LINES = 8;
-/** What an account's use came to in the days looked at, each line as it was answered. */
+/** What use came to in the days looked at, each line as it was answered: one account's, or, where `accountNamed` is given,
+ *  one member's on every account. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 function lineTable(
@@ -304,23 +316,30 @@ function lineTable(
   looked: Looked,
   look: (some: Partial<Looked>) => void,
   known: Known,
+  accountNamed: UseSaid["accountNamed"],
 ): View {
   const newest = [...lines].sort((one, other) => other.day.localeCompare(one.day));
   return layout(
     "stack",
     newest.length === 0
-      ? layout("note", said("screen.ai.use-none"))
+      ? layout("note", said(accountNamed === undefined ? "screen.ai.use-none" : "screen.ai.use-none-yours"))
       : table<UseLine>({
-          name: "use",
+          name: accountNamed === undefined ? "use" : "use-yours",
           rows: looked.all ? newest : newest.slice(0, LINES),
-          key: (one) => [one.day, one.member, one.use, one.ai].join(" "),
+          key: (one) => [one.day, one.account, one.member, one.use, one.ai].join(" "),
           columns: [
             { heading: "screen.ai.use-day", cell: (one) => day(one.day), sortedBy: (one) => one.day },
-            {
-              heading: "screen.ai.use-member",
-              cell: ({ member }) => (member === null ? said("screen.ai.use-nobody") : memberNamed(member)),
-              sortedBy: ({ member }) => member ?? "",
-            },
+            accountNamed === undefined
+              ? {
+                  heading: "screen.ai.use-member",
+                  cell: ({ member }) => (member === null ? said("screen.ai.use-nobody") : memberNamed(member)),
+                  sortedBy: ({ member }) => member ?? "",
+                }
+              : {
+                  heading: "screen.ai.account",
+                  cell: ({ account }) => accountNamed(account),
+                  sortedBy: ({ account }) => account,
+                },
             {
               heading: "screen.ai.use-type",
               cell: ({ use }) => said(codeWord("ai-accounts", use)),
@@ -344,6 +363,15 @@ function lineTable(
   );
 }
 
+/** What is said of use beside its lines. */
+type UseSaid = {
+  /** What tells its buttons from another part's. */
+  readonly key: string;
+  /** The limits shown beside it. */
+  readonly limits: readonly LimitStanding[];
+  /** Names an account, where the lines are one member's own on every account; left out where they are one account's. */
+  readonly accountNamed?: (account: string) => View;
+};
 type UseShown = {
   readonly used: Reading<Used>;
   readonly zone: Reading<Answer<"teamZone">>;
@@ -353,49 +381,54 @@ type UseShown = {
 };
 const BARS = { money: "screen.ai.use-bars-money", calls: "screen.ai.use-bars-calls" } as const;
 
-/** The use of the account looked at: every line of it, beside its days as bars and its limits as meters. */
-// canon:rv0aqz — What reads at a glance on a dashboard
-function useOf(one: Listed, limits: readonly LimitStanding[], shown: UseShown, known: Known): ViewPart {
-  const { used, zone, looked, look, now } = shown;
-  return state(used, ({ each: [read] }) =>
-    read === undefined
-      ? null
-      : state(read, (all) => {
-          const over = daysOf(all, looked, zone.is === "read" ? zone.value.zone : null, now());
-          const lines = all.filter((line) => over.includes(line.day));
-          return layout(
-            "stack",
-            layout(
-              "usage",
-              lineTable(lines, looked, look, known),
-              layout(
-                "stack",
-                useByDay(BARS, lines, over, known),
-                ...(looked.back === 0 ? limits.map((limit) => limitUse(limit, known.language)) : []),
-              ),
-            ),
-            layout(
-              "acts",
-              press({
-                label: "screen.ai.use-before",
-                means: "screen.ai.use-before-means",
-                tone: "quiet",
-                key: one.account,
-                does: () => look({ back: looked.back + 1, all: false }),
-              }),
-              looked.back === 0
-                ? null
-                : press({
-                    label: "screen.ai.use-after",
-                    means: "screen.ai.use-after-means",
-                    tone: "quiet",
-                    key: one.account,
-                    does: () => look({ back: looked.back - 1, all: false }),
-                  }),
-            ),
-          );
-        }),
+/** The use of the account looked at. */
+const useOf = (one: Listed, limits: readonly LimitStanding[], shown: UseShown, known: Known): ViewPart =>
+  state(shown.used, ({ each: [read] }) =>
+    read === undefined ? null : useLooked(read, { key: one.account, limits }, shown, known),
   );
+/** Use in the thirty days looked at: every line of it, beside its days as bars and limits as meters. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+export function useLooked(
+  read: Reading<Answer<"aiUse">>,
+  { key, limits, accountNamed }: UseSaid,
+  { zone, looked, look, now }: Omit<UseShown, "used">,
+  known: Known,
+): View {
+  return state(read, (all) => {
+    const over = daysOf(all, looked, zone.is === "read" ? zone.value.zone : null, now());
+    const lines = all.filter((line) => over.includes(line.day));
+    return layout(
+      "stack",
+      layout(
+        "usage",
+        lineTable(lines, looked, look, known, accountNamed),
+        layout(
+          "stack",
+          useByDay(BARS, lines, over, known),
+          ...(looked.back === 0 ? limits.map((limit) => limitUse(limit, known.language)) : []),
+        ),
+      ),
+      layout(
+        "acts",
+        press({
+          label: "screen.ai.use-before",
+          means: "screen.ai.use-before-means",
+          tone: "quiet",
+          key,
+          does: () => look({ back: looked.back + 1, all: false }),
+        }),
+        looked.back === 0
+          ? null
+          : press({
+              label: "screen.ai.use-after",
+              means: "screen.ai.use-after-means",
+              tone: "quiet",
+              key,
+              does: () => look({ back: looked.back - 1, all: false }),
+            }),
+      ),
+    );
+  });
 }
 
 // ---- the part ----

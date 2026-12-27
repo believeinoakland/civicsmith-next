@@ -15,7 +15,9 @@ import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
-import { AT, account, catalog, limit, plan, teamsAi } from "./given.ts";
+import { rankingWith } from "../src/serving.ts";
+import { yours } from "../src/yours.ts";
+import { AT, account, byPart, catalog, limit, plan, teamsAi } from "./given.ts";
 
 const MEMBER = {
   member: "ana",
@@ -434,4 +436,118 @@ test("what came to nothing says why, with the way to begin again, and finishes n
     assert.deepEqual(acts, [], secret);
     assert.ok(says("screen.ai-connected.nothing-done") && says(why) && says(way), secret);
   }
+});
+
+// ---- Your AI ----
+
+const ME = { kind: "member", member: "ana" };
+const mineIs = account({ account: "AIACCT-7", name: "My key", owner: ME });
+const { explore: _, ...none } = byPart<object>({ served: false, code: "no_account" });
+const NOBODY = {
+  serving: none,
+  prefers: null,
+  paying: [],
+  ranking: null,
+  budgets: [],
+  order: { owner: ME, accounts: [] },
+  accounts: [],
+  removed: [],
+  canAdd: [],
+  checks: [],
+  suggestions: false,
+  told: [],
+  keptAway: { on: false, by: null, at: null, reason: null },
+};
+const served = { served: true, account: lineOf(account()), ai: "north-1" };
+const SERVED = {
+  ...NOBODY,
+  serving: { ...none, ask: served, draft: served, check: { served: false, code: "limit_reached" } },
+  paying: [lineOf(mineIs), lineOf(account())],
+  order: { owner: ME, accounts: ["AIACCT-7"] },
+  accounts: [mineIs],
+};
+const joined = { project: "PROJ-1", name: "Pothole repairs", position: "joined", active: true };
+const myAi = (over: object, more: Given = {}) =>
+  drawn(yours, {
+    ...more,
+    readings: {
+      mine: yes({ ...SERVED, ...over }),
+      catalog: yes(catalog()),
+      projects: yes({ given: [], each: [] }),
+      team: yes(teamsAi([lineOf(account())], { removed: null, federated: null })),
+      waits: waits(),
+      search: yes(settings),
+      zone: yes({ zone: "UTC" }),
+      used: yes({ given: null, each: [yes([])] }),
+      usedByMe: yes([line]),
+      ...more.readings,
+    },
+  });
+
+// canon:62q7rj — Your AI
+test("a member sees what serves them, by part, or why nothing does, and sets what is theirs", () => {
+  const { acts, says } = myAi({});
+  for (const { name } of [
+    OPS.rankAccounts,
+    OPS.preferAi,
+    OPS.switchAccount,
+    OPS.setLimits,
+    OPS.requireCheck,
+    OPS.switchSuggestions,
+    OPS.chooseSearch,
+    OPS.agreeToRecipient,
+  ])
+    assert.ok(acts.includes(name), name);
+  assert.ok(says("screen.your-ai.served-by") && says("ai-use.limit_reached"));
+  assert.ok(says("screen.ai.no-money"));
+  // One told of the provider already is asked nothing more of it.
+  const told = myAi({ told: [{ provider: "north", host: "north" }] });
+  assert.ok(!told.acts.includes(OPS.agreeToRecipient.name));
+});
+
+// canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+test("where no account reaches a member one line says so, and nothing of the assistant is offered", () => {
+  const { acts, says } = myAi(NOBODY, { readings: { usedByMe: yes([]) } });
+  assert.deepEqual(acts, []);
+  assert.ok(says("screen.your-ai.not-connected") && !says("screen.your-ai.serves") && !says("screen.your-ai.use"));
+  const inProject = yes({ given: [joined], each: [yes(teamsAi([account()]))] });
+  const there = myAi(NOBODY, { readings: { projects: inProject } });
+  assert.ok(there.says("screen.your-ai.projects-alone") && !there.says("screen.your-ai.not-connected"));
+});
+
+// canon:mpg6yx — A member can rank the AI accounts available to them
+test("a member moves their own accounts alone, and a ranking keeps what it says of other work", () => {
+  const others = [account(), account({ account: "AIACCT-2" })].map(lineOf);
+  assert.ok(!myAi({ paying: others }).acts.includes(OPS.rankAccounts.name));
+
+  const mine = lineOf(mineIs);
+  const [team] = others;
+  assert.ok(team !== undefined);
+  const there = (id: string): boolean => id !== "AIACCT-gone";
+  const before = ["AIACCT-gone", "AIACCT-5", "AIACCT-7", "AIACCT-1"];
+  // AIACCT-5 is another project's: it stays first, and never comes after the team's.
+  assert.deepEqual(rankingWith([team, mine], before, there), ["AIACCT-5", "AIACCT-1", "AIACCT-7"]);
+  assert.deepEqual(rankingWith([team, mine], ["AIACCT-7", "AIACCT-5"], there), ["AIACCT-5", "AIACCT-1", "AIACCT-7"]);
+  assert.deepEqual(rankingWith([mine, team], ["AIACCT-7", "AIACCT-5"], there), ["AIACCT-7", "AIACCT-5", "AIACCT-1"]);
+});
+
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+test("an account paid by use can be lent to a project its owner has joined, after they are told who pays; a subscription can't", () => {
+  const projects = yes({ given: [joined], each: [yes(teamsAi([]))] });
+  const lends = (kind: string) =>
+    myAi({}, { readings: { projects, catalog: yes(catalog({ plans: [plan({ kind })] })) } });
+  assert.ok(lends("pay_per_use").acts.includes(OPS.lendAccount.name));
+  assert.ok(lends("pay_per_use").says("screen.your-ai.lend-says"));
+  assert.ok(!lends("subscription").acts.includes(OPS.lendAccount.name));
+});
+
+// canon:62q7rj — Your AI
+test("what waits of a member's own account is met here, and an administrator is led elsewhere for the team's", () => {
+  const waiting = (account: string) =>
+    myAi({}, { administrator: true, readings: { waits: waits([{ about: "no_credit", account, since: AT }]) } });
+  assert.ok(waiting("AIACCT-7").says("ai-use.ai-attention.about.no_credit"));
+  assert.ok(!waiting("AIACCT-1").says("ai-use.ai-attention.about.no_credit"));
+  assert.ok(
+    waiting("AIACCT-1").says("screen.your-ai.waits-team") && !waiting("AIACCT-7").says("screen.your-ai.waits-team"),
+  );
 });

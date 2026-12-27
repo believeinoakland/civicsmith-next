@@ -5,7 +5,17 @@ import { type CodeIn, codeWord, type Said } from "@civicsmith/edge-words";
 import type { GiveForm, KeyholderLimit } from "@civicsmith/fleet-keyholder";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { AccountLimit, AccountOwner, Amount, LimitStanding, LimitUsed, Loan } from "@civicsmith/slice-ai-accounts";
-import type { AiId, AiPlanId, Estimate, Fact, ListedWords, Money, Span, UseTotals } from "@civicsmith/slice-ai-catalog";
+import type {
+  AiId,
+  AiPlanId,
+  Estimate,
+  Fact,
+  ListedWords,
+  Money,
+  Recipient,
+  Span,
+  UseTotals,
+} from "@civicsmith/slice-ai-catalog";
 import type { UseLine } from "@civicsmith/slice-ai-use";
 import type { IconName } from "@civicsmith/ui-assets";
 import {
@@ -159,16 +169,33 @@ export function receiversOf(known: Known, ais: readonly AiId[]): View {
     const ai = entryOf(known, id)?.ai;
     if (ai === undefined)
       return ["unread", undetermined(said(known.catalog === null ? "screen.ai.list-unread" : "screen.ai.not-in-list"))];
-    if (isOwn(ai)) return [`own ${ai.host}`, said({ key: "screen.ai.goes-to", values: { provider: ai.host } })];
-    const [provider, host] = [providerNamed(known, ai.provider), providerNamed(known, ai.host)];
-    return [
-      `${ai.provider} ${ai.host}`,
-      ai.provider === ai.host
-        ? said({ key: "screen.ai.goes-to", values: { provider } })
-        : said({ key: "screen.ai.goes-to-both", values: { provider, host } }),
-    ];
+    const to = recipientOf(ai);
+    return [recipientKey(to), recipientSaid(known, to)];
   });
   return sentences(...new Map(all).values());
+}
+
+const recipientOf = (ai: AnyAi): Recipient => (isOwn(ai) ? ai.recipient : { provider: ai.provider, host: ai.host });
+/** The recipients of what is sent to these AIs, each once. */
+// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+export const recipientsIn = (ais: readonly AnyAi[]): readonly Recipient[] => [
+  ...new Map(ais.map(recipientOf).map((one) => [recipientKey(one), one])).values(),
+];
+/** What tells one recipient from another. */
+export const recipientKey = ({ provider, host }: Recipient): string => `${provider} ${host}`;
+/** That what is sent goes to a recipient: the provider, and the host where that is another. */
+// canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+export function recipientSaid(known: Known, one: Recipient): View {
+  const own = known.catalog?.entries.find(
+    ({ ai }) => isOwn(ai) && recipientKey(ai.recipient) === recipientKey(one),
+  )?.ai;
+  const [provider, host] =
+    own !== undefined && isOwn(own)
+      ? [own.host, own.host]
+      : [providerNamed(known, one.provider), providerNamed(known, one.host)];
+  return one.provider === one.host || provider === host
+    ? said({ key: "screen.ai.goes-to", values: { provider } })
+    : said({ key: "screen.ai.goes-to-both", values: { provider, host } });
 }
 
 // ---- members and projects ----
@@ -233,7 +260,7 @@ export const amountOf = (amount: Amount, language: string): Said => ({
 export const sizeOf = (amount: Amount): number => (amount.in === "money" ? Number(amount.most.amount) : amount.most);
 
 /** What is left out of an amount because the provider hasn't said it, and the room kept for it meanwhile. */
-const unstatedOf = ({ unstated }: LimitUsed, language: string): View | null =>
+export const unstatedOf = ({ unstated }: LimitUsed, language: string): View | null =>
   unstated === null
     ? null
     : said({

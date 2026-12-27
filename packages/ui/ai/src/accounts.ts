@@ -479,6 +479,10 @@ export type RowOptions = {
   readonly sets: boolean;
   /** Whether the reader is an administrator, who alone lets a stopped account go on. */
   readonly administers: boolean;
+  /** Whether its place in the list is moved here. Where it isn't, no number is shown either. */
+  readonly moves: boolean;
+  /** Lending it, for whoever's own it is. */
+  readonly lending?: (account: AiAccount) => View | null;
   /** What the screen does once it was removed. */
   readonly removed?: (answer: Answer<"removeAccount">, name: string) => void;
 };
@@ -489,12 +493,12 @@ export type RowOptions = {
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 export function accountRow(account: AnyAccount | AccountLine, known: Known, options: RowOptions): View {
   const { account: id, name, plan, ais, on, owner } = account;
-  const { place, sets, administers, removed } = options;
+  const { place, sets, moves, administers, lending } = options;
   const held = planOf(known, plan);
   const whole = isWhole(account) ? account : null;
   return row({
     key: id,
-    mark: place === null ? withIcon("machine") : strong(called(String(place.at + 1))),
+    mark: place === null || !moves ? withIcon("machine") : strong(called(String(place.at + 1))),
     words: strong(called(name)),
     end: together(onOff(on), whole === null || !presents(whole) ? null : [space, healthOf(whole)]),
     beneath: line(
@@ -507,10 +511,10 @@ export function accountRow(account: AnyAccount | AccountLine, known: Known, opti
       layout("small", receiversOf(known, ais)),
       ...listingOf(account, known).map((one) => layout("small", one)),
       ...(whole === null ? [] : [...troubleOf(whole, administers, known), warningDue(whole, known)]),
-      sets ? acting(account, place, whole, removed) : null,
+      sets ? acting(account, whole, options) : null,
       whole === null
         ? asOthersSee(account, known)
-        : fold(`account-${id}`, "screen.ai.details", settingsOf(whole, held, known)),
+        : fold(`account-${id}`, "screen.ai.details", settingsOf(whole, held, known, lending)),
     ),
   });
 }
@@ -518,12 +522,11 @@ export function accountRow(account: AnyAccount | AccountLine, known: Known, opti
 /** Moving it in the list, switching it on or off, and removing it. */
 function acting(
   { account, name, on, owner }: AccountLine,
-  place: RowOptions["place"],
   whole: AiAccount | null,
-  removed: RowOptions["removed"],
+  { place, moves, removed }: RowOptions,
 ): View {
   const move = (label: Phrase, by: 1 | -1): View | null => {
-    if (place === null || place.order[place.at + by] === undefined) return null;
+    if (place === null || !moves || place.order[place.at + by] === undefined) return null;
     const accounts = moved(place.order, place.at, by);
     return act(OPS.orderAccounts, {
       key: `${account}${by}`,
@@ -586,7 +589,12 @@ function asOthersSee(account: AnyAccount | AccountLine, known: Known): View {
   );
 }
 
-const settingsOf = (account: AiAccount, plan: ListedPlan | null, known: Known): ViewPart =>
+const settingsOf = (
+  account: AiAccount,
+  plan: ListedPlan | null,
+  known: Known,
+  lending: RowOptions["lending"],
+): ViewPart =>
   layout(
     "box",
     plan === null || warningDue(account, known) !== null ? null : trainingWarning(plan, known.language),
@@ -595,7 +603,7 @@ const settingsOf = (account: AiAccount, plan: ListedPlan | null, known: Known): 
     account.free === null ? null : freeOf(account, account.free, known.language),
     usesOf(account, known.language),
     aisOf(account, known),
-    account.owner.kind === "member" ? lentOf(account, known) : openedOf(account),
+    ...(account.owner.kind === "member" ? [lentOf(account, known), lending?.(account) ?? null] : [openedOf(account)]),
   );
 
 /** What became of an account's key or sign-in once it was removed, here and with its provider. */
@@ -609,29 +617,33 @@ export const removedShown = ({ gone, atProvider }: Answer<"removeAccount">, name
 
 // ---- the accounts of a list ----
 
+/** What a list of accounts is drawn from: a team's or a project's AI, or a member's own page. */
+export type OwnersList = Pick<Answer<"ownersAi">, "accounts" | "order" | "removed">;
 /** An owner's accounts, in the order they are used: its own, and those it added that others opened. */
-export const inOrder = ({ accounts, order }: Answer<"ownersAi">): readonly AnyAccount[] =>
+export const inOrder = ({ accounts, order }: Pick<OwnersList, "accounts" | "order">): readonly AnyAccount[] =>
   order.accounts.flatMap((id) => accounts.filter(({ account }) => account === id));
 
 /** What a page remembers of the account removed last. */
 export type Removal = { readonly name: string; readonly answer: Answer<"removeAccount"> };
-export type ListOptions = Pick<RowOptions, "sets" | "administers"> & {
+export type ListOptions = Pick<RowOptions, "sets" | "administers" | "moves" | "lending"> & {
   readonly removed: Removal | null;
   readonly remember: (removed: Removal) => void;
-  /** What is said where there is no account. */
-  readonly none: Phrase;
+  /** What is said where there is no account, `null` where nothing is. */
+  readonly none: Phrase | null;
 };
 
 /** All of them, a row each, with what became of the one removed last; and those that were removed before, folded. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-export function accountList(ai: Answer<"ownersAi">, known: Known, options: ListOptions): View {
-  const { sets, administers, removed, remember, none } = options;
+export function accountList(ai: OwnersList, known: Known, options: ListOptions): View {
+  const { moves, removed, remember, none, ...shared } = options;
   const all = inOrder(ai);
   return layout(
     "stack",
     removed === null ? null : removedShown(removed.answer, removed.name),
     all.length === 0
-      ? layout("note", said(none))
+      ? none === null
+        ? null
+        : layout("note", said(none))
       : layout(
           "sheet",
           ...all.map((account) =>
@@ -641,13 +653,13 @@ export function accountList(ai: Answer<"ownersAi">, known: Known, options: ListO
                 order: ai.order.accounts,
                 owner: ai.order.owner,
               },
-              sets,
-              administers,
+              ...shared,
+              moves,
               removed: (answer, name) => remember({ answer, name }),
             }),
           ),
         ),
-    layout("note", said("screen.ai-providers.in-order-says")),
+    moves ? layout("note", said("screen.ai-providers.in-order-says")) : null,
     ai.removed === null || ai.removed.length === 0
       ? null
       : fold(
@@ -670,6 +682,6 @@ export function accountList(ai: Answer<"ownersAi">, known: Known, options: ListO
 
 /** What an account of an owner's is called, one removed among them; `null` where it isn't told. */
 export const nameIn =
-  ({ accounts, removed }: Answer<"ownersAi">) =>
+  ({ accounts, removed }: Pick<OwnersList, "accounts" | "removed">) =>
   (account: string): string | null =>
     [...accounts, ...(removed ?? [])].find((one) => one.account === account)?.name ?? null;

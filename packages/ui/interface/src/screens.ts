@@ -1,6 +1,6 @@
 // Every screen there is, by the package it comes from.
 
-import { aiConnected, aiForProject, aiProviders, connectAi } from "@civicsmith/ui-ai";
+import { aiConnected, aiForProject, aiProviders, connectAi, yourAi } from "@civicsmith/ui-ai";
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
@@ -82,4 +82,5 @@ export const SCREENS: readonly AnyScreen[] = [
   aiForProject,
   connectAi,
   aiConnected,
+  yourAi,
 ];

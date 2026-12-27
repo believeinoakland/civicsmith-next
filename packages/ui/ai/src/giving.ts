@@ -35,7 +35,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { isOwn, KEYHOLDER_LIMITS, type Known, keyGiven, limitsTold, space, told } from "./parts.ts";
+import { isOwn, KEYHOLDER_LIMITS, type Known, keyGiven, limitsTold, recipientsIn, space, told } from "./parts.ts";
 
 /** What each way of connecting asks of whoever connects, and whether what is given passes through the keyholder, whose
  *  limits are then told first. */
@@ -84,12 +84,8 @@ const missing = (what: Phrase): Missing => ({ missing: what });
 
 /** Who receives what is sent by a plan, as the page says it, for the record of what its reader was told. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-const recipientsOf = ({ plan }: ListedPlan, known: Known): readonly Recipient[] => {
-  const all = reachedBy(plan, known).map(({ ai }) =>
-    isOwn(ai) ? ai.recipient : { provider: ai.provider, host: ai.host },
-  );
-  return [...new Map(all.map((one) => [`${one.provider} ${one.host}`, one])).values()];
-};
+const recipientsOf = ({ plan }: ListedPlan, known: Known): readonly Recipient[] =>
+  recipientsIn(reachedBy(plan, known).map(({ ai }) => ai));
 /** The AIs a plan reaches. */
 export const reachedBy = (plan: string, { catalog }: Known) =>
   (catalog?.entries ?? []).filter(({ ai }) =>
