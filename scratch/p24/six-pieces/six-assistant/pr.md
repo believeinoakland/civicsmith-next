@@ -25,6 +25,7 @@ Nobody must act.
 - `fleet/agent`: the comment of `CallTold`: a call that its provider refused by its status took nothing but what is stated.
 - `slice/assistant` `assistantGate`: it admits what an account is chosen by, in every run that hasn't ended.
 - `slice/ai-use`: `AccountsForWork` gains `fits`, by which a call takes no more than what is left of its step's room, in money too; before, a step could spend all its tokens with a cent left of a limit. `slice/assistant` alone uses it.
+- `slice/ai-use`: a step's hold lapses half an hour after the last call it was allowed, so the room of a call under way is not given to others.
 - `slice/run-kinds`: `made` is given what was sent, `open.args` the run, and `same` `isOurs`; `ProposedAs` gains `within`. Its only users are the two packages here.
 - `app/plane`: `Installed` gains `AGENT` and `KEYHOLDER_ADDRESS`, both of which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
 
@@ -42,6 +43,7 @@ No question was raised for Bob.
 
 No known fault. What others owe, each with its notice:
 
+- Item 959, what an investigation says of accepted standards (`4fw5gj`): unit 12 of `owed/held-to.md`, which follows this pull request (`n5wy82mdp`).
 - Which accounts explore a question is given now (`explorersOf` in `app/plane`), and no test shows it. Exploring stands behind its bar (`gws219`).
 - The assistant is given no tool that proposes a recipe, a column type, a table's structure or an explanation of lint, since `substrate/analysis` tells it of none it holds (`n58czv8kk`).
 - After a stop a reading may be told as not known where its owner could say (`n90cjhnrm`, `intake/interpretation`).
@@ -50,11 +52,12 @@ No known fault. What others owe, each with its notice:
 
 ## Notices
 
-**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx` (`slice/assistant`), `n7wwzdh0k` (`app/plane`); and, of pull request 977, `n1vd9gvfh` (`slice/assistant`) and `ns4q2n2nb` (`app/plane`).
+**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx`, `n1yk3gms9`, `nphkvc1fr` (`slice/assistant`), `n7wwzdh0k` (`app/plane`); and, of pull request 977, `n1vd9gvfh` (`slice/assistant`) and `ns4q2n2nb` (`app/plane`).
 
 **Landed past,** each on a flaw or a changed requirement that this doesn't touch and that can't be met at once here:
 
 - Raised by this unit, for others (above): `n58czv8kk`, `n90cjhnrm`.
+- Item 959, on `slice/assistant` itself: `n5wy82mdp`, whose code is unit 12's of `owed/held-to.md`, after this lands.
 - `slice/restore`: `nz0rwrx20`, on the key by which marks are read; this only adds to its list of what is kept.
 - What a screen can't ask or be told: `naym66txk`, `n8rfyvhqh`, `nrqgnx3d7`, `nw7g5vgd9`, `nsrcm8z9f`, `nm9665gwp`.
 - Telephone numbers and home addresses (`vkn739`), in packages that read, hold or show documents: `n04n9c37c`, `nja4j5qwd`, `n63npa5s1`, `nb021mxsq`, `n990hegzh`, `nk34awmqs`, `n4v1a2xx0`, `nqtfgkrv0`, `nvvxm9m1n`, `nrbc6ntyd`, `nq7gh8sab`, `nv1vmzgtd`.
