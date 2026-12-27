@@ -13,9 +13,9 @@
 
 `slice/action-keeping`: for a case, each determination of an action was worked out three times over; now once for each reading.
 
-It stands on 3b-4, which lands first.
+**It stands on 3b-4, pull request 1111, which lands first**; until then its commits show here too.
 
-**Checked:** @@
+**Checked:** the types of all it touches and of `app/plane`. Before `main`, 3b-3, 8a and 3b-4 were joined, the suites of `slice/norm-answers`, `slice/action-dates` and `slice/action-keeping` passed. The rest is `ci`'s to say.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

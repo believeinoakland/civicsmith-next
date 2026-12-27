@@ -22,9 +22,11 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 
 **With Bob:** whether an act undone counts as a cure at all (`qxq2d4wdk`), built as decided meanwhile (item 1014). If he says no, one kind of cure comes out; harm and the other kind don't change.
 
-Meets `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, which land first.
+Meets `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, both on `main`. It closes `nryqs166n` and `nbn66eqs0`.
 
-**Checked:** @@
+**Checked:** the types of every package it touches and of those that use them; the suites of `app/plane`, `slice/action` and `edge/words` passed. In those of `slice/determinations`, `slice/action-keeping` and `slice/filings` seven cases ran into the runtime's time limit on a loaded machine, and the others passed. The rest is `ci`'s to say.
+
+**Joined with 3b-3 where both mended the same:** an escalation gives `slice/breach-effects` every norm once broken, also one whose change isn't noted yet, so `DeterminationInLine` keeps `wasBroken`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

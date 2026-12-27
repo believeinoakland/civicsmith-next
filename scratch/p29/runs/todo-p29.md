@@ -38,3 +38,7 @@
 - 14:54 HANDOFF = 1107 (documents), read by me; merge26.sh runs. Rows of 8b, C2, 10e, 10b and what lands are brought up to date at the end (branch claude/p29-handoff-2).
 - 15:01 1107 MERGED (handoff). 1104 (3b-3) on main. ARCH's order after 8a, each on its word: 1014 (not by us: no word of Bob's seen), 3b-4, 1108 (assistant), 8c, 10a, ui/ai, 10b if read, 1106.
 - 15:04 6b-2 C2 STOPPED: code all written (382f8a8a9), suite of slice/case-checks not run; unread 545d0f623, 9f2d98a9b, 382f8a8a9. left: units/br-6b2/c2/left.md.
+- 15:13 1109 (8a) on main, Port #28 has stopped. 1014 lands by Arch with Bob's word (typed to Port #27, 14:38). Then 3b-4: open its PR now, merge on Arch's word after 1014; 8c, 10a open but unmerged. No case may be published from a copy of the program until 6b-2 is in.
+- 15:14 3b-4 = 1111 OPEN (d26dab379), all read. Merge on Arch's word after 1014: merge26.sh 1111 nryqs166n,nbn66eqs0. 8c, 10a follow.
+- 15:18 8c = 1112 (6a6650e8e), 10a = 1113 (6f2d437f2) OPEN, stacked on 1111; all read. Notices and the order: units/landing.md. 1112's merge raises one on app/plane for normAnswersResting: close by hand. 10a's head has 2fbf13593.
+- 15:19 10b READ, no grave fault (bab80ddfc; 9c28dbefd unread); lands past ng2cn4z21 (it says less, nothing false). 10e READ (a32208863 unread). LANDER of 10b and 10e STARTED: reads both, joins br-10a, opens both PRs, unmerged. Only 8b's writer runs besides.
