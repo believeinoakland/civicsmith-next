@@ -63,15 +63,15 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { FalsifierMalformed, FalsifierUnaccounted, OfficeAnswer } from "@civicsmith/slice-basis";
+import type { FalsifierMalformed, FalsifierUnaccounted } from "@civicsmith/slice-basis";
 import type {
   Citing,
   ClaimMissing,
   HunchUncleared,
-  OfficeAnswerRefused,
   QuestionOpener,
   VersionLegless,
   VersionNotAccepted,
+  WordsAccuse,
 } from "@civicsmith/slice-citing";
 import type { Contents, NotCitableNow, ObservationWithdrawn, PlaceRefused } from "@civicsmith/slice-content";
 import type {
@@ -955,8 +955,7 @@ export type LegShowsNothing = "leg_shows_nothing";
 export type KindUnfit = "kind_unfit";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, whether it is a finding against an office,
- *  or `null` where that isn't asked (`againstOffice` of `slice/citing`), the persons in no public role the member means
+ *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means
  *  to name and whether something limited to a project is cited knowingly, neither said where it is left out, and what
  *  the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
  *  at all. Every obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does
@@ -964,7 +963,10 @@ export type KindUnfit = "kind_unfit";
  *
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A question
  *  reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation against an
- *  act says nothing of compliance. A wrong subject is reported on that document's resolutions just after, as the
+ *  act says which side says what had to be done and which what was done, and nothing of whether it was: the evidence
+ *  decides that in a determination. Words that say that somebody broke a rule are refused (`words_accuse`), in what
+ *  `turnedOut` says of the two sides too. `againstOffice` is read by nobody and kept nowhere: it may be left out, and
+ *  goes once nothing sends it. A wrong subject is reported on that document's resolutions just after, as the
  *  member's, with the claim concluded as the reason, or, where that begins with a web address, which nothing could cut
  *  from a reason later, with words that name the question instead. A side that came to be held no longer meanwhile stops
  *  nothing: the conclusion says what became of the conflict. Rung: reasoned. */
@@ -979,7 +981,8 @@ export type KindUnfit = "kind_unfit";
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export const concludeCandidate: Op<
   {
     readonly question: string;
@@ -987,7 +990,7 @@ export const concludeCandidate: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice: OfficeAnswer | null;
+    readonly againstOffice?: unknown;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
     readonly turnedOut: TurnedOut;
@@ -1015,7 +1018,7 @@ export const concludeCandidate: Op<
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
-  | OfficeAnswerRefused
+  | WordsAccuse
   | QuestionOver
   | TextMalformed,
   "authored"
