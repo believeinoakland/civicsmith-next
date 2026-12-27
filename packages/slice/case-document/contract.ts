@@ -1346,6 +1346,8 @@ export type FixedWordKey =
   | "rule.laid_votes"
   | "rule.laid_marks"
   | "rule.laid_elsewhere"
+  | "rule.laid_sums"
+  | "rule.sum_said"
   | "rule.dated"
   | "rule.copy_taken"
   | "rule.undated"

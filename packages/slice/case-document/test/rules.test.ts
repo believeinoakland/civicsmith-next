@@ -174,6 +174,8 @@ test("the page of an outcome opens with Civicsmith's sentences and holds every p
   for (const key of [
     "rule.read_by_machine",
     "rule.laid_elsewhere",
+    "rule.laid_sums",
+    "rule.sum_said",
     "rule.laid_votes",
     "rule.laid_day",
     "rule.gave_nothing",

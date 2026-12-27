@@ -386,6 +386,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.laid_votes": "For the count:",
   "rule.laid_marks": "For what kind of document it is:",
   "rule.laid_elsewhere": "Also in that document:",
+  "rule.laid_sums": "Every sum of money in that document:",
+  "rule.sum_said": "The sum just named is another one, in the team's words: {says}",
   "rule.dated": "It gives {day} as its own day:",
   "rule.copy_taken": "It gives no day of its own; its copy was taken on {day}.",
   "rule.undated": "It gives no day of its own.",
@@ -414,7 +416,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.by_list":
     "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
   "rule.teams_word":
-    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
+    "These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise.",
   "against.had_to_follow": "Against {office}. What it had to do, by {cited_as}: {words}",
   "against.compared_with": "Against {office}, compared with {cited_as}, and not as something it had to do: {words}",
   "against.condition": "What was done: {what}",
