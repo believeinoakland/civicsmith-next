@@ -52,3 +52,4 @@
 - 15:51 1115 with main (1108, 1110) joined: 92c9f2b06, pushed as its run before ends green (3 of 4 shares are). LAST HANDOFF being written on claude/p29-handoff-2.
 - 15:56 1115's run on five units GREEN; joined head 92c9f2b06 in ci. Handoff = 1117, merged after 1115.
 - 15:58 1115 MERGED, and with it 1111 to 1114; 32 notices closed. 1117 merges.
+- 16:01 1117 MERGED (the last handoff). ns2qjd1x0 closed (registered in app/plane with 1115). PORT #29 HAS NOTHING RUNNING AND STOPS HERE. Left on branches: claude/br-6b2 382f8a8a9, claude/br-6b2-d 86eb7c121, claude/br-8b abfe1f96b; every other of its branches is wholly on main.
