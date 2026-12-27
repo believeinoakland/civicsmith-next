@@ -406,6 +406,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
+  "refusal.fact.changed": "Not as you were shown it",
+  "refusal.fact.bound_of": "What the limit is on",
+  "refusal.fact.most": "The most it may be",
   // What stands in the way of a case.
   "refusal.fact.check": "Check that fails",
   "refusal.fact.want": "Still needed",

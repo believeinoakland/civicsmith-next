@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@civicsmith/dist-ai-list": "workspace:*",
+    "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
     "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",
@@ -67,6 +68,7 @@
     "@civicsmith/slice-ai-use": "workspace:*",
     "@civicsmith/slice-answer-check": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
+    "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-breach-effects": "workspace:*",
@@ -117,6 +119,7 @@
     "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-restore": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
+    "@civicsmith/slice-run-kinds": "workspace:*",
     "@civicsmith/slice-run-web": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-standing-acts": "workspace:*",

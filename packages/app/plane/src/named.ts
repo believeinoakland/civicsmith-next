@@ -1,0 +1,80 @@
+// What some words of an op's answer are of: every document, thing of the record and piece of a project's work that they
+// name by its id. It is read from the ids that stand in what was asked and answered, so that no op's answer can come to
+// name something more that nobody says.
+import { INFORMATION_ID } from "@civicsmith/intake-capture";
+import { type Id, type JsonValue, parseAnnotationId, parseId } from "@civicsmith/kernel-grammar";
+import type { WordsOf } from "@civicsmith/slice-run-kinds";
+
+/** What the root knows of an id: whether the shared record holds it; whose work it is, where a project's; and the
+ *  documents removed within the last hour, whose words an op that was answering meanwhile may still have given. */
+export type Known = {
+  readonly isHeld: (id: Id<string>) => boolean;
+  readonly workOf: (id: Id<string>) => Id<string> | null;
+  readonly goneLately: () => ReadonlySet<string>;
+};
+
+/** Any id of the record's grammar, whatever its kind. */
+const ANY_ID = /^[A-Z]{2,}-\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const PROJECT = /^PROJ-/u;
+/** The id a text is, or that of what an annotation's stands on; `null` for any other text. */
+function idIn(text: string): Id<string> | null {
+  const annotation = parseAnnotationId(text);
+  if (annotation.ok) return annotation.value.parts.target;
+  return ANY_ID.test(text) ? (text as Id<string>) : null;
+}
+/** The project whose work an object says it is of, or is asked of. */
+const projectIn = (value: JsonValue): Id<string> | null =>
+  isObject(value) && typeof value.project === "string" && PROJECT.test(value.project)
+    ? (value.project as Id<string>)
+    : null;
+const isObject = (value: unknown): value is { readonly [key: string]: JsonValue } =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Takes what was asked and what was answered, and returns what the words are of. All that stands with a project's id,
+ *  under the field `project`, is of that project's work, and so is all within it; what was asked of a project alone is
+ *  of it, whatever the answer says. */
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+export const named =
+  ({ isHeld, workOf, goneLately }: Known) =>
+  (asked: JsonValue, answered: JsonValue = null): WordsOf => {
+    const documents = new Set<Id<string>>();
+    const things = new Set<Id<string>>();
+    const work = new Map<string, WordsOf["work"][number]>();
+    let gone: ReadonlySet<string> | null = null;
+    const names = (id: Id<string>, within: Id<string> | null) => {
+      const isProject = PROJECT.test(id);
+      const project = within ?? (isProject ? null : workOf(id));
+      if (project !== null) work.set(`${project} ${id}`, { project, what: id });
+      if (isProject) return;
+      const isDocument = parseId(INFORMATION_ID, id).ok;
+      if (isHeld(id)) (isDocument ? documents : things).add(id);
+      // One removed long ago is named by its id alone, and no word of the answer is of it.
+      else if (isDocument) {
+        gone ??= goneLately();
+        if (gone.has(id)) documents.add(id);
+      }
+    };
+    const walks = (value: JsonValue, outer: Id<string> | null): void => {
+      if (typeof value === "string") {
+        const id = idIn(value);
+        if (id !== null) names(id, outer);
+      } else if (Array.isArray(value)) for (const one of value) walks(one, outer);
+      else if (isObject(value)) {
+        const within = projectIn(value) ?? outer;
+        for (const [key, one] of Object.entries(value)) {
+          walks(key, within);
+          walks(one, within);
+        }
+      }
+    };
+    walks(asked, null);
+    walks(answered, projectIn(asked));
+    return { documents: [...documents], things: [...things], work: [...work.values()] };
+  };
+
+/** The same of what the team has published, or of what came published from elsewhere: whose work it was once is told to
+ *  everyone, so it is of no project's own. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export const namedInPublic =
+  (known: Known) =>
+  (asked: JsonValue, answered: JsonValue = null): WordsOf => ({ ...named(known)(asked, answered), work: [] });

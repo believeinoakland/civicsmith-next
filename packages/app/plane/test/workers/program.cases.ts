@@ -10,6 +10,7 @@ import { compose } from "../../src/compose.ts";
 import { answer, publicFile } from "../../src/door.ts";
 import { Strangers } from "../../src/strangers.ts";
 import {
+  AssistantDesk,
   CLAIM,
   HOME,
   holding,
@@ -897,6 +898,23 @@ export const Cases = casesObject({
       assert.equal((await told(wrong)).ok, false);
       assert.ok(((await state.storage.getAlarm()) ?? Infinity) <= hours(1), "a refused attempt is settled in the hour");
     },
+
+  // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+  // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
+  "the assistant's worker is answered at the entrypoint of its own, and nobody at the team's address": async (
+    state,
+    env,
+  ) => {
+    const { ask, installed } = await started(state, env);
+    const next = {
+      method: "POST",
+      body: JSON.stringify({ held: { run: "no-run", segment: "one", bearer: "none" }, did: null }),
+    };
+    const said = await AssistantDesk.fetch(new Request("https://desk/next", next), installed);
+    assert.deepEqual(await said.json(), { desk: { halt: true } });
+    const outside = await ask("/next", next);
+    assert.deepEqual(await refusal(outside), [404, "path_unknown"]);
+  },
 
   "the entry gives the object what the platform says of a caller and never what the caller says, and pages to the interface":
     async (_, env) => {
