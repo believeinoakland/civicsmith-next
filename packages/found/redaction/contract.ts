@@ -94,7 +94,9 @@ export type LeftOut =
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
-   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. */
+   *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. And what a
+   *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
+   *  comments that no page lists. */
   | "hidden_words";
 
 /**
@@ -239,7 +241,9 @@ export interface RedactOptions {
  * it, whole or, in a hidden part, four words together, and everything that was not marked reads as it did. Never rejects.
  *
  * Per format: a PDF's earlier revisions, attachments, actions, signatures and second set of properties never stay, nor a
- * picture or a drawing no page paints. An
+ * picture or a drawing no page paints, nor a second form of a picture, nor a carried font no page shows text in. A PDF's
+ * copy is made of what its pages lead to and of its bookmarks, labels, form, structure and layers, each with what the
+ * format says it holds and nothing else; where something in one can't be read, and so not judged, no copy is made. An
  * office or OpenDocument file keeps its other parts as they were; macros, embedded files and stored copies of bound data
  * never stay. Of a web page only what it shows is kept, with the attributes and styles that say how: its scripts, templates
  * and comments, what it carries in addresses of its own, and all that is not known to be for its reader go, whatever they
