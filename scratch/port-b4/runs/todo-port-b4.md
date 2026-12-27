@@ -116,3 +116,6 @@
 - 971: three small mends put in by its last reader; I read the diff, then auto-merge
 - 965 at 0ac51a659 with 971(62194af67) in; ready; land right after 971 (merge main/971's last commit in if needed)
 - s2 mended 0630b3b1d (+598/-245); second reading started -> readS2b.md; for Arch at landing: unseenConflicts untold; note on a leg only to who may be told of the conflict
+- 971 81e4ee057 read by me: AUTO-MERGE ON, merged.sh 971 n7rk0wb7r runs. 951 is on main (Port B #5)
+- 965 36a01a419 (971 whole + main) pushed; a chain merges it after 971 and closes nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf. Then: tell Arch and B5; notice for (d); look at ntk3p16wc, nnp66pceb
+- 971 ci failed on formatting only: 1253357d8 pushed; 965 9527b9044. s2's reader ab54122 waits on a Bash permission prompt
