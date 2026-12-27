@@ -17,9 +17,10 @@ type Did = C.DeterminationsChanged["did"];
  *  falling nor its being replaced is among what sets the record's flag. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export const EFFECTS = Object.freeze({
-  determine: { tells: "made", ofEarlier: null, ofCured: false, look: true, rewrites: true },
+  begin: { tells: "made", ofEarlier: null, ofCured: false, look: true, rewrites: true },
   supersede: { tells: "made", ofEarlier: "superseded", ofCured: true, look: true, rewrites: true },
   reevaluate: { tells: "settled", ofEarlier: null, ofCured: true, look: true, rewrites: true },
+  cause: { tells: "cause", ofEarlier: null, ofCured: false, look: false, rewrites: true },
   expunge: { tells: "expunged", ofEarlier: null, ofCured: false, look: false, rewrites: true },
 } as const satisfies Readonly<
   Record<

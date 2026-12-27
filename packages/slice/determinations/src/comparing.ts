@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-work";
 import { contradictionOf } from "@civicsmith/slice-contradiction-acts";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { mayBeLaid, type NotAnOffice } from "@civicsmith/slice-norm-answers";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { comparisonRead, holdApart, openAfter, openSeen, putAside } from "./comparisons.ts";
@@ -33,7 +34,20 @@ import {
   tooMany,
 } from "./judging.ts";
 import { idOf, type State } from "./state.ts";
-import { accept, atField, listOf, oneOf, orNull, overBound, parser, refuse, row, shape, text } from "./values.ts";
+import {
+  accept,
+  atField,
+  lays,
+  listOf,
+  oneOf,
+  orNull,
+  overBound,
+  parser,
+  refuse,
+  rowCompared,
+  shape,
+  text,
+} from "./values.ts";
 import { textOf } from "./words.ts";
 
 type Judged<T, K extends string> = Outcome<T, K, OffendingItems>;
@@ -43,7 +57,13 @@ type Judged<T, K extends string> = Outcome<T, K, OffendingItems>;
 const NAMED = { project: text, event: text, office: text } as const;
 const isProposal = shape({
   ...NAMED,
-  norms: listOf(shape({ norm: text, portion: orNull(text), rows: listOf(row) })),
+  norms: listOf(
+    shape({
+      ...{ norm: text, portion: orNull(text) },
+      rows: listOf(rowCompared),
+      found: listOf(shape({ question: text, lays })),
+    }),
+  ),
   unanswered: listOf(text),
 });
 const said = shapes.text;
@@ -69,7 +89,7 @@ export const PARSE = {
 export const askForComparison: typeof C.askForComparison = act("ask_for_comparison", PARSE.ask, "reversible");
 export const proposeComparison: typeof C.proposeComparison = propose("propose_comparison", PARSE.propose, {
   purpose:
-    "Sets what norms require beside what an office did, row by row, for a member who will judge it. It says how the two sit in each row, and never whether the act complied: it has no place for an outcome.",
+    "Sets what norms require beside what an office did, row by row, for a member, with passages found for the questions of each norm's list. It says how the two sit in each row, and never whether the act complied: it has no place for an outcome, nor for a yes or a no. A passage found counts once a member lays it.",
   args: proposedShape(
     shapes.record("The comparison.", {
       project: said("The project it is for."),
@@ -99,6 +119,13 @@ export const proposeComparison: typeof C.proposeComparison = propose("propose_co
                   drafted: shapes.orNull(shapes.json("The mark of a draft it began as; null for none.")),
                 }),
               ),
+            }),
+          ),
+          found: shapes.list(
+            "Passages found for the questions of the norm's published list; none where it has no list.",
+            shapes.record("One thing found.", {
+              question: said("The question's key in the list, as a read of the norm's answers gives it."),
+              lays: shapes.json("What a member would lay before it, in the form that read_before_laying takes."),
             }),
           ),
         }),
@@ -142,12 +169,12 @@ function judgeCompared(
   asked: { readonly event: string; readonly office: string; readonly norms: readonly Named[] },
 ): Judged<
   { readonly act: ActJudged; readonly norms: readonly Named[] },
-  "event_unknown" | "entity_unknown" | C.NotAnOffice | NormUnheld | "arguments_malformed"
+  "event_unknown" | "entity_unknown" | NotAnOffice | NormUnheld | "arguments_malformed"
 > {
   const act = judgeAct(eyes, asked);
   if (!act.ok) return act;
   if (asked.norms.length === 0) return refuse("arguments_malformed", atField("norms"));
-  const norms = allOf(asked.norms, (one) => judgeNamed(eyes, act.value, one));
+  const norms = allOf(asked.norms, (one) => judgeNamed(eyes, one));
   if (!norms.ok) return norms;
   const twice = namedTwice(norms.value);
   return twice === null
@@ -180,6 +207,16 @@ function proposingIn(state: State, ctx: CallContext, project: unknown) {
   if (reads === "part") return accept(new Eyes(state, ctx, answered.value));
   return refuse(acts.may || acts.why === "not_a_session" ? "not_a_participant" : acts.why);
 }
+/** Why the first passage found that couldn't be laid is refused, or `null`. */
+async function foundBarred(state: State, ctx: CallContext, { project, event, office, norms }: C.ComparisonProposal) {
+  for (const { norm, portion, found } of norms)
+    for (const { question, lays: laid } of found) {
+      const of = { ...{ project, event, office, norm, portion }, question };
+      const may = await mayBeLaid(state.given.answers, ctx, of, laid);
+      if (!may.ok) return may;
+    }
+  return null;
+}
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
 // canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
 export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, { request, proposal }) => {
@@ -196,6 +233,7 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
     ctx,
     norms.flatMap(({ rows }) => piecesInRows(rows)),
   );
+  const barred = await foundBarred(state, ctx, proposal);
   return state.transact(ctx, (tx) => {
     const now = proposingIn(state, ctx, proposal.project);
     if (!now.ok) return now;
@@ -203,6 +241,7 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
     const compared = judgeCompared(eyes, proposal);
     if (!compared.ok) return compared;
     const { act, norms: named } = compared.value;
+    if (barred !== null) return barred;
     const rows = allOf(norms, ({ norm, rows: all }) => {
       const held = normText(eyes, norm);
       return allOf(all, (one) => judgeRow(eyes, pieces, held, one));

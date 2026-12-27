@@ -22,13 +22,14 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import { answersWrote, removeAnswers } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
 import { actOn, actOnProject } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { contentKept } from "./comparisons.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { CAUSE_GONE, EFFECTS } from "./effects.ts";
-import { type ActorRefused, actorRefused, determinationSeen, type Eyes, mayAct } from "./eyes.ts";
+import { type ActorRefused, actorRefused, determinationSeen, type Eyes, eyesOn, mayAct } from "./eyes.ts";
 import { tell, tellUnderHold } from "./feed.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, WORDS } from "./tables.ts";
@@ -62,20 +63,36 @@ type Target = {
   readonly rows: readonly { readonly table: TableDeclaration; readonly key: Row }[];
   /** An act that `slice/breach-effects` keeps, by which determination the feed names, and whether any of it stands. */
   readonly effect: { readonly act: string; readonly told: C.DeterminationId; readonly stands: boolean } | null;
+  /** An act that `slice/norm-answers` keeps, on an act and a norm of the project, and whether its words are there. */
+  readonly answer: { readonly act: string; readonly stands: boolean } | null;
 };
-const stands = ({ rows, effect }: Target): boolean => rows.length > 0 || effect?.stands === true;
+const stands = ({ rows, effect, answer }: Target): boolean =>
+  rows.length > 0 || effect?.stands === true || answer?.stands === true;
 
 /** The rows of what an act wrote: a text in each of its slots; or, of an act on what a breach did or what cured it, that
  *  `slice/breach-effects` holds it. Why something was expunged is no such text: it can't be cut later. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function ofAct(state: State, ctx: CallContext, id: string): Target | null {
   const kept = actKept(state, id);
+  const answered = kept === null ? answersWrote(state.given.answers, ctx, id) : null;
+  if (answered !== null) {
+    const eyes = eyesOn(state, ctx, answered.of.project);
+    return eyes === null
+      ? null
+      : { eyes, over: eyes.project, rows: [], effect: null, answer: { act: id, stands: answered.stands } };
+  }
   if (kept === null) {
     const wrote = state.effects?.wrote(ctx, id) ?? null;
     const seen = wrote === null ? null : determinationSeen(state, ctx, wrote.told);
     return wrote === null || seen === null
       ? null
-      : { eyes: seen.eyes, over: wrote.over, rows: [], effect: { act: id, told: wrote.told, stands: wrote.stands } };
+      : {
+          eyes: seen.eyes,
+          over: wrote.over,
+          rows: [],
+          effect: { act: id, told: wrote.told, stands: wrote.stands },
+          answer: null,
+        };
   }
   if (kept.on === null || kept.did === "expunge") return null;
   const { on, slots } = kept;
@@ -84,14 +101,14 @@ function ofAct(state: State, ctx: CallContext, id: string): Target | null {
   const rows = state
     .rows(sql`SELECT slot FROM ${WORDS} WHERE act = ${id} ORDER BY slot`)
     .map(({ slot = null }) => ({ table: WORDS, key: { act: id, slot, on_bundle: on } }));
-  return { eyes, over: idOf(on), rows, effect: null };
+  return { eyes, over: idOf(on), rows, effect: null, answer: null };
 }
 function ofComparison(state: State, ctx: CallContext, proposal: string): Target | null {
   const kept = contentKept(state, ctx, proposal);
   if (kept === null) return null;
   const { eyes, table } = kept;
   const rows = table === null ? [] : [{ table, key: { proposal, project: eyes.project } }];
-  return { eyes, over: eyes.project, rows, effect: null };
+  return { eyes, over: eyes.project, rows, effect: null, answer: null };
 }
 type Found = { readonly over: Id<string>; readonly asked: readonly What[] };
 /** Everything named, by the record it is of; or why it can't go: each that never held words here or that the caller may
@@ -191,6 +208,12 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
           { ground: on, hold, reason: why.words },
         ) ?? null));
   if (barred !== null) return barred;
+  const answers = targets.flatMap((one) => (one.answer?.stands === true ? [one.answer.act] : []));
+  const kept =
+    answers.length === 0
+      ? null
+      : removeAnswers(state.given.answers, tx, ctx, answers, { ground: on, hold, reason: why.words });
+  if (kept !== null) return kept;
   const texts = new Map([["reason", why] as const]);
   if (over === eyes.project) {
     for (const { proposal = null } of [...rows.values()].map(({ key }) => key))

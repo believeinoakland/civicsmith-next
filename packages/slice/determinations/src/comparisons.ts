@@ -1,16 +1,19 @@
 // The comparisons held apart, and what becomes of each. An open one is drawn on by a determination, and leaves for the
 // tables that go along with a copy; or it is set aside, for good.
+
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import type { LaidAsked, NormRead } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
+import { type ActOf, readFor } from "./answers.ts";
 import { type Eyes, eyesOn } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
-import type { DeterminationKept } from "./kept.ts";
-import { normTold } from "./norms.ts";
+import { isGone } from "./gone.ts";
+import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
-import { eventNow, officeNow, sameAct } from "./spelling.ts";
+import { eventNow, normKey, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -108,6 +111,43 @@ export function contentKept(
   }
   return null;
 }
+type NormNamed = Pick<NormKept, "norm" | "portion">;
+/** Every document that something found would lay. */
+function documentsLaidIn(lays: LaidAsked): readonly string[] {
+  if (lays.lays !== "look") return [lays.of.document];
+  return [
+    ...[...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => document),
+    ...lays.terms.map(({ piece }) => piece.document),
+  ];
+}
+/** Whether every document of it is in the record still, so that it may be laid. */
+const isAllHeld = ({ state }: Eyes, lays: LaidAsked): boolean =>
+  documentsLaidIn(lays).every((document) => !isGone(state, document));
+/** By what one thing laid is the same as another, however its kind or its day was given: the passage, or all of a look. */
+const passageOf = (lays: LaidAsked): unknown => (lays.lays === "look" ? lays : [lays.lays, lays.shows]);
+/** What the comparison that a determination drew on found for a question of a norm that nobody laid there yet, as far as
+ *  the call sees every document of it. What of it was laid or left out is no more to be laid. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly NormRead[]): readonly C.FoundToLay[] {
+  const row = eyes.state.row(sql`SELECT content FROM ${COMPARISON_CONTENT} WHERE proposal = ${kept.comparison}`);
+  if (row === null) return [];
+  return readAs<C.ComparisonProposal>(row.content).norms.flatMap((one) => {
+    const at = kept.norms.findIndex((its) => normKey(its.norm, its.portion) === normKey(one.norm, one.portion));
+    const norm = kept.norms[at];
+    const read = reads[at];
+    if (norm === undefined || read === undefined || !eyes.sees(norm.norm)) return [];
+    return one.found.flatMap(({ question, lays }) => {
+      const its = read.answers.find((each) => each.question === question);
+      if (its === undefined) return [];
+      const taken = [...its.laid, ...its.leftOut.flatMap(({ what }) => ("laid" in what ? [what.laid] : []))];
+      const same = written(passageOf(lays));
+      const isTaken = taken.some(({ asLaid }) => asLaid !== null && written(passageOf(asLaid)) === same);
+      const isSeen = documentsLaidIn(lays).every((document) => eyes.sees(document));
+      const isLeft = !isTaken && isSeen && isAllHeld(eyes, lays);
+      return isLeft ? [{ norm: norm.norm, portion: norm.portion, question, lays }] : [];
+    });
+  });
+}
 type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
 function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boolean {
   const seesCalculation = (id: string): boolean => {
@@ -119,8 +159,9 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
     eyes.sees(event) &&
     eyes.seesEntity(office) &&
     content.norms.every(
-      ({ norm, rows }) =>
+      ({ norm, rows, found }) =>
         eyes.sees(norm) &&
+        found.every(({ lays }) => documentsLaidIn(lays).every((document) => eyes.sees(document))) &&
         rows.every(
           ({ requires, did }) =>
             eyes.sees(requires.document) &&
@@ -143,14 +184,17 @@ export function comparisonRead(eyes: Eyes, { content, event, office }: Compariso
     event: eventNow(state, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
-      const told = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
-      const isBenchmark = told.binds?.answer === "benchmark";
+      const [read = null] = readFor(state, ctx, { project: eyes.project, event, office } as ActOf, [
+        { norm: one.norm as NormNamed["norm"], portion: one.portion as NormNamed["portion"] },
+      ]);
+      const isBenchmark = read?.binds?.answer === "benchmark";
       const rows = one.rows.map((row) => ({
         ...row,
         reading: isBenchmark && row.reading === "diverges" ? ("below_benchmark" as const) : row.reading,
         note: isKept(row) ? null : row.note,
       }));
-      return { ...one, rows, removed: toldTo(eyes, notesOf(told.inForce?.removed, told.binds?.removed)) };
+      const found = one.found.filter(({ lays }) => isAllHeld(eyes, lays));
+      return { ...one, rows, found, removed: toldTo(eyes, notesOf(read?.inForce?.removed, read?.binds?.removed)) };
     }),
     withheld: content.norms.some(({ rows }) => rows.some(isKept)),
     removed: eventGone(eyes, event),

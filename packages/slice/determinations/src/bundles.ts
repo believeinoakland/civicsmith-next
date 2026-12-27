@@ -32,8 +32,16 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
 import { openToAll } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
+import { heldFor, isBroken } from "./answers.ts";
 import { DETERMINATION_ID } from "./declare.ts";
-import { type DeterminationStated, determinationKept, latestLook, type RowKept, restsAt } from "./kept.ts";
+import {
+  type DeterminationKept,
+  type DeterminationStated,
+  determinationKept,
+  latestLook,
+  type RowKept,
+  restsAt,
+} from "./kept.ts";
 import { notesKept } from "./noted.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
@@ -155,7 +163,13 @@ export function determinationDocument(
   stated: DeterminationStated,
   rests: readonly FindingNamed[],
   wordsAt: WordsAt,
+  now: Pick<DeterminationKept, "cause"> | null = null,
 ): Document {
+  // A cause is found only while a norm reads that it wasn't followed, or a search would tell of a breach that isn't there.
+  const isBreached = heldFor(state, stated, stated.norms, null).some((one) => isBroken(one?.reads));
+  const causeBy = now === null ? stated.causeShownBy : (now.cause?.shownBy ?? null);
+  const said = now === null ? wordsAt : now.cause === null ? null : wordsKept(state, now.cause.act);
+  const causeAt = isBreached ? (said?.("cause") ?? null) : null;
   const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const isKept = notesKept(state, state.given.whole(), "anyone");
@@ -181,14 +195,10 @@ export function determinationDocument(
         stated.norms.flatMap(({ rows }) => rows.flatMap(rowNames)),
         "row",
       ),
-      ...all(
-        stated.norms.flatMap(({ questions }) => questions),
-        "open_question",
-      ),
-      ...all(evidenceNamed(stated.causeShownBy ?? []), "cause"),
+      ...all(evidenceNamed(causeBy ?? []), "cause"),
     ],
     shown: [
-      ...shownAs("cause", wordsAt("cause")),
+      ...shownAs("cause", causeAt),
       ...stated.norms.flatMap(({ norm, place, rows }) =>
         rows.flatMap((row, at) =>
           row.noted && isOpen(norm) && isForAll(row) ? shownAs("note", wordsAt(noteSlot(place, at))) : [],
@@ -207,6 +217,7 @@ function documentNow(state: State, bundle: string): Document {
     kept,
     restsAt(state, latestLook(state, kept.determination).act),
     wordsKept(state, kept.act),
+    kept,
   );
 }
 

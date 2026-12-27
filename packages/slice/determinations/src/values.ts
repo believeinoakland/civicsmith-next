@@ -76,12 +76,32 @@ export const wording: Check = (value) =>
   isObject(value) && text(value.words) && Object.hasOwn(value, "drafted") && Object.keys(value).length === 2;
 export const piece: Check = shape({ document: text, address: text });
 /** One row of a comparison, in a determination and in what is proposed for one alike. */
-export const row: Check = shape({
+const ROW = {
   requires: piece,
   did: orNull(either(shape({ piece }), shape({ calculation: text }))),
-  reading: oneOf("aligns", "diverges", "open"),
   note: orNull(wording),
-});
+} as const;
+export const row: Check = shape(ROW);
+/** A row of a comparison, which says how the two sit. */
+export const rowCompared: Check = shape({ ...ROW, reading: oneOf("aligns", "diverges", "open") });
+/** What would be laid before a question. Whoever keeps what is laid reads it whole and judges it (`mayBeLaid`); here is
+ *  asked only that it can be. */
+const laidDocument: Check = shape({ document: text, as: text, marks: listOf(piece), dated: orNull(piece) });
+export const lays: Check = either(
+  shape({
+    lays: oneOf("passage", "keeper"),
+    of: laidDocument,
+    shows: piece,
+    day: orNull(piece),
+    votes: orNull(shape({ inFavor: piece, against: piece, present: orNull(piece) })),
+  }),
+  shape({
+    lays: oneOf("look"),
+    listed: listOf(laidDocument),
+    held: listOf(shape({ day: text, of: laidDocument })),
+    terms: listOf(shape({ term: text, piece })),
+  }),
+);
 export const evidence: Check = either(shape({ piece }), shape({ question: text }));
 export const ground: Check = either(
   shape({ ground: oneOf("unlawful_to_hold", "confidential") }),
