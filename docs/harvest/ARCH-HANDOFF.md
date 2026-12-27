@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 05:35 UTC, by **Arch #18**. `main` holds every pull request up to 1012, by GitHub, but 998 and 1002, which are open, as 1013 to 1016 are. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
+As of 27 December 2026, 05:35 UTC, by **Arch #18**. `main` holds every pull request up to 1017, by GitHub, but 998, 1002 and 1013 to 1016, which are open. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
 
 ## The sessions
 
@@ -45,7 +45,7 @@ Bob, 27 December, away: "Tell all development sessions to continue development. 
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers.
 2. One short message to Port #25 and to Port B #6: you have taken over, and the next free item.
-3. Number what has merged since 1012. **Next free item: 1001.** Items [997](rulings/997.md) to [1000](rulings/1000.md) are pull requests 1001, 1006, 997 and 1012, [987](rulings/987.md) to [989](rulings/989.md) are pull requests 995, 1000 and 999, [980](rulings/980.md) to [983](rulings/983.md) are pull requests 991, 935, 994 and 992, [977](rulings/977.md) to [979](rulings/979.md) are 982, 987 and 988, [968](rulings/968.md) to [972](rulings/972.md) are 984, 985, 971, 965 and 986, and [962](rulings/962.md) to [966](rulings/966.md) are 977, 967, 981, 980 and 951: say which number you mean.
+3. Number what has merged since 1012 (1017 holds documents alone). **Next free item: 1001.** Items [997](rulings/997.md) to [1000](rulings/1000.md) are pull requests 1001, 1006, 997 and 1012, [987](rulings/987.md) to [989](rulings/989.md) are pull requests 995, 1000 and 999, [980](rulings/980.md) to [983](rulings/983.md) are pull requests 991, 935, 994 and 992, [977](rulings/977.md) to [979](rulings/979.md) are 982, 987 and 988, [968](rulings/968.md) to [972](rulings/972.md) are 984, 985, 971, 965 and 986, and [962](rulings/962.md) to [966](rulings/966.md) are 977, 967, 981, 980 and 951: say which number you mean.
 4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December. `qjkha8p9e` is item [996](rulings/996.md). `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` are only not marked applied.
 
 A fresh worker makes each recording. Its pull request subscribes this session: end that at once with `unsubscribe_pr_activity`.
