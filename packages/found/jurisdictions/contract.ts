@@ -1155,24 +1155,28 @@ export type RuleListHeld = {
 
 /** Takes two texts of a law, and returns whether they are the same words: compared letter for letter and by letter case,
  *  but for spacing, line breaks and the hyphens that break a word at one, and how a quotation mark, an apostrophe or a
- *  dash is drawn, which a copy's making changes. A word, a digit or a stop more or less is another text. */
+ *  dash is drawn or letters are joined ("ﬁ" for "fi"), which a copy's making changes. A word, a digit or a stop more or less is another text. */
 export const sameRuleText: (a: string, b: string) => boolean = sameRuleTextImpl;
 
 /** What is found for a rule: its `list`; `other_wording`, that the view has a list for that citation and that it is tied
- *  to other words, so that the text held was amended, is an older one, or was misread, with those lists' ids; or `none`.
- *  Only `list` ever leads to an outcome. */
+ *  to other words, so that the text held was amended, is an older one, or was misread, with those lists' ids;
+ *  `other_citation`, that lists of the view have these very words and the citation given isn't that of one, or doesn't
+ *  tell of which, with their ids, so that whoever holds the rule is told that its citation is what stands in the way; or
+ *  `none`. Only `list` ever leads to an outcome. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleListFound =
   | { readonly found: "list"; readonly held: RuleListHeld }
-  | { readonly found: "other_wording"; readonly lists: readonly string[] }
+  | { readonly found: "other_wording" | "other_citation"; readonly lists: readonly string[] }
   | { readonly found: "none" };
 /** Takes a view, the words of a rule or of the portion of it at issue as a team holds them, whole, and its citation or
  *  `null`; and returns the list of that rule. It is found by the words alone, against the list's text and each other
- *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`. But two
- *  places may pass one text, with other exceptions and other calendars, and a view may have the list of one alone: so a
- *  citation given that lacks a number of the list's own, in its order, finds `none`, however the code's name is written;
- *  and of several lists with the same words it is the one cited, or `none` where that is no single one. With no citation
- *  the words alone are gone by. Words that hold more or less than the rule's text or a printing find none.
+ *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`, where it
+ *  names the code and the section as the list does. But two places may pass one text, with other exceptions and other
+ *  calendars, and a view may have the list of one alone: so a citation given must have the numbers of the list's own,
+ *  each whole and in their order, however the code's name is written. It may stop at the section where the list's goes on
+ *  to a part of it ("§ 54954.2" for "§ 54954.2(a)(1)"). Any other finds `other_citation`; and so it is where several
+ *  lists have the same words and the citation names no single one. With no citation the words alone are gone by. Words
+ *  that hold more or less than the rule's text or a printing find none.
  *  Never throws. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export const ruleListFor: (

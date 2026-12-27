@@ -9,7 +9,7 @@
 //
 // What this misses: whatever says it with none of these words ("the mayor ignored the council", "went behind the
 // board's back", "the rule is broken each time", "exceeded its powers", "had no right to"), a rule called by its name
-// alone ("ignored Section 12", "broke Measure A"), a rule named further off or across a comma, a misspelling, and words
+// alone ("ignored Measure A"), a rule named further off or across a comma, a misspelling, and words
 // of wrong that name no rule ("corrupt", "guilty", "improper", "covered up"). What it stops though harmless: a denial, a
 // question or a condition in the same words ("did not violate", "how can this be done without violating the Act?"), a
 // private person's or a thing's failing ("the tenant failed to pay", "the pump failed to start"), and a report of what
@@ -20,15 +20,15 @@ import type { LanguageWord } from "../../contract.ts";
 
 const R = String.raw;
 
-/** What a rule is called by. */
-const RULE = R`(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?)`;
+/** What a rule is called by, a section or an article by its number among it. */
+const RULE = R`(?:laws?|by-?laws?|rules?|regulations?|statutes?|ordinances?|codes?|charters?|constitution|acts?|resolutions?|polic(?:y|ies)|procedures?|standards?|requirements?|dut(?:y|ies)|obligations?|orders?|injunctions?|mandates?|guidelines?|protocols?|(?:§{1,2}|(?:sections?|sec\.|articles?)\s)\s?\d[\w.:-]*(?:\(\w+\))*)`;
 /** Up to four words between a verb and the rule it is done to: none that joins another thought or turns the verb into
  *  another ("broke down", "broke off"), no stop, no comma, and no mark that a quotation begins or ends with. */
 const APART = R`(?:(?!(?:that|which|who|when|while|where|because|after|before|as|if|and|or|but|about|for|with|from|under|over|by|to|on|at|in|into|down|up|out|off|away|through|even|ground)\s)[^\s.,;:!?()\[\]"“”„«»]+\s+){0,4}`;
 /** An adverb or two, which leave a verb what it is. */
 const ADVERBS = R`(?:(?:[a-z]+ly|even|ever|once|yet|also|again|still|always|in\s+fact)\s+){0,2}`;
-/** A verb denied: "did not", "didn't", "never". */
-const DENIED = R`(?:(?:did|does|do|has|have|had|was|were|is|are|will|would|could|can)(?:n['’]t|\s+not|\s+never)|never|cannot|can['’]t|won['’]t)`;
+/** A verb denied: "did not", "didn't", "never", "has not been". */
+const DENIED = R`(?:(?:did|does|do|has|have|had|was|were|is|are|will|would|could|can)(?:n['’]t|\s+not|\s+never)(?:\s+(?:been|being))?|never|cannot|can['’]t|won['’]t)`;
 const WAS = R`(?:was|were|has\s+been|have\s+been|had\s+been|being|got)`;
 
 const word = (re: string): Omit<LanguageWord, "basis"> => ({ pattern: { re, flags: "i" } });
@@ -40,7 +40,7 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   // "in violation of", "violations of the Act"; but not the notice or citation that is called so, nor what an inspector
   // counts on somebody's property or in the street.
   word(
-    R`(?<!\b(?:notices?|citations?|tickets?|fines?)\s+(?:of|for)\s+(?:an?\s+)?)(?<!\b(?:parking|traffic|speeding|moving|meter|housing|building|health|fire|zoning|noise)\s+(?:code\s+)?)violations?`,
+    R`(?<!\b(?:notices?|citations?|tickets?|fines?)\s+(?:of|for)\s+(?:an?\s+)?)(?<!\b(?:parking|traffic|speeding|moving|meter|housing|building|health|fire|zoning|noise|curfew|red[\s-]light(?:\s+camera)?)\s+(?:code\s+)?)violations?`,
   ),
   // "breached", "in breach of"; but not of data, nor of what holds water or a network.
   word(
@@ -52,9 +52,14 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   word(R`br(?:eak|eaks|oke|oken|eaking)\s+${APART}${RULE}`),
   word(R`${RULE}\s+(?:(?:that|which)\s+)?${WAS}\s+${ADVERBS}broken`),
   word(R`(?:law|rule)[\s-]?break(?:ing|ers?)`),
-  // "failed to post", "failure to answer", "neglected to ask"; but not what a vote or a motion fails to get.
+  // "the rule was ignored".
   word(
-    R`(?:fail(?:s|ed|ing|ures?)?|neglect(?:s|ed|ing)?|omit(?:s|ted|ting)?)\s+to(?!\s+(?:pass|carry|win|get|gain|garner|receive|obtain|secure|attract|reach|achieve|advance)\b)(?=\s+[a-z])`,
+    R`${RULE}\s+(?:(?:that|which)\s+)?(?:is|are|${WAS})\s+${ADVERBS}(?:ignored|disregarded|disobeyed|defied|bypassed|circumvented|evaded|skirted)`,
+  ),
+  // "failed to post", "failure to answer", "neglected to ask"; but not what a vote or a motion fails to get, a court's
+  // "failure to appear", nor people who don't come to agree.
+  word(
+    R`(?:fail(?:s|ed|ing|ures?)?|neglect(?:s|ed|ing)?|omit(?:s|ted|ting)?)\s+${ADVERBS}to(?!\s+(?:appear|agree|pass|carry|win|get|gain|garner|receive|obtain|secure|attract|reach|achieve|advance)\b)(?=\s+[a-z])`,
   ),
   // "failed in its duty", "neglected their obligations", "dereliction of duty".
   word(
@@ -66,17 +71,21 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
   word(R`non-?\s?complian(?:ce|t)|non-?\s?complying|out\s+of\s+compliance`),
   word(R`non-?\s?conform(?:ance|ity)`),
   word(R`refus(?:e|es|ed|ing|als?)\s+to\s+(?:comply|obey|(?:follow|observe|honou?r|respect)\s+${APART}${RULE})`),
-  // "did not follow its own policy", "hasn't met the standard", "without following the procedure"; a board that did not
-  // meet, and staff who did not follow up, are none.
+  // "did not follow its own policy", "is not following the law", "hasn't met the standard", "without following the
+  // procedure"; a board that did not meet, staff who did not follow up, and a chair who can't keep order are none.
   word(
-    R`(?:${DENIED}\s+${ADVERBS}(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed)|without\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
+    R`(?:${DENIED}\s+${ADVERBS}(?:follow|obey|observe|respect|honou?r|uphold|satisfy|fulfill?|meet|keep(?!\s+order\b)|heed|met|kept|upheld|(?:follow|obey|observ|respect|honou?r|satisfi|fulfill|heed)ed|(?:follow|obey|observ|respect|honou?r|uphold|satisfy|fulfill|meet|keep|heed)ing)|without\s+(?:follow|obey|observ|respect|honou?r|satisfy|fulfill|meet|heed)ing)\s+${APART}${RULE}`,
   ),
   word(
-    R`(?:${DENIED}\s+${ADVERBS}(?:abided?|adhered?|conform(?:ed)?|ke(?:ep|pt))\s+(?:by|to|with)|without\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
+    R`(?:${DENIED}\s+${ADVERBS}(?:abided?|abiding|adhered?|adhering|conform(?:ed|ing)?|ke(?:ep|pt)|keeping)\s+(?:by|to|with)|without\s+(?:abiding|adhering|complying|conforming)\s+(?:by|to|with))\s+${APART}${RULE}`,
+  ),
+  // "not in accordance with the charter", "inconsistent with state law".
+  word(
+    R`(?:(?:${DENIED}|not)\s+${ADVERBS}(?:in\s+(?:accordance|line|keeping|conformity)|consistent)|inconsistent)\s+with\s+${APART}${RULE}`,
   ),
   // "the rule was not followed", "requirements that were never met".
   word(
-    R`${RULE}\s+(?:(?:that|which)\s+)?(?:was|were|is|are|has|have|had)(?:n['’]t|\s+not|\s+never)\s+(?:been\s+)?${ADVERBS}(?:followed|obeyed|observed|respected|honou?red|heeded|met|kept|upheld|satisfied|fulfilled|complied\s+with|adhered\s+to)`,
+    R`${RULE}\s+(?:(?:that|which)\s+)?(?:was|were|is|are|has|have|had)(?:n['’]t|\s+not|\s+never)\s+(?:be(?:en|ing)\s+)?${ADVERBS}(?:followed|obeyed|observed|respected|honou?red|heeded|met|kept|upheld|satisfied|fulfilled|complied\s+with|adhered\s+to)`,
   ),
   // "ignored the rule", "flouted the ordinance", "in defiance of a court order".
   word(R`flout(?:s|ed|ing)?`),

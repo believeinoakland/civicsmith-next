@@ -35,7 +35,11 @@ const ALIKE: readonly (readonly [RegExp, string])[] = [
   [new RegExp(` (?=${MARK})(?!(?<=\\d )${MARK}+\\d)|(?<=${MARK}) (?!(?<=\\d${MARK}+ )\\d)`, "gu"), ""],
 ];
 const plain = (text: string): string =>
-  ALIKE.reduce((left, [signs, one]) => left.replace(signs, one), text.normalize("NFC")).trim();
+  ALIKE.reduce(
+    (left, [signs, one]) => left.replace(signs, one),
+    // A PDF often gives "ffi" or "fl" as the one sign it was printed with.
+    text.normalize("NFC").replace(/[\ufb00-\ufb06]/g, (sign) => sign.normalize("NFKC")),
+  ).trim();
 
 /** Whether two texts made plain are one, a hyphen that ended a line in either being there or not. */
 function alike(a: string, b: string): boolean {
@@ -78,16 +82,35 @@ function listsOf(view: View): readonly Held[] {
     .sort((a, b) => (a.holds.list < b.holds.list ? -1 : 1));
 }
 
-/** Whether a citation as somebody writes it can be the list's: it has the numbers of the list's own, in their order.
- *  The name of a code is written in too many ways to be held to one. */
-function mayCite(own: string, given: string): boolean {
-  const numbers: readonly string[] = given.match(/\d+/g) ?? [];
-  let at = 0;
-  return (own.match(/\d+/g) ?? []).every((one) => {
-    at = numbers.indexOf(one, at) + 1;
-    return at > 0;
-  });
+/** The numbers of a citation, each whole: "54954.2", "9-3" and "21a" are one number each. */
+const numbersOf = (citation: string): readonly string[] =>
+  plain(citation)
+    .toLowerCase()
+    .match(/\d+\p{L}*(?:[.:-]\d+\p{L}*|-\p{L}(?!\p{L}))*/gu) ?? [];
+const IN_BRACKETS = /\([^()]*\)/g;
+
+/** Whether a citation as somebody writes it can be the list's: it has the numbers of the list's own, in their order, or
+ *  stops at the section, where the list's goes on to a part of it in brackets. The name of a code is written in too many
+ *  ways to be held to one, and a citation without a number tells nothing. */
+export function mayCite(own: string, given: string): boolean {
+  const numbers = numbersOf(given);
+  /** How many of the numbers given are gone by once all of these are found, or 0. */
+  const past = (wanted: readonly string[]): number => {
+    let at = 0;
+    return wanted.every((one) => {
+      at = numbers.indexOf(one, at) + 1;
+      return at > 0;
+    })
+      ? at
+      : 0;
+  };
+  if (past(numbersOf(own)) > 0) return true;
+  const section = past(numbersOf(own.replace(IN_BRACKETS, " ")));
+  return section > 0 && section === numbers.length && !(given.match(IN_BRACKETS) ?? []).some((one) => /\d/.test(one));
 }
+
+/** What a citation calls the code, by its letters alone: what stands before its first number. */
+const codeOf = (citation: string): string => (/^\D*/.exec(citation)?.[0] ?? "").replace(/\P{L}+/gu, "").toLowerCase();
 
 export const ruleListFor: typeof RuleListFor = (view, rule) => {
   const { words, citation } = (isObj(rule) ? rule : {}) as Raw;
@@ -96,15 +119,24 @@ export const ruleListFor: typeof RuleListFor = (view, rule) => {
   const worded = lists.filter(
     ({ holds }) => read !== null && [holds.rule.text, ...holds.rule.printings].some((one) => alike(plain(one), read)),
   );
-  const isCited = ({ holds }: Held): boolean => sameRuleText(holds.rule.citation, citation);
+  const ids = (some: readonly Held[]) => some.map(({ holds }) => holds.list);
+  /** Of some lists those that the citation is of: written alike, else of the code and section, else of the section. */
+  const cited = (some: readonly Held[], byNumberAlone: boolean): readonly Held[] => {
+    if (!isStr(citation)) return byNumberAlone ? some : [];
+    const exact = some.filter(({ holds }) => sameRuleText(holds.rule.citation, citation));
+    if (exact.length > 0) return exact;
+    const may = some.filter(({ holds }) => mayCite(holds.rule.citation, citation));
+    const named = may.filter(({ holds }) => codeOf(holds.rule.citation) === codeOf(citation));
+    return named.length > 0 || !byNumberAlone ? named : may;
+  };
   if (worded.length > 0) {
-    const meant = worded.filter(({ holds }) => !isStr(citation) || mayCite(holds.rule.citation, citation));
-    const cited = meant.filter(isCited);
-    const [only, ...others] = cited.length > 0 ? cited : meant;
-    return only !== undefined && others.length === 0 ? { found: "list", held: shown(only) } : { found: "none" };
+    const [only, ...others] = cited(worded, true);
+    return only !== undefined && others.length === 0
+      ? { found: "list", held: shown(only) }
+      : { found: "other_citation", lists: ids(worded) };
   }
-  const cited = lists.filter(isCited).map(({ holds }) => holds.list);
-  return cited.length > 0 ? { found: "other_wording", lists: cited } : { found: "none" };
+  const reworded = cited(lists, false);
+  return reworded.length > 0 ? { found: "other_wording", lists: ids(reworded) } : { found: "none" };
 };
 
 export function ruleList(list: string): RuleListHeld | null {

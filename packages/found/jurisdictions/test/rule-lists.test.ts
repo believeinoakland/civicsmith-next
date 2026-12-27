@@ -12,8 +12,8 @@ import {
 } from "../contract.ts";
 import { heldLists } from "../src/lists/held.ts";
 import { type PastList, pastLists } from "../src/lists/past.ts";
-import { knownAmong } from "../src/rule-lists.ts";
-import { combine, list as profiles, validate } from "./support.ts";
+import { knownAmong, mayCite } from "../src/rule-lists.ts";
+import { combine, get, list as profiles, validate } from "./support.ts";
 
 const TEST_PLACE = "test-port-ellery";
 const CONTRACTS = "port-ellery-contracts-over-50000";
@@ -43,6 +43,11 @@ const digest = (value: unknown): string =>
 test("a list's digest is that of its data, and each version before it has its line, the last with what the list corrects", () => {
   for (const { holds, sha256 } of heldLists) {
     assert.equal(sha256, digest(holds), `${holds.list}: a list once shipped is changed by a new version alone`);
+    const named = get(holds.place)?.rule_lists ?? [];
+    assert.ok(
+      named.some(({ list }: { list: string }) => list === holds.list),
+      `${holds.list}: its own place names it`,
+    );
     const before = pastLists.filter(({ list }) => list === holds.list).sort((a, b) => a.version - b.version);
     assert.deepEqual(
       before.map(({ version }) => version),
@@ -68,9 +73,12 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
     found(rule.text.replace("public sitting", "pub-\n  lic\nsitting"), "Port Ellery Bylaws, s. 21"),
     CONTRACTS,
   );
-  assert.deepEqual(found(rule.text, "Marlow County Code § 9-3"), { found: "none" });
+  for (const others of ["Marlow County Code § 9-3", "Marlow County Code § 4-21", "Marlow Code § 21A", "the purchasing bylaw"])
+    assert.deepEqual(found(rule.text, others), { found: "other_citation", lists: [CONTRACTS] }, others);
   const amended = rule.text.replace("£50,000", "£60,000");
   assert.deepEqual(found(amended, "P.E.B.L. §21"), { found: "other_wording", lists: [CONTRACTS] });
+  assert.deepEqual(found(amended, "PEBL 21"), { found: "other_wording", lists: [CONTRACTS] });
+  assert.deepEqual(found(amended, "Marlow County Code § 21"), { found: "none" });
   assert.deepEqual(found(amended), { found: "none" });
   assert.deepEqual(found(`${rule.text} And more.`), { found: "none" });
   assert.deepEqual(found("", rule.citation), { found: "other_wording", lists: [CONTRACTS] });
@@ -80,6 +88,15 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
   assert.deepEqual(ruleListFor(null as never, null as never), { found: "none" });
 });
 
+test("a citation may stop at the section, and names no other part of it", () => {
+  const own = "Cal. Gov. Code § 54954.2(a)(1)";
+  for (const given of [own, "Gov. Code, § 54954.2, subd. (a)(1)", "Government Code section 54954.2", "§ 54954.2(a)"])
+    assert.ok(mayCite(own, given), given);
+  for (const given of ["Gov. Code § 54954.2(a)(2)", "Gov. Code § 54954.25", "Gov. Code § 54954", "the Brown Act"])
+    assert.ok(!mayCite(own, given), given);
+  assert.ok(!mayCite("City Charter, preamble", "Marlow Charter § 4"));
+});
+
 test("two texts are one but for spacing, a hyphen at a line's end and how a mark is drawn", () => {
   for (const [a, b] of [
     ["the town's “public” sitting — first", 'the  town’s\n"public" sitting – first'],
@@ -87,6 +104,7 @@ test("two texts are one but for spacing, a hyphen at a line's end and how a mark
     ["a vote", "a vo\u00ad\nte"],
     ["§ 5(a) , and £50,000", "§5 (a), and £ 50,000"],
     ["within 10–12 days", "within 10-\n12 days"],
+    ["No officer shall", "No o\ufb03cer shall"],
   ] as const) {
     assert.ok(sameRuleText(a, b), a);
     assert.ok(sameRuleText(b, a), b);
@@ -203,12 +221,30 @@ test("the accusing words of English: each form of them, and not the plain words 
     "dereliction of duty",
     "The lease shows non-conformance with the code.",
     "An unconstitutional order.",
+    "The city is not following its own policy.",
+    "The city has not been following the law.",
+    "The department hasn't been complying.",
+    "The council isn't abiding by its rules.",
+    "The rules are not being followed.",
+    "The purchasing rules were ignored.",
+    "The sale was not in accordance with the charter.",
+    "The clerk did not follow § 2.20.080.",
+    "The award was contrary to § 21.",
+    "The mayor broke Section 5.",
+    "The clerk has failed repeatedly to answer.",
   ])
     assert.ok(accuses(text), text);
   for (const text of [
     "The council did not vote on the contract before 3 March.",
     "The clerk posted the agenda 56 hours before the meeting.",
     "The motion failed to pass.",
+    "The motion failed for want of a second.",
+    "The defendant failed to appear.",
+    "A warrant for failure to appear was issued.",
+    "The council failed to agree on a date.",
+    "The chair could not keep order.",
+    "The camera recorded 300 red light violations.",
+    "The council did not discuss Section 12.",
     "The motion failed to receive a second.",
     "The committee did not meet in August.",
     "Staff did not follow up.",
