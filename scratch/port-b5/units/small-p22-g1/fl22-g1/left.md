@@ -1,0 +1,1 @@
+Pull request 869 is open; nothing left but the merge (the workflow's). Commit 3, a refusal in validate of words that refer back to a group, was added by the lander. Commits 2 and 3 were not read blind.
