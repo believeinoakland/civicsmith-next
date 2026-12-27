@@ -18,3 +18,7 @@
 - 13:51 1099 MERGED (7b).
 - 13:53 br-6b2 §14 and part A READ BLIND (a7f2a951d, 54c7a7d18: 17 mends, to be read by B's writer first). STARTED: B on claude/br-6b2 itself. Then C1 (after B), D (after B and 3b-4; D also: stoodFor in slice/norm-answers, answers handed on in app/plane).
 - 13:56 br-8c (8c, 1100's two commits, norm-answers n06b9qf4c) WRITTEN (3e3698427, unread); blind reader STARTED. Lands after 3b-3 and 8a; notices in its left.md.
+- 13:59 ARCH: 1100 is on main (8c merges main before it lands); slice/filings is free for 9b, which waits for the reading of 3b-4.
+- 14:01 10a's 0815eb538 READ (two mends 2fbf13593). br-10b (10b) WRITTEN (0ba47c91a, unread); blind reader STARTED (reads 2fbf13593 too). OPEN on slice/determinations once 3b-3 is on main: FoundToLay carries no draft mark, so what a comparison found can't be laid as the assistant's: a unit after 3b-3.
+- 14:03 ui/matter = pp80yv in the canon; its keys are on claude/br-10a (br-10b merges 10a in before it lands).
+- 14:09 6b-2 B WRITTEN (9227b4def six mends of §14, 761166c91 code). STARTED: C1 on claude/br-6b2, reads both first. D when 3b-4 is read: its own branch claude/br-6b2-d, from claude/br-6b2 at 761166c91 with br-3b4 merged in. Several packages don't compile on br-6b2 until C1, C2, D.
