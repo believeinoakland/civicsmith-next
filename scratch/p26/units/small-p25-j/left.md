@@ -1,4 +1,2 @@
-Unit sm-25-j is done: branch claude/sm-25-j at 92d8cd1c32ffcea26efd61474d302d36f6fa855f, pushed, no pull request opened; body.md is its description.
-Left: a blind read; then landing. If claude/ui-action merges first, take wentFrom (packages/ui/projects/src/parts.ts) in place of removedSaid in src/themes.ts.
-What lacks the note beneath: docs/engineering/slices/port/owed/fl25-j.md.
-Notices of 935 this meets, to be closed by its pull request (closed by nobody yet): ui/subjects n2k453bbz npfg423ey nz12jh8m5 nq2scdpsk n7vk84c8q nhhq9fa06 nwdmq7wdv ndqs8c7qh nt90m43fz nttqa8aze n6y5hsng8 nyk33156n np82fyw2f nk36e0gkk nncrnn1gm n6yyb9zp9 nrcwfnskm nysnafefq; ui/document ne2m5mm39 nq9k0z2gb; ui/find nfq9jbtxz; ui/settings n9c8rnsva; ui/entry nhjxsbwfz. Asking nothing of the screens as they are (nothing there shows it): ui/subjects n0p6y3j5k n57a1qgpc, ui/find n93fskkg4, ui/document nw0d72m59. n1vfgepd3 in part (whyRemoved is shown nowhere). ui/projects npxm65b0r goes with claude/ui-action.
+Unit sm-25-j: read by a fresh reader, mended, pushed at 96d1499ed, pull request open. Commits nobody but the reader has read: 20439df20, 96d1499ed.
+Left: ui/projects Themes with claude/ui-action (npxm65b0r); three flaw notices raised beneath: ns2gwprd0, nwm90013f, n8s85ms61.
