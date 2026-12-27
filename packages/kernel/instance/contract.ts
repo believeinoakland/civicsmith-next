@@ -584,9 +584,10 @@ export type PlacesFact<T> =
  *  - `faster`: a request that the place answers faster: what it is called, under which ordinance, and within what time.
  *  - The rest say each where the law stands by which the office must help a person word a request (`assist`), release the
  *    rest of a record that is partly exempt (`segregate`), refuse in writing (`refuseInWriting`), give electronic records
- *    electronically (`electronic`), charge no more than a copy costs (`cost`), an electronic one too (`costElectronic`),
- *    and let a person look at a record and photograph it (`inspectAndPhotograph`); and by which it may not go by what the
- *    records are wanted for (`purpose`). */
+ *    electronically (`electronic`), charge no more than a copy costs unless a law sets a fee (`cost`), nor for an electronic one unless data must be
+ *    compiled, extracted or programmed for it (`costElectronic`), and let a person look at a record and photograph it
+ *    (`inspectAndPhotograph`); and by which it may not go by what the records are wanted for (`purpose`). Each says where
+ *    alone: places that differ on one each ask it, by a law of their own. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 export type RecordsHelp = {

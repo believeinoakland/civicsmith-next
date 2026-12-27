@@ -53,6 +53,7 @@ type Owned = Pick<
     | "courtNotice"
     | "deadlineRules"
     | "heldPlaces"
+    | "recordsHelp"
     | "instanceReport"
     | "placesToTurnTo"
     | "teamDescription"
@@ -74,7 +75,7 @@ type Owned = Pick<
   Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof importArrivals, "readDocketNow" | "stopBringing" | "takeUpBringing" | "watchDocket"> &
   Pick<typeof inquiry, "answerWait" | "personsNamed" | "remindMeOfWait" | "takeUpQuestion"> &
-  Pick<typeof operations, "checkNow" | "declineWatch" | "takeVersion"> &
+  Pick<typeof operations, "checkNow" | "declineWatch" | "readWatch" | "takeVersion"> &
   Pick<typeof projectJournal, "remindMeOfMilestone"> &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<typeof registerImports, "setWatched" | "stopAlert" | "stopReading" | "takeOverStanding"> &
@@ -173,9 +174,11 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readFollowNow: opRef("read_follow_now"),
   readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),
+  readWatch: opRef("read_watch"),
   recentlyResolved: opRef("recently_resolved"),
   recordCheck: opRef("record_check"),
   recordReading: opRef("record_review_reading"),
+  recordsHelp: opRef("records_help"),
   remindMe: opRef("remind_me"),
   remindMeOfMilestone: opRef("remind_me_of_milestone"),
   remindMeOfStep: opRef("remind_me_of_step"),

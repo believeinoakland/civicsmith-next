@@ -19,6 +19,7 @@ import {
   reminding,
   settingAside,
   settling,
+  stopping,
   takingUp,
   waiting,
   writing,
@@ -164,10 +165,6 @@ const PRESSED: readonly Row[] = [
   { op: OPS.checkNow, draw: (_, __, on) => act(OPS.checkNow, { on, args: () => ({ act: on }) }) },
   { op: OPS.takeOverAct, draw: (_, __, on) => act(OPS.takeOverAct, { on, args: () => ({ act: on }) }) },
   {
-    op: OPS.stopAct,
-    draw: (_, __, on) => act(OPS.stopAct, { on, tone: "quiet", args: () => ({ act: on, reason: null }) }),
-  },
-  {
     op: OPS.takeOverFollow,
     draw: (_, __, followed) => act(OPS.takeOverFollow, { args: () => ({ followed }) }),
   },
@@ -256,6 +253,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.writeToSharers, draw: writing },
   { op: OPS.answerStage, draw: answering },
   { op: OPS.stopFollow, draw: ending },
+  { op: OPS.stopAct, draw: stopping },
   { op: OPS.decideNoticed, draw: deciding },
   { op: OPS.askOfNoticed, draw: asking },
   { op: OPS.dismissLead, draw: dismissing },

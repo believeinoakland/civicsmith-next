@@ -256,6 +256,8 @@ export const watchReliersOf =
     Promise.all(
       watches.map(async (id) => {
         const watch = { of: "address", id } as const;
+        // Most are linked to no plan, and nothing more is read of them.
+        if (linksOfWatch(state, watch).length === 0) return false;
         const answers = await answersOf(state, ctx, watch);
         return linksOfWatch(state, watch).some((row) => relies(state, ctx, row, answers));
       }),
