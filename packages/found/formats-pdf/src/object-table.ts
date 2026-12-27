@@ -6,12 +6,19 @@
 // place of is kept too, as a row of its own.
 
 import { getBound } from "./bounds.ts";
+import { Kept } from "./kept.ts";
 import { isRef, isStream, mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
 
 /** What the parse of one object costs beside its bytes. */
 const OBJECT_COST = 64;
-/** Parsed objects kept for reuse, counted by the bytes they came from, times three. */
-const OBJ_CACHE_COST = 1_200_000;
+/** What following one value costs, in bytes read, so that no list is gone through without end for each that names it. */
+const RESOLVE_COST = 8;
+/** What the parsed objects kept for reuse weigh together at most: the small, and those that came from more bytes than
+ *  the last figure says, beside which stands one that is itself heavier. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const SMALL_KEPT_BYTES = 4 * 1024 * 1024;
+export const LARGE_KEPT_BYTES = 16 * 1024 * 1024;
+const LARGE_BYTES = 8 * 1024;
 
 /** The name an object stream that was itself replaced goes by, where its objects' rows name a stream: below -1, since
  *  its number is another's now. `i` is its place among the replaced; the same gives `i` back. */
@@ -23,8 +30,8 @@ export interface ObjectSource {
   innerBytes(stm: number): Uint8Array | null;
 }
 
-/** Thrown where a bounded walk of the objects has read as much as it may. */
-export const WORK_SPENT = new Error("the bound on the work of a walk is spent");
+/** Thrown where a reading, or a bounded walk of the objects, has read as much as it may. */
+export const WORK_SPENT = new Error("the bound on the work is spent");
 
 /** The names that the open asks for: no other is kept, so no number of made-up ones takes the room of these. */
 const TYPES = ["Catalog", "Page", "XRef", "ObjStm"] as const;
@@ -115,10 +122,30 @@ function soughtIn(v: Obj): number {
 /** Whether a value can hold another, or lead to one. */
 const leadsOn = (v: Obj): boolean => v !== null && typeof v === "object" && v.t !== "name" && v.t !== "str";
 
+/** What a parsed value weighs in memory, in bytes about, as measured of large lists of each kind. */
+export function weightOf(v: Obj): number {
+  let weight = 0;
+  for (const stack: Obj[] = [v]; stack.length > 0; ) {
+    const one = stack.pop()!;
+    if (one === null || typeof one !== "object") continue;
+    if (one.t === "arr") {
+      weight += 48 + 10 * one.items.length;
+      for (const item of one.items) if (typeof item === "object" && item !== null) stack.push(item);
+    } else if (one.t === "dict" || one.t === "stream") {
+      weight += 200;
+      const map = one.t === "dict" ? one.map : one.dict;
+      for (const key in map) {
+        weight += 48;
+        stack.push(map[key]!);
+      }
+    } else weight += one.t === "str" ? 200 + 3 * one.raw.length : 48;
+  }
+  return weight;
+}
+
 export class ObjectTable {
-  private readonly hot = new Map<number, { v: Obj; c: number }>();
+  private readonly kept = new Kept<number, Obj>(SMALL_KEPT_BYTES, LARGE_KEPT_BYTES);
   private readonly pins = new Map<number, Obj>();
-  private cost = 0;
   private n = 0;
   num = new Float64Array(256);
   p = new Uint32Array(256);
@@ -130,8 +157,10 @@ export class ObjectTable {
   private fl = new Uint8Array(256);
   // The place in TYPES and one; 0 for none of them.
   private ty = new Uint8Array(256);
-  /** What a bounded walk may still read, in bytes about; no bound outside one. */
+  /** What a reading or a walk may still read, in bytes about; no bound outside one. */
   left = Number.POSITIVE_INFINITY;
+  /** The same of what streams hold, as they are inflated and gone through. */
+  streamsLeft = Number.POSITIVE_INFINITY;
   // Row + 1; 0 empty.
   private slots = new Int32Array(512);
 
@@ -155,6 +184,16 @@ export class ObjectTable {
   private readonly src: ObjectSource;
   constructor(src: ObjectSource) {
     this.src = src;
+  }
+
+  /** The same table, all that is kept in it shared, held to bounds of its own, and reading from `src`. */
+  within(left: number, streamsLeft: number, src: ObjectSource): ObjectTable {
+    return Object.assign(Object.create(this) as ObjectTable, { left, streamsLeft, src });
+  }
+
+  /** Whether what may be read is spent. */
+  get isSpent(): boolean {
+    return this.left < 0 || this.streamsLeft < 0;
   }
 
   get size(): number {
@@ -244,11 +283,7 @@ export class ObjectTable {
     const kind = v !== null && typeof v === "object" ? (v.t === "dict" ? 1 : v.t === "stream" ? 2 : 0) : 0;
     this.fl[r] = kind | (sd ? 4 : 0) | (leadsOn(v) ? 8 : 0) | (mayBeObjectStream(v) ? 16 : 0) | soughtIn(v);
     this.pins.delete(n);
-    const h = this.hot.get(n);
-    if (h) {
-      this.cost -= h.c;
-      this.hot.delete(n);
-    }
+    this.kept.delete(n);
   }
 
   /** Object `n`'s parsed value, or undefined; recent ones are reused. */
@@ -256,22 +291,13 @@ export class ObjectTable {
     const r = this.row(n);
     if (r < 0) return undefined;
     if (this.pins.has(n)) return this.pins.get(n);
-    const h = this.hot.get(n);
-    if (h) {
-      this.hot.delete(n);
-      this.hot.set(n, h);
-      return h.v;
-    }
+    const had = this.kept.get(n);
+    if (had !== undefined) return had;
     const got = this.parse(r);
     if (!got) return undefined;
-    const c = 1 + got.len * 3;
-    this.hot.set(n, { v: got.value, c });
-    this.cost += c;
-    for (const [k, old] of this.hot) {
-      if (this.cost <= OBJ_CACHE_COST || this.hot.size <= 1) break;
-      this.hot.delete(k);
-      this.cost -= old.c;
-    }
+    const weight = weightOf(got.value);
+    if (got.len > LARGE_BYTES) this.kept.keepLarge(n, got.value, weight);
+    else this.kept.keep(n, got.value, weight);
     return got.value;
   }
 
@@ -280,20 +306,14 @@ export class ObjectTable {
     const r = this.row(n);
     if (r < 0) return undefined;
     if (this.pins.has(n)) return this.pins.get(n);
-    const h = this.hot.get(n);
-    if (h) return h.v;
-    return this.parse(r)?.value;
+    return this.kept.peek(n) ?? this.parse(r)?.value;
   }
 
   /** Keeps object `n`'s parsed value for good, for a caller that compares the identity of what it resolved. */
   pin(n: number): void {
     const v = this.get(n);
     if (v === undefined) return;
-    const h = this.hot.get(n);
-    if (h) {
-      this.cost -= h.c;
-      this.hot.delete(n);
-    }
+    this.kept.delete(n);
     this.pins.set(n, v);
   }
 
@@ -372,10 +392,21 @@ export class ObjectTable {
     return this.isAt(n, p, -1) || this.replacedOf(n).some((i) => this.old.p[i] === p && this.old.stm[i] === -1);
   }
 
-  /** Counts `cost` bytes, about, against the bound of the walk that runs, if one does. */
+  /** Counts `cost` bytes, about, against the bound of the reading or the walk that runs, if one does. */
   spend(cost: number): void {
     this.left -= cost;
     if (this.left < 0) throw WORK_SPENT;
+  }
+
+  /** Counts what inflating or going through a stream costs. */
+  spendStream(cost: number): void {
+    this.streamsLeft -= cost;
+    if (this.streamsLeft < 0) throw WORK_SPENT;
+  }
+
+  /** Counts the following of one value. */
+  spendStep(): void {
+    this.spend(RESOLVE_COST);
   }
 
   /** Which replaced definitions are object `n`'s, in their order. */

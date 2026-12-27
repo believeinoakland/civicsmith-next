@@ -840,6 +840,11 @@ async function proveHidden(g: Graph, walk: Walk, passages: Passages): Promise<vo
   }
 }
 
+/** Whether a reading ended at the bound on its work, so that a page's words, or its links, may be missing from it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const isCutShort = ({ notes }: PdfReading): boolean =>
+  notes.some((note) => note.code === "over-bound" && note.key === "limit.pdf.work_bytes");
+
 // The file as any reader of Civicsmith's reads it: every page not marked says what it said, and nothing it shows lies
 // in an area, which an annotation laid over each asks of it.
 async function proveReading(
@@ -851,7 +856,8 @@ async function proveReading(
   passages: Passages,
 ): Promise<void> {
   const read = await readPdf(copy);
-  if (!read.ok) throw unproven("copy_differs");
+  // What a reading didn't come to proves nothing.
+  if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
   read.text.pages.forEach((p, i) => {
     if (passages.inShown(p.text)) shownAt.add(i);
     if (!cuts.has(i) && p.text !== original.text.pages[i]?.text) throw unproven("copy_differs");
@@ -875,7 +881,7 @@ async function proveReading(
     });
   }
   const asked = await readPdf(writePdf(g));
-  if (!asked.ok) throw unproven("copy_differs");
+  if (!asked.ok || isCutShort(asked)) throw unproven("copy_differs");
   const told = asked.links.filter((l) => "url" in l.target && l.target.url.startsWith(PROBE));
   if (told.length !== asks.length) throw unproven("copy_differs");
   for (const l of told) {

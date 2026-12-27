@@ -5,9 +5,10 @@
 
 import type { ImagesUnread, Marker, PdfDictMap, PdfDocument, PdfImage, PdfStream, Rect } from "../contract.ts";
 import { getBound, IMAGES_MAX } from "./bounds.ts";
-import { type Token, tokenize } from "./content.ts";
+import { TOKENIZE_COST, type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
+import { WORK_SPENT } from "./object-table.ts";
 import {
   clipRect,
   decodeContentStreams,
@@ -169,6 +170,7 @@ async function placementsOrThrow(
     depth: number,
     chain: readonly number[],
   ): Promise<void> => {
+    doc.objs.spendStream(content.length * TOKENIZE_COST);
     const xobjects = resources ? doc.dictOf(resources.XObject) : null;
     let ctm = ctm0;
     const saved: (readonly number[])[] = [];
@@ -231,6 +233,7 @@ async function placementsOrThrow(
             let data = key !== null ? formData.get(key) : undefined;
             if (data === undefined) {
               data = await doc.streamDecoded(st);
+              // One that doesn't decode ends the walk.
               if (key !== null && data && held + data.length <= pageBound) {
                 formData.set(key, data);
                 held += data.length;
@@ -295,7 +298,7 @@ export async function pageImages(
 > {
   const d = own(doc);
   if (!d) return { images: null, why: { code: "page-unreadable", page: pageIndex } };
-  const got = await placementsOf(d, pageIndex);
+  const got = await placementsOf(d.within(), pageIndex);
   return got.placements ? { images: got.placements.map((p) => p.image), why: null } : { images: null, why: got.why };
 }
 
@@ -316,6 +319,8 @@ export class ImageList implements ImagesListed {
   private readonly doc: PdfDoc;
   private readonly sl: Slicer | null;
   private readonly budget = placementBudget();
+  // What stood before the page last listed.
+  private before: { listed: number; why: ImagesUnread | null; left: number } | null = null;
   constructor(doc: PdfDoc, sl: Slicer | null = null) {
     this.doc = doc;
     this.sl = sl;
@@ -324,6 +329,7 @@ export class ImageList implements ImagesListed {
   /** Lists the page's, stating it unlisted where they cannot be. With `ends`, one whose images would pass what one
    *  reading lists is left out instead, and the answer is false: the list ends before it. */
   async add(idx: number, ends = false): Promise<boolean> {
+    this.before = { listed: this.images.length, why: this.why, left: this.budget.left };
     const got = await placementsOf(this.doc, idx, this.sl, this.budget);
     if (ends && got.why?.code === "images-over-bound") return false;
     if (got.placements) for (const p of got.placements) this.images.push(p.image);
@@ -332,6 +338,14 @@ export class ImageList implements ImagesListed {
       this.why ??= got.why;
     }
     return true;
+  }
+  /** Takes back the page last listed. */
+  drop(idx: number): void {
+    if (this.before === null) return;
+    this.images.length = this.before.listed;
+    this.why = this.before.why;
+    this.budget.left = this.before.left;
+    this.unlisted.delete(idx);
   }
 }
 
@@ -410,6 +424,16 @@ export function markImages(
     ];
     added = true;
   }
+  // None, too, where the bound on the work ends the search for it.
+  const boxOf = (page: number): Rect | null => {
+    try {
+      const pageMap = doc.pageDict(page);
+      return pageMap ? visibleBox(doc, pageMap) : null;
+    } catch (e) {
+      if (e !== WORK_SPENT) throw e;
+      return null;
+    }
+  };
   const byPage = new Map<number, PdfImage[]>();
   for (const im of images) {
     const list = byPage.get(im.page);
@@ -423,8 +447,7 @@ export function markImages(
     if (marks.some((m) => m.reason === "no-text-layer")) continue;
     const glyphs = glyphCount(pg.text) + marks.reduce((n, m) => n + (Number.isFinite(m.count) ? m.count : 0), 0);
     if (glyphs >= IMAGE_CONTENT_TEXT_GLYPHS) continue;
-    const pageMap = doc.pageDict(pg.page);
-    const box = pageMap ? visibleBox(doc, pageMap) : null;
+    const box = boxOf(pg.page);
     const share =
       box && rectArea(box) > 0
         ? Math.round((unionArea(painted.map((im) => clipRect(im.rect, box))) / rectArea(box)) * 10000) / 10000
@@ -447,8 +470,7 @@ export function markImages(
   for (const pg of pages) {
     const painted = byPage.get(pg.page) ?? [];
     if (!painted.length) continue;
-    const pageMap = doc.pageDict(pg.page);
-    const box = pageMap ? visibleBox(doc, pageMap) : null;
+    const box = boxOf(pg.page);
     const boxArea = box ? rectArea(box) : 0;
     const marks: Marker[] = [];
     for (const im of painted) {

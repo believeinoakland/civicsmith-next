@@ -98,10 +98,11 @@ async function quietly<T>(doc: PdfDoc, fn: () => Promise<T>): Promise<T> {
 }
 
 // The share of pages that show text, from a sample; a page that cannot be told counts as text.
-async function sampledTextShare(doc: PdfDoc): Promise<number> {
-  const pages = sampled(doc.pageCount);
+async function sampledTextShare(whole: PdfDoc): Promise<number> {
+  const pages = sampled(whole.pageCount);
   if (!pages.length) return 0;
-  return quietly(doc, async () => {
+  return quietly(whole, async () => {
+    const doc = whole.within();
     let showing = 0;
     for (const idx of pages) {
       let shows: boolean | null;
@@ -118,16 +119,17 @@ async function sampledTextShare(doc: PdfDoc): Promise<number> {
 
 // The million characters the document's pages show, from a sample read as the reading reads them; a page the sample
 // cannot read counts as the largest it did.
-async function sampledMChars(doc: PdfDoc): Promise<number> {
-  const pages = sampled(doc.pageCount);
+async function sampledMChars(whole: PdfDoc): Promise<number> {
+  const pages = sampled(whole.pageCount);
   if (!pages.length) return 0;
-  return quietly(doc, async () => {
+  return quietly(whole, async () => {
+    const doc = whole.within();
     const fontCache = new FontCache();
     let total = 0;
     let most = 0;
     let unread = 0;
     for (let i = 0; i < pages.length; i++) {
-      const pageMap = doc.pageDict(pages[i]!);
+      const pageMap = whole.pageDict(pages[i]!);
       let chars: number | null = null;
       if (pageMap) {
         try {
@@ -156,6 +158,14 @@ function restated(pages: readonly MarkablePage[], undetermined: readonly Marker[
 /** A reading's images as it states them: every page's, or none with why. */
 const statedImages = ({ images, why }: ImagesListed): Pick<PdfReading, "images" | "imagesWhy"> =>
   why === null ? { images } : { images: null, imagesWhy: why };
+
+/** What can act, with a part unread where the reading was held to its bound: what it didn't reach may act too. */
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+function toldShort(doc: PdfDoc, active: readonly ActiveItem[]): readonly ActiveItem[] {
+  const isShort = doc.notes.some((note) => note.startsWith("over-bound:work_bytes"));
+  if (!isShort || active.some(({ kind, detail }) => kind === "unread" && detail === "over-bound")) return active;
+  return [...active, { kind: "unread", where: null, detail: "over-bound" }];
+}
 
 const UNREADABLE: PdfUnreadable = Object.freeze({ ok: false, code: "pdf-unreadable" });
 
@@ -207,12 +217,16 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
   for (const l of raw) counts[l.partition]++;
   const placedOf = new Map<number, Placed>();
   const linkPages = new Set(raw.flatMap((l) => (l.source ? [l.source.page] : [])));
-  const text = await extractText(doc, (idx, placed) => placedOf.set(idx, placed), linkPages);
+  const reading = doc.within();
+  const text = await extractText(reading, (idx, placed) => placedOf.set(idx, placed), linkPages);
   const links: PdfLink[] = [];
-  for (const l of raw) links.push(await anchored(l, l.source ? (placedOf.get(l.source.page) ?? null) : null, null));
+  const anchoring = doc.within();
+  for (const l of raw)
+    links.push(await anchored(anchoring, l, l.source ? (placedOf.get(l.source.page) ?? null) : null, null));
   placedOf.clear();
 
-  const listed = new ImageList(doc);
+  const picturing = doc.within();
+  const listed = new ImageList(picturing);
   if (!doc.isEncrypted()) for (let idx = 0; idx < doc.pageCount; idx++) await listed.add(idx);
   const pages: MarkablePage[] = text.pages.map((p) => ({
     page: p.page,
@@ -220,8 +234,12 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
     undetermined: [...p.undetermined],
   }));
   let undetermined = text.undetermined;
-  if (markImages(doc, pages, listed)) undetermined = restated(pages, undetermined);
-  const metadata = readMetadata(doc);
+  const boxing = doc.within();
+  if (markImages(boxing, pages, listed)) undetermined = restated(pages, undetermined);
+  const metadata = readMetadata(boxing);
+  const boxes = pageBoxes(boxing);
+  for (const part of [reading, anchoring, picturing, boxing]) part.noteSpent(false);
+  const active = activeChecked(doc);
   return {
     ok: true,
     version,
@@ -230,8 +248,8 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
     counts,
     text: { ...text, pages, undetermined, counts: { chars: text.counts.chars, undetermined: undetermined.length } },
     ...statedImages(listed),
-    pageBoxes: pageBoxes(doc),
-    active: activeChecked(doc),
+    pageBoxes: boxes,
+    active: toldShort(doc, active),
     metadata,
     notes: toNotes(doc.notes, doc.losing),
   };
@@ -278,14 +296,16 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const pages: PageText[] = [];
   const undetermined: Marker[] = [];
   const links: PdfLink[] = [];
-  const listed = new ImageList(doc, sl);
+  // What the pages show, what they link to, and the files of the whole are each held to a bound of their own.
+  const [showing, linked, filing] = [doc.within(), doc.within(), doc.within()];
+  const listed = new ImageList(showing, sl);
   const linking = linkReading(doc, sl);
   // The files attached to the whole document stand on no page: the range with its first page gives them, as links of
   // that page, so they count towards where the range ends. What the whole can act by comes with them.
   const isFirst = from === 0 && (count > 0 || total === 0);
-  const files: readonly AttachedFile[] = !encrypted && isFirst ? await attachedFiles(doc, sl) : [];
+  const files: readonly AttachedFile[] = !encrypted && isFirst ? await attachedFiles(filing, sl) : [];
   // Any other file in the document is told with them, whatever page or object names it.
-  const others = !encrypted && isFirst ? await otherFiles(doc, sl) : [];
+  const others = !encrypted && isFirst ? await otherFiles(filing, sl) : [];
   const attached = files.length + others.length;
   let chars = 0;
   if (encrypted && count > 0) {
@@ -295,61 +315,78 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     const fontCache = new FontCache();
     let spent = 0;
     for (let idx = from; idx < from + count; idx++) {
-      const pageMap = doc.pageDict(idx);
-      const { linked, isShort } = await linkCount(doc, idx, sl);
-      if (pages.length > 0 && linked > 0 && attached + links.length + linked > RANGE_LINKS_MAX) break;
+      const { linked: made, isShort } = await linkCount(linked, idx, sl);
+      if (pages.length > 0 && made > 0 && attached + links.length + made > RANGE_LINKS_MAX) break;
       const noted = { notes: doc.notes.length, trailing: new Set(doc.trailingNoted) };
       let given: PageContent | null = null;
       let res: PageReading;
-      if (!pageMap) res = unreadablePage(idx);
-      else {
-        try {
+      try {
+        const pageMap = showing.pageDict(idx);
+        if (!pageMap) res = unreadablePage(idx);
+        else {
           // With `maxBytes` the page's decoded size is known before it is built, so the range stops before the page that
           // would pass it (after at least one) and a heavy page among light ones is a range of its own.
           if (limited) {
-            given = state.peek?.idx === idx ? state.peek.content : await pageContent(doc, pageMap);
+            given = state.peek?.idx === idx ? state.peek.content : await pageContent(showing, pageMap);
             state.peek = null;
             const size = given.over ? given.over.size : given.data.length;
             if (pages.length > 0 && spent + size > maxBytes) {
-              state.peek = { idx, content: given };
+              state.peek = showing.objs.isSpent ? null : { idx, content: given };
               break;
             }
             spent += size;
           }
-          res = await extractPageText(doc, idx, pageMap, fontCache, linked > 0, given, sl);
-        } catch {
-          res = failedPage(doc, idx);
+          res = await extractPageText(showing, idx, pageMap, fontCache, made > 0, given, sl);
         }
+      } catch {
+        res = failedPage(doc, idx);
       }
       // The images of the range's own pages give their markers as the whole reading gives them. A page that would pass
       // what one reading lists begins a range of its own, where nothing before it counts against it.
-      if (!(await listed.add(idx, pages.length > 0))) {
+      const isListed = await listed.add(idx, pages.length > 0);
+      const mine: PdfLink[] = [];
+      if (isListed) {
+        if (isShort) noteLinksUnread(doc);
+        if (made > 0)
+          for (const l of await pageLinks(linked, idx, linking)) mine.push(await anchored(linked, l, res.placed, sl));
+      }
+      // So does one at which the bound on the work of this range is spent.
+      const isSpent = showing.objs.isSpent || linked.objs.isSpent;
+      if (!isListed || (isSpent && pages.length > 0)) {
+        if (isListed) listed.drop(idx);
         doc.notes.length = noted.notes;
         doc.trailingNoted = noted.trailing;
-        if (given !== null) state.peek = { idx, content: given };
+        if (given !== null && !isSpent) state.peek = { idx, content: given };
         break;
       }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
       undetermined.push(...res.undetermined);
-      if (isShort) noteLinksUnread(doc);
-      if (linked > 0) for (const l of await pageLinks(doc, idx, linking)) links.push(await anchored(l, res.placed, sl));
+      for (const l of mine) links.push(l);
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
+      if (isSpent) {
+        for (const part of [showing, linked]) part.noteSpent(false);
+        break;
+      }
     }
   }
-  for (const l of await fileLinks(doc, files, others, linking)) links.push(await anchored(l, null, sl));
+  for (const l of await fileLinks(filing, files, others, linking)) links.push(await anchored(filing, l, null, sl));
+  filing.noteSpent(false);
   const markable: MarkablePage[] = pages.map((p) => ({
     page: p.page,
     text: p.text,
     undetermined: [...p.undetermined],
   }));
   let marks = undetermined;
-  if (markImages(doc, markable, listed)) marks = restated(markable, undetermined);
+  const marking = doc.within();
+  if (markImages(marking, markable, listed)) marks = restated(markable, undetermined);
+  marking.noteSpent(false);
   // What a reading stores of the document and not of its text, so the union of the ranges loses none of it.
   if (!state.level) {
     const from0 = doc.notes.length;
+    const boxing = doc.within();
     let boxes: PageBoxes | null;
     if (sl) {
-      const steps = pageBoxSteps(doc);
+      const steps = pageBoxSteps(boxing);
       for (;;) {
         const r = steps.next();
         if (r.done) {
@@ -358,9 +395,10 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
         }
         await sl.go();
       }
-    } else boxes = pageBoxes(doc);
-    const metadata = readMetadata(doc);
-    const producer = readProducer(doc);
+    } else boxes = pageBoxes(boxing);
+    const metadata = readMetadata(boxing);
+    const producer = readProducer(boxing);
+    boxing.noteSpent(false);
     state.level = { metadata, pageBoxes: boxes, producer, notes: doc.notes.slice(from0) };
   } else for (const n of state.level.notes) doc.note(n, doc.losing.has(n));
   // Every object is examined for it, so a first range asked for again takes what the one before it found.
@@ -373,6 +411,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     active = await activeSliced(doc, sl);
     state.active = { items: active, notes: doc.notes.slice(before) };
   }
+  if (active !== null) active = toldShort(doc, active);
   let glyphs = 0;
   let words = 0;
   for (const pg of pages) {

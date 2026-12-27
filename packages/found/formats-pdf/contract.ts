@@ -203,7 +203,10 @@ export type Note = {
    *  reader could not look (`ActiveItem`). Other notes that text may be missing say it of links too, and an encrypted
    *  file has none looked for. */
   | { readonly code: "links-unread" }
-  /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. */
+  /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. With
+   *  `limit.pdf.work_bytes`, a part of the reading was: reading the file, the same parts of it named again and again among
+   *  them, would cost more than the figure, which grows with the file's length. Markers and other notes say what is
+   *  missing for it. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */
   | { readonly code: "stream-over-bound"; readonly key: BoundKey }
@@ -666,7 +669,7 @@ export type UnreadPart =
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
   /** Objects past the direct-object or object ceiling, never placed, values nested past the tree-depth
-   *  ceiling, or what looking through would cost more than it may. */
+   *  ceiling, what looking through would cost more than it may, or what a reading held to that bound didn't reach. */
   | "over-bound"
   /** A place that was not read as an object, or not whole, and where a file may be named, as `ActiveItem` says. What it is
    *  isn't known. */
@@ -729,7 +732,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
  *  would paint more images than one reading lists (65,536) or make more links than that, the files in the document that
- *  no page's annotation attaches counting as links of its first page. At least one page is read, however many it holds. */
+ *  no page's annotation attaches counting as links of its first page; nor once they would cost more to read than one
+ *  range may (`limit.pdf.work_bytes`). At least one page is read, however many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;

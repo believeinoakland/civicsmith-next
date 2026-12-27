@@ -16,6 +16,9 @@ export type Token =
   | { readonly t: "dict_open" }
   | { readonly t: "dict_close" };
 
+/** What going through one byte of a content stream costs, where parsing one of an object costs 1. */
+export const TOKENIZE_COST = 1 / 2;
+
 /** The operators that show text (ISO 32000-1 §9.4.3). */
 export const TEXT_SHOWING = new Set(["Tj", "TJ", "'", '"']);
 

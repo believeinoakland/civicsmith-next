@@ -8,7 +8,7 @@ import { unreadable } from "../refusal.ts";
 import { fold } from "../words.ts";
 import { type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { Graph, isStream } from "./graph.ts";
-import { annotationsOf, contentOf, drawnBy, place, SEEN, UNKNOWN_WORD, wordsOf } from "./redact.ts";
+import { annotationsOf, contentOf, drawnBy, isCutShort, place, SEEN, UNKNOWN_WORD, wordsOf } from "./redact.ts";
 
 type Look<T extends Stretch> = (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[];
 type Found<T extends Stretch> = Omit<PlacesFound<T>, "ok">;
@@ -46,7 +46,7 @@ export async function findInPdf<T extends Stretch>(
       if (!said.has(fold(words).letters)) here.push({ of, words, at: place(i), places: [] });
     }
     found.push(...here);
-    if (plain === null || walk.partial || walk.pictures > pictures || UNKNOWN_WORD.test(shown.text))
+    if (isCutShort(read) || plain === null || walk.partial || walk.pictures > pictures || UNKNOWN_WORD.test(shown.text))
       unread.push(place(i));
     walk.partial ||= isPartial;
   }

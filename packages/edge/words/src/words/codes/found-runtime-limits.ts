@@ -69,6 +69,7 @@ export const runtimeLimits = vocabulary<Met>()({
   image_placements: "the number of pictures on a page",
   range_links: "the number of steps between parts",
   info_string: "the length of what the PDF says about itself",
+  work_bytes: "the work of reading the PDF",
   pixels: "the number of points in the picture",
   edge: "the width or height of the picture",
   chunks: "the number of parts in the picture",

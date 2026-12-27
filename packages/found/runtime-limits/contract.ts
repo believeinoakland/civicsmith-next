@@ -181,7 +181,9 @@ export type BoundNames = {
     | "image_placements"
     /** The links one range of a PDF gathers before it ends. */
     | "range_links"
-    | "info_string";
+    | "info_string"
+    /** What one part of a reading of a PDF may read, over and over, beside what its length allows it. */
+    | "work_bytes";
   readonly image:
     | "pixels"
     | "edge"

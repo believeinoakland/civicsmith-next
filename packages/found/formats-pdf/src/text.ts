@@ -7,7 +7,7 @@
 import type { DocumentText, Marker, MarkerReason, PageText, PdfDictMap } from "../contract.ts";
 import { getBound } from "./bounds.ts";
 import { bytesToHex } from "./bytes.ts";
-import { type Token, textShowBytes, tokenize } from "./content.ts";
+import { TOKENIZE_COST, type Token, textShowBytes, tokenize } from "./content.ts";
 import type { PdfDoc } from "./document.ts";
 import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.ts";
 import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
@@ -40,6 +40,9 @@ export function slicerOf(tick: () => Promise<void>): Slicer {
   };
   return sl;
 }
+
+/** How many ranges of codes are compared at the cost of one byte read. */
+const RANGES_A_BYTE = 8;
 
 type Matrix = readonly number[];
 const IDENTITY: Matrix = Object.freeze([1, 0, 0, 1, 0, 0]);
@@ -229,7 +232,8 @@ export async function extractPageText(
     if (!curFontDict || !(name in curFontDict)) return null;
     const ref = curFontDict[name];
     const key = isRef(ref) ? `r${ref.n}` : `n${scopeTag}${name}`;
-    if (fontCache.has(key)) return fontCache.get(key) ?? null;
+    const had = fontCache.get(key);
+    if (had !== undefined) return had;
     const f = await loadFont(doc, ref);
     fontCache.set(key, f);
     if (slice && f?.toUni) await slice.add(Math.ceil(f.toUni.size / 8));
@@ -328,12 +332,18 @@ export async function extractPageText(
     const spacing = tc + (curFont?.width === 1 && code === 32 ? tw : 0);
     tmat = matMul([1, 0, 0, 1, (w0 * tfs + spacing) * th, 0], tmat);
   };
+  // Each code is looked for in every range that its font states for codes of several widths.
+  const spendCodes = (bytes: Uint8Array): void => {
+    const ranges = curFont?.spaces?.list.length ?? 0;
+    doc.objs.spend((bytes.length * ranges) / RANGES_A_BYTE);
+  };
   const advanceOver = (bytes: Uint8Array): void => {
     if (!penKnown) return;
     if (!curFont?.widths) {
       penKnown = false;
       return;
     }
+    spendCodes(bytes);
     const { codes, leftover } = bytesToCodes(bytes, curFont.width, curFont.spaces);
     for (const code of codes) advanceOne(code);
     if (leftover) penKnown = false;
@@ -374,6 +384,7 @@ export async function extractPageText(
       );
       return;
     }
+    spendCodes(bytes);
     const { codes, lens, leftover } = bytesToCodes(bytes, font.width, font.spaces);
     for (let ci = 0; ci < codes.length; ci++) {
       const code = codes[ci]!;
@@ -587,9 +598,11 @@ export async function extractPageText(
     let data = key !== null ? formData.get(key) : undefined;
     if (data === undefined) {
       data = await doc.streamDecoded(st);
-      if (key !== null && data && formBytesHeld + data.length <= pageBound) {
+      // One that doesn't decode doesn't the next time either.
+      const size = data?.length ?? 0;
+      if (key !== null && formBytesHeld + size <= pageBound) {
         formData.set(key, data);
-        formBytesHeld += data.length;
+        formBytesHeld += size;
       }
     }
     if (data) {
@@ -597,10 +610,11 @@ export async function extractPageText(
       if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
     }
     if (!data) {
-      doc.note("form-stream-undecodable", false);
-      undetermined.push(marker(pageIdx, "form-stream-undecodable"));
+      doc.noteOnce("form-stream-undecodable", false);
+      mark("form-stream-undecodable", null, "", 0);
       return;
     }
+    doc.objs.spendStream(data.length * TOKENIZE_COST);
     if (depth >= FORM_DEPTH_LIMIT || (key !== null && chain.includes(key))) {
       const unread = textShowBytes(tokenize(data));
       if (unread > 0) undetermined.push(marker(pageIdx, "form-text-unread", null, "", unread));
@@ -651,6 +665,7 @@ export async function extractPageText(
     }
   };
 
+  doc.objs.spendStream(content.data.length * TOKENIZE_COST);
   try {
     await run(tokenize(content.data), 0, []);
   } catch (e) {
@@ -734,15 +749,12 @@ export async function extractText(
   const pages: PageText[] = [];
   const all: Marker[] = [];
   for (let idx = 0; idx < doc.pageCount; idx++) {
-    const pageMap = doc.pageDict(idx);
     let res: PageReading;
-    if (!pageMap) res = unreadablePage(idx);
-    else {
-      try {
-        res = await extractPageText(doc, idx, pageMap, fontCache, linkPages.has(idx));
-      } catch {
-        res = failedPage(doc, idx);
-      }
+    try {
+      const pageMap = doc.pageDict(idx);
+      res = pageMap ? await extractPageText(doc, idx, pageMap, fontCache, linkPages.has(idx)) : unreadablePage(idx);
+    } catch {
+      res = failedPage(doc, idx);
     }
     pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
     if (res.placed && linkPages.has(idx)) onPlaced(idx, res.placed);

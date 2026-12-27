@@ -9,7 +9,7 @@ import {
   redactFile,
   type Stretch,
 } from "../contract.ts";
-import { area, changed, copied, fixture, holds, line, MARK, pages, said, utf8 } from "./support.ts";
+import { area, changed, copied, fixture, holds, line, MARK, pages, refused, said, utf8 } from "./support.ts";
 
 const ADDRESS = /\d+\s+Quay\s+Street/g;
 /** Every stretch a pattern finds; of a table's row, only those that reach into a second cell. */
@@ -329,4 +329,32 @@ test("a file it makes no copy of, or can't read, is refused as redactFile refuse
     assert.ok(!one.ok && !other.ok);
     assert.deepEqual([one.code, one.detail], [other.code, other.detail]);
   }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a PDF that costs more to read than a reading may is said to be unread where nothing is found, and no copy of it is given as proved", async () => {
+  // Each map of all codes is made anew as the page takes the fonts in turn.
+  const nums = [150, 151, 152, 153];
+  const map = "1 beginbfrange <0000> <ffff> <0000> endbfrange";
+  const file = pages(
+    [
+      {
+        content: `${line(100, 700, "12 Quay Street")}${`BT ${nums.map((n) => `/F${n} 9 Tf `).join("")}ET\n`.repeat(400)}`,
+        resources: `/Font << /F1 90 0 R ${nums.map((n) => `/F${n} ${n} 0 R`).join(" ")} >>`,
+      },
+    ],
+    Object.fromEntries(
+      nums.flatMap((n) => [
+        [n, `<< /Type /Font /Subtype /TrueType /BaseFont /B /ToUnicode ${n + 10} 0 R >>`],
+        [n + 10, { dict: "", data: map }],
+      ]),
+    ),
+  );
+  const all = await found(file);
+  assert.deepEqual([refs(all), all.unread.map(({ ref }) => ref)], [[["page 1", "12 Quay Street"]], ["page 1"]]);
+  const none = await redactFile(
+    file,
+    all.found.flatMap(({ places }) => places),
+  );
+  assert.equal(refused(none), "removal_unproven/copy_differs/null");
 });
