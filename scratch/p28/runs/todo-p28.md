@@ -51,3 +51,4 @@
 - 12:48 1091 (case-signing's two cases) read by me; merge26.sh runs. Handoff worker STARTED (claude/p28-handoff).
 - 12:50 1091 MERGED.
 - 12:55 1092 = the handoff to Port #29. 6a913fca8 read by me; d7077046d restores code already read. Port #29 may BEGIN 3b-4 at once on claude/br-3b3's head (code stands; only 3b-3's tests and landing are left).
+- 12:56 1092 MERGED: the handoff is on main. PORT #29 STARTED: session_018BhcedKXm9omxjhxY9Nthj; its at once: 3b-4, 10a (on claude/br-3b3), 7b (on claude/br-7a2). PORT #28 STILL FINISHES: 3b-3 (claude/br-3b3, -r), 8a (claude/br-8a), 1088 (claude/br-7a2). Each gets here a line MERGED or HANDED OVER.
