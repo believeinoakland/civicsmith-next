@@ -512,6 +512,14 @@ export const signingOf = starter("slice-case-signing", (w) => {
   );
 });
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
   const hooks: Hooks = {};
   const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, ...STANDING_ACTS_FAMILY_FORGETTERS];
@@ -524,5 +532,6 @@ export function world(state: DurableObjectState, env: CasesEnv, given: Parameter
   // The record answers for entities, as in the program.
   value(registerEntityRows(entitiesOf(w), w.holds(ENTITIES_PACKAGE).record()));
   signingOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused });
 }

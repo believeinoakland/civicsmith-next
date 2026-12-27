@@ -188,11 +188,16 @@ export const Cases = casesObject({
     assert.equal(await passings(w, action), 1);
     const last = datesChangedAfter(datesOf(w), null, 50).next;
     const taken = [ACTION_DATES_PACKAGE.name].map((name) => takeCopy(store as never, state, w.store, name));
+    // Each step's writes land before the next, so that a slow machine doesn't take them all as one.
     await state.storage.deleteAll();
+    await state.storage.sync();
     const again = world(state, env);
     await again.ready();
+    await state.storage.sync();
     for (const one of taken) putBack(store as never, again.store, ACTION_DATES_PACKAGE.name, one);
+    await state.storage.sync();
     rebuilt(actionDatesRebuild(datesOf(again)));
+    await state.storage.sync();
     const { changes } = datesChangedAfter(datesOf(again), last, 50);
     assert.deepEqual(
       changes.map((one) => one.did),

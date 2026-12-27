@@ -141,6 +141,7 @@ export const document = (
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${id}`,
+    ...("earlierTimestamp" in over ? {} : { cutFromServed: false }),
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
     selfAttested: confirmed ? null : RELIED_ON,

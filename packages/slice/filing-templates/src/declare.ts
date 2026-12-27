@@ -24,7 +24,7 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import type * as C from "../contract.ts";
 import { TEMPLATE_MOVES, type TemplateState } from "./stands.ts";
 import { TABLES } from "./tables.ts";
-import { among, either, fields, flag, must, number, orNull, parser, text, wording } from "./values.ts";
+import { among, either, fields, flag, must, number, orNull, parser, reasonGiven, text, wording } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 const PACKAGE_NAME = nameOf("slice-filing-templates");
@@ -139,7 +139,7 @@ export const PARSE = {
     from: orNull(either(fields({ template: text, version: number }), fields({ text }))),
   }),
   useTemplate: parser<ArgsOf<typeof C.useTemplate>>({ template: text, version: number, inUse: flag }),
-  retireTemplate: parser<ArgsOf<typeof C.retireTemplate>>({ template: text, reason: wording }),
+  retireTemplate: parser<ArgsOf<typeof C.retireTemplate>>({ template: text, reason: reasonGiven }),
   reviewTemplate: parser<ArgsOf<typeof C.reviewTemplate>>({
     ...{ template: text, version: number, asLawyer: flag, whole: flag, looked: wording, says: orNull(wording) },
     by: either(among("me"), fields({ named: text, of: orNull(text), credential: orNull(text) })),

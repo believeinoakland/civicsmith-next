@@ -488,6 +488,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   "capture.grade": "Capture grade: {grade}",
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  "capture.cut_from_served":
+    "This file was cut from an archive file that came from a web address. What is said here of a public archive's copy, and of an address, is of that archive file, and not of this one by itself.",
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   "capture.co_attested_timestamp":
     "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",
