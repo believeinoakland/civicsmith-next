@@ -171,6 +171,61 @@ test("what a text says besides is found: an amount passed over, one in a table's
   assert.deepEqual(searched(doc, { minutes: ["Minutes of the sitting of 24 February 2026, confirmed."] }), both);
 });
 
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("where a text is cut into units hides nothing, and makes no honest answer false", () => {
+  const both = [differs("minutes", "approved_first"), differs("minutes", "named_in_order")];
+  // An item that names the act whole, and the next that begins at its end: what was given of the one isn't of the other.
+  const [first, next] = ["Item 2. Dray and Sons came. Item 3. Dray", "and Sons: approved."];
+  const named = [read("minutes", 2, first)];
+  const answers = told.answers.map((one) => ({
+    ...one,
+    looks: one.looks.map((l) => ({ ...l, held: l.held.map((h) => ({ ...h, named })) })),
+  }));
+  const doc = ruled([altered({ answers })]);
+  assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, first, next] }), both);
+  assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, first, "Adjourned."] }), []);
+  // A sitting whose month ends one unit and whose day begins the next, in the calendar and in its own minutes.
+  const sitting = { calendar: [...PAGES.calendar, "FEBRUARY", "24, 2026"] };
+  assert.deepEqual(searched(ruled(), sitting), [
+    differs("calendar", "approved_first"),
+    differs("calendar", "named_in_order"),
+  ]);
+  assert.deepEqual(searched(ruled(), { calendar: [...PAGES.calendar, "24", "February 10, 2026"] }), []);
+  const heading = (day: string) => {
+    const held = [{ ...look().held[0], of: { ...look().held[0]?.of, marks: [] } }];
+    const looks = told.answers.map((one) => ({ ...one, looks: one.looks.map((l) => ({ ...l, held })) }));
+    return searched(ruled([altered({ answers: looks })]), { minutes: ["Minutes. FEBRUARY", `${day}, 2026`] });
+  };
+  assert.deepEqual(heading("10"), []);
+  assert.deepEqual(heading("24"), both);
+  // White space at a unit's end is no part of what stands there.
+  const cells = ["Contract price ", " £72,000. "];
+  const elsewhere = [read("contract", 4, "Contract price"), read("contract", 5, "£72,000.")];
+  const laid = [contractLaid(2, "The total price of the works is £72,000.", { elsewhere })];
+  const given = altered({ answers: told.answers.map((one, i) => (i === 0 ? { ...one, laid } : one)) });
+  const spanning = { ...read("contract", 4, "Contract price £72,000."), passage: read("contract", 4, "").passage };
+  const whole = { ...spanning, passage: { ...spanning.passage, extent: extent({ kind: "document", ref: "-" }) } };
+  const over = altered({
+    answers: told.answers.map((one, i) => (i === 0 ? { ...one, laid: [{ ...laid[0], elsewhere: [whole] }] } : one)),
+  });
+  assert.deepEqual(searched(ruled([given]), { contract: [...PAGES.contract, "Contract price: £72,000. "] }).length, 1);
+  assert.deepEqual(searched(ruled([over]), { contract: [...PAGES.contract, ...cells] }), []);
+});
+
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+test("a text too long to be gone through is told as that, and nothing is found false by it", () => {
+  const long = "x ".repeat(2 ** 23 + 1);
+  const [listed] = look().listed;
+  const year = read("calendar", 0, PAGES.calendar[0]);
+  const looks = [look({ listed: [{ ...listed, year }] as never })];
+  const answers = told.answers.map((one) => (one.looks.length > 0 ? { ...one, looks } : one));
+  const doc = ruled([altered({ answers })]);
+  for (const one of ["contract", "calendar", "minutes"] as const) {
+    const text = textOf([...PAGES[one], long]);
+    assert.deepEqual(checkAnswerWords(doc, partsOf(doc), SHAS[one], text), { faults: [], searched: "too_long" }, one);
+  }
+});
+
 const amount = (over: object) =>
   restated(answering("over_limit", { laid: [contractLaid(2, "The total price of the works is £72,000.", over)] }));
 
@@ -179,16 +234,24 @@ test("a sum of money that the case tells nothing of is found, whatever it is cal
   const more = (...pages: readonly string[]) => ({ contract: [...PAGES.contract, ...pages] });
   const over = differs("contract", "over_limit");
   const page = "The price in all is £90,000.";
+  const inPart = { sums: { ...SUMS, through: "part" } } as const;
+  const partly = told.answers.map((one, i) =>
+    i === 0 ? { ...one, laid: one.laid.map((l) => ({ ...l, ...inPart })) } : one,
+  );
   assert.deepEqual(searched(ruled(), more(page)), [over]);
   // The same sum again needs no answer, and one that is told of has been answered for or the question isn't known.
   assert.deepEqual(searched(ruled(), more("Paid to date: £72,000.00.")), []);
   const said = { read: read("contract", 4, "£90,000"), said: "The price of the quay's repair" };
-  const told = ruled([amount({ sums: { ...SUMS, each: [...SUMS.each, said] } })]);
-  assert.deepEqual(searched(told, more(page)), []);
-  assert.deepEqual(judged(told), []);
+  const telling = ruled([amount({ sums: { ...SUMS, each: [...SUMS.each, said] } })]);
+  assert.deepEqual(searched(telling, more(page)), []);
+  assert.deepEqual(judged(telling), []);
   // One that no amount can be read from, and one that runs over two units.
   assert.deepEqual(searched(ruled(), more("Fee: £3.4567.")), [over]);
   assert.deepEqual(searched(ruled(), more("Fee, £", "90,000")), [over]);
+  // Said to be read in part, a document may hold one that runs from a cell to the next, and one in a unit it may not.
+  const part = ruled([altered({ answers: partly })]);
+  assert.deepEqual(searched(part, more("Fee, £", "90,000")), []);
+  assert.deepEqual(searched(part, more("Fee, £", "90,000", page)), [over]);
   // Why it is another sum is in a member's words, which are judged as any.
   const accusing = ruled([
     amount({ sums: { ...SUMS, each: [...SUMS.each, { ...said, said: "The mayor broke the law" }] } }),
@@ -208,6 +271,11 @@ test("a document left out as saying nothing that says what is asked is found", (
   const pages = { minutes: [...PAGES.minutes, "Item 2. The contract price is now £48,000."] };
   assert.deepEqual(searched(leaving("over_limit", "says_nothing"), pages), [differs("minutes", "over_limit")]);
   assert.deepEqual(searched(leaving("over_limit", "says_nothing")), []);
+  // One whose text isn't carried wasn't searched, and that is told.
+  const leftOut = leaving("over_limit", "says_nothing");
+  const about = { ...leftOut.determinations[0]?.rules?.[0], answers: told.answers.slice(0, 1) } as CaseRule;
+  const only = ruled([about]);
+  assert.equal(checkAnswerWords(only, partsOf(only), SHAS.minutes, null).searched, "not_carried");
   // That it is about another act nobody can tell from its text, nor what a paper of a record is left out for.
   assert.deepEqual(searched(leaving("over_limit", "another_act"), pages), []);
 });

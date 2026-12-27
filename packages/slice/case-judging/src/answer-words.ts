@@ -53,6 +53,19 @@ function spacedAt(text: string): readonly number[] {
   return at;
 }
 
+/** The most of a text's end, from the beginning of a word on, in which a term doesn't stand; and the most of a text's
+ *  beginning. One that stands there whole says nothing of whether another runs over to the next. */
+function after(end: string, term: string): string {
+  let rest = end;
+  while (termStands(rest, term)) rest = /\s/.test(rest) ? rest.slice(rest.search(/\s/) + 1) : "";
+  return rest;
+}
+function before(start: string, term: string): string {
+  let rest = start;
+  while (termStands(rest, term)) rest = rest.slice(0, Math.max(0, rest.search(/\s\S*$/)));
+  return rest;
+}
+
 /** One document's text, asked for what stands in it. */
 class Asked {
   readonly #units: readonly ExtractedUnit[];
@@ -138,10 +151,14 @@ class Asked {
     sought: string,
   ): readonly Stretch[] {
     const found: Stretch[] = [];
+    let first = 0;
     for (let at = beside.text.indexOf(sought); at >= 0 && found.length < PLACES; ) {
       const end = at + sought.length;
       const stretch = new Map<number, Span>();
-      for (const { unit, from } of beside.parts) {
+      while ((beside.parts[first + 1]?.from ?? end) <= at) first++;
+      for (let part = first; part < beside.parts.length; part++) {
+        const { unit, from } = beside.parts[part] as (typeof beside.parts)[number];
+        if (from >= end) break;
         const [start, stop] = [Math.max(at, from), Math.min(end, from + (this.#texts[unit] as string).length)];
         if (start < stop) stretch.set(unit, { start: start - from, end: stop - from });
       }
@@ -157,9 +174,14 @@ class Asked {
     return (
       this.#once(key, 2 * this.#joined.length, () => {
         const map = new Map<number, readonly number[]>();
-        const partOf = (unit: number, start: number, end: number): Span => {
-          const at = map.get(unit) ?? spacedAt((units[unit] as ExtractedUnit).text);
+        // White space at its ends is no part of it, as it is none of a passage.
+        const partOf = (unit: number, from: number, to: number): Span => {
+          const { text } = units[unit] as ExtractedUnit;
+          const at = map.get(unit) ?? spacedAt(text);
           map.set(unit, at);
+          const own = text.slice(from, to);
+          const start = from + own.length - own.trimStart().length;
+          const end = Math.max(start + 1, from + own.trimEnd().length);
           return { start: at[start] as number, end: (at[end - 1] as number) + 1 };
         };
         const within = units.flatMap(({ text }, unit) =>
@@ -187,8 +209,10 @@ class Asked {
     const sought = spaced(term);
     // More than the term is long, so that no word is taken for whole that is cut there.
     const reach = 2 * sought.length + 16;
+    // What is read about each unit's end is counted too, where a term is long.
+    const cost = this.#joined.length + this.#units.length * Math.max(0, reach - 256);
     return (
-      this.#once(`term ${term}`, this.#joined.length, () => {
+      this.#once(`term ${term}`, cost, () => {
         const within = this.#units.flatMap(({ text }, unit) => (termStands(text, term) ? [unit] : []));
         const held = this.#texts.flatMap((text, unit) => (text === "" ? [] : [unit]));
         const across = held.flatMap((unit, place) => {
@@ -199,9 +223,7 @@ class Asked {
           for (let on = place + 1; on < held.length && start.length < reach; on++)
             start += `${start === "" ? "" : BREAK}${(this.#texts[held[on] as number] as string).slice(0, reach)}`;
           const end = (this.#texts[unit] as string).slice(-reach);
-          return termStands(`${end}${BREAK}${start}`, term) && !termStands(end, term) && !termStands(start, term)
-            ? [unit, next]
-            : [];
+          return termStands(`${after(end, term)}${BREAK}${before(start, term)}`, term) ? [unit, next] : [];
         });
         return { within, across };
       }) ?? { within: [], across: [] }
@@ -246,8 +268,11 @@ class Asked {
   isGiven = (place: Stretch, all: readonly Stretch[]): boolean =>
     !this.#may(all.length) || all.some((one) => isIn(place, one));
 
-  /** The units that name a year outside a day, each with those years. */
-  years = (place: Jurisdiction, key: string): readonly { readonly unit: number; readonly years: readonly string[] }[] =>
+  /** The units that name a year outside a day, each with those years; `null` where they weren't looked for. */
+  years = (
+    place: Jurisdiction,
+    key: string,
+  ): readonly { readonly unit: number; readonly years: readonly string[] }[] | null =>
     this.#once(`years ${key}`, this.#joined.length, () =>
       this.#units.flatMap(({ text }, unit) => {
         let rest = text;
@@ -256,7 +281,7 @@ class Asked {
         const years = [...rest.matchAll(YEAR)].map(([year]) => year);
         return years.length === 0 ? [] : [{ unit, years }];
       }),
-    ) ?? [];
+    );
 
   /** Every sum of money in the text, each once, in its units and, in `across`, over several. */
   sums(place: Jurisdiction, key: string): readonly { readonly sum: Sum; readonly isAcross: boolean }[] {
@@ -288,10 +313,30 @@ class Asked {
       );
       return [...new Map(all.map((one) => [JSON.stringify(one), one])).values()];
     });
+  /** The days that run over two units and can be told, each once. One that would take a part of a day that stands in a
+   *  unit is none: in "2", "March 10, 2026" the number is a row's. */
+  daysAcross = (place: Jurisdiction, key: string): readonly string[] =>
+    this.#once(`across ${key}`, 2 * this.#joined.length, () => {
+      const within = this.#units.flatMap(({ text }, unit) =>
+        daysIn(text, place).map(({ start }) => start + (this.#offsets[unit] as number)),
+      );
+      let next = 0;
+      const all = daysIn(this.#joined, place).flatMap(({ start, end, day }) => {
+        while (next < within.length && (within[next] as number) < start) next++;
+        const isWithin = next < within.length && (within[next] as number) < end;
+        return day !== null && !isWithin && this.#joined.slice(start, end).includes(BREAK) ? [day] : [];
+      });
+      return [...new Set(all)];
+    }) ?? [];
 
   /** Whether the text names a day, or one that can't be told and may be that. */
-  names = (day: string, place: Jurisdiction, key: string): boolean | null =>
-    this.days(place, key)?.some((one) => (typeof one === "string" ? one === day : mayBe(one.words, day))) ?? null;
+  names = (day: string, place: Jurisdiction, key: string): boolean | null => {
+    const within = this.days(place, key)?.some((one) =>
+      typeof one === "string" ? one === day : mayBe(one.words, day),
+    );
+    if (within !== false) return within ?? null;
+    return this.daysAcross(place, key).includes(day) || (this.isCutShort ? null : false);
+  };
 }
 
 /** A sum of money as it stands in a text: the amount, `null` where none can be told, and its words. */
@@ -336,7 +381,7 @@ function isPassedOver(
   material: Sha256Hex,
   { question, laid, keeper }: RuleAnswer,
   list: RuleList,
-  sha256: Sha256Hex,
+  by: string,
   place: Jurisdiction,
 ): boolean {
   const settling = list.questions.find((one) => one.question === question)?.settledBy ?? [];
@@ -349,7 +394,7 @@ function isPassedOver(
     .filter(({ passage }) => passage.document === material)
     .flatMap(asked.given.bind(asked));
   return asked
-    .places(`asked ${sha256} ${place.view.id} ${question}`, (text) => standsIn(list, question, text, place))
+    .places(`asked ${by} ${question}`, (text) => standsIn(list, question, text, place))
     .some((one) => (one.size === 1 || isReadWhole) && !asked.isGiven(one, given));
 }
 
@@ -403,9 +448,12 @@ function isListOtherwise(
         .days(place, sha256)
         ?.some((one) => (typeof one === "string" ? !told.has(one) : through === "whole"));
       if (isMore === true) return true;
+      if (through === "whole" && asked.daysAcross(place, sha256).some((one) => !told.has(one))) return true;
       if (year === null) return false;
       const naming = asked.years(place, sha256);
       const given = asked.given(year);
+      // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+      if (naming === null) return false;
       return (
         new Set(naming.flatMap(({ years }) => years)).size > 1 || !naming.some(({ unit }) => asked.isWhole(unit, given))
       );
@@ -437,6 +485,12 @@ function isSumUntold(
   );
 }
 
+/** Whether a record can answer a question. */
+function isOfRecord(list: RuleList, question: string): boolean {
+  const takes = list.questions.find((one) => one.question === question)?.takes;
+  return takes === undefined || ("absence" in takes && takes.absence !== null);
+}
+
 /** Whether a document was left out as saying nothing of what is asked though it does. Of a question that a record can
  *  answer it may be a paper of that record which was left out, and then what it says is of other acts. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -444,15 +498,10 @@ function isLeftOutWrongly(
   asked: Asked,
   { question }: { readonly question: string },
   list: RuleList,
-  sha256: Sha256Hex,
+  by: string,
   place: Jurisdiction,
 ): boolean {
-  const takes = list.questions.find((one) => one.question === question)?.takes;
-  if (takes === undefined || ("absence" in takes && takes.absence !== null)) return false;
-  return (
-    asked.places(`asked ${sha256} ${place.view.id} ${question}`, (text) => standsIn(list, question, text, place))
-      .length > 0
-  );
+  return asked.places(`asked ${by} ${question}`, (text) => standsIn(list, question, text, place)).length > 0;
 }
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
@@ -500,6 +549,8 @@ export function checkAnswerWords(
       tell("answer_words_differ", null);
     const list = parts.lists.get(rule.list.sha256);
     const place = parts.places.get(by.place.sha256);
+    // By both digests: two profiles of one place may read a text otherwise.
+    const read = `${rule.list.sha256} ${by.place.sha256}`;
     for (const answer of answers) {
       const isWrong = wordsOf(answer).filter(isOf).map(isElsewhere).includes(true);
       const isOtherwise =
@@ -507,7 +558,7 @@ export function checkAnswerWords(
         list !== undefined &&
         place !== undefined &&
         (isCut(asked, material, answer, list, place) ||
-          isPassedOver(asked, material, answer, list, rule.list.sha256, place) ||
+          isPassedOver(asked, material, answer, list, read, place) ||
           isSumUntold(asked, material, answer, list, by.place.sha256, place) ||
           isListOtherwise(asked, material, answer, by.place.sha256, place) ||
           isRecordOtherwise(asked, material, answer, list, by.place.sha256, place));
@@ -515,14 +566,13 @@ export function checkAnswerWords(
       // A document held in which nothing names the act gives no words, and what it was searched for is told all the same.
       if (answer.looks.some(({ held }) => held.some(({ of }) => of.document === material))) isGiven = true;
     }
-    if (asked === null || list === undefined || place === undefined) continue;
-    for (const one of rule.leftOut)
-      if (
-        one.document === material &&
-        one.why === "says_nothing" &&
-        isLeftOutWrongly(asked, one, list, rule.list.sha256, place)
-      )
-        tell("answer_words_differ", one.question);
+    if (list === undefined || place === undefined) continue;
+    for (const one of rule.leftOut) {
+      if (one.document !== material || one.why !== "says_nothing" || isOfRecord(list, one.question)) continue;
+      // Of one whose text can't be searched it is told that it wasn't.
+      isGiven = true;
+      if (asked !== null && isLeftOutWrongly(asked, one, list, read, place)) tell("answer_words_differ", one.question);
+    }
   }
   const searched: AnswerTextSearched =
     !isGiven || isRow

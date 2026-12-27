@@ -5,6 +5,7 @@ import type { Source } from "@civicsmith/found-formats-container";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
 import { type CaseRule, fixedWords, type JudgedRef } from "@civicsmith/slice-case-document";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import { type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import type {
   CaseCheck,
@@ -34,6 +35,7 @@ import { openCaseFile } from "./open.ts";
 import { fromUtf8 } from "./platform.ts";
 import { readLens } from "./reader-lens.ts";
 import { reweigh } from "./reweigh.ts";
+import { namedBy } from "./rules.ts";
 import { checkSeals } from "./seals.ts";
 import { collect, streamOf } from "./sources.ts";
 
@@ -321,6 +323,16 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
       ),
     ),
   );
+  // A document whose text isn't the one listed, isn't here or couldn't be gone through bears out nothing.
+  const unread = new Set<string>(
+    [check, ...check.findings].flatMap(({ differs, missing }) =>
+      [...differs, ...missing].flatMap((one) => {
+        const path = one.code === "manifest_departs" ? one.fault.path : "path" in one ? one.path : null;
+        const entry = path === null ? null : readCaseFilePath(path);
+        return entry !== null && entry.is === "extracted_text" ? [entry.material] : [];
+      }),
+    ),
+  );
   let limits: readonly RuleLimits[number][] = [];
   for (const one of check.rules) {
     const at = placeOf(one.at);
@@ -331,7 +343,9 @@ function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, word
     }
     const { reads, agrees, list } = one;
     const says = rule !== undefined && "says" in rule ? shown(rule.says) : "";
-    const isShown = !failing.has(JSON.stringify([one.at.determination, one.at.norm]));
+    const isShown =
+      !failing.has(JSON.stringify([one.at.determination, one.at.norm])) &&
+      (rule === undefined || [...namedBy(rule)].every((document) => !unread.has(document)));
     const isCivicsmiths = isShown && agrees === true && list.is !== "not_known" && !unknown.has(JSON.stringify(one.at));
     yield `${say("rule.none", at)} ${isCivicsmiths ? words["rule.states"].replace("{says}", () => says) : say("rule.case_states", { says })}`;
     const came = reads === null ? null : say(`rule.reads.${reads}`);
