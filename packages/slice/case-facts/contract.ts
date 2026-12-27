@@ -409,7 +409,8 @@ export const officeTexts: (against: AgainstOffice | null) => readonly string[] =
 // Rule: nothing held back shows by its trace. What is stated names no document that the case doesn't list, says of none
 // that it is missing here, and tells no id of the record's for what was laid: a document stands by the fingerprint its
 // `Material` states, sealed where that is, and what was laid by its place. A list whose order is neither the rule's nor a
-// document's own stands in the order of its entries' canonical JSON, since the record's order would tell what came first.
+// document's own stands in the order of its entries' canonical JSON, since the record's order would tell what came first;
+// and of entries that are alike in everything one stands, since two would tell that two members laid the same.
 // Where that can't be, nothing is stated of the rule but `not_stated`, whatever the cause.
 //
 // Rule: the words are those the case carries. Of a document that travels as a covered copy, words read there stand as in
@@ -482,7 +483,7 @@ export type LeftOutTold = {
 /** By what days are counted and words are read: the shipped profile of the list's place, which travels whole under the
  *  digest of its canonical JSON; the days for which the team holds a correction of its calendar; the office's level; the
  *  first and the last day the act may have been on, `null` where no document gives it, and the passages that do; and for
- *  each document that gives its own day (`DocumentLaid.dated`), the words by which it does. A document with a day and no
+ *  each document in the answers that gives its own day (`DocumentLaid.dated`), the words by which it does. A document with a day and no
  *  words here gives none itself: the day is that on which its copy was taken. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
@@ -495,8 +496,8 @@ export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
  *  travels whole under its digest; its questions, each once and in its order; how the rule stood that day, which is the
  *  team's word; the answers, one entry at most for a question and none for one before which nothing was laid; what was
  *  left out; by what it was read; what was worked out; each record looked through, by what the list calls it, with the
- *  last day that a list of its days reaches in any look; and `says`, the whole of what Civicsmith says
- *  (`civicsmithSays`). It names no member. */
+ *  last day that a list of its days reaches in any look, which isn't that every day to then was held; and `says`, the
+ *  whole of what Civicsmith says (`civicsmithSays`). It names no member. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export type OutcomeTold = {
@@ -532,9 +533,11 @@ export type ActSaid = {
 /** Takes a list, what was worked out by it, and the act, and returns the whole of what Civicsmith says: the sentences of
  *  the list with their blanks filled; what is missing, or was shown two ways; how the act compares with a rule that
  *  doesn't bind the office or isn't known to; the last day of each record; how many documents were left out as being
- *  about another act; and the outcome's own sentence. It begins with the act, `what` in quotation marks and said to be the
- *  team's words for it, and joins none of them to a sentence of its own: two teams name one act otherwise, and all that
- *  Civicsmith says of it after is the same. It is the one place where an outcome is worded, so a letter, a case and a
+ *  about another act; and the outcome's own sentence. It begins with the act and the office, in quotation marks and said to
+ *  be the team's words for them, and joins none of them to a sentence of its own: two teams name one act otherwise, and all
+ *  that Civicsmith says of it after is the same. Neither those words nor a document's can end their quotation: a quotation
+ *  mark in them is made a single one, and a line break a space. A sentence of the list with a blank that nothing was read
+ *  for gives way to the question and how it reads. It is the one place where an outcome is worded, so a letter, a case and a
  *  page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its
  *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
@@ -561,8 +564,9 @@ export type RuleGiven = {
  *  which the case lists a document, `null` for one it doesn't; and returns what the case states. It is worked out here
  *  from what is stated and from nothing else, so what is signed is what a checker gets. It is `not_stated`, whole, where
  *  the case doesn't list a document that something laid rests on, that gives the act's day or its own, or that was left
- *  out on a member's word alone; where a question has something unread or removed; where the rule's words are `null`; and
- *  where what is stated comes to another outcome than `comes`, as what a cover hides may make it. That nothing else counts
+ *  out on a member's word alone; where a question has something unread or removed, is none of the list's or is answered in
+ *  two entries; where the rule's words are `null`; and where what is stated comes to another outcome than `comes`, or to
+ *  none, as what a cover hides may make it. That nothing else counts
  *  in the record, and that how the rule stood rests on nothing that can't be published, is the caller's to have made sure
  *  of (`statementOf` of `slice/determinations`). */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

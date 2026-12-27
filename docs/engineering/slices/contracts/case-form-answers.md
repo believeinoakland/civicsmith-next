@@ -14,13 +14,15 @@
    | What stands in the case | What it could tell | What prevents it |
    |---|---|---|
    | a document's digest | that the team holds that file; by trying, what a copy covers | only documents that the case lists and carries, by the fingerprint of `Material`, sealed where that is |
-   | the id of something laid | who laid it, and in what order | ids are places in the canonical order (`RuleAnswer`), and every list stands in that order; the checks refuse another (`determination_overstated`) |
+   | the id of something laid | who laid it, and in what order | ids are places in the canonical order (`RuleAnswer`), and every list stands in that order; the checks refuse another (`determination_overstated`). Of two alike in everything one stands, since two would tell that two members laid the same |
    | a document's day, a record's days, "missing: 10 February" | what the team lacks | nothing: it is meant to be told (`g7b99s`, `yh2xs7`) |
    | the day a copy was taken, for a page that shows something only by then | when the team looked | nothing: its material states it too; of an unnamed source's document it is a day and never an hour |
    | words read in a document of which something is covered | a speaker's home address, in an item of the minutes quoted whole | they stand as in the covered copy, and the outcome is worked out from them so (`stateRule`) |
    | what a rule's force or binding rests on | a confidential paper that shows the adoption | `because` names nothing that can't be published, and no outcome is stated that rests on it (§6) |
    | the mark of a statement, a look, a member who laid something | the team's inner work | they have no field |
    | the digests of the list and of the place's profile | nothing | both are Civicsmith's own |
+   | that a document gives its own day | that the team holds it, where no question has it | `dated` holds only the days of documents in the answers |
+   | the act and the office, in a member's words, within Civicsmith's statement | nothing; but words that closed their own quotation would go on in Civicsmith's voice | `civicsmithSays` makes every quotation mark in them a single one |
    | a member's words on why something was left out | a source, if written so | `source_not_consented` and `person_without_basis` cover every text, these too; `hour_told` judges them (§4) |
 
    After an expunging nothing of the document is in any later case, since nothing is stated. A signed edition keeps what it quoted, as it does of every passage (`693q64`): its file goes, and the checker says that it is missing.
@@ -74,7 +76,7 @@ New in `slice/case-facts` besides: `stateRule`, the one way to make a `RuleState
 export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | null };
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is `not_stated`,
  *  since what was laid before a list's questions isn't shown where nothing is stated by it: the act's own words stand
- *  beside the rule's. */
+ *  beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in the way. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[] };
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
@@ -161,11 +163,11 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 
 **Lines 699 to 705,** `CaseMethodUnknown`: "or of a calculation's method" becomes ", of a calculation's method, or of the method an outcome was worked out by", and after "a calculation's `method`" comes "or a rule's `worked.method`".
 
-**Lines 708 to 712,** `CaseMalformed`: gains "So is a determination with both `norms` and `rules`, or with `rules` and no `effect`."
+**Lines 708 to 712,** `CaseMalformed`: gains "So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and `rows` beside an outcome or `not_stated`."
 
 **Lines 798 and 799,** `caseEvidence`: a determination holds "all the document states of it: of a rule its words, Civicsmith's sentences, what each question asks and quotes, and the words of every passage laid, those of a look and of a keeper among them". A material holds besides "the words of every passage of it laid before a question".
 
-**`FixedWordKey`,** after line 1231. `force.${NormJudged["inForce"]["answer"]}` becomes `force.${RuleNamed["inForce"]["answer"]}`. New, with their words in `civicsmith-case/1`:
+**`FixedWordKey`,** after line 1231. `section.determinations` becomes "The acts set beside rules", since no team determines anything any more; it is true of the earlier form too. `force.${NormJudged["inForce"]["answer"]}` becomes `force.${RuleNamed["inForce"]["answer"]}`. New, with their words in `civicsmith-case/1`:
 
 | Key | Words |
 |---|---|
@@ -192,20 +194,33 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.reads.not_known` | The evidence can't tell. |
 | `rule.reads.day_only` | The evidence gives a day. |
 | `rule.nothing_laid` | No document was laid before this question. |
-| `rule.laid` | {calls}, {document}: {quoted} |
-| `rule.laid_elsewhere` | Also in that document: {quoted} |
+| `rule.laid` | {calls}, {document} |
+| `rule.source_unnamed` | Its source is not named. |
+| `rule.read_at` | Read at {place}, labeled {label}: {quoted} |
+| `rule.read_by_machine` | Read by a machine at {place}, labeled {label}, and checked by nobody: {quoted} |
+| `rule.laid_day` | For its day: |
+| `rule.laid_votes` | For the count: |
+| `rule.laid_marks` | For what kind of document it is: |
+| `rule.laid_elsewhere` | Also in that document: |
+| `rule.dated` | It gives {day} as its own day: |
+| `rule.copy_taken` | It gives no day of its own; its copy was taken on {day}. |
+| `rule.undated` | It gives no day of its own. |
+| `rule.through.unchecked` | Some of its pages were read by a machine and checked by nobody. |
+| `rule.through.part` | Not every page of it was read. |
 | `rule.gave_nothing` | Nothing that answers the question was read there. |
 | `rule.outranked` | Another document counts before this one. |
-| `rule.looked` | {record} was looked through from {from} to {to}, for: {terms} |
-| `rule.looked_day` | {day}: {document} |
+| `rule.looked` | Looked through: {record} |
+| `rule.looked_for` | Looked for: {term} |
+| `rule.looked_listed` | {calls}, {document}, tells its days from {from} to {to} |
+| `rule.looked_day` | {day}: {calls}, {document} |
 | `rule.looked_not_held` | Not held: {days} |
-| `rule.looked_named` | It names the act there: {quoted} |
-| `rule.keeper` | Whoever keeps the record wrote: {quoted} |
+| `rule.looked_named` | It names the act there: |
+| `rule.keeper` | Whoever keeps the record wrote it: {calls}, {document} |
 | `rule.left_out.another_act` | A member left {document} out of this question as being about another act, saying: {says} |
 | `rule.left_out.other_kind` | A member left {document} out of this question as being of no kind that it takes, saying: {says} |
 | `rule.left_out.says_nothing` | A member left {document} out of this question as saying nothing of what is asked, saying: {says} |
-| `rule.act_day` | By the documents, the act was on {first}: {quoted} |
-| `rule.act_days` | By the documents, the act was on a day from {first} to {last}: {quoted} |
+| `rule.act_day` | By the documents, the act was on {first}: |
+| `rule.act_days` | By the documents, the act was on a day from {first} to {last}: |
 | `rule.act_undated` | No document gives the day of the act. |
 | `rule.corrected_days` | The team corrects the calendar for these days, so nothing is counted over them: {days} |
 | `rule.by_list` | Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again. |
@@ -214,7 +229,9 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `against.compared_with` | Against {office}, compared with {cited_as}, and not as something it had to do: {words} |
 | `against.condition` | What was done: {what} |
 
-Their types in the union: `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a rule: `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
+A passage stands beneath its line, by `rule.read_at`, with its place, as a leg's does: a stranger finds it by that.
+
+Their types in the union: `rule.through.${Exclude<ReadThrough, "whole">}`, `rule.none.${WhyNoneStated}`, `rule.reads.${QuestionRead["reads"]}`, `rule.left_out.${LeftOutTold["why"]}`, `against.${AgainstOfficeStated["criteria"]["as"]}`. Reused for a rule: `determination.act`, `.acted_by`, `.on.*`, `.done`, `.done_not_shown`, `.cause`, `.cause_not_established`, `binding.*`, `shown.*`, `source.marked`. `EditionSection` gains nothing: rules stand in `determinations`.
 
 ## 4. `slice/case-judging`
 
@@ -500,7 +517,7 @@ export type RuleCheck = { readonly at: JudgedRef } & (
 - `slice/breach-effects` (3b): what came of a breach, for `effect`, where a member chose to carry it. Until then `effect` is `null`.
 - `found/rule-questions` (1a): `daysIn`, the days that stand in a text, by offset, which its builder adds. By it the days of the act, of a document and of a record are held to their words (`determination_overstated`). 4b waits for it.
 
-**The tests worth writing.** In 4a: `stateRule` with a document not listed, something unread and something removed each gives exactly the same `RuleStated`; the same laid in another order gives the same bytes; the page of a `not_stated` rule holds nothing but its fixed word, the rule and the act. In 4b: one fault for each check; an amount passed over in a contract, and an item naming the act passed over in minutes, are found; a changed holiday is found; an altered list and an unknown one are "in part", a corrected one isn't; a quotation that nothing in the case holds, or a member's own account alone, doesn't spare its words; an amount in a table's cell beside its label isn't passed over; a home address in an item of the minutes stands covered. One list with one set of documents gives the same sentence in `stateRule` and in the checker.
+**The tests worth writing.** In 4a: `stateRule` with a document not listed, something unread and something removed each gives exactly the same `RuleStated`; the same laid in another order, or twice, gives the same bytes; the page of a `not_stated` rule holds nothing but its fixed word, the rule and the act. In 4b: one fault for each check; an amount passed over in a contract, and an item naming the act passed over in minutes, are found; a changed holiday is found; an altered list and an unknown one are "in part", a corrected one isn't; a quotation that nothing in the case holds, or a member's own account alone, doesn't spare its words; an amount in a table's cell beside its label isn't passed over; a home address in an item of the minutes stands covered. One list with one set of documents gives the same sentence in `stateRule` and in the checker.
 
 **What a member meets as a refusal or a limit,** for Bob to know of (contracts' rule 4): a case is refused while its members' words accuse, in the places that `words_accuse` names, bias statements and opened thinking among them; no outcome is stated in public on an unnamed source's document not shown to be genuine; none while a document tied to the act is unread; and every document an outcome rests on is carried, so each must be looked through first.
 
