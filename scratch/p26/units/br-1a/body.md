@@ -45,7 +45,7 @@ A list of doubtful words can't hold every way of not saying a thing, and a false
 | Decisions in five of Oakland's council minutes, 2026 | 127 of 150 | "approved on introduction" (rightly: that isn't the last vote), "adopted as amended", page headings in between |
 | Hayward, five meetings | 16 of 36 | motions that retell the resolution; every plain consent approval but one was read |
 | Seattle, five meetings | 48 of 61 | minutes and calendars adopted, "as amended" |
-| Days in 30 letters of clerks and offices that answer a request | 20 of 32 | a second day in the sentence, broken scans |
+| Days (sentences that give one) in 29 letters of clerks and offices that answer a request | 20 of 32 | a second day in the sentence, broken scans |
 | Amounts in 32 titles of Oakland's award resolutions | **none** | a title is one long sentence with terms, options and raises in it |
 | Amounts in 10 contracts and forms | none of 3 | "per fiscal year"; most are blank forms |
 
