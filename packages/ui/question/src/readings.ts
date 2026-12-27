@@ -14,8 +14,9 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { accusesShown } from "./accusing.ts";
 import { byWhom, joined, line, projectNamed, space, valueIn, valueOf } from "./parts.ts";
-import { type Listed, projectName, type QuestionView, type Shown, shownOf, stanceIn } from "./seen.ts";
+import { type Listed, projectName, type Question, type QuestionView, type Shown, shownOf, stanceIn } from "./seen.ts";
 import { tensionsOn } from "./tension.ts";
 
 const NOW = valueOf(null);
@@ -61,7 +62,7 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
 
 /** What the reading shown says of itself: which account it is, what it claims, who wrote it and where it stands. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export function readingIs(view: QuestionView, shown: Shown): View | null {
+export function readingIs(view: QuestionView, question: Question, shown: Shown): View | null {
   const { account, claims } = shown;
   if (account === null) return null;
   const { address } = view;
@@ -72,6 +73,7 @@ export function readingIs(view: QuestionView, shown: Shown): View | null {
     account.claim === null
       ? layout("small", said("screen.question.claims-nothing"))
       : paragraph(together(said("screen.question.claims"), space, written(`“${account.claim}”`))),
+    accusesShown(view, question, account),
     layout("small", written(account.description)),
     layout(
       "small",

@@ -27,6 +27,7 @@
 //   when the live basis was last written, and by whom        `basisWritten` (`history.ts`)
 //   which legs the call may see on a thing                   `legsOn` (`resting.ts`)
 //   which legs an event under the flag reaches               `isReached` (`flag.ts`)
+//   the words of others that legs give                       `wordsCited` (`words-cited.ts`)
 //   the letters kept for a search                            `lettersKept` (`letters.ts`), worked out by `walk`
 //
 // What goes through states here. A question's, a version's and a hunch's are `slice/question-keeping`'s.

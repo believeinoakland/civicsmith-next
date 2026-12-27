@@ -1293,21 +1293,9 @@ export const REFUSALS = {
     "Something that cuts against the answer can't be one of the reasons for it.",
     "Leave it outside the sets of reasons; it is still shown.",
   ],
-  office_answer_malformed: [
-    "The answer about the office isn't complete, or a text in it is too long or on more than one line.",
-    "Name the office, a rule or a duty that applied, at least one thing that shows what the office did, and the action you recommend, each text on one line.",
-  ],
-  office_answer_missing: [
-    "It isn't said whether this is a finding against an office.",
-    "Say yes or no. If yes, name the office, a rule or a duty that applied, and what the office did.",
-  ],
-  office_duty_unnamed: [
-    "This finds fault with an office, and names no rule or duty that applied to what the office did.",
-    "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
-  ],
-  office_duty_benchmark: [
-    "This can't be what the office had to do: by what the record holds it is somebody else's duty, a member declared it only a benchmark for the office, or it is no rule or duty at all, such as a calculation.",
-    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. A benchmark doesn't settle whether a rule binds the office: if this one does, first record what makes it so, such as that the office adopted it, and conclude again.",
+  words_accuse: [
+    "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it in a determination.",
+    "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [

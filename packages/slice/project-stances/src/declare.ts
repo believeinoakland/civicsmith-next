@@ -120,17 +120,18 @@ export const PARSE = {
   drawOn: parser<ArgsOf<typeof C.drawOn>>({ project: text, question: text }),
   setStance: parser<ArgsOf<typeof C.setStance>>({ ...ACT, to: among(...STANCE.setStance.to), reason: text }),
   standOn: parser<ArgsOf<typeof C.standOn>>({ ...ACT, version: orNull(text), reason: text }),
-  // What is answered of an office is judged by the act, which says what is wrong with it.
-  conclude: parser<ArgsOf<typeof C.conclude>>({
-    ...ACT,
-    version: text,
-    falsifier,
-    falsifierDrafted: mark,
-    againstOffice: json,
-    comment: orNull(wording),
-    limited: flag,
-    seen: orNull(text),
-  }),
+  conclude: parser<ArgsOf<typeof C.conclude>>(
+    {
+      ...ACT,
+      version: text,
+      falsifier,
+      falsifierDrafted: mark,
+      comment: orNull(wording),
+      limited: flag,
+      seen: orNull(text),
+    },
+    { againstOffice: json },
+  ),
   withdrawConclusion: parser<ArgsOf<typeof C.withdrawConclusion>>({ ...ACT, reason: text }),
   lookedAgain: parser<ArgsOf<typeof C.lookedAgain>>({ ...ACT, note: wording, seen: text }),
   applyInProject: parser<ArgsOf<typeof C.applyInProject>>({

@@ -26,11 +26,13 @@ import {
   section,
   state,
   strong,
+  subsection,
   tag,
   together,
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { accusesShown, hasGap, hasWords, lessWords } from "./accusing.ts";
 import {
   changedAs,
   courtOver,
@@ -328,6 +330,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
     says: [
       layout("small", written(description)),
       claim === null ? null : layout("small", said("screen.question.claims"), space, written(`“${claim}”`)),
+      accusesShown(view, question, one),
       layout(
         "small",
         line(
@@ -425,9 +428,26 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
   const id = question.question;
   const of = (part: string): string => `reading-${part}-${shown.version ?? ""}-${memory.done}`;
   const known = knowingly(view, `reading-${shown.version ?? ""}`);
-  return fold(
-    "write-reading",
-    "screen.question.write-reading",
+  // What accuses in the reading shown is left out of what the form begins with, for the member to say there what happened.
+  const accuses = shown.account?.accuses ?? [];
+  const isReworded = ({ label, statement }: (typeof grounds)[number]): boolean =>
+    hasWords(label, accuses) || hasWords(statement ?? "", accuses);
+  const ofSet = (part: string, label: string): string =>
+    of(`${part}-${grounds.findIndex((one) => one.label === label)}`);
+  const starts =
+    accuses.length === 0 || shown.account === null
+      ? null
+      : { ...shown.account, name: "", claim: lessWords(shown.account.claim ?? "", accuses) || null };
+  /** A set of reasons as the new reading has it: one that accuses, in the member's other words. */
+  const setSaid = (given: Given, set: (typeof grounds)[number]) =>
+    isReworded(set)
+      ? {
+          label: hasWords(set.label, accuses) ? typedIn(given, ofSet("set-name", set.label)) : set.label,
+          statement: typedIn(given, ofSet("set-why", set.label)),
+          drafted: null,
+        }
+      : set;
+  const body =
     read === null || !structureStated(read, shown.basis)
       ? layout("small", said("screen.question.structure-first"))
       : legs.length > shownOf(legs, memory.every).length
@@ -453,7 +473,24 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
               },
               held: legs.map(({ leg }) => leg),
             }),
-            ...nameFields(of, null),
+            ...nameFields(of, starts),
+            ...grounds.filter(isReworded).flatMap(({ label, statement }) => [
+              hasWords(label, accuses)
+                ? field({
+                    name: ofSet("set-name", label),
+                    label: "screen.question.set-name",
+                    help: "screen.question.set-name-help",
+                    takes: "line",
+                  })
+                : null,
+              field({
+                name: ofSet("set-why", label),
+                label: "screen.question.set-why",
+                takes: "lines",
+                ownWords: true,
+                ...(statement !== null && { starts: lessWords(statement, accuses) }),
+              }),
+            ]),
             grounds.length === 0
               ? null
               : field({
@@ -473,16 +510,23 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                   const taken = given.ticked(of("legs"));
                   if ("missing" in words) return words;
                   if (taken.length === 0) return missing("screen.question.reading-takes-needed");
+                  const sets = grounds.flatMap((set) => {
+                    const here = legs.filter(({ leg, ground }) => ground === set.label && taken.includes(leg));
+                    return here.length === 0 ? [] : [{ ...setSaid(given, set), legs: here.map(({ leg }) => leg) }];
+                  });
+                  if ([words.claim, ...sets.map(({ statement }) => statement)].some((text) => hasGap(text, accuses)))
+                    return missing("screen.question.reword-needed");
+                  const named = sets.flatMap(({ label, statement, drafted, legs }) =>
+                    label === null ? [] : [{ label, legs, statement, drafted }],
+                  );
+                  if (named.length < sets.length) return missing("screen.question.set-name-needed");
                   return {
                     question: id,
                     seen: question.seen,
                     derivedFrom: shown.version,
                     ...words,
                     legs: taken,
-                    grounds: grounds.flatMap(({ label, statement, drafted }) => {
-                      const here = legs.filter(({ leg, ground }) => ground === label && taken.includes(leg));
-                      return here.length === 0 ? [] : [{ label, legs: here.map(({ leg }) => leg), statement, drafted }];
-                    }),
+                    grounds: named,
                     regroupedWhy: typedIn(given, of("regrouped")),
                     drafted: null,
                     limited: known.said(given),
@@ -491,11 +535,19 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                 ...told(view, OPS.writeVersion),
                 refused: known.refused,
                 then: ({ written: { version } }) =>
-                  remember({ reading: { version: version.name }, without: null, done: memory.done + 1 }),
+                  remember({
+                    reading: { version: version.name },
+                    without: null,
+                    rewording: null,
+                    done: memory.done + 1,
+                  }),
               }),
             ),
-          ),
-  );
+          );
+  // The form stands open for a member who pressed for it.
+  return shown.version !== null && memory.rewording === shown.version
+    ? subsection("screen.question.reword", body)
+    : fold("write-reading", accuses.length === 0 ? "screen.question.write-reading" : "screen.question.reword", body);
 }
 
 // ---- two beside each other ----

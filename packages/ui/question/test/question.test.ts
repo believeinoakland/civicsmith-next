@@ -236,7 +236,6 @@ test("what one project made of the question is shown there alone", () => {
     claim: "It is.",
     falsifier: { stated: null, gone: "expunged" },
     falsifierDrafted: null,
-    againstOffice: null,
     comment: null,
   };
   const theirs = ofProject(stance({ state: "concluded", conclusion }));
@@ -259,6 +258,7 @@ test("the reading a project stands on is the one shown there, until the member c
     at: AT,
     state: "accepted",
     regrouped: null,
+    accuses: [],
     legLeftBehind: true,
     basis: { legs: [], grounds: [], withheld: false },
   };

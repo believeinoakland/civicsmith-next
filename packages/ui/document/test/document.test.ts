@@ -882,7 +882,10 @@ test("whoever concludes is asked of the persons named, and of what is limited on
       readings: {
         candidate: yes(candidate),
         question: yes({ given: candidate, each: [yes(asked)] }),
-        versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
+        versions: yes({
+          given: candidate,
+          each: [yes(page({ name: "One", claim: null, state: "accepted", accuses: [] }))],
+        }),
         personsInIt: yes({
           given: candidate,
           each: [
@@ -917,51 +920,33 @@ test("whoever concludes is asked of the persons named, and of what is limited on
   assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
 });
 
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-test("whoever concludes says whether it is a finding against an office, where that is asked, and nothing is chosen", () => {
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a conflict isn't concluded on a version that says whether a rule was followed, and nobody is asked of an office", () => {
   const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
   const once = (value: unknown) => yes({ given: candidate, each: [yes(value)] });
-  const pressed = (
-    asked: boolean | null,
-    against: string | null,
-    said: Readonly<Record<string, string | readonly string[]>> = {},
-  ) => {
-    const legs = [{ leg: "l1", offices: ["ENT-9"], rule: [], act: [{ passage: null, words: "Paid." }], bears: [] }];
-    const office = { asked, offices: ["ENT-9"], legs, whole: true };
+  const pressed = (accuses: readonly object[]) => {
+    const version = { name: "One", claim: "It violated the rule.", state: "accepted", accuses };
     const given = {
-      memory: { version: "One", kind: "irreconcilable", against },
+      memory: { version: "One", kind: "irreconcilable" },
       readings: {
         candidate: yes(candidate),
         question: once({ question: "INQ-1", seen: "s", words: "Which?", state: "open", about: [] }),
-        versions: once(page({ name: "One", claim: null, state: "accepted" })),
+        versions: once(page(version)),
         concludedOn: once({ basis: { legs: [{ leg: "l1", note: null, target: { kind: "standard" } }] } }),
-        office: once({ given: office, each: [yes([{ id: "ENT-9", label: "The Port Board", kind: "office" }])] }),
       },
     };
     const { args } = optionsOf(given).get("conclude_candidate") as unknown as {
-      readonly args: (given: object) => { readonly missing?: string; readonly againstOffice?: unknown };
+      readonly args: (given: object) => { readonly missing?: string; readonly version?: string };
     };
-    const { missing, againstOffice } = args({
-      typed: (name: string) => said[name] ?? "",
-      chosen: (name: string) => said[name] ?? null,
-      ticked: (name: string) => said[name] ?? (name === "no-falsifier" ? ["none"] : []),
+    const { missing, version: on } = args({
+      typed: () => "",
+      chosen: () => null,
+      ticked: (name: string) => (name === "no-falsifier" ? ["none"] : []),
     });
-    return missing ?? againstOffice;
+    return missing ?? on;
   };
-  assert.equal(pressed(false, null), null);
-  for (const asked of [true, null]) assert.equal(pressed(asked, null), "screen.contradiction.office-needed");
-  assert.deepEqual(pressed(true, "no"), { against: false });
-  assert.equal(pressed(true, "yes"), "screen.contradiction.office-which-needed", "the office found is not chosen");
-  const found = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
-  const unnamed = "screen.contradiction.office-duty-needed";
-  assert.equal(pressed(true, "yes", found), unnamed);
-  assert.equal(pressed(true, "yes", { ...found, "office-duty": ["l1"] }), unnamed, "it isn't said to have applied");
-  const said = { ...found, "office-duty": ["l1"], "office-applied": ["applied"] };
-  assert.deepEqual(pressed(true, "yes", said), {
-    ...{ against: true, office: "ENT-9", duty: ["l1"], applied: true, did: ["l1"], cause: null, effect: null },
-    action: "Ask for the money back.",
-  });
+  assert.equal(pressed([]), "One");
+  assert.equal(pressed([{ in: "claim", words: "violated the rule" }]), "screen.contradiction.version-needed");
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution

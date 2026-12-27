@@ -235,8 +235,6 @@ export const READ_AS: Readonly<
       "LegNever",
       "LetterNotOnAxis",
       "LetterWithoutReferent",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "VersionNameRefused",
     ],
   },
