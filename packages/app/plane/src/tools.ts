@@ -15,7 +15,7 @@ import {
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { flagForRedaction } from "@civicsmith/intake-withholding";
-import { type Id, type Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
