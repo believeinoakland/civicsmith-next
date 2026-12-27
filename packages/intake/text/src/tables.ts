@@ -53,11 +53,16 @@ export const BODY = pair("body", ["body"], (t) => [
  *  it for the words of a picture, which stand after what shows it. `spot` is the place without its run. `try` names the
  *  request a picture's words came of (`PICTURE_TRY`). `machine` is 1 for words that stand between the notes of a copy that
  *  a letter's file gave way to, by which a machine had read them there (`MACHINE_BEGINS` of `intake/withholding`). */
-export const UNIT = pair("unit", ["body", "n"], (t) => [
-  sql`CREATE TABLE ${t} (body INTEGER NOT NULL, n INTEGER NOT NULL, document TEXT NOT NULL, seq INTEGER NOT NULL, at_seq INTEGER NOT NULL, page INTEGER, kind TEXT NOT NULL, spot TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL, lead TEXT NOT NULL, numbers TEXT, hidden INTEGER NOT NULL, level INTEGER, cell TEXT, anchor TEXT, line_rows TEXT, words INTEGER NOT NULL, try INTEGER, PRIMARY KEY (body, n)) WITHOUT ROWID`,
-  sql`CREATE INDEX ${t}_in_order ON ${t} (body, seq, at_seq, n)`,
-  sql`CREATE INDEX ${t}_by_spot ON ${t} (body, spot)`,
-], (t) => [sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER NOT NULL DEFAULT 0`]);
+export const UNIT = pair(
+  "unit",
+  ["body", "n"],
+  (t) => [
+    sql`CREATE TABLE ${t} (body INTEGER NOT NULL, n INTEGER NOT NULL, document TEXT NOT NULL, seq INTEGER NOT NULL, at_seq INTEGER NOT NULL, page INTEGER, kind TEXT NOT NULL, spot TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL, lead TEXT NOT NULL, numbers TEXT, hidden INTEGER NOT NULL, level INTEGER, cell TEXT, anchor TEXT, line_rows TEXT, words INTEGER NOT NULL, try INTEGER, PRIMARY KEY (body, n)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_in_order ON ${t} (body, seq, at_seq, n)`,
+    sql`CREATE INDEX ${t}_by_spot ON ${t} (body, spot)`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER NOT NULL DEFAULT 0`],
+);
 /** Each page's account as the ladder gave it, or, of one half landed, as what landed of it stands. */
 export const PAGE = pair("page", ["body", "page"], (t) => [
   sql`CREATE TABLE ${t} (body INTEGER NOT NULL, page INTEGER NOT NULL, document TEXT NOT NULL, half INTEGER NOT NULL, record TEXT NOT NULL, digest_checked INTEGER, PRIMARY KEY (body, page)) WITHOUT ROWID`,

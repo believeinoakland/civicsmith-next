@@ -2,8 +2,8 @@
 // is judged against.
 import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
-import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { derivationCap } from "@civicsmith/found-text-chain";
+import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { recordUncaptured } from "@civicsmith/intake-gathering";
 import { MACHINE_BEGINS, MACHINE_ENDS, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -13,7 +13,11 @@ import {
   citedFacts,
   endBody,
   landPiece,
-  passageParts, passageText, registerRegisterFiles, textReader } from "../../contract.ts";
+  passageParts,
+  passageText,
+  registerRegisterFiles,
+  textReader,
+} from "../../contract.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { CUT, ENCRYPTED, FILE, one, readOf } from "./one.ts";
 import { OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
