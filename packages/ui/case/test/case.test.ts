@@ -86,6 +86,31 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
   assert.ok(joined.says("screen.case.not-acknowledged") && !joined.acts.includes("acknowledge_for_case"));
 });
 
+// canon:kz6rn4 — The disclosure is stated and attributed
+test("a calculation the case has to explain is explained once, whichever findings rest on it, and never by a guess", () => {
+  const on = (key: string, inquiry: string) => {
+    const target = { kind: "calculation", calculation: "CALC-1" };
+    return { key, inquiry, legs: [{ version: "undetermined", passages: [], target, role: "supports" }] };
+  };
+  // As the check answers it: by the finding and the place of its leg, and never by the calculation.
+  const faults = ["one", "two"].map((finding) => fault("calculation_undisclosed", { finding, leg: 0 }));
+  const owner = (chain: readonly object[]) =>
+    at(
+      {
+        standing: standing("owner"),
+        check: beside(checked({ ready: false, faults })),
+        copy: copy({ copy: { evidence: { facts: evidence({ chain }), undrawn: [] } } }),
+      },
+      { writing: begunOver({ part: "disclosures", key: "CALC-1", at: null, was: null }, "s1") },
+    );
+  const told = owner([on("one", "INQ-1"), on("two", "INQ-2")]);
+  assert.equal(count(told.keys, "screen.case.explain-words"), 1);
+  assert.ok(!told.says("screen.case.explain-gone"));
+  const untold = owner([]);
+  assert.equal(count(untold.keys, "screen.case.explain-words"), 1);
+  assert.ok(untold.says("screen.case.part-not-drawn") && !untold.says("screen.case.explain-gone"));
+});
+
 // canon:wjr8wm — Every reference is pinned to the capture it was made against
 test("each citation says that it is pinned, that it names a copy alone, or that its version can't be told", () => {
   const targets = ["a1", "a2", "a3"].map((address) => ({ kind: "content", document: "INFO-1", address }));
