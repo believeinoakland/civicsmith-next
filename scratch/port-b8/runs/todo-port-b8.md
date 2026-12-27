@@ -10,3 +10,6 @@
 - Arch: fold e49y3a in item 1046; Port #28 has `pursues` for 8b
 - 1079 opened by a worker; unsubscribed
 - strength DONE 1079 (n676jnt0t); raised nnnbq0p3c (slice/import-lens Paired); strength-read STARTED: blind reading + mends that notice in 1079 -> p19/b8-strength/read.md
+- plans-join DONE (p19/b8-join/join.md): packets 974be1ffe, plans 15528df69, replies 2037d0dab, over main d75919f00. plans-build STARTED: job A on sm-b8-plans, then C1 on sm-b8-replies
+- strength-read DONE e4e95a361: 1079 READY, land6.sh runs (n676jnt0t,nnnbq0p3c)
+- item 1046 on main (1080): packets and plans workers told; 'overridden' goes from slice/plans

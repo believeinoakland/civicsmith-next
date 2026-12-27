@@ -1,33 +1,27 @@
-WAITS TO LAND: slice/counsel-packets is written, tested, joined to app/plane and edge/words, committed and pushed (claude/six-counsel-packets, 75c53b912). It lands after claude/six-filings. No pull request is open.
+# For the blind checker of slice/counsel-packets, unit A (27 December 2026)
+Head: see `git log` of claude/sm-b8-packets; main merged in after 1046. paper.md is what it was built from.
 
-What was done
-- slice/counsel-packets: every item bound, none declared. Source 118 KB (the page guessed 65), contract 34,331 bytes. Tables, and which place answers each fact: the head of src/state.ts. A theory's states are data there (`THEORY_MOVES`), and one test walks every transition.
-- Tests, in workerd over a world of its own (test/workers/world.ts and family.ts: action-keeping, action, litigation-holds, action-dates and filings each really started): 11 cases in packets and words, and the shapes test. 14 pass, about 20 s.
-- app/plane: the start after `startFilings` with `calendar`; `registerBundleAction` from `actionOfPacket`; the feed of removals; `packetsResting` in `RESTING`; `THEORIES_WORK`; readings and rebuild. Its names and program tests pass.
-- edge/words: five acts, and a vocabulary `counsel-packets` taken out of that of filings (two protected keys renamed with it). Its three test files pass (42).
-- slice/restore's test: unchanged. It lists only its own world's packages and tables made again from others; this package has neither there.
+## Where the code differs from paper.md, and why
+- Section 1, 1: real, but no act limits a question later (it is only ever opened to the team), so the row in the test is written by SQL. With `was` in the key each version's pin is asked by itself; a question pinned as limited and later as open is known, once purged, only to who saw the project.
+- Section 1, 2: mended; no case, since the tests' world registers no layer with a role that repeals.
+- Section 1, 5: more than `by` left with the file: `work.accepted` (who accepted another team's finding, and why), `missing` and `openIssues` in `rests` and `findings`, and `by` of an override. All out (`restsOutside`, `outsideOf`).
+- Section 1, 8: beside the pins, what must be disclosed and the documents the chronology cites are asked again (`stillWhole`).
+- Decision 2: a proposal's `why` and a team's own template are looked through as well. Told by the id's kind (`TEMPLATE_ID`), since `briefingOf` doesn't say whose a template is.
+- Decision 4: the text is a passage relied on, of a norm held with its text; not the whole norm. Another passage of the same norm isn't spared.
+- Decision 12 is not followed: c02xkd and 7tkt9r now name a packet, so a stake that accuses is refused at assembling and at the file. The page still shows it.
+- The judging is in `judged`, so it is done again in the transaction; the template's is before it, as its offer is.
+- A proposal taken by a packet that the caller may not know of is `nothing_there`: `hold_in_place` would have told of the packet.
+- The fact that tells the words is `forbidden_word`, which has its name in edge/words already; `words` there means something else.
+- app/plane needed no change: `common` gives `jurisdiction` already.
 
-Not green, and not this unit's code (left.md has the lines)
-- `pnpm check packages/slice/counsel-packets` runs its tests and passes them, but fails on the type check of slice/case-preparation, a package beneath. Main (895) added `expunged` to `SlotMoved` and the branches under this one predate it: slice/success-records, slice/case-preparation (both mended on their own branches), slice/action-dates' `outwardActs`, and app/plane src/compose.ts:2261 and src/dates.ts:30. This package's own files, tests included, type-check clean. app/plane was therefore not run through `pnpm check`.
-- I tried merging main again (at 903) and success-records; both conflict in files six-filings' lander must resolve too, so I aborted both.
+## Tradeoffs to judge
+- Blanks of a briefing are filled by slice/filings from the record (a finding's claim among them) and aren't looked through here.
+- Names inside words: a member may name a colleague in a theory; the file prints it.
+- A file made by a member whose action's stake accuses is refused though the packet was assembled before.
+- In a language without a list nothing is refused, and no page says so.
+- Expunging version 2 takes the proposal's words that version 1 took too.
 
-Contract changes (users: app/plane and edge/words, both in step here; must act: none)
-- `CounselPacketsStart` takes `publication`: the only way to learn at which version an edition published a finding, and so its sources (84v8v9). Tradeoff: one handle more.
-- `PacketShown`, comment: a deadline is counted from the act only where the profile says its time runs from the act; otherwise `due` is null. As written, a time running from service would have been counted from the act and read as the law's date. Tradeoff: most claim deadlines show no day.
-
-Notices: none open on this package. To close at landing: `ny5y1n583` (this package's share), `nycr84pmv` (its share). `ntgfk1rjj` stands open on slice/filings, beneath. No flaw found in slice/filings.
-
-Decisions, each with its tradeoff in docs/engineering/slices/port/owed/six-counsel-packets.md. Those a checker should look at first:
-- A version whose file would have to disclose something withheld from the call is read by its head alone, by its maker too, since `holds` has no place to say a disclosure is missing. Cost: such a member can prepare a packet and not read it back.
-- The chronology is read at each look and not pinned, so an old version may show an event recorded since. Exhibits and the pieces of norms relied on are pinned.
-- A lane shows at most 499 items: `timeline` answers 500 at most and never says whether more follow.
-- A packet's bundle has no edge at all once a version is about something neither its project's nor the team's. The contract allowed edges to open things there, but they would tell others that a packet they may not know of cites a norm. A test found this.
-- A defense may be about challenged statements or pressure alone.
-- A theory given back unchanged with no proposal named keeps its author and the machine's label.
-- How a theory was taken up (as proposed or edited, b386fv) is kept with the version and shown nowhere: the contract has no field for it.
-
-Possible questions for Bob: none that must be asked. Technical, on g4s4a6: a deadline whose time runs from service or a filing has no day in a packet, and a member can't state one there. Recommendation: leave it; such a date is stated on the action's own clock.
-
-New worth remembering (from this work, not from memory): a world that starts slice/litigation-holds can't take `caseDraftsOf` of tools/world-drafts, which already fills the drafts' reader of holds; this package's family.ts starts the drafts by hand.
-
-Files: /tmp/claude-0/s/495645916203/scratchpad/p18/six-pieces/six-counsel-packets/left.md; /home/user/six-counsel-packets/docs/engineering/slices/port/owed/six-counsel-packets.md
+## Open
+- Notices B and C on the package, for after 3b-3 and 8a, and after 9b.
+- qg10p41t7 (Bob). ui/action takes `proposal`, `removed` and `words_accuse` when next opened.
+- `judgedBy` in packets.cases.ts judges by a norm without a published list; 3b-3 may need it changed.
