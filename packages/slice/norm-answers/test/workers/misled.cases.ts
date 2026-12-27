@@ -13,6 +13,7 @@ import {
   eventAlso,
   eventOn,
   expunge,
+  foundThere,
   type Lays,
   laid,
   laying,
@@ -174,15 +175,15 @@ export const Cases = casesObject({
     assert.deepEqual(whyOf(second.norm, "approved_first"), ["named_unread"], "by the lot's number nothing is found");
     const out = (its: unknown, why: string) =>
       w.done("ann", leaveOut, leaving(of, "approved_first", { laid: its }, why));
-    assert.equal(
-      await w.refused("ann", leaveOut, leaving(of, "approved_first", { laid: first.laid }, "says_nothing")),
+    const found = (its: unknown) => foundThere(w, leaving(of, "approved_first", { laid: its }, "says_nothing"));
+    assert.deepEqual(await found(first.laid), [
       "reads_there",
-    );
-    // While the first look stands, its words find the item in the second's papers too.
-    assert.equal(
-      await w.refused("ann", leaveOut, leaving(of, "approved_first", { laid: second.laid }, "says_nothing")),
-      "reads_there",
-    );
+      [minutes],
+      { reason: "search_found_it", words: "Item 1: 24-118, approved.", para: 1 },
+    ]);
+    // While the first look stands, its words find the item in the second's papers too. They may be of a document that the
+    // call may not see, so no paper is told of, and no words.
+    assert.deepEqual(await found(second.laid), ["reads_there", [], { reason: "search_found_it" }]);
     await out(first.laid, "another_act");
     const { norm } = await out(second.laid, "says_nothing");
     assert.equal(questionOf(norm, "approved_first")?.leftOut[1]?.checked, false, "a vote stands in what it looked at");

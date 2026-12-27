@@ -2,13 +2,14 @@
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { endCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
+import { endCure, linkCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { canceled } from "@civicsmith/world-determinations/cases";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   carryOutcome,
@@ -194,6 +195,19 @@ export const Cases = casesObject({
     now = { is: "held" };
     await putRight(w, its, part, false);
     assert.deepEqual(await holds(w, its), [false, true]);
+  },
+
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  "a cure by which the office undid the act is carried into no case, since a case has no words for it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { piece: undone } = await canceled(w, { on: "2024-08-04", by: its.office });
+    const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
+    const { cure } = await w.done("ann", linkCure, linking);
+    assert.deepEqual([cure.stands, await why(w, its, { cure: cure.cure })], [true, "nothing_to_carry"]);
   },
 
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act

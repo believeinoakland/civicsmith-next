@@ -1058,6 +1058,17 @@ export declare const actCalled: (event: Event) => string;
 - `thanksFor` thanks for a rule followed only by a determination that is live. It has the word `undone`, and gives it from 8b, or with 3b-4. With anything it rests on withheld it is `null` unless it is `compliant` for certain, a success record beside it or not.
 - A statement whose determination or norm the call may not see is left out whole; its outcome alone is `null` where only the norm's answers are withheld.
 
+**8c as built** (27 December 2026). What came otherwise than §3.3, §8 and the bridge say; the contracts govern:
+
+- The record of actions of a case goes by the statements alone: what a member claims there tells nothing any more, though the claim itself stays until 12a. So "Whether it says that a rule was broken" stays in `edge/words` until then too, since an action's history still names that part.
+- `movedAfter` can't tell, where the statements of an action changed twice since: no history says what they were in between. The check of the case is void then, as if it had moved.
+- The cites of `mdja54` and `c1m51v` are gone from the package. `DisclosureHeld` still has the override, until 12a.
+- `removed` of a determination comes with `BasisShown`, which `readAction` and `beforeStarting` hand on whole; a model is told what it says.
+- The tests of `slice/litigation-holds` stay as they are: none carries a statement, and `sources` may be left out until 12a.
+- `normStatement` asks `mayGo` of no document but those that count (`n06b9qf4c`). Where what the outcome rests on is withheld from the member it is refused as `withheld` before anybody is asked, so `isNamed` of `slice/action` leaves nothing out any more.
+- That an action told of a breach outlives a purge of the norm, the determination or a paper of it, which is told to no reader: where something of an action is withheld, `slice/action-dates` asks `statementsCarried`. Else the case's record would have called it context, and lost its risk.
+- A paper laid, left out, or named to show why, can't be limited away from the project (`normAnswersResting`, `72kdx3`). So nobody is told `withheld` for one that was limited since, and no outcome falls silent by a limit. *Cost:* who took a paper in confidence and didn't limit it before somebody laid it can't do so any more.
+
 **9a, the cut.** With the statement `slice/filings` comes to about 103,300 bytes, over the 100,000 that a contract may have. So its section "templates" goes first, whole: the six ops, `TemplateUse`, `TemplateOrigin`, `TemplateSource`, `TemplateVersion`, `TemplateReview`, `TemplateListed`, their refusals, `TEMPLATE_ID` and the rule "the label"; some 12,300 bytes of contract, and of code `templates.ts`, `library.ts` and `starters.ts` with their three tables, 35 KB. It stands beneath `slice/filings`. What ties the two, each by a pattern in use, is in §3.6: a slot for a template made from an approved text; `expungeFromFilings`, which stays the one act; the tables of acts and words, divided; and what a text asks of the version it began as. *Turned down:* cutting out how a passage leaves a letter as sent, which is more code (about 100 KB) and less contract: a flaw notice stands on it (`ntxpxn199`), and whoever settles that should find it whole.
 
 **Files.**

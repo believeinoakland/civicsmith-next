@@ -75,8 +75,8 @@ class Account {
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
   findings(): readonly Point[] {
     const rows = this.held.norms
+      .filter((one) => !isOpen(one))
       .flatMap((one) => one.rows)
-      .filter((row) => row.reading !== "open")
       .flatMap(({ did, note }): readonly Point[] => {
         const said = did !== null && "piece" in did ? this.quoted(did.piece) : null;
         const words = [note?.words ?? null, said?.words ?? null].filter((one) => one !== null);
@@ -93,7 +93,8 @@ class Account {
           : claimOf(this.eyes.state, rests);
     return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
   }
-  /** What the breach did, and what of that isn't known. */
+  /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
+   *  show any more is no harm that anybody did. */
   async consequences(): Promise<readonly Point[]> {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
@@ -103,7 +104,8 @@ class Account {
       return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
     };
     if (parts.some(isKept)) this.eyes.withheld = true;
-    return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
+    const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
+    return stand.flatMap((one) => this.consequence(one) ?? []);
   }
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
     const reached = "says" in affected ? affected.says.words : null;
@@ -119,19 +121,21 @@ class Account {
   }
   /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
   uncertain(): readonly Point[] {
-    return this.held.norms.flatMap(({ questions, rows }) => [
+    return this.held.norms.flatMap(({ reads, questions, rows }) => [
       ...questions.flatMap((question) => {
         const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
         return held.ok ? [this.point("uncertain", held.value.words)] : [];
       }),
-      ...rows.flatMap(({ reading, note, requires }) => {
-        if (reading !== "open") return [];
+      ...(isOpen({ reads }) ? rows : []).flatMap(({ note, requires }) => {
         const words = note?.words ?? this.quoted(requires)?.words ?? null;
         return words === null ? [] : [this.point("uncertain", words)];
       }),
     ]);
   }
 }
+/** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
+const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
+  reads === null || reads === "undetermined";
 const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
   ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
 ];

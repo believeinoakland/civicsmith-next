@@ -1,7 +1,9 @@
 // What `slice/breach-effects` is answered of determinations, and what it is asked in its turn (`State.effects`).
+import type { PortionPath } from "@civicsmith/found-passages";
 import { joinTransaction } from "@civicsmith/kernel-store";
+import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { heldFor, spokenOf } from "./answers.ts";
+import { heldFor, readFor, readWhole } from "./answers.ts";
 import { determinationSeen } from "./eyes.ts";
 import { tell } from "./feed.ts";
 import { figureNow, figurePin } from "./figures.ts";
@@ -11,6 +13,7 @@ import { determinationKept, lineOf } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
+import { eventNow } from "./spelling.ts";
 import { standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -30,9 +33,7 @@ export const determinationLine: typeof C.determinationLine = (handle, id, within
     return {
       ...{ determination, project, event, office },
       norms: norms.map(({ norm, portion }, at) => {
-        const reads = held[at]?.reads ?? null;
-        const { determined } = spokenOf(reads, false);
-        return { norm, portion, reads, determined, wasBroken: held[at]?.wasBroken ?? false };
+        return { norm, portion, reads: held[at]?.reads ?? null, wasBroken: held[at]?.wasBroken ?? false };
       }),
     };
   });
@@ -55,8 +56,23 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
   const state = State.of(handle);
   const seen = determinationSeen(state, ctx, id);
   if (seen === null) return null;
-  const { determination, norms } = seen.kept;
-  return { determination, gate: seen.eyes.gate, kept: norms.flatMap(({ norm }) => textKept(state, ctx, norm)) };
+  const { eyes, kept } = seen;
+  const { determination, norms } = kept;
+  return {
+    determination,
+    gate: eyes.gate,
+    kept: norms.flatMap(({ norm }) => textKept(state, ctx, norm)),
+    mayTell: ({ norm, portion }, that) => {
+      // The whole record's own context is shown everything, and to nobody.
+      if (ctx.class === "scheduler") return true;
+      if (!eyes.sees(eventNow(state, kept.event)) || !eyes.sees(norm)) return false;
+      const one = [{ norm: norm as NormId, portion: portion as PortionPath | null }];
+      const [read = null] = readFor(state, ctx, kept, one);
+      // What is gone for everybody, as after a purge, is withheld from nobody.
+      if (read === null) return (readWhole(state, ctx, kept, one)[0] ?? null) === null;
+      return !read.withheld || read.reads === that;
+    },
+  };
 };
 /** The eyes of a call on a determination that it was found to see. */
 function eyesOf(state: State, ctx: Parameters<typeof determinationSeen>[1], id: string) {

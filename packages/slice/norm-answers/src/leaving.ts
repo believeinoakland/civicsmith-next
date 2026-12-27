@@ -10,8 +10,8 @@ import type { Wording } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { countsHere, toldOf } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
-import { hides, holdsAll, placesIn, searchedIn } from "./found.ts";
-import { asksOf } from "./laid.ts";
+import { hides, holdsAll, phrasesRead, placesIn, searchedIn, spaced } from "./found.ts";
+import { asksOf, lookLaid } from "./laid.ts";
 import { accuses, acted, keepAct, piecesMay, piecesTaken, questionIn, type Taken } from "./laying.ts";
 import type { Named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
@@ -21,7 +21,7 @@ import { documentsLaid, isTerm, type LaidRow, laidStill } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { LEFT_OUT, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { kindsOf, mayBe } from "./unread.ts";
-import { accept, overBound, refuse } from "./values.ts";
+import { accept, because, overBound, refuse } from "./values.ts";
 import { type Text, textOf } from "./wording.ts";
 
 type Refusing<T, K extends string> = Outcome<T, K, OffendingItems>;
@@ -75,27 +75,48 @@ function leavingOf(
 
 // ---- what the copy finds itself ----
 
-/** What it finds of a reason: that it is `otherwise`, that it is `so`, or nothing, where a member's word stands alone. */
-type Finds = "otherwise" | "so" | "nothing";
+/** What it finds of a reason: that it is so, or nothing, where a member's word stands alone; or otherwise, with what the
+ *  refusal tells of that. */
+type Finds = "so" | "nothing" | { readonly otherwise: OffendingItems };
+const otherwise = (found: C.FoundThere, at: Parameters<typeof because>[1] = {}): Finds => ({
+  otherwise: because(found, at),
+});
+/** The most characters told of what stands in a document. */
+const TOLD = 200;
+const told = (words: string): string => {
+  const plain = spaced(words);
+  return plain.length > TOLD ? `${plain.slice(0, TOLD)}…` : plain;
+};
 /** A document that was read whole, in words of the file's own or that were checked, is alone one of which it can be told
  *  that something doesn't stand in it. */
 const isSure = (state: State, document: string): boolean => searchedIn(state, document).through === "whole";
 
 /** Whether it is of none of the kinds: the words that such a one must hold don't all stand in it. A kind that needs no
  *  words can't be told by them. */
-function kindFinds(state: State, { question, documents }: Leaving): Finds {
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function kindFinds(state: State, { question, row, documents }: Leaving): Finds {
   const isTold = kindsOf(question).every(({ holds }) => holds.length > 0);
-  const each = documents.map(({ document, kinds }): Finds => {
-    const isOne = kinds.some(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
-    if (isOne) return "otherwise";
+  const each = documents.map(({ document, kinds }) => {
+    const is = kinds.find(({ holds }) => holds.length > 0 && holdsAll(state, document, holds, termStands));
+    if (is !== undefined) return { holds: is.holds, read: phrasesRead(state, document, is.holds, termStands) };
     return isSure(state, document) && isTold ? "so" : "nothing";
   });
   // Of a look one document that isn't what it was laid as is enough.
-  return each.includes("so") ? "so" : each.includes("nothing") ? "nothing" : "otherwise";
+  if (each.includes("so")) return "so";
+  if (each.includes("nothing")) return "nothing";
+  if (row?.lays === "look") return otherwise("every_paper_is_of_its_kind");
+  const found = each.flatMap((one) => (typeof one === "string" ? [] : [one]));
+  return otherwise("holds_words_of_kind", {
+    documents: documents.map(({ document }) => document),
+    words: [...new Set(found.flatMap(({ holds }) => holds))].join("; "),
+    read: found.some(({ read }) => read === "machine") ? "machine" : "own",
+  });
 }
 /** Whether what the question asks stands nowhere in it. Of a passage the document is searched whole, whichever part of
  *  it was laid; of a look it is what it found of the act. */
-function sayingFinds(state: State, { working, question, row, documents }: Leaving): Finds {
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function sayingFinds(state: State, leaving: Leaving): Finds {
+  const { working, question, row, documents } = leaving;
   const { list, asked } = working;
   const given = asked.answers.find((one) => one.question === question.question);
   const isSureOf = documents.every(
@@ -104,30 +125,52 @@ function sayingFinds(state: State, { working, question, row, documents }: Leavin
   const asks = asksOf(list, question.question);
   const isHidden = documents.some(({ document }) => hides(state, document, (text) => asks.find(text).length > 0));
   const isKnown = isSureOf && !isHidden;
-  const isThere = documents.some(({ document }) => {
-    const { places, joined } = placesIn(state, document, asks);
-    return places.length > 0 || joined > 0;
+  const there = documents.flatMap(({ document }) => {
+    const { places, joined, in: read } = placesIn(state, document, asks);
+    const [first] = places;
+    if (first === undefined) return joined > 0 ? [{ documents: [document] }] : [];
+    const [n, start, end] = first;
+    const unit = read.units[n];
+    return unit === undefined
+      ? [{ documents: [document] }]
+      : [{ documents: [document], words: told(unit.text.slice(start, end)), read: unit.read, place: unit.place }];
   });
   if (row?.lays === "look") {
     const look = given?.looks.find(({ looked }) => looked === row.laid);
-    const isNamed = look?.held.some(({ named }) => named.length > 0) === true;
+    if (look?.held.some(({ named }) => named.length > 0) === true)
+      return otherwise("search_found_it", namedIn(state, leaving, row));
     // By which words it was searched is the member's choice: where what is asked stands there, of whatever, it is their word.
-    return isNamed ? "otherwise" : isKnown && !isThere ? "so" : "nothing";
+    return isKnown && there.length === 0 ? "so" : "nothing";
   }
   const laid = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find((one) => one.laid === row?.laid);
   const read = laid === undefined ? null : readLaid(list.list, question.question, laid, asked.by);
-  if (isThere || read?.ok === true) return "otherwise";
+  const [first] = there;
+  if (first !== undefined || read?.ok === true)
+    return otherwise("says_what_is_asked", first ?? { documents: documents.map(({ document }) => document) });
   return isKnown ? "so" : "nothing";
+}
+/** The first paper of a look that names the act by the look's own words, and the item that does. By those of another look
+ *  before the question a paper may name it too: that is told of no paper, whoever asks, since they may be the words of a
+ *  document that the call may not see. */
+// canon:m3nb22 — A count is a disclosure
+function namedIn(state: State, { working, question }: Leaving, row: LaidRow): Parameters<typeof because>[1] {
+  const { held } = lookLaid(state, working.list, question, row.laid, row.slots);
+  const [first] = held.flatMap(({ named }) => named);
+  if (first === undefined) return {};
+  const { document, extent } = first.passage;
+  return { documents: [String(document)], words: told(first.words), read: first.text, place: extent };
 }
 /** Whether it is about this act after all: it attests the event, and nobody laid it, or as of one act alone. That it is
  *  about another is never found, and stays the member's word. */
 function actFinds({ working, question, row, documents }: Leaving): Finds {
   const ofOneAct = new Set(question.settledBy.filter((one) => one.ofOneAct).map(({ document }) => document));
-  const isOfThis = documents.some(
+  const ofThis = documents.filter(
     ({ document, kinds }) =>
       working.act.documents.includes(document) && (row === null || kinds.some((kind) => ofOneAct.has(kind.document))),
   );
-  return isOfThis ? "otherwise" : "nothing";
+  return ofThis.length === 0
+    ? "nothing"
+    : otherwise("shows_the_act", { documents: [...new Set(ofThis.map(({ document }) => document))] });
 }
 const finds = (state: State, why: C.LeftOutWhy, leaving: Leaving): Finds =>
   why === "other_kind"
@@ -155,7 +198,7 @@ function judged(
   const accusing = accuses(state, working, "says", text.words, shownBy);
   if (accusing !== null) return refuse("words_accuse", accusing);
   const found = finds(state, why, leaving.value);
-  if (found === "otherwise") return refuse("reads_there");
+  if (typeof found === "object") return refuse("reads_there", found.otherwise);
   if (shownBy.length > NORM_ANSWERS_MAX.leftOut)
     return refuse("too_many", overBound("shownBy", shownBy.length, NORM_ANSWERS_MAX.leftOut));
   const size = leftOutHere(state, at, working, question) + 1;

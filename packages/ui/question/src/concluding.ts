@@ -1,5 +1,6 @@
 // Concluding: for the project the question was opened from, or, where it was opened as the team's, outside any project.
-// The member chooses the reading and says what would change it. Nobody is asked whether a rule was followed.
+// The member chooses the reading and says what would change it. Nobody is asked whether a rule was followed: where a
+// reading says so, it is told where that is shown instead.
 
 import {
   act,
@@ -236,11 +237,15 @@ export function concluding(view: QuestionView, { given: question }: Naming<Quest
           : { project, was: stance.stance.act, seen: stance.lookAgain.stamp as string };
       const isAgain = stands === "concluded";
       const more = next === null ? null : layout("small", said("screen.question.conclude-more-readings"));
-      if (offered.length === 0) return [layout("note", said("screen.question.conclude-no-reading")), ...worded, more];
+      // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+      const ofRules = offered.length === open.length ? null : layout("small", said("screen.question.conclude-rule"));
+      if (offered.length === 0)
+        return [layout("note", said("screen.question.conclude-no-reading")), ...worded, ofRules, more];
       const all = together(
         answeredThere(question),
         concludingForm(view, question, own, offered, isAgain ? "screen.question.conclude-again" : null),
         ...worded,
+        ofRules,
         more,
       );
       return isAgain ? fold("conclude", "screen.question.conclude-again", all) : all;

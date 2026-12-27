@@ -1,6 +1,7 @@
 // Removing for good what may not be held: the words of every act, and a person named as harmed;
 // what stays in its place; who may; and what a litigation hold does.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import {
   DETERMINATIONS_PACKAGE,
   determinationsChangedAfter,
@@ -73,7 +74,13 @@ export const Cases = casesObject({
     };
     await w.done("bo", stateAddressed, by);
     const curing = await judged(w, { ...of, event: await event(w, day("2026-09-10")) }, "compliant");
-    const linking = { breach: id, norm: its.norm, portion: null, by: curing, why: told("It was put to a vote") };
+    const linking = {
+      breach: id,
+      norm: its.norm,
+      portion: null,
+      cure: { by: curing },
+      why: told("It was put to a vote"),
+    };
     const { cure } = await w.done("ann", linkCure, linking);
     await w.pass(1000);
 
@@ -178,6 +185,39 @@ export const Cases = casesObject({
     assert.deepEqual(
       heard().map(({ project, over, ground, by, hold }) => [project, over, ground, by, hold]),
       [[TIPS, part.consequence, "unlawful_to_hold", "ann", "in_place"]],
+    );
+  },
+
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  // canon:tnxf4b — The removal of cited material is never silent
+  "once a document is gone nothing keeps where in it a piece lay, and what was said stays": async (state, env) => {
+    const w = world(state, env);
+    const { its, of } = await begun(w);
+    const id = await judged(w, of, "noncompliant");
+    const person = await entity(w, "person", "Ada Quill");
+    const { document } = await bring(w, "Ada Quill lost her berth.\n\nShe was paid for it.");
+    const reference = { passage: { document, extent: paragraph(0) }, text: "Ada Quill", key: null, name: "Ada Quill" };
+    await w.done("ann", testify, { document, reference, entity: person, basis: "I know her." });
+    const [namedIn, paid] = [await passage(w, document, 0), await passage(w, document, 1)];
+    const how = { words: "As the letter says.", drafted: null };
+    const part = await recorded(w, id, {
+      ...partOf(its, { affected: { is: "person", entity: person, namedIn } }),
+      extent: { state: "assessed", least: "5", most: "5", how, restsOn: [{ piece: paid }] },
+    });
+    const said = { consequence: part.consequence, addressed: true, how: null, why: how, shownBy: [{ piece: paid }] };
+    await w.done("ann", stateAddressed, said);
+    const held = () => [namedIn, paid].map(({ address }) => w.keeps(BREACH_EFFECTS_PACKAGE, address).length > 0);
+    assert.deepEqual(held(), [true, true]);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+    await w.pass(24 * 60 * 60 * 1000);
+    assert.deepEqual(held(), [false, false]);
+    const [read] = (await w.done("ann", consequencesOf, { determination: id })).parts;
+    const nowhere = { document, address: "" };
+    assert.deepEqual(read?.affected, { is: "person", entity: person, namedIn: nowhere, gone: null });
+    assert.deepEqual(
+      [read?.extent.state === "assessed" && read.extent.restsOn, read?.addressed[0]?.shownBy],
+      [[{ piece: nowhere }], [{ piece: nowhere }]],
     );
   },
 });

@@ -9,7 +9,7 @@ import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
-import { oneOfEach, succeeded } from "@civicsmith/world-actions/cases";
+import { oneOfEach, succeeded, undone } from "@civicsmith/world-actions/cases";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   type ActionId,
@@ -276,5 +276,21 @@ export const Cases = casesObject({
     const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
     await judged(w, { ...its, findings }, "compliant");
     assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "promise_only");
+  },
+  // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+  // canon:c3fsvd — Cure
+  "an act that the office undid is thanked for as undone, and never as a rule followed": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const breach = { on: { determination: one.determination }, as: "rests_on" } as const;
+    const thanks = async (rests: ActionSays["rests"]) =>
+      (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
+    assert.equal(await thanks([breach]), "promise_only");
+    await undone(w, one);
+    const success = await succeeded(w, one);
+    assert.deepEqual(
+      [await thanks([breach]), await thanks([{ on: { success }, as: "rests_on" }, breach])],
+      ["undone", "undone"],
+    );
   },
 });
