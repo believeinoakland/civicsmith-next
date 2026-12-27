@@ -38,7 +38,6 @@ import {
   mayWrite,
   projectOf,
   questionByKey,
-  targetOf,
 } from "./case-seen.ts";
 import { SENTENCE_MAX } from "./case-statements.ts";
 import { opening, overtaken, saving, writtenBy } from "./case-writing.ts";
@@ -144,13 +143,13 @@ function explaining(view: CaseView, draft: Draft, what: Of, isFirst = true): Vie
 }
 
 /** The words being written on something that is no longer among what the case discloses, or can't be told to be, so that
- *  none of them is lost. `isWhole` is whether what is listed is known to be all of it. */
-function elsewhere(view: CaseView, draft: Draft, listed: readonly (string | null)[], isWhole: boolean): View | null {
+ *  none of them is lost. */
+function elsewhere(view: CaseView, draft: Draft, listed: readonly string[] | null): View | null {
   const { writing } = view.memory;
-  if (writing?.part !== "disclosures" || writing.key === null || listed.includes(writing.key)) return null;
+  if (writing?.part !== "disclosures" || writing.key === null || listed?.includes(writing.key)) return null;
   return layout(
     "box",
-    isWhole ? layout("note", said("screen.case.explain-gone")) : null,
+    listed === null ? null : layout("note", said("screen.case.explain-gone")),
     explaining(view, draft, ofKey(writing.key)),
   );
 }
@@ -286,19 +285,6 @@ function asDrawn(view: CaseView, draft: Draft): View {
   );
 }
 
-/** Each calculation the case has to explain, once. A fault names no more than the leg that rests on it, by its place, so
- *  which one it is is read from the evidence of the draft's copy, and is `null` where that can't tell. */
-function toExplain(view: CaseView, { faults }: Answer<"checkCase">): readonly (string | null)[] {
-  const chain = evidenceOf(view)?.chain ?? [];
-  const all = faults.flatMap(({ check, finding, leg }) => {
-    if (check !== "calculation_undisclosed") return [];
-    const rests = chain.find(({ key }) => key === finding)?.legs[leg ?? -1];
-    const target = rests === undefined ? null : targetOf(rests);
-    return [target?.kind === "calculation" ? target.calculation : null];
-  });
-  return [...new Set(all)];
-}
-
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
 export function tensions(view: CaseView, draft: Draft): View {
@@ -307,7 +293,14 @@ export function tensions(view: CaseView, draft: Draft): View {
   const isTheirs = isChecked(view, draft);
   const checked = isTheirs && read.is === "read" ? read.value.given : null;
   const conflicts = checked === null ? [] : conflictsIn(checked);
-  const figures = checked === null ? [] : toExplain(view, checked);
+  // Each calculation the case has to explain, once, whichever findings rest on it.
+  const figures = [
+    ...new Set(
+      (checked?.faults ?? []).flatMap((one) =>
+        one.check === "calculation_undisclosed" && one.calculation !== null ? [String(one.calculation)] : [],
+      ),
+    ),
+  ];
   const unread = isTheirs ? unreadSaid(read) : null;
   const drawn = isTheirs ? null : (evidenceOf(view)?.contradictions ?? null);
   const stated = (drawn ?? []).flatMap((one) => conflictOf(view, one) ?? []);
@@ -316,7 +309,7 @@ export function tensions(view: CaseView, draft: Draft): View {
     (one) =>
       !stated.some((contradiction) => isOf(one, { contradiction })) &&
       !conflicts.some(({ conflict }) => isOf(one, { contradiction: conflict })) &&
-      !figures.some((calculation) => calculation !== null && isOf(one, { calculation })),
+      !figures.some((calculation) => isOf(one, { calculation })),
   );
   const wanting = checked?.wants.some((one) => one.want === "readable" && one.part === "contradictions") ?? false;
   return section(
@@ -346,17 +339,19 @@ export function tensions(view: CaseView, draft: Draft): View {
         layout(
           "box",
           paragraph(said(codeWord("case-judging", "calculation_undisclosed"))),
-          calculation === null
-            ? undrawn(view)
-            : together(small(calculationNamed(calculation)), explaining(view, draft, { calculation })),
+          small(calculationNamed(calculation)),
+          explaining(view, draft, { calculation }),
         ),
       ),
       mayWrite(view, draft)
         ? elsewhere(
             view,
             draft,
-            [...conflicts.map(({ conflict }) => conflict), ...figures, ...stated],
-            checked !== null ? !figures.includes(null) : drawn !== null && valueIn(view.readings.conflicts) !== null,
+            checked !== null
+              ? [...conflicts.map(({ conflict }) => conflict), ...figures]
+              : drawn !== null && valueIn(view.readings.conflicts) !== null
+                ? stated
+                : null,
           )
         : null,
       others.length === 0

@@ -612,7 +612,8 @@ export type HourToldBy =
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  calculation, the determination and the outcome, each by its place, the axis, the statement or account, and the
  *  sentence, each `null` where it is not that; and, of `hour_told` alone, what tells the hour. What a check finds of a
- *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation. */
+ *  document that a calculation's inputs were read from is told once, at the first leg that rests on the calculation.
+ *  `calculation_undisclosed` is told at each relied-on leg that rests on one, and names the calculation beside it. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;

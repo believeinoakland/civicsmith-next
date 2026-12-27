@@ -95,7 +95,9 @@ export function lookThrough(view: CaseView, document: string, from: Looking["fro
     tone: "quiet",
     does: () =>
       remember({
-        looking: isOpen ? null : { ...{ document, from, marks: null, over: null, page: null, on: [], missing: null } },
+        looking: isOpen
+          ? null
+          : { ...{ document, from, marks: null, over: null, stood: null, page: null, on: [], missing: null } },
       }),
   });
 }
@@ -117,7 +119,7 @@ function found(shown: Shown, name: string, may: boolean): View {
     ? field({
         name,
         label: "screen.case.home-nobodys",
-        help: "screen.case.home-nobodys-help",
+        help: ["screen.case.home-nobodys-help", "screen.case.home-nobodys-anew"],
         takes: { any: all.map((one) => ({ value: one.key, words: words(one) })) },
         held: all.filter(({ inTheCase }) => inTheCase.as === "not_personal").map(({ key }) => key),
       })
@@ -151,14 +153,23 @@ function placeGiven(looking: Looking, units: readonly Unit[], of: string, given:
 const marksOf = (view: CaseView, looking: Looking, { marked, shown }: Shown) => ({
   marks: looking.marks ?? marked,
   marking: (marks: readonly ToCover[]): void =>
-    change(view, looking, { marks, over: looking.over ?? shown, missing: null }),
+    change(view, looking, { marks, over: looking.over ?? shown, stood: looking.stood ?? marked, missing: null }),
 });
 
-/** The marks that stand now, and beside them those of the member's own that aren't among them. */
-const withAll = (now: readonly ToCover[], own: readonly ToCover[]): readonly ToCover[] => {
-  const there = new Set(now.map((one) => JSON.stringify(one)));
-  return [...now, ...own.filter((one) => !there.has(JSON.stringify(one)))];
-};
+/** The marks that stand now, less those the member dropped of the ones that stood as they began, and with those they
+ *  marked. So one that somebody else dropped meanwhile stays dropped too. */
+// canon:343836 — A write over a stale base is never silently applied
+export function goingOn(now: readonly ToCover[], stood: readonly ToCover[], own: readonly ToCover[]) {
+  const among = (all: readonly ToCover[]) => {
+    const there = new Set(all.map((one) => JSON.stringify(one)));
+    return (one: ToCover): boolean => there.has(JSON.stringify(one));
+  };
+  const [isNow, stoodThen, isKept] = [among(now), among(stood), among(own)];
+  return [
+    ...now.filter((one) => !stoodThen(one) || isKept(one)),
+    ...own.filter((one) => !stoodThen(one) && !isNow(one)),
+  ];
+}
 
 /** Marking something the search missed: going to where it stands, and what is to be covered there. */
 function missed(view: CaseView, looking: Looking, shown: Shown): View {
@@ -298,7 +309,11 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
     over === null || over === shown.shown
       ? null
       : movedSince(
-          () => change(view, looking, { marks: withAll(shown.marked, marks), over: shown.shown }),
+          () =>
+            change(view, looking, {
+              marks: goingOn(shown.marked, looking.stood ?? [], marks),
+              ...{ over: shown.shown, stood: shown.marked },
+            }),
           "screen.case.home-moved",
         ),
     small(

@@ -12683,8 +12683,11 @@ export const SCREEN_WORDS = {
   "screen.case.home-unheaded": {
     en: "There are figures at these places that may be telephone numbers under a heading nothing could read. Look there, and mark what is a number:",
   },
+  "screen.case.home-nobodys-anew": {
+    en: "If somebody else changes this meanwhile, your ticks here begin anew.",
+  },
   "screen.case.home-moved": {
-    en: "This document no longer stands as it did when you began. What was found is shown as it is now, and what you marked is still here. If you go on, what was marked meanwhile is added to it.",
+    en: "This document no longer stands as it did when you began. What was found is shown as it is now: tick anew what is nobody's. What you marked and dropped is still here, and if you go on, it is applied to what is marked now.",
   },
   "screen.case.knows-now": { en: "How the source came to learn it, as the case says it now:" },
   "screen.case.knows-anew": { en: "Say it otherwise" },

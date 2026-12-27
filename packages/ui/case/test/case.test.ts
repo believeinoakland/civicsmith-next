@@ -4,6 +4,7 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import { theCase } from "../src/case.ts";
 import { citesField } from "../src/case-citing.ts";
+import { goingOn } from "../src/case-home.ts";
 import { begunOver, changedIn } from "../src/case-writing.ts";
 import * as given from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
@@ -87,28 +88,16 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
 });
 
 // canon:kz6rn4 — The disclosure is stated and attributed
-test("a calculation the case has to explain is explained once, whichever findings rest on it, and never by a guess", () => {
-  const on = (key: string, inquiry: string) => {
-    const target = { kind: "calculation", calculation: "CALC-1" };
-    return { key, inquiry, legs: [{ version: "undetermined", passages: [], target, role: "supports" }] };
-  };
-  // As the check answers it: by the finding and the place of its leg, and never by the calculation.
-  const faults = ["one", "two"].map((finding) => fault("calculation_undisclosed", { finding, leg: 0 }));
-  const owner = (chain: readonly object[]) =>
-    at(
-      {
-        standing: standing("owner"),
-        check: beside(checked({ ready: false, faults })),
-        copy: copy({ copy: { evidence: { facts: evidence({ chain }), undrawn: [] } } }),
-      },
-      { writing: begunOver({ part: "disclosures", key: "CALC-1", at: null, was: null }, "s1") },
-    );
-  const told = owner([on("one", "INQ-1"), on("two", "INQ-2")]);
-  assert.equal(count(told.keys, "screen.case.explain-words"), 1);
-  assert.ok(!told.says("screen.case.explain-gone"));
-  const untold = owner([]);
-  assert.equal(count(untold.keys, "screen.case.explain-words"), 1);
-  assert.ok(untold.says("screen.case.part-not-drawn") && !untold.says("screen.case.explain-gone"));
+test("a calculation the case has to explain is explained once, whichever findings rest on it", () => {
+  const faults = ["one", "two"].map((finding) =>
+    fault("calculation_undisclosed", { finding, leg: 0, calculation: "CALC-1" }),
+  );
+  const { keys, says } = at(
+    { standing: standing("owner"), check: beside(checked({ ready: false, faults })) },
+    { writing: begunOver({ part: "disclosures", key: "CALC-1", at: null, was: null }, "s1") },
+  );
+  assert.equal(count(keys, "screen.case.explain-words"), 1);
+  assert.ok(!says("screen.case.explain-gone"));
 });
 
 // canon:wjr8wm — Every reference is pinned to the capture it was made against
@@ -274,7 +263,16 @@ test("a document nothing confirms is asked for again before an owner can rely on
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 test("what was found of where a person lives says that it stays covered, and what can't be covered by itself says so", () => {
   const want = { want: "home_details_check", document: "INFO-1" };
-  const looking = { document: "INFO-1", from: want.want, marks: null, over: null, page: null, on: [], missing: null };
+  const looking = {
+    document: "INFO-1",
+    from: want.want,
+    marks: null,
+    over: null,
+    stood: null,
+    page: null,
+    on: [],
+    missing: null,
+  };
   const found = [
     { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
   ];
@@ -298,6 +296,9 @@ test("what was found of where a person lives says that it stays covered, and wha
   assert.ok(open.acts.includes("check_home_details") && !open.says("screen.case.home-moved"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
+  // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.
+  const [a, b, c, d] = [0, 1, 2, 3].map((page) => ({ what: "home_address", place: { at: "page", page } }) as const);
+  assert.deepEqual(a && b && c && d && goingOn([b, c], [a, b], [a, d]), [c, d]);
 });
 
 // canon:9xr2xx — Choose how I am named for my observation in a case

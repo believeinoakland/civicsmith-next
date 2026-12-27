@@ -111,6 +111,8 @@ export type Looking = {
   readonly marks: readonly ToCover[] | null;
   /** How the document stood as they first changed those marks, so that nobody else's are written over unseen. */
   readonly over: string | null;
+  /** What was marked then, by which it is told what they marked and what they dropped. */
+  readonly stood: readonly ToCover[] | null;
   readonly page: number | null;
   readonly on: Turned;
   readonly missing: Phrase | null;
