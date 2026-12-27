@@ -109,12 +109,14 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 
 ## Must act
 
+- `slice/run-kinds` * -> none: comments, and what the next line has.
 - `slice/run-kinds` `ToolGiven`, `ProposedAs` -> none: `slice/assistant` and `app/plane` are its only users, and both are brought into step here.
 - `app/plane` `Installed`, `MainProgram`, `mainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here, and the new binding may be left out.
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `fleet/agent` `CallTold` -> none: a comment; `slice/assistant`, its one user, counts what it is told.
 - `slice/ai-use` `Room`, `UseHoldId`, `Chosen`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here.
 - `slice/answer-check` `RunResult`, `CheckedAgainst`, `checkJoiningWords`, `checkProposed` -> none: `slice/assistant`, the only one that asks the check, is brought into step here; `ui/ai`, which will show Civicsmith's own statement under the ids, isn't on `main`.
+- `slice/answer-check` * -> none: its head, and what the line before has.
 - `slice/run-web` `WebSearched` -> none: one field more, which `slice/assistant` hands on as it is.
 - `slice/web-search` `ownBrowserSearch` -> none: a comment.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.
