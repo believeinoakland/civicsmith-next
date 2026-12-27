@@ -553,7 +553,9 @@ export const Cases = casesObject({
         letters.ok ? letters.value.removed : [],
       ];
       return told.map((of) =>
-        of.map((one) => (one.went === "passage" && one.document === letter ? one.on : "another")).join(),
+        of
+          .map((one) => (one.document !== letter ? "another" : one.went === "document" ? `gone ${one.on}` : one.on))
+          .join(),
       );
     };
     const UNTOLD = ["", "", "", "", ""];
@@ -650,8 +652,19 @@ export const Cases = casesObject({
     holds.clear();
     await expunge(letter, { ground: "unlawful_to_hold" });
     assert.deepEqual([identifiersHeld(w.entities, firm), (await shown()).found], [[], "none"]);
+    // Whoever could see it is told so of all but its own references, before the run and after.
+    const ends = async () => [
+      await notes(w.ctx.ann),
+      await notes(w.ctx.bo),
+      await gaps(w.ctx.ann),
+      await gaps(w.ctx.ann, "V-13"),
+    ];
+    const end = await ends();
+    const day = `gone ${second}`;
+    const walked = [second, "", second, second];
+    assert.deepEqual(end, [[day, day, day, day, day, day, ""], [day, day, day, "", day, day, ""], walked, walked]);
     await fire();
-    assert.deepEqual(await notes(w.ctx.ann), [...UNTOLD, "", ""]);
+    assert.deepEqual(await ends(), end);
     assert.deepEqual(
       ["V-000013", "Not her V-000013."].flatMap((text) => heldIn(s, text)),
       [],

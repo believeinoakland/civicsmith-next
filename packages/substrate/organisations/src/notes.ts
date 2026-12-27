@@ -1,7 +1,8 @@
-// What organisations tells of what it read in a letter whose file gave way since: that a line went, at each of its ends
-// and at the office it says the holder of, or what an organisation's sector rested on, and the day. `kernel/passages`
-// judges who is told and says it; here is where each is noted. A line joins people and organisations, and so stands on a
-// party; a link from one proceeding to another stands on neither. (`removed.ts` tells of a line that somebody expunged.)
+// What organisations tells of what it read in a letter whose file gave way since, or in a document that is gone itself:
+// that a line went, at each of its ends and at the office it says the holder of, or what an organisation's sector
+// rested on, and the day. `kernel/passages` judges who is told and says it; here is where each is noted. A line joins
+// people and organisations, and so stands on a party; a link from one proceeding to another stands on neither.
+// (`removed.ts` tells of a line that somebody expunged.)
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -12,8 +13,9 @@ import {
   type ReadThen,
   type RemovedNote,
   removedNotes,
+  wentAt,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Event, eventsRemoved } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
@@ -84,7 +86,7 @@ function goneAt(
   ]);
 }
 
-/** Whether no file ever gave way: then nothing went by that, and no list is looked through for it. */
+/** Whether no file ever gave way and no document went: then nothing went by that, and no list is looked through for it. */
 const noneGaveWay = (state: OrgState, ctx: CallContext): boolean => bundlesGaveWay(state.record, ctx).size === 0;
 
 /** What the call is told went from the lines at an entity, whatever their kind. */
@@ -137,9 +139,9 @@ export function holderGone(
   // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
   const last = Math.max(
     ...told.flatMap(({ document, on }) =>
-      originalsGone(state.record, document)
-        .filter((one) => one.at.slice(0, 10) <= on)
-        .map((one) => Date.parse(one.at)),
+      wentAt(state.record, document)
+        .filter((one) => one.slice(0, 10) <= on)
+        .map((one) => Date.parse(one)),
     ),
   );
   return covering.some((line) => Date.parse(line.at) > last) ? [] : told;
