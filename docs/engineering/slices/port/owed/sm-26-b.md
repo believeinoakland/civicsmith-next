@@ -13,3 +13,4 @@
 
 - `slice/action-keeping` `KindShown`, `ActionBrief`, `ActionOutline` -> `ui/action`: show `label` in place of a kind's key, on what `slice/action` hands on too.
 - `slice/action-keeping` `LawForOffice` -> `ui/action`: show how current a law offered is, by `bases`.
+- `found/jurisdictions` `needsLawyerReview` -> none: a kind of action in a view has its `labels` apart too.

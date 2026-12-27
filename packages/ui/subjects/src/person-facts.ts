@@ -39,6 +39,7 @@ import {
   passageNamed,
   period,
   periodSaid,
+  wentApart,
 } from "./parts.ts";
 import { onceMore, type Part } from "./person-page.ts";
 import { removedOn } from "./person-removed.ts";
@@ -70,11 +71,12 @@ const factRow = (names: Names, fact: PersonFact): View =>
 
 /** Names, births, places and contacts, as documents state them. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-export const factsOn = ({ more }: Part): ViewPart =>
+export const factsOn = ({ more, view }: Part): ViewPart =>
   more.facts === undefined
     ? null
     : subsection(
         "screen.person.facts",
+        wentApart(more.factsWent, view.liking.language),
         state(
           more.facts,
           ({ given, names }) => {

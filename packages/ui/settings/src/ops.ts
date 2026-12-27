@@ -24,6 +24,7 @@ import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
   typeof authority,
+  | "administratorBallots"
   | "confirmExpertise"
   | "createWebsiteKey"
   | "deactivateMember"
@@ -155,6 +156,7 @@ type Owned = Pick<
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   acceptStatements: opRef("accept_statements"),
   addSecurityTool: opRef("add_security_tool"),
+  administratorBallots: opRef("administrator_ballots"),
   adoptBiasSet: opRef("adopt_bias_set"),
   askForCompleteCopy: opRef("ask_for_complete_copy"),
   askForPolicyReading: opRef("ask_for_policy_reading"),

@@ -233,16 +233,38 @@ test("a to-do is somebody's and can't be muted; what was noticed says how, and t
 });
 
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
-test("a vote to remove an owner is the member's to cast, and says of a reason that was removed for good that it was", () => {
-  const seen = (reason: string | null) => {
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+test("a vote to remove an owner or an administrator is the member's to cast, and says of a reason that was removed for good that it was", () => {
+  const seen = (who: "owner" | "administrator", reason: string | null) => {
     const values = { who: "ana", by: "bo", project: "Lease", acted: 1, needed: 2, reason };
-    const door = [{ op: { name: "vote_owner_removal" }, on: { kind: "project", id: "PROJ-1" } }];
-    const vote = item({ kind: "ballot_open", summary: { code: "owner_removal", values }, door });
+    const door = [{ op: { name: `vote_${who}_removal` }, on: { kind: "project", id: "PROJ-1" } }];
+    const vote = item({ kind: "ballot_open", summary: { code: `${who}_removal`, values }, door });
     return drawn(queue, { readings: { feed: page({ items: [vote] }) } });
   };
-  const held = seen("Absent since May.");
-  assert.ok(held.acts.includes("vote_owner_removal") && !held.says("screen.shell.expunged"));
-  assert.ok(seen(null).says("screen.shell.expunged"));
+  for (const who of ["owner", "administrator"] as const) {
+    const held = seen(who, "Absent since May.");
+    assert.ok(held.acts.includes(`vote_${who}_removal`) && !held.says("screen.shell.expunged"));
+    assert.ok(seen(who, null).says("screen.shell.expunged"));
+  }
+});
+
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("a proposal of somebody not yet a member leads to Members, where the link is handed over that the last word makes", () => {
+  const seen = (kind: string) => {
+    const door = [{ op: { name: "endorse_administrator" }, on: { kind, id: "The surveyor" } }];
+    const subject = { kind, id: "The surveyor", title: null };
+    const values = { who: "The surveyor", by: "bo", acted: 1, needed: 2 };
+    const vote = item({ kind: "ballot_open", subject, summary: { code: "administrator_proposed", values }, door });
+    const { acts, says } = drawn(queue, { readings: { feed: page({ items: [vote] }) } });
+    return [acts.includes("endorse_administrator"), says("screen.queue.see-to-it")];
+  };
+  assert.deepEqual(
+    [seen("invitee"), seen("member")],
+    [
+      [false, true],
+      [true, false],
+    ],
+  );
 });
 
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown

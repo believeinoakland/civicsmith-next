@@ -346,6 +346,15 @@ import {
   startExport,
 } from "@civicsmith/slice-export";
 import {
+  FILINGS_ITEMS,
+  FILINGS_PACKAGE,
+  FILINGS_TEAM_TEXTS,
+  FILINGS_TYPES,
+  FILINGS_WORK,
+  startFilings,
+  textsResting,
+} from "@civicsmith/slice-filings";
+import {
   FIND_PACKAGE,
   registerFocus,
   registerMarks,
@@ -758,6 +767,7 @@ import { curesWorked } from "./cures.ts";
 import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
+import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { officeFinder } from "./offices.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
@@ -2157,6 +2167,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(ACTION_KEEPING_PACKAGE),
       ...common,
       record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
+      passagesRemoved: passagesRemoved(withholding),
       determinations: determining,
       successes,
       steps,
@@ -2405,6 +2416,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of escalationReaders(escalations, { dates, time })) kept(register());
+  const filings = kept(
+    startFilings({
+      ...holds(FILINGS_PACKAGE),
+      ...common,
+      record: recordOf(FILINGS_PACKAGE, FILINGS_TYPES),
+      work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
+      items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
+      ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
+      ...{ norms, time, analysis, obligations, entities, organisations, withholding },
+      holds: litigation,
+      determinations: determining,
+      texts: text,
+      profiles: jurisdiction,
+      stake: stakeReader(projects),
+    }),
+  );
+  for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2461,7 +2489,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, scripts, actions, dates, escalations },
+    ...{ guides, scripts, actions, dates, escalations, filings },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2555,6 +2583,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
     [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
+    [FILINGS_PACKAGE.name]: textsResting(filings),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2671,6 +2700,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...SUCCESS_RECORDS_TEAM_TEXTS,
     ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
+    ...FILINGS_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
@@ -2765,6 +2795,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     preparing,
     litigation,
     dates,
+    filings,
     pursued,
     signingCases,
   };

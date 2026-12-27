@@ -27,7 +27,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
+import { byWhom, joined, line, sentences, space, untold, valueIn, wentFrom } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Strength, shownOf } from "./seen.ts";
 import { AXES, type Axis, effectShown, readingOn, strengthHere, structureStated } from "./strength.ts";
 import { type Leg, saidOf, sideOf } from "./targets.ts";
@@ -137,7 +137,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
   const strength = valueIn(shown.strength);
   const stated = strength === null ? null : structureStated(strength, shown.basis);
   const letters = stated === true && strength !== null ? strengthHere(view, shown, strength) : null;
-  const { words, from, notes } = saidOf(leg, shown.known, question.question);
+  const { words, from, notes, went = [] } = saidOf(leg, shown.known, question.question);
   const marks = badges(leg, letters);
   const without = untoldOn(leg, letters);
   const ungraded = letters?.ungraded.includes(leg.leg) ?? false;
@@ -189,6 +189,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
     says: layout(
       "stack",
       ...notes.map((note) => layout("small", note)),
+      wentFrom(view, question.question, went),
       leg.note === null
         ? null
         : layout(

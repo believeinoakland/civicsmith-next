@@ -45,11 +45,11 @@ export function lawsOf(view: Row, given: Row | undefined): readonly Row[] {
   return listOf(view.records_laws).filter((law) => named.includes(law.name));
 }
 
-/** What the profiles call a kind; `null` where they differ, which a view tells by joining what each has with "; ". */
+/** What the profiles call a kind; `null` where they differ. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 function labelOf(given: Row | undefined): string | null {
-  const label = textOf(given?.label);
-  return listOf(given?.bases).length > 1 && label?.includes("; ") ? null : label;
+  const [label, ...others] = Array.isArray(given?.labels) ? given.labels : [];
+  return others.length === 0 ? textOf(label) : null;
 }
 
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile

@@ -48,6 +48,7 @@ import {
   space,
   subjectAmong,
   turning,
+  wentFrom,
   worded,
   wordsOf,
 } from "./parts.ts";
@@ -638,6 +639,10 @@ function instanceRow(view: ObjectiveView, progression: string, one: Instance): V
       discharged.length === 0 ? null : layout("small", said("screen.objective.discharged"), space, stages(discharged)),
       ...noneExists.map((none) =>
         layout("small", stage(none.stage), called(": "), said("screen.objective.none-exists"), space, moment(none.at)),
+      ),
+      wentFrom(
+        view,
+        [...lacks, ...discharged].flatMap(({ removed }) => removed),
       ),
     ),
     end: link(

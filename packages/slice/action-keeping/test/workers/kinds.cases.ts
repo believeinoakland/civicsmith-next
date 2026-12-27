@@ -1,6 +1,6 @@
 // What is said of a kind of action.
 import assert from "node:assert/strict";
-import { combine } from "@civicsmith/found-jurisdictions";
+import { combine, get } from "@civicsmith/found-jurisdictions";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -35,6 +35,14 @@ export const Cases = casesObject({
     const called = (...ids: string[]) => kindIn(by(...ids), "records_request")?.label;
     assert.equal(called("oakland-alameda"), "public records request");
     assert.equal(called("oakland-alameda", "test-port-ellery"), null);
+    // One that both give alike is no difference, whatever signs it has.
+    const alike = ["oakland-alameda", "test-port-ellery"].map((id) => {
+      const place = structuredClone(get(id as never)) as unknown as { action_kinds: { kind: string; label: string }[] };
+      for (const one of place.action_kinds) if (one.kind === "records_request") one.label = "request; for records";
+      return place;
+    });
+    const both = { given: { profiles: () => combine(alike as never) } } as never;
+    assert.equal(kindIn(both, "records_request")?.label, "request; for records");
   },
   // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
   "the product's own kinds stand where the profile has none, undetermined, and no other does": (state, env) => {
