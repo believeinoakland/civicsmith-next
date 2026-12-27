@@ -149,7 +149,7 @@ async function step(
     const key = occurrenceKeyOf(id, trigger.kind, trigger.ref);
     if (walk.seen.has(key)) continue;
     walk.seen.add(key);
-    if (governingMatch(state, ctx, id, key, asOf) !== null) continue;
+    if (governingMatch(state, ctx, id, key, asOf).match !== null) continue;
     const rests = resting.get(trigger.ref) ?? null;
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.inForce(), rests);
     one.unread.forEach(miss);
