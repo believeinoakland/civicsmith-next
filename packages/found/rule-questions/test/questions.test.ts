@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
+import { daysIn, standsIn } from "../contract.ts";
 import {
   answer,
   asking,
@@ -12,6 +13,7 @@ import {
   look,
   MEETINGS,
   orders,
+  place,
   read,
   reads,
   usd,
@@ -563,4 +565,125 @@ test("what the keeper of the record wrote, and what outranks what", () => {
   assert.equal(reads(order(minutesKind, later), { laid: [says("report")] }), "yes");
   // Silence, but for a passage of the same rank that can't be read.
   assert.equal(reads(vote(), { looks: [look()], laid: [minutes("x", "item 5")] }), "says_nothing");
+});
+
+test("known words that together say something else give no reading", () => {
+  const on = (words: string) => reads(vote(), { laid: [minutes("v", `24 February 2026: ${words}`)] });
+  for (const words of [
+    "the council approved the request for a special meeting on Contract 24-118",
+    "the agenda with the contract was approved",
+    "the contract was approved for the agenda",
+    "the contract was approved by the county",
+    "the contract with Acme Paving First Reading was approved",
+    "the council approved contract not 24-118",
+  ])
+    assert.equal(on(words), "words_unknown", words);
+  const moved = "motion to approve the contract was made by Ana Ruiz.";
+  for (const end of ["The motion on item 6 carried.", "The item was passed to the meeting.", "Item 6 was passed."])
+    assert.equal(on(`${moved} ${end}`), "says_both", end);
+  assert.equal(on(`${moved} The motion carried. The motion failed.`), "says_both");
+  // A count that denies the words, and one that a higher share could explain.
+  for (const [words, is] of [
+    ["the contract was approved by the following vote: Ayes 2, Noes 5", "says_both"],
+    ["the contract was approved 3-3", "says_both"],
+    ["the contract was approved by the following vote: Ayes 5, Noes 2", "yes"],
+    ["Contract No 24-118 was approved, 5 votes to 0", "yes"],
+    ["the motion to approve the contract failed, Ayes 7, Noes 0", "says_both"],
+    ["the motion to approve the contract failed, Ayes 4, Noes 3", "other_day"],
+  ] as const)
+    assert.equal(on(words), is, words);
+
+  // The day of a thing done is no other's.
+  const test = { stands: "on_or_before", than: { the: "act" } } as const;
+  const log = { settledBy: [kind("log", "the log")] };
+  const list = asking({ kind: "done", words: ["posted"], undoneBy: [], once: true, test, absence: null }, log);
+  const posted = (words: string) => reads(list, { laid: [laid("p", "log", words)] });
+  for (const words of [
+    "The agenda for the meeting of 10 March 2026 was posted.",
+    "The 10 March 2026 agenda was posted.",
+    "The notice dated 1 March 2026 was posted.",
+    "The notice received on 1 March 2026 was posted.",
+  ])
+    assert.equal(posted(words), "day_unsettled", words);
+  assert.equal(posted("On 2 March 2026 the notice was posted."), "yes");
+  const told = (lead: string) =>
+    reads(asking({ kind: "day", test, called: ["received"] }, log), {
+      laid: [laid("d", "log", `${lead} your request was received by this office on 2 March 2026.`)],
+    });
+  assert.deepEqual(
+    [told("This letter confirms that"), told("You state that"), told("We cannot confirm that")],
+    ["yes", "day_unsettled", "day_unsettled"],
+  );
+
+  for (const words of [
+    "For item 3, the total price shall be $45,000.",
+    "The total price for goods is $45,000. The total price for services is $20,000.",
+    "The total price is under $72,000.",
+  ])
+    assert.equal(reads(amount(), { laid: [laid("a", "contract", words)] }), "figure_unsettled", words);
+
+  // What was put off to this very meeting may have been decided there.
+  const item = (words: string) => reads(vote(), { looks: [look({ items: { "2026-02-24": `5. 24-118 ${words}` } })] });
+  for (const words of [
+    "continued to this meeting. Ayes: 7.",
+    "continued to 24 February. Ayes: 7.",
+    "withdrawn on 10 February 2026. Ayes: 7.",
+    "motion failed. Motion by Ana Ruiz, seconded by Lee Park. Ayes: 7.",
+    "withdrawn.\n8. Items 3 through 7. Vote 7-0.",
+  ])
+    assert.equal(item(words), "named_unread", words);
+  const letter = (when: string) =>
+    reads(vote(), {
+      keeper: [
+        laid("k", "letter", `${when} the council took no vote on the contract`, { doc: { dated: "2026-03-10" } }),
+      ],
+    });
+  assert.deepEqual([letter("On 3 March 2026"), letter("On Tuesday")], ["other_day", "other_day"]);
+  const calendar = (over: Partial<rq.RecordLooked["listed"][number]>) => {
+    const l = look();
+    return reads(vote(), { looks: [{ ...l, listed: l.listed.map((x) => ({ ...x, ...over })) }] });
+  };
+  assert.equal(calendar({ year: read("Meetings, fiscal year 2026") }), "record_incomplete");
+  assert.equal(calendar({ of: doc("calendar"), reaches: "2026-01-20" }), "record_incomplete");
+});
+
+test("what can't be read is never told as what isn't there", () => {
+  // Every place in a document of one act where the answer may stand, as a copy and a checker find them.
+  const whole = (list: rq.RuleList, as: string, first: string, more: string, over: object = {}) => {
+    const text = `${first} ${more}`;
+    const elsewhere = standsIn(list, "q", text, place).map((s) => read(text.slice(s.start, s.end)));
+    const got = [first, ...elsewhere.map((e) => e.words)].includes(more);
+    return [got, reads(list, { laid: [laid("a", as, first, { elsewhere, ...over })] })];
+  };
+  const price = "Total price: $45,000.";
+  assert.deepEqual(whole(amount(), "contract", price, "The parties agree."), [false, "no"]);
+  for (const more of [
+    "A sum not to exceed £48,000 if the auditor agrees.",
+    "A sum not to exceed 72,000.",
+    "A $72,000 not-to-exceed amount.",
+    "The total price is set out in Schedule B.",
+  ])
+    assert.deepEqual(whole(amount(), "contract", price, more), [true, "figure_unsettled"], more);
+  const one = { settledBy: [kind("log", "the log", { ofOneAct: true })] };
+  const than = { stands: "on_or_before", than: { the: "act" } } as const;
+  const day = asking({ kind: "day", test: than, called: ["received"] }, one);
+  assert.deepEqual(whole(day, "log", "Received: 2 March 2026.", "It was received again on 5 March."), [
+    true,
+    "day_unsettled",
+  ]);
+  const minute = { settledBy: [kind("minutes", "the resolution", { ofOneAct: true })] };
+  const approved = "24 February 2026: the contract was approved.";
+  const rescinded = "The contract was rescinded.";
+  assert.deepEqual(whole(vote({}, minute), "minutes", approved, rescinded), [true, "words_unknown"]);
+  const votes = { inFavor: read("5"), against: read("2"), present: null };
+  const share = vote({ share: { of: "voting", stands: "more_than", part: [1, 2] } }, minute);
+  assert.deepEqual(whole(share, "minutes", approved, "Ayes 2, Noes 5.", { votes }), [true, "says_both"]);
+  // A calendar in which no day was found.
+  const l = look();
+  const empty = { ...l, listed: l.listed.map((x) => ({ ...x, days: [] })) };
+  assert.equal(reads(vote(), { looks: [empty] }), "record_incomplete");
+  assert.deepEqual(
+    daysIn("Meetings: 2 March, 16 March 2026", place).map((d) => d.day),
+    [null, "2026-03-16"],
+  );
 });
