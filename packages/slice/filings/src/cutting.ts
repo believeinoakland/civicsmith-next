@@ -364,8 +364,8 @@ function linesOf({ words, bare, at }: Bared): Lines {
 const FEW = 8;
 /** Finds the end of a passage, or its beginning, that a break of any length parts from the rest: before the letter's own
  *  words, or else at the beginning of a line, or the end of one, the nearest first. `before` and `after` are where the
- *  letter's own words end and begin of one of which nothing is found yet; `others`, the passage's other places, whose
- *  words are none of this one's. */
+ *  letter's own words end and begin of one of which nothing is found yet; `taken`, where the passage's other places
+ *  stand, whose words are none of this one's. */
 function rejoin(
   text: string,
   sought: Sought,
@@ -375,13 +375,16 @@ function rejoin(
   {
     before = null,
     after = null,
-    others = [],
-  }: { readonly before?: number | null; readonly after?: number | null; readonly others?: readonly Laid[] },
+    taken = new Set(),
+  }: { readonly before?: number | null; readonly after?: number | null; readonly taken?: ReadonlySet<number> },
 ): void {
   const isFound = (part: Stretch, sides: Parameters<typeof across>[4]): boolean => {
+    const { before: ahead, after: behind, parted } = sides;
+    // Told first where it can be, since a text that has the passage often has many such ends.
+    if (parted !== undefined && parted > 0 && taken.has(ahead + 1)) return false;
+    if (parted !== undefined && parted < part.to - part.from && taken.has(behind - 1)) return false;
     if (!across(text, sought, laid, part, sides)) return false;
-    const ends = [laid[part.from] ?? -1, laid[part.to - 1] ?? -1];
-    if (!others.some((one) => one !== laid && ends.some((end) => one.includes(end)))) return true;
+    if (!taken.has(laid[part.from] ?? -1) && !taken.has(laid[part.to - 1] ?? -1)) return true;
     laid.fill(-1, part.from, part.to);
     return false;
   };
@@ -644,7 +647,11 @@ function spansIn(
   const spans = [...sought].flatMap(([key, one]) => {
     const { lefts = [], rights = [], stops = [] } = sides.get(key) ?? {};
     const places = joinedOf(text, one, laidOf(one, hits.get(one) ?? []), stops);
-    const others = [...places, ...(broken.get(key) ?? [])];
+    const taken = new Set<number>();
+    const take = (laid: Laid) => {
+      for (const from of laid) if (from !== -1) taken.add(from);
+    };
+    for (const laid of [...places, ...(broken.get(key) ?? [])]) take(laid);
     const spansOf = (laid: Laid): readonly Span[] => {
       /** The letter's own words beside it. Farther away, they are those of another place. */
       const near = (): readonly [left: number | null, right: number | null] => {
@@ -683,8 +690,9 @@ function spansIn(
         loose.push({ key, part: piecesOf(text, laid, null, null).part, stands: standsOf(laid), span });
         return [];
       }
-      rejoin(text, one, laid, { lefts, rights }, lines, { others });
+      rejoin(text, one, laid, { lefts, rights }, lines, { taken });
       more();
+      take(laid);
       const isBeside = isNear();
       const [left, right] = near();
       const found = { runs: stretchesFound(laid), isBeside };

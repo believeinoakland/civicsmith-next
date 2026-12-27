@@ -53,6 +53,6 @@ Unit H. It stands on pull request 935 and lands after it. On top of [`six-filing
 - `slice/filings` `compareCopy` -> none: it answers `undetermined` too, which `edge/words` has a word for.
 - `slice/filings` `BlankFilled`, `TextListed`, `FILINGS_PACKAGE`, `FingerprintDiffers` and each item of which only a citation or a repeated sentence went -> none: they promise the same.
 - `slice/filings` `FilingsStart` -> none: it takes `withholding`, which `app/plane` gives by this merge. The worlds of claude/six-counsel-packets and claude/six-plans give it too, and register `sentLetters`.
-- `slice/filings` `sentLetters` -> none: new. `app/plane` doesn't register it with `intake/withholding` yet: that comes last of all, once every package hands on what goes with a letter's passage. Until then each passage waits in `leaving`, asked for again each day.
+- `slice/filings` `sentLetters` -> none: new. `app/plane` doesn't register it with `intake/withholding` yet: that comes last of all, once every package hands on what goes with a letter's passage. Until then each passage waits in `leaving`, asked for again each day. `ntxpxn199` is settled before that call too: what a letter may still keep of a passage.
 - `slice/filings` `OutgoingShown` -> none: a new field, `passageElsewhere`, for a page; no package on `main` reads it.
 - `slice/filings` `startFilings`, `filingsExpungedUnderHold` -> none: `slice/litigation-holds` takes `over` as any id a hold was asked of.
