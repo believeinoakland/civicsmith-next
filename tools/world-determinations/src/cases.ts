@@ -33,9 +33,14 @@ export const officeOf = (w: World, who: Who = "ann") => entity(w, "office", OFFI
 
 // ---- a rule in force ----
 
-/** The rules with a list: `contracts`, that one over an amount is voted on first; and `replies`, that a complaint is
- *  answered within ten days, and promptly, by which the evidence never shows that a rule was followed. */
-const LISTS = { contracts: "port-ellery-contracts-over-50000", replies: "port-ellery-answers-to-complaints" } as const;
+/** The rules with a list: `contracts`, that one over an amount is voted on first; `board`, the same of another board, by
+ *  which one act can be judged beside it and come to something else; and `replies`, that a complaint is answered within
+ *  ten days, and promptly, by which the evidence never shows that a rule was followed. */
+const LISTS = {
+  contracts: "port-ellery-contracts-over-50000",
+  board: "port-ellery-contracts-harbour-board",
+  replies: "port-ellery-answers-to-complaints",
+} as const;
 type Listed = { readonly citation: string; readonly rule: { readonly text: string } };
 
 /** A rule as a test names it: the norm, and the document whose first paragraph is its text. */

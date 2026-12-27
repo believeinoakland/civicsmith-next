@@ -2,20 +2,25 @@
 // a paper that couldn't be read as it went, an office corrected, a calendar corrected, and a paper left out for what isn't
 // so any more.
 import assert from "node:assert/strict";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
+import { recordOverride } from "@civicsmith/substrate-policies";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
 import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
+  BYLAW,
   begun,
   COMPLAINTS,
   certified,
   contract,
+  declared,
   eventAlso,
   eventOn,
   expunge,
@@ -186,6 +191,46 @@ export const Cases = casesObject({
       const joined = await read(w, desk);
       assert.deepEqual([joined.reads, questionOf(joined, "over_limit")?.laid.length], ["undetermined", 2]);
     },
+
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "a portion overridden by a law that the list names is read by its exception, and by another gives no outcome": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const ofPortion = { text: BYLAW, citation: "P.E.B.L. §" };
+    const { of: whole, text, contract: paper } = await begun(w, undefined, undefined, null, ofPortion);
+    const portion = async (norm: string, path: string, document: string) => {
+      const passage = { document, extent: paragraph(0) };
+      await w.done("ann", holdPortion, { norm, path, passage, requires: [] } as never);
+      return { norm, path };
+    };
+    const target = await portion(whole.norm, "21", text);
+    const of = { ...whole, portion: "21" as never };
+    await laid(w, of, "over_limit", await price(w, paper));
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    const { noVote, noOrder } = await certified(w);
+    await laid(w, of, "approved_first", noVote);
+    const { norm } = await laid(w, of, "named_in_order", noOrder);
+    assert.equal(norm.reads, "not_followed");
+    const overrides = async (citation: string, words: string) => {
+      const { document } = await bring(w, words);
+      const by = await portion(await declared(w, document, "2010-01-01", undefined, citation), "1", document);
+      const cites = { document, extent: paragraph(0) };
+      const until = { revision: true };
+      return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
+    };
+    const named = "A contract between a town and another public body needs no approval by the town's board.";
+    await overrides("Test Stat. § 4.9", named);
+    const told = async () => {
+      const { reads, shows } = await read(w, of);
+      return [reads, "none" in shows ? shows.none : null];
+    };
+    // The list reads that law by the exception it makes, which frees no contract with a private company.
+    assert.deepEqual(await told(), ["not_followed", null]);
+    await overrides("Test Stat. § 5.2", "Section 21 asks nothing of a contract signed in 2026.");
+    assert.deepEqual(await told(), [null, "overridden"]);
+  },
 
   // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
   "a limit counted over a day that the team corrected isn't known, and one counted over none is": async (

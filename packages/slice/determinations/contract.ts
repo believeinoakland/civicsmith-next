@@ -805,7 +805,7 @@ export type FoundToLay = {
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
  *  the oldest first, whose words are held still, by which these can be removed for good (`expungeFromDeterminations`) though
- *  no page gives them, and none while anything of a norm's answers is withheld from the call;
+ *  no page gives them, and none while anything of a norm's answers is withheld from the call that isn't gone for everybody;
  *  `comparison`, the one it drew on, whether the machine prepared it, and what of it can still be laid; `supersedes` is the
  *  one it took the place of; `lookedAgain` each time a member looked again, and `fell` each time it read undetermined, by
  *  which causes, but for one about a thing the call may not see, `until` being `null` while it does; both the oldest

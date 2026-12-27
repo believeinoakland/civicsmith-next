@@ -21,6 +21,13 @@ export function placeOf(question: RuleQuestion | undefined, as: string | null): 
   return Math.max(own < 0 && absence !== null && ofRecord.includes(as) ? at(absence.each.document) : own, 0);
 }
 
+/** The places of a document in that order, by each kind that a passage of it was laid as; none where none was. */
+const placesAs = (question: RuleQuestion | undefined, laid: readonly LaidRow[], document: string): readonly number[] =>
+  laid
+    .flatMap(({ slots }) => slots)
+    .filter((slot) => slot.document === document)
+    .map(({ as }) => placeOf(question, as));
+
 type Given = {
   readonly key: string;
   /** How it reads from what is left. */
@@ -84,17 +91,19 @@ export function lostOf(given: Given): readonly Lost[] {
   const settled = new Set(ofKey.map(({ document }) => document).filter((one) => !known.has(one)));
   const { c = [], u = [] } = noted?.each[key] ?? {};
   const question = list.list.questions.find((one) => one.question === key);
-  const asOf = (document: string): string | null =>
-    laidStill(rows, key)
-      .flatMap(({ slots }) => slots)
-      .find((slot) => slot.document === document)?.as ?? null;
+  const still = laidStill(rows, key);
+  // One laid as several kinds went as the one that counts the most.
+  const placeHad = (document: string): number => {
+    const places = placesAs(question, still, document);
+    return places.length === 0 ? 0 : Math.min(...places);
+  };
   const stands = new Set(standingIn(given));
   return [...new Set([...known.keys(), ...all, ...c, ...u])]
     .filter((document) => !settled.has(document) && !counts(document))
     .sort()
     .map((document) => ({
       document,
-      place: known.get(document)?.place ?? placeOf(question, asOf(document)),
+      place: known.get(document)?.place ?? placeHad(document),
       isNew: !known.has(document),
       endedBy: known.get(document)?.endedBy?.filter((one) => stands.has(one)) ?? [],
     }));
@@ -158,7 +167,7 @@ export function endersOf(
   if (last === undefined) return [];
   const most = Math.min(...held.map(({ place }) => place));
   const question = list.list.questions.find((one) => one.question === key);
-  const slots = laidStill(rows, key).flatMap((one) => one.slots);
+  const still = laidStill(rows, key);
   const isAsked = question !== undefined;
   const went = held.map(({ document }) => document);
   const now = standingIn(given).filter(
@@ -169,8 +178,8 @@ export function endersOf(
     const entered = facts[n]?.entered;
     return entered !== undefined && entered > last;
   });
-  const placeNow = (document: string): number =>
-    question === undefined ? 0 : placeOf(question, slots.find((slot) => slot.document === document)?.as ?? null);
+  // One laid as several kinds comes as the one that counts the least.
+  const placeNow = (document: string): number => Math.max(...placesAs(question, still, document), 0);
   const isWhole = (document: string) => searchedIn(state, document).through !== "part";
   const better = since.filter((document) => question !== undefined && placeNow(document) < most && isWhole(document));
   if (better.length > 0) return better;

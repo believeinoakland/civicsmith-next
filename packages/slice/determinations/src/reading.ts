@@ -9,7 +9,7 @@ import type { NormRead } from "@civicsmith/slice-norm-answers";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { heldFor, isBroken, readFor, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, readFor, readWhole, spokenOf, untold } from "./answers.ts";
 import { unsteadyBodies } from "./bodies.ts";
 import { saysOf } from "./called.ts";
 import { normChanges } from "./changed.ts";
@@ -187,18 +187,34 @@ function causeShown(
       : null;
   return { says: writtenThere(showing.eyes, cause.act, "cause"), shownBy: showing.evidence(cause.shownBy) };
 }
-/** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be removed for good
- *  though no page gives them. That one was said tells that a norm wasn't followed then, so it is told where no answers of
- *  any norm are withheld. */
+/** Whether something of a determination's norms or of their answers is withheld from this call, and not from the whole
+ *  record. What is gone for everybody, as after a purge, is in neither's read, and so is kept from nobody. */
+function keepsAnswers({ eyes }: Showing, kept: DeterminationKept): boolean {
+  const { state, ctx, gate } = eyes;
+  if (gate.reads === "opened") return true;
+  const whole = wholeEyes(state, kept.project);
+  const reads = readFor(state, ctx, kept, kept.norms);
+  const wholes = readWhole(state, ctx, kept, kept.norms);
+  // Since when something went is counted from each caller's own look, and withholds nothing.
+  const said = (read: NormRead | null | undefined) =>
+    canonicalJson((read ? { ...read, removedSince: null } : null) as unknown as JsonValue);
+  return kept.norms.some(
+    ({ norm }, at) =>
+      (!eyes.sees(norm) && whole.sees(norm)) || (reads[at]?.withheld !== false && said(reads[at]) !== said(wholes[at])),
+  );
+}
+/** Each act by which a cause was said or taken back, now or before, and whose words are held still, so that they can be
+ *  removed for good though no page gives them. That one was said tells that a norm wasn't followed then, so it is told
+ *  where nothing of any norm's answers is withheld from the call. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-const causesSaid = ({ eyes }: Showing, kept: DeterminationKept, reads: readonly NormRead[]) =>
-  reads.every(({ withheld }, at) => !withheld && eyes.sees(kept.norms[at]?.norm ?? ""))
-    ? eyes.state
+const causesSaid = (showing: Showing, kept: DeterminationKept): readonly C.DeterminationActId[] =>
+  keepsAnswers(showing, kept)
+    ? []
+    : showing.eyes.state
         .rows(
           sql`SELECT DISTINCT a.n, a.act FROM ${WORDS} w JOIN ${ACT} a ON a.act = w.act WHERE w.on_bundle = ${kept.determination} AND (w.slot = 'cause' OR a.did = 'cause') ORDER BY a.n`,
         )
-        .map(({ act }) => String(act) as C.DeterminationActId)
-    : [];
+        .map(({ act }) => String(act) as C.DeterminationActId);
 /** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
 const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationHeld, "curedBy" | "cures"> => {
   const { eyes } = showing;
@@ -227,7 +243,7 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
     norms,
     standing,
     cause,
-    causesSaid: causesSaid(showing, kept, reads),
+    causesSaid: causesSaid(showing, kept),
     comparison: comparisonShown(showing, kept, reads),
     supersedes:
       kept.supersedes === null ? null : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },

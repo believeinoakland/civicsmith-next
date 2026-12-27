@@ -220,7 +220,12 @@ export const Cases = casesObject({
     const { determination } = await w.done("ann", beginDetermination, asked);
     const read = async (who: Who, id: string = determination) => {
       const { norms, withheld } = await held(w, id, who);
-      const said = norms.map((one) => [one.portion, one.inForce?.answer ?? null, one.binds?.answer, one.rows.length]);
+      const said = norms.map((one) => [
+        one.portion,
+        one.inForce?.answer ?? null,
+        one.binds?.answer ?? null,
+        one.rows.length,
+      ]);
       return [said, withheld];
     };
     const both = [
@@ -229,10 +234,10 @@ export const Cases = casesObject({
     ];
     assert.deepEqual(await read("ann"), [both, false]);
     assert.deepEqual(await read(SCHEDULER), [both, false]);
-    // Where in the text a row points is kept from the assistant, and so is whether the portion was in force.
+    // Where in the text a row points is kept from the assistant, and so is all that is read of the portion.
     const kept = [
       [null, "in_force", "binds", 0],
-      ["3 (b)", null, "binds", 0],
+      ["3 (b)", null, null, 0],
     ];
     assert.deepEqual(await read(assistant), [kept, true]);
 
@@ -247,7 +252,7 @@ export const Cases = casesObject({
     assert.deepEqual(await answers(within), ["portion_not_in_text", "portion_unknown"]);
     assert.deepEqual(await answers(astray), await answers(within));
 
-    // An act with no date asks the portion nothing, so nothing of that is withheld.
+    // An act with no date asks a norm nothing, so nothing of the whole one is withheld.
     const said = async (who: Who, id: string) =>
       (await held(w, id, who)).norms.map(({ inForce, binds }) => [inForce, binds]);
     const undated = await event(w, null);
@@ -260,7 +265,8 @@ export const Cases = casesObject({
       { answer: "undetermined", reason: { eventUndated: undated }, version: null },
       { answer: "undetermined", why: "date_undetermined", restsOn: [], removed: [] },
     ];
-    for (const who of ["ann", assistant]) assert.deepEqual(await said(who, dayless.determination), [nothing, nothing]);
+    assert.deepEqual(await said("ann", dayless.determination), [nothing, nothing]);
+    assert.deepEqual(await said(assistant, dayless.determination), [nothing, [null, null]]);
 
     // In force only by a record made from the text itself: to the assistant that is withheld, and not undetermined.
     const code = await norm(w, "Harbour Code 2", ["2000-01-01", null], null, null, "standard");
@@ -413,12 +419,13 @@ export const Cases = casesObject({
     const ground = { ground: "unlawful_to_hold" } as const;
     await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
     for (const who of ["ann", assistant]) {
-      const { norms } = await held(w, gone, who);
+      const { norms, withheld } = await held(w, gone, who);
+      assert.equal(withheld, false);
       assert.deepEqual(
-        norms.map(({ inForce, binds }) => [inForce?.answer, binds?.answer]),
+        norms.map(({ inForce, binds, shows }) => [inForce?.answer, binds?.answer, shows]),
         [
-          ["in_force", "benchmark"],
-          ["undetermined", "benchmark"],
+          ["in_force", "benchmark", { none: "words_unread" }],
+          ["undetermined", "benchmark", { none: "words_unread" }],
         ],
       );
     }

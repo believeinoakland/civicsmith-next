@@ -78,13 +78,22 @@ const isLaid = (norm: NormRead, question: string): boolean =>
   norm.answers.some((one) => one.question === question && one.laid.some(({ is }) => is === "stands"));
 
 let papers = 0;
-/** The bylaw on contracts: a contract over the limit with a private company, and then a certificate that nobody voted on
- *  it, the minutes by which the Selectboard did, or neither. */
+/** The contract that an act signed, by its event: one paper, which each rule and each project lays before its own. */
+const contracts = new WeakMap<World, Map<string, string>>();
+async function contractOf(w: World, event: string, day: string, who: Who): Promise<string> {
+  const held = contracts.get(w) ?? new Map<string, string>();
+  contracts.set(w, held);
+  const words = `Signed on ${spoken(day)}.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.\n\nPaper ${papers}.`;
+  const contract = held.get(event) ?? (await ofAct(w, event, day, words, who));
+  held.set(event, contract);
+  return contract;
+}
+/** A bylaw on contracts: a contract over the limit with a private company, and then a certificate that nobody voted on
+ *  it, the minutes by which the board did, or neither. */
 async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcome, day: string, who: Who) {
   papers += 1;
   if (!isLaid(norm, "over_limit")) {
-    const words = `Signed on ${spoken(day)}.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.\n\nPaper ${papers}.`;
-    const contract = await ofAct(w, of.event, day, words, who);
+    const contract = await contractOf(w, of.event, day, who);
     const as = { as: "signed_contract", marks: [0] };
     await laid(
       w,
@@ -153,7 +162,9 @@ export async function shows(w: World, of: Of, outcome: NormOutcome, who: Who) {
   if ("none" in norm.shows && norm.shows.none === "no_list") return;
   if (norm.reads === COMES[outcome]) return;
   const { when } = await w.done(who, readEvent, { event: of.event });
-  const day = String((when as { readonly value?: unknown } | null)?.value ?? "2026-05-01").slice(0, 10);
+  // An event of a month or a year alone took place, by the paper, on a day in the midst of it.
+  const said = String((when as { readonly value?: unknown } | null)?.value ?? "2026-05-01").slice(0, 10);
+  const day = `${said}${{ 4: "-07-15", 7: "-15" }[said.length] ?? ""}`;
   const isReplies = norm.answers.some(({ question }) => question === "answered_in_time");
   await (isReplies ? onReplies : onContracts)(w, of, norm, outcome, day, who);
   const now = (await w.done(who, readNormAnswers, of)).norm;
