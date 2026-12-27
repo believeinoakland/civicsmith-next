@@ -4,8 +4,8 @@
 import { plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
 
-type Word = { readonly word: string; readonly from: number; readonly to: number };
-type Clause = {
+export type Word = { readonly word: string; readonly from: number; readonly to: number };
+export type Clause = {
   /** Its words, those of its beginning too: "who took the money". */
   readonly words: readonly Word[];
   /** The word it begins with, where that joins it to another: "who", "and"; else "". */
@@ -14,7 +14,7 @@ type Clause = {
   readonly isUnder: boolean;
 };
 
-function clausesOf(low: string, { grammar }: WordLists): readonly Clause[] {
+export function clausesOf(low: string, { grammar }: WordLists): readonly Clause[] {
   const clauses: { words: Word[]; joint: string; isUnder: boolean }[] = [];
   let last = 0;
   for (const word of wordsOf(low)) {
@@ -69,7 +69,8 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
     }
     if (n > 0 && grammar.clauses.has(joint) && !grammar.adds.has(joint) && isSaying) {
       // "Whether" leaves open what follows it; "how" and "when" take it for so.
-      if (!grammar.opens.has(joint)) passing.push([spokenOf(text, words.slice(1))]);
+      if (grammar.opens.has(joint)) passing.push(...beneath(text, words, lists));
+      else passing.push([spokenOf(text, words.slice(1))]);
       continue;
     }
     if (asks) {
@@ -85,9 +86,45 @@ export function presumedIn(text: string, lists: WordLists, asks: boolean): Presu
     const isWould = isConditional && words.some(({ word }) => word === "would");
     if (!opened[n] && !isWould) {
       flat.push(spokenOf(text, joint !== "" && !grammar.asides.has(joint) ? words.slice(1) : words));
-    } else if (!grammar.opens.has(joint) && !has(clause, lists.wholly)) passing.push(...unlicensed(text, words, lists));
+    } else if (grammar.opens.has(joint) || has(clause, lists.wholly)) passing.push(...beneath(text, words, lists));
+    else passing.push(...unlicensed(text, words, lists));
   }
   return { flat, passing, done };
+}
+
+/** What a clause that is left open whole, behind "whether" or "perhaps", takes for so all the same: of "whether the
+ *  money the mayor took was paid back" that the mayor took it. Its own verb is the one with a form of "be" or "have";
+ *  where none has that, any one of them may be, so that of each two one is to be borne out. */
+export function beneath(text: string, words: readonly Word[], lists: WordLists): string[][] {
+  const found = unlicensed(text, words, lists);
+  const isOwnKnown = found.length < words.filter((one) => isVerb(text, words, one, lists)).length;
+  if (isOwnKnown) return found;
+  return found.flatMap((one, n) => found.slice(n + 1).map((other) => [...one, ...other]));
+}
+
+/** Whether a word is a verb of what was or is, and no name written like one: "Reed". */
+function isVerb(text: string, words: readonly Word[], { word, from }: Word, { grammar, tying }: WordLists): boolean {
+  if (!(grammar.isPast(word) || grammar.now.has(word)) || tying.has(word)) return false;
+  const isCapital = (at: number): boolean => /^\p{Lu}/u.test(text.slice(at));
+  return !isCapital(from) || from === words[0]?.from || words.every((one) => isCapital(one.from));
+}
+
+/** Takes a sentence, and returns it as long as before with each word for what a rule asks written over where it is only
+ *  asked whether there is such a rule: "must the council publish it?", "whether the lease requires a bond". "Which law
+ *  requires it" takes a rule for so, and "doesn't the law require it?" all but says it. */
+export function rulesAsked(low: string, lists: WordLists, asks: boolean, by: string): string {
+  const { grammar } = lists;
+  let left = low;
+  for (const [n, { words, joint }] of clausesOf(low, lists).entries()) {
+    const own = words.filter(({ word }) => !grammar.leads.has(word));
+    const isYesOrNo = n === 0 && asks && grammar.isAux(own[0]?.word ?? "");
+    const [from, to] = [words[0]?.from ?? 0, words.at(-1)?.to ?? 0];
+    const said = low.slice(from, to);
+    if (!(grammar.opens.has(joint) || isYesOrNo) || /n't\b/u.test(said)) continue;
+    if (words.some(({ word }) => grammar.denies.has(word))) continue;
+    left = left.slice(0, from) + said.replace(lists.ruleAsked, (found) => by.repeat(found.length)) + left.slice(to);
+  }
+  return left;
 }
 
 /** Whether "that" begins what somebody says, means or supposes, and not what tells of the thing before it. */
@@ -99,19 +136,19 @@ const startsAsking = (words: readonly Word[], { grammar }: WordLists): boolean =
   grammar.isAux(words[0]?.word ?? "") || grammar.clauses.has(words[0]?.word ?? "");
 
 /** "The clerk, who took the money": that the clerk took it. "The money that the clerk took": the same. */
-function asideOf(text: string, before: readonly Word[], after: readonly Word[], lists: WordLists): string[] {
+export function asideOf(text: string, before: readonly Word[], after: readonly Word[], lists: WordLists): string[] {
   const start = before.findLastIndex(({ word }) => lists.grammar.begins.has(word));
   const named = before.slice(Math.max(start, 0));
   const [head, told] = [spokenOf(text, named), spokenOf(text, after)];
   return [`${head} ${told}`, `${told} ${head}`];
 }
-const spokenOf = (text: string, words: readonly Word[]): string =>
+export const spokenOf = (text: string, words: readonly Word[]): string =>
   words.length === 0 ? "" : text.slice(words[0]?.from, words.at(-1)?.to);
 
 /** What a clause tells in passing by a verb that isn't its own: "the money the clerk took", "the money stolen by the
  *  mayor". Its own is the one that who or what asks for, or that a form of "be" or "have" goes with; and where who did a
  *  thing is asked, that it was done goes into `done`. */
-function unlicensed(text: string, words: readonly Word[], lists: WordLists, done: string[] = []): string[][] {
+export function unlicensed(text: string, words: readonly Word[], lists: WordLists, done: string[] = []): string[][] {
   const { grammar } = lists;
   const found: string[][] = [];
   const isLead = ({ word }: Word): boolean => grammar.leading.has(word) || grammar.isAux(word);
@@ -120,12 +157,13 @@ function unlicensed(text: string, words: readonly Word[], lists: WordLists, done
   const isWho = grammar.clauses.has(asking) || grammar.asides.has(asking);
   let aux = -1;
   let isUsed = false;
-  for (const [n, { word }] of words.entries()) {
+  for (const [n, one] of words.entries()) {
+    const { word } = one;
     if (grammar.isAux(word)) {
       aux = n;
       continue;
     }
-    if (!(grammar.isPast(word) || grammar.now.has(word)) || lists.tying.has(word)) continue;
+    if (!isVerb(text, words, one, lists)) continue;
     const between = words.slice(aux + 1, n);
     const isPlain = !between.some((one) => grammar.leading.has(one.word) || grammar.pointing.has(one.word));
     const isOfAux = aux !== -1 && isPlain && grammar.goesWith(words[aux]?.word ?? "", word);

@@ -41,6 +41,16 @@
 // names again what the rest names. Each costs the assistant one more try, with the whole sentence or the whole quote,
 // where a part that was taken back would mislead a member.
 //
+// Rule: an instruction. A sentence that only says what is to be done to find something out ("Ask the clerk for the
+// lease.") states nothing, so it passes, resting on nothing named, where an AI's own words may stand: in what it proposes
+// or drafts, and in what only joins others. What it takes for so is borne out as any statement is, by one sentence for
+// each thing: that there is such a thing, where it is named as a known one ("the lease", "its second invoice"), and all
+// that is told of it ("the lease with Acme", "the minutes that the clerk filed"). Three things need nothing: an office
+// or a body; a listed kind of paper or information that isn't said to be there ("any invoice", "copies of"); and what is
+// left open behind "whether". It begins with a listed act of looking, reading or asking. One that begins otherwise
+// ("Return the money.") is withheld, since what it takes for so isn't known. What no sentence may say, such as a cause,
+// a likelihood or whether a rule was followed, no instruction may either.
+//
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
 // it says otherwise is not looked for. But three things beside it are:
 //
@@ -240,8 +250,8 @@ export const checkAnswer: (
 /** Takes words of the AI's own that rest on nothing named, such as what it understood a run to be asked or its question
  *  back, with what the run read and what the member asked, and returns why they may not be shown, `null` where they
  *  may. They are judged whole, as a sentence that only joins others is: words that state a figure, a quote, a rule, an
- *  absence, a cause or a verdict, claim an act or name an address may not. As in an answer, a telephone number or a
- *  street is no reason. */
+ *  absence, a cause or a verdict, claim an act or name an address may not, and an instruction may (rule: an
+ *  instruction). As in an answer, a telephone number or a street is no reason. */
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 // canon:8hbfjw — The assistant never infers a cause
 // canon:t52pyd — An answer in Civicsmith's own voice shows each baseline and the measured difference, and gives no verdict
@@ -256,8 +266,9 @@ export type ContactGiven = "contact_given";
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
- *  judged as such; what is put as supposed, as a hypothesis is, states no cause, and that something was not the cause
- *  may stand where a source that was read says so. An answer is not looked through for a telephone number or a street:
+ *  judged as such; an instruction, as a step mostly is, states nothing (rule: an instruction); what is put as supposed,
+ *  as a hypothesis is, states no cause, and that something was not the cause may stand where a source that was read
+ *  says so. An answer is not looked through for a telephone number or a street:
  *  it is no part of the record. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
