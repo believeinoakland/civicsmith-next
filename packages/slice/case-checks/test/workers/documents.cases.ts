@@ -571,9 +571,9 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const mail = "From: a@port.example\r\nTo: b@port.example\r\nSubject: The code\r\n\r\nHere it is.";
-      const open = await fetched(w, "https://port.example.gov/letter.eml", "message/rfc822", bytesOf(mail));
       const file = { name: "letter.eml", mediaType: "message/rfc822", limitedTo: [TIPS] };
       const { document: secret } = await bring(w, bytesOf(mail), file as never);
+      const open = await fetched(w, "https://port.example.gov/letter.eml", "message/rfc822", bytesOf(mail));
       assert.notEqual(secret, open);
       const { document: text } = await capture(w, "https://institute.example/pc-7", "Pier Code 7.\n\nAll.\n\nEnd.");
       const cited = {
@@ -590,8 +590,8 @@ export const Cases = casesObject({
       const { capture: looked } = await w.done("ann", soldTextSaid, { document: secret });
       await w.done("ann", saySoldText, { document: secret, capture: looked ?? assert.fail("no file"), says: "none" });
       assert.deepEqual(textsKnown(w, [open]), [[false, false]]);
-      const word = async (who: "ann" | "bo") => (await w.done(who, soldTextSaid, { document: open })).word?.says;
-      assert.deepEqual([await word("ann"), await word("bo")], ["none", undefined]);
+      const word = async (who: "ann" | "cy") => (await w.done(who, soldTextSaid, { document: open })).word?.says;
+      assert.deepEqual([await word("ann"), await word("cy")], ["none", undefined]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
