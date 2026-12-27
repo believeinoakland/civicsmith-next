@@ -49,3 +49,5 @@
 - 12:34 1087 MERGED (substrate/organisation-forms).
 - 12:37 br-3b3-r read (d7077046d, 6a913fca8): who sees one of a paper's projects sees it, but not the assistant where the other says no AI; third writer told to merge. Blind reader of br-8a STARTED.
 - 12:48 1091 (case-signing's two cases) read by me; merge26.sh runs. Handoff worker STARTED (claude/p28-handoff).
+- 12:50 1091 MERGED.
+- 12:55 1092 = the handoff to Port #29. 6a913fca8 read by me; d7077046d restores code already read. Port #29 may BEGIN 3b-4 at once on claude/br-3b3's head (code stands; only 3b-3's tests and landing are left).
