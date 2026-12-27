@@ -464,14 +464,16 @@ export const Cases = casesObject({
       await settled();
       assert.equal(w.finds(sha256(bytesOf(first.copy))), 0);
       assert.deepEqual((await goes(3)).elsewhere, []);
-      const again = (words: string) => w.bring("bo", words, { limitedTo: [TIPS] });
-      assert.notEqual(await again(second.copy), letter, "no copy is known as the letter's");
-      assert.equal(await again(text), letter);
+      const again = async (words: string) =>
+        w.ask("bo", finishUpload, { upload: await w.uploaded("bo", words, { limitedTo: [TIPS] }) });
+      assert.notEqual(value(await again(second.copy)).document, letter, "no copy is known as the letter's");
+      assert.deepEqual(await again(text), { ok: false, code: "letter_as_sent", items: [letter] });
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "an open letter as it was sent, brought in again for some projects alone, isn't kept, and one limited to others is told to nobody":
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a letter as it was sent, brought in again for whatever readers, isn't kept by whoever may see it, and to anyone else it is any new file":
     async (state, env) => {
       const w = await world(state, env);
       const lease = await w.bring("ann", SECRET);
@@ -486,10 +488,25 @@ export const Cases = casesObject({
       ] as const)
         value(await removePassage(w.withholding, scheduler, { document, words }));
 
-      const limited = async (words: string) =>
-        w.ask("ann", finishUpload, { upload: await w.uploaded("ann", words, { limitedTo: [DUES] }) });
-      assert.deepEqual(await limited(LETTER), { ok: false, code: "held_openly", items: [letter] });
-      assert.notEqual(value(await limited(text)).document, hidden);
+      const given = async (who: "ann" | "bo" | "cy", words: string, limitedTo: readonly Id<string>[] | null) =>
+        w.ask(who, finishUpload, { upload: await w.uploaded(who, words, { limitedTo }) });
+      assert.deepEqual(await given("ann", LETTER, [DUES]), { ok: false, code: "held_openly", items: [letter] });
+      const refused = { ok: false, code: "letter_as_sent", items: [hidden] };
+      for (const readers of [[DUES], [TIPS], null]) assert.deepEqual(await given("ann", text, readers), refused);
+      assert.deepEqual(await given("bo", text, [TIPS]), refused, "nor for the member who brought it in");
+
+      // An archive that the letter's own readers have, which is opened with nobody there.
+      const box = await w.bring("ann", zip({ "letter.txt": text }), { limitedTo: [TIPS] });
+      await w.pass(DAY);
+      assert.deepEqual(await entriesOf(w, box), [hidden]);
+      assert.equal(arrivalsOf(w.capturing, hidden).length, 1);
+
+      const kept = value(await given("cy", text, [DUES]));
+      const other = value(await given("cy", "words that nobody ever sent", [DUES]));
+      const { document, arrival, capture } = other;
+      assert.deepEqual({ ...kept, document, arrival, capture }, other);
+      assert.notEqual(kept.document, hidden);
+      assert.equal(arrivalsOf(w.capturing, hidden).length, 1);
     },
 
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test

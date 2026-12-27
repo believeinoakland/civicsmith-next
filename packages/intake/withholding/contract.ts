@@ -34,6 +34,7 @@ import type {
   DocumentUnknown,
   HeldOpenly,
   InformationId,
+  LetterAsSent,
   LimitRefused,
   NothingCaptured,
   NotTheCapturer,
@@ -872,7 +873,7 @@ export type RedactionApproved = "redaction_approved";
  *  (`expungeDocument`). The copy is filed by the one act of `intake/capture`, `fileDocument`, in the transaction that
  *  approves it. Opening a copy of limited material is refused to whoever could not open the material (`openToTeam`),
  *  and a copy that is to stay limited is refused where the team already holds the same bytes openly (`HeldOpenly` of
- *  `intake/capture`). It is refused with `document_unknown` to a caller who sees the original but from whom every
+ *  `intake/capture`), and any copy as `LetterAsSent` there says. It is refused with `document_unknown` to a caller who sees the original but from whom every
  *  arrival of it is kept, as those of a file cut from an archive that is kept from them, since the copy's receipt rests
  *  on one; whoever sees one may approve it. The same member may redact and approve. Admitted to a session of a member who holds contribute;
  *  its rung is reasoned, and it is never undone. */
@@ -894,6 +895,7 @@ export const approveRedaction: Op<
   | CopyNotInUse
   | NotTheReceiver
   | HeldOpenly
+  | LetterAsSent
   | FilesUnavailable
   | WordsMalformed,
   "authored"
