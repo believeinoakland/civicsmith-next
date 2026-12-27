@@ -43,3 +43,14 @@
 - 1002 MERGED (tell Arch with the next landing)
 - effects stopped near limit (contracts pushed; Port #26 told); effects2 STARTED (finishes, draft PR). Then one blind reading
 - 1021 diff read, READY, merged.sh runs (nk605np49). checks STARTED (cut 2, case-checks, sm-b6-checks)
+- 06:28 1021's merged.sh STOPPED: 1025 (Port #26) goes first, then take main into sm-b6-import and run merged.sh again
+- 06:29 Arch's RULE (into the handover): before a PR with code merges, if code came onto main since its ci, take main in, let ci run again, then merge; no auto-merge on code PRs. runs/land6.sh <pr> <ids> does it: use it instead of merged.sh. One landing at a time
+- 1025 in; main taken into 1021, land6.sh runs
+1029 claude/sm-b5-two Every answer of the substrate says it when something it rests on went with a letter's old file
+1030 claude/sm-b6-checks slice/case-checks is cut in two: the words of its checks stand in slice/case-check-forms
+1031 claude/sm-b6-redact A PDF is redacted with its objects read as they are asked for, and what is held of it has a bound (nkt2rzrjt)
+- redact DONE 1031 (closes nkt2rzrjt; raised nka772ee5 found/images cleanDocument, same flaw: NEXT unit after 1031); redact-read STARTED -> read1031.md
+- 1021 MERGED
+- two DONE f7e8819f7 (1029; closes ncxgxxaj9,neg6msza3,ns2gwprd0,nwm90013f,n8s85ms61; raised ngdp76rpc slice/contradiction, nf1nezz68 slice/case-checks); two-read STARTED -> read1029.md
+- 06:47 my context 406K of 1M. Handover written (runs/HANDOVER-PORT-B7.md): nothing new and large; land what runs
+- effects2 stopped at limit: 1032 draft ec538cd9b, canon fold cxrh3a01t LIVE (never again); effects-read STARTED (merge main, blind reading, checks) -> read1032.md

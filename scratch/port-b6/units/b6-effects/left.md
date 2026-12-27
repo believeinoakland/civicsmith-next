@@ -1,17 +1,17 @@
-# Left of job 2, the cut of slice/determinations (branch claude/sm-b6-effects, main with 1013 merged in)
+# Left of job 2 (branch claude/sm-b6-effects, pushed at ec538cd9b; draft pull request opened, text in pr.md)
 
-Done: both contracts (line.md; since then `figureOnDetermination` came to determinations), the code of both, harm/cures/part of told, figures, lists, removing tests moved to breach-effects with their world. Its 27 tests pass, file by file. Of determinations only the typecheck was run; of its tests none yet (judging, standing, comparing, told, removing).
+All code, users, words, key lists, pages and the canon fold (cxrh3a01t, entry f2sm77) are done. NEVER fold again. No script here is run again.
 
-Knowledge: a transaction handed between the two is joined with `joinTransaction`. The scripts cut*.py, code*.py, tests.py here were run once: never again.
+Passed, file by file (`node --test`), not through `pnpm check`:
+- determinations, before the last comment/export tidying (committed 679f42351): judging, standing, comparing, told, removing, findings.
+- breach-effects, on the code of 679f42351: told (with the new assertion on a copy put back), figures, harm, lists. cures and removing passed for the first worker only, not since.
+- Type checks (`tsc -b`) of 679f42351: determinations, breach-effects, action-keeping, action, action-dates, litigation-holds, success-records, escalation, filings, app/plane: clean. edge/words clean before DayMalformed moved.
+- edge/words `bound` and `types`: all but one passed; that one (DayMalformed declared by determinations, met by nobody) was mended by moving DayMalformed to breach-effects, and NOT run again.
+- `canon merged --dry-run` on 679f42351: no contract notice. Key lists in step.
 
 To do, in order:
-1. determinations: run its five test files; look for helpers and comments that still speak of harm or cures (`grep -n "harm\|cure"` in src, CLAUDE.md), and for exports no one uses. `package.json`/`tsconfig.json`: drop dependencies its src no longer imports (found-calc?); `declare.ts` dependsOn stays by what its SQL names.
-2. breach-effects: package.json devDependencies and turbo.json are copies of determinations'; trim. Write CLAUDE.md (from the parts of determinations' that speak of parts, cures, answers, pins of a piece) and take those out there; then `canon package-keys` for both, and for slice/success-records if out of date.
-3. Imports: success-records (contract, src/for-cases, moved, outcomes, removed, rests; tests), escalation (contract, src/exit, opening, pursuing; tests), action* if typecheck says so. Each needs the new handle in its start (`effects: BreachEffects`) where it calls consequenceOf, cureOf, outcomeStands, breachEnded; package.json, tsconfig. `CureShown`, `FigureFrom`, `FigureRead`, `FigureRefused`, `breachStands`, `figureNow` stay in determinations. litigation-holds/src/texts.ts and docs naming the op's holder: look.
-4. Whatever starts determinations must now start breach-effects too, before anything reads or writes: app/plane (compose.ts by line 2105, own.ts readings/rebuild, types, team texts, package list), tools/world-actions. The edge kind `cures` is registered by breach-effects now. The restoration of a copy: breachEffectsRebuild and BREACH_EFFECTS_READINGS.
-5. edge/words: src/words/codes/slice-determinations.ts in two; new codes `effects_registered`, `DeterminationInLine`...: see test/unmet-types.ts. `DETERMINATIONS_MAX.parts` is `BREACH_EFFECTS_PARTS_MAX`; the size fact `parts` stays.
-6. The canon's own record of which package holds an entry (py2pjh and others): see how earlier cuts told it.
-7. merge origin/main; `pnpm check` of both, users, app/plane, edge/words, in groups; `canon package-keys --check --since origin/main`; draft pull request, worded as rulings.
-
-To judge: what the slot `EffectsOfBreach` costs was taken so that nothing answered or told changes (one expunging op, one feed, cures on the page, the stamp).
-Not the same to the letter, for the reader: reevaluate pins the harm after its own act, in the same transaction; a look leaves an act of its own (`look`) with each part, shown nowhere; an expunging of a part's words keeps its reason in breach-effects.
+1. Merge origin/main (1021, 1025, 1027 have landed since). 1021 has the same `time: timeOf(w)` in filings/test/workers/family.ts: on a conflict take main's; then take ruling 11 out of the description if nothing of it is left. `pnpm install --offline`; look again for imports of moved names (`node moved.mjs` here, read-only).
+2. Finished: `pnpm check` of determinations and breach-effects ran on 679f42351, result in check1.txt. Again only if the merge changes what they rest on (the cache says).
+3. `pnpm check` of success-records, escalation, filings; then edge/words, app/plane; then action-keeping, action, action-dates, litigation-holds, whose worlds now start breach-effects. A package whose tests answer `Could not resolve` lacks a devDependency.
+4. breach-effects/turbo.json is a copy of determinations': the check's totals say when an input is missing.
+5. `biome check` of changed files, `canon package-keys --check --since origin/main`, `canon merged --dry-run`; push.
