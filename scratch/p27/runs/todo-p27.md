@@ -71,3 +71,8 @@
 - 09:54 1056 mended (cc395118f read by me), merge26.sh runs. br-7a1a WRITTEN with 7a-1b (27728abbc): blind reader STARTED, opens its PR; closes nj1f83zzg; meets 1060 (norm-answers' fixtures). br-7a0's reader next.
 - 09:58 1064 = br-6a; 6bd41b6db, 15834b099 being read by br-7a0's blind reader (STARTED), then merge26.sh 1064 nagny0pt8; then br-7a0 takes main and opens its PR.
 - 09:59 1064 READ, no fault; merges after 1056, closes nagny0pt8.
+- 10:04 1056 MERGED (3b-2, first).
+- 10:07 1060: second checker found four more grave faults (bc67b4d01, c6d3b7927, 37c1cdf68 unread by another): THIRD checker STARTED on these and the wiring; then merge26.sh 1060 nggt5vc7n.
+- 10:08 1064 MERGED (6a).
+- 10:10 1065 = br-7a1a (7a-1a, 7a-1b), 2c1b23ae4, ed2f69845 and the conflict read by me; merge26.sh runs, closes nj1f83zzg, nggt5vc7n (so 1060 closes none). 1060 then: accusingUnlessGiven in laying.ts (units/br-7a1a/on-1060.md).
+- 10:10 CONTEXT 45%: no new units by Port #27. The handoff is brought up to date for Port #28 (claude/p27-handoff). I still finish: 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b, 1065. 3c is FREE for Port #28.

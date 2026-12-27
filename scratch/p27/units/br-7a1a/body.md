@@ -14,7 +14,7 @@ Units 7a-1a and 7a-1b of "the evidence decides" (`docs/engineering/slices/contra
 
 **That a rule was followed is refused for now, under Bob's open question `qfa275cgc`. To take it out again:** remove `"followed_words"` from `KINDS` in `packages/found/rule-questions/src/accuse.ts`. That alone ends it everywhere. Then, to leave nothing behind: delete `languages/en-followed.ts` and its three lines in `languages/en.ts`, the kind in `lists.ts` and in the contract of `found/jurisdictions`; its test in `rule-lists.test.ts`; the examples "in accordance with the Act" in `list.test.ts`; "or that they followed one" in the contracts, the two words of `edge/words` and the specification. What is behind "whether" and the rule for quotation marks stay.
 
-**Notices.** `nj1f83zzg` (who must act on `ruleListsOf`): stated in `docs/engineering/slices/port/owed/br-1b.md`, nobody; close it with this merge. What others must do for this change: `docs/engineering/slices/port/owed/br-7a1a.md`, nothing.
+**Notices.** `nj1f83zzg` (who must act on `ruleListsOf`): stated in `docs/engineering/slices/port/owed/br-1b.md`, nobody; close it with this merge. `nggt5vc7n` (`m8t6ry` as item 1023 has it): the code of `found/rule-questions` holds with it unchanged, since a question with something unread or removed isn't known, and an outcome that reads the same whatever its answer is stated; what may be published, and who is told why, is for its callers; close it too. What others must do for this change: `docs/engineering/slices/port/owed/br-7a1a.md`, nothing.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
