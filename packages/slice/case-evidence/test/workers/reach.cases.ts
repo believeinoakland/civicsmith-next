@@ -307,6 +307,9 @@ export const Cases = casesObject({
       await lookThrough(w, draft, cut);
       const before = await archiveAsked(w, archive);
       assert.ok(before > 0);
+      const { confirmed } = await told(w, draft, cut);
+      assert.deepEqual([confirmed.cutFromServed, confirmed.archiveUnasked], [true, false]);
+      assert.ok(confirmed.lacking.includes("archive_save"));
       await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
       assert.equal(await archiveAsked(w, archive), before);
       // Longer than what is owed is asked for by itself, so that nothing else asks from here.

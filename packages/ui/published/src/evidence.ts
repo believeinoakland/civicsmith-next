@@ -39,14 +39,19 @@ const isDocument = (held: Material): held is Documented => held.is !== "observat
 /** Who vouches for it, by what they are. */
 const vouchers = ({ attestations }: Material): readonly string[] => attestations.map(({ by }) => by);
 
+/** Whether it was cut from an archive file that came from an address, whose public copy stands for its own. */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+const isCutFromServed = (held: Material): boolean => "cutFromServed" in held && held.cutFromServed;
+
 /** What is asked to vouch for a copy and is lacking: a timestamp of every document, and a public archive's copy of one
- *  that came from an address. */
+ *  that came from an address, itself or in an archive file it was cut from. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 function lacking(held: Documented): readonly Phrase[] {
   const by = vouchers(held);
+  const isServed = held.origin !== null || isCutFromServed(held);
   return [
     ...(by.includes("timestamp") ? [] : (["screen.published.lacks-timestamp"] as const)),
-    ...(held.origin === null || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
+    ...(!isServed || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
   ];
 }
 
@@ -254,6 +259,7 @@ const materialOne = (facts: Held, held: Material, at: number, printing: boolean,
       isDocument(held) ? reliedOnAnyway(held) : null,
       isDocument(held) ? authorOf(held) : null,
       held.origin === null ? null : fact("screen.published.origin", identifier(held.origin)),
+      isCutFromServed(held) ? paragraph(said("screen.published.cut-from-served")) : null,
       held.archivedCopy === null ? null : fact("screen.published.archived", identifier(held.archivedCopy)),
       strong(said("screen.published.vouchers")),
       vouchedBy(held),

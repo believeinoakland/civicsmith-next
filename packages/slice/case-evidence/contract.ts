@@ -450,11 +450,13 @@ export const connectionBehind: (
 // What a case says of a document is worked out here alone, and stated above as given.
 
 /** What a case could not show of a document's capture: a timestamp, or an archive's copy, the second only of a document
- *  that came from an address. Either one lacking is enough for the case to mark the document "self-attested only". It
+ *  that came from an address, or was cut from an archive file that did, whose copy is then the one asked for
+ *  (`cutFromServed`). Either one lacking is enough for the case to mark the document "self-attested only". It
  *  is one of which none is held, or none that this case could show, and which of the two is never said: that a
  *  timestamp may not be shown would tell that somebody gave the document. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export type Lacking = "timestamp" | "archive_save";
 
 /** What an owner may leave out of a case with an unnamed source, of one document: its timestamps dated on a day such
@@ -495,9 +497,13 @@ export type SourceHere = Omit<Attribution, "sources"> & {
  *  states; each signed account of the capture, whose, and whether the case shows it; what is lacking; what a case says
  *  of an earlier timestamp than it shows where the source is withheld, else `null`; whether a timestamp waits for a day
  *  to end, and when it is due, `null` for none owed; whether an archive's copy is lacking that nobody had asked for,
- *  which `readyEvidence` doesn't ask for; and when it was last asked for again for this draft, `null` for never. */
+ *  which `readyEvidence` doesn't ask for; when it was last asked for again for this draft, `null` for never; and whether
+ *  the document, which came from no address itself, was cut from an archive file that did (`cutFromServed`): an archive's
+ *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp is always over the
+ *  fingerprint the case states of the document, and one held over the file it was cut from alone isn't shown. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export type ConfirmedHere = {
   readonly shown: readonly (Attestation | AttestationByDay)[];
   readonly accounts: readonly {
@@ -513,10 +519,11 @@ export type ConfirmedHere = {
   readonly due: Instant | null;
   readonly archiveUnasked: boolean;
   readonly askedAgain: Instant | null;
+  readonly cutFromServed: boolean;
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
- *  whether its own address, or an archive's copy of it, still shows the whole
+ *  whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -895,7 +902,7 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *
  *  For a file cut from an archive it asks, beside the file's own, for what each archive it was cut from still lacks of
  *  its own and the caller may see: a timestamp, and a public archive's copy where that had been asked for
- *  (`retryAttestations` of `intake/attestations`). What came of that is not in `lacking`, which is of the file's own; and
+ *  (`retryAttestations` of `intake/attestations`). Of what came of that, `lacking` tells the archive's copy alone; and
  *  none is asked on a day whose hours the case may not tell, nor where the file's source is withheld.
  *
  *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase` of

@@ -923,6 +923,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.custody": { en: "Whose hands it was in" },
   "screen.published.custody-untold": { en: "because the record doesn't say who" },
+  "screen.published.cut-from-served": {
+    en: "This was cut from an archive file that came from a web address. A public archive's copy is of that file, not of this one by itself.",
+  },
   "screen.published.definition": { en: "How it is measured" },
   "screen.published.deleted": { en: "This was deleted for cause." },
   "screen.published.deleted-why": { en: "Its docket says why" },

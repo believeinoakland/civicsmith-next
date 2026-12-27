@@ -1300,6 +1300,8 @@ export type FixedWordKey =
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   | "capture.grade"
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  | "capture.cut_from_served"
   | "capture.co_attested_timestamp"
   | "capture.co_attested_archive"
   | "capture.self_attested_no_timestamp"

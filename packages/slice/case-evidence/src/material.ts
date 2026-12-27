@@ -13,7 +13,7 @@ import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation }
 import { whereStands } from "@civicsmith/slice-publication";
 import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Account, accountsOf, confirmedHere } from "./confirmed.ts";
+import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
 import { goneFor } from "./gone.ts";
 import { containerOf, copyOf, pinsOf } from "./pins.ts";
@@ -236,6 +236,8 @@ function tell(
   const stated = seal === null ? own : seal.value.fingerprint;
 
   const [facts] = isObservation(material) ? [null] : documentFacts(capturing, [material]);
+  const around = servedAround(state, material);
+  const fromAddress = facts?.address != null;
   const grade = isObservation(material) ? null : gradeOf(capturing, ctx, material);
   const {
     stamp: _,
@@ -245,14 +247,13 @@ function tell(
     state,
     ctx,
     draft,
-    { material, own, stated, sealed, source, fromAddress: facts?.address != null },
+    { material, own, stated, sealed, source, fromAddress, cutFromServed: !fromAddress && around.length > 0 },
     days,
     accounts,
   );
   const look = isObservation(material) ? null : lookOf(state, draft, material);
-  const openly = isObservation(material)
-    ? false
-    : arrivalsOf(capturing, material).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
+  const isOpen = (id: Id<string>): boolean =>
+    arrivalsOf(capturing, id).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
   const use = isObservation(material) ? null : useOf(safety, ctx, material, null);
   return {
     material,
@@ -267,7 +268,7 @@ function tell(
     confirmed,
     covers: {
       looked: look === null ? null : { by: look.by, at: look.at },
-      publicElsewhere: (facts?.address != null && openly) || archive !== null,
+      publicElsewhere: (fromAddress && isOpen(material)) || around.some(isOpen) || archive !== null,
       fingerprintPublic: isPublic(state, material, own),
     },
     leftOut: leftOutOf(state, draft, material),

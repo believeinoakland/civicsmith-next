@@ -1292,6 +1292,8 @@ function captureLines(say: Say, version: CaseDocument["method"]["grading"], mate
   const lacking = lackingVouchers(material);
   return [
     captureGrade(say, version, material),
+    // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+    ...("cutFromServed" in material && material.cutFromServed ? [say("capture.cut_from_served")] : []),
     ...(["timestamp", "archive"] as const)
       .filter((by) => attestations.some((one) => one.by === by))
       .map((by) => say(`capture.co_attested_${by}`)),

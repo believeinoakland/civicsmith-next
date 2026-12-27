@@ -16,7 +16,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow, sealedOriginal } from "@civicsmith/slice-case-facts";
 import { originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Account, confirmedHere, type Told } from "./confirmed.ts";
+import { type Account, confirmedHere, servedAround, type Told } from "./confirmed.ts";
 import { askedOf, contributorOn, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_TEXT_MAX, READY_AT_ONCE } from "./limits.ts";
 import { type Material, materialIn } from "./material.ts";
@@ -43,7 +43,8 @@ const toldOf = (one: Material): Told => ({
   stated: one.stated,
   sealed: one.sealed,
   source: one.source,
-  fromAddress: one.confirmed.lacking.includes("archive_save"),
+  fromAddress: !one.confirmed.cutFromServed && one.confirmed.lacking.includes("archive_save"),
+  cutFromServed: one.confirmed.cutFromServed,
 });
 
 /** Asks again for what an archive that a document was cut from lacks itself, since what confirms that archive confirms
@@ -190,7 +191,9 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
 }
 
 const lackingWhole = (state: State, document: Id<string>): readonly C.Lacking[] =>
-  documentFacts(state.given.capturing, [document])[0]?.address != null ? ["timestamp", "archive_save"] : ["timestamp"];
+  documentFacts(state.given.capturing, [document])[0]?.address != null || servedAround(state, document).length > 0
+    ? ["timestamp", "archive_save"]
+    : ["timestamp"];
 
 /** One thing of a draft's case by its id, as the caller may see it; `null` for anything else. */
 export async function inCase(state: State, ctx: CallContext, door: Here, id: string) {

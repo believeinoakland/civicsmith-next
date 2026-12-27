@@ -848,7 +848,7 @@ export type CaseNotice =
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   | { readonly notice: "republishes"; readonly documents: readonly Id<string>[] }
   /** Something of a person is covered in this document: what; what its copy leaves out besides; whether it may show words
-   *  that nobody could read; whether the document's own address, or an archive's copy, which the case gives, still shows
+   *  that nobody could read; whether an address it came from, or an archive's copy that the case gives, still shows
    *  the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed, by
    *  which what is covered may be found by trying. */
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
