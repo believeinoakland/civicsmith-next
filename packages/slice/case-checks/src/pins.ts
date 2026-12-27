@@ -56,7 +56,8 @@ export type Grounds = {
   readonly mark: Sha256Hex;
 };
 export type Pins = {
-  readonly form: 1;
+  /** 2 since each finding has its `offices`, and `concerned` stands. */
+  readonly form: 2;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -158,5 +159,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 1 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 2 ? (value as unknown as Pins) : null;
 }

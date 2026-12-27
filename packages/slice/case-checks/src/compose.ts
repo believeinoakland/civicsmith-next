@@ -265,7 +265,7 @@ async function composedOnce(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const pins: Pins = {
     ...making.rests,
-    form: 1,
+    form: 2,
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
     by: ctx.caller,
