@@ -4,10 +4,17 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { RosterAnswer, RosterEntry, RosterNotReadCode, RosterSource } from "@civicsmith/substrate-organisations";
+import type {
+  RosterAnswer,
+  RosterEntry,
+  RosterNotReadCode,
+  RosterSource,
+  RostersRead,
+} from "@civicsmith/substrate-organisations";
 import type { Column, Datasets, HypothesisTest, SlotClosed, TableKey, Vintage } from "../contract.ts";
 import { isTableKept, rosterMatches, rowsOf, tableRow, tableSeen } from "./datasets.ts";
 import { accept, refuse } from "./outcome.ts";
+import { rostersRemoved } from "./rosters.ts";
 import { json, text } from "./shapes.ts";
 import { DatasetsState } from "./state.ts";
 import { DATA_TABLE } from "./tables.ts";
@@ -25,12 +32,13 @@ export function registerHypothesisTest(datasets: Datasets, test: HypothesisTest)
  *  telling it nothing. A table with rows for them whose vintage does not settle the day, or that was declared with
  *  none, is not read, and is answered with why, without entries; and so is any whose words are kept from the call,
  *  whatever was asked: said only where it has rows for them, or is of that day, it would tell whom it names, and when.
+ *  With them, what the call is told went of rosters that named any of them, whatever day each was of (`rosters.ts`).
  *  No row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export function rosterSource(datasets: Datasets): RosterSource {
   const state = DatasetsState.of(datasets);
-  return (ctx, ask): Outcome<readonly RosterAnswer[], ForeignCode> => {
+  return (ctx, ask): Outcome<RostersRead, ForeignCode> => {
     state.serve();
     const bodies = new Set<string>([ask.organisation, ...ask.units]);
     const out: RosterAnswer[] = [];
@@ -80,6 +88,6 @@ export function rosterSource(datasets: Datasets): RosterSource {
       }));
       out.push({ table: key as TableKey, entries, more: false, level: "content" });
     }
-    return accept([...out, ...notRead.values()]);
+    return accept({ rosters: [...out, ...notRead.values()], removed: rostersRemoved(state, ctx, [...bodies]) });
   };
 }

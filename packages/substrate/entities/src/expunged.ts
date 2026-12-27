@@ -22,11 +22,12 @@ import type {
   EntityId,
 } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { keepNumberMark, takeNumberMarks } from "./numbers.ts";
 import { must } from "./outcome.ts";
 import { keepNamingNotes, keepNote } from "./removed.ts";
 import { changed } from "./resolve.ts";
 import { EntitiesState, runIn, text, textOrNull } from "./state.ts";
-import { DISPUTE, EXPUNGED, IDENTIFIER, REFERENCE, RELATION, RESOLUTION, STALE } from "./tables.ts";
+import { DISPUTE, EXPUNGED, IDENTIFIER, NUMBER_MARK, REFERENCE, RELATION, RESOLUTION, STALE } from "./tables.ts";
 
 /** Before the rebuild of what a purge left stale, and after that of every package that rests on entities. */
 const PHASE = 37;
@@ -46,8 +47,14 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
     tx,
     sql`SELECT document, min(coalesce(read_at, '')) AS at FROM ${REFERENCE} WHERE document IN (SELECT value FROM json_each(${named})) GROUP BY document UNION SELECT document, made_at FROM ${IDENTIFIER} WHERE document IN (SELECT value FROM json_each(${named})) UNION SELECT json_extract(cites, '$.document'), made_at FROM ${RELATION} WHERE json_extract(cites, '$.document') IN (SELECT value FROM json_each(${named}))`,
   );
-  return asked.filter((went) =>
-    held.some((row) => row.document === went.document && goesWith(went, textOrNull(row.at) || null)),
+  const marked = runIn(
+    tx,
+    sql`SELECT DISTINCT document FROM ${NUMBER_MARK} WHERE document IN (SELECT value FROM json_each(${named}))`,
+  );
+  return asked.filter(
+    (went) =>
+      (went.went === "document" && marked.some(({ document }) => document === went.document)) ||
+      held.some((row) => row.document === went.document && goesWith(went, textOrNull(row.at) || null)),
   );
 }
 
@@ -75,10 +82,14 @@ function tell(state: EntitiesState, tx: Transaction, asked: readonly Went[]): vo
 // canon:2fvj3r — Expunging
 function takeStated(state: EntitiesState, tx: Transaction, went: ExpungedDocument): void {
   const { document } = went;
-  const stating = sql`SELECT seq, entity, made_at, withdrawn_at FROM ${IDENTIFIER} WHERE document = ${document}`;
-  for (const { seq, entity, made_at, withdrawn_at } of runIn(tx, stating)) {
+  if (went.went === "document") takeNumberMarks(tx, document);
+  for (const row of runIn(tx, sql`SELECT * FROM ${IDENTIFIER} WHERE document = ${document}`)) {
+    const { seq, entity, made_at, withdrawn_at } = row;
     if (!goesWith(went, text(made_at))) continue;
-    if (withdrawn_at === null) keepNote(state, tx, text(entity), "identifiers", [{ document, at: text(made_at) }]);
+    if (withdrawn_at === null) {
+      keepNote(state, tx, text(entity), "identifiers", [{ document, at: text(made_at) }]);
+      if (went.went === "file") keepNumberMark(state, tx, row);
+    }
     runIn(tx, sql`DELETE FROM ${IDENTIFIER} WHERE seq = ${Number(seq)}`);
   }
   const citing = sql`SELECT id, made_at FROM ${RELATION} WHERE json_extract(cites, '$.document') = ${document}`;
