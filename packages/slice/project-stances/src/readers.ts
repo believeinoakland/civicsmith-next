@@ -55,7 +55,8 @@ export const importReader: typeof C.importReader = (stances) => {
         stance.concluded === null
           ? null
           : (standingOf(state, ctx, stance.question, stance.concluded.version)?.claim ?? null);
-      return { claim, strength: (await readingUnder(reader, stance.question, stance)).strength };
+      const { strength, removed } = await readingUnder(reader, stance.question, stance);
+      return { claim, strength, removed };
     },
   };
 };
