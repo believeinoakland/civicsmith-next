@@ -37,7 +37,7 @@ export async function findInPdf<T extends Stretch>(
       const words = shown.text.slice(of.from, of.to);
       return { of, words, at: place(i), places: linesAt(shown, of).map((rect) => areaOf(i, rect)) };
     });
-    for (const a of annotationsOf(g, page)) here.push(...(await onAnnotation(g, a, i, look)));
+    for (const a of annotationsOf(g, page)) here.push(...(await onAnnotation(g, a, i, look, walk)));
     // The reader sets a page's words in their order where its content draws them in another.
     const said = new Set(here.map(({ words }) => fold(words).letters));
     const text = read.text.pages[i]?.text ?? "";
@@ -59,6 +59,7 @@ async function onAnnotation<T extends Stretch>(
   annotation: Parameters<Graph["dict"]>[0],
   page: number,
   look: Look<T>,
+  ofPage: Walk,
 ): Promise<readonly FoundPlace<T>[]> {
   const d = g.dict(annotation);
   if (!d) return [];
@@ -67,10 +68,12 @@ async function onAnnotation<T extends Stretch>(
   for (const v of drawnBy(g, d)) {
     const s = g.get(v);
     const plain = isStream(s) ? await g.plain(s) : null;
+    if (!plain) walk.partial = true;
     if (!plain || !isStream(s)) continue;
     drawn.stop();
     await walkContent(walk, plain, s.dict.Resources, SAME, [], drawn);
   }
+  ofPage.partial ||= walk.partial;
   const rect = g.numbers(d.Rect);
   const places = rect?.length === 4 ? [areaOf(page, inOrder(rect))] : [];
   const said = new Map<string, FoundPlace<T>>();

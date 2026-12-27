@@ -8,6 +8,7 @@ import { TEXT_SHOWING, TOKENIZE_COST, tokenize } from "./content.ts";
 import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { WORK_SPENT } from "./object-table.ts";
+import { Scope } from "./scope.ts";
 import { isArr, isRef, isStream, type Obj } from "./values.ts";
 
 export { FORM_DEPTH_LIMIT } from "./bounds.ts";
@@ -254,12 +255,20 @@ export async function showsText(doc: PdfDoc, pageMap: PdfDictMap | null): Promis
         unread = true;
         return false;
       }
-      const formRes = doc.dictOf(st.dict.Resources) ?? resources;
-      if (await walk(data, formRes, depth + 1, key !== null ? [...chain, key] : chain)) return true;
+      const entered = scope.enter(st);
+      if (entered === null) {
+        unread = true;
+        continue;
+      }
+      if (await walk(data, entered.resources ?? resources, depth + 1, key !== null ? [...chain, key] : chain))
+        return true;
+      scope.leave(entered.held);
     }
     return false;
   };
-  if (await walk(top.data, pageResources(doc, pageMap), 0, [])) return true;
+  const own = pageResources(doc, pageMap);
+  const scope = new Scope(doc, pageMap, own, ["XObject"]);
+  if (await walk(top.data, own, 0, [])) return true;
   return unread ? null : false;
 }
 

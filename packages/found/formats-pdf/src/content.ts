@@ -112,18 +112,19 @@ export function* tokenize(b: Uint8Array, inlineImages = false): Generator<Token>
   }
 }
 
-/** The bytes the text-showing operators of a token list carry: what a form the walk could not enter would have shown.
- *  Bytes, not characters: no font is in hand to say how wide a code is. */
-export function textShowBytes(toks: Iterable<Token>): number {
-  let n = 0;
-  const pending: number[] = [];
+/** What a content that isn't run may show: the bytes its text operators carry, and whether it paints another. */
+export function unreadIn(toks: Iterable<Token>): { readonly shown: number; readonly paints: boolean } {
+  let shown = 0;
+  let paints = false;
+  let pending = 0;
   for (const tk of toks) {
     if (tk.t !== "op") {
-      if (tk.t === "str") pending.push(tk.bytes.length);
+      if (tk.t === "str") pending += tk.bytes.length;
       continue;
     }
-    if (TEXT_SHOWING.has(tk.v)) for (const b of pending) n += b;
-    pending.length = 0;
+    if (TEXT_SHOWING.has(tk.v)) shown += pending;
+    else if (tk.v === "Do") paints = true;
+    pending = 0;
   }
-  return n;
+  return { shown, paints };
 }

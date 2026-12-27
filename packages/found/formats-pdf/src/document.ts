@@ -303,6 +303,11 @@ export class PdfDoc implements PdfDocument {
     this.marks.set(stm, new Marks(found));
   }
 
+  /** Notes that what a part of a reading would have held together weighs too much, where a marker tells what is missing. */
+  noteHeavy(): void {
+    this.noteOnce(`over-bound:object_weight:${WEIGHT_MOST + 1}:${WEIGHT_MOST}`, false, "over-bound:object_weight");
+  }
+
   // Says that a value was over a ceiling, and not read.
   private overValue(over: Over, textLost: boolean): void {
     const name = OVER[over];
@@ -1176,7 +1181,8 @@ export class PdfDoc implements PdfDocument {
         continue;
       }
       const r = parseWindow(b, t + 7, 512, next === -1 ? b.length : next);
-      if (r && "value" in r) left -= r.weight;
+      // Another value that follows the word, in a text say, is let go, and takes no room of a trailer's.
+      if (r && "value" in r && isDict(r.value)) left -= r.weight;
       const isDictionary = startsAscii(b, skipWsBytes(b, t + 7), "<<");
       if (r && isDictionary && ("over" in r || left < 0)) this.overValue("over" in r ? r.over : "weight", true);
       if (left < 0) break;

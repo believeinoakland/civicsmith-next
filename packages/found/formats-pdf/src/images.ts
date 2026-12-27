@@ -4,7 +4,7 @@
 // absent with the reason: a list missing a page would read as that page having no images.
 
 import type { ImagesUnread, Marker, PdfDictMap, PdfDocument, PdfImage, PdfStream, Rect } from "../contract.ts";
-import { getBound, IMAGES_MAX } from "./bounds.ts";
+import { getBound, IMAGES_MAX, SAVED_WEIGHT } from "./bounds.ts";
 import { TOKENIZE_COST, type Token, tokenize } from "./content.ts";
 import { own, type PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
@@ -18,6 +18,7 @@ import {
   rectArea,
   visibleBox,
 } from "./pages.ts";
+import { Scope } from "./scope.ts";
 import { glyphCount, matMul, SLICE_UNITS, type Slicer } from "./text.ts";
 import { isRef, isStream } from "./values.ts";
 import { shortFilter } from "./xref.ts";
@@ -186,9 +187,12 @@ async function placementsOrThrow(
       }
       switch (tk.v) {
         case "q":
+          expanded += SAVED_WEIGHT;
+          if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
           saved.push(ctm);
           break;
         case "Q":
+          if (saved.length > 0) expanded -= SAVED_WEIGHT;
           ctm = saved.pop() ?? ctm;
           break;
         case "cm": {
@@ -246,8 +250,13 @@ async function placementsOrThrow(
             expanded += data.length;
             if (expanded > pageBound) throw new Unwalkable({ code: "page-over-bound", page: pageIdx });
             const m = matrixOf(doc, st.dict.Matrix) ?? [1, 0, 0, 1, 0, 0];
-            const formRes = doc.dictOf(st.dict.Resources) ?? resources;
-            await walk(data, formRes, matMul(m, ctm), depth + 1, key !== null ? [...chain, key] : chain);
+            const entered = scope.enter(st);
+            if (entered === null) throw new Unwalkable({ code: "images-unreadable", page: pageIdx });
+            // A walk of a form holds none of what was written before it.
+            operands.length = 0;
+            const within = key !== null ? [...chain, key] : chain;
+            await walk(data, entered.resources ?? resources, matMul(m, ctm), depth + 1, within);
+            scope.leave(entered.held);
           }
           break;
         }
@@ -283,9 +292,12 @@ async function placementsOrThrow(
       }
       operands.length = 0;
     }
+    expanded -= SAVED_WEIGHT * saved.length;
   };
+  const own = pageResources(doc, pageMap);
+  const scope = new Scope(doc, pageMap, own, ["XObject"]);
   try {
-    await walk(top.data, pageResources(doc, pageMap), [1, 0, 0, 1, 0, 0], 0, []);
+    await walk(top.data, own, [1, 0, 0, 1, 0, 0], 0, []);
   } catch (e) {
     if (e instanceof Unwalkable) return { placements: null, why: e.why };
     throw e;

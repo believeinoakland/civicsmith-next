@@ -5,13 +5,14 @@
 // and inserts one space past a measured gap, and where the pen's advance cannot be established no gap is judged.
 
 import type { DocumentText, Marker, MarkerReason, PageText, PdfDictMap } from "../contract.ts";
-import { getBound } from "./bounds.ts";
+import { getBound, SAVED_WEIGHT } from "./bounds.ts";
 import { bytesToHex } from "./bytes.ts";
-import { TOKENIZE_COST, type Token, textShowBytes, tokenize } from "./content.ts";
+import { TOKENIZE_COST, type Token, tokenize, unreadIn } from "./content.ts";
 import type { PdfDoc } from "./document.ts";
 import { bytesToCodes, type Font, FontCache, loadFont, nameOfIn } from "./fonts.ts";
 import { FORM_DEPTH_LIMIT, matrixOf, type PageContent, pageContent, pageResources, showsText } from "./pages.ts";
 import { readProducer } from "./producer.ts";
+import { Scope } from "./scope.ts";
 import { isRef, isStream } from "./values.ts";
 
 /** The most work a region's compute does before it gives the thread back, in units: a content token is one, a font's
@@ -250,8 +251,8 @@ export async function extractPageText(
 
   // The resources in scope move into a Form XObject's own and back; `scopeTag` keeps a form's direct font from sharing
   // a cache slot with a same-named direct font on the page.
-  let curResources = resources;
   let curFontDict = fontDict;
+  let curXObjects = resources ? doc.dictOf(resources.XObject) : null;
   let scopeTag = "";
   const getFont = async (name: string): Promise<Font | null> => {
     if (!curFontDict || !(name in curFontDict)) return null;
@@ -469,13 +470,15 @@ export async function extractPageText(
   const operandsMax = getBound("operands");
 
   // What the page's content expands to as it is run, each form counted every time it is painted and what is told beside
-  // the text by its weight, is held to the page ceiling; a form is decoded once a page while the decoded forms held stay within it.
+  // the text by its weight, is held to the page ceiling; a form is decoded once a page while the decoded forms held stay
+  // within it.
   const pageBound = getBound("page_content");
   let expanded = content.data.length;
   const grow = (size: number): void => {
     expanded += size;
     if (expanded > pageBound) throw new PageOverBound(expanded, pageBound);
   };
+  const scope = new Scope(doc, pageMap, resources, ["Font", "XObject"]);
   let formBytesHeld = 0;
   const formData = new Map<number, Uint8Array | null>();
   let paintsImage = false;
@@ -548,9 +551,11 @@ export async function extractPageText(
           break;
         }
         case "q":
+          grow(SAVED_WEIGHT);
           ctmStack.push(ctm);
           break;
         case "Q":
+          if (ctmStack.length > 0) expanded -= SAVED_WEIGHT;
           ctm = ctmStack.pop() ?? ctm;
           break;
         case "cm": {
@@ -629,8 +634,7 @@ export async function extractPageText(
   // device space and are not restored. A form past the depth or in a cycle is not entered: the bytes its text
   // operators carry are counted; an undecodable form is stated with no count, since whether it held text is unknown.
   const paintForm = async (name: string | null, depth: number, chain: readonly number[]): Promise<void> => {
-    const xobjects = curResources ? doc.dictOf(curResources.XObject) : null;
-    const ref = name !== null && xobjects ? xobjects[name] : undefined;
+    const ref = name !== null && curXObjects ? curXObjects[name] : undefined;
     const st = ref !== undefined ? doc.resolve(ref) : null;
     if (!isStream(st)) return;
     const sub = nameOfIn(doc, st.dict.Subtype);
@@ -654,15 +658,19 @@ export async function extractPageText(
       return;
     }
     doc.objs.spendStream(data.length * TOKENIZE_COST);
-    if (depth >= FORM_DEPTH_LIMIT || (key !== null && chain.includes(key))) {
-      const unread = textShowBytes(tokenize(data));
-      if (unread > 0) mark("form-text-unread", null, "", unread);
+    // A form in a cycle paints what is painted already; what one past the depth, or too heavy, paints isn't known.
+    const isAgain = key !== null && chain.includes(key);
+    const entered = isAgain || depth >= FORM_DEPTH_LIMIT ? null : scope.enter(st);
+    if (entered === null) {
+      const { shown, paints } = unreadIn(tokenize(data));
+      if (shown > 0 || (paints && !isAgain)) mark("form-text-unread", null, "", shown);
+      if (!isAgain && depth < FORM_DEPTH_LIMIT) doc.noteHeavy();
       return;
     }
     const saved = {
       ctm,
-      curResources,
       curFontDict,
+      curXObjects,
       scopeTag,
       curFont,
       curFontName,
@@ -676,10 +684,10 @@ export async function extractPageText(
       penKnown,
     };
     ctm = matMul(matrixOf(doc, st.dict.Matrix) ?? IDENTITY, ctm);
-    const formRes = doc.dictOf(st.dict.Resources);
+    const formRes = entered.resources;
     if (formRes) {
-      curResources = formRes;
       curFontDict = doc.dictOf(formRes.Font);
+      curXObjects = doc.dictOf(formRes.XObject);
       scopeTag = `f${key ?? `?${depth}`}:`;
     }
     try {
@@ -687,8 +695,8 @@ export async function extractPageText(
     } finally {
       ({
         ctm,
-        curResources,
         curFontDict,
+        curXObjects,
         scopeTag,
         curFont,
         curFontName,
@@ -701,6 +709,7 @@ export async function extractPageText(
         tmat,
         penKnown,
       } = saved);
+      scope.leave(entered.held);
     }
   };
 

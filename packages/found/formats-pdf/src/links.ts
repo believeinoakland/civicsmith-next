@@ -3,14 +3,14 @@
 // content. A link that cannot be resolved is undetermined with the step that failed, never dropped or invented.
 
 import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, PdfStream, Rect, Sha256Hex } from "../contract.ts";
-import { DEST_HOPS_MAX, getBound, RANGE_LINKS_MAX } from "./bounds.ts";
+import { DEST_HOPS_MAX, getBound, RANGE_LINKS_MAX, WEIGHT_MOST } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { attachedBy, embeddedName, type FileWithin, filesWithinSteps, firstOf, textIn } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
-import { WORK_SPENT } from "./object-table.ts";
+import { WORK_SPENT, weightOf } from "./object-table.ts";
 import { sha256Hex } from "./sha256.ts";
 import type { Placed, Slicer } from "./text.ts";
-import { isArr, isRef, type Obj } from "./values.ts";
+import { isArr, isRef, type Obj, WEIGHT } from "./values.ts";
 
 type Unanchored<L> = L extends PdfLink ? Omit<L, "anchor"> : never;
 /** A link before its anchor text is read. */
@@ -200,6 +200,8 @@ interface Tree {
   readonly pairs: [string | null, Obj][];
   readonly seen: Set<number>;
   left: number;
+  /** What the pairs, and the nodes that lead to the one gone through, may still weigh: they are held together. */
+  room: number;
 }
 
 // Every pair of a name tree, in order, as far as the steps it has `left`. A node is entered once: a kid named twice, or a node that names itself, is not
@@ -210,7 +212,7 @@ async function nameTreePairs(
   sl: Slicer | null,
   onLost: () => void = () => {},
   depth = 0,
-  tree: Tree = { pairs: [], seen: new Set(), left: TREE_STEPS_MAX },
+  tree: Tree = { pairs: [], seen: new Set(), left: TREE_STEPS_MAX, room: 2 * WEIGHT_MOST },
 ): Promise<[string | null, Obj][]> {
   const { pairs: acc, seen } = tree;
   if (isRef(nodeIn)) {
@@ -223,28 +225,48 @@ async function nameTreePairs(
     if (map || doc.isLost(nodeIn, node)) onLost();
     return acc;
   }
+  let held = 0;
+  const holds = (weight: number): boolean => {
+    tree.room -= weight;
+    if (tree.room >= 0) return true;
+    doc.noteHeavy();
+    onLost();
+    return false;
+  };
+  const holdsNode = (v: Obj): boolean => {
+    const weight = weightOf(v);
+    held += weight;
+    return holds(weight);
+  };
+  if (!holdsNode(node)) return acc;
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
+    if (isRef(map.Names) && !holdsNode(names)) return acc;
     for (let i = 0; i + 1 < names.items.length; i += 2) {
       if (sl) await sl.add(1);
       if (--tree.left < 0) {
         onLost();
         return acc;
       }
-      acc.push([textIn(doc, names.items[i]), names.items[i + 1] ?? null]);
+      const [key, value] = [textIn(doc, names.items[i]), names.items[i + 1] ?? null];
+      if (!holds(WEIGHT.name + (key?.length ?? 0) + weightOf(value))) return acc;
+      acc.push([key, value]);
     }
   } else if (doc.isLost(map.Names, names)) onLost();
   const kids = doc.resolve(map.Kids);
-  if (isArr(kids))
+  if (isArr(kids)) {
+    if (isRef(map.Kids) && !holdsNode(kids)) return acc;
     for (const kid of kids.items) {
       if (sl) await sl.add(1);
       if (--tree.left < 0) {
         onLost();
         return acc;
       }
+      if (tree.room < 0) return acc;
       await nameTreePairs(doc, kid, sl, onLost, depth + 1, tree);
     }
-  else if (doc.isLost(map.Kids, kids)) onLost();
+  } else if (doc.isLost(map.Kids, kids)) onLost();
+  tree.room += held;
   return acc;
 }
 
@@ -353,7 +375,7 @@ export type AttachedFile = readonly [string | null, Obj];
 /** The files the catalog attaches to the document as a whole. Where they, or some, could not be looked for, it notes so. */
 export async function attachedFiles(doc: PdfDoc, sl: Slicer | null): Promise<readonly AttachedFile[]> {
   const onLost = (): void => noteLinksUnread(doc);
-  const tree: Tree = { pairs: [], seen: new Set(), left: RANGE_LINKS_MAX };
+  const tree: Tree = { pairs: [], seen: new Set(), left: RANGE_LINKS_MAX, room: WEIGHT_MOST };
   try {
     const names = doc.root ? doc.dictOf(doc.root.Names) : null;
     if (names) await nameTreePairs(doc, names.EmbeddedFiles, sl, onLost, 0, tree);

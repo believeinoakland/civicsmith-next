@@ -2,8 +2,8 @@
 // counted, never timed: every byte of an object that is parsed is first made a character of.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
-import { type Body, build, doc, flate } from "./support/pdf.ts";
+import { openPdf, openPdfRange, pageShowsText, readPdf, readPdfRange } from "./support/contract.ts";
+import { type Body, build, doc, FONTS, flate } from "./support/pdf.ts";
 
 const MIB = 1_048_576;
 const WORK = { code: "over-bound", key: "limit.pdf.work_bytes" };
@@ -204,4 +204,68 @@ test("a page whose content makes far more than its bytes is read as far as it is
     `BT /F1 9 Tf (${"\\a".repeat(100_000)}) Tj <${"62".repeat(100_000)}> Tj ET /${"N".repeat(100_000)} gs`,
   );
   assert.equal(long.text.pages[0].text, "a".repeat(100_000) + "b".repeat(100_000));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("what nested forms, a tree of names or a content's saved states hold together is held to a ceiling, past which the answer says what was not read", async () => {
+  const isHeavy = ({ key }: any): boolean => key === "limit.pdf.object_weight";
+  const reasons = (read: any): unknown[] => read.text.undetermined.map(({ reason, count }: any) => [reason, count]);
+  const heavy = (times: number): string => `/Z [${"()".repeat(times)}]`;
+  // Each form paints the next; the last shows text, and so do the others where `says` is given.
+  const nested = (forms: number, times: number, says = "", painted = "/X Do"): Uint8Array => {
+    const objs: Record<number, Body> = {
+      [40 + forms]: { dict: `/Subtype /Form /Resources << ${FONTS} >>`, data: "BT /F1 9 Tf (deep) Tj ET" },
+    };
+    for (let i = 0; i < forms; i++) {
+      objs[1000 + i] = packed({ [60 + i]: `<< /XObject << /X ${41 + i} 0 R >> ${FONTS} ${heavy(times)} >>` });
+      objs[40 + i] = { dict: `/Subtype /Form /Resources ${60 + i} 0 R`, data: `${says}/X Do` };
+    }
+    return doc([{ content: painted, resources: "/XObject << /X 40 0 R >>" }], { objs });
+  };
+  const entered = await readPdf(nested(3, 20_000, "", "/X Do ".repeat(20)));
+  assert.equal(entered.text.pages[0].text, "deep".repeat(20));
+  assert.deepEqual([entered.notes.some(isHeavy), reasons(entered)], [false, []]);
+  for (const [says, count] of [
+    ["", 0],
+    ["BT /F1 9 Tf (abc) Tj ET ", 3],
+  ] as const) {
+    const file = nested(3, 30_000, says);
+    const left = await readPdf(file);
+    assert.ok(left.notes.some(isHeavy));
+    assert.deepEqual(reasons(left), [
+      ["form-text-unread", count],
+      ["images-undetermined", 0],
+    ]);
+    assert.equal(left.imagesWhy.code, "images-unreadable");
+    assert.equal(await pageShowsText(await openPdf(file), 0), says === "" ? null : true);
+  }
+
+  const kids = Array.from({ length: 8 }, (_, i) => 60 + i);
+  const names = kids.map((n) => [n, `<< /Names [(k${n}) << /D [100 0 R /Fit] ${heavy(30_000)} >>] >>`] as const);
+  const to = (n: number): string => `<< /Subtype /Link /Rect [0 0 9 9] /Dest (k${n}) >>`;
+  const linked = await readPdf(
+    doc([{ content: "", extra: `/Annots [${to(60)} ${to(67)}]` }], {
+      objs: Object.fromEntries(names.map(([n, value]) => [n + 1000, packed({ [n]: value })])),
+      catalog: `/Names << /Dests << /Kids [${kids.map((n) => `${n} 0 R`).join(" ")}] >> >>`,
+    }),
+  );
+  assert.deepEqual([linked.links[0].target.page, linked.links[1].target.why], [0, "named-dest-unresolved"]);
+  assert.ok(linked.notes.some(isHeavy));
+
+  const drawn = async (content: string): Promise<unknown[]> =>
+    reasons(await readPdf(doc([{ content: { dict: "/Filter /FlateDecode", data: flate(content) } }])));
+  assert.deepEqual(await drawn("q Q ".repeat(1_000_000)), []);
+  assert.deepEqual(await drawn("q ".repeat(1_000_000)), [
+    ["page-over-bound", 0],
+    ["images-undetermined", 0],
+  ]);
+});
+
+test("a heavy value after the word `trailer` that is no dictionary takes no room of the trailers, and nothing is lost for it", async () => {
+  const text = `trailer [${"()".repeat(60_000)}]\n`.repeat(2);
+  const file = doc([{ content: "BT /F1 10 Tf (here) Tj ET" }], {
+    objs: { 50: { data: text }, 51: "<< /Title (Of the file) >>" },
+    trailer: "trailer\n<< /Root 1 0 R /Info 51 0 R >>\n",
+  });
+  assert.equal((await readPdf(file)).metadata?.title, "Of the file");
 });

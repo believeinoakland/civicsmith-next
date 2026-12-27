@@ -358,3 +358,45 @@ test("a PDF that costs more to read than a reading may is said to be unread wher
   );
   assert.equal(refused(none), "removal_unproven/copy_differs/null");
 });
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a PDF of which objects could not be read, or whose drawings hold too much in one another, is said to be unread", async () => {
+  const lost = pages([{ content: line(100, 700, "12 Quay Street") }], {
+    150: { dict: "/Type /ObjStm /N 1 /First 4 /Filter /FlateDecode", data: "no deflate" },
+  });
+  const many = Object.fromEntries(
+    [150, 151, 152].map((n) => [
+      n,
+      {
+        dict: `/Type /XObject /Subtype /Form /Resources << /XObject << /X ${n + 1} 0 R >> ${Array.from({ length: 110_000 }, (_, i) => `/K${i} 0`).join(" ")} >>`,
+        data: n < 152 ? "/X Do" : "",
+      },
+    ]),
+  );
+  const nested = pages(
+    [{ content: `${line(100, 700, "12 Quay Street")}/X Do`, resources: "/XObject << /X 150 0 R >>" }],
+    many,
+  );
+  for (const file of [lost, nested]) {
+    const all = await found(file);
+    assert.deepEqual([refs(all), all.unread.map(({ ref }) => ref)], [[["page 1", "12 Quay Street"]], ["page 1"]]);
+  }
+});
+
+test("a font whose widths run over numbers past what can be told apart, or over all of them again and again, is read in an end", async () => {
+  const file = (widths: string): Uint8Array =>
+    pages(
+      [
+        {
+          content: `${line(100, 700, "12 Quay Street")}BT /F2 9 Tf <0001> Tj ET`,
+          resources: "/Font << /F1 90 0 R /F2 150 0 R >>",
+        },
+      ],
+      {
+        150: "<< /Type /Font /Subtype /Type0 /BaseFont /A /Encoding /Identity-H /DescendantFonts [151 0 R] >>",
+        151: `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /A /W [${widths}] >>`,
+      },
+    );
+  for (const widths of ["9007199254740992 9007199254740992 500", "0 65535 500 ".repeat(100_000)])
+    assert.deepEqual(refs(await found(file(widths))), [["page 1", "12 Quay Street"]]);
+});

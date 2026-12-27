@@ -205,8 +205,9 @@ export type Note = {
   | { readonly code: "links-unread" }
   /** A structure passed a protective ceiling and was read no further: its code, the size found and the figure. With
    *  `limit.pdf.work_bytes`, a part of the reading was: reading the file, the same parts of it named again and again among
-   *  them, would cost more than the figure, which grows with the file's length. Markers and other notes say what is
-   *  missing for it. */
+   *  them, would cost more than the figure, which grows with the file's length; with
+   *  `limit.pdf.object_weight`, an object or what would have been held together weighs more once parsed. Markers and
+   *  other notes say what is missing for either, or `textLost` does. */
   | { readonly code: "over-bound"; readonly key: BoundKey; readonly size: number; readonly bound: number }
   /** A stream passed its kind's ceiling and was not held. */
   | { readonly code: "stream-over-bound"; readonly key: BoundKey }
@@ -363,7 +364,9 @@ export type MarkerReason =
   | "content-stream-unresolvable"
   /** A Form XObject the page paints could not be decoded; whether it held text is undetermined. */
   | "form-stream-undecodable"
-  /** A form nested past the limit or in a cycle shows text; `count` is its shown bytes. */
+  /** A form nested past the limit or in a cycle, or whose resources would weigh too much beside those it stands in, was
+   *  not entered, and shows text or may paint what does; `count` is the bytes it shows itself, 0 where only what it
+   *  paints may show some. */
   | "form-text-unread"
   /** The page shows no text and paints an image. */
   // canon:vv43kp — A page has a text layer when something on it shows text
@@ -668,8 +671,8 @@ export type UnreadPart =
   | "objstm-undecodable"
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
-  /** Objects past the direct-object or object ceiling, or the one on what an object weighs once parsed, never placed, values nested past the tree-depth
-   *  ceiling, what looking through would cost more than it may, or what a reading held to that bound didn't reach. */
+  /** Objects past the direct-object or object ceiling, or the one on what an object weighs once parsed, never placed,
+   *  values nested past the tree-depth ceiling, what looking through would cost more than it may, or what a reading held to that bound didn't reach. */
   | "over-bound"
   /** A place that was not read as an object, or not whole, and where a file may be named, as `ActiveItem` says. What it is
    *  isn't known. */
