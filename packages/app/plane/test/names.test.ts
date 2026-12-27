@@ -24,6 +24,7 @@ const LIBRARIES = [
   "slice/run-kinds",
   "slice/seal-format",
   "substrate/obligation-forms",
+  "substrate/organisation-forms",
 ];
 
 /** What packages declare to the record is opened by `kernel/record` as it is created here, and not by this package. */

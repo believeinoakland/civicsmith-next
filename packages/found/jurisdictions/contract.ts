@@ -72,9 +72,11 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say
  * whom it is for either, whose it is isn't known.
  *
- * Three more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
+ * Four more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
  * always, and hold as a venue does. A system that publishes the meetings and records of the bodies of some levels alone
- * says so in its `bodies`. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
+ * says so in its `bodies`. A system that a body keeps itself names that body in its `whose`, each body as the profile
+ * names it, and only where a source shows it: a record fetched there was had from the body itself, and one fetched from a
+ * system that names none, or that republishes another's records, can't be told to have been. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
  * named in `level`, which such an entry has in place of `body`; or, where `body` is `*`, of each body of the levels in
  * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them, in a
  * view either: where one profile gives a level's year by its `level` and another by its `*`, the two are compared, and the

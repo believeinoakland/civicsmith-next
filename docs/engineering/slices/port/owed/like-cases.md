@@ -41,7 +41,9 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 5. **The screens:** `ui/subjects`, `ui/interface`, `edge/words`.
 6. **The case:** `slice/case-facts`, `slice/case-document`, `slice/case-checks`, `ui/published`, `tool/case-checker`; its words with unit 5. With it, what a document tells of private persons listed by race or the like (below): `slice/renditions`, `slice/case-evidence`, `slice/case-judging`, `slice/review-copies` and `ui/case` besides.
 
-1 and 2 may go side by side; the rest in turn. Contracts of 1 and 4 are written and read before any code.
+**One order for all, here and on [the other page](held-to.md):** 9a, 7, 2, 1, 3, 4, 5, 8, 9b, 10a, 10b, 6, 11, 12, 13. The first seven wait only for the main chain (954); 8 for 3b-3 and 6b-2 of the rebuild; 9b for 3b-3; 10a for 12b; 12 for `slice/assistant`. What can run beside another: 9a and 7 beside 2 and 1; 8 beside 4 and 5, 7 and 5 never together (`ui/subjects`), nor 10a or 10b with 6. 2 goes before 1, whose code asks `heldUses` by power.
+
+The contracts of units 1 to 4, and those of 7 to 10, are written and read, on the branch `claude/sm-b8-like`, where units 9 and 10 are cut in two and 13 is added; their entries are folded (items [1057](../../../../harvest/rulings/1057.md) and [1058](../../../../harvest/rulings/1058.md)).
 
 ## With what a policy holds
 
