@@ -227,6 +227,7 @@ const things = defineScreen<{ readonly rows: readonly Row[] }, Record<never, nev
                   act(reasoned, {
                     args: ({ reason }) => ({ id: "", reason }),
                     every: (args) => ids.map((id) => ({ item: id, args: { ...args, id } })),
+                    once: async (send) => void (await send(undo, { id: "told" })),
                     names: (item) => called(`Each ${item}`),
                   }),
                 ),
