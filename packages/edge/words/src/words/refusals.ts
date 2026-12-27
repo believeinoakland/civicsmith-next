@@ -34,6 +34,7 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
@@ -157,6 +158,7 @@ type OfOps =
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
+  | RefusedBy<typeof BreachEffects>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
@@ -4035,12 +4037,15 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
-  determinations: {
+  "breach-effects": {
     day_malformed: [
       "That is not a day in the calendar, the last day comes before the first, or it lies ahead.",
       "Check both days. One that isn't known may be left open.",
     ],
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  determinations: {
     not_a_contradiction: [
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
       "Name what is required and what was done yourself.",
@@ -4263,6 +4268,7 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
   escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;

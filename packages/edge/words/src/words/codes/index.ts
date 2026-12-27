@@ -130,6 +130,7 @@ import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
@@ -433,6 +434,7 @@ export const VOCABULARIES = {
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
+  "breach-effects": breachEffects,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,

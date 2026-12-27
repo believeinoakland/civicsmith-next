@@ -69,6 +69,7 @@
     "@civicsmith/slice-aspirations": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
+    "@civicsmith/slice-breach-effects": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
     "@civicsmith/slice-case-evidence": "workspace:*",

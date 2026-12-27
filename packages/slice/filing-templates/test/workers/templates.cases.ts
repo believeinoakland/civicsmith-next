@@ -2,7 +2,8 @@
 // needs competent review before filing.
 import assert from "node:assert/strict";
 import { readBundle } from "@civicsmith/kernel-record";
-import { transact } from "@civicsmith/kernel-store";
+import { askHold, transact } from "@civicsmith/kernel-store";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { ACTION_PACKAGE } from "@civicsmith/slice-action";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, DAY, HOUR, id, value, type Who, type World } from "@civicsmith/world";
@@ -249,12 +250,14 @@ export const Cases = casesObject({
       ]);
       const ctx = await w.as("ann");
       const by = { producedBy: { component: ACTION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
-      const on = { ground: { ground: "unlawful_to_hold" }, hold: { stands: false } } as never;
-      const removed = value(
-        transact(w.holds(ACTION_PACKAGE).store, by, (tx) => ({
-          ok: true as const,
-          value: removeTemplateWords(templatesOf(w), tx, ctx, acts, on),
-        })),
+      const { store } = w.holds(ACTION_PACKAGE);
+      const removed = await askHold(store, { form: "bundle", bundle: template }, (hold) =>
+        value(
+          transact(store, by, (tx) => ({
+            ok: true as const,
+            value: removeTemplateWords(templatesOf(w), tx, ctx, acts, { ground: { ground: "unlawful_to_hold" }, hold }),
+          })),
+        ),
       );
       assert.deepEqual([removed, stands().map((one) => one?.stands)], [null, [false, false]]);
       const after = await read(w, template);
@@ -364,7 +367,7 @@ export const Cases = casesObject({
   "a search is given a template's name, words and notes, a retired one's too": async (state, env) => {
     const w = world(state, env);
     const says = {
-      words: { words: "Send it.", drafted: { draft: "d", edited: false } as never },
+      words: { words: "Send it.", drafted: { draft, edited: false } },
       notes: words("Short."),
     };
     const { template } = value(await write(w, fresh("A letter"), says));

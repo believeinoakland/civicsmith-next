@@ -2,6 +2,7 @@
 // and where it is read once another determination takes its determination's place.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { type EvidenceAsked, readDetermination } from "@civicsmith/slice-determinations";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { reportWrongResolution, testify } from "@civicsmith/substrate-entities";
@@ -16,8 +17,6 @@ import {
   breachEnded,
   type ConsequenceAsked,
   consequencesOf,
-  type EvidenceAsked,
-  readDetermination,
   recordConsequence,
   reviseConsequence,
   stateAddressed,
@@ -36,7 +35,7 @@ import {
   says,
   seenBy,
 } from "./support.ts";
-import { determinationsOf, world } from "./world.ts";
+import { breachEffectsOf, world } from "./world.ts";
 
 /** A breach a member determined, with what its harm is stated of. */
 async function broken(w: World) {
@@ -47,7 +46,7 @@ async function broken(w: World) {
 const harm = async (w: World, determination: string, who: Who = "ann") =>
   w.done(who, consequencesOf, { determination });
 const ended = async (w: World, id: string, who: Who = "ann") =>
-  breachEnded(determinationsOf(w), await w.as(who), id as never);
+  breachEnded(breachEffectsOf(w), await w.as(who), id as never);
 const stated = async (w: World, consequence: string, addressed: boolean, shownBy: readonly EvidenceAsked[] = []) =>
   (await w.done("bo", stateAddressed, { consequence, addressed, how: null, why: says("So we were told."), shownBy }))
     .consequence;

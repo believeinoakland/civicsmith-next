@@ -82,6 +82,7 @@
     "@civicsmith/slice-answer-check": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
+    "@civicsmith/slice-breach-effects": "workspace:*",
     "@civicsmith/slice-case-check-forms": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",

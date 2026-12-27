@@ -1,15 +1,9 @@
 // What the cases do again and again: a piece that shows something, an answered question, a success as a member states
 // one, and a breach of a rule with its harm and its cure.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { linkCure, recordConsequence, stateAddressed } from "@civicsmith/slice-breach-effects";
 import { concludeQuestion } from "@civicsmith/slice-citing";
-import {
-  type DeterminationAsked,
-  determine,
-  linkCure,
-  type NormOutcome,
-  recordConsequence,
-  stateAddressed,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationAsked, determine, type NormOutcome } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact } from "@civicsmith/substrate-money";
