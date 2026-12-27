@@ -149,7 +149,7 @@ const preparingOf = starter("slice-case-preparation", (w) =>
 
 /** The packages of actions. */
 export const actionsOf = starter("the packages of actions", (w) => {
-  const gives = { ...givenOf(w), successes: successesOf(w) };
+  const gives = { ...givenOf(w), successes: successesOf(w), passagesRemoved: () => null };
   const keeping = value(startActionKeeping({ ...gives, ...ownOf(w, ACTION_KEEPING_PACKAGE, { types: ACTION_TYPES }) }));
   const actions = value(
     startActions({
@@ -228,6 +228,7 @@ export const plansOf = starter("slice-plans", (w) => {
       importing: importingOf(w),
       publicRead: {} as never,
       capturing: capturingOf(w),
+      withholding: withholdingOf(w),
       texts: textKeepingOf(w),
       contents: contentsOf(w),
       analysis: analysisOf(w),

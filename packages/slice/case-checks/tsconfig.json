@@ -25,6 +25,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
       "path": "../../intake/review"
     },
     {
@@ -113,6 +116,9 @@
     },
     {
       "path": "../contradiction"
+    },
+    {
+      "path": "../docket"
     },
     {
       "path": "../docket-signing"

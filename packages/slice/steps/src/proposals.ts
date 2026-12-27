@@ -190,14 +190,16 @@ const contentOf = (row: Row): C.StepProposal =>
 export async function openRun(
   state: StepsState,
   ctx: CallContext,
-  args: OpenProposalsAsked,
-): Answer<readonly OpenProposal<C.StepProposal>[], never> {
+  args: OpenProposalsAsked & { readonly question: string | null },
+): Answer<readonly OpenProposal<C.StepProposal>[], "question_unknown"> {
+  const { question } = args;
+  if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const eyes = new Eyes(state, ctx);
   const after = args.after === null ? null : state.row(sql`SELECT n FROM ${PROPOSAL} WHERE proposal = ${args.after}`);
   const most = limitOf(args.limit, STEPS_PAGE_MAX);
   const found: OpenProposal<C.StepProposal>[] = [];
   const rows = state.rows(
-    sql`SELECT p.*, w.work, w.why FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.decided_at IS NULL AND p.gone = 0 AND p.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR p.request = ${args.request}) ORDER BY p.n`,
+    sql`SELECT p.*, w.work, w.why FROM ${PROPOSAL} p JOIN ${PROPOSAL_WORDS} w ON w.proposal = p.proposal WHERE p.decided_at IS NULL AND p.gone = 0 AND p.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR p.request = ${args.request}) AND (${question} IS NULL OR EXISTS (SELECT 1 FROM ${PROPOSAL_ON} o WHERE o.proposal = p.proposal AND o.named = ${question})) ORDER BY p.n`,
   );
   for (const row of rows) {
     if (found.length === most) break;

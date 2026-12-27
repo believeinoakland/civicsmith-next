@@ -89,6 +89,7 @@
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
+    "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
@@ -178,7 +179,6 @@
     "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
-    "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-docket-signing": "workspace:*",
@@ -187,6 +187,7 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/slice-wizard-scripts": "workspace:*",
     "@civicsmith/substrate-patterns": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"

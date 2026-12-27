@@ -14,7 +14,7 @@ import {
 import type { DeclaredAgrees, Detection } from "../contract.ts";
 import { bareFile } from "./ole/bare.ts";
 import { OLE_SIGNATURE, type Ole, openOle } from "./ole/index.ts";
-import { carries, type Head } from "./openings.ts";
+import { carries, type Head, lettersIn } from "./openings.ts";
 import {
   CLAIMED_UNDECODED,
   COMPOUND,
@@ -105,6 +105,10 @@ export function openBare(source: Source, head: Uint8Array): Ole | null {
   return held === undefined || file === null ? null : bareFile(file, held.stream);
 }
 
+/** What kind of a plain text one is by its first lines: a file of letters, or null for any other. */
+export const variantOfText = (is: Named, text: string): string | null =>
+  "format" in is && is.format === "text" ? lettersIn(text) : null;
+
 const same = (a: Named, b: Named): boolean =>
   "format" in a ? "format" in b && a.format === b.format : "unread" in b && a.unread === b.unread;
 
@@ -157,14 +161,16 @@ export async function detectFormat(source: Source, declaredType: string | null):
 function byDeclaration<A>(
   declared: Named | null,
   text: string | null,
-  answer: (found: Named, by: "declared-type" | "content", variant: null) => A,
+  answer: (found: Named, by: "declared-type" | "content", variant: string | null) => A,
 ): A | null {
+  const variantOf = (found: Named) => (text === null ? null : variantOfText(found, text));
   if (declared !== null && "format" in declared && UNSIGNED.has(declared.format))
-    if (text !== null || CLAIMED_UNDECODED.has(declared.format)) return answer(declared, "declared-type", null);
+    if (text !== null || CLAIMED_UNDECODED.has(declared.format))
+      return answer(declared, "declared-type", variantOf(declared));
   if (text !== null)
     return declared !== null && "unread" in declared && UNSIGNED_UNREAD.has(declared.unread)
       ? answer(declared, "declared-type", null)
-      : answer(PLAIN_TEXT, "content", null);
+      : answer(PLAIN_TEXT, "content", variantOf(PLAIN_TEXT));
   // Office files older than the compound file carry no signature of their own; the declared kind is all that names them.
   const legacy = legacyOf(declared);
   return legacy === null ? null : answer({ unread: legacy }, "declared-type", null);

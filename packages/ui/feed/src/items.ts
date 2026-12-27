@@ -6,6 +6,7 @@ import {
   answerRequest,
   confirmExpertise,
   endorseAdministrator,
+  joinProject,
   rescueProject,
   voteAdministratorRemoval,
   voteOwnerRemoval,
@@ -82,6 +83,7 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   // The operator may revoke a key by the act that approves one, and no act open to a machine may resolve a To-do.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
+  projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
 // ---- the parts of an item ----
@@ -265,6 +267,28 @@ const joins = (state: State) => (ctx: CallContext) =>
     };
   });
 
+// canon:s2acrc — An invited member joins by their own act
+const invitations = (state: State) => (ctx: CallContext) =>
+  state.given.waiting.invitations(ctx).map(({ project: id, name, by, at }) => {
+    const said = words("invited", { by, project: name });
+    const key = keyOf(id, at);
+    return {
+      order: orderOf(at, key),
+      item: only({
+        ...derived(project(id), words("from_invitation", { by })),
+        kind: FEED_ITEMS.projectInvited,
+        key,
+        subject: named(project(id), name),
+        case: { kind: "project", id },
+        summary: said,
+        detail: said,
+        door: null,
+        raised: { at },
+        addressed: [{ to: "member", member: ctx.caller }],
+      }),
+    };
+  });
+
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
 /** An open ballot, told to each who may still act, whom its tally names. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
@@ -403,6 +427,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => {
       tasksFor(state, ctx),
     ),
     listed(state, "feed_joins", [all.joinAsked], joins(state)),
+    listed(state, "feed_invitations", [all.projectInvited], invitations(state)),
     listed(state, "feed_ballots", [all.ballotOpen], ballots(state)),
     listed(state, "feed_expertise", [all.expertiseDeclared], expertise(state)),
     listed(state, "feed_ownerless", [all.projectOwnerless], ownerless(state)),

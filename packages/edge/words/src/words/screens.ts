@@ -3599,7 +3599,7 @@ export const SCREEN_WORDS = {
   "screen.question.suggestion-rests": { en: "It rests on this many things: {count}" },
   "screen.question.suggestion-take": { en: "I'll take it from here" },
   "screen.question.suggestions-more": {
-    en: "Your team has more open suggestions than can be read at once, so one for this question may stand on another page.",
+    en: "More is suggested for this question than can be read at once, so some of it may stand on another page.",
   },
   "screen.question.suggestions-unread": { en: "What was suggested here could not be read:" },
   "screen.question.supports": { en: "Supports" },
@@ -9943,6 +9943,7 @@ export const SCREEN_WORDS = {
   "screen.queue.did-means": { en: "What you did with items of your list. Only you see this.", protected: true },
   "screen.queue.did-none": { en: "You haven't answered anything yet." },
   "screen.queue.done-by": { en: "Done by {member}" },
+  "screen.queue.done-several": { en: "Mark them done" },
   "screen.queue.duty-leaves": { en: "This can't be muted or dismissed. It leaves your list once it is settled." },
   "screen.queue.every-kind": { en: "Every kind" },
   "screen.queue.for": { en: "for" },
@@ -9973,9 +9974,15 @@ export const SCREEN_WORDS = {
     en: "Only your own list leaves it out, and only for what stands under this heading. Something to do can't be muted.",
   },
   "screen.queue.lately": { en: "Lately done" },
-  "screen.queue.lately-means": { en: "Tasks that somebody did or put aside in the last 14 days, on what you can see." },
-  "screen.queue.lately-more": { en: "There were more. Only the newest 50 are listed." },
-  "screen.queue.lately-none": { en: "No task was done in the last 14 days." },
+  "screen.queue.lately-means": {
+    en: "Tasks that somebody did or put aside, and items marked done, in the last 14 days, of what you can see.",
+  },
+  "screen.queue.lately-more": {
+    en: "There may be more. Only the newest 50 are listed, and only of what could be read just now.",
+  },
+  "screen.queue.lately-none": {
+    en: "No task was done and no item was marked done in the last 14 days, of what you can see.",
+  },
   "screen.queue.less-project": { en: "Put this project off, or hear less of it" },
   "screen.queue.less-question": { en: "Put this question off, or hear less of it" },
   "screen.queue.met": { en: "Record that day" },

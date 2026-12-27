@@ -12,6 +12,7 @@ import {
   takenBackBy,
 } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
+import { receiptFor } from "./bars.ts";
 import { filingsAfter, type Held, statedAsOf, statedTo } from "./held.ts";
 import { enters, MOVES, mustBeListed } from "./stands.ts";
 import { State } from "./state.ts";
@@ -83,10 +84,12 @@ function fits(state: State, ctx: CallContext, held: Held, of: PublishedEntry): C
   const states = statedTo(state, ctx, held);
   const says = allOf(isOfEdition, saysSame(states, held, body));
   // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   if (body.kind === "receipt") {
     if (says !== true || states === null || !("from" in states)) return asFar(says);
-    const isFitting = states.namesPrivatePerson || ("homeDetails" in states && states.homeDetails === "not_to_show");
-    return isFitting ? "as_stated" : "stated_otherwise";
+    // What was known then of a standard in its document isn't kept, and the text may have become free since.
+    const isFor = receiptFor(states, null);
+    return isFor === null ? "as_far_as_held" : isFor ? "as_stated" : "stated_otherwise";
   }
   if (held.kind !== body.kind || !("captured" in body)) return null;
   const { document } = held.stated;
