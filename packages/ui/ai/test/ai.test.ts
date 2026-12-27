@@ -11,7 +11,6 @@ import * as use from "@civicsmith/slice-ai-use";
 import * as slice from "@civicsmith/slice-assistant";
 import * as determinations from "@civicsmith/slice-determinations";
 import * as holds from "@civicsmith/slice-litigation-holds";
-import * as normAnswers from "@civicsmith/slice-norm-answers";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as stepsOf from "@civicsmith/slice-steps";
@@ -104,7 +103,6 @@ test("each op is asked for by its own name", () => {
     ...holds,
     ...stepsOf,
     ...determinations,
-    ...normAnswers,
     ...entities,
     ...binding,
     ...time,
@@ -1424,53 +1422,61 @@ test("a duty can be asked about, and an answer kept from saying whether a rule w
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:jyarfw — The assistant panel
-test("under an answer stands what Civicsmith states of an act, and never what a member once found of it", () => {
+test("under an answer stands what Civicsmith states of an act, whole, and nothing where nothing is", () => {
   const removed: readonly object[] = [];
-  const norm = { norm: "STD-1", portion: null, outcome: "noncompliant", determined: "noncompliant", disagrees: true };
-  const given = (over: object = {}) => ({
-    project: "PROJ-1",
-    act: { event: "EVT-1", office: "ENT-1", removed },
-    norms: [norm],
-    standing: { is: "live" },
-    ...over,
-  });
-  const parts = (answers: object) => [
+  const norm = { norm: "STD-1", portion: null, inForce: null, binds: null, withheld: false, says: null };
+  const parts = [
     yes({ is: "event", event: { kind: "meeting", when: null, putOff: false, removed, participantsRemoved: removed } }),
     yes({ is: "office", office: { label: "Parks" } }),
     yes({ is: "rule", rule: { norm: { citation: "Code 1.2" } } }),
-    yes({ is: "answers", answers: { inForce: null, binds: null, withheld: false, shows: {}, ...answers } }),
   ];
   const result = answered({ determinations: ["DETR-1"] });
-  const fell = (because: readonly string[]) => ({ standing: { is: "undetermined", because } });
-  const drawnOf = (one: unknown) => beside(followed(ENDED, { result, mark: "m1" }), { stated: yes({ each: [one] }) });
-  const shown = (one: unknown) => drawnOf(one).says;
-  const outcomes = ["followed", "not_followed", "undetermined"] as const;
-  const stated = (answers: object, over: object = {}) => {
-    const says = shown(yes({ given: given(over), each: parts(answers) }));
+  const shown = (one: unknown) =>
+    beside(followed(ENDED, { result, mark: "m1" }), { stated: yes({ each: [one] }) }).says;
+  const outcomes = ["followed", "not_followed", "asked_nothing", "no_measure", "undetermined"] as const;
+  const whole = "The whole of what Civicsmith says.";
+  /** What is drawn of a rule that reads so: which outcomes, whether the whole statement, and what else is asked. */
+  const drawnOf = (read: object, over: object = {}) => {
+    const act = { event: "EVT-1", office: "ENT-1", removed };
+    const given = { project: "PROJ-1", act, norms: [{ ...norm, ...read }], standing: { is: "live" }, withheld: false };
+    const memory = followed(ENDED, { result, mark: "m1" });
+    const { says, view } = beside(memory, {
+      stated: yes({ each: [yes({ given: { ...given, ...over }, each: parts })] }),
+    });
     assert.ok(says("screen.assistant.states"));
-    return outcomes.filter((one) => says(codeWord("rule-questions", one)));
+    const stated = outcomes.filter((one) =>
+      says(one === "undetermined" ? "mark.gap.undetermined.name" : codeWord("rule-questions", one)),
+    );
+    return { says, stated, isWhole: view.includes(whole) };
   };
-  assert.deepEqual(stated({ reads: "followed" }), ["followed"]);
-  assert.deepEqual(stated({ reads: null, shows: { none: "no_list" } }), []);
-  assert.deepEqual(stated({ reads: null, shows: { none: "withheld" } }), []);
-  // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
-  const gaps = (answers: object, over: object = {}) => shown(yes({ given: given(over), each: parts(answers) }));
-  const missing = [{ needs: { question: "posted" }, why: ["nothing_laid"], days: [], calls: [] }];
-  const untold = { reads: "undetermined", shows: { worked: { states: { is: "undetermined", missing } } } };
-  const asks = [{ question: "posted", asks: "Was it posted?" }];
-  for (const [says, why] of [
-    [gaps({ ...untold, answers: asks }), codeWord("rule-questions", "nothing_laid")],
-    [gaps({ reads: "undetermined", answers: [] }), "screen.assistant.states-unsettled"],
-    [gaps({ reads: "not_followed" }, fell(["norm_moved"])), codeWord("determinations", "norm_moved")],
-    [gaps({ reads: "not_followed" }, fell([])), "screen.assistant.states-fell"],
-  ] as const) {
-    assert.ok(says("mark.gap.undetermined.name") && says(why), why);
-    assert.ok(!says(codeWord("rule-questions", "not_followed")));
+  const worked = { by: { list: "l" }, worked: {} };
+  for (const reads of outcomes) {
+    const { says, stated, isWhole } = drawnOf({ reads, shows: worked, says: whole });
+    assert.deepEqual([stated, isWhole, says("screen.assistant.states-withheld")], [[reads], true, false]);
+    // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
+    assert.equal(says("screen.assistant.states-unsettled"), reads === "undetermined");
   }
+  const without = drawnOf({ reads: null, shows: { none: "no_list" } });
+  assert.deepEqual([without.stated, without.says(codeWord("norm-answers", "no_list"))], [[], true]);
+  const kept = drawnOf({ reads: null, shows: { none: "withheld" }, withheld: true }, { withheld: true });
+  assert.deepEqual([kept.stated, kept.says("mark.gap.withheld.name")], [[], true]);
+  const more = { reads: "followed", shows: worked, withheld: true };
+  assert.ok(drawnOf(more, { withheld: true }).says("screen.assistant.states-withheld"));
+  // A rule that the reader may not see isn't named, and that something is kept back is.
   assert.ok(
-    drawnOf(yes({ given: given(), each: parts({ ...untold, answers: asks }) })).view.includes("Was it posted?"),
+    drawnOf({ reads: "followed", shows: worked }, { withheld: true }).says("screen.assistant.states-withheld-act"),
   );
-  assert.ok(gaps({ reads: null, shows: { none: "no_list" }, withheld: true })("screen.assistant.states-withheld"));
+  // While a finding under it has fallen, nothing that the documents show is stated by the determination.
+  for (const [because, why] of [
+    [["check_void"], codeWord("determinations", "check_void")],
+    [[], "screen.assistant.states-fell"],
+  ] as const) {
+    const fell = drawnOf(
+      { reads: "undetermined", shows: worked, says: whole },
+      { standing: { is: "undetermined", because } },
+    );
+    assert.deepEqual([fell.stated, fell.isWhole, fell.says(why)], [["undetermined"], false, true]);
+  }
   // One the reader may not see is not told of; one that can't be read is.
   const hidden = { is: "refused", refusal: { code: "determination_unknown" }, op: OPS.readDetermination };
   assert.ok(!shown(hidden)("screen.assistant.states"));

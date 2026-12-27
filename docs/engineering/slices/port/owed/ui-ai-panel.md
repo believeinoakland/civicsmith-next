@@ -11,13 +11,13 @@
 
 ## Owed by others
 
-- `slice/norm-answers` `readNormAnswers` (notice `n3e2qxnzh`): the first and the last day of the act by which it worked out the outcome, and the zone they are days of. Until then the panel shows an act held as an instant in UTC with its time, and claims no day.
+- `slice/norm-answers` `NormRead` (notice `n3e2qxnzh`, which 3b-3 left open): the first and the last day of the act by which it worked out the outcome, and the zone they are days of. Until then the panel shows an act held as an instant in UTC with its time, and claims no day.
 - `slice/register-list` `REGISTERS_WAIT.assisted`: the assistant searches no register until it is `null`. With it, `edge/words` says again of `propose_standing` that it may propose a search of a register or a match in it, and that a search of the registers is kept too (`screen.assistant.searches-kept`; `OWED.md`, `ui/ai`).
 - `found/ai-gate`: items that test how pairs are judged and respects named. Until then a pair or a candidate can't be handed to the assistant (`request_absent`), and no screen offers it.
 
 ## Owes
 
-- Under an answer, the whole sentences of what Civicsmith states in place of the outcome's short name, once `slice/determinations` gives them (`NormShown.says`), and the way to the determination's page, once `ui/matter` stands. `readNormAnswers` is then asked no more by the panel.
+- Under an answer, the way to the determination's page, once `ui/matter` stands.
 - "Help me write this" beside a field, handing the assistant a policy's reading, and asking in plain words on Ask with what turned up for a standing question: a unit of its own over the screens that stand.
 - Speech: waits for an op that puts it into words.
 - A wizard's steps in the panel: `ui/wizards`.

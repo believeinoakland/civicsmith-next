@@ -41,7 +41,6 @@ type Part =
   | { readonly is: "event"; readonly event: Answer<"readEvent"> }
   | { readonly is: "office"; readonly office: Answer<"readEntity"> }
   | { readonly is: "rule"; readonly rule: Answer<"readNorm"> }
-  | { readonly is: "answers"; readonly answers: Answer<"readNormAnswers">["norm"] }
   | { readonly is: "project"; readonly project: Answer<"projectStanding"> };
 export type Stated = { readonly given: Determination; readonly each: readonly Reading<Part>[] };
 
@@ -55,30 +54,22 @@ export const determinationsIn = (turns: readonly Turn[]): readonly string[] => [
 const keyOf = ({ norm, portion }: Pick<Beside, "norm" | "portion">): string => `${norm} ${portion ?? ""}`;
 /** What each determination is asked for with, by what it is, in one order, all of it again and again while it is shown,
  *  since it is told as it reads now. An act the reader may not see can't be asked about. */
-const partsOf = ({
-  project,
-  act: { event, office },
-  norms,
-}: Determination): readonly (readonly [string, Ask<Part>])[] => {
+const partsOf = ({ act: { event, office }, norms }: Determination): readonly (readonly [string, Ask<Part>])[] => {
   const all: readonly (readonly [string, Ask<Part>])[] = [
     ...(event === null
       ? []
       : [["event", taken(look(OPS.readEvent, { event }), (read): Part => ({ is: "event", event: read }))] as const]),
     ["office", taken(look(OPS.readEntity, { entity: office }), (read): Part => ({ is: "office", office: read }))],
-    ...norms.flatMap(({ norm, portion }) => {
-      const rule = taken(look(OPS.readNorm, { norm }), (read): Part => ({ is: "rule", rule: read }));
-      const asked = { project, event: event ?? "", office, norm, portion };
-      const answers = taken(look(OPS.readNormAnswers, asked), (read): Part => ({ is: "answers", answers: read.norm }));
-      const key = keyOf({ norm, portion });
-      return [[`rule ${key}`, rule] as const, ...(event === null ? [] : [[`answers ${key}`, answers] as const])];
+    ...norms.map((one) => {
+      const rule = taken(look(OPS.readNorm, { norm: one.norm }), (read): Part => ({ is: "rule", rule: read }));
+      return [`rule ${keyOf(one)}`, rule] as const;
     }),
   ];
   return all.map(([key, ask]) => [key, refreshed(ask)] as const);
 };
-/** Asks for each determination that the answers of these turns name, in the order of `determinationsIn`, and for what
- *  Civicsmith states of each of its rules. That is `readNormAnswers`' alone: what a determination itself holds as an
- *  outcome is what a member once found, and is shown nowhere here. Past the most that is shown of an answer, counted by
- *  those the reader may see, only the project that holds one is asked for; it is asked for with each, and last, since
+/** Asks for each determination that the answers of these turns name, in the order of `determinationsIn`, which tells what
+ *  Civicsmith states of each of its rules, and for the names it needs. Past the most that is shown of an answer, counted
+ *  by those the reader may see, only the project that holds one is asked for; it is asked for with each, and last, since
  *  what one answer shows whole may be past the most of another. The asks are made anew at each drawing, and what is asked
  *  of each answer is made in their order. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -189,6 +180,8 @@ function determinationShown(id: string, { given, each: read }: Stated, language:
       }),
       ...rules.map(({ view }) => view),
     ),
+    // A rule the reader may not see isn't among them, and only this tells that something is kept back.
+    given.withheld && !norms.some(({ withheld }) => withheld) ? small("screen.assistant.states-withheld-act") : null,
     removedSaid(removed, (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }), language),
   );
 }
@@ -202,22 +195,15 @@ const partAt = <K extends Part["is"]>(parts: Parts, key: string, _is: K) =>
 function ruleOf(norm: Beside, parts: Parts, standing: Determination["standing"]) {
   const key = keyOf(norm);
   const rule = partAt(parts, `rule ${key}`, "rule");
-  const answers = partAt(parts, `answers ${key}`, "answers");
   const name = rule?.is === "read" ? called(rule.value.rule.norm.citation) : said("screen.assistant.a-rule");
-  const came = answers?.is === "read" ? answers.value.answers : null;
-  const removed = [...(came?.inForce?.removed ?? []), ...(came?.binds?.removed ?? [])];
+  const removed = [...(norm.inForce?.removed ?? []), ...(norm.binds?.removed ?? [])];
   const view = row({
     key: `rule-${key}`,
     words: line(
       thing({ kind: "norm", id: norm.norm, name, card: [name] }),
       norm.portion === null ? null : called(String(norm.portion)),
     ),
-    says:
-      standing.is === "undetermined"
-        ? layout("stack", undetermined(fallenFor(standing.because)))
-        : answers === undefined
-          ? gap("withheld")
-          : state(answers, ({ answers: one }) => outcomeOf(one)),
+    says: outcomeOf(norm, standing),
   });
   return { view, removed };
 }
@@ -230,38 +216,16 @@ const fallenFor = (because: Extract<Determination["standing"], { readonly is: "u
     ...[...new Set(because)].map((why) => said(codeWord("determinations", why))),
   );
 
-type Answers = Extract<Part, { readonly is: "answers" }>["answers"];
-/** Why the evidence can't tell, each reason once, with the question it is of where it is one of the rule's. */
-// canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
-// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
-function untoldFor({ shows, answers }: Answers): View {
-  const states = "worked" in shows ? shows.worked.states : null;
-  const all = (states?.is === "undetermined" ? states.missing : []).flatMap(({ needs, why }) => {
-    const asks =
-      typeof needs === "object" && "question" in needs
-        ? answers.find(({ question }) => question === needs.question)?.asks
-        : undefined;
-    return why.map((code) => ({ code, asks: asks ?? null }));
-  });
-  const reasons = [...new Map(all.map((one) => [`${one.code} ${one.asks}`, one])).values()];
-  if (reasons.length === 0) return said("screen.assistant.states-unsettled");
-  return together(
-    ...reasons.map(({ code, asks }, index) =>
-      together(
-        index === 0 ? null : called("; "),
-        said(codeWord("rule-questions", code)),
-        asks === null ? null : called(` (${asks})`),
-      ),
-    ),
-  );
-}
-
-/** What the evidence shows of one rule, in a word or two; or that nothing is stated, and why. All outcomes look alike,
- *  and undetermined as it does everywhere. */
+/** What the evidence shows of one rule: its outcome in a word or two, and beneath it the whole of what Civicsmith says,
+ *  which alone tells what it rests on and what is missing; or that nothing is stated, and why. Something of it that the
+ *  reader isn't told is said to be withheld. All outcomes look alike, and undetermined as it does everywhere. While the
+ *  determination itself is undetermined nothing is stated by it, so what the documents show then isn't said here. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:j3jp1x — "Undetermined" is one component, rendered identically everywhere it appears
-function outcomeOf(read: Answers): View {
-  const { reads, shows, withheld } = read;
+function outcomeOf({ reads, shows, says, withheld }: Beside, standing: Determination["standing"]): View {
+  const more = withheld ? small("screen.assistant.states-withheld") : null;
+  if (standing.is === "undetermined") return layout("stack", undetermined(fallenFor(standing.because)), more);
   const none = "none" in shows ? shows.none : null;
   if (none === "withheld") return gap("withheld");
   const outcome =
@@ -270,11 +234,11 @@ function outcomeOf(read: Answers): View {
           "small",
           sentences(
             said("screen.assistant.states-none"),
-            none === null ? null : layout("small", said(codeWord("norm-answers", none)), called(".")),
+            none === null ? null : together(said(codeWord("norm-answers", none)), called(".")),
           ),
         )
       : reads === "undetermined"
-        ? undetermined(untoldFor(read))
+        ? undetermined(said("screen.assistant.states-unsettled"))
         : strong(said(codeWord("rule-questions", reads)));
-  return layout("stack", outcome, withheld ? small("screen.assistant.states-withheld") : null);
+  return layout("stack", outcome, says === null ? null : layout("small", called(says)), more);
 }

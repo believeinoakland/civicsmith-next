@@ -26,7 +26,6 @@
     "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
-    "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-run-kinds": "workspace:*",
