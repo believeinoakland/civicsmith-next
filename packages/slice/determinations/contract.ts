@@ -1191,7 +1191,7 @@ export const determinationsOnFindings: (
 export type StatementMark = Branded<string, "StatementMark">;
 /** Civicsmith's own statement of one norm of a determination, to be placed whole: what `slice/norm-answers` gives, of which
  *  determination, when, and its mark. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export type Statement = NormStatement & {
   readonly determination: DeterminationId;
   readonly at: Instant;
@@ -1230,7 +1230,7 @@ export type BreachStands =
 /** Takes the handle and a determination, and returns whether it states now that the office didn't follow a norm, or
  *  `null` for none such; `within` is the call in which it is asked (rule: asked once). Internal: it applies no sight, for a
  *  package whose own record rests on it. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 export const breachStands: (
   determinations: Determinations,
@@ -1379,12 +1379,12 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line, with how each norm reads now for the project, whatever the determination stands
- *  (`normsHeld`). */
+/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
+ *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly Pick<NormShown, "norm" | "portion" | "reads">[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */

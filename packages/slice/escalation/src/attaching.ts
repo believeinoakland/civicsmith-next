@@ -66,7 +66,7 @@ const attachedAt = (state: State, { reader }: Seen, action: string): readonly st
 /** The norms named, each once, and those of them that the escalation doesn't pursue as far as the call may see. */
 function normsNamed(state: State, one: Seen, asked: C.AttachAsked["norms"]) {
   const visible = normsShown(one.shown);
-  const pursued = normsPursued(one.line);
+  const pursued = normsPursued(state, one.line);
   const named = new Map<string, Named>();
   const other: string[] = [];
   for (const { norm, portion } of asked) {

@@ -47,7 +47,7 @@ const laidAt = async (w: World, id: string, question: string) =>
 export const Cases = casesObject({
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "determinations of one act read alike, and each is told once of what was laid": async (state, env) => {
     const w = world(state, env);
     const { act, asked, paper, contracted, lays, edition, signed } = await bylaw(w, "£48,000");

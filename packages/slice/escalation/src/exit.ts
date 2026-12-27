@@ -62,7 +62,7 @@ export function exitNow(state: State, reader: Reader, line: Line): ExitNow {
   const last = lastOf(line);
   const judged = new Map(last.norms.map((one) => [keyOf(one), one.outcome]));
   const cures = curesSeen(line, shown);
-  const pursued = normsPursued(line);
+  const pursued = normsPursued(state, line);
   const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination, [...pursued.values()]);
   const restored = new Map(ended?.restored.map((one) => [keyOf(one), one.by]));
   const restoredBy = (key: string): NormExit["restoredBy"] => {
@@ -79,7 +79,8 @@ export function exitNow(state: State, reader: Reader, line: Line): ExitNow {
     restoredBy: restoredBy(key),
     seen: visible.has(key),
   }));
-  const anew = last.standing.is === "live" && norms.every(({ now }) => now === "compliant");
+  // Of norms that are held no more nothing is shown, and so not that they were followed.
+  const anew = last.standing.is === "live" && norms.length > 0 && norms.every(({ now }) => now === "compliant");
   return { norms, addressed: ended?.addressed ?? "undetermined", judgedAnew: anew ? judgedBy(shown.at(-1)) : null };
 }
 
@@ -120,7 +121,7 @@ export async function exitShown(
   const shown = shownTo(state, reader.ctx, line);
   const visible = normsShown(shown);
   if (ended.ending === "no_breach")
-    return { exit: null, withheld: [...normsPursued(line).keys()].some((key) => !visible.has(key)) };
+    return { exit: null, withheld: [...normsPursued(state, line).keys()].some((key) => !visible.has(key)) };
   const undone = undoneSeen(state, reader, line);
   const norms = ended.norms.map((kept) => {
     const { norm, portion, now } = kept as unknown as Pick<NormExit, "norm" | "portion" | "now">;
