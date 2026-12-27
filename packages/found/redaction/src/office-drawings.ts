@@ -1,0 +1,605 @@
+// Which pictures of an office package may be forms of one another. A file keeps a picture in several: a drawing beside
+// the points made of it, a preview of an object, what an older program is shown. The ways it may say so are not listed
+// here, since one that is on no list would pass. What is listed is what holds things that are all shown, one beside
+// another: a text, a table, a slide, a sheet (`APART`). The outermost thing in one of these is one drawing, whatever it
+// is, and all the pictures it names, however and through whatever parts, are taken for forms of each other.
+
+import { isLeftOut, relationships, targetOf } from "./office-parts.ts";
+import type { OfficeFormat, Parts } from "./package.ts";
+import { unproven, unreadable } from "./refusal.ts";
+import { type Element, expand, type Markup, textOf } from "./xml.ts";
+
+/** A part that is a picture, a drawing of lines among them, by its name. */
+export const PICTURE_OR_DRAWING = /\.(?:png|jpe?g|jpe|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic|svg)$/i;
+
+const named = (names: string): ReadonlySet<string> => new Set(names.split(" "));
+/** What holds things that are all shown, one beside another, by the names of the formats' own spaces. Any other thing is
+ *  taken for one drawing with all that stands in it. */
+const APART: readonly (readonly [RegExp, ReadonlySet<string>])[] = [
+  [
+    /^http:\/\/(?:schemas\.openxmlformats\.org\/wordprocessingml\/2006|purl\.oclc\.org\/ooxml\/wordprocessingml)\/main$/,
+    named(
+      "document body p r tbl tr tc hdr ftr footnotes footnote endnotes endnote comments comment glossaryDocument " +
+        "docParts docPart docPartBody sdt sdtContent hyperlink ins del moveFrom moveTo smartTag customXml fldSimple dir " +
+        "bdo numbering",
+    ),
+  ],
+  [
+    /^http:\/\/(?:schemas\.openxmlformats\.org\/presentationml\/2006|purl\.oclc\.org\/ooxml\/presentationml)\/main$/,
+    named("sld sldLayout sldMaster notes notesMaster handoutMaster cSld spTree"),
+  ],
+  [
+    /^http:\/\/(?:schemas\.openxmlformats\.org\/spreadsheetml\/2006|purl\.oclc\.org\/ooxml\/spreadsheetml)\/main$/,
+    named("worksheet chartsheet dialogsheet"),
+  ],
+  [
+    /^http:\/\/(?:schemas\.openxmlformats\.org\/drawingml\/2006|purl\.oclc\.org\/ooxml\/drawingml)\/spreadsheetDrawing$/,
+    named("wsDr"),
+  ],
+  // The pictures that stand in cells, as Excel and WPS keep them.
+  [/^http:\/\/schemas\.microsoft\.com\/office\/spreadsheetml\/\d+\/richvaluerel$/, named("richValueRels")],
+  [/^http:\/\/www\.wps\.cn\/officeDocument\/\d+\/etCustomData$/, named("cellImages")],
+  [
+    /^urn:oasis:names:tc:opendocument:xmlns:(?:office|text|table|drawing|presentation|style):1\.0$/,
+    named(
+      "document-content document-styles body text presentation spreadsheet drawing page p h span a section list " +
+        "list-item list-header table table-row table-cell covered-table-cell table-rows table-header-rows " +
+        "table-row-group shapes notes note note-body header footer header-left footer-left header-first footer-first " +
+        "tracked-changes changed-region deletion insertion styles automatic-styles master-styles master-page",
+    ),
+  ],
+];
+
+/** Where a part's markup names another part, or a folder of an OpenDocument file that is a document of its own: by
+ *  which of its elements, in which of its drawings. */
+interface Use {
+  readonly source: string;
+  readonly by: number;
+  readonly unit: number;
+  readonly part: string;
+}
+
+/** What one weighs in memory, in bytes about. */
+const USE_WEIGHT = 250;
+
+/** What a part is: one whose things stand apart, a drawing of lines, a theme, whose pictures are grounds of its own that
+ *  whatever rests on it may show, or any other, which is of whatever names it. */
+type Kind = "apart" | "lines" | "theme" | "within";
+
+/** How often parts of a markup may be gone through again, where alternatives stand in one another. */
+const STEPS_MOST = 5_000_000;
+
+/** What is black in the copy, and what nothing shown names, which it leaves out. */
+export interface Blackened {
+  readonly black: ReadonlySet<string>;
+  readonly strays: ReadonlySet<string>;
+}
+
+/** The drawings of a package, by what they name. */
+export class Drawings {
+  private readonly parts: Parts;
+  private readonly format: OfficeFormat;
+  private readonly kinds = new Map<string, Kind>();
+  /** The uses in each part, in their elements' order; and those of each part that is named. */
+  private readonly inPart = new Map<string, Use[]>();
+  private readonly ofPart = new Map<string, Use[]>();
+  /** The parts each has a relationship to, and those that have one to it. */
+  private readonly leads = new Map<string, Set<string>>();
+  private readonly ledFrom = new Map<string, Set<string>>();
+  /** The markups that stand in each folder of an OpenDocument file. */
+  private readonly folders = new Map<string, string[]>();
+  private steps = 0;
+
+  private constructor(format: OfficeFormat, parts: Parts) {
+    this.format = format;
+    this.parts = parts;
+  }
+
+  /** Those of a package, or null where it has no picture and none is `marked`. */
+  static async of(format: OfficeFormat, parts: Parts, marked: boolean): Promise<Drawings | null> {
+    if (
+      !marked &&
+      !parts.names().some((name) => PICTURE_OR_DRAWING.test(name) || /(?:^|\/)ObjectReplacements\//.test(name))
+    )
+      return null;
+    const out = new Drawings(format, parts);
+    await out.gather();
+    return out;
+  }
+
+  private isPicture(part: string): boolean {
+    return this.kinds.get(part) === "lines" || (!this.kinds.has(part) && !part.endsWith("/"));
+  }
+
+  private async gather(): Promise<void> {
+    const { parts } = this;
+    const odf = this.format.startsWith("od");
+    const markups = parts.names().filter((name) => parts.isMarkup(name) && !isListing(name));
+    // A part is found by its name in letters of either case, as programs do.
+    const byLetters = new Map<string, string>();
+    const lasts = new Set<string>();
+    for (const name of parts.names()) {
+      byLetters.set(name.toLowerCase(), name);
+      lasts.add(lastOf(name));
+    }
+    if (odf)
+      for (const name of markups) {
+        const folder = name.slice(0, name.lastIndexOf("/") + 1);
+        if (folder === "") continue;
+        addTo(this.folders, folder, name);
+        lasts.add(lastOf(folder.slice(0, -1)));
+      }
+    const partOf = (name: string): string | undefined => {
+      for (const one of [name, unescaped(name)]) {
+        const found = parts.has(one) ? one : (byLetters.get(one.toLowerCase()) ?? null);
+        if (found !== null) return found;
+        if (this.folders.has(`${one}/`)) return `${one}/`;
+      }
+      return undefined;
+    };
+    const ids = new Map<string, Map<string, string>>();
+    for await (const r of relationships(parts)) {
+      if (r.external) continue;
+      const to = partOf(targetOf(r.source, r.target));
+      if (to === undefined) continue;
+      parts.room.take(USE_WEIGHT + 2 * ((r.id?.length ?? 0) + to.length));
+      add(this.leads, r.source, to);
+      add(this.ledFrom, to, r.source);
+      if (r.id === null) continue;
+      const own = ids.get(r.source) ?? new Map<string, string>();
+      own.set(r.id, to);
+      ids.set(r.source, own);
+    }
+    const kindIn = (m: Markup, apart: ReadonlySet<string>): Kind => {
+      const root = m.elements.at(0)!;
+      return apart.has(root.name)
+        ? "apart"
+        : root.local === "svg"
+          ? "lines"
+          : /^theme(?:Override)?$/.test(root.local)
+            ? "theme"
+            : "within";
+    };
+    for (const name of markups)
+      await parts.read(name, (m) => {
+        const apart = apartIn(m);
+        const kind = kindIn(m, apart);
+        this.kinds.set(name, PICTURE_OR_DRAWING.test(name) ? "lines" : kind);
+        const own = ids.get(name);
+        // What a part within another says may be numbered as that one numbers it.
+        const around =
+          kind === "within" ? [...(this.ledFrom.get(name) ?? [])].flatMap((one) => ids.get(one) ?? []) : [];
+        const byPath = (odf && !name.endsWith(".rdf")) || kind === "lines";
+        let longest = 0;
+        for (const some of own ? [own, ...around] : around)
+          for (const id of some.keys()) longest = Math.max(longest, id.length);
+        if (longest === 0 && !byPath) return;
+        const uses: { readonly by: number; readonly part: string }[] = [];
+        const take = (by: number, part: string): void => {
+          parts.room.take(USE_WEIGHT);
+          uses.push({ by, part });
+        };
+        m.eachAttribute((by, attribute, from, to) => {
+          if (attribute.startsWith("xmlns")) return;
+          if (byPath) {
+            const isPath = /(?:^|:)href$/.test(attribute);
+            const slash = m.source.lastIndexOf("/", to - 1);
+            if (!isPath && slash < from) return;
+            const says = expand(m.source.slice(from, to));
+            const paths = [says, says.replace(/[?#].*$/s, "")].map((one) => one.replace(/\/+$/, ""));
+            const found = new Set<string>();
+            for (const path of paths) {
+              if (!lasts.has(lastOf(path))) continue;
+              for (const source of [name, ""]) {
+                const part = partOf(targetOf(source, path));
+                if (part !== undefined) found.add(part);
+              }
+            }
+            for (const part of found) take(by, part);
+            return;
+          }
+          if (to - from > longest && !m.source.slice(from, Math.min(to, from + 10 * longest)).includes("&")) return;
+          const id = expand(m.source.slice(from, to));
+          // Where a link leads is no part of the drawing it is on.
+          const part = own?.get(id);
+          const others = attribute.includes(":") ? [] : around.flatMap((one) => one.get(id) ?? []);
+          if (part === undefined && !others.length) return;
+          if (/^hlink/.test(m.elements.at(by)!.local)) return;
+          for (const one of new Set(part === undefined ? others : [part, ...others])) take(by, one);
+        });
+        const unitOf = unitsIn(m, apart, new Set(uses.map(({ by }) => by)));
+        for (const { by, part } of uses) {
+          const use = { source: name, by, unit: unitOf(m.elements.at(by)!), part };
+          addTo(this.inPart, name, use);
+          addTo(this.ofPart, part, use);
+        }
+      });
+  }
+
+  // ---- what is bound to a marked picture ----
+
+  /** What goes black with the pictures of these names, each by the place that marked it, and with those that show words
+   *  removed (`besideWords`). Those of one hash in `hashes` are one picture. Refuses the copy where another form of a
+   *  marked one is no picture. */
+  async blacken(
+    marked: ReadonlyMap<string, number>,
+    beside: ReadonlySet<string>,
+    hashes: ReadonlyMap<string, string>,
+  ): Promise<Blackened> {
+    const alike = new Map<string, string[]>();
+    for (const [name, hash] of hashes) addTo(alike, hash, name);
+    const likeOf = (name: string): readonly string[] => alike.get(hashes.get(name) ?? "") ?? [];
+    const black = new Set<string>();
+    const seen = new Set<string>();
+    for (const [name, index] of [...marked, ...[...beside].map((one) => [one, null] as const)]) {
+      const own = this.boundTo(name, likeOf, black, seen);
+      if (index === null) await this.judge(own, new Set(), index);
+      else await this.judge(own, marked, index);
+    }
+    const strays = new Set<string>();
+    if (marked.size) {
+      const shown = this.reached();
+      for (const name of this.parts.names())
+        if (
+          (PICTURE_OR_DRAWING.test(name) || this.kinds.get(name) === "lines") &&
+          !shown.has(name) &&
+          !marked.has(name)
+        )
+          strays.add(name);
+    }
+    for (const name of strays) black.delete(name);
+    return { black, strays };
+  }
+
+  // Every picture that a drawing names together with this one, or with one so bound: added to `black`, and what was
+  // gone through to `seen`. Answers what is new.
+  private boundTo(first: string, likeOf: (name: string) => readonly string[], black: Set<string>, seen: Set<string>) {
+    const units = new Map<string, Set<number>>();
+    const wholes = new Set<string>();
+    const pictures: string[] = [];
+    const queue: (() => void)[] = [];
+    const once = (key: string, go: () => void): void => {
+      if (seen.has(key)) return;
+      this.parts.room.take(100 + 2 * key.length);
+      seen.add(key);
+      queue.push(go);
+    };
+    const usesOf = (part: string): readonly Use[] => this.ofPart.get(part) ?? [];
+    const picture = (name: string): void =>
+      once(`p ${name}`, () => {
+        black.add(name);
+        pictures.push(name);
+        for (const one of likeOf(name)) picture(one);
+        for (const u of usesOf(name)) unit(u);
+        if (this.kinds.has(name)) for (const u of this.inPart.get(name) ?? []) unit(u);
+      });
+    const unit = ({ source, unit: own }: Use): void =>
+      once(`u ${own} ${source}`, () => {
+        add(units, source, own);
+        for (const u of this.within(source, own)) {
+          if (this.isPicture(u.part)) picture(u.part);
+          // A drawing names a document with its pictures; a list of slides or sheets names nothing else.
+          else if (this.kinds.get(u.part) !== "apart" || this.within(source, own).some((x) => this.isPicture(x.part)))
+            whole(u.part);
+        }
+        around(source);
+      });
+    // What a part belongs to: of one within another, whatever names that; of a document in a folder, what shows it.
+    const around = (name: string): void =>
+      once(`a ${name}`, () => {
+        const kind = this.kinds.get(name);
+        if (kind === "lines") picture(name);
+        else if (kind === "within") whole(name);
+        else if (kind === "apart") {
+          for (const one of this.loose(name)) whole(one);
+          for (const u of usesOf(folderOf(name))) unit(u);
+          for (const u of usesOf(name)) if (this.within(u.source, u.unit).some((x) => this.isPicture(x.part))) unit(u);
+        }
+      });
+    const whole = (name: string): void =>
+      once(`w ${name}`, () => {
+        wholes.add(name);
+        for (const one of this.folders.get(name) ?? []) whole(one);
+        if (!name.endsWith("/") && !this.carries(name, new Set())) return;
+        for (const u of this.inPart.get(name) ?? []) unit(u);
+        for (const u of usesOf(name)) unit(u);
+        if (this.kinds.get(name) !== "within") return;
+        for (const one of this.loose(name)) whole(one);
+        // Which things of the part around it its shapes belong to is not gone into.
+        for (const one of this.ledFrom.get(name) ?? [])
+          if (this.loose(one).includes(name)) for (const u of this.inPart.get(one) ?? []) unit(u);
+      });
+    picture(first);
+    for (let go = queue.pop(); go; go = queue.pop()) go();
+    return { units, wholes, pictures };
+  }
+
+  private within(source: string, unit: number): readonly Use[] {
+    this.byUnit ??= new Map();
+    let units = this.byUnit.get(source);
+    if (!units) {
+      units = new Map();
+      for (const u of this.inPart.get(source) ?? []) addTo(units, u.unit, u);
+      this.byUnit.set(source, units);
+    }
+    return units.get(unit) ?? [];
+  }
+  private byUnit: Map<string, Map<number, Use[]>> | null = null;
+
+  // The older drawings of a part that have pictures: their shapes belong to things of it by a number of their own.
+  private loose(source: string): readonly string[] {
+    let known = this.looseOf.get(source);
+    if (!known) {
+      known = [...(this.leads.get(source) ?? [])].filter(
+        (name) => this.kinds.get(name) === "within" && /\.vml$/i.test(name) && this.carries(name, new Set()),
+      );
+      this.looseOf.set(source, known);
+    }
+    return known;
+  }
+  private readonly looseOf = new Map<string, readonly string[]>();
+
+  // Whether a part names a picture, or one within it does.
+  private carries(name: string, passed: Set<string>): boolean {
+    const known = this.carry.get(name);
+    if (known !== undefined) return known;
+    const queue = [name];
+    let found = false;
+    for (let one = queue.pop(); one !== undefined && !found; one = queue.pop()) {
+      if (passed.has(one)) continue;
+      passed.add(one);
+      this.step(1);
+      for (const u of this.inPart.get(one) ?? []) {
+        if (this.isPicture(u.part)) found = true;
+        else if (this.kinds.get(u.part) !== "apart") queue.push(u.part, ...(this.folders.get(u.part) ?? []));
+      }
+      for (const next of this.leads.get(one) ?? []) if (this.kinds.get(next) === "within") queue.push(next);
+    }
+    this.carry.set(name, found);
+    return found;
+  }
+  private readonly carry = new Map<string, boolean>();
+
+  // The pictures that something shown names.
+  private reached(): ReadonlySet<string> {
+    const out = new Set<string>();
+    const queue = this.format.startsWith("od") ? [...this.kinds.keys()].filter((name) => !name.includes("/")) : [""];
+    const passed = new Set<string>();
+    for (let name = queue.pop(); name !== undefined; name = queue.pop()) {
+      if (passed.has(name)) continue;
+      passed.add(name);
+      for (const u of this.inPart.get(name) ?? []) {
+        if (this.isPicture(u.part)) out.add(u.part);
+        queue.push(u.part);
+      }
+      // A relationship by itself shows no picture, and no drawing but an older one.
+      for (const one of this.leads.get(name) ?? []) {
+        const isDrawn = this.kinds.get(one) === "within" && name !== "" && !/\.vml$/i.test(one);
+        if (!this.isPicture(one) && !isDrawn) queue.push(one);
+      }
+      queue.push(...(this.folders.get(name) ?? []));
+    }
+    return out;
+  }
+
+  // ---- what cannot be made black ----
+
+  // Refuses the copy where a drawing that goes black holds a picture written in its markup, or where what may be shown
+  // in the place of a marked picture is no picture: a chart, a formula, lines.
+  private async judge(
+    { units, wholes, pictures }: ReturnType<Drawings["boundTo"]>,
+    marked: ReadonlySet<string> | ReadonlyMap<string, number>,
+    index: number | null,
+  ): Promise<void> {
+    const asked = new Map<string, number[]>();
+    for (const name of marked.size ? pictures : []) {
+      const uses = this.ofPart.get(name) ?? [];
+      if (marked.has(name) || uses.length > 1) for (const u of uses) addTo(asked, u.source, u.by);
+    }
+    for (const name of new Set([...units.keys(), ...wholes, ...asked.keys()]))
+      await this.parts.read(name, (m) => {
+        const own = units.get(name) ?? new Set();
+        if (this.kinds.get(name) !== "lines" && holdsBytes(m, wholes.has(name) ? null : own))
+          throw unproven("picture_unread", index);
+        this.eachEither(m, asked.get(name) ?? [], (either, branch) => {
+          if (branch === null) {
+            // An object and its preview.
+            if (this.usesFrom(name, either).some((u) => this.isMade(u.part))) throw unproven("picture_unread", index);
+            return;
+          }
+          const has = new Set(this.usesFrom(name, branch).map((u) => u.part));
+          for (const other of either.children()) {
+            if (other.index === branch.index || NO_FORM.test(other.local)) continue;
+            const uses = this.usesFrom(name, other);
+            const isMore = uses.some((u) => this.isMade(u.part) && !has.has(u.part));
+            const isLines = other.past - other.index > (either.local === "frame" ? 0 : 2);
+            if (isMore || (isLines && !uses.some((u) => this.isPicture(u.part))))
+              throw unproven("picture_unread", index);
+          }
+        });
+      });
+  }
+
+  // Whether a part is markup that a program draws something of.
+  private isMade(part: string): boolean {
+    return (
+      !this.isPicture(part) &&
+      this.kinds.get(part) !== "theme" &&
+      !/(?:^|\/)tags\//.test(part) &&
+      !isLeftOut(this.format, part)
+    );
+  }
+
+  private step(n: number): void {
+    this.steps += n;
+    if (this.steps > STEPS_MOST) throw unreadable("too_large");
+  }
+
+  // The uses in an element.
+  private usesFrom(source: string, e: Element): readonly Use[] {
+    const all = this.inPart.get(source) ?? [];
+    let [low, high] = [0, all.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (all[middle]!.by < e.index) low = middle + 1;
+      else high = middle;
+    }
+    let end = low;
+    while (end < all.length && all[end]!.by < e.past) end++;
+    this.step(1 + end - low);
+    return all.slice(low, end);
+  }
+
+  // Tells of each thing around these elements of which a program shows one form: the branch they stand in, or null where
+  // it has none but is an object with what stands for it.
+  private eachEither(
+    m: Markup,
+    from: readonly number[],
+    tell: (either: Element, branch: Element | null) => void,
+  ): void {
+    const passed = new Set<number>();
+    for (const start of from) {
+      let branch: Element | null = null;
+      for (let e = m.elements.at(start) ?? null; e; branch = e, e = e.parent) {
+        const { local } = e;
+        if (branch && (local === "AlternateContent" || local === "frame")) tell(e, branch);
+        else if (/^(?:object|oleObj|oleObject|control)$/.test(local) && !passed.has(e.index)) tell(e, null);
+        if (passed.has(e.index)) break;
+        this.parts.room.take(8);
+        passed.add(e.index);
+      }
+    }
+  }
+
+  // ---- the pictures of words ----
+
+  /** The pictures that may be shown in the place of these texts of a part, each by the element it stands in. */
+  async besideWords(words: ReadonlyMap<string, readonly number[]>): Promise<ReadonlySet<string>> {
+    const out = new Set<string>();
+    const passed = new Set<string>();
+    let next = new Map([...words].map(([name, own]) => [name, [...own]]));
+    while (next.size) {
+      const now = next;
+      next = new Map();
+      for (const [name, from] of now) {
+        await this.parts.read(name, (m) =>
+          this.eachEither(m, from, (either, branch) => {
+            if (!branch) return;
+            const has = new Set(this.usesFrom(name, branch).map((u) => u.part));
+            for (const u of this.usesFrom(name, either))
+              if (this.isPicture(u.part) && !has.has(u.part)) out.add(u.part);
+          }),
+        );
+        if (passed.has(name)) continue;
+        passed.add(name);
+        for (const one of [name, folderOf(name)])
+          for (const u of this.kinds.get(name) === "apart" && one === name ? [] : (this.ofPart.get(one) ?? []))
+            addTo(next, u.source, u.by);
+      }
+    }
+    return out;
+  }
+}
+
+/** What stands in an OpenDocument frame and is no form of what it shows. */
+const NO_FORM = /^(?:title|desc|event-listeners|glue-point|image-map|contour-polygon|contour-path)$/;
+
+const isListing = (name: string): boolean => name === "[Content_Types].xml" || /\.rels$|^META-INF\//.test(name);
+const lastOf = (path: string): string => unescaped(path.slice(path.lastIndexOf("/") + 1)).toLowerCase();
+const folderOf = (name: string): string => name.slice(0, name.lastIndexOf("/") + 1);
+const unescaped = (path: string): string => {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
+
+function add<K, V>(to: Map<K, Set<V>>, key: K, one: V): void {
+  const those = to.get(key);
+  if (those) those.add(one);
+  else to.set(key, new Set([one]));
+}
+function addTo<K, V>(to: Map<K, V[]>, key: K, one: V): void {
+  const those = to.get(key);
+  if (those) those.push(one);
+  else to.set(key, [one]);
+}
+
+// The names in a markup of what holds things apart: in a space of the formats', wherever its prefix is declared.
+function apartIn(m: Markup): ReadonlySet<string> {
+  const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
+  const names = m.names.filter((name) => APART.some(([, those]) => those.has(localOf(name))));
+  const spaces = new Map<string, string[]>();
+  if (names.length)
+    m.eachAttribute((_, name, from, to) => {
+      if (/^xmlns(?::|$)/.test(name)) addTo(spaces, name.slice(6), expand(m.source.slice(from, to)));
+    });
+  return new Set(
+    names.filter((name) => {
+      const declared = spaces.get(name.slice(0, Math.max(0, name.indexOf(":")))) ?? [];
+      const isApart = (space: string): boolean =>
+        APART.some(([where, those]) => where.test(space) && those.has(localOf(name)));
+      return declared.length > 0 && declared.every(isApart);
+    }),
+  );
+}
+
+// The outermost thing around an element that is not known to hold things apart, by its number; one that names a part
+// itself is none that does. What is found is kept for each gone past, as they may stand in one another by the thousand.
+function unitsIn(m: Markup, apart: ReadonlySet<string>, naming: ReadonlySet<number>): (e: Element) => number {
+  const known = new Map<number, number>();
+  return (e) => {
+    const passed: Element[] = [];
+    let unit = -1;
+    for (let x: Element | null = e; x; x = x.parent) {
+      const at = known.get(x.index);
+      if (at !== undefined) {
+        unit = at;
+        break;
+      }
+      passed.push(x);
+    }
+    for (const x of passed.reverse()) {
+      if (unit < 0 && (!apart.has(x.name) || naming.has(x.index))) unit = x.index;
+      known.set(x.index, unit);
+    }
+    return unit;
+  };
+}
+
+// Whether something in these elements of a markup, or in all of it, is written in the letters that stand for bytes: a
+// picture, or a package of its own. What is left out of every copy (`gfxdata`) is not asked.
+function holdsBytes(m: Markup, units: ReadonlySet<number> | null): boolean {
+  const ranges = units ? [...units].map((i) => m.elements.at(i)!).map((e) => ({ from: e.index, past: e.past })) : null;
+  ranges?.sort((a, b) => a.from - b.from);
+  let at = 0;
+  let found = false;
+  m.eachAttribute((by, name, from, to) => {
+    if (found || to - from < BYTES_LEAST || name.endsWith("gfxdata")) return;
+    if (ranges) {
+      while (at < ranges.length && ranges[at]!.past <= by) at++;
+      if (at >= ranges.length || ranges[at]!.from > by) return;
+    }
+    found = areBytes(expand(m.source.slice(from, to)));
+  });
+  if (found) return true;
+  if (!ranges) return m.texts.some((t) => t.to - t.from >= BYTES_LEAST && areBytes(textOf(m, t)));
+  for (const { from } of ranges) {
+    const e = m.elements.at(from)!;
+    for (const t of m.textsIn(e.from, e.to)) if (t.to - t.from >= BYTES_LEAST && areBytes(textOf(m, t))) return true;
+  }
+  return false;
+}
+
+/** How many letters that stand for bytes are taken for a picture, and how many of a line of them for words. */
+const BYTES_LEAST = 100;
+function areBytes(says: string): boolean {
+  let [length, end] = [0, 0];
+  for (const { 0: run, index } of says.matchAll(/[A-Za-z0-9+/=_-]{40,}/g)) {
+    length = index - end <= 4 ? length + run.length : run.length;
+    end = index + run.length;
+    if (length >= BYTES_LEAST) return true;
+  }
+  return false;
+}

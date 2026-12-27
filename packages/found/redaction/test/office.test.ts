@@ -452,6 +452,86 @@ test("a picture goes black in every form the file keeps of it", async () => {
   assert.equal(refused(await redactFile(other, [pictureOf(picture)])), "removal_unproven/picture_unread/0");
 });
 
+test("a form of a picture is known wherever its drawing leads, and pictures of other drawings stay", async () => {
+  const [marked, form, other] = [1, 2, 3].map((n) => png(20, 10, (x) => [x * n, 90, 200]));
+  const base = Buffer.from(form!).toString("base64");
+  const chart = '<c:chart xmlns:c="c" r:id="rId93"/>';
+  const [one, two] = ['<a:blip r:embed="rId90"/>', '<a:blip r:embed="rId91"/>'];
+  const either = (a: string, b: string): string =>
+    `<mc:AlternateContent><mc:Choice Requires="wps">${a}</mc:Choice><mc:Fallback>${b}</mc:Fallback></mc:AlternateContent>`;
+  const file = (shape: string): Uint8Array =>
+    changed(fixture("report.docx"), {
+      "word/media/image1.png": marked!,
+      "word/media/image2.png": form!,
+      "word/media/image3.png": other!,
+      "word/charts/chart1.xml":
+        '<c:chartSpace xmlns:c="c"><a:blip xmlns:a="a" xmlns:q="q" q:embed="rId1"/></c:chartSpace>',
+      "word/charts/_rels/chart1.xml.rels":
+        '<Relationships><Relationship Id="rId1" Type="image" Target="../media/image2.png"/></Relationships>',
+      "[Content_Types].xml": PNG_TYPE,
+      "word/document.xml": inReceived(`${drawn("", shape)}${drawn("", '<a:blip r:embed="rId92"/>')}`),
+      "word/_rels/document.xml.rels": (s) =>
+        [1, 2, 3].reduce(
+          (all, n) => relates(`rId${89 + n}`, `media/image${n}.png`)(all),
+          relates("rId93", "charts/chart1.xml")(s),
+        ),
+    });
+  const isBlack = async (b: Uint8Array | undefined): Promise<boolean | null> => {
+    if (!b) return null;
+    const pixels = await decodePng(b);
+    return pixels.ok && pixels.samples.every((v) => v === 0);
+  };
+  // Beside it, in what the drawing names, and named by nothing shown.
+  for (const [shape, is] of [
+    [`${one}<x:any xmlns:x="x" y="rId91"/>`, true],
+    [`${one}${chart}`, true],
+    [`${one}<v:shape xmlns:v="v" o:gfxdata="${base}"/>`, null],
+  ] as const) {
+    const r = copied(await redactFile(file(shape), [pictureOf(marked!)]));
+    const now = unzip(r.bytes);
+    const pictures = [1, 2, 3].map((n) => isBlack(now[`word/media/image${n}.png`]));
+    assert.deepEqual(await Promise.all(pictures), [true, is, false], shape);
+    assert.doesNotMatch(holds(r.bytes), new RegExp(base.slice(0, 40).replace(/[+/]/g, "\\$&")));
+    assert.deepEqual(r.unread.length, 1);
+  }
+  // A form that is no picture, or is written in the drawing.
+  for (const shape of [
+    either(chart, one!),
+    either("<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>", one!),
+    `${one}<v:image src="data:image/png;base64,${base}"/>`,
+  ])
+    assert.equal(refused(await redactFile(file(shape), [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
+  // Words that a program is shown as a picture instead.
+  const box = "<w:txbxContent><w:p><w:r><w:t>secret</w:t></w:r></w:p></w:txbxContent>";
+  const worded = file(either(box, two!));
+  const place = (await read(worded, "docx")).find((u) => u.text.includes("secret"))!.place;
+  const r = copied(await redactFile(worded, [{ at: "extent", extent: place }]));
+  const now = unzip(r.bytes);
+  const pictures = [1, 2, 3].map((n) => isBlack(now[`word/media/image${n}.png`]));
+  assert.deepEqual(await Promise.all(pictures), [false, true, false]);
+  assert.ok(r.leftOut.includes("drawings"));
+  // An OpenDocument frame shows one of the things in it.
+  const framed = (inside: string): Uint8Array =>
+    changed(fixture("report.odt"), {
+      "Pictures/1.png": marked!,
+      "Pictures/2.png": form!,
+      "Pictures/3.png": other!,
+      "content.xml": (s) =>
+        s.replace(
+          "</office:text>",
+          `<text:p><draw:frame><draw:image xlink:href="Pictures/1.png"/>${inside}</draw:frame><draw:frame><draw:image xlink:href="./Pictures/3.png"/></draw:frame></text:p></office:text>`,
+        ),
+      "Object 1/content.xml": "<office:document-content/>",
+    });
+  const twice = framed(
+    '<draw:text-box><text:p><draw:frame><draw:image xlink:href="Pictures/2.png"/></draw:frame></text:p></draw:text-box>',
+  );
+  const odt = unzip(copied(await redactFile(twice, [pictureOf(marked!)])).bytes);
+  assert.deepEqual(await Promise.all([1, 2, 3].map((n) => isBlack(odt[`Pictures/${n}.png`]))), [true, true, false]);
+  const made = framed('<draw:object xlink:href="./Object 1"/>');
+  assert.equal(refused(await redactFile(made, [pictureOf(marked!)])), "removal_unproven/picture_unread/0");
+});
+
 // ---- cells ----
 
 const row = async (b: Uint8Array, format: "xlsx" | "ods"): Promise<string[]> => (await said(b, format))[0]!.split("\n");

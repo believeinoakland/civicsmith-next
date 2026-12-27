@@ -208,6 +208,17 @@ export class Markup {
     this.asides = new Listed(apart.length / 2, (i) => ({ from: apart.at(2 * i), to: apart.at(2 * i + 1) }));
   }
 
+  /** Tells of every attribute by its element's number, its name and where its value stands, none of them made a thing. */
+  eachAttribute(tell: (by: number, name: string, from: number, to: number) => void): void {
+    const { tags, values, names } = this;
+    let i = 0;
+    for (let by = 0; by < this.elements.length; by++) {
+      const next = (by + 1) * OF_ELEMENT + ATTRS;
+      for (const end = next < tags.length ? tags.at(next) : values.length; i < end; i += 3)
+        tell(by, names[values.at(i)]!, values.at(i + 1), values.at(i + 2));
+    }
+  }
+
   /** The texts that stand whole in `[from, to]`. */
   *textsIn(from: number, to: number): Generator<Text> {
     let [lo, hi] = [0, this.texts.length];

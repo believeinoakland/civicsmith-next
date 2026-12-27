@@ -15,8 +15,16 @@ import {
 } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { type CellRange, cellsWithin, forgetUnused, readRange, readSheetsOf, removeCells, sheetsOf } from "./cells.ts";
-import { dropParts, ownWords } from "./office-parts.ts";
-import { blackPicture, hashesOf, provePictures, renameParts, stripPictures } from "./office-pictures.ts";
+import { Drawings, PICTURE_OR_DRAWING } from "./office-drawings.ts";
+import { dropParts, dropWritten, ownWords } from "./office-parts.ts";
+import {
+  blackPictures,
+  hashesOf,
+  pictureHashes,
+  provePictures,
+  renameParts,
+  stripPictures,
+} from "./office-pictures.ts";
 import { type OfficeFormat, Parts, UNPACKED_MOST } from "./package.ts";
 import type { Asked } from "./places.ts";
 import { digestOf } from "./platform.ts";
@@ -624,7 +632,7 @@ export async function redactOffice(
   return {
     bytes: made.bytes,
     stillShown: shownOr(shownAt, allow),
-    unread: unreadPictures(read.images, made.black),
+    unread: unreadPictures(read.images && [...read.images, ...unlisted(read.images, made.others)], made.black),
   };
 }
 
@@ -643,6 +651,8 @@ interface Made {
   readonly cells: readonly CellRange[];
   /** The hashes of the pictures that are now black. */
   readonly black: ReadonlySet<string>;
+  /** Those of the rest, wherever in the package they stand: a reader lists those of its pictures' folder alone. */
+  readonly others: ReadonlySet<string>;
 }
 
 // Makes the copy. What is held to its end is taken from `whole`, and all else from `room` within it.
@@ -773,6 +783,23 @@ async function copyOf(
     }
   }
 
+  // Which pictures go is told while the parts are as the file has them.
+  for (const [part, index] of pictures) {
+    if (!images?.some((i) => i.part === part)) throw noPlace("place_absent", index);
+    passages.unread(index);
+  }
+  const drawings = pictures.size || cut.size ? await Drawings.of(format, parts, pictures.size > 0) : null;
+  const standIns = (await drawings?.besideWords(textsCut(words, cut))) ?? new Set<string>();
+  const hashed = pictures.size || standIns.size ? await pictureHashes(parts) : new Map<string, string>();
+  const marked = new Map(
+    [...hashed].flatMap(([name, hash]) => {
+      const index = pictures.get(hash);
+      return index === undefined ? [] : [[name, index] as const];
+    }),
+  );
+  const pictured = await drawings?.blacken(marked, standIns, hashed);
+  const [black, strays] = [new Set(pictured?.black), pictured?.strays ?? new Set<string>()];
+
   // What no place names goes with what stands beside it.
   room.take(words.length);
   const told = new Uint8Array(words.length);
@@ -785,23 +812,38 @@ async function copyOf(
     for (const p of await cellsWithin(bytes, cells)) for (const text of p.texts) passages.add(p.place, text);
     await removeCells(bytes, format, parts, sheets, cells, leftOut);
   } else await forgetUnused(format, parts);
-  const black = new Set<string>();
-  for (const [part, index] of pictures) {
-    if (!images?.some((i) => i.part === part)) throw noPlace("place_absent", index);
-    for (const name of await blackPicture(parts, part, index)) black.add(name);
-    passages.unread(index);
-  }
+  await blackPictures(format, parts, black, marked);
+  if ([...black].some((name) => !marked.has(name))) leftOut.add("drawings");
   await removeProperties(parts, properties, passages);
-  await dropParts(format, parts, leftOut);
+  await dropParts(format, parts, strays, leftOut);
+  await dropWritten(parts, leftOut);
   await stripPictures(parts, passages, leftOut);
   await renameParts(parts, black, passages, leftOut);
   await clearHidden(format, parts, known, passages, leftOut);
 
   const out = await parts.zip();
   const hashes = await hashesOf(parts, black);
+  const others = await hashesOf(
+    parts,
+    new Set(parts.names().filter((n) => PICTURE_OR_DRAWING.test(n) && !black.has(n))),
+  );
   parts.release();
   const texts = await textsOf(bytes, format, cutPieces, named, whole, yieldNow);
-  return { bytes: out, kinds, said, isKept, cutPieces, texts, cells, black: hashes };
+  return { bytes: out, kinds, said, isKept, cutPieces, texts, cells, black: hashes, others };
+}
+
+// The elements whose texts are cut, by their parts: a drawing's description stands in none of its forms.
+function textsCut(words: Words, cut: Cut): ReadonlyMap<string, readonly number[]> {
+  const out = new Map<string, number[]>();
+  for (const i of cut.keys()) {
+    const w = words.at(i);
+    if (w.attribute || w.own < 0) continue;
+    const { name } = words.partOf(i)!;
+    const those = out.get(name);
+    if (those) those.push(w.own);
+    else out.set(name, [w.own]);
+  }
+  return out;
 }
 
 // The characters that show of each element that anything is taken out of. Those no place is in were not held when the
@@ -828,6 +870,17 @@ async function textsOf(
   });
   return out;
 }
+
+// Those of these pictures that the reader did not list, told as it tells one.
+const unlisted = (
+  images: NonNullable<Reading["images"]>,
+  hashes: ReadonlySet<string>,
+): NonNullable<Reading["images"]> => {
+  const listed = new Set<string>(images.map(({ part }) => part));
+  return [...hashes]
+    .filter((part) => !listed.has(part))
+    .map((part) => ({ ref: `image ${part.slice(0, 12)}`, part: part as (typeof images)[number]["part"] }));
+};
 
 // The pictures of the copy that no place named: words in one are not read here.
 export const unreadPictures = (images: Reading["images"], black: ReadonlySet<string>): readonly Extent[] =>
