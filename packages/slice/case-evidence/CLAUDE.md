@@ -46,6 +46,8 @@ Nine rules a change must keep.
 
 What determinations bring in is read in `src/reach.ts` through the one reader that `registerRuleEvidence` holds on the handle, by both contexts as a leg is; none is registered until `slice/case-checks` does it, and then nothing is unread for want of one. Whether such a document could carry an outcome `src/cannot-carry.ts` alone says, and `askForCredits` asks nobody of one that can't. Whoever composes the case gives `rules` to `reachOf`, so that a document held back is in no part of the answer and keeps no day.
 
+A document limited to named projects (`isLimited` of `src/gone.ts`) crosses only where a finding cites it or rests on it. With no `rules` given, `src/reach.ts` leaves out one that a determination alone brings, for every caller alike, since even `withheld` would tell of it; with `allBut` it is there, for whoever composes to hold back by `cannotCarry`, which says why only of what the call sees. `material.ts` marks it (`limitedUncited`), and `src/still.ts` ends a held case in which one was limited since. `src/cannot-carry.ts` also tells, from the archive's own listing, whether an archive waits for a scan or a cutting (`archiveWaits`), since `slice/renditions` doesn't.
+
 Its tests run over `tools/world`, `tools/world-stances` and `tools/world-drafts`; `test/workers/support.ts` publishes an edition from a draft and closes it as `slice/case-preparation` will.
 
 Export classes: levels, covers, what is left out, how a source knows and that something was expunged are exported; requests put to members, whether they might see a source, and the secrets, never.

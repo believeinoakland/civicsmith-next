@@ -10,7 +10,7 @@ import { observationsNamed } from "@civicsmith/slice-content";
 import { carriageLapsed } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { standingOf } from "./credit.ts";
-import { observationExpunged } from "./gone.ts";
+import { isLimited, observationExpunged } from "./gone.ts";
 import { CASE_PREPARATION_PAGE_MAX } from "./limits.ts";
 import {
   coverMark,
@@ -64,6 +64,7 @@ function sourceLapsed(
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function stillIn(
   state: State,
   ctx: CallContext | null,
@@ -73,7 +74,12 @@ export function stillIn(
   const lapsed: Lapsed[] = [];
   let untold = false;
   for (const { made, materials, credits } of pins.map(readPins)) {
-    const removed = new Set(materials.map(({ material }) => material).filter((id) => isRemoved(state, ctx, id)));
+    // A member may limit a document to projects once it is in a held case, and one that no finding cites goes no more.
+    const removed = new Set(
+      materials
+        .filter(({ material, uncited }) => isRemoved(state, ctx, material) || (uncited && isLimited(state, material)))
+        .map(({ material }) => material),
+    );
     for (const material of removed) lapsed.push({ why: "material_removed", material });
     const held = materials.filter(({ material }) => !removed.has(material));
 
