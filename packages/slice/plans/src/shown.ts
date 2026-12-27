@@ -9,6 +9,7 @@ import { lookAgainClaim, nextReview, reviewClaim } from "./days.ts";
 import { plansMarks } from "./marks.ts";
 import { matterShown } from "./matters.ts";
 import { optionShown } from "./option-shown.ts";
+import { planRemoved } from "./removed.ts";
 import { scenarioShown } from "./scenario-shown.ts";
 import { seenOf } from "./seen.ts";
 import { type Door, mattersSeen, Withheld } from "./sight.ts";
@@ -96,6 +97,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
   ]);
   const closing = closingShown(door, withheld);
   const marks = plansMarks(door, withheld);
+  const removed = await planRemoved(door);
   const checks = await checksOf(door, withheld.is);
   return {
     ...headOf(door, withheld.is),
@@ -108,6 +110,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     paused: pausedShown(door),
     rhythm: rhythmShown(door),
     closing,
+    removed,
     withheld: withheld.is,
     seen: seenOf(rows, eyes),
   };

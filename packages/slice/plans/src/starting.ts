@@ -125,6 +125,9 @@ type StartCode =
   | "action_unknown"
   | "arguments_malformed"
   | "text_malformed";
+/** What `slice/action` still asks of whether an action claims a breach: no start of an option does. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+const CLAIMING = { claimsBreach: false, override: null } as const;
 /** Starts the option's action in the option's own commit: the action's package judges it in that transaction too, and
  *  what it refuses undoes all of it. */
 // canon:99rc80 — How the parts of Action connect
@@ -153,7 +156,7 @@ export async function startRun(
       const first = whyFirst === null ? null : textOf(whyFirst, PLAN_MAX.note, "whyFirst");
       if (first !== null && !first.ok) return first;
       const from = { plan: rows.plan, option: option.value.option };
-      const action = createFor(state.given.actions, tx, ctx, { ...states, project: rows.project }, from);
+      const action = createFor(state.given.actions, tx, ctx, { ...states, ...CLAIMING, project: rows.project }, from);
       if (!action.ok) return action;
       const act = working.begin();
       const why = first === null ? null : act.write("reason", first.value);

@@ -1,6 +1,5 @@
 // What a plan reads of the packages of actions, and of those above them, started once for a world over what
 // `tools/world-actions` starts beneath them.
-import { registerSentLetters } from "@civicsmith/intake-withholding";
 import type { CustodyReader } from "@civicsmith/kernel-authority";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
@@ -28,14 +27,7 @@ import {
   FILING_TEMPLATES_TYPES,
   startFilingTemplates,
 } from "@civicsmith/slice-filing-templates";
-import {
-  FILINGS_ITEMS,
-  FILINGS_PACKAGE,
-  FILINGS_TYPES,
-  FILINGS_WORK,
-  sentLetters,
-  startFilings,
-} from "@civicsmith/slice-filings";
+import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "@civicsmith/slice-filings";
 import {
   LITIGATION_HOLDS_ITEMS,
   LITIGATION_HOLDS_PACKAGE,
@@ -55,6 +47,7 @@ import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
+import { lettersOf } from "@civicsmith/world/letters";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -287,7 +280,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
-  value(registerSentLetters(withholding, sentLetters(filings)));
+  // No case here sends a letter by a filing: which documents are letters that stay is said by hand.
+  lettersOf(w);
   return filings;
 });
 
