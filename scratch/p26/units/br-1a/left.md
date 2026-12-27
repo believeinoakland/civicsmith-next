@@ -41,3 +41,5 @@ For 3b and br-4a:
 - `NotReadCode` more: `words_unknown` (a sentence the answer would rest on holds words the program doesn't know). `edge/words` needs words for it.
 - `QuestionRead.gave[]`: one field more, `sentences: readonly string[]`, those that couldn't be read.
 - New `wholeSentences(text, start, end, place)`: a passage laid is widened by it to whole sentences, so nobody can cut away what makes it doubtful; `standsIn` gives whole sentences too.
+- `AbsenceFrom.yearly: boolean`: the record's calendar (`listed`) is of one calendar year; `false` where `listed` is `null`. `RecordLooked.listed[].year: WordsRead | null`: the words in which it names its year. With both, it lists from 1 January to 31 December of that year (never past the day it was made), and consecutive years join; else from `begins` to `reaches`, `begins` being the first day it lists.
+- `AbsenceFrom.samples[]`: `{term, words, as}`: a sentence of such a record for each term, and what in it the term is. A `done` question, or a `vote` by words, needs a sample that reads "yes". `once` is never true of a `vote`.
