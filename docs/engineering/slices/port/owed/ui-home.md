@@ -21,7 +21,3 @@
 - "Help me write this" at a reason or a note: `slice/assistant`.
 - Items whose act has no screen yet, and which name what they are about without leading there: `ui/question` (`set_question_aside`, `take_up_for_team`, `conclude_for_project`, `looked_again`, `withdraw_project_conclusion`, `record_reevaluation`, `set_step_day`, `judge_step_outcome`, `hold_hypothesis`, the acts on a hypothesis that is offered); `ui/case` (`check_case`, `read_prepared`, `choose_credit`, `start_case_draft`, the docket's, `file_submission`, `set_claim_aside`, `imported_edition`, `import_from_address`, `keep_acceptance`, `withdraw_acceptance`, `docket_seen`); `ui/action` (`change_action`, `change_with_reason`, `move_action`, `record_received`, `record_no_response`, `ask_from_action`, `place_hold`, `say_no_hold_needed`, `litigation_holds`, `change_pursuit`, `reevaluate_determination`, `supersede_determination`). Whoever builds such a screen adds the act's row to `ELSEWHERE` of `packages/ui/home/src/acts.ts`.
 - `ask_for_check` again after nobody took it (`ui/question`, `ui/document`); `give_reading`, `set_follow_end`, `follow_looks`, `compare_followed_versions` and `policy_versions` of `slice/following` and `slice/follow-readings`; `act_history` of `slice/standing-acts`; `place_in_stage`, `discharge_stage`, `decide_question` and `read_instance` of `substrate/calendar`, which Timeline has, where the item's name leads: these are in no row.
-
-## Must act
-
-- none: no contract item that another package uses is changed.
