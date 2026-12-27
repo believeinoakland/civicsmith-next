@@ -1,0 +1,136 @@
+// What the assistant's tools say of the ops they stand for, which no type can hold them to.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { describeOp, type RunId } from "@civicsmith/kernel-ops";
+import { PART_USES, type ToolGiven } from "@civicsmith/slice-run-kinds";
+import { WORK_TAKEN } from "../src/assisting.ts";
+import { toolsGiven } from "../src/tools.ts";
+
+const [HELD, GONE, LATE] = ["INFO-2026-aaaaaaaaaaaaaaaa", "INFO-2026-bbbbbbbbbbbbbbbb", "INFO-2026-cccccccccccccccc"];
+const [PROJECT, OTHER] = ["PROJ-2026-aaaaaaaaaaaaaaaa", "PROJ-2026-bbbbbbbbbbbbbbbb"];
+const [ENTITY, PLAN, STANCE] = [
+  "ENT-2026-aaaaaaaaaaaaaaaa",
+  "PLAN-2026-aaaaaaaaaaaaaaaa",
+  "STANCE-2026-aaaaaaaaaaaaaaaa",
+];
+const TOOLS = toolsGiven(
+  {
+    isHeld: (id) => ([HELD, ENTITY] as readonly string[]).includes(id),
+    workOf: (id) => (id === PLAN ? (OTHER as Id<string>) : null),
+    goneLately: () => new Set([LATE]),
+  },
+  () => "2026-12-26T12:00:00Z" as never,
+);
+const nameOf = (op: unknown) => describeOp(op as Parameters<typeof describeOp>[0]).name as string;
+const tool = (name: string): ToolGiven => {
+  const found = TOOLS.find(({ op }) => nameOf(op) === name);
+  assert.ok(found, name);
+  return found;
+};
+const reads = (name: string, asked: JsonValue, answered: JsonValue) => {
+  const { reads: of } = tool(name);
+  assert.ok(of !== null);
+  return of(asked, answered);
+};
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("no part is given more tools than every provider takes, each tells a model of itself, and all work can be handed in", () => {
+  for (const uses of Object.values(PART_USES))
+    assert.ok(TOOLS.filter(({ use }) => (uses as readonly string[]).includes(use)).length <= 128);
+  for (const { op } of TOOLS) assert.notEqual(describeOp(op as Parameters<typeof describeOp>[0]).model, null);
+  for (const { kind, only } of WORK_TAKEN) {
+    tool(kind.receiver.name);
+    for (const op of only ?? []) tool(nameOf(op));
+  }
+});
+
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+test("an answer's words are of what it names by id: held, just removed, and of whose work", () => {
+  const { documents, things, work, own } = reads(
+    "project_stances",
+    { project: PROJECT },
+    { items: [{ id: STANCE, rests: [HELD, GONE, LATE], about: ENTITY, words: `see ${HELD} there` }] },
+  );
+  assert.deepEqual([documents, things, own], [[HELD, LATE], [ENTITY], null]);
+  assert.deepEqual(
+    work.map(({ project, what }) => [project, what]),
+    [PROJECT, STANCE, HELD, GONE, LATE, ENTITY].map((what) => [PROJECT, what]),
+  );
+  assert.deepEqual(reads("plans", { project: null }, [{ plan: PLAN }]).work, [{ project: OTHER, what: PLAN }]);
+  assert.deepEqual(reads("list_cases", { project: null }, { items: [{ project: PROJECT, on: HELD }] }), {
+    ...{ documents: [HELD], things: [], work: [], own: null, look: null },
+  });
+});
+
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+test("a document's own words are given by the place a person reads, and a page is one", () => {
+  const unit = (ref: string, text: string) => ({ place: { kind: "pdf-page", ref }, text });
+  assert.deepEqual(
+    reads(
+      "read_text",
+      { document: HELD },
+      { items: [unit("page 1", "One."), unit("page 1", "Two."), unit("page 2", "Three.")] },
+    ).own,
+    {
+      document: HELD,
+      parts: [
+        { address: "page 1", words: "One.\nTwo." },
+        { address: "page 2", words: "Three." },
+      ],
+    },
+  );
+  const link = { written: "/minutes", address: "https://city.example/minutes" };
+  assert.deepEqual(reads("links_of", { document: HELD }, { items: [link] }).own?.parts, [
+    { address: "links", words: "/minutes\nhttps://city.example/minutes" },
+  ]);
+});
+
+// canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+test("that no document names somebody is a look only where all were read and nothing was left out", () => {
+  const asked = { entity: ENTITY, after: null, limit: 10 };
+  const look = (answer: JsonValue, more = {}) => reads("documents_naming", { ...asked, ...more }, answer).look?.state;
+  assert.equal(look({ items: [], next: null }), "looked_absent");
+  assert.equal(look({ items: [HELD], next: "more" }), "partial");
+  assert.equal(look({ items: [], next: null, membersOnly: true }), undefined);
+  assert.equal(look({ items: [], next: null }, { after: "a page" }), undefined);
+});
+
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+test("what was sent before a stop is found among its owner's open ones by its content, and no other is", () => {
+  const RUN = "run-1" as RunId;
+  const opens = (name: string) => {
+    const { proposes } = tool(name);
+    assert.ok(proposes !== null && proposes.open !== null);
+    return proposes.open;
+  };
+  const step = opens("propose_step");
+  const sent = { request: null, proposal: { propose: "step", work: "Ask the clerk.", why: "Nobody has." } };
+  const open = (id: string, at: string, more: object = {}) => ({
+    ...{ id, request: null, proposal: { ...sent.proposal, kept: 1 }, machine: true, by: "ai:ours", at },
+    ...more,
+  });
+  const listed = [
+    open("new", "2026-12-26T11:00:00Z"),
+    open("old", "2026-12-25T11:00:00Z"),
+    open("another-run's", "2026-12-26T11:20:00Z", { by: "ai:theirs" }),
+    open("a-member's", "2026-12-26T11:30:00Z", { machine: false }),
+    open("asked", "2026-12-26T11:30:00Z", { request: "WR-1" }),
+    open("other", "2026-12-26T11:30:00Z", { proposal: { ...sent.proposal, work: "Ask the mayor." } }),
+  ];
+  const isOurs = (_id: string, by: string | null) => by === "ai:ours";
+  assert.deepEqual(step.same(listed, sent, RUN, isOurs), { as: { proposal: "new" } });
+  assert.equal(step.same(listed.slice(2), sent, RUN, isOurs), null);
+  assert.deepEqual(step.args(sent, RUN), { request: null, after: null, limit: 200 });
+
+  const option = opens("propose_option");
+  const states = { plan: PLAN, why: "It is open." };
+  assert.deepEqual(option.args({ request: null, proposal: states }, RUN), { plan: PLAN, run: RUN });
+  const proposals = [
+    { proposal: "theirs", run: "run-2", states },
+    { proposal: "ours", run: RUN, states },
+  ];
+  assert.deepEqual(option.same({ proposals }, { request: null, proposal: states }, RUN, isOurs), {
+    as: { proposal: "ours" },
+  });
+});

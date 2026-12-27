@@ -7,6 +7,67 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  start_run: [
+    "Start",
+    "The assistant begins, within the limits you were shown. What it proposes is held apart until a member takes it up. You can stop it at any time.",
+  ],
+  answer_run_wait: ["Go on", "The work goes on from where it stands, with what you answered."],
+  attend_run: ["Watch this work", "While you watch, the assistant may work where its provider wants somebody there."],
+  answer_taken: [
+    "Keep the answer on this device",
+    "Your device keeps it, and your team's Civicsmith deletes its own copy.",
+  ],
+  direct_run_login: [
+    "Let it use this sign-in",
+    "This work alone may read there as you are signed in, while you stay signed in here. You can take that back at any time.",
+  ],
+  open_run_login: ["Open the sign-in", "The place opens for this work for a few minutes."],
+  judge_answer: [
+    "Say whether it was right",
+    "Your verdict is counted for this AI and this kind of work. Neither the question nor the answer is kept with it, and nobody is told that it was yours.",
+  ],
+  test_connection: [
+    "Test the connection",
+    "The account's AI is asked one harmless thing, with none of your team's material in it.",
+  ],
+  open_plan: [
+    "Open a plan",
+    "A plan opens for what you name. Whoever sees its project may work on it, and nothing in it is published.",
+  ],
+  change_plan: ["Change the plan", "The plan changes as you say. What stood before stays in its history."],
+  write_option: ["Write this option", "It stands in the plan undecided. Earlier wordings stay readable."],
+  decide_options: [
+    "Decide",
+    "The plan says what your team does with these options, who decided and why. It can be decided anew at any time.",
+  ],
+  ask_for_options: [
+    "Ask for options",
+    "It goes to the members' work. A member does it, or hands it to the assistant. What comes back is held apart until somebody takes it up.",
+  ],
+  propose_option: ["Propose this option", "It is held apart, and is no option until a member takes it up."],
+  adopt_option: [
+    "Take this up as an option",
+    "It stands in the plan undecided, and the plan keeps who proposed it and how it was taken up.",
+  ],
+  remind_me_of_option: ["Remind me", "You alone are reminded, on the day you set."],
+  start_option: ["Start this option", "An action begins from it. Nothing is sent, and an option is started only once."],
+  lay_out_scenario: ["Lay out this scenario", "Its phases start as you say. The earlier layout stays readable."],
+  set_scenario_aside: [
+    "Set aside, or take up again",
+    "A scenario set aside is kept whole, and its checkpoints ask for nothing.",
+  ],
+  judge_checkpoint: [
+    "Judge this checkpoint",
+    "What waits on your answer starts by it. You can judge it again, and the earlier answer stays in the history.",
+  ],
+  prepare_option: ["Say what it needs", "Whoever sees the plan sees it among what has to be prepared."],
+  take_up_item: ["Take this up", "What it asks for goes to you from now on. Another member can take it up after you."],
+  record_review: [
+    "Record this review",
+    "What you decided is kept with the plan. The next review opens with what changed since.",
+  ],
+  comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
+  save_report: ["Keep this report", "It is kept with the plan, and never published."],
   record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
   mark_recorded_pressure: [
     "Say what this is",
@@ -1285,11 +1346,64 @@ export const ACTS = {
     "Your team can work on it from now on. Nothing is said of who noticed it for whom.",
   ],
   surface_noticed: ["Raise a question", "It waits until a member takes it up."],
+  write_template: [
+    "Keep this version of the template",
+    "It is kept as it is, in your name, and never changed. A change to it is a new version. Nothing is sent.",
+  ],
+  use_template: [
+    "Offer this version, or stop offering it",
+    "Letters begun from it stay as they are. You can change this again at any time.",
+  ],
+  review_template: [
+    "Record this review",
+    "It stands beside this version in your name. A lawyer's review of the whole version with no concerns takes away the note that it needs one.",
+  ],
+  prepare_text: [
+    "Begin this letter",
+    "It is kept as a draft that whoever sees the action can read. Nothing is approved or sent.",
+  ],
+  revise_text: [
+    "Keep this as the next version",
+    "Every earlier version stays, with its approvals. This one has to be approved anew. Nothing is sent.",
+  ],
+  approve_text: [
+    "Approve this letter, to send it yourself",
+    "It is stamped with your team's name and what it has at stake, exactly as it stands now. Civicsmith sends nothing: you send it, and then record that you did.",
+  ],
+  take_back_approval: [
+    "Take back your approval",
+    "You are reminded no more to send this version. Your approval and why you took it back stay on the record.",
+  ],
+  record_text_sent: [
+    "Record that you sent this",
+    "The action keeps it with the document that holds what you sent. Civicsmith sends nothing itself.",
+  ],
+  record_signatory: [
+    "Record a partner's signature",
+    "It is kept as that organization's own, for the very words it approved. Nobody approves for anybody else.",
+  ],
+  ask_for_filings: [
+    "Ask for this letter to be looked through",
+    "A member, or the assistant in a run you start, points out sentences to look at again. Nothing in the letter changes.",
+  ],
+  propose_for_filings: [
+    "Point out these sentences",
+    "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  stop_run: [
+    "Stop this work",
+    "It ends at once, and can't be taken up again. What it proposed stays where it is held. What its AI was asked already may still be charged.",
+  ],
+  set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
+  expunge_from_assistant: [
+    "Remove these words for good",
+    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   set_action_proposal_aside: [
     "Set this proposal aside",
     "It is kept, and can't be taken up any more. The same can be proposed again.",
@@ -1569,6 +1683,22 @@ export const WARNED_ACTS = {
     "End this escalation",
     "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
   ],
+  close_plan: [
+    "Close this plan",
+    "It closes for good, and keeps a copy of where it stood. Its actions, escalations and watches go on.",
+  ],
+  set_option_proposal_aside: [
+    "Set this proposal aside",
+    "It is kept, and can't be taken up any more. The same can be proposed again.",
+  ],
+  expunge_option_proposal: [
+    "Remove these proposals for good",
+    "What they state, why, and why they were set aside are destroyed. That they were proposed, by whom and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
+  ],
+  expunge_from_plan: [
+    "Remove these words for good",
+    "The words you chose are destroyed wherever the plan keeps them. Who did what and when stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
+  ],
   expunge_from_escalation: [
     "Remove these words for good",
     "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
@@ -1652,5 +1782,13 @@ export const WARNED_ACTS = {
   expunge_from_hypotheses: [
     "Remove these words for good",
     "They are destroyed wherever they show. What was done, by whom and when, stays. A proposal still open closes. This can never be undone.",
+  ],
+  retire_template: [
+    "Retire this template for good",
+    "It is offered for no letter any more. Every version stays readable, and letters begun from it stay as they are. This can never be undone.",
+  ],
+  expunge_from_filings: [
+    "Remove these words for good",
+    "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

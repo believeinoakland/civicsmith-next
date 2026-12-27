@@ -1126,6 +1126,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/ai-use": {
     between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
+  "slice/assistant": {
+    starting: ["ProposalsCitedRegistered", "RegistrationRefused"],
+    // An AI is told it in place of its tool's answer.
+    between_programs: ["GateCode"],
+    names: ["AssistantConsumer"],
+  },
   "slice/answer-check": {
     between_packages: ["AnswerUnreadable"],
     shape: ["AnswerSentence", "RunResult", "SentenceRests"],
@@ -1420,6 +1426,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
+  },
+  "slice/plan-replies": {
+    between_packages: ["ReplyRuns"],
+  },
+  "slice/plans": {
+    between_packages: ["PlanAt"],
+    names: ["PlansConsumer"],
+    shape: ["OptionOrigin", "PhaseStart"],
   },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],

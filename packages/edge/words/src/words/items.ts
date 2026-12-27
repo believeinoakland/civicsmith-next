@@ -10,6 +10,46 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  run_waits: {
+    name: "The assistant waits for you",
+    says: {
+      estimate: "Before it begins, look at what this work would take, and accept it or leave it.",
+      payer: "Somebody else's account would pay from here on. Agree, choose another account, or stop the work.",
+      recipient: "What is sent would go to somebody you have not been told of. Read who that is, then let it go on.",
+      provider_down: "The provider isn't answering, or very slowly. Wait, choose another account, or stop the work.",
+      member: "The provider doesn't allow this work while nobody is there. Open it to let it go on.",
+      login: "A site asks for a sign-in. Let the work use one of yours, or let it go on without that page.",
+    },
+  },
+  run_ended: {
+    name: "The assistant's work ended",
+    says: {
+      finished: "It did what you asked. Open it to read what it came to.",
+      nothing_new: "It ended, since looking further would have added nothing. Open it to read what it came to.",
+      stopped: "It was stopped. What it had come to by then is there to read.",
+      unreadable: "It ended, because its AI's answers couldn't be read. Try again, or choose another AI.",
+      too_long:
+        "It ended, because there was more to send than its AI takes. Ask about less at once, or choose another AI.",
+      form_refused: "It ended, because its provider didn't take what was sent. Try again with another account.",
+      no_sign_of_life:
+        "It ended, because it gave no sign of life any more. What it had come to by then is there to read.",
+      credential_ended: "It ended, because its time was over. Start it again if you still need it.",
+      bound: "It ended at a limit it was given. Open it to see which, and what it had come to by then.",
+      refused:
+        "It ended, because no account could serve it or something it rests on was withdrawn. Open it to see why.",
+    },
+  },
+  find_offered: {
+    name: "The assistant found something for a question",
+    says: {
+      supports:
+        "The assistant judges that this supports the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      cuts_against:
+        "The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      unclear:
+        "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+    },
+  },
   hold_unsaid: {
     name: "A legal threat",
     says: {
@@ -476,6 +516,15 @@ export const ITEMS = {
       stated_by_them: "The other side stated this day. No law sets it.",
     },
   },
+  approved_unsent: {
+    name: "A letter you approved",
+    says: {
+      approved_unsent:
+        "You approved a letter, and nobody has recorded sending it. Send it and record that, or take your approval back.",
+      approved_basis_moved:
+        "You approved a letter that isn't recorded as sent, and something it rests on has changed since. Read it again before you send it.",
+    },
+  },
   action_date_reminder: {
     name: "A reminder you asked for",
     says: { reminder: "You asked to be reminded of this." },
@@ -501,6 +550,36 @@ export const ITEMS = {
     says: {
       stage_proposed:
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
+    },
+  },
+  plan_day_due: {
+    name: "A day your team set in a plan",
+    says: {
+      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
+      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
+      look_again: "This plan is paused until {day}. Look at it again: let it go on, or pause it anew.",
+      preparation_due:
+        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
+    },
+  },
+  option_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
+  },
+  plan_marked: {
+    name: "A plan to look at after a reply",
+    says: {
+      marked_after_reply:
+        "After a reply that was recorded, something in this plan is marked: a date, what an option rests on, a phase that can start, or next steps. Look at it, and decide what to do.",
+    },
+  },
+  plan_member_left: {
+    name: "What was with somebody who left",
+    says: {
+      plan_days_of_one_who_left:
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
+      milestones_of_one_who_left:
+        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
     },
   },
   determination_undetermined: {

@@ -10,6 +10,7 @@ import type { Actor } from "@civicsmith/kernel-store";
 import { type Actions, actionsExpungedUnderHold } from "@civicsmith/slice-action";
 import { type ActionDates, datesExpungedUnderHold } from "@civicsmith/slice-action-dates";
 import { aspirationsExpungedUnderHold } from "@civicsmith/slice-aspirations";
+import { type Assistant, assistantExpungedUnderHold } from "@civicsmith/slice-assistant";
 import { checksExpungedUnderHold } from "@civicsmith/slice-case-checks";
 import { evidenceExpungedUnderHold } from "@civicsmith/slice-case-evidence";
 import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from "@civicsmith/slice-case-preparation";
@@ -21,6 +22,7 @@ import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
 import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
 import { type Escalations, escalationsExpungedUnderHold } from "@civicsmith/slice-escalation";
+import { type Filings, filingsExpungedUnderHold } from "@civicsmith/slice-filings";
 import { followWordsExpungedUnderHold } from "@civicsmith/slice-following";
 import { guideWordsExpungedUnderHold } from "@civicsmith/slice-guides";
 import { importsExpungedUnderHold } from "@civicsmith/slice-import";
@@ -28,6 +30,8 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
 import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
 import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
+import { type PlanReplies, proposalsExpungedUnderHold } from "@civicsmith/slice-plan-replies";
+import { type Plans, plansExpungedUnderHold } from "@civicsmith/slice-plans";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
 import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
@@ -206,6 +210,10 @@ export type HoldFeedsGiven = {
   readonly actions: Actions;
   readonly escalations: Escalations;
   readonly dates: ActionDates;
+  readonly filings: Filings;
+  readonly plans: Plans;
+  readonly planReplies: PlanReplies;
+  readonly assistant: Assistant;
 };
 
 /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
@@ -263,4 +271,8 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
+  "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
+  "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
+  "slice/plan-replies": (after, most) => proposalsExpungedUnderHold(given.planReplies, after, most),
+  "slice/assistant": (after, most) => assistantExpungedUnderHold(given.assistant, after, most),
 });

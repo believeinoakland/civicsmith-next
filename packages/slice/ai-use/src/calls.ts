@@ -9,7 +9,21 @@ import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./instants.ts";
-import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
+import {
+  costBy,
+  type Decimal,
+  decimal,
+  isAbove,
+  lessOrZero,
+  METERED,
+  type MeteredUse,
+  money,
+  moneyOf,
+  mostAt,
+  plus,
+  tokensOf,
+  ZERO,
+} from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { payerOf } from "./owners.ts";
 import { json, jsonOrNull, MACHINE, textOrNull } from "./running.ts";
@@ -167,6 +181,53 @@ export async function credential(
   return refuse(presented.code === "account_absent" ? "hold_absent" : presented.code);
 }
 
+// ---- what a call may take ----
+
+/** What a call cost by what was counted of it, in one currency; `null` where that was not told. */
+function countedCost(state: UseState, hold: C.UseHoldId, call: string, currency: string): Decimal | null {
+  const row = state.row(
+    sql`SELECT cost FROM ${AI_CALL} WHERE hold = ${hold} AND call = ${call} AND currency = ${currency}`,
+  );
+  return row === null || row.cost === null ? null : decimal(String(row.cost));
+}
+
+// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export function fits(
+  state: UseState,
+  id: C.UseHoldId,
+  room: C.Room,
+  made: readonly C.CallHeld[],
+  { reads, writes, searches, opens }: C.CallWanted,
+): ReturnType<C.AccountsForWork["fits"]> {
+  const held = openHold(state, id);
+  if (held === null) return refuse("hold_absent");
+  const answers = opens ? 2 : 1;
+  const tokens = made.reduce((left, one) => left - one.reads - one.writes, room.tokens) - reads;
+  if (made.length >= room.calls || tokens <= 0) return refuse("room_taken");
+  const byTokens = Math.max(1, Math.min(writes, Math.floor(tokens / answers)));
+  if (room.money === null) return accept({ writes: byTokens, searches });
+
+  const { amount, currency } = room.money;
+  const prices = jsonOrNull<readonly Catalog.PriceLine[]>(held.row.prices);
+  let spent = ZERO;
+  for (const one of made) {
+    const cost = countedCost(state, id, one.call, currency) ?? mostAt(prices, one.reads, currency)?.whole(one) ?? null;
+    // What nobody can tell the cost of may have taken all there was.
+    if (cost === null) return refuse("room_taken");
+    spent = plus(spent, cost);
+  }
+  const left = lessOrZero(decimal(amount), spent);
+  if (!isAbove(left, ZERO)) return refuse("room_taken");
+  const at = mostAt(prices, reads, currency);
+  if (at === null) return accept({ writes: byTokens, searches });
+  const afterReading = lessOrZero(left, at.reading);
+  // As much is kept for what it writes as its searches may take.
+  const bySearch = Math.min(searches, Math.floor(at.searchesFor(afterReading) / 2));
+  const byMoney = Math.floor(at.writesFor(lessOrZero(afterReading, at.searching(bySearch))) / answers);
+  return byMoney < 1 ? refuse("room_taken") : accept({ writes: Math.min(byTokens, byMoney), searches: bySearch });
+}
+
 // ---- a call made ----
 
 const metered: Read<MeteredUse> = record<{ -readonly [M in Catalog.Metered]: number | null }>({
@@ -217,7 +278,10 @@ export function count(
   const before = state.row(sql`SELECT * FROM ${AI_CALL} WHERE hold = ${made.hold} AND call = ${made.call}`);
   const use = before === null ? made.metered : filled(json(before.metered), made.metered);
   const wasStated = before !== null && before.cost_by === "stated";
-  const priced = costBy(jsonOrNull(held.row.prices), use);
+  const inMoney = textOrNull(held.row.currency);
+  // What took nothing cost nothing, whether or not a price is known, in the money that its step's room is told in.
+  const isNothing = inMoney !== null && METERED.every((one) => use[one] === 0);
+  const priced = isNothing ? moneyOf(ZERO, inMoney) : costBy(jsonOrNull(held.row.prices), use);
   const cost = wasStated ? { amount: String(before.cost), currency: String(before.currency) } : (made.cost ?? priced);
   const costFrom = wasStated || made.cost !== null ? "stated" : priced === null ? null : "priced";
   const answeredBy = textOrNull(before?.answered_by) ?? made.answeredBy;

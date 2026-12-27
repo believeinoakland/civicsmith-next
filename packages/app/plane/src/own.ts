@@ -68,6 +68,7 @@ import {
   type Aspiring,
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
+import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
   CASE_CHECKS_PACKAGE,
@@ -107,6 +108,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
   FOLLOW_READINGS_PACKAGE,
@@ -135,6 +137,8 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS } from "@civicsmith/slice-plan-replies";
+import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_READINGS,
@@ -357,8 +361,12 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
+  FILINGS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
+  ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -460,8 +468,12 @@ export const READINGS: readonly OwnerReadings[] = [
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
+  FILINGS_READINGS,
+  PLANS_READINGS,
+  PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
+  ASSISTANT_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -501,6 +513,9 @@ export const RESTING: readonly Declared[] = [
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
+  FILINGS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -579,6 +594,8 @@ export const rebuildsOf = (made: {
   readonly preparing: Preparing;
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
+  readonly filings: Filings;
+  readonly plans: Plans;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -627,6 +644,8 @@ export const rebuildsOf = (made: {
   casePreparationRebuild(made.preparing),
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
+  filingsRebuild(made.filings),
+  plansRebuild(made.plans),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

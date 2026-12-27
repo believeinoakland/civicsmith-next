@@ -34,7 +34,7 @@ export async function myAi(state: UseState, ctx: CallContext, { project }: { rea
     // An act of its own, so no step before it is taken for the payer so far.
     const act = state.draw("look");
     const room = { tokens: 1, calls: 1 };
-    return { member, answers: member, act, part, use: part, project, unattended: false, room };
+    return { member, answers: member, act, part, use: part, project, unattended: false, room, reads: 0 };
   };
   const serving = byName(ASKED_PARTS, (part): C.ServedBy => {
     const work = workOf(part);

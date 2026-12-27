@@ -388,8 +388,9 @@ export type UseHoldId = Branded<string, "UseHoldId">;
 
 /** How much a step may take: tokens, all that are sent and answered; calls; and, in what `choose` answers, the money,
  *  `null` where no limit in money stands on the account. A step makes no call past any of them, so it can pass one only
- *  by what its last call took. That may be much: a provider's own program, some sign-ins and some doors for a key take
- *  no limit on how long one answer is, and at others the limit leaves out what the AI reasons (`KeyDoor.forms`). */
+ *  by what its last call took, and `fits` says before each how much that one may take. That may be much: a provider's
+ *  own program, some sign-ins and some doors for a key take no limit on how long one answer is, and at others the
+ *  limit leaves out what the AI reasons (`KeyDoor.forms`). */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export type Room = { readonly tokens: number; readonly calls: number; readonly money: Money | null };
 
@@ -404,7 +405,9 @@ export type Room = { readonly tokens: number; readonly calls: number; readonly m
  *  here can tell, and a run that goes on after its member left says `false`. A step is unattended where `present` is
  *  `false`, its `use` is `standing` or it is chosen in a call of the scheduler's, whatever is said. `agreed` names the
  *  owners the member has agreed may pay in place of the first, or of who paid for the act so far. `instead` is an
- *  account the member picked while the first was down. `room` is the most tokens and calls the step may take. */
+ *  account the member picked while the first was down. `room` is the most tokens and calls the step may take. `reads` is
+ *  how many tokens it must at least be able to send, zero where the caller can't tell yet: an account whose limits leave
+ *  too little for that serves the step no more than one of which nothing is left. */
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
@@ -419,6 +422,7 @@ export type UseAsked = {
   readonly agreed: readonly AccountOwner[];
   readonly instead: AiAccountId | null;
   readonly room: Omit<Room, "money">;
+  readonly reads: number;
 };
 
 /** A name for one member with one provider, drawn at random and the same for each call, so that a provider can tell one
@@ -502,19 +506,21 @@ export type UnattendedRuledOut = "unattended_ruled_out";
 /** Suggestions are off for the member. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export type SuggestionsOff = "suggestions_off";
-/** The account is at its limit, its owner's or its provider's, or the member's budget on it is used up, and no other
- *  available to them serves the work. */
+/** The account is at its limit, its owner's or its provider's, or the member's budget on it is used up, or either leaves
+ *  too little for what the step must send (`UseAsked.reads`) and an answer; and no other available to them serves the
+ *  work. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type LimitReached = "limit_reached";
-/** The built-in AI has done all it does for nothing today, no administrator has agreed to pay for more, and no other
- *  account available to the member serves the work. It serves again from `until`. */
+/** The built-in AI has done all it does for nothing today, or what is left of that is too little for what the step must
+ *  send; no administrator has agreed to pay for more, and no other account available to the member serves the work. It
+ *  serves again from `until`. */
 // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
 export type FreeAmountUsed = "free_amount_used";
 /** The account has no credit left at its provider, and no other available to the member serves the work. Its owner adds
  *  some there and tests the connection. */
 export type NoCredit = "no_credit";
-/** What a limit leaves is held by steps under way, so the limit is not reached and the work goes to no other account;
- *  it is asked again when one ends. */
+/** What a limit leaves would do, and steps under way hold it, so the limit is not reached and the work goes to no other
+ *  account; it is asked again when one ends. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export type RoomTaken = "room_taken";
 /** The account that would pay is another owner's than the first, or than who paid for the act so far, and the member
@@ -563,17 +569,20 @@ export type ChooseCode =
 
 /** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are who
  *  paid for the act so far, or the first, with no owner where that is a project hidden from the member since; the
- *  limit reached, or when the provider's own or the free amount's day ends; who would pay next, and what the move
- *  would add; the recipient to be told of; by AI, why each is not offered; and each account that was not used because
+ *  limit reached, or when the provider's own or the free amount's day ends; of a limit reached, when it begins again
+ *  and what is left of it, `null` unless it is the member's own budget or stands on their own account; who would pay
+ *  next, and what the move would add; the recipient to be told of; by AI, why each is not offered; and each account that was not used because
  *  its provider rules out unattended work on it, with that provider's words, whatever the refusal is for: the
  *  one that ends the search may be another's. It says neither how much a limit is nor how much of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
 export type ChooseDetail = {
   readonly account?: AiAccountId;
   readonly payer?: AccountOwner;
   readonly limit?: Pick<AccountLimit, "covers" | "counts" | "per">;
   readonly until?: Instant | null;
+  readonly leaves?: { readonly most: Amount | null; readonly ends: Instant };
   readonly next?: { readonly account: AiAccountId; readonly payer: AccountOwner; readonly adds: Estimate };
   readonly recipient?: Recipient;
   readonly notOffered?: readonly { readonly ai: AiId; readonly why: readonly NotOffered[] }[];
@@ -590,6 +599,24 @@ export type ActEstimate = {
     ChooseDetail,
     "ruledOut"
   >)[];
+};
+
+/** One call a step has made or has under way: its id; the tokens it read and wrote and the searches its AI made, each as
+ *  it was stated or, until then, the most it had leave for. */
+export type CallHeld = {
+  readonly call: string;
+  readonly reads: number;
+  readonly writes: number;
+  readonly searches: number;
+};
+
+/** What a step's next call would take: the tokens it sends; the most its AI is to write, and to search by itself; and
+ *  whether it goes out with a statement (`CallAllowed.opening`), which is a call of its own with as long an answer. */
+export type CallWanted = {
+  readonly reads: number;
+  readonly writes: number;
+  readonly searches: number;
+  readonly opens: boolean;
 };
 
 /** What one call goes out with: what the account presents; `connecting`, the number of the connecting that is, which is
@@ -663,7 +690,7 @@ export type AccountsForWork = {
    *
    *  The first of them is used. It refuses, and the work moves nowhere, if it is off, stopped, not connected or waits
    *  for a warning to be accepted. At a limit, with the member's budget on it or the built-in AI's free amount used up,
-   *  with no credit left, serving no AI offered for the work, or, for unattended work, on a plan whose provider rules
+   *  with less left of any of these than the step must send and an answer take, with no credit left, serving no AI offered for the work, or, for unattended work, on a plan whose provider rules
    *  that out, it is passed, and the work goes on with the next account available to the member, whoever's: each is
    *  judged whole as the first was, and one that cannot serve for any other cause is not available and is passed too.
    *  Where none serves, the first's refusal is answered. Three things end the search instead, wherever they are met: an
@@ -733,6 +760,7 @@ export type AccountsForWork = {
       readonly asker: Actor | null;
       readonly project: ProjectId | null;
       readonly room: Omit<Room, "money">;
+      readonly reads: number;
     },
   ) => Promise<
     Outcome<Chosen, ChooseCode | AccountAbsent | NotAnswered | NotThisAccounts | QuestionHidden, ChooseDetail>
@@ -813,7 +841,9 @@ export type AccountsForWork = {
 
   /** Takes a call made, and counts it to its account, member, type of use and act, by its instant. A late one counts
    *  though its hold lapsed or was ended, or its account removed. Reported again, a call counts once, and the later
-   *  report fills in what the earlier left unsaid: its cost, what was metered, who was charged. One found charged to
+   *  report fills in what the earlier left unsaid: its cost, what was metered, who was charged. Until it is said what one
+   *  took, it counts for all that is left of its step's room; one of which each thing metered was stated as zero, as
+   *  where the provider refused it before any work, is a call and takes nothing else. One found charged to
    *  the gateway's credits, by whichever report, stops the account from its next call on, once for that call, and its
    *  answer is kept. One answered by a name that is none of its AI's counts, is kept and is answered `otherModel`;
    *  administrators are told, and the counts a team shares hold it. That a call carried the statement is recorded of
@@ -837,6 +867,26 @@ export type AccountsForWork = {
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   readonly trouble: (hold: UseHoldId, connecting: number, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
+
+  /** Takes an open hold, the room `choose` answered with it, every call its step has made or has under way, and what the
+   *  next would take; and answers the most that one may write, one token or more, and search. That one and the calls
+   *  before it together stay within each of the room's three. It refuses `room_taken` where no call is left, or where
+   *  what is left does not bear the reading and a token written; whether the account's limits bear them is then asked of
+   *  `choose`, once the hold is ended. It holds nothing: the room is the step's already.
+   *
+   *  In money, where the room has any, a call counts as what it was stated or priced at (`count`), and until then as
+   *  the most it could cost: what it reads at the dearest price of a token read, and what it writes and searches at
+   *  theirs, a long request's where it is one. Searches get at most half of what the reading leaves, and none where
+   *  nothing states their price. Where nothing prices what the AI reads or writes, a call goes only once the cost of
+   *  every one before it was told and leaves some of the money, and what it then takes is not bounded in money. */
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  readonly fits: (
+    hold: UseHoldId,
+    room: Room,
+    made: readonly CallHeld[],
+    wanted: CallWanted,
+  ) => Outcome<Pick<CallWanted, "writes" | "searches">, HoldAbsent | RoomTaken>;
 
   /** Takes a hold and ends it, giving back the room it did not use. One ended or lapsed already changes nothing, and
    *  calls still count to it. */

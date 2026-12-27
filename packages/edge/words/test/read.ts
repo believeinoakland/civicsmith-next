@@ -266,6 +266,10 @@ export const READ_AS: Readonly<
       "PartFault",
     ],
   },
+  "slice/filings": {
+    "action-dates": ["FaceDisclosure"],
+    "project-journal": ["checkOwnWords"],
+  },
   "slice/find": {
     find: ["MarksReader"],
   },
@@ -281,6 +285,10 @@ export const READ_AS: Readonly<
   },
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
+  },
+  "slice/plans": {
+    plans: ["MatterShown", "PlanListed"],
+    "action-keeping": ["OptionTo", "PutByAct"],
   },
   "slice/project-journal": {
     // Said under `projects`, the source that each item of the lane names.
@@ -564,13 +572,14 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/action", "slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/filings", "slice/renditions"],
   leg_unknown: ["slice/question-reading", "slice/understanding"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
-  matter_unknown: ["slice/watches"],
+  mark_unknown: ["slice/renditions"],
+  matter_unknown: ["slice/plans", "slice/watches"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
@@ -633,6 +642,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   phone_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
   place_malformed: ["intake/text", "slice/content"],
   place_outside: ["intake/text", "slice/content"],
+  plan_closed: ["slice/plans", "slice/watches"],
   plan_unknown: [],
   policy_over: ["slice/bias"],
   portion_unknown: ["substrate/norms", "substrate/obligations"],
@@ -658,6 +668,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "ui/feed",
   ],
   positions_unreadable: ["substrate/interest-checks", "substrate/money-sums"],
+  preparation_unknown: ["slice/case-preparation"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
   project_unknown: [
     "slice/case-drafts",
@@ -687,9 +698,10 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
-  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],
+  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/plans", "slice/understanding", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
+  request_absent: ["kernel/authority"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],
   secrets_unready: ["intake/file-tools", "kernel/members"],
@@ -716,6 +728,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
-  words_malformed: [],
+  words_malformed: ["slice/assistant"],
   words_missing: ["slice/ai-catalog"],
 };

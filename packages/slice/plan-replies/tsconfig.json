@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -25,6 +28,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/store"
     },
     {
@@ -38,6 +44,9 @@
     },
     {
       "path": "../ai-use"
+    },
+    {
+      "path": "../bias"
     },
     {
       "path": "../determinations"

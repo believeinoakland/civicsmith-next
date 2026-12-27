@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -22,6 +25,9 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../kernel/notice"
     },
     {
@@ -29,6 +35,9 @@
     },
     {
       "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"
@@ -41,6 +50,24 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../action"
@@ -80,21 +107,6 @@
     },
     {
       "path": "../watches"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

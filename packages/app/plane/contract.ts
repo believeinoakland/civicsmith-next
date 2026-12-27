@@ -3,6 +3,7 @@
 // programs beside it and the public ask it anything over HTTP. No rule of Civicsmith's own is here: each is its
 // package's, and this one only puts them together.
 
+import type { AgentBinding, AgentConfiguration } from "@civicsmith/fleet-agent";
 import type { TesterBinding } from "@civicsmith/fleet-ai-tester";
 import type { ArchiveWorkerBinding } from "@civicsmith/fleet-archive-worker";
 import type { BrowserBinding } from "@civicsmith/fleet-browser";
@@ -67,7 +68,8 @@ export type Release = {
  *    workers' among them.
  *  - `FETCH_APPETITE`, how many requests a minute the team is willing to send one host.
  *  - The fleet's, each a service binding: `BROWSER`, `FILE_SCANNER`, `ARCHIVE_WORKER`, `PDF_WORKER`, `OCR_WORKER`,
- *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names) and `AI_TESTER`.
+ *    `SHEET_WORKER`, `KEYHOLDER` (to the entrypoint its own configuration names), `AI_TESTER` and `AGENT`, the
+ *    assistant's worker, which is bound in turn to this program's `AssistantDesk` (`MainProgram`).
  *  - `KEYHOLDER_ADDRESS`, `https://` and the host of the keyholder's own page, its configuration's `ADDRESS`: the one
  *    other address that a page's form may be sent to, so that a member's browser gives a key to the keyholder alone.
  *    Without it no key, token or pasted code can be given.
@@ -104,6 +106,7 @@ export type Installed = {
   readonly KEYHOLDER?: KeyholderBinding & ProgramsBinding;
   readonly KEYHOLDER_ADDRESS?: string;
   readonly AI_TESTER?: TesterBinding;
+  readonly AGENT?: AgentBinding;
   readonly AI?: HostingSearch;
   readonly SEARCH_GATEWAY?: string;
   readonly FEDERATED_ACCOUNTS?: string;
@@ -139,14 +142,21 @@ export interface StoreObject {
   alarm(): Promise<void>;
 }
 
-/** The program as the platform runs it: the entry's class, exported under the name `mainConfiguration.storeClass`, and
- *  its default export. `state` and `waits` are the platform's own. */
+/** The program as the platform runs it: the entry's class, exported under the name `mainConfiguration.storeClass`; its
+ *  default export; and `AssistantDesk`, the door the assistant's worker asks (`Desk` of `fleet/agent`), exported under
+ *  that name, which is an entrypoint of its own. It has no public address, and an installation binds the assistant's
+ *  worker to it and no other program. `state` and `waits` are the platform's own. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type MainProgram = {
   readonly Store: new (state: never, env: Installed) => StoreObject;
   readonly worker: {
     fetch(request: Request, env: Installed): Promise<Response>;
     /** The watchdog. It asks the object whether its alarm is alive, and runs no work. */
     scheduled(controller: unknown, env: Installed): Promise<void>;
+  };
+} & {
+  readonly [Name in AgentConfiguration["deskEntrypoint"]]: {
+    fetch(request: Request, env: Installed): Promise<Response>;
   };
 };
 
@@ -167,7 +177,8 @@ export type MainProgram = {
  *  interface's own files are given all the same: they hold nothing of the record.
  *
  *  **The interface's files** are answered with a policy by which a page runs and is styled by this address's own files
- *  alone and holds no script or style itself, stands in no other site's page, sends no form and changes no base address;
+ *  alone and holds no script or style itself, stands in no other site's page, sends a form to the keyholder alone, by
+ *  which a member gives it a key, and changes no base address;
  *  and with no framing, HTTPS alone for a year, no guessing of types and no referrer.
  *
  *  **After a request** it heals the alarm, and once more some seconds later, so that work an act left for another

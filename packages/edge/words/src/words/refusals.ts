@@ -33,6 +33,7 @@ import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
+import type * as Assistant from "@civicsmith/slice-assistant";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
@@ -63,6 +64,8 @@ import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as PlanReplies from "@civicsmith/slice-plan-replies";
+import type * as Plans from "@civicsmith/slice-plans";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as Projects from "@civicsmith/slice-projects";
@@ -155,6 +158,9 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
+  | RefusedBy<typeof PlanReplies>
+  | RefusedBy<typeof Assistant>
+  | RefusedBy<typeof Plans>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionDates>
@@ -2239,6 +2245,198 @@ export const REFUSALS = {
     "Copy it from the register's page.",
   ],
   link_answered: ["You already answered whether to keep this.", "There is nothing more to do."],
+  // The assistant.
+  account_off: [
+    "The account that would pay for this is switched off.",
+    "Ask its owner to switch it on, or work without the assistant.",
+  ],
+  account_stopped: [
+    "The account that would pay for this was stopped, because it would have cost your hosting account money.",
+    "Ask an administrator to look at the account, or work without the assistant.",
+  ],
+  answer_absent: ["This work brought no answer to judge.", "Judge one that answered."],
+  asked_elsewhere: [
+    "That can't be asked over this, or it is started in another way.",
+    "Open the question or the project it is about, and ask there.",
+  ],
+  assistant_unavailable: [
+    "Your team's Civicsmith has no assistant, or it is switched off.",
+    "Do this yourself. Everything can be done without the assistant.",
+  ],
+  bounds_malformed: [
+    "How much it may do has to be a whole number, and no more than this kind of work may take.",
+    "Choose a smaller number, or leave it as it was.",
+  ],
+  field_not_drafted: [
+    "The assistant writes nothing for this field: it is for your own words, or for an act that can't be taken back.",
+    "Write it yourself.",
+  ],
+  find_absent: ["There is no such find that you can see.", "Go back to the question to see what was found for it."],
+  free_amount_used: [
+    "What the built-in AI does for nothing is used up for today, and no other account serves this.",
+    "Try again tomorrow, connect an account, or ask an administrator whether the team will pay for more.",
+  ],
+  limit_reached: [
+    "The account has reached its limit, and no other serves this.",
+    "Wait until the limit begins again, or ask the account's owner to raise it.",
+  ],
+  login_not_callers: [
+    "You are not signed in at that place, or may not use that sign-in.",
+    "Sign in there first, then let the assistant use it.",
+  ],
+  member_not_served: [
+    "The assistant can't work for this member now.",
+    "Ask an administrator whether their account here is active.",
+  ],
+  no_account: [
+    "Nobody has connected an account the assistant could work with.",
+    "Connect one of your own, ask an administrator to connect one, or work without the assistant.",
+  ],
+  no_ai_offered: [
+    "None of the AIs this account reaches may be used for this work.",
+    "Choose another AI for the account, or another account.",
+  ],
+  no_credit: [
+    "The account has no credit left at its provider, and no other serves this.",
+    "Ask the account's owner to add credit there, then to test the connection.",
+  ],
+  not_waited: ["This work isn't waiting for that.", "Open it to see what it waits for now."],
+  payer_not_agreed: [
+    "Another account would pay for this, and you have not agreed to that yet.",
+    "Look at who would pay and what it may cost, then agree or leave it.",
+  ],
+  pick_not_open: [
+    "You can't use that account here now.",
+    "Choose one of the accounts offered, or wait for the provider.",
+  ],
+  project_kept_away: [
+    "This project keeps its material away from AI.",
+    "Do this yourself, or ask an owner of the project why.",
+  ],
+  provider_down: [
+    "The provider is not answering, or very slowly.",
+    "Wait, choose another account, or work without the assistant.",
+  ],
+  recipient_not_told: [
+    "You have not been told yet who would receive what is sent.",
+    "Read who receives it, then go on.",
+  ],
+  remade_elsewhere: [
+    "The work to be done again was over something else.",
+    "Open what it was about, and do it again there.",
+  ],
+  remade_unknown: ["There is no such earlier work that you can see.", "Start it as new work."],
+  remakes_itself: ["Work can't be done again by itself.", "Choose the earlier work it is to take the place of."],
+  room_taken: [
+    "What is left within the account's limit is taken by work already under way.",
+    "Try again once that work has ended.",
+  ],
+  runs_over: [
+    "You have as much of the assistant's work open as you may have at once.",
+    "Stop something you no longer need, or wait until some of it ends.",
+  ],
+  shown_changed: [
+    "This is not what you were shown before you agreed, or you were shown it too long ago.",
+    "Look again at what it would take, then start it.",
+  ],
+  subject_absent: ["There is nothing here to ask about that you can see.", "Go back, and choose it again."],
+  unattended_ruled_out: [
+    "The provider of this account doesn't allow work while nobody is there, and no other account serves this.",
+    "Stay on the page while it works, or choose another account.",
+  ],
+  use_switched_off: [
+    "The account that would pay doesn't pay for this kind of work.",
+    "Ask its owner to allow it, or use an account of your own.",
+  ],
+  // Plans.
+  aside_not_so: ["This scenario is set aside already, or isn't.", "Read the plan again to see how it stands."],
+  checkpoint_not_due: [
+    "This checkpoint can't be judged yet: its phase hasn't started, its day hasn't come, or neither can be told.",
+    "Read the scenario to see what the phase waits for.",
+  ],
+  checkpoint_unknown: ["The scenario has no such phase, or that phase has no checkpoint.", "Read the scenario again."],
+  date_on_clock: [
+    "This date stands among the dates of the action that the option started.",
+    "Ask to be reminded of it there.",
+  ],
+  documenting_not_begun: [
+    "Nobody has begun to document what this option is about.",
+    "Document it first, or say why this goes before it. Any reason is taken.",
+  ],
+  matter_not_live: [
+    "This is no longer something to plan for: the question was set aside or divided, or a later determination took its place.",
+    "Choose what stands in its place.",
+  ],
+  matter_planned: [
+    "Another plan of the same project is about this already.",
+    "Work on that plan, or close it before you take this up here.",
+  ],
+  matters_malformed: [
+    "No matter is named, or one is named twice.",
+    "Name at least one thing the plan is about, each once.",
+  ],
+  not_its_determination: [
+    "This matter can't become that determination, or was never suspected first.",
+    "Choose the determination that took the earlier one's place, or add this as a matter of its own.",
+  ],
+  offer_unknown: ["What this option serves has no such offer.", "Choose one of the offers shown beside the matter."],
+  option_date_unknown: ["The option has no such date.", "Read the option again, and choose one of its dates."],
+  option_not_chosen: ["Your team hasn't chosen this option.", "Choose it first."],
+  option_not_outward: [
+    "This option speaks to nobody outside the team, so it starts no action.",
+    "Prepare it here, and mark it done.",
+  ],
+  option_started: [
+    "This option was started, so what it says stays as it is.",
+    "Change the action it started, or write another option.",
+  ],
+  option_unknown: ["The plan has no such option.", "Read the plan again, and choose one of its options."],
+  outcome_unknown: [
+    "The determination judges no such rule that you can see.",
+    "Read the determination, and choose a rule it judges.",
+  ],
+  outcome_says: [
+    "This matter was determined, and the determination says whether a rule was broken.",
+    "Judge it anew if you see it otherwise.",
+  ],
+  pause_not_so: [
+    "The plan is paused already, or isn't, or no day was set to look at it again.",
+    "Read the plan again to see how it stands.",
+  ],
+  phase_malformed: [
+    "This phase isn't described completely, has the key of another, or could only start after itself.",
+    "Check when it starts, and after which phase.",
+  ],
+  phase_option_not_chosen: [
+    "An option newly put in this phase isn't one your team has chosen.",
+    "Choose the option first, or leave it out of the phase.",
+  ],
+  plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
+  reminder_refused: [
+    "A reminder can be asked for only of a date that a chosen option has, while its plan isn't closed.",
+    "Choose the option first, or take one of the dates it has.",
+  ],
+  requirement_missing: [
+    "An option that lobbies has to name the rule already there that it would restore or enforce.",
+    "Name that rule, or say that the option doesn't lobby.",
+  ],
+  support_unknown: [
+    "The proposal names nothing it was reasoned from, or something that isn't held or that you can't see.",
+    "Name a question, a determination, a rule, a consequence or an earlier plan of the same project.",
+  ],
+  support_is_hunch: [
+    "What the proposal rests on is a team's declared view, or a question with nothing but hunches under it, and neither can support an option.",
+    "Name what the record shows, or first find evidence for the question.",
+  ],
+  rhythm_malformed: [
+    "How often to review the plan can't be read.",
+    "Choose how often, by the week, the month or the year.",
+  ],
+  scenario_unknown: ["The plan has no such scenario.", "Read the plan again, and choose one of its scenarios."],
+  tier_not_for_this: [
+    "How much harm a wrong filing could do is said only of a legal option.",
+    "Leave it out, or make the option a legal one.",
+  ],
   matter_unknown: ["That is not one of this plan's matters.", "Choose one the plan has."],
   not_a_reading: ["You did not bring this document in yourself.", "The member who captured it can add it."],
   not_flagged: ["Nobody has marked this for a second look.", "There is nothing more to do."],
@@ -2255,7 +2453,7 @@ export const REFUSALS = {
     "Choose one of the rules offered.",
   ],
   other_subject: ["This names something other than what is followed here.", "Follow the other thing separately."],
-  plan_closed: ["This plan has been closed.", "Reopen it, or begin another."],
+  plan_closed: ["This plan was closed, and stays closed.", "Begin another plan."],
   policy_stands: [
     "Civicsmith watches every policy your team holds until it is replaced, so nobody stops this.",
     "You can turn off being told about it.",
@@ -3871,6 +4069,29 @@ export const OWNERS_REFUSALS = {
       "Open the determination to see what it finds.",
     ],
   },
+  plans: {
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+    preparation_unknown: [
+      "The plan lists nothing of that name to prepare.",
+      "Read the option again to see what it needs.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  assistant: {
+    mark_unknown: ["That is not an answer this work gave.", "Open the work again to see its answers."],
+    nothing_there: [
+      "There is no such work of yours, and no such find that you can see.",
+      "Go back to the list to see what there is.",
+    ],
+    request_absent: [
+      "No such request waits for you, or it isn't work the assistant does.",
+      "Go back to what is waiting, or do it yourself.",
+    ],
+  },
+  "plan-replies": {
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "success-records": {
     case_unknown: [
       "There is no published case of this project by that name.",
@@ -4075,6 +4296,9 @@ export const OWNERS_REFUSALS = {
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
   escalation: OwnRefusals<typeof Escalation>;
+  assistant: OwnRefusals<typeof Assistant>;
+  "plan-replies": OwnRefusals<typeof PlanReplies>;
+  plans: OwnRefusals<typeof Plans>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;
