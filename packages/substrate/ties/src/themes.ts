@@ -31,6 +31,7 @@ import type {
   PlacementAbsent,
   ProposalAside,
   ProposalUnknown,
+  TakenOut,
   TextMalformed,
   Theme,
   ThemeId,
@@ -101,6 +102,15 @@ export function placementOf(row: Row): Placement {
     ...uncheckedOf(row),
   };
 }
+
+/** A placement that was taken out, as it stood, with who ended it, when and why. */
+const takenOutOf = (row: Row): TakenOut => ({
+  placement: placementOf(row),
+  ended: row.ended === "withdrawn" ? "withdrawn" : "rejected",
+  endedByHandle: text(row.ended_by),
+  endedAt: text(row.ended_at) as Instant,
+  reason: textOrNull(row.ended_reason),
+});
 
 /** The theme's row, if one of that id is held. */
 function themeRow(state: TiesState, id: string): Row | null {
@@ -400,8 +410,8 @@ export async function themesRun(
   return accept({ items, next: rows.length > args.limit && last !== undefined ? last.id : null });
 }
 
-/** A theme with its memberships and its hunches apart, each list at most the limit, in the order placed, every
- *  placement in a document the call cannot see left out uncounted. */
+/** A theme with its memberships, its hunches and what was taken out apart, each list at most the limit, the first two in
+ *  the order placed and the last newest first, every placement in a document the call cannot see left out uncounted. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export async function readThemeRun(
   state: TiesState,
@@ -413,6 +423,7 @@ export async function readThemeRun(
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
+    readonly takenOut: { readonly placements: readonly TakenOut[]; readonly truncated: boolean };
   },
   ArgumentsMalformed | ThemeUnknown
 > {
@@ -420,19 +431,30 @@ export async function readThemeRun(
   const row = themeRow(state, args.theme);
   if (row === null) return refuse("theme_unknown");
   const memo = new Map<string, boolean>();
+  const seen = (placement: Row) => state.sees(ctx, text(placement.document), memo);
   const list = (standing: "member" | "hunch") =>
     state
       .rows(
         sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${args.theme} AND standing = ${standing} AND ended IS NULL ORDER BY seq`,
       )
-      .filter((placement) => state.sees(ctx, text(placement.document), memo))
+      .filter(seen)
       .map(placementOf);
   const members = list("member");
   const hunches = list("hunch");
+  // A hunch whose content was placed elsewhere ended as taken up, which takes nothing out.
+  const takenOut = state
+    .rows(
+      sql`SELECT * FROM ${PLACEMENT} WHERE theme = ${args.theme} AND ended IN ('withdrawn', 'rejected') ORDER BY ended_at DESC, seq DESC`,
+    )
+    .filter(seen);
   return accept({
     theme: themeOf(row),
     members: members.slice(0, args.limit),
     hunches: hunches.slice(0, args.limit),
     truncated: members.length > args.limit || hunches.length > args.limit,
+    takenOut: {
+      placements: takenOut.slice(0, args.limit).map(takenOutOf),
+      truncated: takenOut.length > args.limit,
+    },
   });
 }
