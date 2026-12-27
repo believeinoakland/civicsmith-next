@@ -278,6 +278,7 @@ function signing(view: CeremonyView, preparation: string, ready: Ready): View {
   );
 }
 
+const UNSURE: EditionRefusal = "numbers_unsure";
 /** Signing, once the case is prepared and held by the reader; and what keeps them from it before. */
 export function sign(view: CeremonyView, draft: Draft): View | null {
   if (!isOwner(view) || !isOpenTo(view, draft)) return null;
@@ -299,7 +300,13 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
             : toSign === undefined || toSign.is === "waiting" || toSign.is === "unreached"
               ? unreadSaid(toSign ?? { is: "waiting" })
               : toSign.is === "refused"
-                ? together(unreadSaid(toSign), note("screen.publish.sign-again"))
+                ? together(
+                    unreadSaid(toSign),
+                    // How a case's numbers stand in a copy put back is settled on its docket.
+                    toSign.refusal.code === UNSURE && draft.stands.as !== "new_case"
+                      ? layout("links", way(docketOf(draft.stands.case), "screen.case.to-docket"))
+                      : note("screen.publish.sign-again"),
+                  )
                 : toSign.value.ready
                   ? signing(view, prepared.preparation, toSign.value)
                   : refusedNow(view, draft, toSign.value),
