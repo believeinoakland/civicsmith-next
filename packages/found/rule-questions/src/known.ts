@@ -301,6 +301,27 @@ export function telling(
   return { ways, any, loose: loose && !events.some((e) => e.is === "moved"), covers };
 }
 
+const COUNT = String.raw`(\p{N}{1,3})(?![\p{L}\p{N}]|-\p{N})`;
+const labelled = (label: string) =>
+  whole(String.raw`${label}\s*[:,–—-]?\s*${COUNT}|(?<![\p{N}-])(\p{N}{1,2})\s+${label}`);
+const AYES = labelled("(?:ayes?|yes)");
+const NOES = labelled(
+  String.raw`(?:noes?|nays?|(?<!(?:contract|agreement|resolution|ordinance|item|order|file|bill|complaint|request)\s+)no(?:\s+votes?)?)`,
+);
+const PAIR =
+  /(?<![\p{L}\p{N}/.–-]|items?\s+)(\p{N}{1,2})\s*(?:-|–|(?:votes?\s+)?to)\s*(\p{N}{1,2})(?![\p{L}\p{N}/]|\.\p{N}|\s*[-–]\s*\p{N}+\s*[-–])/giu;
+/** Whether a count of the vote that stands in a text can't be that of what its words tell: of a thing carried, where those
+ *  for it aren't more than those against; of one lost, where nobody was against, since a rule may ask for more than most. */
+export function countDenies(text: string, did: boolean): boolean {
+  const of = (r: RegExp) => [...text.matchAll(r)].map((m) => Number(m[1] ?? m[2]));
+  const [ayes, noes] = [of(AYES), of(NOES)];
+  const pairs = [
+    ...ayes.map((a, i) => [a, noes[i] ?? (a === 0 ? 0 : null)] as const),
+    ...[...text.matchAll(PAIR)].map((m) => [Number(m[1]), Number(m[2])] as const),
+  ];
+  return pairs.some(([a, n]) => n !== null && (did ? a <= n : a > 0 && n === 0));
+}
+
 // ---- sentences ----
 
 /** Words after which a line's end ends nothing. */

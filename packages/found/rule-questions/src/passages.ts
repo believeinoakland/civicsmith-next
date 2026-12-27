@@ -15,7 +15,7 @@ import type {
   ValueRead,
   WordsRead,
 } from "../contract.ts";
-import { type Own, ownOf, type Purpose, partOf, telling } from "./known.ts";
+import { countDenies, type Own, ownOf, type Purpose, partOf, telling } from "./known.ts";
 import { hits, termStands } from "./phrases.ts";
 import { figureKey, type Reader, type Value } from "./reader.ts";
 
@@ -142,6 +142,7 @@ function byWords(
   const [way] = here.ways;
   if (!way) return not("says_nothing");
   if (told.some((x) => (way.did && x.loose) || x.ways.some((w) => w.did !== way.did))) return not("says_both");
+  if (takes.kind === "vote" && told.some((x) => countDenies(x.t, way.did))) return not("says_both");
   return { did: way.did, value: { words: way.phrase } };
 }
 
@@ -182,6 +183,8 @@ function byCounts(
   const did = share.stands === "more_than" ? inFavor * whole > part * outOf : inFavor * whole >= part * outOf;
   // The counts carry what the passage says was lost: they are of another vote.
   if (did && ways.some((w) => !w.did)) return not("says_both");
+  // Nor was a thing carried by no more than were against it, whatever share is asked for.
+  if (ways.some((w) => (w.did && inFavor <= against) || countDenies(shows.words, w.did))) return not("says_both");
   return { did, value: { votes: { inFavor, against, outOf } } };
 }
 

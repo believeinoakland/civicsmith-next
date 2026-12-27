@@ -90,6 +90,8 @@
 //   the agenda", "approved by the county" where the question doesn't speak of it, "carried to the meeting of 10 March", a
 //   price of one item, or one for goods beside another for services. An end told after a further motion, or of another
 //   item's number, isn't that of the first;
+// - a count of the vote that denies the words beside it leaves both unread (`says_both`): "approved" with no more ayes than
+//   noes, or "failed" with no noes. "Failed, ayes 4, noes 3" is a no, since a rule may ask for more than most;
 // - the day of a thing done isn't that of a meeting which an agenda calls, the date that a paper received or approved
 //   bears, nor the day of another word of filing ("the notice received on 1 March 2026 was posted");
 // - a vote reads as lost by fewer words than as carried, since what was taken off a consent calendar may have been decided

@@ -580,6 +580,16 @@ test("known words that together say something else give no reading", () => {
   for (const end of ["The motion on item 6 carried.", "The item was passed to the meeting.", "Item 6 was passed."])
     assert.equal(on(`${moved} ${end}`), "says_both", end);
   assert.equal(on(`${moved} The motion carried. The motion failed.`), "says_both");
+  // A count that denies the words, and one that a higher share could explain.
+  for (const [words, is] of [
+    ["the contract was approved by the following vote: Ayes 2, Noes 5", "says_both"],
+    ["the contract was approved 3-3", "says_both"],
+    ["the contract was approved by the following vote: Ayes 5, Noes 2", "yes"],
+    ["Contract No 24-118 was approved, 5 votes to 0", "yes"],
+    ["the motion to approve the contract failed, Ayes 7, Noes 0", "says_both"],
+    ["the motion to approve the contract failed, Ayes 4, Noes 3", "other_day"],
+  ] as const)
+    assert.equal(on(words), is, words);
 
   // The day of a thing done is no other's.
   const test = { stands: "on_or_before", than: { the: "act" } } as const;

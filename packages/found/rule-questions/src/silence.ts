@@ -1,7 +1,7 @@
 // Whether a record is silent on the act (rule: silence), and what its keeper wrote.
 import type { AbsenceFrom, Day, DayTest, Laid, NotReadCode, ReadBy, RecordLooked, Shown } from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
-import { CARRYING, DAY_BARE, type Own } from "./known.ts";
+import { CARRYING, countDenies, DAY_BARE, type Own } from "./known.ts";
 import { documentCode, type Read, unknownIn } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
 import type { Reader } from "./reader.ts";
@@ -144,7 +144,12 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
       return { words, names: said.some(at) || ofShown.some(at), accounts: accounts && !here, here };
     });
     // After a motion that was lost another was made, of which nothing is told.
-    const more = parts.filter((p, k) => p.here || (lostAt !== -1 && k === movedAt && movedAt > lostAt));
+    const more = parts.filter(
+      (p, k) =>
+        p.here ||
+        (lostAt !== -1 && k === lostAt && countDenies(matter, false)) ||
+        (lostAt !== -1 && k === movedAt && movedAt > lostAt),
+    );
     const open = parts.filter((p, k) => p.names && !p.accounts && !(parts[k + 1]?.accounts && !parts[k + 1]?.names));
     const alike = said.some((n) => othersAlike(matter, n.phrase));
     sentences.push(...new Set([...unknown, ...open.map((p) => p.words), ...more.map((p) => p.words)]));
