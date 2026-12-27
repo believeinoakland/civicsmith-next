@@ -121,8 +121,7 @@ export type Stated = {
   readonly determinations: readonly DeterminationHeld[];
 };
 /** Whether a document that may not stand outside is named to whoever is refused for it: one that they see, and that counts in
- *  the project. A statement is worked out by asking of others too, as one limited to a project that is hidden from them:
- *  those are in nobody's way here, and that there is such a one is told to nobody. */
+ *  the project. That another stands in the way is told without its id. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const isNamed = (state: State, ctx: CallContext, project: string | null, document: Id<string>): boolean =>
   isDocument(state, ctx, document) &&
