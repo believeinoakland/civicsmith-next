@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import { adoptBiasSet, createBiasSet, moveBiasSet, readBiasSet } from "@civicsmith/slice-bias";
 import { recordObservation } from "@civicsmith/slice-content";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
@@ -14,6 +15,7 @@ import {
   applyStatement,
   concludeQuestion,
   divideQuestion,
+  judgeOfficeAnswer,
   keepCited,
   moveVersion,
   narrowLeg,
@@ -266,13 +268,14 @@ export const Cases = casesObject({
 
     let did: boolean | null = false;
     let mayBind = true;
+    let binds: string | null = null;
     const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
     const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
     const finder = {
       isOffice: (_: unknown, id: string) => id === office,
       bearsThere: () => did,
       found: async () => found,
-      mayBind: () => mayBind,
+      mayBind: (_: unknown, target: LegTarget) => mayBind || (target.kind === "content" && target.document === binds),
     };
     assert.ok(registerOfficeFinder(w.citing, finder).ok);
     assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
@@ -324,6 +327,14 @@ export const Cases = casesObject({
     const byWay = { ...yes, duty: [beneath], did: [beneath], effect: null } as never;
     const upon = { ...(await concluding(w, top, "Top")), againstOffice: byWay };
     assert.equal(await w.refused("ann", concludeQuestion, upon), `office_duty_benchmark, leg ${beneath}`);
+    // A project may have concluded it on another version that was accepted, so that one counts too.
+    const rule = await w.document("The port is billed once a year.");
+    const binding = await cited(w, question, { document: rule, place: null });
+    await w.done("ann", writeVersion, await writing(w, question, "Ruled", [binding]));
+    binds = rule;
+    assert.equal(await w.refused("ann", concludeQuestion, upon), `office_duty_benchmark, leg ${beneath}`);
+    await w.done("ann", moveVersion, { question, version: "Ruled", to: "accepted", reason: null });
+    assert.ok(judgeOfficeAnswer(w.citing, await w.as("ann"), top as never, "Top", byWay).ok);
     mayBind = true;
 
     // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept

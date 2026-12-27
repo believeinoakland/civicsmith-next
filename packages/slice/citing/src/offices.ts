@@ -112,8 +112,10 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   if (duty.length === 0 || !applied) return refuse("office_duty_unnamed");
   return accept({ answer, restsOn });
 }
-/** Whether what a leg rests on may be what an office had to do: by the finder, and of a question by the legs that it was
- *  concluded on, so that what doesn't bind the office isn't taken by way of a question. What can't be told is never a no. */
+/** Whether what a leg rests on may be what an office had to do: by the finder, and of a question that has a conclusion of
+ *  its own by the legs of each version of it that was accepted, so that what doesn't bind the office isn't taken by way
+ *  of a question. A project may have concluded it on another of them than it was itself, which isn't told here. What
+ *  can't be told is never a no. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 function mayBind(
   state: State,
@@ -127,8 +129,11 @@ function mayBind(
   if (told.has(target.inquiry)) return false;
   if (told.size >= BENEATH_MAX) return true;
   told.add(target.inquiry);
-  const legs = legsBeneath(state, ctx, target.inquiry);
-  if (legs === null || seenIn(state, ctx, legs).length < legs.length) return true;
+  const question = heldQuestion(state.given.held, ctx, target.inquiry);
+  if (!question.ok || question.value.conclusion === null) return true;
+  const accepted = question.value.versions.filter((version) => version.state === "accepted");
+  const legs = accepted.flatMap((version) => version.legs);
+  if (seenIn(state, ctx, legs).length < legs.length) return true;
   return legs.some((leg) => mayBind(state, ctx, leg.target, office, told));
 }
 /** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */

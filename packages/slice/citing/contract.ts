@@ -1210,7 +1210,7 @@ export type NotAnOffice = "not_an_office";
 export type OfficeDutyUnnamed = "office_duty_unnamed";
 /** A yes names, for what the office had to do, a leg, which a fact tells, on what doesn't bind that office by what the
  *  record holds (`OfficeFinder.mayBind`), such as a policy or a standard that is a benchmark for it, or on a question
- *  concluded on such things alone. The member takes it out and names what does, answers no, or first records what makes
+ *  with a conclusion of its own whose accepted versions all rest on such things alone. The member takes it out and names what does, answers no, or first records what makes
  *  it bind, as that the office adopted it. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
