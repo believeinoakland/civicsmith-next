@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { layOutReply } from "@civicsmith/slice-action";
 import { declareProgression } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, TIPS } from "@civicsmith/world";
+import { aiIn, MINE, TIPS } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
@@ -12,13 +12,27 @@ import {
   askAboutAction,
   beforeStarting,
   clocks,
+  expungeFromAction,
   openActionProposals,
   proposeForAction,
   recordReceived,
   setActionProposalAside,
   stateClock,
 } from "../../contract.ts";
-import { changed, clock, day, opened, replyTo, sent, shown, states, takenBack, words, world } from "./world.ts";
+import {
+  changed,
+  clock,
+  day,
+  opened,
+  replyTo,
+  sent,
+  shown,
+  statementOn,
+  states,
+  takenBack,
+  words,
+  world,
+} from "./world.ts";
 
 const AI = aiIn(TIPS);
 const OPEN = { request: null, after: null, limit: 50 };
@@ -146,6 +160,29 @@ export const Cases = casesObject({
     assert.equal(await send({ propose: "laws", laws: [], action: "none" }), "action_unknown");
   },
 
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "what the assistant proposes in a run over a project is known to those who see that project alone": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"), { project: null });
+    const tier = { action, propose: "tier", tier: "file_with_caution", why: "Our quiet look says so." } as const;
+    const held = await w.done(aiIn(MINE), proposeForAction, { request: null, proposal: tier });
+    const proposal = held.proposal as never;
+    const told = async (who: string) => (await w.done(who, openActionProposals, OPEN)).length;
+    assert.deepEqual([await told("ann"), await told("bo")], [1, 0]);
+    const { seen } = await shown(w, action);
+    const take = { proposal, taken: AS_PROPOSED, seen, reason: words("A fine may follow.") };
+    assert.equal(await w.refused("bo", acceptForAction, take), "proposal_unknown");
+    assert.equal(await w.refused("bo", setActionProposalAside, { proposal, reason: null }), "proposal_unknown");
+    const what = [{ proposal: String(proposal) }];
+    const removes = { what, ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." } as const;
+    assert.equal(await w.refused("bo", expungeFromAction, removes), "nothing_there");
+    assert.equal((await w.done("ann", acceptForAction, take)).action.tier.stated, "file_with_caution");
+  },
+
   // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
   "a reply's layout is proposed claim by claim, and is the member's once taken up": async (state, env) => {
     const w = world(state, env);
@@ -167,11 +204,11 @@ export const Cases = casesObject({
     await w.done("ann", acceptForAction, { ...take, seen: (await shown(w, action)).seen });
   },
 
-  // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
   // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
   "before an action is started it is told what that would do": async (state, env) => {
     const w = world(state, env);
-    const { office, determination } = await oneOfEach(w);
+    const one = await oneOfEach(w);
+    const { office, determination } = one;
     const first = await opened(w, office);
     const asked = states(office, { claimsBreach: true });
     const countedFrom = { starts: "received", at: day("2026-12-21") };
@@ -194,6 +231,12 @@ export const Cases = casesObject({
       carried.discloses.map((one) => one.discloses),
       ["checked_not_published"],
     );
+    // What Civicsmith states is told with what it gives, and rests on its determination though nobody named that.
+    const of = await statementOn(w, one);
+    const stating = await w.done("ann", beforeStarting, { states: states(office, { states: [of] }), countedFrom });
+    assert.deepEqual([told.states, stating.refusedFor], [[], []]);
+    assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    assert.deepEqual([stating.rests, stating.discloses], [carried.rests, carried.discloses]);
     const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
     // A day is the start of what the member says it is, and of no other rule's time.

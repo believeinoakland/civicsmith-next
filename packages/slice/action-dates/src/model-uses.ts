@@ -49,6 +49,14 @@ export const ACTION_ASKED = record("What the action would state.", {
       record("Nobody yet.", { is: word("Undetermined.", ["undetermined"]), why: words("Why.") }),
     ]),
     rests: list("What it rests on or advances.", one("One thing.", RESTS)),
+    states: list(
+      "The statements of Civicsmith's that it would carry, of what the evidence shows of a norm. No other word says that a norm was not followed.",
+      record("One statement, whose outcome nobody gives.", {
+        determination: said("The id of the determination."),
+        norm: said("The id of one of its norms."),
+        portion: or(said("The part of the norm, as the determination names it, or null for the whole.")),
+      }),
+    ),
     claimsBreach: flag("Whether its text claims that a norm was broken."),
     override: or(
       record("The ground of a claim that no determination carries.", {

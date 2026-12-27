@@ -24,7 +24,7 @@ import type * as C from "../contract.ts";
 import { ACTION_WORK, type CodesOf } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
-import { actRefused, isSession, runIn, type State } from "./state.ts";
+import { actRefused, isSession, runIn, type State, seesRunOf } from "./state.ts";
 import { PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
 import { accept, asJson, type Field, inField, jsonOf, limitOf, must, refuse, textOf } from "./values.ts";
 import { judgeStating, stateIn, wordsRefused } from "./write.ts";
@@ -139,6 +139,9 @@ const actionSeen = (eyes: Eyes, id: string) => {
 };
 
 export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<C.ActionProposal>) {
+  // Kept by the run and never by what it says.
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  const project = ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
   return state.transact(ctx, (tx) => {
     const could = judged(new Eyes(state, ctx), sent.proposal);
     if (!could.ok) return could;
@@ -148,7 +151,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
     const machine = ctx.class === "assistant" ? 1 : 0;
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (proposal, action, machine, request, by_actor, at, state) VALUES (${proposal}, ${action}, ${machine}, ${sent.request}, ${ctx.caller}, ${state.instant()}, 'held')`,
+      sql`INSERT INTO ${PROPOSAL} (proposal, action, machine, request, by_actor, at, state, project) VALUES (${proposal}, ${action}, ${machine}, ${sent.request}, ${ctx.caller}, ${state.instant()}, 'held', ${project})`,
     );
     runIn(
       tx,
@@ -158,13 +161,16 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   });
 }
 
-type Held = OpenProposal<C.ActionProposal> & { readonly n: number };
+type Held = OpenProposal<C.ActionProposal> & { readonly n: number; readonly project: string | null };
 const heldIn = (row: Row): Held =>
   ({
     ...{ n: Number(row.n), id: row.proposal, request: textOf(row.request), by: row.by_actor, at: row.at },
     proposal: jsonOf<C.ActionProposal>(row.content),
-    machine: Number(row.machine) === 1,
+    ...{ machine: Number(row.machine) === 1, project: textOf(row.project) },
   }) as unknown as Held;
+/** Whether a call may be told of one that is held, and decide on it. */
+const isTold = (eyes: Eyes, { proposal, project }: Held): boolean =>
+  seesRunOf(eyes.ctx, project) && judged(eyes, proposal).ok;
 const heldNow = (state: State, proposal: string): Held | null => {
   const [row] = state.rows(
     sql`SELECT p.*, d.content FROM ${PROPOSAL} p JOIN ${PROPOSED} d ON d.proposal = p.proposal WHERE p.proposal = ${proposal} AND p.state = 'held'`,
@@ -183,9 +189,9 @@ export async function openRun(state: State, ctx: CallContext, { request, after, 
   const eyes = new Eyes(state, ctx);
   return accept(
     held
-      .filter((one) => judged(eyes, one.proposal).ok)
+      .filter((one) => isTold(eyes, one))
       .slice(0, limitOf(limit, 200))
-      .map(({ n: _, ...open }) => open),
+      .map(({ n: _, project: __, ...open }) => open),
   );
 }
 
@@ -252,7 +258,7 @@ export async function acceptRun(state: State, ctx: CallContext, { proposal, take
     if (!isSession(ctx)) return refuse("not_a_session");
     if (!state.given.contribute(ctx)) return refuse("capability_missing");
     const held = heldNow(state, proposal);
-    if (held === null || !judged(new Eyes(state, ctx), held.proposal).ok) return refuse("proposal_unknown");
+    if (held === null || !isTold(new Eyes(state, ctx), held)) return refuse("proposal_unknown");
     const { action, propose } = held.proposal;
     const refused = actRefused(state, ctx, action);
     if (refused !== null) return refuse(refused);
@@ -315,9 +321,7 @@ export async function setAsideRun(state: State, ctx: CallContext, { proposal, re
     const held = heldNow(state, proposal);
     // Whoever may not act on its action may not decide on it either, and is told no more than that there is none.
     const isOpen =
-      held !== null &&
-      judged(new Eyes(state, ctx), held.proposal).ok &&
-      actRefused(state, ctx, held.proposal.action) === null;
+      held !== null && isTold(new Eyes(state, ctx), held) && actRefused(state, ctx, held.proposal.action) === null;
     if (!isOpen) return refuse("proposal_unknown");
     decide(tx, proposal, "aside");
     if (reason !== null) runIn(tx, sql`UPDATE ${PROPOSED} SET why = ${reason} WHERE proposal = ${proposal}`);

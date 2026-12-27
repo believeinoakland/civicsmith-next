@@ -1,10 +1,11 @@
-// A project's outward acts, for the record of actions of a case, and the risk of what claims a breach. What was done is
+// A project's outward acts, for the record of actions of a case, and the risk of what tells of a breach. What was done is
 // said in the fixed sentences below, with an office's label and no word that a member wrote. They stand in the case as it
 // is signed, so they are that document's own text and no screen's.
 //
 // Whether any of it moved is told from the answer itself and from the feed of `slice/action`: another answer has moved; and
 // so has the same one, where two acts since on one action each changed what is told of it. Of two changes since that might
-// have changed the risk, or what the profile says, and changed it back, nobody can tell.
+// have changed the risk, whether an action tells of a breach, or what the profile says, and changed it back, nobody can
+// tell.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -94,6 +95,10 @@ function deedsIn(eyes: Eyes, action: ActionId): readonly ActionDeed[] {
     before = { at: last.at, act: last.act };
   }
 }
+/** Whether an action tells of a breach: it carries Civicsmith's statement that a norm was not followed, whatever that reads
+ *  since. What a member says of it tells nothing. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+const tellsOfBreach = ({ states }: ActionHeld): boolean => states.some(({ gave }) => gave === "not_followed");
 /** What is told of one action that may go out: each sending that stands, and how it ended, where it has. */
 function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   const { state } = eyes;
@@ -102,7 +107,7 @@ function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
   if (whom === null) return null;
   const noun = nounOf(state, action.kind, kind?.own ?? null);
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-  const is = kind?.evidenceSeeking === true && !action.claimsBreach ? "evidence_seeking" : "act";
+  const is = kind?.evidenceSeeking === true && !tellsOfBreach(action) ? "evidence_seeking" : "act";
   const sent = eyes.entries(action.action).filter((one) => one.is === "sent" && one.stands);
   const acts: OutwardAct[] = sent.map((one, at) => ({
     is,
@@ -124,13 +129,13 @@ function actsOf(eyes: Eyes, action: ActionHeld): readonly OutwardAct[] | null {
 }
 
 const STRICTER: readonly RiskTier[] = ["file_freely", "file_with_caution", "not_without_counsel"];
-/** The risk of what claims a breach, by what governs each. */
+/** The risk of what tells of a breach, by what governs each. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-function riskOf(claiming: readonly ActionHeld[]): RiskTier {
+function riskOf(telling: readonly ActionHeld[]): RiskTier {
   const isStated = ({ tier }: ActionHeld) => tier.stated !== "undetermined";
-  const governs = claiming.map(({ tier }) => tier.governs);
-  if (claiming.some((one) => isStated(one) && one.tier.governs === "not_without_counsel")) return "not_without_counsel";
-  if (claiming.length === 0 || !claiming.every(isStated)) return "undetermined";
+  const governs = telling.map(({ tier }) => tier.governs);
+  if (telling.some((one) => isStated(one) && one.tier.governs === "not_without_counsel")) return "not_without_counsel";
+  if (telling.length === 0 || !telling.every(isStated)) return "undetermined";
   return STRICTER.findLast((one) => governs.includes(one)) ?? "undetermined";
 }
 
@@ -152,7 +157,7 @@ function ofFamily(state: State, project: Id<string>): (Told & { readonly kinds: 
     acts.push(...told.map((act) => ({ action: one.action, act })));
   }
   const kinds = [...new Set(out.map(({ kind }) => kind as string))].sort();
-  return { acts, risk: riskOf(out.filter((one) => one.claimsBreach)), kinds };
+  return { acts, risk: riskOf(out.filter(tellsOfBreach)), kinds };
 }
 const byDay = (acts: readonly Act[]): readonly Act[] =>
   acts
@@ -230,9 +235,9 @@ function doneSince(state: State, project: Id<string>, from: number | null) {
   }
 }
 /** What an action's latest acts did to what is told of it: how many changed what is told as they were done, so that the
- *  same answer after two of them was another between; and how many might have changed the risk, whose values no history
- *  tells. */
-function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: number; readonly risk: number } {
+ *  same answer after two of them was another between; and how many might have, by what it carries and by its risk, whose
+ *  values no history tells. */
+function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: number; readonly untold: number } {
   const deeds = deedsIn(eyes, action);
   const since = deeds.slice(0, count);
   const takenBack = new Set(since.flatMap(({ did, entry }) => (did === "taken_back" ? (entry ?? []) : [])));
@@ -248,7 +253,7 @@ function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: n
   const hides = changes("confidential");
   const held = eyes.action(action);
   // Nor did one kept inside all along.
-  if (held === null || sendings.size === 0 || (held.confidential && hides === 0)) return { told: 0, risk: 0 };
+  if (held === null || sendings.size === 0 || (held.confidential && hides === 0)) return { told: 0, untold: 0 };
   const changed = since.filter((one, at) => {
     if (one.did === "recorded" || one.did === "taken_back") return one.entry !== null && sendings.has(one.entry);
     return (
@@ -256,12 +261,11 @@ function doneTo(eyes: Eyes, action: ActionId, count: number): { readonly told: n
       (isEnd(one.what) || isEnd(deeds.slice(at + 1).find((before) => before.did === "moved")?.what ?? null))
     );
   }).length;
-  const claims = changes("claims_breach");
-  // Whether it is told as context goes by whether it claims a breach; and the risk is of those that claim one alone.
-  const isContext = kindNow(eyes.state.given.actions, held.kind)?.evidenceSeeking === true;
+  // Whether it is told as context goes by the statements it carries; and the risk is of those that tell of a breach alone.
+  const carries = changes("states");
   return {
-    told: changed + hides + (isContext ? claims : 0),
-    risk: claims + (held.claimsBreach || claims > 0 ? changes("tier") : 0),
+    told: changed + hides,
+    untold: carries + (tellsOfBreach(held) || carries > 0 ? changes("tier") : 0),
   };
 }
 
@@ -294,9 +298,9 @@ function movedSince(state: State, project: Id<string>, position: string | null) 
     const eyes = new Eyes(state, state.given.whole());
     const each = [...done].map(([action, count]) => doneTo(eyes, action, count));
     moved = each.some((one) => one.told > 1);
-    const risks = each.reduce((sum, { risk }) => sum + risk, 0);
+    const untold = each.reduce((sum, one) => sum + one.untold, 0);
     const releases = changesSince(state, from.profile, kinds);
-    isUntold = own.acts.length > 0 && (releases === null || risks + releases > 1);
+    isUntold = own.acts.length > 0 && (releases === null || untold + releases > 1);
   }
   // What this family tells is in fixed sentences, with no words that could be removed.
   let expunged = false;
