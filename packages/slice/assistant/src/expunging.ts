@@ -19,6 +19,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
+import type { SaidBefore } from "@civicsmith/slice-run-kinds";
 import { type ExpungingWith, forgetRunWeb, type WebForgotten } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
 import { ASSISTANT_LIMITS, act } from "./declare.ts";
@@ -29,6 +30,7 @@ import { inSession, type Run, runAt, runFor } from "./runs.ts";
 import { runIn, State } from "./state.ts";
 import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, UNWATCHED, WORDS } from "./tables.ts";
 import { accept, asText, lineOf, orNothing, refuse } from "./values.ts";
+import { allWordsOf, askedOf, dropWords, putWords, wordsOf } from "./words.ts";
 
 /** What keeps an expunging from being made, by the code it is refused by. */
 export type Kept = "ground_incomplete" | "hold_in_place" | "hold_unknown";
@@ -132,6 +134,70 @@ function removesRun(state: State, tx: Transaction, run: Run, expunging: Expungin
   return accept(true);
 }
 
+/** Removes from what a run was asked the turns that `goes` names, with every note its AI made since, which may tell of
+ *  them; and has one at work begin its step again without them. It answers whether there were any. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function removesTurns(
+  state: State,
+  tx: Transaction,
+  run: Run,
+  goes: (turn: SaidBefore) => boolean,
+  expunging: ExpungingWith,
+): Outcome<boolean, Kept> {
+  const answer = run.openedBy === "standing" ? 0 : 1;
+  const words = wordsOf(state, run, answer, "asked");
+  const asked = words?.asked ?? null;
+  if (words === null || asked === null || !("before" in asked) || !asked.before.some(goes)) return accept(false);
+  const removed = removes(tx, WORDS, { n: run.n, answer, kind: "asked", id: "" }, expunging);
+  if (!removed.ok) return removed;
+  putWords(tx, run, answer, "asked", {
+    ...words,
+    asked: { ...asked, before: asked.before.filter((one) => !goes(one)) },
+  });
+  const { work } = run;
+  const toward = work?.answer ?? 1;
+  for (const kind of ["answered", "sent_back"] as const)
+    for (const { id } of allWordsOf(state, run, toward, kind)) {
+      const went = removes(tx, WORDS, { n: run.n, answer: toward, kind, id }, expunging);
+      if (!went.ok) return went;
+    }
+  if (work?.state === "working") move(state, tx, run.n, { event: "begun_again" });
+  if (work?.state === "waiting" && work.wait?.for === "login") {
+    // The address it waits at may be one that a turn told: the step asks for it again where it still may.
+    dropWords(tx, run, toward, "address");
+    move(state, tx, run.n, { event: "resumed" });
+  }
+  return accept(true);
+}
+/** Removes what a run said from every later run it was given back in, whether that goes on or its answer still waits; each
+ *  by what a hold says of that one's project. It answers by what any of it was kept. */
+async function removesGivenBack(
+  state: State,
+  { ground, by }: Pick<ExpungingWith, "ground" | "by">,
+  id: string,
+  reason: string,
+): Promise<Kept | null> {
+  let kept: Kept | null = null;
+  const said = ({ run }: SaidBefore) => run === id;
+  for (const { n } of state.rows(sql`SELECT DISTINCT n FROM ${WORDS} WHERE kind = 'asked' ORDER BY n`)) {
+    const run = runAt(state, Number(n));
+    const asked = run === null ? null : (askedOf(state, run, 1)?.asked ?? null);
+    if (run === null || asked === null || !("before" in asked) || !asked.before.some(said)) continue;
+    const went = await askHold(state.given.store, holdOver(run), (hold) =>
+      state.transact(by, (tx): Outcome<boolean, Kept> => {
+        const now = runAt(state, run.n);
+        const removed = now === null ? accept(false) : removesTurns(state, tx, now, said, { ground, by, hold });
+        if (removed.ok && removed.value)
+          keepExpunged(state, tx, String(run.run ?? run.n), run.project, { ground, by, hold }, reason);
+        return removed;
+      }),
+    );
+    if (!went.ok) kept = went.code;
+    else await carryOn(state, run.n);
+  }
+  return kept;
+}
+
 export const expungeFromAssistant: typeof C.expungeFromAssistant = act(
   "expunge_from_assistant",
   parseExpunge,
@@ -142,7 +208,7 @@ export const expungeFromAssistant: typeof C.expungeFromAssistant = act(
 export async function expunges(
   state: State,
   ctx: CallContext,
-  { what, ground: named, reason: given }: ExpungeAsked,
+  { what, ground: named, reason: stated }: ExpungeAsked,
 ): Promise<
   Outcome<
     { readonly expunged: true },
@@ -153,14 +219,14 @@ export async function expunges(
   const ground = named as ExpungeGround;
   const first = judge(state, ctx, what);
   if (!first.ok) return first;
-  const reason = lineOf(given, ASSISTANT_LIMITS.words);
+  const reason = lineOf(stated, ASSISTANT_LIMITS.words);
   if (reason === null)
     return refuse("words_malformed", {
       facts: [
         { name: "field", value: "reason" },
-        ...([...given].length > ASSISTANT_LIMITS.words
+        ...([...stated].length > ASSISTANT_LIMITS.words
           ? [
-              { name: "size", value: [...given].length },
+              { name: "size", value: [...stated].length },
               { name: "bound", value: ASSISTANT_LIMITS.words },
             ]
           : []),
@@ -196,11 +262,14 @@ export async function expunges(
   if (!removed.ok) return removed;
   await carryOn(state, n);
   if (id === null) return accept({ expunged: true });
-  // What the run had of the web goes last, so that the act, given again after a stop, finds what is left of it.
+  // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
+  // finds what is left of them.
+  const given = await removesGivenBack(state, { ground, by }, id, reason);
   const kept = await removesWeb(state, { ground, by }, over, (tx, expunging) =>
     forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
   );
-  return kept === null ? accept({ expunged: true }) : refuse(kept);
+  const left = given ?? kept;
+  return left === null ? accept({ expunged: true }) : refuse(left);
 }
 
 export const assistantExpungedUnderHold: typeof C.assistantExpungedUnderHold = (assistant, after, limit) => {

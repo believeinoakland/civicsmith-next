@@ -14,7 +14,7 @@ import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "
 import { resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
 import { type ExpungingWith, forgetWebOf } from "@civicsmith/slice-run-web";
 import { leftOver, letGo } from "./answers.ts";
-import { holdOver, type Kept, keepExpunged, removes, removesWeb } from "./expunging.ts";
+import { holdOver, type Kept, keepExpunged, removes, removesTurns, removesWeb } from "./expunging.ts";
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { answersOver, readingsOf, restsOf } from "./read.ts";
@@ -132,14 +132,10 @@ function removesFrom(
     return removed;
   };
   const ran = readers(state, document);
-  const asked = run.openedBy === "standing" ? 0 : 1;
-  const words = wordsOf(state, run, asked, "asked");
-  if (words !== null && words.asked !== null && quotes(words, ran)) {
-    const removed = remove(asked, "asked");
-    if (!removed.ok) return removed;
-    putWords(tx, run, asked, "asked", { ...words, asked: withoutTurns(words.asked, (one) => !ran.has(one as RunId)) });
-    atWork = true;
-  }
+  // What a member said themselves stays; what the assistant said may quote it.
+  const turns = removesTurns(state, tx, run, (one) => one.by === "assistant" && ran.has(one.run as RunId), expunging);
+  if (!turns.ok) return turns;
+  if (turns.value) went = true;
   for (const { n, answer } of answersOver(state, document)) {
     if (n !== run.n) continue;
     const rests = restsOf(state, run, answer, "read");

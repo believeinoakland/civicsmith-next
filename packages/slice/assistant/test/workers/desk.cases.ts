@@ -4,10 +4,12 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { showDocument, showMembers } from "@civicsmith/slice-run-web";
+import { planStep, stepFinds } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, HOUR, id, MINUTE, SCHEDULER, TIPS } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
-import { ASSISTANT_PACKAGE, attendRun, directRunLogin, runMandate, stopRun } from "../../contract.ts";
+import { opened } from "@civicsmith/world/slice-inquiry";
+import { ASSISTANT_PACKAGE, attendRun, directRunLogin, readRun, runMandate, stopRun } from "../../contract.ts";
 import { silentFrom } from "../../src/calls.ts";
 import { move } from "../../src/moves.ts";
 import { holdOpening } from "../../src/openings.ts";
@@ -17,7 +19,7 @@ import { runIn } from "../../src/state.ts";
 import { CAPTURE, LOGIN, OWED, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { wordsOf } from "../../src/words.ts";
-import { call, composed, driver, GUIDE, joins, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
+import { asksOf, call, composed, driver, GUIDE, joins, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
 
 export const Cases = casesObject({
   // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
@@ -67,7 +69,7 @@ export const Cases = casesObject({
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
   "the last use a bound allows passes the gate and the next is refused, and a call counts once by what was said of it":
     async (state, env) => {
-      const { w, own, desk, begin, kept, held, ordered, did, uses, spent, ends } = driver(state, env);
+      const { w, own, desk, begin, kept, held, ordered, did, uses, spent, ends, proposals } = driver(state, env);
       await w.ready();
       const { document } = await bring(w, PAID);
       w.now.door.set(READS, () => ({ document, words: PAID }));
@@ -81,8 +83,11 @@ export const Cases = casesObject({
       assert.deepEqual([spent(run).calls, spent(run).sent, spent(run).tokens], [1, 3_000, 17_000]);
       // While it is under way nothing heard of the worker is no silence.
       assert.equal(silentFrom(own, kept(run)), w.clock.now() + 25 * MINUTE);
-      await desk.told(held(run), plan.step, call("call-1", { input: 900 }));
+      const trouble = { what: "limit", until: null } as const;
+      await desk.told(held(run), plan.step, { ...call("call-1", { input: 900 }), trouble });
       assert.equal(spent(run).tokens, 16_900);
+      await desk.toldLater({ ...call("call-1"), trouble });
+      assert.deepEqual(w.paying.troubles, ["limit"]);
       for (const _ of [1, 2])
         assert.deepEqual(await desk.toldLater(call("call-1", { input: 1, output: 100 })), { known: true });
       assert.equal(spent(run).tokens, 1_000);
@@ -98,8 +103,10 @@ export const Cases = casesObject({
       assert.deepEqual(await uses(run, look, "use-3"), { said: JSON.stringify({ refused: "bound_spent" }) });
       // It still writes from what it has, and ends for the bound.
       const compose = await ordered(run, did(look, NOTES));
-      await desk.next(held(run), did(compose, composed([quote(document)])));
+      // What it would propose all the same doesn't go out.
+      await desk.next(held(run), did(compose, composed([quote(document)], [GUIDE])));
       assert.deepEqual(ends(run), { why: "bound", bound: "looks", at: "look" });
+      assert.deepEqual(proposals(run), []);
       assert.equal(wordsOf(own, kept(run), 1, "result")?.is, "answer");
       // A call that comes too late is counted all the same.
       const other = await begin({ bounds: { calls: 1 } });
@@ -311,5 +318,196 @@ export const Cases = casesObject({
     assert.equal(reader(await w.as("bo"), id(run)), null);
     await w.done("ann", stopRun, { run });
     assert.equal(reader(await w.as(SCHEDULER), id(run)), null);
+  },
+
+  // canon:19f91f — A failure is always explained to the member it affects, in plain words, and nothing fails silently
+  // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+  // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+  "a use, a leave and a step asked twice at once are done and counted once": async (state, env) => {
+    const { w, own, desk, begin, held, ordered, did, uses, spent, proposals } = driver(state, env);
+    await w.ready();
+    const { document } = await bring(w, PAID);
+    const waits = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    const { door, accounts } = own.given;
+    const { credential } = accounts;
+    Object.assign(own.given, {
+      door: async (request: Parameters<typeof door>[0]) => {
+        // What is on its way is slower than the list of what is held.
+        await waits(String(request.op) === "propose_guide" ? 100 : 5);
+        return door(request);
+      },
+    });
+    Object.assign(accounts, {
+      credential: async (...given: Parameters<typeof credential>) => {
+        await waits(5);
+        return credential(...given);
+      },
+    });
+    const run = await begin();
+    const plan = await ordered(run);
+    const leave = () => desk.leave(held(run), { id: "call-1", step: plan.step, sends: 300 });
+    const [first, second] = await Promise.all([leave(), leave()]);
+    assert.ok("presents" in first && "presents" in second);
+    assert.deepEqual([spent(run).calls, spent(run).sent], [1, 300]);
+    const look = await ordered(run, did(plan, PLAN));
+    const twice = (name: string) => Promise.all([uses(run, look, name), uses(run, look, name)]);
+    w.now.door.set(READS, () => ({ document, words: PAID }));
+    const [said, again] = await twice("use-1");
+    assert.deepEqual(said, again);
+    w.now.door.set(READS, () => ({ ok: false, code: "arguments_malformed" }));
+    await twice("use-2");
+    assert.deepEqual([spent(run).looks, spent(run).pages], [1, 1]);
+    let made = 0;
+    w.now.door.set("open_guide_proposals", () => []);
+    w.now.door.set("propose_guide", () => {
+      made += 1;
+      return { made: { proposal: `WP-${made}` } };
+    });
+    const wrote = did(await ordered(run, did(look, NOTES)), composed([], [GUIDE]));
+    const sending = desk.next(held(run), wrote);
+    await waits(40);
+    assert.deepEqual(await Promise.all([sending, desk.next(held(run), wrote)]), [{ halt: true }, { halt: true }]);
+    assert.deepEqual([made, proposals(run), spent(run).proposals], [1, ["held"], 1]);
+    assert.deepEqual(
+      (await w.done("ann", readRun, { run })).made.map(({ as }) => as),
+      [{ proposal: "WP-1" }],
+    );
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+  "a proposal is taken for held only where it is this run's, is not sent again where its owner can't be asked, and is counted by itself where it has no id":
+    async (state, env) => {
+      const { w, desk, begin, held, ordered, did, spent, ends, proposals } = driver(state, env);
+      await w.ready();
+      let open: object[] | null = [];
+      let made = 0;
+      let isStopped = true;
+      w.now.door.set("open_guide_proposals", () => (open ?? { ok: false, code: "position_malformed" }) as JsonValue);
+      w.now.door.set("propose_guide", () => {
+        if (isStopped) throw new Error("a stop");
+        made += 1;
+        return { made: { proposal: `WP-${made}` } };
+      });
+      const cutOff = async () => {
+        const run = await begin();
+        const look = await ordered(run, did(await ordered(run), PLAN));
+        const wrote = did(await ordered(run, did(look, NOTES)), composed([], [GUIDE]));
+        isStopped = true;
+        await assert.rejects(desk.next(held(run), wrote));
+        isStopped = false;
+        return { run, again: () => desk.next(held(run), wrote) };
+      };
+      const sent = JSON.stringify(JSON.parse(GUIDE.takes));
+      // Another run's says whose it is; this one's never went out, and does now.
+      const mine = await cutOff();
+      open = [{ sent, as: { proposal: "WP-OTHER" }, by: "ai:AIC-OTHER" }];
+      await mine.again();
+      assert.deepEqual([made, proposals(mine.run)], [1, ["held"]]);
+      // One whose owner doesn't say is another's where that run was answered it.
+      const next = await cutOff();
+      open = [{ sent, as: { proposal: "WP-1" } }];
+      await next.again();
+      assert.deepEqual([made, proposals(next.run)], [2, ["held"]]);
+      const unasked = await cutOff();
+      open = null;
+      await unasked.again();
+      assert.deepEqual([made, proposals(unasked.run), spent(unasked.run).proposals], [2, ["not_known"], 1]);
+      assert.deepEqual(
+        (await w.done("ann", readRun, { run: unasked.run })).made.map(({ as }) => as),
+        ["not_known"],
+      );
+
+      // Two places in one document share its id, and are two; past the bound none goes out, and it was sending then.
+      w.now.door.set("propose_guide", () => ({ made: { within: "INFO-2026-aaaaaaaaaaaaaaaa" } }));
+      const run = await begin({ bounds: { proposals: 2 } });
+      const look = await ordered(run, did(await ordered(run), PLAN));
+      const compose = await ordered(run, did(look, NOTES));
+      const place = (guide: string) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal: { guide } }) });
+      await desk.next(held(run), did(compose, composed([], ["one", "two", "three"].map(place))));
+      assert.deepEqual([proposals(run), spent(run).proposals], [["held", "held"], 2]);
+      assert.deepEqual(ends(run), { why: "bound", bound: "proposals", at: "send" });
+    },
+
+  // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+  "a telephone number or a verdict of one word is sent back, and an id, a date or a name of one is not": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, ordered, did } = driver(state, env);
+    await w.ready();
+    const run = await begin();
+    const look = await ordered(run, did(await ordered(run), PLAN));
+    const compose = await ordered(run, did(look, NOTES));
+    const of = (...role: string[]) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal: { role } }) });
+    const given = [of("415-555-0134"), of("corrupt"), of("INFO-2026-aaaaaaaaaaaaaaaa", "2026-03-05", "Garcia")];
+    const mend = await ordered(run, did(compose, composed([], given)));
+    const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
+    assert.deepEqual(
+      back.map(({ why }) => why),
+      [["contact_given"], ["verdict_given"]],
+    );
+  },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  "a turn said before goes from a step under way once a document its run had read may be read no more": async (
+    state,
+    env,
+  ) => {
+    const { w, desk, begin, held, ordered, did, uses, ends } = driver(state, env);
+    await w.ready();
+    const { document } = await bring(w, PAID);
+    w.now.door.set(READS, () => ({ document, words: PAID }));
+    const over = { kind: "record", item: null } as const;
+    const said = await begin({ over });
+    const look = await ordered(said, did(await ordered(said), PLAN));
+    await uses(said, look, "use-1");
+    const compose = await ordered(said, did(look, NOTES));
+    await desk.next(held(said), did(compose, composed([quote(document)])));
+    assert.deepEqual(ends(said), { why: "finished" });
+    const before = [{ by: "assistant", words: PAID, run: said }] as const;
+    const run = await begin({ over, asked: { is: "ask", words: "And then?", before } });
+    const plan = await ordered(run);
+    assert.ok(JSON.stringify(plan).includes("$5,000"));
+    await limit(w, document, [id(TIPS)]);
+    assert.deepEqual(await desk.leave(held(run), { id: "call-1", step: plan.step, sends: 30 }), { halt: true });
+    const anew = await ordered(run);
+    assert.ok(anew.step !== plan.step && !JSON.stringify(anew).includes("$5,000"));
+  },
+
+  // canon:ysgr1e — A member or the system may do a step, and its record says which
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "what a run raised in a step is that step's product, though a stop came as it was being told": async (state, env) => {
+    const { w, own, desk, begin, held, ordered, did, proposals } = driver(state, env);
+    await w.ready();
+    const { document } = await bring(w, PAID);
+    const question = await opened(w, "Was the audit paid for?");
+    const planned = await w.done("ann", planStep, {
+      ...{ work: "Read the minutes of the board", place: { on: "questions", questions: [question] } },
+      ...{ project: null, day: null, apart: [], start: false },
+    });
+    const { step } = planned.step;
+    const raised = await opened(w, "Who signed for the audit?");
+    w.now.door.set("surface_question", () => ({ made: { thing: raised } }));
+    const run = await begin({ over: { kind: "question", item: question }, asked: { is: "step", step } });
+    let order = await ordered(run);
+    while (order.name !== "compose") order = await ordered(run, did(order, order.name === "plan" ? PLAN : NOTES));
+    const { transact } = own;
+    Object.assign(own, {
+      transact: (...given: Parameters<typeof transact>) => {
+        const answer = transact.apply(own, given);
+        if (proposals(run)[0] === "held") throw new Error("a stop");
+        return answer;
+      },
+    });
+    const says = { suggests: [], proposals: [asksOf(document)] };
+    await assert.rejects(desk.next(held(run), did(order, says)));
+    Object.assign(own, { transact });
+    await w.settle();
+    const found = await w.done("ann", stepFinds, { step, after: null, limit: 9 });
+    assert.deepEqual(
+      found.items.flatMap((one) => (one.found === "product" ? [one.product] : [])),
+      [{ record: raised }],
+    );
   },
 });

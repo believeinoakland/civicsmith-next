@@ -303,6 +303,19 @@ export const testConnection: typeof C.testConnection = act("test_connection", pa
   rung: "reversible",
   neverUndone: false,
 });
+/** Why nothing was asked, by the codes in which the act has it: what is wrong with the account or with what it presents.
+ *  A hold that lapsed meanwhile left no room. */
+const NOT_ASKED = {
+  not_connected: "not_connected",
+  account_stopped: "account_stopped",
+  account_absent: "account_absent",
+  no_ai_offered: "no_ai_offered",
+  seal_key_missing: "seal_key_missing",
+  secret_unreadable: "secret_unreadable",
+  room_taken: "room_taken",
+  hold_absent: "room_taken",
+} as const;
+const wasNotAsked = (code: string): code is keyof typeof NOT_ASKED => Object.hasOwn(NOT_ASKED, code);
 type Tested = {
   readonly answered: boolean;
   readonly answeredBy: string | null;
@@ -323,6 +336,7 @@ export async function tests(state: State, ctx: CallContext, { account }: { reado
       present: true,
     });
     if (!said.ok && said.code === "assistant_unavailable") return refuse("assistant_unavailable");
+    if (!said.ok && said.trouble === null && wasNotAsked(said.code)) return refuse(NOT_ASKED[said.code]);
     return accept<Tested>({
       answered: said.ok,
       answeredBy: said.ok ? said.model : null,

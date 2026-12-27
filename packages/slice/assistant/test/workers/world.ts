@@ -482,8 +482,10 @@ const TOOLS: readonly ToolGiven[] = [
       open: {
         op: openGuideProposals,
         args: () => ({ request: null, after: null, limit: 200 }),
-        same: (answer: Json, sent: Json) =>
-          (answer as { sent: string; as: never }[]).find((one) => one.sent === JSON.stringify(sent)) ?? null,
+        same: (answer: Json, sent: Json, _run: RunId, isOurs: (id: string, by: string | null) => boolean) =>
+          (answer as { sent: string; as: { proposal: string }; by?: string }[]).find(
+            (one) => one.sent === JSON.stringify(sent) && isOurs(one.as.proposal, one.by ?? null),
+          ) ?? null,
       },
     },
   },

@@ -105,6 +105,8 @@ export function seeing(state: State, ctx: CallContext, run: Run): (of: WordsOf |
 
 /** The bounds that count what a run looked at and proposed, each of which a call is told of what it may see alone. */
 export const SEEN_BOUNDS = ["looks", "pages", "proposals"] as const satisfies readonly Bound[];
+export const countsWhatWasSeen = (bound: Bound): bound is (typeof SEEN_BOUNDS)[number] =>
+  (SEEN_BOUNDS as readonly Bound[]).includes(bound);
 export type Counted = {
   readonly did: { readonly [B in (typeof SEEN_BOUNDS)[number]]: number };
   /** Whether something was counted that the call may not see, or of which it can't be told, as in a copy put back. */
@@ -119,7 +121,7 @@ export type Proposal = {
   readonly id: string;
   readonly op: OpName;
   readonly state: "sending" | "held" | "was_done" | "refused" | "not_known";
-  readonly as: { readonly proposal: string } | { readonly thing: string } | null;
+  readonly as: { readonly proposal: string } | { readonly thing: string } | { readonly within: string } | null;
 };
 /** A use of a tool that counts: one given back does not. */
 const COUNTS = ["asked", "answered"] as const;
@@ -146,7 +148,7 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
         id: asText(row.id),
         op: asText(row.op) as OpName,
         state: asText(row.state) as Proposal["state"],
-        as: held === null ? null : row.held_as === "proposal" ? { proposal: held } : { thing: held },
+        as: held === null ? null : ({ [asText(row.held_as)]: held } as Proposal["as"]),
       };
     });
   const did = {

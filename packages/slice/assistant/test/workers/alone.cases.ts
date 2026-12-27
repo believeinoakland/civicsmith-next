@@ -10,6 +10,7 @@ import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import {
   answerRunWait,
   answerTaken,
+  attendRun,
   finds,
   measuredFalseAlarms,
   readRun,
@@ -130,7 +131,7 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const { w, reader, told, allow, read, ordered, desk, held } = reading(state, env);
+    const { w, own, reader, told, allow, read, ordered, desk, held } = reading(state, env);
     await w.ready();
     const open = (await bring(w, PAID)).document;
     // An account that serves no such work keeps the question from being read; one at its limit is waited for.
@@ -158,6 +159,14 @@ export const Cases = casesObject({
     await w.done("ann", stopRun, { run: other });
     assert.deepEqual(await read("STQ-2", "STN-4", open), { ok: false, code: "reading_off" });
     assert.notEqual(ran(await allow("STQ-2")), other);
+    // What keeps a run from AI by a code of its own is told by one that news is told by.
+    const kept = ran(await allow("STQ-3"));
+    await read("STQ-3", "STN-5", open);
+    Object.assign(own.given, { materialForAi: () => ({ ok: false, code: "material_kept_away" }) });
+    assert.deepEqual(await desk.next(held(kept), null), { halt: true });
+    await w.settle();
+    assert.deepEqual(told.at(-1), { news: "STN-5", came: { read: false, why: "project_kept_away" } });
+    assert.deepEqual(await read("STQ-3", "STN-6", open), { ok: false, code: "project_kept_away" });
   },
 
   // canon:trqgam — Partial results survive, and a resumed run continues from its own log
@@ -311,6 +320,7 @@ export const Cases = casesObject({
         [document, { bears: "supports", how: `"${PAID}"`, falseAlarms: figure }, null, null],
       );
       assert.equal(measuredFalseAlarms(w.assistant)(run as never), "0.1250");
+      w.paying.now.falseAlarms = null;
       const shown = await w.done("ann", readRun, { run });
       assert.deepEqual([shown.for, runMember(w.assistant)(await w.as("ann"), run as never)], [null, null]);
       assert.deepEqual(runInstructions(w.assistant)(run as never), shown.conditions.instructions);
@@ -322,6 +332,17 @@ export const Cases = casesObject({
       w.clock.advance(DAY);
       await w.settle();
       assert.equal(w.credentials.explored.length, 2);
+      // One that moves to an AI for which none was measured says nothing of how often that is wrong; and nobody is waited
+      // for where nobody could answer.
+      const second = w.credentials.explored[1]?.run ?? assert.fail("nothing was explored");
+      w.paying.now.falseAlarms = { invented: figure, matters: null, tested: {} as never };
+      const planned = await ordered(second);
+      w.paying.now.falseAlarms = null;
+      const looks = await ordered(second, did(planned, PLAN));
+      assert.equal(measuredFalseAlarms(w.assistant)(second as never), null);
+      w.paying.now.explores = "unattended_ruled_out";
+      assert.deepEqual(await desk.next(held(second), did(looks, NOTES)), { halt: true });
+      assert.deepEqual(kept(second).end?.end, { why: "refused", code: "unattended_ruled_out" });
 
       const id1 = find?.find ?? "";
       assert.equal(await w.refused("dee", setFindAside, { find: "AFIND-1", why: null }), "find_absent");
@@ -389,6 +410,9 @@ export const Cases = casesObject({
       assert.deepEqual(await w.done("ann", testConnection, { account: "AIACCT-team" }), {
         ...{ answered: true, answeredBy: "one-1", trouble: null },
       });
+      w.paying.now.presentsNothing = "secret_unreadable";
+      assert.equal(await w.refused("ann", testConnection, { account: "AIACCT-team" }), "secret_unreadable");
+      w.paying.now.presentsNothing = null;
       w.worker.is = "worker_absent";
       assert.equal(await w.refused("ann", testConnection, { account: "AIACCT-team" }), "assistant_unavailable");
     },
@@ -416,5 +440,86 @@ export const Cases = casesObject({
       ...{ discharged: false, why: "no_open_debt" },
     });
     assert.equal(await w.refused("ann", startRun, {} as never), "arguments_malformed" as ForeignCode);
+  },
+
+  // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+  "a run paused while its provider is down is moved by whatever that comes to, and by its member's coming back": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, kept, ordered, did, desk, held } = driver(state, env);
+    await w.ready();
+    const down = { code: "provider_down" } as const;
+    const paused = async () => {
+      w.paying.now.refuses = null;
+      const run = await begin();
+      const plan = await ordered(run);
+      w.clock.advance(4 * MINUTE);
+      w.paying.now.refuses = () => down;
+      await desk.next(held(run), did(plan, PLAN));
+      assert.deepEqual(kept(run).work?.wait, { for: "paused" });
+      return run;
+    };
+    /** The worker asks for the step again, as it does once it is given the run. */
+    const goesOn = async (run: string) => {
+      w.clock.advance(6 * MINUTE);
+      await w.settle();
+      assert.equal(kept(run).work?.state, "working");
+      await desk.next(held(run), null);
+    };
+    const off = await paused();
+    w.paying.now.refuses = () => ({ code: "account_off" });
+    await goesOn(off);
+    assert.deepEqual(kept(off).end?.end, { why: "refused", code: "account_off" });
+
+    const moves = await paused();
+    const payer = { kind: "member", member: actor("bo") } as const;
+    const next = { account: "AIACCT-bo" as AiAccountId, payer, adds: { known: false } } as const;
+    w.paying.now.refuses = () => ({ code: "payer_not_agreed", next });
+    await goesOn(moves);
+    assert.deepEqual(kept(moves).work?.wait, { for: "payer", next });
+
+    const back = await paused();
+    await w.done("ann", attendRun, { run: back });
+    await desk.next(held(back), null);
+    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [], movesAt: null });
+    // The others are offered as they are now, in the same wait.
+    const since = kept(back).work?.since;
+    const other = {
+      ...{ account: w.paying.line("AIACCT-other", { kind: "team" }), ai: "ai-1" as never },
+      ...{ adds: { known: false } as const, recipientToTell: null },
+    } as const;
+    w.paying.now.others = [other];
+    w.clock.advance(6 * MINUTE);
+    await w.done("ann", attendRun, { run: back });
+    await w.settle();
+    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [other], movesAt: null });
+    assert.equal(kept(back).work?.since, since);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a run heard of while the batch is at another is not taken for silent": async (state, env) => {
+    const { w, own, begin, kept, ordered, desk, held } = driver(state, env);
+    await w.ready();
+    const bounds = { minutes: 30 };
+    const [first, second] = [await begin({ bounds }), await begin({ bounds })];
+    await ordered(first);
+    const { step } = await ordered(second);
+    w.clock.advance(11 * MINUTE);
+    const before = held(second);
+    const { agent } = own.given;
+    const { takeUp } = agent;
+    let leave: object | null = null;
+    Object.assign(agent, {
+      takeUp: async (given: Parameters<typeof takeUp>[0]) => {
+        leave ??= await desk.leave(before, { id: "call-1", step, sends: 30 });
+        return takeUp(given);
+      },
+    });
+    await w.settle();
+    assert.ok(leave !== null && "presents" in leave);
+    assert.equal(kept(first).work?.silences, 1);
+    assert.deepEqual([kept(second).work?.silences, held(second).segment], [0, before.segment]);
   },
 });

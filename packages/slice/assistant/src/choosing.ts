@@ -16,7 +16,7 @@ import type {
 } from "@civicsmith/slice-ai-use";
 import type * as C from "../contract.ts";
 import { stepsOf } from "./asking.ts";
-import { answersOf, type Run, type WaitKept, type Work } from "./runs.ts";
+import { answersOf, mayBeAttended, type Run, type WaitKept, type Work } from "./runs.ts";
 import { leftOf } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, MOVED, RUN, WORK } from "./tables.ts";
@@ -175,12 +175,15 @@ const said = <T>(value: T | undefined, what: string): T =>
 export async function becomes(
   state: State,
   ctx: CallContext,
-  run: Pick<Run, "openedBy">,
+  run: Pick<Run, "openedBy" | "member">,
   asked: UseAsked | { readonly present: false },
   { code, detail }: Extract<Choice, { readonly ok: false }>,
 ): Promise<Held> {
   const refused = { end: { why: "refused", code: code as string as ForeignCode } } as const;
-  switch (BECOMES[code]) {
+  const as = BECOMES[code];
+  // The team's own runs have no member to wait for.
+  if (run.member === null && (as === "payer" || as === "recipient")) return refused;
+  switch (as) {
     case "others":
       if (!asked.present || !("room" in asked)) return { wait: { for: "paused" } };
       return {
@@ -199,7 +202,7 @@ export async function becomes(
     case "asks_again":
       return { wait: { for: "until", until: null } };
     case "member":
-      return run.openedBy === "standing" ? refused : { wait: { for: "member", ruledOut: detail.ruledOut ?? [] } };
+      return !mayBeAttended(run) ? refused : { wait: { for: "member", ruledOut: detail.ruledOut ?? [] } };
     case "fault":
       throw new TypeError("assistant: what a step was chosen for is malformed");
     case "ends":
@@ -258,8 +261,10 @@ export async function chooses(
 export function keepChosen(state: State, tx: Transaction, run: Run & { readonly work: Work }, chosen: Chosen): void {
   const now: Instant = state.instant();
   runIn(tx, sql`UPDATE ${WORK} SET hold = ${chosen.hold} WHERE n = ${run.n}`);
-  if (chosen.falseAlarms !== null)
-    runIn(tx, sql`UPDATE ${RUN} SET false_alarms = ${written(chosen.falseAlarms)} WHERE n = ${run.n}`);
+  // Of an AI for which none was measured nothing is said, whatever was of the one before.
+  // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
+  const alarms = chosen.falseAlarms === null ? null : written(chosen.falseAlarms);
+  runIn(tx, sql`UPDATE ${RUN} SET false_alarms = ${alarms} WHERE n = ${run.n}`);
   runIn(tx, sql`UPDATE ${ANSWER} SET ai = ${chosen.ai} WHERE n = ${run.n} AND answer = ${run.work.answer}`);
   const from = chosen.movedFrom;
   if (from === null) return;

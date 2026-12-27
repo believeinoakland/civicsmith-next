@@ -31,7 +31,8 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
 
 /** A run, what it was formed under and what it was allowed, for good; and its end, once it has one, which `move` alone
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
- *  by. `moved` is when it last moved. `cut_short` says that it was ended as it was being opened. `false_alarms` is what `Chosen.falseAlarms` said.
+ *  by. `moved` is when it last moved. `cut_short` is 1 once it was ended as it was being opened, and 2 once the
+ *  credential that had opened it is revoked too. `false_alarms` is what `Chosen.falseAlarms` said.
  *  `finished` numbers the runs in the order they ended. No word that was asked, read or answered stands here, nor an
  *  address. */
 export const RUN = table(

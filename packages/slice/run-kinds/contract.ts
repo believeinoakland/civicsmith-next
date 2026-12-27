@@ -92,8 +92,11 @@ export type WordsOf = {
   readonly work: readonly { readonly project: Id<string>; readonly what: string }[];
 };
 /** What of a use was proposed, as its holder answers it: a proposal; another thing held, such as a passage, a question
- *  surfaced or a place in a theme; or `null` where there is none, as of what a member had done already. */
-export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thing: Id<string> } | null;
+ *  surfaced or a place in a theme; what has no id of its own, such as a place in a document that was flagged, by the
+ *  thing it is within, which two of them may share; or `null` where there is none, as of what a member had done
+ *  already. */
+export type ProposedAs =
+  { readonly proposal: WorkProposalId } | { readonly thing: Id<string> } | { readonly within: Id<string> } | null;
 /** An op an AI may be offered, by its owner's own handle; what it is for; and what its answer, plain data, can't say of
  *  itself, which the composition root says by a function for each.
  *
@@ -104,7 +107,9 @@ export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thin
  *    it was, for the log, `null` for a plain read.
  *  - `proposes`: what was proposed; everything that what was sent names; and by which look of its owner's one of the
  *    same content that this run sent before a stop is found, `null` only where the owner, given the same again, makes
- *    no second one. An op whose owner does neither is given as no tool until it does.
+ *    no second one. An op whose owner does neither is given as no tool until it does. `same` asks `isOurs` of each
+ *    that reads alike, by its id and who its owner says proposed it (`null` where it doesn't say), since another run
+ *    may have proposed the very same.
  *
  *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. The type ties the four together: an
  *  op that looks is given for a use that reads, one that proposes for a use that proposes or captures, and neither
@@ -137,7 +142,12 @@ type ProposesOf = {
   readonly open: {
     readonly op: OpOf<"look">;
     readonly args: (sent: JsonValue, run: RunId) => JsonValue;
-    readonly same: (answer: JsonValue, sent: JsonValue, run: RunId) => { readonly as: ProposedAs } | null;
+    readonly same: (
+      answer: JsonValue,
+      sent: JsonValue,
+      run: RunId,
+      isOurs: (id: string, by: string | null) => boolean,
+    ) => { readonly as: ProposedAs } | null;
   } | null;
 };
 

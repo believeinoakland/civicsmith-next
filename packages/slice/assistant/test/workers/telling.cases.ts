@@ -12,6 +12,7 @@ import {
   answersJudged,
   answerTaken,
   assistantExpungedUnderHold,
+  attendRun,
   draftMade,
   expungeFromAssistant,
   judgeAnswer,
@@ -27,6 +28,7 @@ import {
 import { runIn } from "../../src/state.ts";
 import { DRAFT, FIND, FIND_WORDS, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
+import { wordsOf } from "../../src/words.ts";
 import { asksOf, composed, driver, NOTES, PAID, PLAN, READS } from "./driver.ts";
 
 const KEPT_IN = "The consultant was paid twice.";
@@ -398,4 +400,59 @@ export const Cases = casesObject({
       await w.done("ann", answerTaken, { run: unwatched, mark: mark ?? "" });
       assert.deepEqual(await told("ann"), []);
     },
+
+  // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+  // canon:m3nb22 — A count is a disclosure
+  "a member who left still gets what was written when they find the run themselves, and its log names no bound they can't see":
+    async (state, env) => {
+      const { w, begin, reads, quotes, held, did, desk, uses, ordered } = telling(state, env);
+      await w.ready();
+      const open = { document: (await bring(w, PAID)).document, words: PAID };
+      const inTips = { document: (await bring(w, KEPT_IN)).document, words: KEPT_IN };
+      await limit(w, inTips.document, [id(TIPS)]);
+      const run = await begin({}, "bo");
+      const compose = await reads(run, open);
+      const claims = { words: "I have asked for the page to be captured.", says: "joins", rests: [] };
+      assert.equal((await ordered(run, did(compose, composed([quotes(open), claims])))).name, "mend");
+      const bounded = await begin({ bounds: { looks: 1 } }, "bo");
+      const look = await ordered(bounded, did(await ordered(bounded), PLAN));
+      const about = { about: "https://port.example/annex", at: at(w.clock.now()) };
+      w.now.door.set(READS, (args) => ({ ...inTips, ...(args as object) }));
+      await uses(bounded, look, "use-1", READS, about);
+      await uses(bounded, look, "use-2");
+      await desk.next(held(bounded), did(await ordered(bounded, did(look, NOTES)), composed([quotes(inTips)])));
+      const bounds = async () =>
+        (await w.done("bo", runLog, { run: bounded, after: null, limit: 9 })).items
+          .filter(({ endsRun }) => endsRun)
+          .map(({ bound }) => bound);
+      assert.deepEqual(await bounds(), [{ bound: "looks", limit: 1 }]);
+      w.here.projects.get(TIPS)?.joined.delete("bo");
+      assert.deepEqual(await bounds(), [null]);
+      assert.equal(await w.refused("bo", attendRun, { run }), "run_closed");
+      const left = await w.done("bo", runProgress, { run });
+      assert.deepEqual(words(left.result), [`"${PAID}"`]);
+    },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "what a run said goes with it from a later run it was given back in": async (state, env) => {
+    const { w, own, begin, answers, quotes, ordered, did, kept } = telling(state, env);
+    await w.ready();
+    const open = { document: (await bring(w, PAID)).document, words: PAID };
+    const said = await begin();
+    await answers(said, [open], composed([quotes(open)]));
+    const before = [
+      { by: "member", words: "Who was the consultant?", run: said },
+      { by: "assistant", words: PAID, run: said },
+    ] as const;
+    const later = await begin({ asked: { is: "ask", words: "And then?", before } });
+    await ordered(later, did(await ordered(later), { ...PLAN, looks: ["the consultant"] }));
+    const at1 = kept(later).work?.step;
+    await w.done("ann", expungeFromAssistant, { what: { run: said }, ground: WHY, reason: "It names a source." });
+    assert.deepEqual(
+      [PAID, "consultant"].flatMap((one) => w.keeps(ASSISTANT_PACKAGE, one)),
+      [],
+    );
+    assert.deepEqual([kept(later).work?.state, kept(later).work?.step === at1], ["working", false]);
+    assert.deepEqual(wordsOf(own, kept(later), 1, "asked")?.asked, { is: "ask", words: "And then?", before: [] });
+  },
 });

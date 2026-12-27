@@ -192,6 +192,13 @@ export const Cases = casesObject({
       ["accepted", { over, asked: { is: "note", document, question } }],
       ["subject_absent", { over, asked: { is: "note", document: inTips, question } }],
       ["accepted", { over: TIPS_ITSELF, asked: { is: "read", document: inTips } }],
+      // Its member sees it, and a run over the record could not read it.
+      ["subject_absent", { asked: { is: "read", document: inTips } }],
+      ["subject_absent", { asked: { is: "explain", what: inTips, words: "What does it mean?", before: [] } }],
+      ["subject_absent", { asked: { is: "suggest", about: inTips } }],
+      ["accepted", { asked: { is: "explain", what: document, words: "What does it mean?", before: [] } }],
+      ["accepted", { asked: { is: "suggest", about: question } }],
+      ["subject_absent", { asked: { is: "suggest", about: inMine } }],
       ["subject_absent", { asked: { is: "read", document: "INFO-2026-0000000000000000" } }],
       ["subject_absent", { over: { kind: "question", item: "Q-2026-0000000000000000" } }],
       ["context_absent", { over: { kind: "question", item: inMine } }],
@@ -307,12 +314,31 @@ export const Cases = casesObject({
       ],
     );
     assert.equal(own.rows(openRuns())[0]?.open, 2);
+    // One cut off once its run was opened is ended by whoever comes first, and its credential goes as its member returns.
+    const { shown: other } = await quote();
+    const transact = own.transact.bind(own);
+    let steps = 0;
+    Object.assign(own, {
+      transact: (...given: Parameters<typeof transact>) => {
+        const answer = transact(...given);
+        steps += 1;
+        if (steps === 3) throw new Error("a stop");
+        return answer;
+      },
+    });
+    await assert.rejects(w.ask("ann", startRun, { ...asked(), shown: other }));
+    Object.assign(own, { transact });
+    await w.settle();
+    const cut = [...w.credentials.minted.values()].at(-1);
+    assert.deepEqual([cut?.run !== null, cut?.revoked], [true, false]);
+    await quote().then(({ shown }) => w.done("ann", startRun, { ...asked(), shown }));
+    assert.equal(cut?.revoked, true);
     // One refused is ended at once, with its credential revoked, and its code told.
     w.credentials.now.fails = { refuses: "context_absent" };
     const { shown } = await quote();
     assert.equal(await w.refused("ann", startRun, { ...asked(), shown }), "context_absent");
     assert.equal([...w.credentials.minted.values()].at(-1)?.revoked, true);
-    assert.equal(own.rows(openRuns())[0]?.open, 2);
+    assert.equal(own.rows(openRuns())[0]?.open, 3);
   },
 
   // canon:ysgr1e — A member or the system may do a step, and its record says which

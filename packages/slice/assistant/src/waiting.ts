@@ -9,6 +9,7 @@ import type * as C from "../contract.ts";
 import { boundsOf } from "./asking.ts";
 import { samePayer } from "./choosing.ts";
 import { act } from "./declare.ts";
+import { endsAsFound } from "./entering.ts";
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { parseAnswer, parseRun } from "./parsing.ts";
@@ -35,7 +36,7 @@ export async function openRunOf(
   if (run.end !== null || run.work === null) return refuse("run_closed");
   const bar = barred(state, ctx, run);
   if (bar === null || "wait" in bar) return accept(run as Open);
-  state.transact(ctx, (tx) => move(state, tx, run.n, { event: "ended", end: bar.end }));
+  state.transact(ctx, (tx) => endsAsFound(state, tx, run, bar.end, "ended"));
   await carryOn(state, run.n);
   return refuse("run_closed");
 }

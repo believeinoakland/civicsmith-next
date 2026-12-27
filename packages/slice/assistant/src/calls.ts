@@ -103,6 +103,7 @@ export function tells(state: State, call: CallTold): Called | null {
   if (leave === null) return null;
   const now = state.instant();
   const run = leave.n === null ? null : runAt(state, leave.n);
+  let toldOfTrouble = false;
   state.transact(null, (tx) => {
     // The statement before a call goes out by the call's own leave, and is counted once it is known to have gone.
     if (call.call !== leave.id && calledAs(state, call.call) === null)
@@ -112,6 +113,7 @@ export function tells(state: State, call: CallTold): Called | null {
       );
     const kept = calledAs(state, call.call);
     if (kept === null) return accept(true);
+    toldOfTrouble = kept.trouble;
     if (kept.id !== leave.id && kept.state === "left" && run !== null) spend(tx, run, kept.answer, "calls", 1);
     const metered = meteredOf(call);
     const stated = [...kept.stated];
@@ -125,7 +127,7 @@ export function tells(state: State, call: CallTold): Called | null {
     }
     runIn(
       tx,
-      sql`UPDATE ${CALLED} SET state = 'told', tokens_in = ${counts.tokens_in}, tokens_out = ${counts.tokens_out}, searches = ${counts.searches}, stated = ${written(stated)}, trouble = ${call.trouble === null ? 0 : 1} WHERE id = ${kept.id}`,
+      sql`UPDATE ${CALLED} SET state = 'told', tokens_in = ${counts.tokens_in}, tokens_out = ${counts.tokens_out}, searches = ${counts.searches}, stated = ${written(stated)}, trouble = ${call.trouble === null && !kept.trouble ? 0 : 1} WHERE id = ${kept.id}`,
     );
     return accept(true);
   });
@@ -133,7 +135,8 @@ export function tells(state: State, call: CallTold): Called | null {
   const { hold } = leave;
   accounts.count({ ...call, hold, at: call.at as Instant, cost: call.cost as CallMade["cost"] } as CallMade);
   const { trouble } = call;
-  if (trouble !== null && trouble.what !== "too_long" && trouble.what !== "form_refused")
+  // Told again, it would stand anew against what a call answered since has cleared.
+  if (trouble !== null && !toldOfTrouble && trouble.what !== "too_long" && trouble.what !== "form_refused")
     accounts.trouble(hold, call.connecting, trouble as ProviderTrouble);
   return calledAs(state, call.call);
 }

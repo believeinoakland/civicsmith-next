@@ -12,11 +12,12 @@ import type { UseHoldId } from "@civicsmith/slice-ai-use";
 import { remakeFinished, workFinished } from "@civicsmith/slice-bias";
 import { carryLook, endRunLooks } from "@civicsmith/slice-looks";
 import { showMembers } from "@civicsmith/slice-run-web";
-import { recordRunLook, runLeft } from "@civicsmith/slice-steps";
+import { recordProduct, recordRunLook, runLeft } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { ASSISTANT_PACKAGE, RUN_KIND } from "./declare.ts";
-import { move } from "./moves.ts";
+import { endsAsFound } from "./entering.ts";
 import { closesOpenings } from "./openings.ts";
+import { countsWhatWasSeen } from "./read.ts";
 import { type Run, runAt } from "./runs.ts";
 import { looksForSent } from "./sending.ts";
 import { runIn, type State } from "./state.ts";
@@ -26,7 +27,18 @@ import { dropWords, typedIn, wordsOf } from "./words.ts";
 
 /** What may be owed, in the order it is told where a run ends. */
 export type Owed =
-  "members" | "look" | "take_up" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step" | "lens";
+  | "members"
+  | "look"
+  | "product"
+  | "take_up"
+  | "stretch"
+  | "room"
+  | "proposals"
+  | "close"
+  | "sign_ins"
+  | "looks"
+  | "step"
+  | "lens";
 
 export function owe(
   tx: Transaction,
@@ -68,6 +80,14 @@ const TELL: { readonly [W in Owed]: Tell } = {
     if (run.step !== null && ctx !== null && logged.logged === "row")
       recordRunLook(state.given.steps, ctx, run.step, run.run, logged.look);
     state.transact(null, (tx) => accept(dropWords(tx, run, Number(answer), "look", used)));
+    return true;
+  },
+  // What a proposal is held as is the product of the step the run does, said in such a call too.
+  // canon:ysgr1e — A member or the system may do a step, and its record says which
+  async product(state, run, of, ctx) {
+    if (run.run === null || run.step === null || of === null) return true;
+    if (ctx === null) return false;
+    await recordProduct(state.given.steps, ctx, run.step, { record: of as Id<string> }, run.run);
     return true;
   },
   // A stretch that the worker couldn't be given is given it again, till it has it or the run moved on.
@@ -128,7 +148,14 @@ const TELL: { readonly [W in Owed]: Tell } = {
   async step(state, run) {
     if (run.run === null || run.end === null) return true;
     const { end } = run.end;
-    const stopped = end.why === "refused" ? end.code : end.why === "bound" ? (end.bound ?? end.why) : end.why;
+    // Whoever reads the step may not see all that such a bound counts, so it is told that a bound stopped the run.
+    // canon:m3nb22 — A count is a disclosure
+    const stopped =
+      end.why === "refused"
+        ? end.code
+        : end.why === "bound" && end.bound !== null && !countsWhatWasSeen(end.bound)
+          ? end.bound
+          : end.why;
     runLeft(
       state.given.steps,
       run.run,
@@ -200,10 +227,11 @@ export const owing = (
  *  answers whether that ended the run, of which more is then to be told. A worker that can't be reached is asked again. */
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
-async function takesUp(state: State, { n, run, work }: Run): Promise<boolean> {
+async function takesUp(state: State, given: Run): Promise<boolean> {
+  const { n, run, work } = given;
   const stretch = work?.stretch ?? null;
   if (run === null || work?.state !== "working" || stretch === null || work.takenUp) return false;
-  const ends = (end: C.RunEnd) => state.transact(null, (tx) => move(state, tx, n, { event: "ended", end })).ok;
+  const ends = (end: C.RunEnd) => state.transact(null, (tx) => endsAsFound(state, tx, given, end, "ended")).ok;
   const issued = state.given.bearers.issue(run);
   if (!issued.ok) return ends({ why: "credential_ended" });
   const { bearer, ends: hour } = issued.value;

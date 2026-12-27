@@ -5,17 +5,19 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, type CallContext, type ForeignCode } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ChooseDetail } from "@civicsmith/slice-ai-use";
+import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
+import { tellable } from "./asking.ts";
 import type { Held as Comes } from "./choosing.ts";
 import { type AtWork, dropUnsent, keepDrafts, settlesCheck } from "./composed.ts";
 import { move, type NotSo } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { aiMayHave, restsOf } from "./read.ts";
-import { barred, type Run, runKept } from "./runs.ts";
+import { barred, mayBeAttended, type Run, runAt, runKept } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, WORK } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
-import { allWordsOf, dropWords, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, dropWords, putWords, wordsOf } from "./words.ts";
 
 export type Entered = { readonly ctx: CallContext; readonly run: AtWork };
 
@@ -82,18 +84,43 @@ export function ends(state: State, tx: Transaction, run: AtWork, end: C.RunEnd, 
   return move(state, tx, run.n, { event: whole, end });
 }
 
-/** Whether a document whose words the run holds may be read in it no more. What rests on it goes from what the run
- *  found, with every note made since, which may tell of it, and the step is begun anew without them. */
+/** Ends a run whatever it is at: what stands of an answer it works toward is given with the end, however that came. */
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+export const endsAsFound = (
+  state: State,
+  tx: Transaction,
+  run: Run,
+  end: C.RunEnd,
+  whole: "over" | "ended",
+): Outcome<Run, NotSo> => {
+  const now = runAt(state, run.n);
+  return now?.run != null && now.work !== null && now.work.state !== "between"
+    ? ends(state, tx, now as AtWork, end, whole)
+    : move(state, tx, run.n, { event: whole, end });
+};
+
+/** Whether a document whose words the run holds may be read in it no more, by a use of its own or by a turn said before
+ *  in a run that had read it. What rests on it goes from what the run found or was given back, with every note made
+ *  since, which may tell of it, and the step is begun anew without them. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork): Promise<boolean> {
   const { answer } = run.work;
+  const words = askedOf(state, run, answer);
+  const asked = words?.asked ?? null;
+  const turns = asked !== null && "before" in asked ? asked.before : [];
+  const told = tellable(state, run, turns);
   const rests = restsOf(state, run, answer, "read");
   const holds = allWordsOf(state, run, answer, "used").map(({ id }) => ({ id, of: rests.get(id)?.documents ?? [] }));
   const may = aiMayHave(state, run, [...new Set<Id<string>>(holds.flatMap(({ of }) => of))]);
   const lost = holds.filter(({ of }) => !of.every((document) => may.has(document)));
-  if (lost.length === 0) return false;
+  if (lost.length === 0 && told.length === turns.length) return false;
   await beginsAgain(state, ctx, held, run, false, (tx) => {
     for (const { id } of lost) dropWords(tx, run, answer, "used", id);
+    if (words !== null && asked !== null && told.length < turns.length)
+      putWords(tx, run, run.openedBy === "standing" ? 0 : answer, "asked", {
+        ...words,
+        asked: { ...asked, before: told } as AskedFor,
+      });
     for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
     if (wordsOf(state, run, answer, "result")?.is !== "proposed") dropWords(tx, run, answer, "result");
     dropUnsent(state, tx, run);
@@ -132,7 +159,7 @@ export async function choosesAgain(
   if (!run.work.chosenAgain) return beginsAgain(state, ctx, held, run, true);
   const { step } = run.work;
   if (why.code === "room_taken") return comes(state, ctx, held, step, { wait: { for: "until", until: null } });
-  if (why.code === "unattended_ruled_out" && run.openedBy !== "standing")
+  if (why.code === "unattended_ruled_out" && mayBeAttended(run))
     return comes(state, ctx, held, step, { wait: { for: "member", ruledOut: why.ruledOut ?? [] } });
   return comes(state, ctx, held, step, { end: { why: "refused", code: why.code as string as ForeignCode } });
 }

@@ -3,6 +3,7 @@
 // the move. What others are to be told of it is written there too, and told afterward (`owed.ts`).
 import { nextStep, type StepName } from "@civicsmith/fleet-agent";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { beginRunWeb, endRunWeb } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
@@ -157,15 +158,24 @@ const answerOver = (tx: Transaction, run: Run, answer: number, end: C.RunEnd, no
     tx,
     sql`UPDATE ${ANSWER} SET over_at = ${now}, came = ${written(end)} WHERE n = ${run.n} AND answer = ${answer} AND over_at IS NULL`,
   );
+/** Why a run may not go on, by the codes in which `NewsNotRead` has it. */
+const NOT_READ_BY: { readonly [code: string]: C.NewsNotRead } = {
+  not_joined_participant: "not_joined",
+  material_kept_away: "project_kept_away",
+  subject_absent: "reading_ended",
+};
+/** Why news is read by nobody, where its run was refused by a code. */
+export const notReadBy = (code: ForeignCode): C.NewsNotRead =>
+  Object.hasOwn(NOT_READ_BY, code) ? (NOT_READ_BY[code] as C.NewsNotRead) : (code as string as C.NewsNotRead);
 /** Tells of the news a reading was for: read, once it brought anything (`Answer.gave`), else why not. */
 function newsOver(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEnd) {
   const reading = answersOf(state, run).find(({ answer }) => answer === work.answer);
   if (reading === undefined || reading.news === null) return;
-  const why =
+  const why: C.NewsNotRead | null =
     reading.gave !== null
       ? null
       : end.why === "refused"
-        ? end.code
+        ? notReadBy(end.code)
         : end.why === "stopped"
           ? "reading_off"
           : end.why === "credential_ended"

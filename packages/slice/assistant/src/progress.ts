@@ -32,10 +32,16 @@ export async function readsLog(
   { run: asked, after, limit }: { readonly run: string; readonly after: string | null; readonly limit: number },
 ) {
   if (!inSession(ctx)) return refuse("not_a_session");
-  const run = runFor(state, ctx, asked)?.run.run ?? null;
-  return run === null
-    ? refuse("run_absent")
-    : looksUnder(state.given.looks, ctx, { kind: "run", act: run as string as never }, after, limit);
+  const run = runFor(state, ctx, asked)?.run ?? null;
+  if (run === null || run.run === null) return refuse("run_absent");
+  const page = looksUnder(state.given.looks, ctx, { kind: "run", act: run.run as string as never }, after, limit);
+  if (!page.ok || run.end === null) return page;
+  // The rows that sum it up say which bound stopped it, with its most, where the run itself is told so and no further.
+  // canon:m3nb22 — A count is a disclosure
+  const told = stateOf(state, run, counted(state, ctx, run, answersOf(state, run).at(-1)?.answer ?? 1));
+  const isTold = told.state !== "ended" || told.end.why !== "bound" || told.end.bound !== null;
+  if (isTold) return page;
+  return accept({ ...page.value, items: page.value.items.map((one) => (one.endsRun ? { ...one, bound: null } : one)) });
 }
 
 const PAGE_MAX = 50;

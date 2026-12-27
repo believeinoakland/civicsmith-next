@@ -8,7 +8,7 @@ import { frontMatterCarries, type Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, describeOp, type RefusalFact } from "@civicsmith/kernel-ops";
 import { judgeRemake } from "@civicsmith/slice-bias";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { thingsSeen } from "@civicsmith/slice-project-stances";
+import { gate, thingsSeen } from "@civicsmith/slice-project-stances";
 import {
   ASKED_PARTS,
   type AskedFor,
@@ -19,7 +19,7 @@ import {
 import { stepOf } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { ASSISTANT_LIMITS, RUN_KIND } from "./declare.ts";
-import { aiMayHave, restsOf } from "./read.ts";
+import { aiMayHave, factsOf, restsOf } from "./read.ts";
 import { answersOf, kindOf, type Run, runKept, usesOf } from "./runs.ts";
 import type { State } from "./state.ts";
 
@@ -154,23 +154,41 @@ export function overWrong(state: State, ctx: CallContext, over: RunContext): Ref
   return { code: position === null ? "subject_absent" : "not_joined_participant" };
 }
 
+/** Whether a run over that could read a thing its member sees: a document by what may be told an AI; a question or a
+ *  project's work by whose it is; and anything by the projects it, or what it is about, is limited to. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+function runMayRead(state: State, ctx: CallContext, over: RunContext, thing: Id<string>): boolean {
+  if (over.kind !== "record" && thing === over.item) return true;
+  const project = over.kind === "project" ? over.item : null;
+  const { given } = state;
+  if (factsOf(state, [thing])[0] != null) return aiMayHave(state, { project }, [thing]).has(thing);
+  const within = (limitedTo: readonly Id<string>[]) =>
+    (limitedTo.length === 0 || (project !== null && limitedTo.includes(project))) && given.materialForAi(limitedTo).ok;
+  const question = questionOf(given.inquiries, ctx, thing);
+  if (question.ok) return within(question.value.limitedTo ?? []);
+  const letIn = gate(given.stances, ctx, thing);
+  const concerned = letIn.ok ? { project: letIn.value.project, limitedTo: [] } : given.concerns(ctx, thing);
+  if (concerned === null) return true;
+  return concerned.project === null ? within(concerned.limitedTo) : within([concerned.project]);
+}
+
 /** Whether what is asked about is held, seen by the call, and what a run over that could read. */
 function aboutWrong(state: State, ctx: CallContext, over: RunContext, asked: AskedFor): Refused | null {
   const ABSENT = { code: "subject_absent" } as const;
   const seen = (thing: string) => thingsSeen(state.given.stances, ctx, [thing as Id<string>])[0] === "seen";
-  const project = over.kind === "project" ? over.item : null;
+  const readable = (thing: string) => seen(thing) && runMayRead(state, ctx, over, thing as Id<string>);
   switch (asked.is) {
     case "explain":
-      return seen(asked.what) ? null : ABSENT;
+      return readable(asked.what) ? null : ABSENT;
     case "read":
     case "note": {
       if (asked.is === "note" && (over.kind !== "question" || asked.question !== over.item))
         return { code: "asked_elsewhere" };
       const document = asked.document as Id<string>;
-      return seen(document) && aiMayHave(state, { project }, [document]).has(document) ? null : ABSENT;
+      return factsOf(state, [document])[0] != null && readable(document) ? null : ABSENT;
     }
     case "suggest":
-      return (over.kind !== "record" && asked.about === over.item) || seen(asked.about) ? null : ABSENT;
+      return (over.kind !== "record" && asked.about === over.item) || readable(asked.about) ? null : ABSENT;
     case "step": {
       const step = stepOf(state.given.steps, ctx, asked.step);
       if (!step.ok) return ABSENT;

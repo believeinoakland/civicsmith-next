@@ -32,8 +32,11 @@ export class State {
   readonly cited = new Map<PackageName, C.ProposalsCitedReader>();
   /** The runs being opened now, by their number. One that is opening and isn't here was cut short. */
   readonly opening = new Set<number>();
-  /** What is being started now, by the name of its quote or its request, so that a second press waits for the first. */
+  /** What is being started or used now, by the name of its quote, its request or its use, so that a second press waits
+   *  for the first (`once`). */
   readonly starting = new Map<string, Promise<unknown>>();
+  /** What is being sent or looked for now, by its run and its id (`alone`). */
+  readonly sending = new Map<string, Promise<unknown>>();
   /** What a sign-in opened for a run is presented by, by the run's number and the place. It is lost with this object, and
    *  the member's page is then asked for another. */
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -90,6 +93,27 @@ export class State {
   digest(...of: readonly (string | number)[]): string {
     return sha256(JSON.stringify([this.secret(), ...of]));
   }
+}
+
+/** Has what is begun under a name begun once: whoever comes while it is waits for it, and is answered alike. */
+export function once<T>(state: State, name: string, work: () => Promise<T>): Promise<T> {
+  const under = state.starting.get(name) as Promise<T> | undefined;
+  if (under !== undefined) return under;
+  const begun = work().finally(() => state.starting.delete(name));
+  state.starting.set(name, begun);
+  return begun;
+}
+/** Does a piece of work that nobody else does meanwhile; whoever comes while it is done waits till it is over, however
+ *  that came, and is answered `null`: they look again at what is left to do. */
+export async function alone<T>(state: State, name: string, work: () => Promise<T>): Promise<T | null> {
+  const under = state.sending.get(name);
+  if (under !== undefined) {
+    await under.catch(() => undefined);
+    return null;
+  }
+  const begun = work().finally(() => state.sending.delete(name));
+  state.sending.set(name, begun);
+  return begun;
 }
 
 /** Runs a statement in a transaction. */

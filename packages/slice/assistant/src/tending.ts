@@ -14,17 +14,16 @@ import type * as C from "../contract.ts";
 import { giveUpUntold, silentFrom, UNTOLD_AFTER } from "./calls.ts";
 import { capturesAfter, takeEnds, waitsFor } from "./captures.ts";
 import { chooses } from "./choosing.ts";
-import type { AtWork } from "./composed.ts";
 import { ASSISTANT_LIMITS } from "./declare.ts";
-import { ends } from "./entering.ts";
+import { endsAsFound } from "./entering.ts";
 import { move, type RunEvent, SILENCES } from "./moves.ts";
 import { inOrder } from "./order.ts";
 import { carryOn, owing } from "./owed.ts";
-import { attended, barred, type Run, runAt, type Work } from "./runs.ts";
+import { attended, barred, type Run, runAt, type WaitKept, type Work } from "./runs.ts";
 import { STANDING_DAYS } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { CALLED, WORK } from "./tables.ts";
-import { accept, asText, must, orNothing, refuse } from "./values.ts";
+import { accept, asText, must, orNothing, refuse, written } from "./values.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -34,19 +33,22 @@ const BATCH = 20;
  *  while it stands between readings. */
 const ANEW = { provider: 5 * MINUTE, waiting: HOUR, between: DAY } as const;
 
+type Open = Run & { readonly work: Work };
+/** A run as it stands now, where it has not ended. */
+const openRun = (state: State, n: number): Open | null => {
+  const run = runAt(state, n);
+  return run === null || run.work === null ? null : { ...run, work: run.work };
+};
 /** Every run that has not ended, those that began first before the others. */
-const openRuns = (state: State): readonly (Run & { readonly work: Work })[] =>
-  state.rows(sql`SELECT n FROM ${WORK} ORDER BY n`).flatMap(({ n }) => {
-    const run = runAt(state, Number(n));
-    return run === null || run.work === null ? [] : [{ ...run, work: run.work }];
-  });
+const openRuns = (state: State): readonly Open[] =>
+  state.rows(sql`SELECT n FROM ${WORK} ORDER BY n`).flatMap(({ n }) => openRun(state, Number(n)) ?? []);
 
 /** When the credential of a run is over, whatever became of it. */
 const overAt = ({ opened, openedBy }: Run): number =>
   Date.parse(opened) + (openedBy === "standing" ? STANDING_DAYS : ASSISTANT_LIMITS.days) * DAY;
 
 /** When a run is next to be looked at here, if nothing else moves it; `null` for one being opened now. */
-function dueAt(state: State, run: Run & { readonly work: Work }): number | null {
+function dueAt(state: State, run: Open): number | null {
   const { work } = run;
   const heard = Date.parse(work.heard ?? work.since);
   switch (work.state) {
@@ -80,7 +82,7 @@ function dueAt(state: State, run: Run & { readonly work: Work }): number | null 
 async function moves(
   state: State,
   ctx: CallContext,
-  run: Run & { readonly work: Work },
+  run: Open,
   event: RunEvent,
   writes: readonly Statement[] = [],
 ): Promise<void> {
@@ -89,33 +91,40 @@ async function moves(
     if (now?.work?.state !== run.work.state || now.work.since !== run.work.since) return refuse("not_so");
     if (now.work.stretch !== run.work.stretch) return refuse("not_so");
     for (const statement of writes) runIn(tx, statement);
-    // What stands of an answer is given with the end, however that came.
-    return "end" in event && now.run !== null && now.work.state !== "between"
-      ? ends(state, tx, now as AtWork, event.end, event.event)
-      : move(state, tx, run.n, event);
+    return "end" in event ? endsAsFound(state, tx, now, event.end, event.event) : move(state, tx, run.n, event);
   });
   if (moved.ok) await carryOn(state, run.n, ctx);
 }
 
-/** Judges a run that waits, or stands between readings, under its own context, as nobody else does meanwhile: whether
- *  it may go on at all and, of one whose provider is down, whether an account serves it now. */
+/** What a run that waits, or stands between readings, comes to as it is judged anew: its end; that it goes on; or that
+ *  it stays, with the wait it now has where that says anything new. */
+type Anew = { readonly end: C.RunEnd } | "goes_on" | { readonly stays: WaitKept | null };
+const STAYS: Anew = { stays: null };
+/** Judges it under its own context, as nobody else does meanwhile: whether it may go on at all and, of one whose
+ *  provider is down, whether that is so yet. Once it isn't, the run goes on, and the step it begins again is chosen for
+ *  as any is: an account serves it, or it waits for something else, or ends. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-async function judgesAnew(state: State, run: Run & { readonly work: Work }): Promise<C.RunEnd | "serves" | "waits"> {
-  if (run.run === null) return "waits";
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+async function judgesAnew(state: State, run: Open): Promise<Anew> {
+  if (run.run === null) return STAYS;
   const { bearers, ops, accounts } = state.given;
   const issued = bearers.issue(run.run);
-  if (!issued.ok) return { why: "credential_ended" };
+  if (!issued.ok) return { end: { why: "credential_ended" } };
   try {
     const admitted = await admitPackageCaller(ops, issued.value.bearer);
-    if (!admitted.ok) return "waits";
+    if (!admitted.ok) return STAYS;
     const bar = barred(state, admitted.value, run);
-    if (bar !== null) return "end" in bar ? bar.end : "waits";
+    if (bar !== null) return "end" in bar ? bar : STAYS;
     const { wait } = run.work;
-    if (wait?.for !== "provider_down" && wait?.for !== "paused") return "waits";
+    if (wait?.for !== "provider_down" && wait?.for !== "paused") return STAYS;
     const choice = await chooses(state, admitted.value, run, attended(state, run));
-    if (!("chosen" in choice)) return "waits";
-    accounts.end(choice.chosen.hold);
-    return "serves";
+    if ("chosen" in choice) accounts.end(choice.chosen.hold);
+    else if ("wait" in choice) {
+      // A member who was asked stays asked though they are gone: an item they may answer isn't taken back.
+      if (choice.wait.for === "paused") return STAYS;
+      if (choice.wait.for === "provider_down" && wait.for === "provider_down") return { stays: choice.wait };
+    }
+    return "goes_on";
   } finally {
     bearers.end(run.run);
   }
@@ -123,9 +132,13 @@ async function judgesAnew(state: State, run: Run & { readonly work: Work }): Pro
 
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:amzw46 — A claim carries its time and expires by itself
-async function tends(state: State, ctx: CallContext, run: Run & { readonly work: Work }): Promise<void> {
-  const { work } = run;
+async function tends(state: State, ctx: CallContext, n: number): Promise<void> {
+  const run = openRun(state, n);
   const now = state.now();
+  // Others were waited for since the batch was read, and it may have been heard of or have moved meanwhile.
+  const due = run === null ? null : dueAt(state, run);
+  if (run === null || due === null || due > now) return;
+  const { work } = run;
   const past = (at: Instant | null) => at !== null && Date.parse(at) <= now;
   // Its credential's name stays with it, by which its member's next start revokes that.
   if (work.state === "opening") return moves(state, ctx, run, { event: "cut_short" });
@@ -144,10 +157,15 @@ async function tends(state: State, ctx: CallContext, run: Run & { readonly work:
   if (wait?.for === "until" && (wait.until === null || past(wait.until)))
     return moves(state, ctx, run, { event: "resumed" });
   const judged = await judgesAnew(state, run);
-  if (judged === "serves") return moves(state, ctx, run, { event: "resumed" });
-  if (judged !== "waits") return moves(state, ctx, run, { event: "ended", end: judged });
+  if (judged === "goes_on") return moves(state, ctx, run, { event: "resumed" });
+  if ("end" in judged) return moves(state, ctx, run, { event: "ended", end: judged.end });
+  const { stays } = judged;
   state.transact(null, (tx) => {
-    runIn(tx, sql`UPDATE ${WORK} SET heard = ${state.instant()} WHERE n = ${run.n}`);
+    runIn(tx, sql`UPDATE ${WORK} SET heard = ${state.instant()} WHERE n = ${n}`);
+    const now = runAt(state, n)?.work ?? null;
+    // The others are as they are now; the instant the member set, if any, is theirs.
+    if (stays?.for === "provider_down" && now?.since === work.since && now.wait?.for === "provider_down")
+      runIn(tx, sql`UPDATE ${WORK} SET wait = ${written({ ...stays, movesAt: now.wait.movesAt })} WHERE n = ${n}`);
     return accept(true);
   });
 }
@@ -197,7 +215,7 @@ export const runsConsumer = (state: State): ConsumerSpec => {
         return since === null || since > state.now() ? [] : [{ run, over: run.over, since }];
       });
       const batch = inOrder(state, due, ANEW.waiting).slice(0, BATCH);
-      for (const { run } of batch) await tends(state, ctx, run);
+      for (const { run } of batch) await tends(state, ctx, run.n);
       return { endedRows: looks + owed.length + batch.length > 0 };
     },
   };

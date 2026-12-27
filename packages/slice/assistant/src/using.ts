@@ -17,7 +17,7 @@ import { directedAt, openingAt } from "./openings.ts";
 import { carryOn, owe } from "./owed.ts";
 import { aiMayHave, rest } from "./read.ts";
 import { leftOf, spend } from "./spent.ts";
-import { runIn, type State } from "./state.ts";
+import { once, runIn, type State } from "./state.ts";
 import { USED, WORK } from "./tables.ts";
 import { countsTo, nameOfOp, proposes, SEARCHES, toolNamed, toolsOf } from "./tools.ts";
 import { accept, asText, fields, isObject, type Json, refuse, text, written } from "./values.ts";
@@ -73,7 +73,15 @@ type Brought = {
 const NONE = { given: false, of: null, own: null, look: null, capture: null } as const;
 const backWith = (code: string): Brought => ({ ...NONE, answered: { ok: false, code }, given: true });
 
-export async function use(
+/** Uses a tool once by the worker's id for it: asked while it is under way, it is answered as that is. */
+export const use = (
+  state: State,
+  held: Held,
+  step: string,
+  call: Parameters<Desk["use"]>[2],
+): ReturnType<Desk["use"]> =>
+  once(state, `use ${held.run} ${held.segment} ${call.id}`, () => usesOnce(state, held, step, call));
+async function usesOnce(
   state: State,
   held: Held,
   step: string,
@@ -97,7 +105,7 @@ export async function use(
         (one) => leftOf(state, now)[one] <= 0,
       );
       if (spent !== undefined) {
-        // The AI goes on to write from what it has, and the run ends for this bound once its pass does.
+        // The AI goes on to write from what it has; that is checked and shown, and the run ends for this bound.
         const short = { bound: spent, at: "look", answer };
         runIn(tx, sql`UPDATE ${WORK} SET short = coalesce(short, ${written(short)}) WHERE n = ${run.n}`);
         return accept(false);

@@ -18,6 +18,7 @@ import {
   type RunResult,
   type SuggestedWhy,
 } from "@civicsmith/slice-answer-check";
+import type { ToolGiven } from "@civicsmith/slice-run-kinds";
 import { addressStands } from "@civicsmith/slice-run-web";
 import { FINDS_FORM, findsIn, keepFinds } from "./finds.ts";
 import { aiMayHave, readingsOf, restsOf } from "./read.ts";
@@ -79,7 +80,8 @@ export function formOf(state: State, run: AtWork): JsonValue {
   if (stepName === "plan") return object({ ...understood, looks: { type: "array", items: text } });
   if (stepName === "look") return object({ ...understood, notes: text });
   const form = answerForm(resultOf(run)) as Shape;
-  const tools = proposingOf(state, run);
+  // Once a bound was spent nothing more is proposed, so nothing is asked for.
+  const tools = run.work.short === null ? proposingOf(state, run) : [];
   return object({
     ...understood,
     ...(form.properties as Shape),
@@ -110,18 +112,43 @@ function suggestedWhy(state: State, ctx: CallContext, run: AtWork, address: stri
   return stands.is === "in_confidence" || stands.is === "varied_spent" ? stands.is : "composed";
 }
 
-/** A text of two words or more can say something; an id, a code, a date or an address is one. */
-const saysSomething = (words: string) => /\S\s+\S/u.test(words.trim());
+/** Every text in what is proposed, however short. */
 const textsIn = (value: JsonValue): readonly string[] =>
   typeof value === "string"
-    ? saysSomething(value)
-      ? [value]
-      : []
+    ? [value]
     : Array.isArray(value)
       ? value.flatMap(textsIn)
       : isObject(value)
         ? Object.values(value as Shape).flatMap(textsIn)
         : [];
+
+/** The codes that a tool's form lists, any of which its owner gave the AI to say. */
+const codesIn = (form: unknown): readonly unknown[] =>
+  Array.isArray(form)
+    ? form.flatMap(codesIn)
+    : isObject(form)
+      ? [...(Array.isArray(form.enum) ? form.enum : []), form.const, ...Object.values(form).flatMap(codesIn)]
+      : [];
+/** What a single word can't be judged by: an id, a date, a figure, an address or a name rests on nothing by itself, and
+ *  is of no language. What it says of anybody, and that it is a telephone number, it can. */
+const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = new Set([
+  "rests_on_nothing",
+  "language_unlisted",
+  "figure_not_read",
+  "address_apart",
+]);
+/** Why what is proposed may not be, each text of it judged by itself. */
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+function wrongIn(takes: JsonValue, tool: ToolGiven, against: CheckedAgainst): readonly string[] {
+  const codes = new Set(codesIn(toldAs(tool).takes));
+  const wrong = textsIn(takes)
+    .filter((words) => words.trim() !== "" && !codes.has(words))
+    .flatMap((words) => {
+      const why = checkProposed([words], against);
+      return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
+    });
+  return [...new Set(wrong)];
+}
 
 // ---- what is made of an answer ----
 
@@ -203,7 +230,7 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
     const tool = toolNamed(tools, one.tool);
     const takes = takesOf(state, run, one.tool, one.takes as JsonValue);
     if (tool === null || takes === null) return null;
-    const why = checkProposed(textsIn(takes), against);
+    const why = wrongIn(takes, tool, against);
     if (why.length === 0) pass.push({ tool: one.tool, takes });
     else failed.push({ tool: one.tool, takes, why });
   }

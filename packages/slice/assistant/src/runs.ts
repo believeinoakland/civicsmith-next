@@ -239,12 +239,14 @@ export function ownRun(state: State, ctx: CallContext, asked: string): Outcome<R
 
 // ---- whether it may go on ----
 
-/** Whether the run's member is there: by the act that started it, and each saying since. Nobody is there for a standing
- *  question's reading, nor for a run that explores. */
+/** Whether a member's being there counts for a run: for a standing question's reading nobody is there, nor for a run
+ *  that explores. */
+export const mayBeAttended = ({ openedBy }: Pick<Run, "openedBy">): boolean =>
+  openedBy !== "standing" && openedBy !== "exploring";
+/** Whether the run's member is there: by the act that started it, and each saying since. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
 export const attended = (state: State, run: Run): boolean =>
-  run.openedBy !== "standing" &&
-  run.openedBy !== "exploring" &&
+  mayBeAttended(run) &&
   run.work !== null &&
   run.work.attended !== null &&
   state.now() - Date.parse(run.work.attended) < ATTENDED_MINUTES * 60_000;

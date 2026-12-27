@@ -20,14 +20,14 @@ import { tried, useAsked } from "./choosing.ts";
 import type { AtWork } from "./composed.ts";
 import { ASSISTANT_LIMITS } from "./declare.ts";
 import { ends } from "./entering.ts";
-import { move } from "./moves.ts";
+import { move, notReadBy } from "./moves.ts";
 import { inOrder } from "./order.ts";
 import { carryOn } from "./owed.ts";
 import { unavailable } from "./quote.ts";
 import { aiMayHave, factsOf } from "./read.ts";
 import { inSession, type Run, runAt } from "./runs.ts";
-import { once, opens } from "./starting.ts";
-import { runIn, State } from "./state.ts";
+import { opens } from "./starting.ts";
+import { once, runIn, State } from "./state.ts";
 import { ANSWER, NEWS, OWED, STANDING } from "./tables.ts";
 import { accept, asText, type Json, lineOf, must, orNothing, readBack, refuse, written } from "./values.ts";
 import { putWords } from "./words.ts";
@@ -83,12 +83,12 @@ const questionKept = (state: State, question: string): Question | null => {
   return row === undefined || run === null ? null : { question, run, ends: Date.parse(asText(row.ends)) };
 };
 /** Why a question's news can be read by no run, whenever; `null` where one can. */
-function unread(state: State, kept: Question | null): NotRead | ForeignCode | null {
+function unread(state: State, kept: Question | null): NotRead | null {
   if (kept === null) return "reading_off";
   const { run } = kept;
   if (run.end !== null) {
     const { end } = run.end;
-    if (end.why === "refused") return end.code;
+    if (end.why === "refused") return notReadBy(end.code);
     // One of a member who is gone ended as its credential did.
     if (end.why === "credential_ended" && !state.given.activeMember(run.mintedBy)) return "member_left";
     return end.why === "credential_ended" ? "credential_ended" : "reading_off";
@@ -99,7 +99,7 @@ function unread(state: State, kept: Question | null): NotRead | ForeignCode | nu
   return state.now() >= kept.ends ? "reading_ended" : null;
 }
 /** Has news be told as not read. */
-const notRead = (state: State, news: string, why: NotRead | ForeignCode): void =>
+const notRead = (state: State, news: string, why: NotRead): void =>
   void state.transact(null, (tx) => {
     runIn(
       tx,
@@ -178,7 +178,8 @@ async function allows(
   if (wrong !== null) return refuse(foreign(wrong.code));
   const project = over.kind === "project" ? (over.item as Id<string>) : null;
   const away = state.given.materialForAi(project === null ? [] : [project]);
-  if (!away.ok && away.code !== "keep_away_unreadable") return refuse(away.code as string as ForeignCode);
+  if (!away.ok && away.code !== "keep_away_unreadable")
+    return refuse(foreign(notReadBy(away.code as string as ForeignCode)));
   const bounds = PART_BOUNDS.ask.usual;
   // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
   const choice = await tried(
@@ -220,7 +221,7 @@ async function reads(state: State, question: string, news: string, things: Thing
   const kept = questionKept(state, question);
   const why = unread(state, kept);
   // That its last day is over is told as any reading's end is.
-  if (why !== null && why !== "reading_ended") return refuse(why as string as ForeignCode);
+  if (why !== null && why !== "reading_ended") return refuse(foreign(why));
   state.transact(null, (tx) => {
     if (!known())
       runIn(

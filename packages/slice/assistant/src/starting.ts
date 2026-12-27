@@ -20,7 +20,7 @@ import { carryOn } from "./owed.ts";
 import { parseStart } from "./parsing.ts";
 import { changedSince, digestOf, notServed, offered, shownFrom, tooMany, unavailable, unserved } from "./quote.ts";
 import { type Run, runAt } from "./runs.ts";
-import { runIn, type State } from "./state.ts";
+import { once, runIn, type State } from "./state.ts";
 import { RUN, WORK } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -170,23 +170,16 @@ async function cutShort(state: State, ctx: CallContext, n: number): Promise<void
   if (run.run === null) return;
   await carryOn(state, n);
   await revokes();
+  state.transact(ctx, (tx) => accept(void runIn(tx, sql`UPDATE ${RUN} SET cut_short = 2 WHERE n = ${n}`)));
 }
-/** Clears away what of this member's was cut short before, by a stop. */
+/** Clears away what of this member's was cut short before, by a stop: what still stands as opening, and what the consumer
+ *  ended, whose credential only a session of the member's revokes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 async function clearCutShort(state: State, ctx: CallContext): Promise<void> {
   const left = state.rows(
-    sql`SELECT r.n FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.member = ${ctx.caller} AND (w.state = 'opening' OR (r.run IS NULL AND r.credential IS NOT NULL)) ORDER BY r.n`,
+    sql`SELECT r.n FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.member = ${ctx.caller} AND (w.state = 'opening' OR (r.cut_short = 1 AND r.credential IS NOT NULL)) ORDER BY r.n`,
   );
   for (const { n } of left) if (!state.opening.has(Number(n))) await cutShort(state, ctx, Number(n));
-}
-
-/** Has what is begun under a name begun once: whoever comes while it is waits for it, and is answered alike. */
-export function once<T>(state: State, name: string, work: () => Promise<T>): Promise<T> {
-  const under = state.starting.get(name) as Promise<T> | undefined;
-  if (under !== undefined) return under;
-  const begun = work().finally(() => state.starting.delete(name));
-  state.starting.set(name, begun);
-  return begun;
 }
 
 export const startRun: typeof C.startRun = act("start_run", parseStart, { rung: "reversible", neverUndone: false });

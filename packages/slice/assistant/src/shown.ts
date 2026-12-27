@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import { addressesTried } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
-import { type Counted, counted, SEEN_BOUNDS } from "./read.ts";
+import { type Counted, counted, countsWhatWasSeen } from "./read.ts";
 import { type Answer, answersOf, overSeen, type Run, type WaitKept } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import type { State } from "./state.ts";
@@ -20,12 +20,10 @@ export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<b
   run.project !== null &&
   (await askHold(state.given.store, { form: "bundle", bundle: run.project }, (hold) => hold.stands !== false));
 
-const isCounted = (bound: Bound): bound is (typeof SEEN_BOUNDS)[number] =>
-  (SEEN_BOUNDS as readonly Bound[]).includes(bound);
 /** How a run ended, as a call is told it: which bound stopped it isn't told where that counts what it may not see. */
 // canon:m3nb22 — A count is a disclosure
 const endTold = (end: C.RunEnd, { hidden }: Counted): C.RunEnd =>
-  end.why === "bound" && end.bound !== null && hidden && isCounted(end.bound) ? { ...end, bound: null } : end;
+  end.why === "bound" && end.bound !== null && hidden && countsWhatWasSeen(end.bound) ? { ...end, bound: null } : end;
 
 const waitTold = (state: State, run: Run, answer: number, wait: WaitKept): C.RunWait =>
   wait.for === "login" ? { ...wait, address: wordsOf(state, run, answer, "address") ?? "" } : wait;
@@ -64,7 +62,7 @@ export async function shownRun(
   const last = answers.at(-1);
   const seen = counted(state, ctx, run, last?.answer ?? 1);
   const spent = spentBy(state, run, last?.answer ?? 1);
-  const amount = (bound: Bound) => (isCounted(bound) ? seen.did[bound] : spent[bound]);
+  const amount = (bound: Bound) => (countsWhatWasSeen(bound) ? seen.did[bound] : spent[bound]);
   const full = stateOf(state, run, seen);
   const own = async (): Promise<C.RunOwn> => {
     const goes = last === undefined ? null : goesAt(last);

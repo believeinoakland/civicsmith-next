@@ -1,6 +1,8 @@
 // The tools an AI of the assistant's may be offered: each op by its owner's own handle, with what it is for, what the words
 // of its answer are of, and, of one that proposes, what came of it and how it is found again. A run has those of its
-// part alone (`PART_USES` of `slice/run-kinds`), 128 at the most in all, which is as many as every provider takes.
+// part alone (`PART_USES` of `slice/run-kinds`), 128 at the most in all: the fewest that any provider was found to take
+// as its documents were read on 27 December 2026 (Google's and Mistral's say 128; OpenAI's, DeepSeek's and Anthropic's
+// state no such number for tools given outright).
 import { requestCapture } from "@civicsmith/intake-gathering";
 import {
   cellsIn,
@@ -348,12 +350,12 @@ const thingOf = (id: string | null): As => (id === null ? null : ({ thing: id } 
 /** What an op answers that holds each proposal apart (`ProposalHeld` of `kernel/work`). */
 const held: ProposesOf["made"] = (answer) => proposalOf(textAt(answer, "proposal"));
 
-/** How a proposal is found among the open ones its owner lists, as `kernel/work` has every owner list them: the machine's
+/** How a proposal is found among the open ones its owner lists, as `kernel/work` has every owner list them: the run's
  *  newest of the same content. `more` is what this owner asks besides, or otherwise. */
 const listed = (op: unknown, more: (proposal: Json) => { readonly [name: string]: Json } = () => ({})): Open => ({
   op: op as Open["op"],
   args: (sent) => ({ request: at(sent, "request"), after: null, limit: PAGE, ...more(at(sent, "proposal")) }),
-  same: (answer, sent) => {
+  same: (answer, sent, _run, isOurs) => {
     const request = textAt(sent, "request");
     const found = itemsOf(answer)
       .filter(
@@ -361,7 +363,8 @@ const listed = (op: unknown, more: (proposal: Json) => { readonly [name: string]
           at(one, "machine") === true &&
           // Of a reading, only whoever asked is told which request it answers.
           [null, request].includes(textAt(one, "request")) &&
-          isAlike(at(one, "proposal"), at(sent, "proposal")),
+          isAlike(at(one, "proposal"), at(sent, "proposal")) &&
+          isOurs(textAt(one, "id") ?? "", textAt(one, "by")),
       )
       .sort((a, b) => String(at(a, "at")).localeCompare(String(at(b, "at"))));
     const last = found.at(-1);
@@ -443,7 +446,7 @@ const PROPOSALS: readonly Proposal[] = [
     "propose_redaction",
     null,
     // The places are in the document, and have no id of their own.
-    (answer, sent) => (at(answer, "flagged") === 0 ? null : thingOf(textAt(sent, "document"))),
+    (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)),
   ],
 ];
 

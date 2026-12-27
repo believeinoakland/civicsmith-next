@@ -107,18 +107,20 @@ test("what was sent before a stop is found among its owner's open ones by its co
   const step = opens("propose_step");
   const sent = { request: null, proposal: { propose: "step", work: "Ask the clerk.", why: "Nobody has." } };
   const open = (id: string, at: string, more: object = {}) => ({
-    ...{ id, request: null, proposal: { ...sent.proposal, kept: 1 }, machine: true, at },
+    ...{ id, request: null, proposal: { ...sent.proposal, kept: 1 }, machine: true, by: "ai:ours", at },
     ...more,
   });
   const listed = [
     open("new", "2026-12-26T11:00:00Z"),
     open("old", "2026-12-25T11:00:00Z"),
+    open("another-run's", "2026-12-26T11:20:00Z", { by: "ai:theirs" }),
     open("a-member's", "2026-12-26T11:30:00Z", { machine: false }),
     open("asked", "2026-12-26T11:30:00Z", { request: "WR-1" }),
     open("other", "2026-12-26T11:30:00Z", { proposal: { ...sent.proposal, work: "Ask the mayor." } }),
   ];
-  assert.deepEqual(step.same(listed, sent, RUN), { as: { proposal: "new" } });
-  assert.equal(step.same(listed.slice(2), sent, RUN), null);
+  const isOurs = (_id: string, by: string | null) => by === "ai:ours";
+  assert.deepEqual(step.same(listed, sent, RUN, isOurs), { as: { proposal: "new" } });
+  assert.equal(step.same(listed.slice(2), sent, RUN, isOurs), null);
   assert.deepEqual(step.args(sent, RUN), { request: null, after: null, limit: 200 });
 
   const option = opens("propose_option");
@@ -128,5 +130,7 @@ test("what was sent before a stop is found among its owner's open ones by its co
     { proposal: "theirs", run: "run-2", states },
     { proposal: "ours", run: RUN, states },
   ];
-  assert.deepEqual(option.same({ proposals }, { request: null, proposal: states }, RUN), { as: { proposal: "ours" } });
+  assert.deepEqual(option.same({ proposals }, { request: null, proposal: states }, RUN, isOurs), {
+    as: { proposal: "ours" },
+  });
 });

@@ -84,7 +84,7 @@ async function goesOn(
   return moved.value;
 }
 /** How a run ends where its table does, or where the next pass is past what it may do; `null` where it goes on. A bound
- *  that a use met ends it once its pass is over. */
+ *  that a use met ends it once what it wrote is checked, and nothing it would propose goes out then. */
 function overBy(
   { work }: AtWork,
   next: ReturnType<typeof nextStep>,
@@ -92,7 +92,7 @@ function overBy(
   did: C.RunStepName,
 ): C.RunEnd | null {
   const isEnd = "end" in next;
-  if (!isEnd && next.pass <= work.pass) return null;
+  if (!isEnd && next.pass <= work.pass && (work.short === null || next.step !== "send")) return null;
   if (isEnd && next.end === "unreadable") return { why: "unreadable" };
   if (work.short !== null) return { why: "bound", ...work.short };
   if (isEnd) return { why: next.end };
@@ -149,6 +149,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     await comes(state, ctx, held, step, { end: { why: "bound", bound: spent, at: atOf(run) } });
     return HALT;
   }
+  await bringsToStep(state, ctx, run);
   // The room of the step before is given back first, so that a run is not kept from its own.
   if (work.hold !== null) state.given.accounts.end(work.hold);
   const choice = await chooses(state, ctx, run, attended(state, run));
@@ -179,7 +180,6 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
     return accept(true);
   });
   if (!given.ok) state.given.accounts.end(chosen.hold);
-  await bringsToStep(state, ctx, run);
   const now = stillAt(state, held, step);
   return now === null || now.work.asks === null ? HALT : orderOf(state, ctx, now, now.work.asks);
 }
@@ -197,7 +197,7 @@ function tellsVersion(tx: Transaction, run: AtWork) {
     sql`UPDATE ${ANSWER} SET instructions = ${INSTRUCTIONS_VERSION} WHERE n = ${run.n} AND answer = ${run.work.answer}`,
   );
 }
-/** Ties each document that a run had captured to the step it does. */
+/** Ties each document that a run had captured to the step it does, before each order, so that a stop leaves none out. */
 async function bringsToStep(state: State, ctx: CallContext, run: AtWork): Promise<void> {
   if (run.step === null) return;
   for (const { document } of capturesOf(state, run, run.work.answer))
@@ -335,7 +335,10 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
   const kept = state.transact(ctx, (tx) => {
     const now = stillAt(state, held, call.step);
     if (now === null) return refuse("not_so");
-    if (before === null)
+    // Asked twice at once, it is counted once.
+    const already = calledAs(state, call.id);
+    if (already !== null && already.state !== "left") return refuse("not_so");
+    if (already === null)
       keepLeave(tx, now, state.instant(), {
         ...{ id: call.id, step: call.step, hold, ai: asks.named, connecting, sends: call.sends },
         ...{ tokens_in: reads, tokens_out: mostWritten, searches: mostSearches },

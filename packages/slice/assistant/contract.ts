@@ -88,9 +88,11 @@
 // | `payer_not_agreed`, `recipient_not_told` | waits, `payer` or `recipient` |
 // | `limit_reached`, `free_amount_used` | waits `until` that ends, where it is told when; else it ends, a reading for a standing question too |
 // | `room_taken`, `keep_away_unreadable` | waits `until` nobody knows when, and asks again each minute |
-// | `unattended_ruled_out` | waits for its `member`; for a standing question it is refused |
+// | `unattended_ruled_out` | waits for its `member`; for a standing question, and one that explores, it is refused |
 // | `arguments_malformed` | is a fault of this package's own: it throws, and nobody is told of a refusal |
 // | any other | ends, `refused` by it |
+//
+// One of the team's has no member to wait for, so where a member would have to answer it ends, `refused` by the code.
 //
 // Rule: what counts to a bound. A call counts from its leave, with the bytes it sends and the most tokens and
 // searches it may take; once it is told of, each figure that was metered takes the place of what was held for it, and
@@ -161,6 +163,8 @@ import type {
   RunAbsent,
   RunBearers,
   RunClosed,
+  SealKeyMissing,
+  SecretUnreadable,
   SessionReader,
 } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -1144,8 +1148,8 @@ export const proposedAndCited: Op<
 // ---- a connection's test ----
 
 /** Takes an account the caller may set, and has its AI asked one harmless thing, with none of the team's material in
- *  it; answers whether it answered, the name that did, and what went wrong. The call is counted as any is, and what
- *  comes of it is kept with the account. Rung: reversible. */
+ *  it; answers whether it answered, the name that did, and what went wrong; or refuses, where nothing could be asked.
+ *  The call is counted as any is, and what comes of it is kept with the account. Rung: reversible. */
 // canon:7gsw18 — Connect an AI
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 export const testConnection: Op<
@@ -1164,7 +1168,9 @@ export const testConnection: Op<
       | "free_amount_used"
       | "room_taken"
       | "money_not_measurable"
-    >,
+    >
+  | SealKeyMissing
+  | SecretUnreadable,
   "authored"
 > = testConnectionImpl;
 

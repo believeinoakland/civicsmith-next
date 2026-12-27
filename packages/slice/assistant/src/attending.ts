@@ -11,7 +11,7 @@ import { move } from "./moves.ts";
 import { closesOpenings, directed, directedAt, holdOpening, samePlace } from "./openings.ts";
 import { carryOn } from "./owed.ts";
 import { parseLogin, parseOpening, parseRun } from "./parsing.ts";
-import { type Run, runAt } from "./runs.ts";
+import { mayBeAttended, type Run, runAt } from "./runs.ts";
 import { shownRun } from "./shown.ts";
 import { runIn, type State } from "./state.ts";
 import { LOGIN, WORK } from "./tables.ts";
@@ -24,13 +24,16 @@ export const attendRun: typeof C.attendRun = act("attend_run", parseRun, {
   neverUndone: false,
 });
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 export async function attends(state: State, ctx: CallContext, args: { readonly run: string }) {
   const open = await openRunOf(state, ctx, args.run);
   if (!open.ok) return open;
   const { n, run } = open.value;
   const wentOn = state.transact(ctx, (tx) => {
-    const waits = runAt(state, n)?.work?.wait?.for === "member";
-    if (waits) must(move(state, tx, n, { event: "resumed" }), "a run that waits for its member");
+    // One whose provider is down is chosen for again, so that whoever is there now is told so and offered the others.
+    const wait = runAt(state, n)?.work?.wait?.for;
+    const waits = wait === "member" || (wait === "paused" && mayBeAttended(open.value));
+    if (waits) must(move(state, tx, n, { event: "resumed" }), "a run that waits");
     runIn(tx, sql`UPDATE ${WORK} SET attended = ${state.instant()} WHERE n = ${n}`);
     return accept(waits);
   });
