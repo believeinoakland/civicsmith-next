@@ -220,7 +220,7 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 // | its words may not be published, or can't be read | `not_stated` |
 // | it has no list, one for another wording, or one that the citation doesn't lead to | that, with its words beside what was done |
 // | its list isn't known to be for this office | that, with its words beside what was done, where all that says of which bodies the office is part may go; else `not_stated` |
-// | another rule overrode it that the list doesn't name | that, with its words beside what was done, where all that shows the override may go; else `not_stated` |
+// | another rule overrode it that the list doesn't name | that, with its words beside what was done, where what may go shows the same of what overrode it (`overriddenBy` of `stoodFor`); else `not_stated` |
 // | `statementOf`, with what may go in this case, gives none | `not_stated` |
 // | a reason for leaving something out has no words any more | `not_stated` |
 // | words read in a document can't be given as they travel, or what travels comes to another outcome than `statementOf` | `not_stated`, and `settles` holds the documents back |
@@ -569,7 +569,7 @@ Two rules for its head, after "a rule in a case":
 //
 // | It is | Told | Else |
 // |---|---|---|
-// | when it was | the day of the attestation that governs, where it is among them, or the one that all of these with a day give; where one that may go gives that day, or none that rests on a document gives any | `null` |
+// | when it was | the day of the attestation that governs among them, where one that may go gives that day, in the words of that one, or none that rests on a document gives any | `null` |
 // | its kind | where the attestation that states it is among them and may go, or rests on no document while none of these that does may not go | "An act" |
 // | who took part | each whom an attestation among them that may go names; and each whom a member's word alone names, where none of these that rests on a document names them | that one is left out |
 //
@@ -613,7 +613,8 @@ For the builder:
  *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
  *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
  *  answers that this was told by, as they read with nothing else in the record, one for each day asked, so that its ground
- *  can be put into words; and, whether they may go or not, the documents that count there by which that is told (`rests`)
+ *  can be put into words; `overriddenBy`, how each rule is cited that overrode it then and that its list doesn't name,
+ *  `null` where it has no list or that can't be told; and, whether they may go or not, the documents that count there by which that is told (`rests`)
  *  and those of every line `part_of` of the office that count there, one that no longer held among them, by which its list
  *  is found or isn't (`partOf`); or `null` where the event, the office or the norm isn't held. What doesn't count there it
  *  doesn't say. Internal: it applies no sight. */
@@ -624,13 +625,15 @@ export const stoodFor: (
   within: CallContext | null,
 ) => (Pick<RuleStands, "inForce" | "binds"> & {
   readonly by: readonly NormThen[];
+  readonly overriddenBy: readonly string[] | null;
   readonly rests: readonly Id<string>[];
   readonly partOf: readonly Id<string>[];
 }) | null = above.stoodFor;
 ```
 
 - `inForce` and `binding` of a rule: the answer from `from.stands` beside an outcome, else from `stoodFor` with `mayGo`, where it reads as `stoodFor` with `null` does, and `mayGo` is asked of all of `rests` besides, so that the rounds judge each; a binding that isn't known since the benchmark is a member's declaration alone (`benchmark_declared`) is `benchmark`, if it is so with `null` too. (Until the fifth reading it was told only where all of `rests` could go. A leg on the same norm is told where what may go leads to the same (1), so a case could have said "binds" in a leg and "What this case carries doesn't show it." of the rule.) `because` is worded from `by` of `stoodFor`, asked with the same `mayGo`, each ground once (`inForceBecause`, `bindsBecause`): the ground is then always one whose papers may go (`np67qm`), and no wording is kept for one that isn't told, since `normStatement` promises that no published answer tells that something is held back. For what isn't known it is `UNTOLD_HERE`.
-- A participant's and the kind's attestation is found by its id among `attestations` of the event; its documents are the passage of its dated fact (`datedFactOf`) and its own. Whether one counts is `openToAll` or `wholeRestriction`, as `countsHere` of `slice/norm-answers` has it. What of the event is off (`status`, `putOff`) goes by the same attestations, and the day by `dateGiven`.
+- The event is read by `eventListed` with the whole record's call narrowed to the sight of the project alone, which is that very reading: what governs, the kind, who took part and whether it is off, as though it held no other. A participant's and the kind's attestation is found by its id among `attestations` of the event; its documents are the passage of its dated fact (`datedFactOf`) and its own. Whether one counts is `openToAll` or `wholeRestriction`, as `countsHere` of `slice/norm-answers` has it. What of the event is off (`status`, `putOff`) goes by the same attestations, and the day by `dateGiven`. A passage of which the copy covers a word gives nothing here, since nobody can tell what the word was.
+- `restsOn` leaves out of what a norm rests on each document that is held and doesn't count in the project, as it moves nothing here.
 - The words of a passage that attests the event are read by `passageText` of `intake/text`, so `startSuccessRecords` is given `text` too.
 - Whether a document is held is `thingsSeen` for the whole record's own call; whether one that attests the event counts, as above. A piece whose document went is named by an empty address, but within a day alone, so the address tells nothing.
 - `unstated` gives `null` where `cannotCarry` said `not_told` of a document asked about, one that holds the rule's words too, or where the whole record's read of the norm has something `unread`, or a question or a day held by a removal, that the call's hasn't.

@@ -811,7 +811,8 @@ export const normsHeld: (
  *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
  *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
  *  answers that this was told by, as they read with nothing else in the record, one for each day asked, none where no day
- *  of the act is known, so that its ground can be put into words; and, whether they may go or not, the documents that
+ *  of the act is known, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
+ *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
  *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
  *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); or
  *  `null` where the event, the office or the norm isn't held. What doesn't count there it doesn't say. Internal: it applies
@@ -827,6 +828,7 @@ export const stoodFor: (
 ) =>
   | (Pick<RuleStands, "inForce" | "binds"> & {
       readonly by: readonly NormThen[];
+      readonly overriddenBy: readonly string[] | null;
       readonly rests: readonly Id<string>[];
       readonly partOf: readonly Id<string>[];
     })

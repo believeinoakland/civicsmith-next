@@ -10,7 +10,17 @@ import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
 import { allCount, tellsProject } from "./counts.ts";
-import { boundOn, forceOn, forceTold, listOf, onBoth, partOfDocuments, ruleDocuments, stoodThen } from "./list.ts";
+import {
+  boundOn,
+  forceOn,
+  forceTold,
+  listOf,
+  onBoth,
+  partOfDocuments,
+  ruleDocuments,
+  standsThen,
+  stoodThen,
+} from "./list.ts";
 import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
@@ -139,12 +149,14 @@ export const stoodFor: typeof C.stoodFor = (handle, of, mayGo, within) => {
   const days = mayGo === null || zone === null ? (all?.days ?? null) : actHeld(going, within, pair, zone).days;
   const on = days === null ? [] : [...new Set([days.first, days.last])];
   const rests = ruleDocuments(state, within, pair, { list: { laws: [] }, shownBy: [] }, all?.days ?? null);
+  const over = "none" in list ? null : standsThen(going, within, pair, list, days).overriding;
   return {
     ...stoodThen(going, within, pair, days),
     by: on.map((date) => ({
       inForce: forceOn(going, within, pair, date) as C.NormThen["inForce"],
       binds: boundOn(going, within, pair, date) as C.NormThen["binds"],
     })),
+    overriddenBy: over?.flatMap(({ law, citation }) => (law === null ? [citation] : [])) ?? null,
     rests: [...new Set([...rests, ...(all?.documents ?? [])])].sort().map(idOf),
     partOf: partOfDocuments(state, within, pair).map(idOf),
   };
