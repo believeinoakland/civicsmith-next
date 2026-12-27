@@ -14,3 +14,4 @@
 - `slice/case-checks` `CaseChecksStart` -> none: `citing` is gone, and `app/plane` gives it no more.
 - `slice/case-checks` `DeterminationsForCases` -> none: `offices` is new, and `slice/success-records` answers it.
 - `slice/case-checks` `whatMoved` -> none: a norm that the case doesn't name is no cause of doubt any more, since no member says what an office had to do.
+- `substrate/organisations` `tiesConcerning`, `discloseTie`, `tieMatches`, `attestTies` -> none: a tie declared to an office that was corrected since is one to the office it really is; whoever asks is answered in the same form.

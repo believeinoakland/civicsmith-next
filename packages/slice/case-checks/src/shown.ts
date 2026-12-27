@@ -5,7 +5,7 @@ import { againstBar } from "@civicsmith/slice-basis";
 import type { ConcernsShown, DocumentShown, FindingWeighed } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { tiesConcerning } from "@civicsmith/substrate-organisations";
+import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
 import { concernedBy } from "./concerned.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -60,7 +60,12 @@ export function concernsShown({ making, pins }: Composition): readonly ConcernsS
   const { findings, concerned } = pins;
   const all = concernedBy(state, ctx, { findings, calculations: making.reach.calculations, concerned });
   if (all === null) return null;
-  const tied = new Set(tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) => to.entity));
+  // A tie names whom it was declared to, which may be an office corrected since.
+  const tied = new Set(
+    tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) =>
+      officeReadAs(given.organisations, to.entity),
+    ),
+  );
   return all.flatMap((id) => {
     const entity = entityOf(given.entities, ctx, id);
     return entity.ok ? [{ entity: id, name: entity.value.label, declared: tied.has(id) }] : [];

@@ -45,7 +45,7 @@ export function concernedBy(
       for (const id of ref.moneyFacts as readonly string[]) {
         const fact = factOf(given.money, ctx, id);
         if (fact.ok && fact.value.payee.stated && fact.value.payee.entity !== null)
-          concerned.add(fact.value.payee.entity);
+          concerned.add(readAs(fact.value.payee.entity));
       }
     }
   };

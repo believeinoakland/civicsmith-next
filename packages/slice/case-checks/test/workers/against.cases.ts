@@ -163,10 +163,36 @@ export const Cases = casesObject({
       assert.ok(rule !== undefined && "standard" in rule);
       assert.equal(rule.standard.binding.body, "Harbor Office");
       assert.match(rule.standard.binding.because, /may have been on the day/);
+      // The tie was declared to the office before it was corrected, and is one to the office it really is.
+      assert.deepEqual(await concerned(corrected), [
+        [right, true],
+        [pier, false],
+      ]);
+      assert.deepEqual(disclosed(corrected), ["Harbor Office"]);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  "a determination made after it was asked whose acts are judged, and before the case was given what was determined, is told as moved":
+    async (state, env) => {
+      const w = world(state, env);
+      const port = await office(w, "Port Office");
+      const { made } = await findingOn(w, port, [port]);
+      const slots = slotsOf(w);
+      slots.offices = () => {
+        slots.moved.determined += 1;
+        return [];
+      };
+      const first = await made();
+      const now = C.judgeCaseNow(checksOf(w), await w.as("ann"), first, null);
+      assert.deepEqual(now.moved.causes, ["determination_changed"]);
       assert.deepEqual(
-        (await concerned(corrected)).map(([entity]) => entity),
-        [right, pier],
+        now.faults.map(({ check }) => check),
+        ["determination_misstated"],
       );
+      assert.deepEqual(C.whatMoved(checksOf(w), kept(first), null).causes, ["determination_changed"]);
+      slots.offices = () => [];
+      assert.deepEqual(C.whatMoved(checksOf(w), kept(await made()), null).causes, []);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
