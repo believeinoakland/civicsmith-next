@@ -488,7 +488,8 @@ export type NotePlace = { readonly of: Id<string>; readonly field: string };
 
 /** A field as its package holds it: whether it has room for one thing or for several, and what would stand in it were no
  *  file ever to give way, the rows that `passageStands` hides and those the call may not see among the rest: the package
- *  leaves none out, and says of each what it takes to see it. `about` says what the note would stand on: `party`, a
+ *  says of each what it takes to see it, and leaves none out, but of `several` those read in no document of which a file
+ *  ever gave way (`bundlesGaveWay` of `kernel/record`), which tell nothing. `about` says what the note would stand on: `party`, a
  *  person or an organisation, as on a contract's party, an entity's page or a tie, where what went is told as
  *  `WentReader` lets it; or `other`, all else, as a law, a proceeding or a contract itself. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -565,6 +566,9 @@ export const keepRemovedNote: (
  *    again, since one entry read again doesn't bring back the others that went, and nothing keeps which those were.
  *  - Of a person or an organisation (`NotedField.about`), what went is told only as far as `WentReader` lets it. Everybody
  *    else reads what the letter itself says of a passage gone, and nothing here says that there is more.
+ *
+ *  Where no file ever gave way it answers nothing at once. A package that would read rows only to hand them over asks
+ *  `bundlesGaveWay` before it does.
  *
  *  A list that a thing is missing from has one place for the list. What a search doesn't find is told nowhere in it, and
  *  is told where the thing itself is read. */

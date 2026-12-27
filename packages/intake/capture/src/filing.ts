@@ -189,14 +189,15 @@ function sightOf(state: State, ctx: CallContext, filing: C.DocumentFiling): Sigh
 const sameLimits = (a: Limits | null, b: Limits | null): boolean =>
   a === null || b === null ? a === b : a.length === b.length && a.every((one) => b.includes(one));
 
-/** The documents that hold these bytes and are open to the team, the first to have come first; and the one of which
- *  an arrival of this sight is a second sighting, `null` for none. */
+/** The home of these bytes that is open to the team, the first to have come, one that holds them still before one that
+ *  doesn't; and the one of which an arrival of this sight is a second sighting; `null` for none. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 function homesOf(state: State, capture: string, sight: Sight) {
   // One whose file of these bytes gave way is their home still in the register, and holds them no more: they are told to
-  // be its own as they came, and nothing brings them back into it.
+  // be its own as they came, for the readers it has, however they are brought in, and nothing brings them back into it.
   const homes = state
     .rows(
       sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture} OR (covered = 1 AND capture = ${markOf(state, capture)})) ORDER BY holds DESC, n`,
@@ -205,9 +206,8 @@ function homesOf(state: State, capture: string, sight: Sight) {
       document: String(row.document) as C.InformationId,
       broughtBy: textOrNull(row.brought_by),
       limited: limitOf(state, String(row.document)),
-      holds: row.holds === 1,
     }));
-  const open = homes.find(({ limited, holds }) => limited === null && holds) ?? null;
+  const open = homes.find(({ limited }) => limited === null) ?? null;
   const same = homes.find(
     (one) => sameLimits(one.limited, sight.limited) && (sight.limited === null || one.broughtBy === sight.broughtBy),
   );

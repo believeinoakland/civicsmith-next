@@ -13,7 +13,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Event, eventsRemoved } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
@@ -67,6 +67,7 @@ function goneAt(
   field: Noted,
   isOf: (row: Row) => boolean = () => true,
 ): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
   const stands = state.standing();
   const rows = state
     .rows(
@@ -82,6 +83,9 @@ function goneAt(
     ...standing.flatMap((row) => boundsGone(state, ctx, row, aboutOf(field))),
   ]);
 }
+
+/** Whether no file ever gave way: then nothing went by that, and no list is looked through for it. */
+const noneGaveWay = (state: OrgState, ctx: CallContext): boolean => bundlesGaveWay(state.record, ctx).size === 0;
 
 /** What the call is told went from the lines at an entity, whatever their kind. */
 export const linesGone = (state: OrgState, ctx: CallContext, entity: string): readonly RemovedNote[] =>
@@ -133,8 +137,8 @@ export function holderGone(
   // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
   const last = Math.max(
     ...told.flatMap(({ document, on }) =>
-      originalsOf(state.record, document)
-        .gone.filter((one) => one.at.slice(0, 10) <= on)
+      originalsGone(state.record, document)
+        .filter((one) => one.at.slice(0, 10) <= on)
         .map((one) => Date.parse(one.at)),
     ),
   );
@@ -155,6 +159,7 @@ export function keepLineNotes(state: OrgState, tx: Transaction, row: Row, withdr
 /** What the call is told went from an organisation's sector: of the acts later than the one that governs now for the call.
  *  An act stays with its document and its time, so no mark is left of it. */
 export function sectorGone(state: OrgState, ctx: CallContext, organisation: string): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
   const stands = state.standing();
   const rests: ReadThen[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${organisation} ORDER BY seq DESC`)) {

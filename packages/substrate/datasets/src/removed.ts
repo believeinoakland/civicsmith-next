@@ -6,6 +6,7 @@
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { ArgumentsMalformed, DocumentUnknown } from "../contract.ts";
 import { usesOf } from "./datasets.ts";
@@ -45,6 +46,7 @@ export const standingRemoved = (
   declaration: number,
   about: NotedField["about"] = "other",
 ): readonly RemovedNote[] => {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const rests = standingsGone(state, ctx, declaration).map(
     ({ document, at }): ReadThen => ({ readIn: [document as Id<string>], seenBy: [], at }),
   );
@@ -56,6 +58,7 @@ export const standingRemoved = (
  *  went. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>): readonly ReadThen[] {
+  if (!bundlesGaveWay(state.record, ctx).has(document)) return [];
   return state
     .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document = ${document} OR document IS NULL ORDER BY seq`)
     .filter((row) => state.open(ctx, row.focus))

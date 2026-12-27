@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { passageStands } from "@civicsmith/kernel-passages";
-import { bundleHeld, heldAndVisible, originalsOf, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, originalsGone, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { append, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type AsJson, type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { type BesideHold, BODY_KINDS, type Norm, type NormId, normOf } from "@civicsmith/substrate-norms";
@@ -61,7 +61,7 @@ export class BindingState {
   nowOf(documents: readonly string[]): Instant {
     const now = this.given.clock.now();
     const gone = documents.flatMap((document) =>
-      originalsOf(this.given.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+      originalsGone(this.given.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
     );
     return instantAt(Math.max(now, ...gone), "millisecond");
   }

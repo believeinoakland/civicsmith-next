@@ -6,6 +6,7 @@ import type { When } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type RemovedNote, readBefore } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Entity, entityOf } from "@civicsmith/substrate-entities";
 import { LINE_KINDS, linesConcerning, type Sector, sectorRemovedFor } from "@civicsmith/substrate-organisations";
 import {
@@ -393,6 +394,8 @@ export type RestsOn = {
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function goneOf(state: ChecksState, ctx: CallContext): (rests: RestsOn) => readonly RemovedNote[] {
+  // Where no file ever gave way, those packages have nothing to tell.
+  if (bundlesGaveWay(state.record, ctx).size === 0) return () => [];
   const known = new Map<string, readonly RemovedNote[]>();
   const once = (of: string, read: () => readonly RemovedNote[]): readonly RemovedNote[] => {
     const notes = known.get(of) ?? read();

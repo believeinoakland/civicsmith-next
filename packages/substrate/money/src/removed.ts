@@ -14,11 +14,11 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { eventsRemoved } from "@civicsmith/substrate-time";
 import { concernsOf, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
 
@@ -26,6 +26,9 @@ import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
 type Noted = "facts" | "asked" | "standing" | "beside" | "states" | "acts" | "basis";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 const keeps = ({ store, record }: MoneyState): KeepsNotes => ({ store, record, tables: EXPUNGED });
+
+/** The letters of which a file ever gave way. */
+type GaveWay = ReadonlySet<Id<string>>;
 
 /** What something was read in, and when. */
 export type Read = { readonly document: string; readonly at: Instant };
@@ -38,7 +41,7 @@ function readsOf(state: MoneyState, reads: Iterable<Read>): readonly ReadThen[] 
   for (const { document, at } of reads) {
     const readIn = [document as Id<string>];
     const gone =
-      files.get(document) ?? originalsOf(state.record, document as Id<string>).gone.map((one) => Date.parse(one.at));
+      files.get(document) ?? originalsGone(state.record, document as Id<string>).map((one) => Date.parse(one.at));
     files.set(document, gone);
     const file = gone.findIndex((until) => Date.parse(at) <= until);
     const key = `${document} ${file}`;
@@ -47,7 +50,8 @@ function readsOf(state: MoneyState, reads: Iterable<Read>): readonly ReadThen[] 
   return [...once.values()];
 }
 
-/** What the call is told went from a field, given what was read there and no longer stands. */
+/** What the call is told went from a field, given how what was read there and no longer stands is found, which is looked
+ *  for only where a file ever gave way, by the letters of which one did. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 const toldOf = (
@@ -56,17 +60,24 @@ const toldOf = (
   of: string,
   field: Noted,
   about: NotedField["about"],
-  reads: Iterable<Read>,
-): readonly RemovedNote[] =>
-  removedNotes(keeps(state), ctx, noted(of, field), { holds: "several", rests: readsOf(state, reads), about });
+  read: (gaveWay: GaveWay) => Iterable<Read>,
+): readonly RemovedNote[] => {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
+  return removedNotes(keeps(state), ctx, noted(of, field), {
+    ...{ holds: "several", about },
+    rests: readsOf(state, read(gaveWay)),
+  });
+};
 
 /** What each fact that no longer stands, and that nobody withdrew, was read in: a table's by its binding. */
-function factsRead(state: MoneyState, ctx: CallContext, rows: readonly Row[]): readonly Read[] {
+function factsRead(state: MoneyState, ctx: CallContext, gaveWay: GaveWay, rows: readonly Row[]): readonly Read[] {
   const stands = state.standing();
   return rows.flatMap((row) => {
-    const { document } = sourceSight(state, ctx, row);
+    const document = textOrNull(row.sight_document) ?? sourceSight(state, ctx, row).document;
+    if (document === null || !gaveWay.has(document as Id<string>)) return [];
     const at = text(row.made_at) as Instant;
-    const isGone = document !== null && !stands(document, at) && withdrawnOf(state, text(row.id)) === null;
+    const isGone = !stands(document, at) && withdrawnOf(state, text(row.id)) === null;
     return isGone ? [{ document, at }] : [];
   });
 }
@@ -74,11 +85,13 @@ function factsRead(state: MoneyState, ctx: CallContext, rows: readonly Row[]): r
 /** What the call is told went from an entity's facts, given the rows that name it: those once emptied name it as what they
  *  concern alone, and by the mark. */
 export const factsRemoved = (state: MoneyState, ctx: CallContext, entity: string, rows: readonly Row[]) =>
-  toldOf(state, ctx, entity, "facts", "party", factsRead(state, ctx, rows));
+  toldOf(state, ctx, entity, "facts", "party", (gaveWay) => factsRead(state, ctx, gaveWay, rows));
 
 /** What the call is told went from the facts read in a letter, those of a table of it among them. */
 export const letterFactsRemoved = (state: MoneyState, ctx: CallContext, document: string) =>
-  toldOf(state, ctx, document, "facts", "other", readsWith(state, ctx, document));
+  toldOf(state, ctx, document, "facts", "other", (gaveWay) =>
+    gaveWay.has(document as Id<string>) ? readsWith(state, ctx, document) : [],
+  );
 
 /** When each fact that a document states, and that nobody withdrew, was read there. */
 function readsWith(state: MoneyState, ctx: CallContext, document: string): readonly Read[] {
@@ -95,22 +108,26 @@ function readsWith(state: MoneyState, ctx: CallContext, document: string): reado
     });
 }
 
-/** What the call is told went from a set, given the facts it has acts on. A member's act stands on it still, unseen. */
-export const actsRemoved = (state: MoneyState, ctx: CallContext, set: string, facts: readonly Row[]) =>
-  toldOf(state, ctx, set, "acts", "party", factsRead(state, ctx, facts));
+/** What the call is told went from a set, given how the facts it has acts on are read. A member's act stands on it still, unseen. */
+export const actsRemoved = (state: MoneyState, ctx: CallContext, set: string, facts: () => readonly Row[]) =>
+  toldOf(state, ctx, set, "acts", "party", (gaveWay) => factsRead(state, ctx, gaveWay, facts()));
 
 /** What the call is told went of facts taken together for a question, given those of them that no longer stand and nobody
  *  withdrew, each kept with its document, its time and what it concerns. A payment joins two, whatever it is asked by. */
 export const askedRemoved = (state: MoneyState, ctx: CallContext, gone: readonly Row[]): readonly RemovedNote[] => {
   const [first] = gone;
-  return first === undefined ? [] : toldOf(state, ctx, text(first.id), "asked", "party", factsRead(state, ctx, gone));
+  return first === undefined
+    ? []
+    : toldOf(state, ctx, text(first.id), "asked", "party", (gaveWay) => factsRead(state, ctx, gaveWay, gone));
 };
 
 /** What the call is told went of the events that these facts concern, by which each is dated. */
-export const datesRemoved = (state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] =>
-  [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
+export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  return [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
     .filter((id) => id.startsWith("EVT-"))
     .flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
+}
 
 /** What a note on a fact stands on: on parties, where the fact names an entity on either side, or concerns one, or a
  *  line, which joins two; an event is none. */
@@ -124,13 +141,17 @@ const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
 
 /** What the call is told went from beside a fact: the fact it adjusts, and those that adjust it. */
 export function besideRemoved(state: MoneyState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const beside = state.rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} OR id = ${text(row.adjusts)}`);
-  return toldOf(state, ctx, text(row.id), "beside", factAbout(state, row), factsRead(state, ctx, beside));
+  return toldOf(state, ctx, text(row.id), "beside", factAbout(state, row), (gaveWay) =>
+    factsRead(state, ctx, gaveWay, beside),
+  );
 }
 
-/** What the call is told went from a fact's standing, given what was said of it and went later than what governs now. */
+/** What the call is told went from a fact's standing, given what was said of it and went later than what governs now: no
+ *  mark is left of it, so nothing where nothing did. */
 export const saidRemoved = (state: MoneyState, ctx: CallContext, row: Row, gone: readonly Read[]) =>
-  toldOf(state, ctx, text(row.id), "standing", factAbout(state, row), gone);
+  gone.length === 0 ? [] : toldOf(state, ctx, text(row.id), "standing", factAbout(state, row), () => gone);
 
 /** What the call is told went from the figure a fact states: what acts on its states named beside them, each with what it
  *  took to see the act. The facts stay, with their documents and their times, so no mark is left. */
@@ -140,15 +161,17 @@ export const statesRemoved = (
   row: Row,
   rests: readonly ReadThen[],
 ): readonly RemovedNote[] =>
-  removedNotes(keeps(state), ctx, noted(text(row.id), "states"), {
-    holds: "several",
-    rests,
-    about: factAbout(state, row),
-  });
+  rests.length === 0
+    ? []
+    : removedNotes(keeps(state), ctx, noted(text(row.id), "states"), {
+        holds: "several",
+        rests,
+        about: factAbout(state, row),
+      });
 
 /** What the call is told went from what a fund's type now rests on, given where that was read. */
 export const basisRemoved = (state: MoneyState, ctx: CallContext, fund: string, read: Read) =>
-  toldOf(state, ctx, fund, "basis", "other", [read]);
+  toldOf(state, ctx, fund, "basis", "other", () => [read]);
 
 /** Marks what goes from the entities that a document's facts name as a party, before the facts are emptied: of those made
  *  up to an instant, `null` for all. What a fact concerns stands in a row of its own, and stays. */

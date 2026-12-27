@@ -61,7 +61,11 @@ export const UNIT = pair(
     sql`CREATE INDEX ${t}_in_order ON ${t} (body, seq, at_seq, n)`,
     sql`CREATE INDEX ${t}_by_spot ON ${t} (body, spot)`,
   ],
-  (t) => [sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER NOT NULL DEFAULT 0`],
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER NOT NULL DEFAULT 0`,
+    // Few texts have any such unit, and whether one does is asked of each that is listed.
+    sql`CREATE INDEX ${t}_machines ON ${t} (body) WHERE machine = 1`,
+  ],
 );
 /** Each page's account as the ladder gave it, or, of one half landed, as what landed of it stands. */
 export const PAGE = pair("page", ["body", "page"], (t) => [

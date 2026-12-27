@@ -190,7 +190,12 @@ import {
 } from "./src/reads.ts";
 import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
-import { originalsOf as originalsOfImpl, replaceOriginal as replaceOriginalImpl } from "./src/replace.ts";
+import {
+  bundlesGaveWay as bundlesGaveWayImpl,
+  originalsGone as originalsGoneImpl,
+  originalsOf as originalsOfImpl,
+  replaceOriginal as replaceOriginalImpl,
+} from "./src/replace.ts";
 import {
   citedOutside as citedOutsideImpl,
   restrictBundles as restrictBundlesImpl,
@@ -980,6 +985,17 @@ export type OriginalsOf = {
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const originalsOf: (hold: RecordHold, bundle: Id<string>) => OriginalsOf = originalsOfImpl;
+/** `gone` of `originalsOf` alone, for whoever asks nothing of the original held now. Internal, as that is. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const originalsGone: (hold: RecordHold, bundle: Id<string>) => OriginalsOf["gone"] = originalsGoneImpl;
+/** Takes a package's hold and the call's context, and answers the bundles of which an original ever gave way, those
+ *  that `originalsOf` tells it of: in most records none. Whoever would look through what it holds for something read in
+ *  a file that is gone asks this first, and looks only at what rests on one of these. It is read from storage once for
+ *  each call, and again once another gives way. Internal: it applies no sight, and names bundles that the call may not
+ *  see, so nothing in an answer tells what is in it, how many, or in what order. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const bundlesGaveWay: (hold: RecordHold, ctx: CallContext) => ReadonlySet<Id<string>> = bundlesGaveWayImpl;
 
 // ---- annotations ----
 

@@ -2,7 +2,7 @@
 // on each of its two records, and the day. `kernel/passages` judges who is told and says it, as on a party; here is where
 // each is noted. A contact went as any other fact: nothing says that it was one. (`removed.ts` tells of what somebody
 // expunged.)
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -12,7 +12,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { eventsRemoved } from "@civicsmith/substrate-time";
@@ -43,9 +43,13 @@ const factRead = (row: Row): ReadThen => ({
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function factsGone(state: PeopleState, ctx: CallContext, person: string): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
   const stands = state.standing();
   const rests = PERSON_FACTS.flatMap((table) =>
-    state.rows(sql`SELECT document, made_at FROM ${table} WHERE person = ${person} AND withdrawn_at IS NULL`),
+    state.rows(
+      sql`SELECT document, made_at FROM ${table} WHERE person = ${person} AND withdrawn_at IS NULL AND document IN (SELECT value FROM json_each(${canonicalJson([...gaveWay])}))`,
+    ),
   )
     .filter((row) => !factStands(row, stands))
     .map(factRead);
@@ -89,7 +93,7 @@ function claimRead(state: PeopleState, row: Row, stands: Standing): readonly Rea
   const cited = claimRests(row).documents;
   // An identifier was read when it was last found stated, and the rest as the claim was made.
   const at = text(row.stated_at ?? row.made_at) as Instant;
-  const goneAt = (document: string) => originalsOf(state.record, document as Id<string>).gone.at(-1)?.at ?? "";
+  const goneAt = (document: string) => originalsGone(state.record, document as Id<string>).at(-1)?.at ?? "";
   const gone = cited.filter((one) => !stands(one, at));
   if (gone.length === 0 && row.stated_in !== null) {
     const kept = json<ReturnType<typeof statedStill>>(row.stated_in);
@@ -142,6 +146,7 @@ export function keepClaimNote(state: PeopleState, tx: Transaction, row: Row, sta
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function claimsGone(state: PeopleState, ctx: CallContext, records: Iterable<string>): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const stands = state.standing();
   const told = new Map<string, RemovedNote>();
   for (const record of records) {

@@ -110,7 +110,7 @@ export function declareExpungedTables(): ExpungedTables {
       (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, again_at TEXT NOT NULL)`],
       (t) => [sql`ALTER TABLE ${t} ADD COLUMN ground TEXT`, sql`ALTER TABLE ${t} ADD COLUMN expunged_by TEXT`],
     ),
-    // The act is the one another document was expunged by, so it leaves in no copy; one put back marks again.
+    // What is still to be taken out here, which leaves in no copy: one put back marks again by what the record tells it.
     gaveWay: table("gave_way", "never", "exempt", "document", ["document", "until"], (t) => [
       sql`CREATE TABLE ${t} (document TEXT NOT NULL, until TEXT NOT NULL, again_at TEXT NOT NULL, ground TEXT NOT NULL, expunged_by TEXT NOT NULL, PRIMARY KEY (document, until))`,
     ]),

@@ -5,6 +5,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -60,6 +61,7 @@ export const listRemoved = (
   kind: CitingKind,
   norm: NormId,
 ): readonly RemovedNote[] => {
+  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
   const rests = held(state, kind, norm, null).flatMap((row) => asRead(state, ctx, readThen(kind, row)));
   return removedNotes(keeps(state), ctx, { of: norm, field: kind }, { holds: "several", rests, about: "other" });
 };
@@ -78,12 +80,21 @@ export function bindingRemoved(
   body: EntityId,
   without: ReadonlySet<string>,
 ): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.given.record, ctx);
+  if (gaveWay.size === 0) return [];
   const events = new Set<Id<string>>();
   const rests = leading.flatMap((norm) => {
-    const facts = (["adoption", "imposition"] as const).flatMap((kind) =>
-      held(state, kind, norm, body)
-        .map((row) => ({ row, read: readThen(kind, row), isSeen: rowSeen(state, ctx, kind, row) }))
-        .filter(({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one))),
+    const each = (["adoption", "imposition"] as const).flatMap((kind) =>
+      held(state, kind, norm, body).map((row) => ({ kind, row, read: readThen(kind, row) })),
+    );
+    // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
+    const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
+      readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
+    if (!each.some(({ read }) => mayBeGone(read))) return [];
+    const facts = each.flatMap(({ kind, row, read }) =>
+      [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
+        ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
+      ),
     );
     const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
     for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
