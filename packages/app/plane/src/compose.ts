@@ -2609,8 +2609,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       drafts: DRAFTED,
       offers: OFFERED,
       explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
-      // The profiles may be chosen anew at any time.
-      accuses: (words) => accusingWords(words, jurisdiction()),
+      // The profiles may be chosen anew at any time. Where none is, every one held stands in, or no word of an AI could be
+      // judged and none would ever be shown.
+      accuses: (words) => accusingWords(words, { ...jurisdiction(), view: profiles.view() }),
       contacts: {
         in: (text) => contactFinder(profiles.view()).in(text),
         get readsStreets() {

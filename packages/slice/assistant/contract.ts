@@ -381,7 +381,7 @@ export type ExploringAccount = {
  *  effect outside that can't be taken back, and none that begins a determination or lays, leaves out or says anything
  *  before a norm's question; the accounts that may explore a question (`explorers`); what finds a telephone number or a
  *  street (`contacts`), and words that say whether a rule was followed (`accuses`: `accusingWords` of
- *  `found/rule-questions`, by the team's place); the kinds of lawful demand; and, of a thing that a package's request
+ *  `found/rule-questions`, by the team's place, or every place held where none is chosen); the kinds of lawful demand; and, of a thing that a package's request
  *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
  *  some work lets it be handed to the assistant now, in that member's call (`mayHandOver`). */

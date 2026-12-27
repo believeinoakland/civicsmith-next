@@ -283,7 +283,8 @@ export const Cases = casesObject({
       // Its owner lists the oldest first, and another run left a whole page of them.
       const before = Array.from({ length: 200 }, (_, n) => ({ id: `WP-OLD-${n}`, sent: "", as: null }));
       w.now.door.set("open_guide_proposals", (asked) => {
-        const { after, limit } = asked as { readonly after: string | null; readonly limit: number };
+        const { project, after, limit } = asked as { project: string; after: string | null; limit: number };
+        assert.equal(project, TIPS, "an owner may list what is proposed by the run's project");
         const all = [...before, ...open.map((one) => ({ id: one.as.proposal, ...one }))];
         const from = all.findIndex(({ id: one }) => one === after) + 1;
         return all.slice(from, from + limit) as unknown as JsonValue;

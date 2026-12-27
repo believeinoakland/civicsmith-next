@@ -15,7 +15,7 @@ import {
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { flagForRedaction } from "@civicsmith/intake-withholding";
-import { type Id, type Instant } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
@@ -212,10 +212,20 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   ],
   // Whatever may lead further, across the record, its registers and what is watched.
   investigate: [
-    ...[search, readText, besideText, linksOf, readContent, heldDocument, findInThis, compareCaptures],
+    ...[search, readText, besideText, linksOf, readContent, heldDocument, compareCaptures],
     ...[subjectsNamed, readEntity, entityByIdentifier, concerns, namingDocuments, connectionsOf, explore],
     ...[holderAt, linesOf, moneyOf, readFact, followFlow, readContract, readProceeding],
-    ...[readEvent, whoWasSent, readNorm, readProvision, readObligation, readFrontier],
+    ...[
+      readEvent,
+      whoWasSent,
+      readNorm,
+      normsIn,
+      readPolicy,
+      readStandard,
+      readProvision,
+      readObligation,
+      readFrontier,
+    ],
     ...[questions, readQuestion, versionsOf, hypotheses, alikeSteps, readStep, readProject, gapsOf],
     ...[registers, searchRegisters, readRow, tablesHeld, readTable],
   ],
