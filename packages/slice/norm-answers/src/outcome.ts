@@ -1,0 +1,221 @@
+// What the evidence shows of a norm and an act: everything that counts, put into the form in which `found/rule-questions`
+// works it out, with what a removal holds. It is worked out anew at each read, and nothing of it is answered from what was
+// noted: that is compared with alone.
+import type { Jurisdiction, OfficeLevel } from "@civicsmith/found-civil-time";
+import {
+  type AnswerGiven,
+  type Asked,
+  type OutcomeKind,
+  type QuestionRead,
+  type RuleQuestion,
+  type RuleStands,
+  type Worked,
+  workOut,
+} from "@civicsmith/found-rule-questions";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { seededOffice } from "@civicsmith/substrate-organisations";
+import type * as C from "../contract.ts";
+import { type ActHeld, actHeld } from "./act.ts";
+import { countsHere } from "./counts.ts";
+import { lookLaid, passageLaid } from "./laid.ts";
+import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
+import { notedOf } from "./noted-row.ts";
+import { onceIn } from "./once.ts";
+import { holds, type Lost, lostOf } from "./removed.ts";
+import type { Pair } from "./spelling.ts";
+import { type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
+import { idOf, type State } from "./state.ts";
+import { type Tied, tiedTo, unreadFor } from "./unread.ts";
+
+/** The keys under which a removal is noted beside the questions': of the act's days, and of how the rule stood. No
+ *  question has one of them (`Needed` of `found/rule-questions`). */
+export const ACT_DAYS = "";
+export const RULE = "in_force";
+
+/** One thing that an outcome turns on, a question or one of the two above: the documents that count for it, those of
+ *  them that nobody read, how it reads as a digest, and whether a removal holds it. */
+export type Part = {
+  readonly key: string;
+  readonly counted: readonly string[];
+  readonly unread: readonly string[];
+  readonly digest: string;
+  readonly lost: readonly Lost[];
+  readonly held: boolean;
+};
+export type WorkedOut = {
+  readonly pair: Pair;
+  readonly list: ListHeld;
+  readonly rows: Rows;
+  readonly act: ActHeld;
+  readonly asked: Asked<Id<string>>;
+  /** `null` where a law that the list doesn't name overrode the rule. */
+  readonly worked: Worked | null;
+  readonly parts: ReadonlyMap<string, Part>;
+};
+export type Unlisted = { readonly pair: Pair; readonly none: C.NotStated; readonly rows: Rows };
+export type Working = WorkedOut | Unlisted;
+
+export const outcomeOf = (working: Working): OutcomeKind | null =>
+  "none" in working ? null : (working.worked?.states.is ?? null);
+
+/** The level of the office's body, by the profile's entry it was made from; its name alone tells nothing. */
+function levelOf(state: State, office: Pair["office"], place: Jurisdiction): OfficeLevel | "unknown" {
+  const { organisations, whole } = state.given;
+  const entry = seededOffice(organisations, whole(), office)?.rule.entry;
+  const offices = (place.view.counterparties ?? []) as unknown as readonly {
+    readonly role: string;
+    readonly body: string;
+    readonly level?: OfficeLevel;
+  }[];
+  const [one, ...others] = offices.filter(({ role, body }) => entry === `counterparties/${role}/${body}`);
+  return others.length === 0 ? (one?.level ?? "unknown") : "unknown";
+}
+/** How far from the act's days a limit may be counted, in years: over these a correction of the calendar is asked for. */
+const YEARS = 10;
+function readBy(state: State, { office }: Pair, { list, place }: ListHeld, { days }: ActHeld): Asked["by"] {
+  const year = (day: string, more: number) => String(Number(day.slice(0, 4)) + more).padStart(4, "0");
+  const corrected =
+    days === null
+      ? []
+      : state.given.place.corrected(list.place, `${year(days.first, -YEARS)}-01-01`, `${year(days.last, YEARS)}-12-31`);
+  return { place, corrected, level: levelOf(state, office, place), act: days };
+}
+
+/** What was laid before one question and counts, and what nobody laid. Of a look a document that counts no more is left
+ *  out, and the look counts on with the rest. A passage whose words can't be read now is as good as unread. */
+function answerOf(
+  state: State,
+  within: CallContext | null,
+  pair: Pair,
+  held: ListHeld,
+  question: RuleQuestion,
+  rows: Rows,
+  tied: Tied,
+): AnswerGiven<Id<string>> {
+  const counts = (document: string) => countsHere(state, within, pair.project, document);
+  const still = laidStill(rows, question.question);
+  const passages = still.flatMap((row) => {
+    const [slot] = row.slots;
+    if (row.lays === "look" || slot === undefined || !counts(slot.document)) return [];
+    return [{ row, slot, read: passageLaid(state, held, question, row.laid, slot) }];
+  });
+  const of = (lays: LaidRow["lays"]) => passages.flatMap(({ row, read }) => (row.lays === lays && read ? [read] : []));
+  const unread = passages.flatMap(({ slot, read }) => (read === null ? [slot.document] : []));
+  return {
+    question: question.question,
+    laid: of("passage"),
+    keeper: of("keeper"),
+    looks: still
+      .filter(({ lays }) => lays === "look")
+      .map(({ laid, slots }) =>
+        lookLaid(
+          state,
+          held,
+          laid,
+          slots.filter(({ document }) => counts(document)),
+        ),
+      ),
+    unread: [...new Set([...unread, ...unreadFor(state, within, pair, question, rows, tied)])].sort().map(idOf),
+    removed: false,
+  };
+}
+
+/** The questions that a day of the list is counted from, or a judgment's span. */
+function countedFrom(value: unknown, found: Set<string> = new Set()): ReadonlySet<string> {
+  if (typeof value !== "object" || value === null) return found;
+  const { the, question, span } = value as { the?: unknown; question?: unknown; span?: Record<string, string> | null };
+  if (the === "question" && typeof question === "string") found.add(question);
+  for (const one of Object.values(span ?? {})) found.add(one);
+  for (const one of Object.values(value)) countedFrom(one, found);
+  return found;
+}
+/** Which way a question reads, with why where it isn't known, and the days that others are counted from: no amount and
+ *  no word. */
+const wayOf = ({ reads, shown, why }: QuestionRead, gives: boolean): JsonValue => ({
+  reads,
+  why: [...why].sort(),
+  shown: [...new Set(shown.map((one) => canonicalJson([one.reads, gives ? one.day : null])))].sort(),
+});
+const standsAs = ({ inForce, binds, overriding, laws }: RuleStands): JsonValue => ({
+  told: [inForce.reads, binds.reads],
+  overriding: overriding === null ? null : overriding.map(({ law, citation }) => [law, citation]),
+  laws: Object.fromEntries(Object.entries(laws).map(([law, told]) => [law, told.reads])),
+});
+const HELD = { reads: "not_known", why: "evidence_removed" } as const;
+const standsHeld = ({ laws }: RuleStands): RuleStands => ({
+  inForce: HELD,
+  binds: HELD,
+  overriding: null,
+  laws: Object.fromEntries(Object.keys(laws).map((law) => [law, HELD])),
+});
+const working = (asked: Asked<Id<string>>): Worked | null => {
+  const done = workOut(asked);
+  if (done.ok) return done.worked;
+  if (done.code === "rule_overridden") return null;
+  throw new TypeError(`norm-answers: what was laid can't be worked out (${done.code})`);
+};
+
+/** What a thing proposed would add, for a trial that writes nothing. */
+export type Trial = (rows: Rows) => Rows;
+/** What the evidence shows now, by what counts in the project. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
+  const work = () => workedNow(state, within, pair, trial ?? ((rows) => rows));
+  return trial === undefined ? onceIn(state, within, `held working ${pair.pair}`, work) : work();
+}
+function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
+  const rows = trial(rowsOf(state, pair));
+  const list = listOf(state, within, pair);
+  if ("none" in list) return { pair, none: list.none, rows };
+  const act = actHeld(state, within, pair, list.zone);
+  const tied = tiedTo(state, pair, list, act);
+  const { questions } = list.list;
+  // What is left is worked out first as though nothing held it, since that is what is compared with what was noted.
+  const left: Asked<Id<string>> = {
+    list: list.list,
+    stands: standsThen(state, within, pair, list, act.days),
+    answers: questions.map((question) => answerOf(state, within, pair, list, question, rows, tied)),
+    by: readBy(state, pair, list, act),
+  };
+  // Where a law that the list doesn't name overrides the rule nothing is worked out, but how each question reads is.
+  const reads = working(left) ?? working({ ...left, stands: { ...left.stands, overriding: [] } });
+  const gives = countedFrom(questions.map(({ takes }) => takes));
+  const noted = notedOf(state, pair);
+  const counts = (document: string) => countsHere(state, within, pair.project, document);
+  const part = (
+    key: string,
+    all: readonly string[],
+    unread: readonly string[],
+    way: JsonValue,
+    asks: JsonValue,
+  ): Part => {
+    const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
+    const counted = all.filter(counts).sort();
+    const given = { key, digest, all, noted, rows, counts, list };
+    const lost = lostOf(given);
+    return { key, counted, unread, digest, lost, held: holds(state, given, lost) };
+  };
+  const parts = [
+    part(ACT_DAYS, act.documents, [], act.days as JsonValue, null),
+    part(RULE, ruleDocuments(state, within, pair, act.days), [], standsAs(left.stands), null),
+    ...questions.map((question, n) => {
+      const { question: key } = question;
+      const laid = laidStill(rows, key).flatMap(({ slots }) => slots.map(({ document }) => document));
+      const read = reads?.reads.find((one) => one.question === key);
+      const way = read === undefined ? null : wayOf(read, gives.has(key));
+      const unread = left.answers[n]?.unread ?? [];
+      const asks = { takes: question.takes, settledBy: question.settledBy, several: question.several };
+      return part(key, [...new Set([...laid, ...unread])], unread, way, asks as unknown as JsonValue);
+    }),
+  ];
+  const byKey = new Map(parts.map((one) => [one.key, one]));
+  const isHeld = (key: string) => byKey.get(key)?.held === true;
+  const asked: Asked<Id<string>> = {
+    ...left,
+    stands: isHeld(RULE) || isHeld(ACT_DAYS) ? standsHeld(left.stands) : left.stands,
+    answers: left.answers.map((one) => (isHeld(one.question) ? { ...one, removed: true } : one)),
+    by: isHeld(ACT_DAYS) ? { ...left.by, act: null } : left.by,
+  };
+  return { pair, list, rows, act, asked, worked: working(asked), parts: byKey };
+}

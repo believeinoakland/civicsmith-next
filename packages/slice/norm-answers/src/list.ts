@@ -404,3 +404,31 @@ export function standsThen(
     laws,
   };
 }
+
+/** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it in time or
+ *  overrides it, and of what makes it bind. */
+export function ruleDocuments(
+  state: State,
+  within: CallContext | null,
+  { project, norm, portion, office }: Pair,
+  days: Days | null,
+): readonly string[] {
+  const { norms, bindings, whole } = state.given;
+  const overrides = [...new Set(days === null || portion === null ? [] : [days.first, days.last])].flatMap((date) => {
+    const read = overridesAt(norms, whole(), { norm, path: portion as PortionPath, date });
+    return read.ok ? read.value.map(({ override }) => override) : [];
+  });
+  const adoptions = adoptionsOf(bindings, whole(), norm);
+  const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
+  const all = [
+    ...documentsOf(state, norm),
+    ...[...factsOf(state, norm).values()].flat(),
+    ...overrides.flatMap(({ by, cites }) => [...documentsIn(cites), ...documentsOf(state, by.norm)]),
+    ...(adoptions.ok ? adoptions.value.flatMap(({ adoption }) => documentsIn(adoption.cites)) : []),
+    ...(leads.ok ? leads.value : []).flatMap(({ laws, events }) => [
+      ...laws.flatMap((law) => documentsOf(state, law)),
+      ...events.flatMap((event) => eventDocuments(state, event)),
+    ]),
+  ];
+  return [...new Set(all)].filter((one) => allCount(state, within, project, [one])).sort();
+}

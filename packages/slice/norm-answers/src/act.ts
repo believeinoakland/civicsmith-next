@@ -11,8 +11,8 @@ import {
   type Event,
   eventOf,
   eventOffs,
-  eventPutOffFrom,
   offReadBy,
+  teamTime,
 } from "@civicsmith/substrate-time";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
@@ -82,8 +82,10 @@ export function actHeld(
   const documents = [...new Set(each.flatMap((one) => one.documents))].sort();
   if (isOff(state, read.value, new Set(each.map(({ attestation }) => attestation.id))))
     return { days: null, shownBy: [], documents };
+  // Read as the whole team sees it, since the owner doesn't say by which document a day was put off: one limited to this
+  // project leaves both days, and so the act's day not known, rather than have a document hidden from it take one away.
   const past = new Set(
-    eventPutOffFrom(state.given.time, state.given.whole(), read.value, [zone]).flatMap((day) => dayTexts(day)),
+    dayTexts(teamTime(state.given.time, state.given.whole(), [zone]).event(read.value.id)?.putOffFrom),
   );
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
     if (ends === null || (ends.first === ends.last && past.has(ends.first))) return [];

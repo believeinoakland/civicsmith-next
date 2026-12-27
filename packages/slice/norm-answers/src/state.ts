@@ -22,8 +22,16 @@ const ITSELF = must(parseActor("norm-answers"), "the package's own name as an ac
 
 export class State {
   readonly given: C.NormAnswersStart;
-  constructor(given: C.NormAnswersStart) {
+  /** Which documents may be drawn on besides, `null` for no such bound (`counts.ts`). */
+  readonly mayGo: ((document: Id<string>) => boolean) | null;
+  constructor(given: C.NormAnswersStart, mayGo: State["mayGo"] = null) {
     this.given = given;
+    this.mayGo = mayGo;
+  }
+  /** The same, by which only the documents that may go count: what a statement outside the team is worked out by. What
+   *  is worked out once in a call is kept by the state it was worked out by, so the two never meet. */
+  narrowed(mayGo: (document: Id<string>) => boolean): State {
+    return new State(this.given, mayGo);
   }
   static of(handle: C.NormAnswers | State): State {
     if (!(handle instanceof State)) throw new TypeError("norm-answers: not a handle of startNormAnswers");

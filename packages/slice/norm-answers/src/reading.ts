@@ -1,0 +1,257 @@
+// An act and a norm as a call reads them: what the evidence shows, worked out for the project, less whatever would tell the
+// call of a document that it may not see.
+import { localDay } from "@civicsmith/found-civil-time";
+import { type AnswerGiven, readLaid, sayings } from "@civicsmith/found-rule-questions";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
+import type * as C from "../contract.ts";
+import { countsHere, type Eyes, isGone, tellsWords, toldOf } from "./counts.ts";
+import { named } from "./named.ts";
+import { outcomeOf, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { type Pair, spellingsOf } from "./spelling.ts";
+import { type LaidRow, type LeftOutRow } from "./standing.ts";
+import { idOf, type State } from "./state.ts";
+import { ACT, ASKED, HAD, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
+import { normTold } from "./then.ts";
+import { accept, orNullText, readAs } from "./values.ts";
+
+// ---- acts and words ----
+
+export function actOf(state: State, act: string) {
+  const row = state.row(sql`SELECT by_actor, at, drafted FROM ${ACT} WHERE act = ${act}`);
+  return {
+    by: String(row?.by_actor) as Actor,
+    at: String(row?.at) as Instant,
+    drafted: row?.drafted === null || row === null ? null : readAs<C.LaidShown["drafted"]>(row.drafted),
+  };
+}
+/** The words of a reason, or why they are gone. */
+export function wordsOf(state: State, eyes: Eyes, act: string): C.AnswerWritten {
+  const row = state.row(sql`SELECT words FROM ${WORDS} WHERE act = ${act}`);
+  const isKept = row !== null && tellsWords(state, eyes, act);
+  const gone = row === null ? "expunged" : isKept ? "source" : null;
+  return {
+    act: act as C.AnswerActId,
+    words: gone === null ? String(row?.words) : null,
+    gone: gone as C.AnswerWritten["gone"],
+    drafted: actOf(state, act).drafted,
+  };
+}
+
+// ---- what is withheld ----
+
+/** Every document that a part of an outcome turns on, one whose going holds it among them. */
+const bearing = ({ parts }: WorkedOut, key: string): readonly string[] => {
+  const part = parts.get(key);
+  return part === undefined
+    ? []
+    : [...part.counted, ...part.unread, ...(part.held ? part.lost.map(({ document }) => document) : [])];
+};
+const tellsAll = (told: ReadonlySet<string>, documents: readonly string[]): boolean =>
+  documents.every((document) => told.has(document));
+
+/** Whether anything that counts, or by its going holds something, is withheld from the call. */
+export function isWithheld(state: State, eyes: Eyes, working: Working): boolean {
+  if ("none" in working) return false;
+  const all = [...working.parts.keys()].flatMap((key) => bearing(working, key));
+  return !tellsAll(toldOf(state, eyes, all), all);
+}
+
+// ---- one question ----
+
+const piecesNamed = (pieces: Iterable<PieceAsked>): readonly PieceNamed[] =>
+  [...pieces] as unknown as readonly PieceNamed[];
+const answersIn = (working: WorkedOut, question: string): AnswerGiven<Id<string>> | undefined =>
+  working.asked.answers.find((one) => one.question === question);
+function readsAs(working: WorkedOut, { laid, question }: LaidRow): C.ReadsAs | null {
+  const given = answersIn(working, question);
+  const one = [...(given?.laid ?? []), ...(given?.keeper ?? [])].find((each) => each.laid === laid);
+  if (one === undefined) return null;
+  const read = readLaid(working.asked.list, question, one, working.asked.by);
+  return (read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs;
+}
+function laidShown(state: State, working: WorkedOut, row: LaidRow): C.LaidShown {
+  const { slots } = row;
+  const isLook = row.lays === "look";
+  const counts = slots.map(({ document }) => countsHere(state, null, working.pair.project, document));
+  const isRemoved = slots.every(({ gone, document }) => gone !== null || isGone(state, document));
+  const isAway = isLook ? !counts.includes(true) : counts.includes(false);
+  return {
+    laid: row.laid as C.LaidId,
+    is: isRemoved ? "removed" : row.gaveWay !== null ? "gave_way" : isAway ? "not_now" : "stands",
+    lays: row.lays,
+    documents: slots.map(({ document, as }) => ({ document: document as Id<string>, as })),
+    pieces: piecesNamed(slots.flatMap(({ pieces }) => [...pieces.values()])),
+    reads: isLook ? null : readsAs(working, row),
+    ...actOf(state, row.act),
+    brought: null,
+  };
+}
+const shownBy = (state: State, act: string): readonly PieceAsked[] =>
+  state
+    .rows(sql`SELECT document, address FROM ${LEFT_OUT_PIECE} WHERE act = ${act} ORDER BY n`)
+    .map((row) => ({ document: String(row.document), address: String(row.address) }));
+
+type Told = { readonly shown: C.QuestionShown; readonly withheld: boolean };
+/** One question. What a document that the call isn't told of was laid for, or left out of, is no entry. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string, asks: string): Told {
+  const { rows, parts } = working;
+  const part = parts.get(key);
+  const removedRows = rows.removed.filter((one) => one.key === key);
+  const laidRows = rows.laid.filter((one) => one.question === key);
+  const outRows = rows.leftOut.filter((one) => one.question === key);
+  const outOf = (one: LeftOutRow) => laidRows.find(({ laid }) => laid === one.laid);
+  const documentsOfLeftOut = (one: LeftOutRow): readonly string[] => [
+    ...(one.document === null ? [] : [one.document]),
+    ...(outOf(one)?.slots.map(({ document }) => document) ?? []),
+    ...shownBy(state, one.act).map(({ document }) => document),
+  ];
+  const turnsOn = bearing(working, key);
+  const all = [
+    ...turnsOn,
+    ...laidRows.flatMap(({ slots }) => slots.map(({ document }) => document)),
+    ...outRows.flatMap(documentsOfLeftOut),
+    ...removedRows.map(({ document }) => document),
+  ];
+  const told = toldOf(state, eyes, all);
+  const isOut = new Set(outRows.map(({ laid }) => laid));
+  const read = working.worked?.reads.find((one) => one.question === key) ?? null;
+  const last = removedRows.filter(({ document }) => told.has(document) && isGone(state, document)).at(-1)?.at;
+  const day = last === undefined ? null : localDay(last, working.list.zone);
+  const shown: C.QuestionShown = {
+    question: key,
+    asks,
+    reads: tellsAll(told, turnsOn) ? (read as C.QuestionShown["reads"]) : null,
+    laid: laidRows
+      .filter(
+        (one) =>
+          !isOut.has(one.laid) &&
+          tellsAll(
+            told,
+            one.slots.map(({ document }) => document),
+          ),
+      )
+      .map((one) => laidShown(state, working, one)),
+    leftOut: outRows
+      .filter((one) => tellsAll(told, documentsOfLeftOut(one)))
+      .map((one) => {
+        const row = outOf(one);
+        const { by, at } = actOf(state, one.act);
+        return {
+          what: row === undefined ? { document: one.document as Id<string> } : { laid: laidShown(state, working, row) },
+          why: one.why,
+          checked: one.checked,
+          says: wordsOf(state, eyes, one.act),
+          shownBy: piecesNamed(shownBy(state, one.act)),
+          by,
+          at,
+        };
+      }),
+    unread: (part?.unread ?? []).filter((one) => told.has(one)).map(idOf),
+    removed: typeof day === "string" ? day : null,
+    withheld: !tellsAll(told, all),
+  };
+  return { shown, withheld: shown.withheld };
+}
+
+// ---- the whole ----
+
+/** The last day that each record looked through reaches, of the questions that the outcome rests on. */
+export function reachesOf({
+  list,
+  asked,
+  worked,
+}: WorkedOut): readonly { readonly record: string; readonly to: string }[] {
+  const rests = new Set(
+    (worked?.states.restsOn ?? []).flatMap((one) =>
+      typeof one === "object" && "question" in one ? [one.question] : [],
+    ),
+  );
+  const last = new Map<string, string>();
+  for (const { question, takes } of list.list.questions) {
+    const record = "absence" in takes ? takes.absence?.record : undefined;
+    if (record === undefined || !rests.has(question)) continue;
+    const looks = asked.answers.find((one) => one.question === question)?.looks ?? [];
+    for (const { reaches } of looks.flatMap(({ listed }) => listed))
+      if (reaches > (last.get(record) ?? "")) last.set(record, reaches);
+  }
+  return [...last].map(([record, to]) => ({ record, to })).sort((a, b) => (a.record < b.record ? -1 : 1));
+}
+function showsOf(working: Working, withheld: boolean): C.Shows {
+  if ("none" in working) return { none: working.none };
+  if (withheld) return { none: "withheld" };
+  if (working.worked === null) return { none: "overridden" };
+  const { list, worked } = working;
+  return {
+    by: list.ref,
+    worked: worked as unknown as Extract<C.Shows, { by: unknown }>["worked"],
+    sayings: sayings(list.list, worked) as unknown as Extract<C.Shows, { by: unknown }>["sayings"],
+    reaches: reachesOf(working),
+    stillPartOf: list.stillPartOf,
+  };
+}
+/** The outcomes it had, each but one that rested on a document of which the call isn't told. */
+function hadOf(state: State, eyes: Eyes, pair: Pair) {
+  const all = spellingsOf(state, pair)
+    .flatMap((one) => state.rows(sql`SELECT * FROM ${HAD} WHERE pair = ${one}`))
+    .sort((one, other) => Number(other.n) - Number(one.n))
+    .map((row) => {
+      const by = readAs<C.OutcomeHad["by"]>(row.by_what);
+      const documents = [...readAs<readonly string[]>(row.documents), ...by.flatMap((one) => one.documents)];
+      const list = row.list === null ? null : { list: String(row.list), version: Number(row.version) };
+      const had = {
+        outcome: orNullText(row.outcome),
+        list,
+        from: String(row.from_at),
+        until: String(row.until_at),
+        moved: String(row.moved),
+        by,
+      } as C.OutcomeHad;
+      return { had, documents };
+    });
+  const told = toldOf(
+    state,
+    eyes,
+    all.flatMap(({ documents }) => documents),
+  );
+  const had = all.filter(({ documents }) => tellsAll(told, documents)).map((one) => one.had);
+  return { had, withheld: had.length < all.length };
+}
+export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
+  const working = workingOf(state, eyes.ctx, pair);
+  const then = normTold(state, eyes.ctx, pair, pair);
+  const isKept = isWithheld(state, eyes, working);
+  const questions = "none" in working ? [] : working.list.list.questions;
+  const each =
+    "none" in working ? [] : questions.map((one) => questionShown(state, eyes, working, one.question, one.asks));
+  const { had, withheld: lacksHad } = hadOf(state, eyes, pair);
+  const untold = new Set(each.filter(({ shown }) => shown.reads === null).map(({ shown }) => shown.question));
+  const asked = spellingsOf(state, pair)
+    .flatMap((one) => state.rows(sql`SELECT needs, question FROM ${ASKED} WHERE pair = ${one} ORDER BY n`))
+    .map((row) => ({ needs: readAs(row.needs), question: String(row.question) }) as C.NormRead["asked"][number]);
+  const isTold = ({ needs }: C.NormRead["asked"][number]): boolean =>
+    typeof needs === "object" && "question" in needs ? !untold.has(needs.question) : !isKept;
+  return {
+    ...then,
+    norm: pair.norm,
+    portion: pair.portion,
+    reads: isKept ? null : outcomeOf(working),
+    shows: showsOf(working, isKept),
+    had,
+    answers: each.map(({ shown }) => shown),
+    asked: isKept ? asked.filter(isTold) : asked,
+    withheld:
+      isKept || lacksHad || then.inForce === null || then.binds === null || each.some(({ withheld }) => withheld),
+  };
+}
+export const runReadNormAnswers = async (
+  state: State,
+  ctx: CallContext,
+  of: C.ActAndNorm,
+): Promise<Outcome<{ readonly norm: C.NormRead }, C.PairRefused, OffendingItems>> => {
+  const read = named(state, ctx, of);
+  return read.ok ? accept({ norm: normShown(state, read.value.eyes, read.value.pair) }) : read;
+};

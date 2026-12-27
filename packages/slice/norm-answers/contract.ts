@@ -73,9 +73,14 @@
 //
 // - the document counts again;
 // - with what was laid since, the question reads as noted, as by a cleared copy of the same document;
-// - a document is laid, of a kind that counts no less, that entered the record after that, while no document that was
-//   held before has its bytes or its address. A new copy of what was left, which alone would give the outcome that the
-//   removal didn't, isn't one.
+// - a document is laid that entered the record after that, and is of a kind that counts more than what went, or of one
+//   that counts no less and has another text than every document held, spacing and the marks that a scan mistakes
+//   aside. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
+//   one; nor is one of which not every page was read.
+//
+// One that nobody had read holds its question however the rest reads, since what it said isn't known. How the norm stood
+// is held alike where a document went that told of it. A document that goes before the act and the norm were first held
+// here is not known to matter.
 //
 // What else goes while it is held is held with it. Where it can't be compared, as before the first noting, under
 // another copy's secret or by a list that asks it otherwise, it is held. The act's days are held alike, and are then
@@ -113,7 +118,11 @@
 // read in a corrected one's place with each body it is part of, by the lines `part_of` that hold on the act's day, at
 // any remove, each by its name and its `seededOffice`. A list names one place's records, so for an office held without
 // the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
-// them, as documents are (rule: for whom an answer counts); one whose days don't tell is not taken.
+// them, as documents are (rule: for whom an answer counts); one whose days don't tell is not taken. But one with no end
+// recorded is, where it began on or before the act's day and no other of that body began after it and by then: which
+// line it was is told (`stillPartOf`), an end that nobody recorded isn't noticed, and it never settles whether the norm
+// binds. Another law of the list is found among the norms held by its words, as the norm itself is; not found, it isn't
+// known.
 //
 // Rule: asked once. In one call each of these is worked out once and handed on, and again only if anything was written
 // since: how the norm stood; what counts; how each question reads; the outcome. What this call may see and what is so
@@ -189,7 +198,7 @@ import type { ProjectStances, TextMalformed, TooMany, Wording, WordsGone } from 
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { BindingRead, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
-import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
 
 // ---- binding ----
@@ -347,8 +356,9 @@ export type ListRef = { readonly list: string; readonly version: number; readonl
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type NotStated =
   "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
-/** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, and the last day
- *  that each record it rests on reaches; or why it states none. */
+/** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, the last day that
+ *  each record it rests on reaches, and in `stillPartOf` each line by which the office was found to be part of the body
+ *  whose list this is, though no end of the line is recorded (rule: which list); or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type Shows =
@@ -357,6 +367,7 @@ export type Shows =
       readonly worked: AsJson<Worked>;
       readonly sayings: readonly AsJson<Saying>[];
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
+      readonly stillPartOf: readonly LineId[];
     }
   | { readonly none: NotStated };
 /** An outcome that a norm had: which, by which version of its list, from when until when, and what then changed: an
@@ -673,6 +684,7 @@ export type NormStatement = {
     readonly says: AnswerWritten;
   }[];
   readonly reaches: readonly { readonly record: string; readonly to: string }[];
+  readonly stillPartOf: readonly LineId[];
 };
 /** Why there is no statement: no outcome is stated of the norm (`not_stated`); something that counts is `withheld` from
  *  the call; or it can't be published (`not_publishable`). The last is told to a call that may see all that stands in

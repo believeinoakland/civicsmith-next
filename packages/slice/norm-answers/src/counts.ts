@@ -1,5 +1,6 @@
 // For whom an answer counts, and what of one project is told in another. This file alone asks the record and the project's
 // stances for it: every read, list, refusal, history, feed and statement asks here.
+import { textsHeld } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -7,17 +8,21 @@ import { openToAll, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsm
 import { onceIn } from "./once.ts";
 import { idOf, type State } from "./state.ts";
 
-/** Whether a document counts in a project: it is held, and every member may see it, or it is limited to projects of which
- *  this is one. What another project's limit is, or that there is one, is told to nobody. */
+/** Whether a document counts in a project: it is held and in use, and every member may see it, or it is limited to
+ *  projects of which this is one. What another project's limit is, or that there is one, is told to nobody. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
   onceIn(state, within, `held counts ${project} ${document}`, () => {
-    const { record, stances, whole } = state.given;
+    const { record, stances, text, whole } = state.given;
     const id = idOf(document);
-    if (!heldAndVisible(record, whole(), id).ok) return false;
+    if (state.mayGo?.(id) === false || !heldAndVisible(record, whole(), id).ok) return false;
+    if (textsHeld(text, whole(), [id])[0] === "held") return false;
     return openToAll(stances, id) || wholeRestriction(record, id)?.includes(idOf(project)) === true;
   });
+/** Whether a document is gone for good, by an expunging or a purge, and not only held out of use or limited since. */
+export const isGone = (state: State, document: string): boolean =>
+  !heldAndVisible(state.given.record, state.given.whole(), idOf(document)).ok;
 /** Whether a thing counts that rests on several documents, or on none: every one of them must. */
 export const allCount = (
   state: State,
