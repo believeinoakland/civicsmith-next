@@ -117,3 +117,66 @@ export function othersAlike(text: string, term: string): boolean {
       return bare !== own && form(bare) === form(own);
     });
 }
+
+/** Which of the phrases stand whole in one of the texts. All are looked for in one reading of each text (Aho and
+ *  Corasick), so many phrases take no longer than one. */
+export function standAmong(phrases: readonly string[], texts: readonly string[]): ReadonlySet<string> {
+  /** The phrases by the form they are compared in. */
+  const sought = new Map<string, string[]>();
+  for (const phrase of new Set(phrases)) {
+    const form = fold(phrase, "kept").text.trim();
+    const alike = sought.get(form);
+    if (alike) alike.push(phrase);
+    else if (form !== "") sought.set(form, [phrase]);
+  }
+  // A place is what has been matched so far, the beginning of a phrase; `next` leads from one by a character.
+  const next: Map<string, number>[] = [new Map()];
+  const ends: (string | null)[] = [null];
+  for (const form of sought.keys()) {
+    let at = 0;
+    for (let k = 0; k < form.length; k++) {
+      const c = form.charAt(k);
+      let to = next[at]?.get(c);
+      if (to === undefined) {
+        to = next.push(new Map()) - 1;
+        ends.push(null);
+        next[at]?.set(c, to);
+      }
+      at = to;
+    }
+    ends[at] = form;
+  }
+  /** By place: the longest other beginning that what is matched there ends with; and the nearest such that is a whole
+   *  phrase. */
+  const back = new Int32Array(next.length);
+  const shorter = new Int32Array(next.length);
+  const step = (from: number, c: string): number => {
+    for (let at = from; ; at = back[at] as number) {
+      const to = next[at]?.get(c);
+      if (to !== undefined) return to;
+      if (at === 0) return 0;
+    }
+  };
+  const order = [0];
+  for (const at of order)
+    for (const [c, to] of next[at] as Map<string, number>) {
+      const b = at === 0 ? 0 : step(back[at] as number, c);
+      back[to] = b;
+      shorter[to] = ends[b] === null ? (shorter[b] as number) : b;
+      order.push(to);
+    }
+  const found = new Set<string>();
+  for (const text of texts)
+    for (const breaks of ["joined", "kept"] as const) {
+      const { text: folded } = fold(text, breaks);
+      let at = 0;
+      for (let k = 0; k < folded.length && found.size < sought.size; k++) {
+        at = step(at, folded.charAt(k));
+        for (let of = ends[at] === null ? (shorter[at] as number) : at; of !== 0; of = shorter[of] as number) {
+          const form = ends[of] as string;
+          if (!found.has(form) && whole(folded, k + 1 - form.length, k + 1)) found.add(form);
+        }
+      }
+    }
+  return new Set([...found].flatMap((form) => sought.get(form) ?? []));
+}

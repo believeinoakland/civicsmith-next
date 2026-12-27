@@ -205,7 +205,7 @@ import type { Figure } from "@civicsmith/found-calc";
 import type { Jurisdiction, OfficeLevel, TimeRule } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { Passage } from "@civicsmith/found-passages";
-import { accusingWords as accusingWordsImpl } from "./src/accuse.ts";
+import { accusingUnlessGiven as accusingUnlessGivenImpl, accusingWords as accusingWordsImpl } from "./src/accuse.ts";
 import { LIST_FORMS as formsImpl, LIST_MAX as maxImpl } from "./src/form.ts";
 import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./src/list.ts";
 import { termStands as termStandsImpl } from "./src/phrases.ts";
@@ -568,7 +568,7 @@ export type ListFaultCode =
   /** A sentence holds a blank not in the list of blanks, or one its kind of question never fills. */
   | "blank_unknown"
   /** A sentence of the list says that somebody broke, violated, breached or failed to do something. */
-  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   | "word_accuses"
   /** A sample reads as something else; or a term's doesn't hold what it says the term is. */
   | "sample_differs"
@@ -1097,14 +1097,30 @@ export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImp
 // ---- words that accuse ----
 
 /** Takes a text that a member wrote, and the place by whose language it is read, and returns each stretch, by
- *  offset, in which it says outside a quotation that somebody violated, broke or failed to follow a rule, in any
- *  form of such words. It goes by a list of them for each language (`languageWords` of `found/jurisdictions`),
+ *  offset, in which it says outside a quotation that somebody violated, broke or failed to follow a rule, or that
+ *  they followed one, in any form of such words: the evidence alone decides either. It goes by two lists of them for
+ *  each language (`accusing_words` and `followed_words` of `languageWords` of `found/jurisdictions`),
  *  whoever they are said of, since such a sentence needn't name the office. So it misses some, and now and then
  *  stops a harmless one: nobody may say of a text that it accuses nobody because nothing was found. `null` where no
- *  words are held for the language. Whoever approves, signs or concludes asks this and refuses by it, and nobody
- *  keeps another list. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
-export const accusingWords: (
+ *  accusing words are held for the language. Whoever approves, signs or concludes refuses by this, or by
+ *  `accusingUnlessGiven` where what is quoted is looked up, and nobody keeps another list. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const accusingWords: (text: string, place: Jurisdiction) => readonly Accusing[] | null = accusingWordsImpl;
+
+/** Words of a text that say whether a rule was followed: where they stand in it, by offset, and themselves. */
+export type Accusing = { readonly start: number; readonly end: number; readonly words: string };
+/** Takes what `accusingWords` takes, and what gives the texts of others that the member may be quoting; and returns what
+ *  `accusingWords` does and, in the order of the text, each such stretch inside a quotation whose words are in none of
+ *  those texts. So what a document says is quoted as that document's words, and nobody makes an accusation pass by
+ *  setting it in quotation marks. A quotation is given where its words stand whole and together in one of the texts, both
+ *  compared as `termStands` compares; a stop or a comma right before the mark that closes it is the member's, and is left
+ *  out. `given` is asked once at most, and only where a quotation holds such words. A text that can't be read is not
+ *  among what it gives, so a quotation is spared only where its words are shown to stand, and never in doubt. Which texts
+ *  are others' is the caller's to say: a member's own account is none. That the words are said there of the same office
+ *  or act isn't told. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const accusingUnlessGiven: (
   text: string,
   place: Jurisdiction,
-) => readonly { readonly start: number; readonly end: number; readonly words: string }[] | null = accusingWordsImpl;
+  given: () => readonly string[],
+) => readonly Accusing[] | null = accusingUnlessGivenImpl;
