@@ -2,7 +2,7 @@
 
 27 December 2026, for the builders of job 7 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). It carries on from `determinations-answers.md` (newest on `claude/br-3b`), whose names hold, and takes the place of its rows 7a, 7b and 12b and of what its §7 says of `slice/citing`, `slice/basis` and the four packages below them. What a member concludes says what happened and what shows it. Whether a rule was followed the evidence decides, and Civicsmith states it in a determination (`ghfdbc`, `kg2pxq`, `c02xkd`). Nothing was built or run; the contracts type-check, their code doesn't yet.
 
-**The contracts stand as code on `claude/br-7`,** one commit for each unit, none to be merged without its code: 338de0f26 (7a-1), 709b4322d (7a-2), 43392f2ef (7b). New functions stand as `declare const`; the builder binds them. A builder takes the sections named in §3 onto the package as it then is.
+**The contracts stand as code on `claude/br-7`,** one commit for each unit, none to be merged without its code: 338de0f26 (7a-1), 709b4322d (7a-2), 43392f2ef (7b, but for the head of `slice/basis`, which the branch has as it ends up). New functions stand as `declare const`; the builder binds them. A builder takes the sections named in §3 onto the package as it then is.
 
 ## 1. The hard points, settled
 
@@ -18,7 +18,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 8. **The assistant.** A version it suggests is judged before it is held (`checkProposed` of `slice/answer-check`); nothing is added. One that gets through can't be concluded on.
 9. **A code that sounds like a verdict.** `obligation_against_act` says which side says what had to be done and which what was done. Its words on the screen say just that, and it stays; whether the act met the rule is a determination's (`537qee`).
 10. **Cause, effect, and what should be done** (`ghfdbc`). A cause is another question, with its evidence, or `stateCause` on the determination; what came of a breach is `slice/breach-effects`'; what should be done is an action. No new field takes any of them.
-11. **The argument stays, unread, until 12b.** `againstOffice` may be left out of `conclude_question`, `conclude` and `conclude_candidate`, takes anything, and is kept nowhere. The tests of eleven packages and three worlds send `{ against: false }`; without this one unit would change them all.
+11. **The argument stays, unread, until 12b.** `againstOffice` may be left out of `conclude_question`, `conclude` and `conclude_candidate`, takes anything, and is kept nowhere. The tests of eight packages outside 7a-2 and two worlds (`tools/world`, `tools/world-stances`) send `{ against: false }`; without this one unit would change them all.
 
 ## 2. The units
 
