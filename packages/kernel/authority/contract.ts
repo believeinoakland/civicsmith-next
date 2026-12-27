@@ -93,6 +93,7 @@ import {
   stakeReader as stakeReaderImpl,
 } from "./src/marks.ts";
 import {
+  invitationsWaitingReader as invitationsWaitingReaderImpl,
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
@@ -794,6 +795,25 @@ export const inviteToProject: Op<
   ArgumentsMalformed | NotASession | PositionCode | MemberAbsent | MemberInactive | AlreadyParticipant,
   "authored"
 > = inviteToProjectImpl;
+
+/** An invitation to a project that a member has not answered, as they are told of it: the project and its name, who
+ *  invited them, whether of themself or by granting their request to join, and when. */
+export type InvitationWaiting = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Answers the invitations to projects that the caller has not answered, the oldest first, each of which `joinProject`
+ *  answers: a closed project's among them, since its invited members may join it, and nothing here says that it is
+ *  closed. Of the project's participants it names whoever invited the caller, and nobody else (rule: what waits). */
+// canon:s2acrc — An invited member joins by their own act
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+export type InvitationsWaitingReader = (ctx: CallContext) => readonly InvitationWaiting[];
+
+/** Takes authority's hold, and returns the reader of the invitations that wait for the caller. */
+export const invitationsWaitingReader: (root: AuthorityRoot) => InvitationsWaitingReader = invitationsWaitingReaderImpl;
 
 /** The caller is not invited to the project. */
 export type NotInvited = "not_invited";

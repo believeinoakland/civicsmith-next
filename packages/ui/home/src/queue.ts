@@ -43,7 +43,7 @@ const GROUPED: readonly Order[] = ["usual", "case"];
 
 /** An item's row here, with what can be done about it, for the record or for the member's own list. */
 const rowOf = (view: QueueView, item: Item, within: string | null): View =>
-  row(itemRow(view, item, { within, acts: [actsOf(view, item), asideOf(view, view, item)], less: muting(item) }));
+  row(itemRow(view, item, { within, acts: [actsOf(view, view, item), asideOf(view, view, item)], less: muting(item) }));
 
 // ---- by question and project ----
 

@@ -180,19 +180,21 @@ const CASES = {
 };
 
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-test("another team's finding that is cited is found by its edition's own id, and one in no case held is said to be missing", () => {
+test("another team's finding that is cited is shown with its team's name and who accepted it, and one that is held no more is said to be missing", () => {
   const legs = [leg("1", { target: TARGET })];
-  const shown = (findings: Reading<never> | null) =>
+  const shown = (named: Reading<never>) =>
     drawn({
       readings: {
         ...read({}, legs),
-        question: naming(asked({}, legs), [yes({ of: "imported", cases: CASES.items, editions: [yes({ findings })] })]),
+        question: naming(asked({}, legs), [named]),
       },
     });
-  const held = shown(yes({ items: [finding("in_force")], next: null }));
+  const named = { displayName: "West Oakland Neighbors", finding: finding("in_force") };
+  const held = shown(yes({ of: "imported", named }));
   assert.ok(held.says("screen.question.accepted-by") && !held.says("screen.question.edition-not-found"));
   assert.ok(held.says("screen.question.take-back"));
-  assert.ok(shown(null).says("screen.question.edition-not-found"));
+  const refused = { is: "refused", refusal: { code: "edition_expunged" }, op: null } as unknown as Reading<never>;
+  assert.ok(shown(refused).says("screen.question.edition-not-found"));
 });
 
 // canon:av8x9c — Accept

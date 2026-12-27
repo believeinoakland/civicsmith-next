@@ -335,13 +335,9 @@ function planning(view: QuestionView, question: string): View | null {
 
 /** The step that is there already and that the question is suggested to refer to: its work, where it stands and who does
  *  it; or why it can't be told. */
-function existing(
-  view: QuestionView,
-  question: string,
-  step: string,
-): { readonly shown: View; readonly isTold: boolean } {
+function existing(view: QuestionView, step: string): { readonly shown: View; readonly isTold: boolean } {
   const all = valueIn(view.readings.stepsProposed);
-  const read = asked(all?.each[stepsNamedIn(question, all.given).indexOf(step)]);
+  const read = asked(all?.each[stepsNamedIn(all.given).indexOf(step)]);
   return {
     isTold: read.is === "read",
     shown: state(read, (one) =>
@@ -359,7 +355,7 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
   const of = (part: string): string => `proposed-${part}-${id}-${memory.done}`;
   const then = () => remember({ alike: null, done: memory.done + 1 });
   const apart = apartField(view, id);
-  const named = proposal.propose === "refer" ? existing(view, question, proposal.step) : null;
+  const named = proposal.propose === "refer" ? existing(view, proposal.step) : null;
   let work = proposal.propose === "step" ? proposal.work : "";
   const taking = (key: string, taken: (given: Given) => Takes<"acceptStep">["taken"] | Missing, label?: Phrase): View =>
     act(OPS.acceptStep, {
@@ -459,14 +455,6 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
       : null,
   });
 }
-/** Whether a proposal is for this question. */
-const isFor =
-  (question: string) =>
-  ({ proposal }: Proposed): boolean =>
-    proposal.propose === "refer"
-      ? proposal.question === question
-      : proposal.place.on === "questions" && proposal.place.questions.includes(question);
-
 /** The checks that owners of projects asked for, what was found, and asking for one. It gates nothing. */
 // canon:v1cqjq — A project owner may ask for a check by naming an expertise
 function checking(view: QuestionView, question: string): View {
@@ -564,7 +552,7 @@ function checking(view: QuestionView, question: string): View {
 export function doing(view: QuestionView, question: Question): View {
   const id = question.question;
   const proposed = valueIn(view.readings.stepsProposed)?.given;
-  const offered = (proposed ?? []).filter(isFor(id));
+  const offered = proposed ?? [];
   return section(
     "screen.question.steps",
     together(
