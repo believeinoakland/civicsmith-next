@@ -28,7 +28,7 @@ Stands on [`b5-two.md`](b5-two.md), [`b5-lastnotes.md`](b5-lastnotes.md) and [`b
 - `substrate/policies` * -> none: comments.
 - `substrate/standards` * -> none: comments.
 - `substrate/ties` * -> none: comments.
-- `substrate/time` * -> none: comments.
+- `substrate/time` * -> none: comments, which now tell of a document that is gone too.
 - `substrate/traverse` * -> none: comments.
 - `slice/action` * -> none: comments.
 - `slice/action-dates` * -> none: comments.
