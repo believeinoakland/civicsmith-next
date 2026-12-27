@@ -47,7 +47,6 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 ## Found beneath, and told
 
-- `found/formats-pdf` `readPdf` (flaw, `n5ebpyxhx`): it doesn't tell every file that a PDF names, nor bytes joined to it. Pull request 967 mends it; the kinds it adds, `joined-bytes`, and `xfa` count here already as a file within.
 - `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file within a web page, a mailbox (`.mbox`), a letter as Apple's Mail keeps it (`.emlx`), or an office document written as XML. claude/sm-b4-webin mends it. What is told counts here already, of every format; two lines of `holdsFiles`, which let a format pass or wait whose reader doesn't look, go once it is on `main`.
 
 ## Open
