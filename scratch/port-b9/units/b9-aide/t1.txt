@@ -1,0 +1,26 @@
+TAP version 13
+# Subtest: pairing.cases.ts
+    # Subtest: the claims of two questions about one office are a pair, and each reader gets the same
+    ok 1 - the claims of two questions about one office are a pair, and each reader gets the same
+      ---
+      duration_ms: 8378.423
+      type: 'test'
+      ...
+    # Subtest: a version not accepted is in no pair, and one rejected leaves it
+    ok 2 - a version not accepted is in no pair, and one rejected leaves it
+      ---
+      duration_ms: 8198.25088
+      type: 'test'
+      ...
+    # Subtest: two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none
+    ok 3 - two sources that one question rests on in opposite roles are a pair, a rule among them, and a hunch is none
+      ---
+      duration_ms: 6008.122893
+      type: 'test'
+      ...
+    # Subtest: a source read in part says so to whoever judges it, and one nobody read is judged by nobody
+    ok 4 - a source read in part says so to whoever judges it, and one nobody read is judged by nobody
+      ---
+      duration_ms: 5988.761861
+      type: 'test'
+      ...

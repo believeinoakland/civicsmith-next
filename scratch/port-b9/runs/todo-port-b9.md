@@ -10,3 +10,5 @@
 - read-j1 DONE: 6 findings (all to be mended)
 - read-j2 DONE: 7. aide-mends STARTED (claude/sm-b9-aide-mends from 53e4bb3dc): all of read-j1 but 3, all of read-j2; aide-merge takes j1/3. Then merge aide-mends into sm-b9-aide. Decided j2/7: plantRequest and watchDocument out of what is offered (a public archive may save the page), followSubject stays, comment corrected
 - panel read-new.md: G1-G9; panel-mends STARTED on sm-b9-panel. Afterwards: merge sm-b9-aide (with mends) in, `later`
+- aide-merge DONE 34055d33a (nmm56qwgc + j1/3). check-second (reads answer-check's mend blind, mends itself) STARTED on sm-b9-aide. fold jyarfw cqezpvp25 made; 1096, 1100 on main. When aide-mends done: merge into sm-b9-aide, main in, pr, thntxt
+- 14:06 paper PR (ncz4cqdtw + handover) STARTED on sm-b9-paper

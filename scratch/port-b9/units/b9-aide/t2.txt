@@ -1,0 +1,26 @@
+TAP version 13
+# Subtest: crossing.cases.ts
+    # Subtest: one a hidden project's run found is everybody's once taken up, and its question is handed back when a side is expunged
+    ok 1 - one a hidden project's run found is everybody's once taken up, and its question is handed back when a side is expunged
+      ---
+      duration_ms: 9321.069144
+      type: 'test'
+      ...
+    # Subtest: what pairs were formed from goes with an account expunged, though its question is written again after
+    ok 2 - what pairs were formed from goes with an account expunged, though its question is written again after
+      ---
+      duration_ms: 4279.118054
+      type: 'test'
+      ...
+    # Subtest: what pairs are formed from travels as its rule and is worked out again from the feeds
+    ok 3 - what pairs are formed from travels as its rule and is worked out again from the feeds
+      ---
+      duration_ms: 13470.509044
+      type: 'test'
+      ...
+    1..3
+ok 1 - crossing.cases.ts
+  ---
+  duration_ms: 34109.616714
+  type: 'test'
+  ...

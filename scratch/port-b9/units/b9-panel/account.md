@@ -5,11 +5,24 @@
 4. **F3, F4: every mark is taken, with a result or none,** until the run gives none, also of a run that ended. A turn with no answer is kept on the device with what was asked. _Cost:_ stopped work stays in the conversation for its 30 days.
 5. **F4, F9: where the list can't tell whether an answer waits** (a project under a litigation hold) the program is asked once for each such run while the page stands; where another tab may have it the device is read once more. _Cost:_ up to 50 looks when the panel is first opened, for project work that is over and not on the device.
 6. **F5: an act of beginning is of its quote's number, one that answers a wait is of that wait's `since`.** _Cost:_ none known.
-7. **F6: work that gave none says "It ended without giving an answer."** With no mark left that goes by how it ended.
+7. **F6: work that gave none says "It ended without giving an answer."** Changed by 16.
 8. **F7, A1 to A4: one account is named, by `StoppedBy`.** `limit_reached` with no limit told is the provider's own, and nobody is named. A step's refusal among those not served tells no account, so there who sets each that may pay is still listed. `until` and `by` both `null` is said to be the keep-away setting that can't be read, as slice/assistant's code has it; its contract says "room is held by other steps" of any wait with no instant.
 9. **F10: open work is asked for by itself, page by page.** _Cost:_ one look more every 45 seconds.
 10. **F11, F12:** that the account can't be told is said; "couldn't keep" in place of "no room"; a project's conversation says that it may go earlier, and stays under a hold.
 11. **A6: the site is named by its address's host,** not in the words, since no provider is named there (rule 1).
-12. **A7: `readNormAnswers` alone gives an outcome;** `outcome`, `determined` and `disagrees` of a determination are drawn nowhere. No mark stands beside the act: a check would read as approval. A day is shown only where it is a whole day, month or year. _Cost:_ up to 10 determinations for an answer, each with a look for its act, its office and twice each rule; an act the reader may not see shows its rules as withheld.
+12. **A7: `readNormAnswers` alone gives an outcome;** `outcome`, `determined` and `disagrees` of a determination are drawn nowhere. No mark stands beside the act: a check would read as approval. For the day see 20. _Cost:_ see 21; an act the reader may not see shows its rules as withheld.
 13. **A11: a duty is asked about like a rule,** with no "Suggest" beside it, as for a rule.
 Beside the readings: a search's own acts are told apart by its place from the oldest, and when an engine may be asked again is said (`askAgain`).
+
+# The third reading, G1 to G9 (27 December 2026, later)
+14. **What the device keeps is the one truth of answers, over all tabs** (G2, G4, G9a). `DeviceKept.keep` of ui/shell now takes what makes the new value of what stands, both in one transaction, and answers what stands; `heard` tells of another tab's write (a `BroadcastChannel`). `filledIn` only adds. What a tab holds of the device is what `all` answered, never written by hand. _Cost:_ a changed contract item of ui/shell, which ui/ai alone uses; the device is read whole after each writing and every 45 seconds.
+15. **`answerTaken` is said only once the answer was read back from the device.** Where it couldn't be kept or read back, it is shown from the program and tried again every 45 seconds. _Cost:_ if the device stays unreadable the team's copy stands until its own time.
+16. **"Gave no answer" is said only of a mark without a result** (G3). Of other work that is over and not here: gone (`finished`, `nothing_new`), else "Nothing it answered is kept here. If it answered before it ended, …" (`answer-untold`). _Cost:_ work stopped on another device is told less surely than before.
+17. **What was asked stays known in the tab once the program deleted it** (`Followed.asked`), since it never changes.
+18. **An answer in the interview is one turn's** (G6): sent again after work that failed, it is neither shown nor counted twice. Told by the run that `SaidBefore` names, so the same words given to two questions still count twice.
+19. **A turn is named by its run,** with the mark only for a standing question's readings (G9c), so open folds and focus stay.
+20. **The day of the act** (G7): as written in the zone the event is held in. An instant held in UTC stands with its time, in the team's zone as every instant, and no day is claimed: no op tells the zone of the law's place, nor the day that the outcome was worked out for. _Cost:_ a time beside some acts.
+21. **All of what Civicsmith states is asked again every 45 seconds** while the panel is before the reader (G1), of every turn, folded ones too, since the shell doesn't tell whether a fold is open. _Cost:_ for each act named, 3 looks and 2 a rule, each time; one act named by several answers is asked once.
+22. **Ten are counted by those the reader may see** (G8); past ten each further one is only read, with its project's name, and the projects that hold them are named. Nothing tells of hidden ones.
+23. **Undetermined is the shell's component, with why** (G5): the codes of what is missing, with the list's question; or what fell under the determination. Where neither is told: "because the documents held don't settle it".
+

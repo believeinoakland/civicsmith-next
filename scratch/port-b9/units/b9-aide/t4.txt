@@ -1,0 +1,20 @@
+TAP version 13
+# Subtest: asking.cases.ts
+    # Subtest: a quote opens nothing, and pressed twice at once or again later it starts one run
+    ok 1 - a quote opens nothing, and pressed twice at once or again later it starts one run
+      ---
+      duration_ms: 8664.734787
+      type: 'test'
+      ...
+    # Subtest: what a member was shown is what starts: anything else, or anything they were shown that is another now, is refused
+    ok 2 - what a member was shown is what starts: anything else, or anything they were shown that is another now, is refused
+      ---
+      duration_ms: 6482.324216
+      type: 'test'
+      ...
+    # Subtest: what can't be asked is said in the quote with why, and is not started
+    ok 3 - what can't be asked is said in the quote with why, and is not started
+      ---
+      duration_ms: 7907.300406
+      type: 'test'
+      ...

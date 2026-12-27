@@ -1,0 +1,80 @@
+TAP version 13
+# Subtest: comparing.cases.ts
+    # Subtest: the same bytes are confirmed before anything is read of them, and other bytes wait
+    ok 1 - the same bytes are confirmed before anything is read of them, and other bytes wait
+      ---
+      duration_ms: 3007.265278
+      type: 'test'
+      ...
+    # Subtest: a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+    ok 2 - a list's changes are told by its kind, with what did not move, the pages that differ and whose readers read them
+      ---
+      duration_ms: 2294.756848
+      type: 'test'
+      ...
+    # Subtest: a change in a telephone number alone is told without it
+    ok 3 - a change in a telephone number alone is told without it
+      ---
+      duration_ms: 2375.030835
+      type: 'test'
+      ...
+    # Subtest: a directory's numbers that alone differ are a change of an entry
+    ok 4 - a directory's numbers that alone differ are a change of an entry
+      ---
+      duration_ms: 2969.44824
+      type: 'test'
+      ...
+    # Subtest: two that read alike are unchanged only where no text of either is missing
+    ok 5 - two that read alike are unchanged only where no text of either is missing
+      ---
+      duration_ms: 1911.041114
+      type: 'test'
+      ...
+    # Subtest: of a list read in part no entry is told as gone
+    ok 6 - of a list read in part no entry is told as gone
+      ---
+      duration_ms: 1957.62856
+      type: 'test'
+      ...
+    # Subtest: of a record any change of its words is told, and none where a page of it was only not read
+    ok 7 - of a record any change of its words is told, and none where a page of it was only not read
+      ---
+      duration_ms: 2200.20329
+      type: 'test'
+      ...
+    # Subtest: words that differ outside a list's entries are told, and no kind is said to have judged what none did
+    ok 8 - words that differ outside a list's entries are told, and no kind is said to have judged what none did
+      ---
+      duration_ms: 2394.843201
+      type: 'test'
+      ...
+    # Subtest: a change that may rest on words a machine read says so
+    ok 9 - a change that may rest on words a machine read says so
+      ---
+      duration_ms: 2379.443401
+      type: 'test'
+      ...
+    # Subtest: a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+    ok 10 - a document whose reading was refused is compared by its bytes, and one nothing recognized by its substance
+      ---
+      duration_ms: 2343.648007
+      type: 'test'
+      ...
+    # Subtest: two web pages are compared by their markup, and two addresses not at all
+    ok 11 - two web pages are compared by their markup, and two addresses not at all
+      ---
+      duration_ms: 2945.466292
+      type: 'test'
+      ...
+    # Subtest: a picture read in one is no change, and pictures whose words differ leave it undetermined
+    ok 12 - a picture read in one is no change, and pictures whose words differ leave it undetermined
+      ---
+      duration_ms: 1677.84439
+      type: 'test'
+      ...
+    1..12
+ok 1 - comparing.cases.ts
+  ---
+  duration_ms: 32887.155101
+  type: 'test'
+  ...
