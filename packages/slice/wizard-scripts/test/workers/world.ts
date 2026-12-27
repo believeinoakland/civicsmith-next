@@ -8,6 +8,8 @@ import {
   readScript,
   recordScript,
   reviseScript,
+  SCRIPT_ITEMS,
+  SCRIPT_WORK,
   startWizardScripts,
   useScript,
   WIZARD_SCRIPTS_PACKAGE,
@@ -25,15 +27,15 @@ export const interfaceOf = starter("the interface", () => ({
   library: ["publication-ceremony"] as readonly string[],
 }));
 
-const scriptsOf = starter("wizard-scripts", (w) => {
+export const scriptsOf = starter("wizard-scripts", (w) => {
   const own = w.holds(WIZARD_SCRIPTS_PACKAGE);
   const there = interfaceOf(w);
   return value(
     startWizardScripts({
       store: own.store,
       ops: own.ops,
-      work: own.work([]),
-      items: own.items([]),
+      work: own.work(SCRIPT_WORK),
+      items: own.items(SCRIPT_ITEMS),
       screens: () => there.screens,
       acts: (ctx) => offered(w.ops, ctx).filter(({ name }) => !there.gone.includes(name)),
       library: () => there.library,

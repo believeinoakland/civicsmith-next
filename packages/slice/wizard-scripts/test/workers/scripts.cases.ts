@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { needs } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { member } from "@civicsmith/world";
+import { aiIn, MINE, member, TIPS } from "@civicsmith/world";
 import {
+  acceptScriptProposal,
+  approveScript,
+  askForScript,
   copyScript,
+  expungeScriptWords,
+  finishWizard,
   listScripts,
+  openScriptProposals,
+  proposeScript,
   recordScript,
   retireScript,
   reviseScript,
@@ -15,10 +22,16 @@ import {
   scriptHistory,
   scriptsInUse,
   scriptVersions,
+  scriptWordsExpungedUnderHold,
+  setAsideScriptProposal,
+  shareScript,
+  takeInScript,
+  timesFinished,
   useScript,
   WIZARD_SCRIPTS_PACKAGE,
+  wizardScriptsRebuild,
 } from "../../contract.ts";
-import { bodyOf, interfaceOf, REASONED, read, step, TAKEN_BACK, used, worded, world } from "./world.ts";
+import { bodyOf, interfaceOf, REASONED, read, scriptsOf, step, TAKEN_BACK, used, worded, world } from "./world.ts";
 
 type World = ReturnType<typeof world>;
 const shown = async (w: World, show: ScriptsShown | null) =>
@@ -264,6 +277,218 @@ export const Cases = casesObject({
       [reviseScript.description.name]: ["script_retired"],
       [useScript.description.name]: [],
       [retireScript.description.name]: ["script_retired"],
+      [approveScript.description.name]: ["script_approved"],
+      [shareScript.description.name]: ["script_retired"],
     });
+  },
+
+  // canon:qb6wyp — A shared script is approved by the importing team before use
+  "another team's script is read by all and worked on by none until a member approves it, and its file names nobody":
+    async (state, env) => {
+      const w = world(state, env);
+      const { script: aside } = await used(w, bodyOf("Find a rule", step("document")));
+      const body = bodyOf("Check a claim", step("question", { trip: aside }), step("home"));
+      const { script: ours } = await used(w, body);
+      const reason = "Riverside asked for it.";
+      assert.equal(await w.refused("ann", shareScript, { script: ours, version: 1, reason }), "step_unexplained");
+      const { file } = await w.done("ann", shareScript, { script: ours, version: 2, reason });
+      assert.ok(!["ann", reason, ours, aside].some((told) => file.includes(told)));
+
+      const { script } = await w.done("bo", takeInScript, { file });
+      const again = await w.done("cy", takeInScript, { file });
+      assert.deepEqual([again, (await shown(w, "awaiting")).length], [{ script, version: 1, already: true }, 1]);
+      const held = await read(w, script);
+      assert.deepEqual(held.beginning, { how: "taken_in", team: w.team() });
+      assert.deepEqual([held.state, held.body?.steps], ["awaiting", [step("question"), step("home")]]);
+      const one = { script, version: 1 };
+      for (const refusal of [
+        await w.refused("bo", useScript, one),
+        await w.refused("bo", copyScript, { from: one, name: null }),
+        await w.refused("bo", askForScript, { wish: "Shorter", from: one }),
+      ])
+        assert.equal(refusal, "script_not_approved");
+      await w.done("bo", retireScript, { script, reason: "Not now." });
+      await w.done("cy", approveScript, { script });
+      assert.equal((await read(w, script)).state, "draft");
+      await w.done("bo", useScript, one);
+      for (const wrong of ["{}", file.replace("script.1", "script.2"), "Dear team"])
+        assert.equal(await w.refused("bo", takeInScript, { file: wrong }), "script_file_unreadable");
+      const lost = file.replace('"document"', '"nowhere"').replace('"home"', '"nowhere"');
+      assert.equal(await w.refused("bo", takeInScript, { file: lost }), "screen_unknown");
+    },
+
+  // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
+  "how often a wizard was finished is counted, and nothing kept says who finished": async (state, env) => {
+    const w = world(state, env);
+    const { script } = await used(w, bodyOf("Check a claim", step("question")));
+    const { script: draft } = await worded(w, bodyOf("Not yet", step("home")));
+    w.here.members.set("eve", member({ contributes: false }));
+    for (const who of ["eve", "dee"]) await w.done(who, finishWizard, { wizard: "publication-ceremony" });
+    await w.done("dee", finishWizard, { wizard: script });
+    assert.equal(await w.refused("dee", finishWizard, { wizard: draft }), "wizard_unknown");
+    const wizards = ["publication-ceremony", script, draft, "never-shipped"];
+    assert.deepEqual((await w.done("bo", timesFinished, { wizards })).finished, [2, 1, 0, null]);
+    assert.deepEqual([w.keeps(WIZARD_SCRIPTS_PACKAGE, "eve"), w.keeps(WIZARD_SCRIPTS_PACKAGE, "dee")], [[], []]);
+  },
+
+  // canon:33gkza — A required wizard that fails blocks the release; a broken optional one is withdrawn until fixed
+  "a broken script is told to whoever put it in use, or to nobody yet once they have left, until it is whole": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { script } = await used(w, bodyOf("Bring in a record", step("home"), step("add")));
+    const told = async () =>
+      (await w.items("bo", WIZARD_SCRIPTS_PACKAGE)).map(({ subject, summary, addressed }) => [
+        subject.id,
+        summary.values,
+        addressed,
+      ]);
+    assert.deepEqual(await told(), []);
+    interfaceOf(w).screens = ["home"];
+    const values = { name: "Bring in a record", step: 2 };
+    assert.deepEqual(await told(), [[script, values, [{ to: "member", member: "ann" }]]]);
+    w.here.members.set("ann", member({ active: false }));
+    assert.deepEqual(await told(), [[script, values, "nobody_yet"]]);
+    interfaceOf(w).screens = ["home", "add"];
+    assert.deepEqual(await told(), []);
+  },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:ktrr5h — The assistant proposes; a member confirms, and no machine approves a wizard script
+  "a proposed script is no script until a member takes it up, and is decided once": async (state, env) => {
+    const w = world(state, env);
+    const first = await used(w, bodyOf("Check a claim", step("question")));
+    const { request } = await w.done("bo", askForScript, { wish: "Say it better", from: first });
+    assert.deepEqual(w.requests.at(-1)?.ask, {
+      wish: "Say it better",
+      from: { ...first, body: bodyOf("Check a claim", step("question")) },
+    });
+    const ai = { ai: "bo", over: { kind: "record" } } as const;
+    const better = { script: first.script, body: bodyOf("Check any claim", step("question"), step("document")) };
+    const wordless = { ...better, body: bodyOf("Check any claim", step("question", { why: null })) };
+    assert.equal(await w.refused(ai, proposeScript, { request, proposal: wordless }), "step_unexplained");
+    const { proposal } = await w.done(ai, proposeScript, { request, proposal: better });
+    const { proposal: other } = await w.done(ai, proposeScript, {
+      request: null,
+      proposal: { script: null, body: bodyOf("Another", step("home")) },
+    });
+    const open = async (of: string | null) =>
+      (await w.done("cy", openScriptProposals, { request: of, after: null, limit: 5 })).items;
+    assert.deepEqual(
+      (await open(request)).map(({ id, machine, proposal: said }) => [id, machine, said]),
+      [[proposal, true, better]],
+    );
+    assert.deepEqual([(await open(null)).length, (await shown(w, null)).length], [2, 1]);
+
+    const edited = (body: ScriptBody) =>
+      ({ proposal, taken: { uptake: "edited", content: { script: first.script, body } } }) as const;
+    const added = edited(bodyOf("Check any claim", step("home")));
+    assert.equal(await w.refused("cy", acceptScriptProposal, added), "step_not_recorded");
+    const taken = await w.done("cy", acceptScriptProposal, edited(bodyOf("Check any claim", step("document"))));
+    const kept = await read(w, taken.script, taken.version);
+    assert.deepEqual([kept.version, kept.used, kept.beginning, kept.by], [3, "never", { how: "proposed" }, "cy"]);
+    assert.deepEqual(kept.began, { proposal, uptake: "edited" });
+    await w.done("cy", setAsideScriptProposal, { proposal: other, reason: null });
+    assert.deepEqual(await open(null), []);
+    for (const id of [proposal, other])
+      assert.equal(
+        await w.refused("cy", acceptScriptProposal, { proposal: id, taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a script proposed in a run over a project is open to those alone who see the project": async (state, env) => {
+    const w = world(state, env);
+    const propose = (project: typeof MINE, name: string) =>
+      w.done(aiIn(project), proposeScript, {
+        request: null,
+        proposal: { script: null, body: bodyOf(name, step("home")) },
+      });
+    const { proposal } = await propose(MINE, "Hidden");
+    await propose(TIPS, "Shared");
+    const open = async (who: string) =>
+      (await w.done(who, openScriptProposals, { request: null, after: null, limit: 1 })).items.map(
+        ({ proposal: { body } }) => body.name,
+      );
+    assert.deepEqual([await open("ann"), await open("bo")], [["Hidden"], ["Shared"]]);
+    const asked = { request: null, after: proposal, limit: 1 };
+    assert.equal(await w.refused("bo", openScriptProposals, asked), "arguments_malformed");
+    assert.equal(await w.refused("bo", setAsideScriptProposal, { proposal, reason: null }), "proposal_unknown");
+    const ground = { ground: "confidential" } as const;
+    assert.equal(await w.refused("bo", expungeScriptWords, { item: { proposal }, ground }), "proposal_unknown");
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "words removed for good are gone with their digest, what was done stays, and every other text that may hold them is named":
+    async (state, env) => {
+      const w = world(state, env);
+      const secret = "Ask the clerk's brother";
+      const ai = { ai: "bo", over: { kind: "record" } } as const;
+      const proposal = { script: null, body: bodyOf("Find a rule", step("document", { what: secret })) };
+      const { proposal: from } = await w.done(ai, proposeScript, { request: null, proposal });
+      const { script } = await w.done("ann", acceptScriptProposal, {
+        proposal: from,
+        taken: { uptake: "as_proposed" },
+      });
+      await w.done("ann", useScript, { script, version: 1 });
+      const copy = await w.done("bo", copyScript, { from: { script, version: 1 }, name: null });
+      const { digest } = await read(w, script);
+      const ground = { ground: "confidential" } as const;
+      const gone = await w.done("bo", expungeScriptWords, { item: { script, version: null }, ground });
+      assert.deepEqual(gone.stillHeld, [{ script: copy.script, version: 1 }, { proposal: from }]);
+      const after = await read(w, script);
+      assert.deepEqual([after.state, after.body, after.digest, after.by], ["draft", null, null, "ann"]);
+      for (const { item, held } of [
+        { item: { script: copy.script, version: 1 }, held: [{ proposal: from }] },
+        { item: { proposal: from }, held: [] },
+      ])
+        assert.deepEqual((await w.done("bo", expungeScriptWords, { item, ground })).stillHeld, held);
+      assert.deepEqual(
+        [secret, String(digest)].map((text) => w.keeps(WIZARD_SCRIPTS_PACKAGE, text)),
+        [[], []],
+      );
+      const { items } = await w.done("bo", scriptHistory, { script, after: null, limit: 5 });
+      assert.deepEqual(
+        items.map(({ did }) => did),
+        ["proposal_taken_up", "used", "text_expunged"],
+      );
+      const again = { item: { script, version: 1 }, ground };
+      assert.equal(await w.refused("bo", expungeScriptWords, again), "nothing_to_expunge");
+      assert.equal(await w.refused("bo", expungeScriptWords, again, { password: null }), "password_required");
+      // What stands is worked out from what happened alone, as after a copy is put back.
+      assert.equal(wizardScriptsRebuild(scriptsOf(w)).rebuild(null), null);
+      assert.equal((await read(w, script)).state, "draft");
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a hold stops the confidential ground, and a removal that goes on under one is told once, and never of what": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { script } = await used(w, bodyOf("Check a claim", step("question")));
+    await w.done("ann", retireScript, { script, reason: "It names a neighbor." });
+    const all = { script, version: null };
+    const remove = (ground: object, item: object = all) =>
+      w.refused("bo", expungeScriptWords, { item, ground } as never);
+    w.here.hold = true;
+    assert.equal(await remove({ ground: "confidential" }), "hold_in_place");
+    assert.equal(await remove({ ground: "lawful_demand", demandKind: "no-such", demand: "1" }), "demand_kind_unlisted");
+    assert.equal(await remove({ ground: "unlawful_to_hold" }), "accepted");
+    w.here.hold = null;
+    assert.equal(await remove({ ground: "unlawful_to_hold" }, { script, act: 4 }), "accepted");
+    assert.deepEqual(w.keeps(WIZARD_SCRIPTS_PACKAGE, "neighbor"), []);
+    const { acts, next } = scriptWordsExpungedUnderHold(scriptsOf(w), 0, 10);
+    assert.deepEqual(
+      acts.map(({ ground, by, hold }) => [ground, by, hold]),
+      [
+        ["unlawful_to_hold", "bo", "in_place"],
+        ["unlawful_to_hold", "bo", "unknown"],
+      ],
+    );
+    assert.deepEqual(scriptWordsExpungedUnderHold(scriptsOf(w), next, 10), { acts: [], next });
   },
 });

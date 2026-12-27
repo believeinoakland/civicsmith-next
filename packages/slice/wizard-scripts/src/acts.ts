@@ -12,7 +12,7 @@ import { actRefused, add, bodyOf, hasVersion, runIn, type Standing, type State, 
 import { ACT, BODY, REASON, VERSION } from "./tables.ts";
 import { accept, must, refuse, refuseStep, SCRIPT_LIMITS, textOf } from "./values.ts";
 
-type Written = { readonly script: C.ScriptId; readonly version: number };
+export type Written = { readonly script: C.ScriptId; readonly version: number };
 /** What an act comes to once it is judged: what writes it, and answers. */
 type Judged<T, K extends string> = Outcome<(tx: Transaction) => T, K, OffendingItems>;
 export type Act<A, T extends JsonValue, K extends string> = {
@@ -40,12 +40,12 @@ export const foresee =
 
 type Unready = ReturnType<typeof actRefused> | C.ScriptUnknown | C.ScriptNotApproved | C.ScriptRetired;
 /** Why a script may not be worked on: revised, or recorded anew. */
-function notWorkedOn(state: State, ctx: CallContext, script: string): NonNullable<Unready> | null {
+export function notWorkedOn(state: State, ctx: CallContext, script: string): NonNullable<Unready> | null {
   const refused = notApproved(state, ctx, script);
   return refused ?? (standingOf(state, script)?.retired === true ? "script_retired" : null);
 }
 // canon:qb6wyp — A shared script is approved by the importing team before use
-function notApproved(state: State, ctx: CallContext, script: string) {
+export function notApproved(state: State, ctx: CallContext, script: string) {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refused;
   const one = standingOf(state, script);
@@ -53,12 +53,12 @@ function notApproved(state: State, ctx: CallContext, script: string) {
   return one.approved ? null : "script_not_approved";
 }
 /** The script an act is on, once its standing check let it through. */
-const held = (state: State, script: string): Standing => {
+export const held = (state: State, script: string): Standing => {
   const one = standingOf(state, script);
   if (one === null) throw new TypeError("wizard-scripts: a script judged is not held");
   return one;
 };
-function words(
+export function words(
   state: State,
   one: Standing,
   version: number,
@@ -125,12 +125,13 @@ export function write(
   note(state, tx, ctx, script, did, version);
   return { script, version };
 }
-export const digestOf = (body: C.ScriptBody) => sha256(canonicalJson(body));
+export const digestOfText = (text: string) => sha256(text);
+export const digestOf = (body: C.ScriptBody) => digestOfText(canonicalJson(body));
 
-// ---- the acts ----
+// ---- the acts on the team's own scripts ----
 
-type CodesOf<O> = O extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
-type ArgsOf<O> = O extends Op<infer A, infer _T, infer _K, infer _N> ? A : never;
+export type CodesOf<O> = O extends Op<infer _A, infer _T, infer K, infer _N> ? K : never;
+export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _K, infer _N> ? A : never;
 
 /** A recording as steps with no words yet. Whatever carries more than a screen and an act is refused before anything
  *  else is judged, so that nothing a member typed is ever looked at. */

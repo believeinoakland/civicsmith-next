@@ -84,20 +84,38 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import {
+  acceptScriptProposal as acceptScriptProposalImpl,
+  approveScript as approveScriptImpl,
+  askForScript as askForScriptImpl,
   copyScript as copyScriptImpl,
+  expungeScriptWords as expungeScriptWordsImpl,
+  finishWizard as finishWizardImpl,
   listScripts as listScriptsImpl,
+  openScriptProposals as openScriptProposalsImpl,
+  proposeScript as proposeScriptImpl,
   readScript as readScriptImpl,
   recordScript as recordScriptImpl,
   retireScript as retireScriptImpl,
   reviseScript as reviseScriptImpl,
   SCRIPT_ID as SCRIPT_IDImpl,
   SCRIPT_TARGET as SCRIPT_TARGETImpl,
+  SCRIPT_WORK as SCRIPT_WORKImpl,
   scriptHistory as scriptHistoryImpl,
   scriptsInUse as scriptsInUseImpl,
   scriptVersions as scriptVersionsImpl,
+  setAsideScriptProposal as setAsideScriptProposalImpl,
+  shareScript as shareScriptImpl,
+  takeInScript as takeInScriptImpl,
+  timesFinished as timesFinishedImpl,
   useScript as useScriptImpl,
   WIZARD_SCRIPTS_PACKAGE as WIZARD_SCRIPTS_PACKAGEImpl,
 } from "./src/declare.ts";
+import { SCRIPT_ITEMS as SCRIPT_ITEMSImpl } from "./src/items.ts";
+import {
+  WIZARD_SCRIPTS_READINGS as WIZARD_SCRIPTS_READINGSImpl,
+  wizardScriptsRebuild as wizardScriptsRebuildImpl,
+} from "./src/readings.ts";
+import { scriptWordsExpungedUnderHold as scriptWordsExpungedUnderHoldImpl } from "./src/removing.ts";
 import { startWizardScripts as startWizardScriptsImpl } from "./src/start.ts";
 import { SCRIPT_LIMITS as SCRIPT_LIMITSImpl } from "./src/values.ts";
 
@@ -327,11 +345,11 @@ export const startWizardScripts: (
   { readonly package?: string; readonly packageCode?: string }
 > = startWizardScriptsImpl;
 /** What the exported rows name: no file, text or history of another package's. */
-export declare const WIZARD_SCRIPTS_READINGS: OwnerReadings;
+export const WIZARD_SCRIPTS_READINGS: OwnerReadings = WIZARD_SCRIPTS_READINGSImpl;
 /** Takes the handle, and returns what is done over its own tables once a team's copy is put back: where each script
  *  stands is worked out again from its versions and the acts on it. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const wizardScriptsRebuild: (scripts: WizardScripts) => OwnerRebuild;
+export const wizardScriptsRebuild: (scripts: WizardScripts) => OwnerRebuild = wizardScriptsRebuildImpl;
 /** The kind of object `reviseScript`, `useScript`, `retireScript`, `approveScript` and `shareScript` act on: a
  *  script of the team's. Each publishes, for a script and a caller, the refusals that turn on the two alone. Every
  *  authored op here but `finishWizard` and `expungeScriptWords` has a dry run, which finds those first and then those
@@ -530,7 +548,7 @@ export type ScriptFile = { readonly file: string; readonly digest: Sha256Hex };
  *  the team. Only a version that could be put in use is shared. Admitted to a member's session. */
 // canon:qb6wyp — A shared script is approved by the importing team before use
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export declare const shareScript: Op<
+export const shareScript: Op<
   { readonly script: string; readonly version: number; readonly reason: string },
   ScriptFile,
   | ActRefused
@@ -542,7 +560,7 @@ export declare const shareScript: Op<
   | TextMalformed
   | ScriptFaultCode,
   "authored"
->;
+> = shareScriptImpl;
 /** The text is not a script's file as `shareScript` writes one, or is past its limit. */
 export type ScriptFileUnreadable = "script_file_unreadable";
 /** Takes another team's file, and keeps the script as this team's first version of it, `awaiting`: read by every
@@ -551,24 +569,24 @@ export type ScriptFileUnreadable = "script_file_unreadable";
 // canon:qb6wyp — A shared script is approved by the importing team before use
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
-export declare const takeInScript: Op<
+export const takeInScript: Op<
   { readonly file: string },
   Written & { readonly already: boolean },
   ActRefused | ScriptFileUnreadable | ScriptMalformed | ScriptFaultCode,
   "authored"
->;
+> = takeInScriptImpl;
 /** The script is the team's own, or is approved already. */
 export type ScriptApproved = "script_approved";
 /** Takes a script another team shared, and approves it as this team's own act: from then on it is a draft like any
  *  other. Admitted to a member's session, never to a machine. */
 // canon:qb6wyp — A shared script is approved by the importing team before use
 // canon:ktrr5h — The assistant proposes; a member confirms, and no machine approves a wizard script
-export declare const approveScript: Op<
+export const approveScript: Op<
   { readonly script: string },
   { readonly script: ScriptId },
   ActRefused | ScriptUnknown | ScriptApproved | ScriptWordsGone,
   "authored"
->;
+> = approveScriptImpl;
 
 // ---- how often one is finished ----
 
@@ -577,22 +595,22 @@ export declare const approveScript: Op<
  *  one that was left. Any member may walk a wizard, so it asks for no capability. Admitted to a member's session. */
 // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
 // canon:mrj45g — Wizards are on the main roads and never gates; leaving one at any step is a non-event
-export declare const finishWizard: Op<
+export const finishWizard: Op<
   { readonly wizard: string },
   { readonly wizard: WizardRef },
   ArgumentsMalformed | NotASession | WizardUnknown,
   "authored"
->;
+> = finishWizardImpl;
 /** Takes 1 to 200 wizards, Civicsmith's own among them, and answers how many times each was finished, over every
  *  version, in the order asked: 0 for one that never was, and `null` for a name that no wizard has. Admitted to a
  *  member's session. */
 // canon:p6cndm — Wherever wizards begin, a standard mark in a standard place: hover shows them and how often members finish them; a click starts or records one
-export declare const timesFinished: Op<
+export const timesFinished: Op<
   { readonly wizards: readonly string[] },
   { readonly finished: readonly (number | null)[] },
   ArgumentsMalformed,
   "look"
->;
+> = timesFinishedImpl;
 
 // ---- what the assistant proposes ----
 
@@ -608,40 +626,44 @@ export type ScriptProposal = { readonly script: string | null; readonly body: Sc
 /** The one kind of work of this package: a wizard script (`wizard_script`), received by `proposeScript`. Taking a
  *  proposal up vouches for nothing. */
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
-export declare const SCRIPT_WORK: readonly [WorkKind<ScriptAsked, ScriptProposal>];
+export const SCRIPT_WORK: readonly [WorkKind<ScriptAsked, ScriptProposal>] = SCRIPT_WORKImpl;
 /** The request was not taken: the fact `because` is the code of whoever refused it. */
 export type RequestRefused = "request_refused";
 /** Takes what the member wishes for and a version to start from, or `null`, and asks for a script through
- *  `kernel/work`: what comes back is a proposal. Admitted to a member's session. */
+ *  `kernel/work`: what comes back is a proposal. Another team's script is no start until it is approved. Whoever takes
+ *  the request keeps what it says, the text it starts from included. Admitted to a member's session. */
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
-export declare const askForScript: Op<
+export const askForScript: Op<
   { readonly wish: string; readonly from: { readonly script: string; readonly version: number } | null },
   { readonly request: WorkRequestId },
-  ActRefused | TextMalformed | ScriptUnknown | VersionUnknown | ScriptWordsGone | RequestRefused,
+  ActRefused | TextMalformed | ScriptUnknown | ScriptNotApproved | VersionUnknown | ScriptWordsGone | RequestRefused,
   "authored"
->;
+> = askForScriptImpl;
 /** Receives a proposed script, and holds it apart under an id of its own, labeled, until a member's act decides. It
  *  is no script: nothing offers it as a wizard. Its acts are judged only once a member takes it up, since none is
- *  offered to the assistant's class. Admitted to a member's session and to the assistant's class. */
+ *  offered to the assistant's class. One sent in a run over a project keeps that project, and is seen, taken up, set
+ *  aside or removed only by whoever sees it. Admitted to a member's session and to the assistant's class. */
 // canon:3c03sk — Proposal
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
-export declare const proposeScript: Op<
+export const proposeScript: Op<
   Proposed<ScriptProposal>,
   { readonly proposal: WorkProposalId },
   ArgumentsMalformed | ScriptUnknown | ScriptMalformed | ScreenUnknown | StepUnexplained,
   "propose"
->;
+> = proposeScriptImpl;
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a
- *  page of the proposals not yet decided, oldest first. Admitted to a member's session and to the assistant's class. */
+ *  page of the proposals not yet decided that the caller may see, oldest first. Admitted to a member's session and to the assistant's class. */
 // canon:3c03sk — Proposal
-export declare const openScriptProposals: Op<
+export const openScriptProposals: Op<
   OpenProposalsAsked,
   Page<OpenProposal<ScriptProposal>, WorkProposalId>,
   ArgumentsMalformed,
   "look"
->;
-/** No proposal of that id is held; or it is already taken up or set aside, or its text was removed for good. */
+> = openScriptProposalsImpl;
+/** No proposal of that id is held; or it is already taken up or set aside, or its text was removed for good; or it
+ *  came from a run over a project the caller does not see. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal, and keeps it as a draft: the first version of a new script, or a new version
  *  of the one it names. It is then put in use by a member, as any other. What a member writes in its place keeps to the
@@ -649,7 +671,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:ktrr5h — The assistant proposes; a member confirms, and no machine approves a wizard script
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
-export declare const acceptScriptProposal: Op<
+export const acceptScriptProposal: Op<
   Acceptance<ScriptProposal>,
   Written,
   | ActRefused
@@ -661,16 +683,16 @@ export declare const acceptScriptProposal: Op<
   | StepNotRecorded
   | Exclude<ScriptFaultCode, StepUnexplained>,
   "authored"
->;
+> = acceptScriptProposalImpl;
 /** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and
  *  is never taken up. Admitted to a member's session. */
 // canon:3c03sk — Proposal
-export declare const setAsideScriptProposal: Op<
+export const setAsideScriptProposal: Op<
   SettingAside,
   ProposalSetAside,
   ActRefused | ProposalUnknown | TextMalformed,
   "authored"
->;
+> = setAsideScriptProposalImpl;
 
 // ---- removing words for good ----
 
@@ -683,11 +705,15 @@ export type ScriptWordsItem =
   | { readonly proposal: string };
 /** The script has no act of that number. */
 export type ActAbsent = "act_absent";
+/** A text that is still held: a version of a script, or a proposal. */
+export type TextHeld = Written | { readonly proposal: WorkProposalId };
 /** Takes what holds the words and the ground, and removes the words for good, leaving a tombstone and no digest of
  *  them. The rows that say who did what, and when, stay. A script whose version in use is so removed is a draft from
- *  then on. A proposal so removed is open no more. Each text is kept apart, so the answer names every other version, of
- *  this script and of those copied from it or that it was copied from, whose text is still held and may say the same; a
- *  file already given away is beyond reach. While a litigation hold stands, or it can't be told, the confidential ground
+ *  then on. A proposal, decided or not, is open no more once it is so removed. Each text is kept apart, so the answer
+ *  names every other one still held that may say the same: of this script, and of whatever is tied to it, at any
+ *  distance, as a copy, as what it was copied from, or as a proposal for it or that became it. It names none for a
+ *  reason, and leaves out a proposal the caller may not see. A file already given away is beyond reach, and so is what
+ *  a request for a script said. While a litigation hold stands, or it can't be told, the confidential ground
  *  is refused; a lawful demand is taken only of a kind an active profile lists. Any member who contributes may do it. It
  *  asks for the password, and can never be undone. Admitted to a member's session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -695,9 +721,9 @@ export type ActAbsent = "act_absent";
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeScriptWords: Op<
+export const expungeScriptWords: Op<
   { readonly item: ScriptWordsItem; readonly ground: ExpungeGround },
-  { readonly expunged: true; readonly stillHeld: readonly Written[] },
+  { readonly expunged: true; readonly stillHeld: readonly TextHeld[] },
   | ActRefused
   | ScriptUnknown
   | VersionUnknown
@@ -709,13 +735,13 @@ export declare const expungeScriptWords: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeScriptWordsImpl;
 /** Takes the handle, a position to read after (0 for the start) and a limit, of which at most 200 count, and returns
  *  the acts that removed words here for good while a litigation hold stood, or could not be asked, in order, each once
  *  however many texts it took: the ground, by whom and when, and never of which script. `next` is the position to read
  *  after, the one given where nothing followed. For the package that keeps the holds. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const scriptWordsExpungedUnderHold: (
+export const scriptWordsExpungedUnderHold: (
   scripts: WizardScripts,
   after: number,
   limit: number,
@@ -728,7 +754,7 @@ export declare const scriptWordsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: number;
-};
+} = scriptWordsExpungedUnderHoldImpl;
 
 // ---- what members are told ----
 
@@ -740,4 +766,4 @@ export type ScriptItemCode = "wizard_broken" | "broken_since_unknown";
  *  revising the script, putting another version in use or retiring it, and addressed to the member who put the version
  *  in use or, once that member isn't active, to nobody yet, so that any member may take it. */
 // canon:33gkza — A required wizard that fails blocks the release; a broken optional one is withdrawn until fixed
-export declare const SCRIPT_ITEMS: readonly [ItemKind<ScriptItemCode>];
+export const SCRIPT_ITEMS: readonly [ItemKind<ScriptItemCode>] = SCRIPT_ITEMSImpl;

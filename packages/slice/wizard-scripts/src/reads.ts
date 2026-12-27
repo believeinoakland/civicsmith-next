@@ -43,7 +43,7 @@ function pageOf<T, P>(found: readonly T[], limit: number, position: (one: T) => 
   const last = items.at(-1);
   return { items, next: found.length > limit && last !== undefined ? position(last) : null };
 }
-const timesOf = (state: State, wizard: string): number =>
+export const timesOf = (state: State, wizard: string): number =>
   Number(state.rows(sql`SELECT times FROM ${FINISHED} WHERE wizard = ${wizard}`)[0]?.times ?? 0);
 
 export async function listRun(

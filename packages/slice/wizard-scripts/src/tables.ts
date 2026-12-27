@@ -74,5 +74,42 @@ export const FINISHED = table(
   (t) => [sql`CREATE TABLE ${t} (wizard TEXT PRIMARY KEY, times INTEGER NOT NULL)`],
   { mode: "mutable" },
 );
+/** One row a proposed script: the request it answers, the script it would be a new version of, whether a machine
+ *  proposed it, and the project of the run it came from, each `null` where there is none. */
+export const PROPOSAL = table(
+  "proposal",
+  (t) => [
+    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, request TEXT, script TEXT, project TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+  { key: ["proposal"] },
+);
+/** What each proposal would have a script say, as canonical JSON. */
+export const PROPOSED = table(
+  "proposed",
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, body TEXT NOT NULL)`],
+  { key: ["proposal"] },
+);
+/** One row a proposal decided: the script it became, or `null` where it was set aside. A proposal is open while it has
+ *  its text and no row here. */
+export const DECISION = table(
+  "decision",
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, script TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`],
+  { key: ["proposal"] },
+);
+export const ASIDE_REASON = table(
+  "aside_reason",
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, reason TEXT NOT NULL)`],
+  { key: ["proposal"] },
+);
+/** The removals that went on under a litigation hold, or while none could be asked of, each once, and never of what. */
+export const UNDER_HOLD = table(
+  "under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  { mode: "mutable" },
+);
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([VERSION, BODY, ACT, REASON, STANDING, FINISHED]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze(
+  [VERSION, BODY, ACT, REASON, STANDING, FINISHED].concat([PROPOSAL, PROPOSED, DECISION, ASIDE_REASON, UNDER_HOLD]),
+);

@@ -63,6 +63,12 @@ export const parser =
   <A>(checks: Readonly<Record<string, Check>>) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     fields(checks)(input) ? accept(input as A) : refuse("arguments_malformed");
+export const ground: Check = (value) =>
+  isObject(value) &&
+  (value.ground === "unlawful_to_hold" ||
+    value.ground === "confidential" ||
+    (value.ground === "court_order" && text(value.order)) ||
+    (value.ground === "lawful_demand" && text(value.demandKind) && text(value.demand)));
 export const body: Check = fields({
   name: text,
   steps: listOf(

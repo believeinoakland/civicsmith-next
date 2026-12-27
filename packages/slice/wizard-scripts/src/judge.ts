@@ -70,7 +70,9 @@ export const faultsOf = (state: State, there: Known, body: C.ScriptBody, self: s
   [...ownFaults(there, body), ...tripFaults(state, there, body, self)].sort((a, b) => a.step - b.step);
 /** Whether a script in use may no longer be offered. */
 // canon:33gkza — A required wizard that fails blocks the release; a broken optional one is withdrawn until fixed
-export const isBroken = (there: Known, body: C.ScriptBody): boolean => ownFaults(there, body).length > 0;
+export const isBroken = (there: Known, body: C.ScriptBody): boolean => firstBreak(there, body) !== null;
+/** The first step for which a script in use may no longer be offered, or `null`. */
+export const firstBreak = (there: Known, body: C.ScriptBody): number | null => ownFaults(there, body)[0]?.step ?? null;
 /** The steps whose side trip leads nowhere now. */
 export const tripsGone = (state: State, there: Known, { steps }: C.ScriptBody): readonly number[] =>
   steps.flatMap(({ trip }, at) => (trip === null || isOffered(state, there, trip) ? [] : [at + 1]));
@@ -90,7 +92,7 @@ export function usable(
   state: State,
   ctx: CallContext,
   body: C.ScriptBody,
-  self: string,
+  self: string | null,
 ): Outcome<true, C.ScriptFaultCode, OffendingItems> {
   const [fault] = faultsOf(state, known(state, ctx), body, self);
   return fault === undefined ? accept(true) : refuseStep(fault.code, fault.step);
