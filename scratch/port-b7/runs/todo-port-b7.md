@@ -53,3 +53,5 @@
 - 1070 read (0374710f8), mends' diff read by me, READY, land6.sh runs (nqse7dp1s,n0gnfpsww; njx2k57rv stays till 1072)
 - 1072 read (8687e26c5); reading its mends
 - 1072 READY (diff of mends read), queued behind 1070, closes njx2k57rv
+- 1070 MERGED; 1072 lands
+- 1072 MERGED, njx2k57rv closed. ALL of Port B #7 is on main; STOPPED
