@@ -1217,7 +1217,7 @@ test("another team's finding says what was missing where it recreated in part, a
 });
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a determination rests on a finding, says all it must, and shows what was asked, what was done and why", () => {
   const check = "determination_unsupported";
@@ -1616,7 +1616,14 @@ test("nothing that is opened of the project's thinking is blank", () => {
     by: cover("Heron"),
     at: instant(),
   } as const;
-  clean("metadata_missing", { thinking: [one, { ...one, why: null }, { is: "question", text: "Who asked?" }] });
+  clean("metadata_missing", {
+    thinking: [
+      one,
+      { ...one, why: null },
+      { ...one, why: { leftOut: "says_of_a_rule" } },
+      { is: "question", text: "Who asked?" },
+    ],
+  });
   clean("metadata_missing", { thinking: [{ is: "withheld", for: "source" }] });
   for (const blank of [
     { ...one, text: " " },

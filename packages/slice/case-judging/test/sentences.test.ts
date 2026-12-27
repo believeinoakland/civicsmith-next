@@ -354,7 +354,7 @@ test("a sentence may give the day an unnamed source's document came in, as its r
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 test("a sentence that says a determination found what it did not is contradicted, and one that says it as open or of another is not", () => {
   const doc = caseOf({ determinations: [determination(), complied()], outcomes: [cure()] });
   const [breach, kept]: readonly Cite[] = [

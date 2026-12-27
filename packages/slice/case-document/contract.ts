@@ -283,7 +283,7 @@ export const readBefore: (
  *  questions an unclear outcome leaves open, by their words. A norm not in force is judged by nobody, so it has no word
  *  here. No outcome is ever made of several. It is the earlier form, which goes with its last user; a determination
  *  has `norms` or `rules`, never both. */
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -391,9 +391,11 @@ export type AgainstOfficeStated = {
   readonly effect: SaidAndShown | null;
 };
 /** Takes the determinations of a case, or of a draft, and a finding's key, and returns everything stated against an
- *  office in it: of each determination that rests on that finding of this case, each rule that was not followed, and
- *  each that is a benchmark for the office and that the act was not as it asks (`compares`). None where the finding is
- *  against nobody. A rule of which it isn't known whether it binds the office gives none. */
+ *  office in it: of each determination that rests on that finding of this case, each rule that was not followed. None
+ *  where the finding is against nobody. A rule of which it isn't known whether it binds the office gives none. A
+ *  benchmark gives none: a comparison names a standard that others have taken on, and no case can show yet who has. What
+ *  the act was beside it stands in what Civicsmith says of the rule, against nobody. */
+// canon:wbsmnh — A finding against an office names what the office is measured against
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export const againstOfficeStated: (
   document: Pick<CaseDocument, "determinations">,
@@ -633,8 +635,11 @@ export type MachineDraft = { readonly part: DraftablePart; readonly then: "revis
 /** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on:
  *  a question it drew on; what it ruled out, a hunch it cleared, what it concluded or took back, with why, `null` where
  *  no reason was given, by whom, credited as they chose, and when; or, in place of any of these, that it is withheld,
- *  for a source's sake or because its material is limited to some projects. A shared note, a status report, an
- *  interview and what a member recalled have no form here. */
+ *  for a source's sake or because its material is limited to some projects. Where the reason, or the claim concluded,
+ *  says in a member's own words whether a rule was followed, `why` says that it is left out; and where the claim does,
+ *  `text` is then the question's words. A shared note, a status report, an interview and what a member recalled have no
+ *  form here. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type OpenedThinking =
@@ -642,7 +647,7 @@ export type OpenedThinking =
   | {
       readonly is: "ruled_out" | "hunch_cleared" | "concluded" | "taken_back";
       readonly text: string;
-      readonly why: string | null;
+      readonly why: string | { readonly leftOut: "says_of_a_rule" } | null;
       readonly by: Credit;
       readonly at: CaseMoment;
     }
@@ -1009,6 +1014,7 @@ export type FixedLabel =
   | `place_${EnvelopeItem}`
   | `thinking_${Exclude<OpenedThinking["is"], "withheld">}`
   | "thinking_why"
+  | "thinking_why_left_out"
   | `thinking_withheld_${Extract<OpenedThinking, { readonly is: "withheld" }>["for"]}`
   | "accepted_by"
   | "acknowledged"

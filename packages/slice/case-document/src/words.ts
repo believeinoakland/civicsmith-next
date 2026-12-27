@@ -888,6 +888,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.thinking_concluded": "Concluded by {credit} at {at}: {text}",
   "label.thinking_taken_back": "Taken back by {credit} at {at}: {text}",
   "label.thinking_why": "Why: {why}",
+  "label.thinking_why_left_out":
+    "What was said of it isn't shown: it says whether a rule was followed, and a case states that only in Civicsmith's own words.",
   "label.thinking_withheld_source": "Something here is withheld, to protect a source.",
   "label.thinking_withheld_limited_material":
     "Something here is withheld, because it draws on material that only some projects may see.",

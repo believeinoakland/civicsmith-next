@@ -1133,6 +1133,13 @@ export function everyForm(): CaseDocument {
       },
       { is: "concluded", text: "There was a second lease", why: null, by: { level: "team" }, at: instant() },
       { is: "taken_back", text: "The berth was empty", why: "A photo shows a boat", by: ANA, at: instant() },
+      {
+        is: "ruled_out",
+        text: "Did the board follow its charter?",
+        why: { leftOut: "says_of_a_rule" },
+        by: ANA,
+        at: instant(),
+      },
       { is: "withheld", for: "source" },
       { is: "withheld", for: "limited_material" },
     ],

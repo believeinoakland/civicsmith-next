@@ -189,7 +189,7 @@ const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
 
 /** All that is stated of a rule set beside an act. A document left out is named with a member's words, which show
  *  nothing. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
   const { norm, title, citedAs, portion, words, inForce, binding, rows } = rule;
   return [

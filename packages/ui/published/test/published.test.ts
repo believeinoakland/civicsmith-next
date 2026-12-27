@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
 import { caseRatifyStatement, NS_RATIFY } from "@civicsmith/found-signatures";
 import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import * as docket from "@civicsmith/slice-docket-inbox";
@@ -820,6 +821,16 @@ test("a rule of which nothing is stated says so by its fixed word, and one that 
       "rule-set_by",
     ],
   );
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a reason left out of what is opened of the project's thinking is said to be left out", () => {
+  const one = { is: "ruled_out", text: "Did the board follow its charter?", by: ANA, at: AT_ONCE };
+  const drawn = (why: unknown) => page(paged(bare({ thinking: [{ ...one, why }] })));
+  const key = codeWord("case-document", "says_of_a_rule");
+  assert.ok(drawn({ leftOut: "says_of_a_rule" }).keys.includes(key));
+  const given = drawn("The minutes show it");
+  assert.ok(given.text.includes("The minutes show it") && !given.keys.includes(key));
 });
 
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it

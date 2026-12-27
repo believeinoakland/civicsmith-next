@@ -322,7 +322,7 @@ export type DocumentCheck =
    *  document left out of it, that `questions` doesn't tell, or one is told twice; one with no outcome has neither rows
    *  nor `not_stated`; or a row is blank, or what was done there is shown by nothing. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
-  // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+  // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   | "determination_unsupported"
@@ -573,7 +573,7 @@ export type RecordCheck =
    *  is, that something shows it which the case does carry included; or one stated reads undetermined, or was
    *  superseded. */
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_misstated"
   /** The outcomes are not those that members carried to this case: one that holds and waits for no publication is left
    *  out, one is stated that nobody carried or that holds no more, or otherwise than the record has it; or one says
@@ -617,7 +617,7 @@ export type StatedCheck =
    *  none, than the last on which its copy may have been taken. Or words are given as a document's that are another's.
    *  All but the days and that is told by stating it anew (`stateRule`), what an earlier edition read left aside. */
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   | "determination_overstated"
   /** The rule's words are not those of the list, nor of a printing it gives (`sameRuleText`); or a passage said to hold
    *  them doesn't; or a piece of a rule set beside what was done doesn't stand in its words. */
@@ -644,7 +644,7 @@ export type StatedCheck =
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
    *  comment by a member, a calculation's terms or disclosure, an outward act, an item of the timeline,
-   *  what is opened of the project's thinking but the words of a question, which says nothing, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
+   *  what is opened of the project's thinking but the words of a question, which says nothing, also where they stand for a conclusion, why a sum of money is another one, a bias statement printed, what a determination says the act was, was done, was the cause or came of it, why a
    *  document was left out, what a rule's force or binding rests on, how a source knows or what shows a document genuine,
    *  or an outcome; and in words quoted of a member's own account. Words in quotation marks are spared where they stand in
    *  a passage, but of such an account, or a rule's words that the case gives, and else are judged as the member's. */

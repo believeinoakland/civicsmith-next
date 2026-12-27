@@ -100,7 +100,7 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
 }
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 export function unsupportedDeterminations(doc: CaseDocument, resolves: Resolves): readonly number[] {

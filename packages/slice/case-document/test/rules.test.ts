@@ -204,7 +204,7 @@ test("the page of an outcome opens with Civicsmith's sentences and holds every p
 
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-test("a finding is against an office by a rule not followed or a benchmark not met, and by nothing else", () => {
+test("a finding is against an office by a rule not followed and by nothing else, a benchmark not met included", () => {
   const compared = { is: "undetermined", missing: [], compares: "not_as_it_asks" } as const;
   const bound = (answer: "benchmark" | "undetermined") => ({ binding: { ...named.binding, answer } });
   const rules = [
@@ -220,10 +220,7 @@ test("a finding is against an office by a rule not followed or a benchmark not m
   const stated = againstOfficeStated(document, "lease");
   assert.deepEqual(
     stated.map(({ at, criteria }) => [at, criteria.as]),
-    [
-      [{ determination: 1, norm: 0 }, "had_to_follow"],
-      [{ determination: 1, norm: 1 }, "compared_with"],
-    ],
+    [[{ determination: 1, norm: 0 }, "had_to_follow"]],
   );
   assert.deepEqual(againstOfficeStated(document, "another"), []);
   assert.deepEqual(
@@ -231,11 +228,10 @@ test("a finding is against an office by a rule not followed or a benchmark not m
     stated.map(({ at, criteria: { as } }) => ({ finding: "lease", at, as })),
   );
   const page = writeCaseDocument(document);
-  for (const key of ["against.had_to_follow", "against.compared_with"] as const)
-    assert.ok(page.includes(opening(key)), key);
+  assert.ok(page.includes(opening("against.had_to_follow")));
 });
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 test("no words of a member or a document begin a line of their own, where they would read as Civicsmith's", () => {
   const forged = `so it is\n\n${words["rule.reads.yes"]}\u0085The rule was followed.`;
   const one = told();
@@ -272,7 +268,7 @@ test("no words of a member or a document begin a line of their own, where they w
   }
 });
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 test("a finding that something is shown by can't begin a line of its own by its name", () => {
   const finding = `lease\n\n${words["rule.reads.yes"]}`;
   const cause = { says: "It was late", shownBy: [{ to: "finding", finding }] } as const;

@@ -604,7 +604,11 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
               : line(
                   said(codeWord("case-document", one.is)),
                   written(one.text),
-                  "why" in one && one.why !== null ? written(one.why) : null,
+                  "why" in one && one.why !== null
+                    ? typeof one.why === "string"
+                      ? written(one.why)
+                      : said(codeWord("case-document", one.why.leftOut))
+                    : null,
                   "by" in one ? credited(one.by) : null,
                 ),
           ),

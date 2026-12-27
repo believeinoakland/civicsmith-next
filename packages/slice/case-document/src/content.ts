@@ -2101,7 +2101,12 @@ function thinking({ doc, say }: Teller): readonly Block[] {
         const { is, text, why, by, at } = one;
         return item(
           say(`label.thinking_${is}`, { credit: creditWords(say, by), at: momentWords(say, at), text }),
-          listed([say("label.thinking_why", { why: why ?? say("label.not_stated") })]),
+          listed([
+            // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+            typeof why === "object" && why !== null
+              ? say("label.thinking_why_left_out")
+              : say("label.thinking_why", { why: why ?? say("label.not_stated") }),
+          ]),
         );
       }),
     ),

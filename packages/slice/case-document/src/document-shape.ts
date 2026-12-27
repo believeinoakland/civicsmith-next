@@ -666,7 +666,7 @@ const shownBy: Shape<readonly ShownBy[]> = list(
 const saidAndShown: Shape<SaidAndShown> = object({ says: text, shownBy });
 const cause: Shape<SaidAndShown | "not_established"> = (value, at) =>
   value === "not_established" ? null : saidAndShown(value, at);
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 const normJudged: Shape<NormJudged> = object({
   norm: id<string>(),
   title: text,
@@ -859,8 +859,11 @@ const machineDraft: Shape<MachineDraft> = object<MachineDraft>({
   part: (value, at) => (isRow(value) ? object({ finding: text })(value, at) : oneOf(PARTS)(value, at)),
   then: oneOf<MachineDraft["then"]>({ revised: true, adopted: true }),
 });
+const whyLeftOut = object({ leftOut: word("says_of_a_rule") });
+const whyActed: Shape<string | { readonly leftOut: "says_of_a_rule" } | null> = (value, at) =>
+  isRow(value) ? whyLeftOut(value, at) : orNull(text)(value, at);
 const actedOn = <W extends "ruled_out" | "hunch_cleared" | "concluded" | "taken_back">(is: W) =>
-  object({ is: word(is), text, why: orNull(text), by: credit, at: moment });
+  object({ is: word(is), text, why: whyActed, by: credit, at: moment });
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 const thinking: Shape<OpenedThinking> = tagged<OpenedThinking, "is">("is", {
   question: object({ is: word("question"), text }),

@@ -495,6 +495,16 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   assert.deepEqual(accused(thought("question")), []);
   assert.deepEqual(accused(thought("ruled_out")), []);
   assert.deepEqual(accused(thought("concluded")), ["thinking[0].text"]);
+  // What was said of a rule stands left out, the question's words in place of such a claim; put back by hand it is refused.
+  const question = { is: "question", text: "Did the mayor violate the charter?" };
+  const accuses = "The mayor violated the charter.";
+  const opened = (over: object) =>
+    accused({ thinking: [question, { ...question, is: "concluded", by: ANA, at: instant(), ...over }] as never });
+  const leftOut = { why: { leftOut: "says_of_a_rule" } };
+  assert.deepEqual(opened(leftOut), []);
+  assert.deepEqual(opened({ is: "taken_back", ...leftOut }), []);
+  assert.deepEqual(opened({ why: accuses }), ["thinking[1].why"]);
+  assert.deepEqual(opened({ ...leftOut, text: accuses }), ["thinking[1].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
   assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
   assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);

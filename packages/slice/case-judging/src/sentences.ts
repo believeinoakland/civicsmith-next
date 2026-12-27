@@ -204,7 +204,7 @@ function outcomesIn(own: string): ReadonlySet<Outcome> {
 /** Of what a sentence cites, each determination that it says found what none of them found, by its place. Where
  *  anything else it cites says so, it may be of that. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
   const found = new Set(cited.flatMap(({ determined }) => determined ?? []));
   if (found.size === 0) return [];
