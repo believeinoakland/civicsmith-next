@@ -58,6 +58,7 @@ type Change = (some: Partial<Draft>) => void;
 function writing(view: CounselView, draft: Draft, one: Theory, change: Change): View {
   const { memory, readings, remember } = view;
   const { key, says, remedy, norms, machine } = one;
+  const known: More = { ...moreOf(maybe(readings.theories)), ...moreOf(maybe(readings.one)) };
   const mine = (some: Partial<Theory>): void =>
     change({ theories: draft.theories.map((other) => (other.key === key ? { ...other, ...some } : other)) });
   const body = layout(
@@ -88,7 +89,8 @@ function writing(view: CounselView, draft: Draft, one: Theory, change: Change): 
           ...norms.map(({ id, name }) =>
             row({
               key: `${key}-${id}`,
-              words: called(name),
+              // A name that wasn't read yet as the version before was taken up is its id.
+              words: name === id ? normNamed(known, id) : called(name),
               end: press({
                 key: `rule-off-${key}-${id}`,
                 label: "screen.brief-counsel.leave-out",
