@@ -7,6 +7,7 @@ import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as members from "@civicsmith/kernel-members";
 import type * as provenance from "@civicsmith/kernel-provenance";
+import type * as action from "@civicsmith/slice-action";
 import type * as actionDates from "@civicsmith/slice-action-dates";
 import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as citing from "@civicsmith/slice-citing";
@@ -16,6 +17,7 @@ import type * as escalation from "@civicsmith/slice-escalation";
 import type * as find from "@civicsmith/slice-find";
 import type * as followReadings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
+import type * as guides from "@civicsmith/slice-guides";
 import type * as importArrivals from "@civicsmith/slice-import-arrivals";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
@@ -46,7 +48,10 @@ type Owned = Pick<
   | "voteOwnerRemoval"
   | "withdrawRequest"
 > &
-  Pick<typeof instance, "courtNotice" | "instanceReport" | "teamDescription" | "toldOfCourt"> &
+  Pick<
+    typeof instance,
+    "courtNotice" | "deadlineRules" | "instanceReport" | "placesToTurnTo" | "teamDescription" | "toldOfCourt"
+  > &
   Pick<
     typeof members,
     "confirmExpertise" | "endorseAdministrator" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"
@@ -69,6 +74,8 @@ type Owned = Pick<
   Pick<typeof registerImports, "setWatched" | "stopAlert" | "stopReading" | "takeOverStanding"> &
   Pick<typeof reviewCopies, "drawCopy" | "recordReading"> &
   Pick<typeof standingActs, "stopAct" | "takeOverAct"> &
+  Pick<typeof action, "actionKinds"> &
+  Pick<typeof guides, "procedureGuides"> &
   Pick<typeof steps, "endStep" | "remindMeOfStep" | "setStepAside" | "writeToSharers"> &
   Pick<typeof understanding, "askOfNoticed" | "decideNoticed"> &
   Pick<typeof watches, "answerWatchQuestion" | "markWatched"> &
@@ -100,6 +107,7 @@ type Owned = Pick<
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  actionKinds: opRef("action_kinds"),
   actionsAtAGlance: opRef("actions_at_a_glance"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
   agreeOwner: opRef("agree_owner"),
@@ -113,6 +121,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   confirmExpertise: opRef("confirm_expertise"),
   courtNotice: opRef("court_notice"),
   createProject: opRef("create_project"),
+  deadlineRules: opRef("deadline_rules"),
   decideNoticed: opRef("decide_noticed"),
   declineWatch: opRef("decline_watch"),
   determineAuthority: opRef("determine_authority"),
@@ -142,6 +151,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   ownersAi: opRef("owners_ai"),
   participants: opRef("participants"),
   personsNamed: opRef("persons_named"),
+  placesToTurnTo: opRef("places_to_turn_to"),
+  procedureGuides: opRef("procedure_guides"),
   putTaskAside: opRef("put_task_aside"),
   readContent: opRef("read_content"),
   readDocketNow: opRef("read_docket_now"),

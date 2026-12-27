@@ -1,7 +1,7 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, words } from "@civicsmith/edge-words";
 import * as gathering from "@civicsmith/intake-gathering";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
@@ -9,6 +9,7 @@ import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
 import * as provenance from "@civicsmith/kernel-provenance";
+import * as action from "@civicsmith/slice-action";
 import * as actionDates from "@civicsmith/slice-action-dates";
 import * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import * as citing from "@civicsmith/slice-citing";
@@ -18,6 +19,7 @@ import * as escalation from "@civicsmith/slice-escalation";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
+import * as guides from "@civicsmith/slice-guides";
 import * as importArrivals from "@civicsmith/slice-import-arrivals";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
@@ -33,6 +35,9 @@ import * as understanding from "@civicsmith/slice-understanding";
 import * as watches from "@civicsmith/slice-watches";
 import * as feed from "@civicsmith/ui-feed";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView, together } from "@civicsmith/ui-shell";
+import { elsewhere } from "../src/elsewhere.ts";
+import { glossary } from "../src/glossary.ts";
+import { recordsRequests } from "../src/help-records-requests.ts";
 import { home } from "../src/home.ts";
 import type { Item } from "../src/item.ts";
 import { OPS } from "../src/ops.ts";
@@ -89,6 +94,7 @@ test("each op is asked for by its own name", () => {
       ...instance,
       ...members,
       ...provenance,
+      ...action,
       ...actionDates,
       ...aiAccounts,
       ...citing,
@@ -98,6 +104,7 @@ test("each op is asked for by its own name", () => {
       ...find,
       ...followReadings,
       ...following,
+      ...guides,
       ...importArrivals,
       ...inquiry,
       ...operations,
@@ -396,4 +403,100 @@ test("what happened opens the places it may lead to, and starts nothing by itsel
   assert.ok(!atHome().says("screen.home.you-decide"));
   const { says } = atHome({ memory: { happened: "person" } });
   assert.ok(says("screen.home.way-person") && says("screen.home.way-lead") && says("screen.home.own-situation"));
+});
+
+// ---- where else to go, the glossary and the help ----
+
+const PLACE = "Port Ellery";
+const BASES = [{ profile: "port-ellery", basis: "2026-10-02 https://law.example" }];
+
+// canon:6efjwz — Where else to go
+test("where else to go tells a team without a place from one whose place lists nobody, and lists by kind", () => {
+  const shows = (places: readonly string[], turnTo: readonly object[]) =>
+    drawn(elsewhere, { readings: { listed: yes({ places, turnTo }) } });
+  const [none, nobody] = [shows([], []), shows([PLACE], [])];
+  assert.ok(none.says("screen.elsewhere.no-place") && !none.says("screen.places.elsewhere-none"));
+  assert.ok(nobody.says("screen.places.elsewhere-none") && !nobody.says("screen.elsewhere.no-place"));
+  const one = {
+    kind: "legalaid",
+    name: "Legal aid",
+    does: "Free help",
+    contacts: [{ how: "phone", value: "555-0147" }],
+    hours: { weekly: [{ day: "mon", open: "09:00", close: "17:00" }], bases: BASES },
+    languages: ["es"],
+    source: "https://aid.example/help",
+    bases: BASES,
+  };
+  const listed = shows([PLACE], [one]);
+  for (const key of [
+    codeWord("instance", "legalaid"),
+    "screen.places.contact-phone",
+    "screen.places.hours",
+    "screen.places.languages",
+    "screen.elsewhere.from",
+    "screen.elsewhere.read",
+  ])
+    assert.ok(listed.says(key), key);
+  assert.ok(!listed.says(codeWord("instance", "agency")) && !listed.says("screen.elsewhere.danger"));
+});
+
+// canon:d61xqm — Glossary
+// canon:4pa5z6 — A term is explained the first time a member meets it, never pushed again, and stays one tap away
+test("the glossary has the meaning of every mark, by words that stand in the list", () => {
+  const { keys } = drawn(glossary);
+  const held = words().map(({ key }) => key as string);
+  assert.deepEqual(
+    keys.filter((key) => !held.includes(key)),
+    [],
+  );
+  // The four letters have one meaning, which stands once.
+  const marks = held.filter((key) => /^mark\..*\.means$/.test(key) && !/^mark\.grade\.[B-D]\./.test(key));
+  assert.deepEqual(
+    marks.filter((key) => !keys.includes(key)),
+    [],
+  );
+});
+
+const LAW = { name: "Records Act", level: "state", citation: "§ 1", binds: null, untold: "office_level_unknown" };
+const ASKING = { kind: "records_request", evidenceSeeking: true, laws: [LAW] };
+const RULE = {
+  rule: "response",
+  label: null,
+  appliesTo: { what: "action_kind", kind: "records_request", label: "public records request" },
+  binds: "body",
+  time: { amount: 10, units: "days", count: "calendar" },
+  direction: "forward",
+  countedFrom: { start: "received", office: null },
+  onlyOn: null,
+  changes: null,
+  citation: "§ 2",
+  bases: BASES,
+  withheld: [],
+  passedOver: [],
+};
+// canon:kchttq — Help: How a records request works
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+test("the help on a records request tells what the places give, and says of the rest that it isn't known", () => {
+  const shows = (places: readonly string[], kinds: readonly object[], rules: readonly object[], guide: object) =>
+    drawn(recordsRequests, {
+      readings: { rules: yes({ places, rules }), kinds: yes({ given: kinds, each: kinds.map(() => yes(guide)) }) },
+    });
+  const missing = { profiles: { state: "missing" } };
+  const none = shows([], [], [], missing);
+  assert.ok(none.says("screen.help-records-requests.no-place") && none.says("screen.help-records-requests.unknown"));
+  assert.ok(shows([PLACE], [], [], missing).says("screen.help-records-requests.nothing"));
+  const bare = shows([PLACE], [ASKING], [], missing);
+  assert.ok(bare.says("screen.help-records-requests.no-time") && bare.says("screen.help-records-requests.no-guide"));
+  const differ = { ...RULE, time: null, withheld: [{ fact: "time", places: [] }] };
+  assert.ok(shows([PLACE], [ASKING], [differ], missing).says("screen.subject.places-differ"));
+  const items = [{ route: "Ask", expect: "An answer", citation: "§ 3", after: ["denied"] }];
+  const whole = shows([PLACE], [ASKING], [RULE], {
+    profiles: {
+      state: "held",
+      guide: { given: true, value: { items, bases: BASES.map((one) => ({ ...one, confirmBy: null })) } },
+    },
+  });
+  for (const key of [codeWord("instance", "received"), codeWord("guides", "expect"), "screen.elsewhere.read"])
+    assert.ok(whole.says(key), key);
+  assert.ok(!whole.says("screen.help-records-requests.no-time"));
 });

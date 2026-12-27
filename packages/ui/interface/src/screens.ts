@@ -2,7 +2,7 @@
 
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
-import { home, queue } from "@civicsmith/ui-home";
+import { elsewhere, glossary, home, more, queue, recordsRequests, spotChecks } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import { dashboard, objective, project, projects, themes } from "@civicsmith/ui-projects";
 import { question } from "@civicsmith/ui-question";
@@ -41,6 +41,11 @@ export const SCREENS: readonly AnyScreen[] = [
   // `ui/home`
   home,
   queue,
+  more,
+  elsewhere,
+  glossary,
+  spotChecks,
+  recordsRequests,
   // `ui/intake`
   add,
   held,

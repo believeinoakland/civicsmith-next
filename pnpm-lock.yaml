@@ -15301,6 +15301,9 @@ importers:
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/slice-action':
+        specifier: workspace:*
+        version: link:../../slice/action
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../../slice/action-dates
@@ -15328,6 +15331,9 @@ importers:
       '@civicsmith/slice-following':
         specifier: workspace:*
         version: link:../../slice/following
+      '@civicsmith/slice-guides':
+        specifier: workspace:*
+        version: link:../../slice/guides
       '@civicsmith/slice-import-arrivals':
         specifier: workspace:*
         version: link:../../slice/import-arrivals

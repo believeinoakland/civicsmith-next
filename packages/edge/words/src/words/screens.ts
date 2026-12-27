@@ -5906,6 +5906,7 @@ export const SCREEN_WORDS = {
   "screen.security.which-region": { en: "Region" },
   "screen.security.which-tool": { en: "Which tool?" },
   "screen.settings.everyone": { en: "For every member" },
+  "screen.settings.help": { en: "Words and help" },
   "screen.settings.page-back": { en: "Back a page" },
   "screen.settings.page-means": { en: "Shows other items of this list." },
   "screen.settings.page-next": { en: "Next page" },
@@ -9525,6 +9526,177 @@ export const SCREEN_WORDS = {
     en: "The time zone of your team's place is still being read. Try again in a moment.",
   },
   // Where a member begins, what waits for them, and where to look something up (`ui/home`).
+  "screen.elsewhere.agency-means": {
+    en: "Public offices that act on one person's complaint. Which one depends on the problem, and each says what it takes.",
+  },
+  "screen.elsewhere.back": { en: "Back to Home" },
+  "screen.elsewhere.danger": { en: "If you are in danger now, call your local emergency number." },
+  "screen.elsewhere.from": { en: "From {site}" },
+  "screen.elsewhere.keeps-nothing": {
+    en: "Nothing is recorded of your opening this page, and nobody in your team is told.",
+  },
+  "screen.elsewhere.legalaid-means": {
+    en: "Organizations that give legal advice, which Civicsmith never does, free or at a low cost.",
+  },
+  "screen.elsewhere.listed": {
+    en: "Your team didn't choose these: they come with the rules of its places, and each says where it was read.",
+  },
+  "screen.elsewhere.no-place": {
+    en: "Your team has chosen no place, so Civicsmith has nobody to list here. An administrator can choose one under Places and offices.",
+  },
+  "screen.elsewhere.not-reread": { en: "not read again yet" },
+  "screen.elsewhere.nothing": { en: "Nothing is listed yet" },
+  "screen.elsewhere.purpose": { en: "Whom to turn to when what you need is a matter of your own." },
+  "screen.elsewhere.read": { en: "read {day}" },
+  "screen.elsewhere.representative-means": {
+    en: "The office of somebody elected for where you live. Its staff take up people's own problems with the government.",
+  },
+  "screen.elsewhere.says": {
+    en: "Civicsmith is for a team that checks whether its government keeps its word. It gives information about the law and never legal advice, and it can't act for you in a matter that is yours alone. Others can.",
+  },
+  "screen.elsewhere.selfhelp-means": {
+    en: "The court's own help for people without a lawyer. It explains the forms and what happens in court, and takes no side.",
+  },
+  "screen.elsewhere.service-means": {
+    en: "For getting one thing fixed for yourself. If the same thing keeps going unfixed, that may be a question for your team.",
+  },
+  "screen.elsewhere.tipline-means": { en: "For something that should be reported and is no question for your team." },
+  "screen.glossary.abandoned": {
+    en: "A member stopped it before its end, with a reason. You can read it, and why it was stopped.",
+  },
+  "screen.glossary.acfr": { en: "ACFR" },
+  "screen.glossary.acfr-means": {
+    en: "Annual Comprehensive Financial Report: a government's financial statements for a year, checked by an auditor.",
+  },
+  "screen.glossary.active": {
+    en: "It has begun, and its dates are running. You can record what was sent and what came back.",
+  },
+  "screen.glossary.awaiting": {
+    en: "It was sent, and no reply has come. You can record the reply when it comes, or that none came.",
+  },
+  "screen.glossary.awaiting-review": {
+    en: "It came in, and no member has vouched for it yet. You can read it, vouch for it, or set it aside with a reason. It can't be cited until a member vouches for it.",
+  },
+  "screen.glossary.cafr": { en: "CAFR" },
+  "screen.glossary.cafr-means": { en: "The older name of the ACFR." },
+  "screen.glossary.concluded": {
+    en: "It has an answer, with what that rests on and what would change it. You can read it, and open the question again if the answer no longer holds.",
+  },
+  "screen.glossary.deferred": { en: "It is left for later, with a reason. You can read it, and open it again." },
+  "screen.glossary.dismissed": {
+    en: "A member set it aside as not worth pursuing, with a reason. You can read it, and open it again. Nothing new can cite it while it stands so.",
+  },
+  "screen.glossary.divided": {
+    en: "It was split into smaller questions, which carry on its work. You can read it. It can't be opened again.",
+  },
+  "screen.glossary.document-aside": {
+    en: "A member put it aside with a reason. It stays in the record and goes no further until somebody takes it up again.",
+  },
+  "screen.glossary.explained": {
+    en: "A mark, or a word with dots beneath it, explains itself: rest on it, move to it with the keyboard, or tap it. A tap on a button or a link does what it is for. So hold a finger on it instead: it explains itself, and lifting the finger then presses nothing. The marks and words you meet most are all here.",
+  },
+  "screen.glossary.flagged": {
+    en: "A member asked that somebody look at this again. Everybody who can see it sees the mark, and whoever looked again takes it off.",
+  },
+  "screen.glossary.fy": { en: "FY" },
+  "screen.glossary.fy-means": {
+    en: "Fiscal year: the twelve months a government budgets and reports by. It need not begin in January, and it is usually named for the year it ends in. The government's own documents give its dates.",
+  },
+  "screen.glossary.gpf": { en: "GPF" },
+  "screen.glossary.gpf-means": {
+    en: "General Purpose Fund: the money a government may spend on what it chooses, beside funds that are set aside for one use. Some call it the general fund.",
+  },
+  "screen.glossary.grade": { en: "Grade" },
+  "screen.glossary.grade-means": { en: "A letter from A to D, on one of the three scales below." },
+  "screen.glossary.honest": { en: "How the record is kept honest" },
+  "screen.glossary.how-sure": { en: "How easily something can be checked" },
+  "screen.glossary.manifest": { en: "Manifest" },
+  "screen.glossary.manifest-means": {
+    en: "The list published with a signed case. It names everything in the case with its fingerprint, so that anybody can check one part by itself.",
+  },
+  "screen.glossary.marks": { en: "What each mark means" },
+  "screen.glossary.money": { en: "Money and budgets" },
+  "screen.glossary.not-known": { en: "What isn't known, or isn't shown" },
+  "screen.glossary.of-action": { en: "An action" },
+  "screen.glossary.of-anything": { en: "Any of these" },
+  "screen.glossary.of-document": { en: "A document" },
+  "screen.glossary.of-question": { en: "A question" },
+  "screen.glossary.open": {
+    en: "Your team is working on it, and it may rest on nothing yet. You can add what speaks for it or against it, conclude it, or set it aside with a reason.",
+  },
+  "screen.glossary.planned": {
+    en: "It is decided on, and nothing was sent or begun. You can change it, begin it, or abandon it with a reason.",
+  },
+  "screen.glossary.provenance": { en: "Provenance" },
+  "screen.glossary.provenance-means": {
+    en: "Where a document came from: who issued it, where and when it was obtained, and by whom.",
+  },
+  "screen.glossary.purpose": { en: "What the words and marks here mean." },
+  "screen.glossary.resolved": {
+    en: "It has ended, and the record says how. If that end didn't hold, you can open it again with a reason.",
+  },
+  "screen.glossary.retired": { en: "Retired" },
+  "screen.glossary.says": { en: "What the words and marks in your team's record mean." },
+  "screen.glossary.signature": { en: "Signature" },
+  "screen.glossary.signature-means": {
+    en: "A mark made with a member's signing key. Anybody can check it with ordinary tools, without Civicsmith.",
+  },
+  "screen.glossary.states": { en: "What each state means, and what you can do then" },
+  "screen.glossary.surfaced": {
+    en: "No member has taken it up yet. You can take it up or set it aside. If nobody does, it is put off by itself after a while.",
+  },
+  "screen.glossary.timestamp": { en: "Timestamp" },
+  "screen.glossary.timestamp-means": {
+    en: "An independent service attests that exactly this file existed no later than a certain moment.",
+  },
+  "screen.glossary.title": { en: "Glossary" },
+  "screen.glossary.vouched": { en: "Vouched for" },
+  "screen.glossary.vouched-means": {
+    en: "A member signed that it appears to be what it claims to be, never that it is accurate. You can cite it. If it is wrong or was replaced, you can retire it with a reason.",
+  },
+  "screen.glossary.waits": { en: "What waits for you" },
+  "screen.glossary.watched": {
+    en: "You asked to be told when it changes. Only you see that you watch it, and you can stop at any time.",
+  },
+  "screen.glossary.weights": { en: "How much an act weighs" },
+  "screen.glossary.who-sees": { en: "Who can see it" },
+  "screen.glossary.whose": { en: "Who made it" },
+  "screen.help-records-requests.a-request": { en: "A records request" },
+  "screen.help-records-requests.confirm-by": { en: "To be checked again by" },
+  "screen.help-records-requests.does": { en: "What Civicsmith does with it" },
+  "screen.help-records-requests.does-says": {
+    en: "Civicsmith never sends a request: a member does, and records that it went out. Civicsmith then works out from the law when an answer is due and shows how it counted. The date counts once a member confirms it. If it passes and no answer was recorded, your queue says so.",
+  },
+  "screen.help-records-requests.laws": { en: "The laws you can ask under" },
+  "screen.help-records-requests.no-guide": { en: "Your places give no steps for this, so they aren't known here." },
+  "screen.help-records-requests.no-place": {
+    en: "Your team has chosen no place, so what the law asks of an office isn't known here. An administrator can choose one under Places and offices.",
+  },
+  "screen.help-records-requests.no-time": { en: "Your places give no time for this, so it isn't known here." },
+  "screen.help-records-requests.nothing": {
+    en: "The places your team chose give no records law, so what the law asks of an office isn't known here.",
+  },
+  "screen.help-records-requests.purpose": { en: "What the law asks of an office that you ask for its records." },
+  "screen.help-records-requests.says": {
+    en: "Help · asking an office for its records, by the rules of the places your team chose",
+  },
+  "screen.help-records-requests.steps": { en: "What to do, and what to expect" },
+  "screen.help-records-requests.time": { en: "How long there is to answer" },
+  "screen.help-records-requests.title": { en: "How a records request works" },
+  "screen.help-records-requests.unknown": { en: "What this page can't tell you" },
+  "screen.help-records-requests.unknown-cost": { en: "What a copy may cost." },
+  "screen.help-records-requests.unknown-help": { en: "How far the office has to help you word your request." },
+  "screen.help-records-requests.unknown-portal": {
+    en: "Whether the office takes requests on a page of its own, and what anybody can read there.",
+  },
+  "screen.help-records-requests.unknown-says": { en: "Look in the law itself, or ask the office." },
+  "screen.help-spot-checks.does": { en: "What a spot-check does" },
+  "screen.help-spot-checks.not": { en: "What it does not say" },
+  "screen.help-spot-checks.purpose": { en: "What a spot-check is, and what its result can tell you." },
+  "screen.help-spot-checks.random": { en: "Why the sample is random, and how it is kept" },
+  "screen.help-spot-checks.result": { en: "What the result says" },
+  "screen.help-spot-checks.says": { en: "Help · for any calculation your team can test against what members see" },
+  "screen.help-spot-checks.visit": { en: "Each visit is evidence" },
   "screen.home.actions-ours": { en: "waiting for our move" },
   "screen.home.actions-replied": { en: "with a reply" },
   "screen.home.actions-theirs": { en: "waiting for theirs" },
@@ -9547,7 +9719,7 @@ export const SCREEN_WORDS = {
   "screen.home.documents-unlooked": { en: "waiting for a member to look" },
   "screen.home.due-soon": { en: "due soon · your move" },
   "screen.home.every-project": { en: "Every project" },
-  "screen.home.expertise": { en: "Who knows what:" },
+  "screen.home.expertise": { en: "What members are expert in:" },
   "screen.home.expertise-confirmed": { en: "(confirmed)" },
   "screen.home.expertise-declared": { en: "(as they say)" },
   "screen.home.expertise-more": { en: "There is more under Members." },
@@ -9659,6 +9831,8 @@ export const SCREEN_WORDS = {
     en: "This is where each visit begins: what waits for you, what your team is working on, and a way to start. You can't break anything by looking around.",
   },
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
+  "screen.more.purpose": { en: "The other places in Civicsmith." },
+  "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
   "screen.queue.a-calculation": { en: "a calculation" },
   "screen.queue.a-case": { en: "a case" },
   "screen.queue.a-contradiction": { en: "a contradiction" },

@@ -274,10 +274,27 @@ const onProject =
 const at = (screen: string) => (): string => page(screen);
 const onMember = (item: Item, on: string): string => page("members", valueOf(item, "member") ?? on);
 
+/** The page of the question an item is about, as the project sees it for which an act on it is taken. */
+const onQuestion =
+  (sees: "team" | "project" = "team") =>
+  (item: Item): string | null => {
+    const { subject, options, homes, basis } = item;
+    const question = [subject, ...options.map(({ on }) => on), ...homes.cases, ...basis.rests].find(
+      (one) => one?.kind === "question",
+    );
+    const project = sees === "project" ? projectOf(item) : null;
+    return question === undefined || question === null
+      ? null
+      : project === null
+        ? page("question", question.id)
+        : `${page("question", question.id)}/${encodeURIComponent(project)}`;
+  };
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
+  ask_for_check: onQuestion(),
   ask_to_resolve: onIt("contradiction"),
   capture_address: at("add"),
   change_password: at("account"),
@@ -288,6 +305,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   close_project: onProject("project"),
   compare_captures: onDocument("document"),
   conclude_candidate: onIt("contradiction"),
+  conclude_for_project: onQuestion("project"),
   connect_register_alerts: at("registers"),
   deactivate_member: onMember,
   disclose_tie: at("ties"),
@@ -297,14 +315,18 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   expunge_item: onIt("inbox"),
   export_log: at("team"),
   file_safety_of: onDocument("file"),
+  hold_hypothesis: onQuestion("project"),
   import_register: at("registers"),
+  judge_step_outcome: onQuestion(),
   lock_my_part: at("team"),
+  looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
   open_question: onProject("project"),
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
+  record_reevaluation: onQuestion("project"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),
   rescue_project: onProject("project"),
@@ -319,6 +341,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   set_join_link: at("members"),
   set_key_status: onMember,
   set_milestone: onProject("project"),
+  set_question_aside: onQuestion(),
   settle_consent: onIt("source"),
   standing_news: onIt("ask"),
   state_objective: onProject("objective"),
@@ -326,10 +349,12 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   sweep_runs: onIt("watched"),
   take_off_milestone: onProject("project"),
   take_up_candidate: onIt("contradiction"),
+  take_up_for_team: onQuestion(),
   test_security_tool: at("security"),
   watch_document: onDocument("document"),
   watch_work: onProject("project"),
   withdraw_invitation: at("members"),
+  withdraw_project_conclusion: onQuestion("project"),
   withdraw_website_key: at("members"),
 };
 

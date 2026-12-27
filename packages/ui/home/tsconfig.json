@@ -35,6 +35,9 @@
       "path": "../../kernel/provenance"
     },
     {
+      "path": "../../slice/action"
+    },
+    {
       "path": "../../slice/action-dates"
     },
     {
@@ -60,6 +63,9 @@
     },
     {
       "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/guides"
     },
     {
       "path": "../../slice/import-arrivals"

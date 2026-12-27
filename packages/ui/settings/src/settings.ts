@@ -1,6 +1,17 @@
 // Settings: every setting in one list, as the ways to the screens that hold them.
 
-import { heading, type Screen, type ScreenView, said, section, together, type View } from "@civicsmith/ui-shell";
+import {
+  heading,
+  layout,
+  link,
+  type Screen,
+  type ScreenView,
+  said,
+  section,
+  together,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
 import { AT, toNotes, waysTo } from "./parts.ts";
 
 type Nothing = Record<never, never>;
@@ -49,6 +60,15 @@ export const settings: Screen<Nothing, Nothing> = {
       // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
       me?.administrator === true ? theTeams : null,
       section("screen.settings.everyone", waysTo(["bias", "screen.bias.title", "flagged"])),
+      section(
+        "screen.settings.help",
+        layout(
+          "links",
+          link("/app/glossary", withIcon("standard", said("screen.glossary.title"))),
+          link("/app/help/spot-checks", withIcon("standard", said("screen.calculation.how"))),
+          link("/app/help/records-requests", withIcon("standard", said("screen.help-records-requests.title"))),
+        ),
+      ),
     );
   },
 };

@@ -21,6 +21,7 @@ import {
   reviewSecret as reviewSecretImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
+import { placeRows as placeRowsImpl } from "./src/frame.ts";
 import {
   act as actImpl,
   field as fieldImpl,
@@ -372,6 +373,12 @@ export type DoorShown = {
 };
 /** One, for the layout `doors`. */
 export const door: (given: DoorShown) => View = doorImpl;
+
+/** Lists places of the rail, each by its icon and its name, which lead there, with a line that says what it holds, in the
+ *  words the rail has for it: for the phone's More, whose places the tabs don't hold. Each is given with the address of
+ *  the screen that leads it. */
+// canon:svzte0 — On a phone, the rail becomes five tabs and the dock a sheet
+export const placeRows: (places: readonly { readonly place: Place; readonly to: string }[]) => View = placeRowsImpl;
 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */

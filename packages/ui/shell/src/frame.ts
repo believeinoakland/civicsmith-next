@@ -3,7 +3,7 @@
 
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { IconName } from "@civicsmith/ui-assets";
-import type { Band, FrameName, Landmark, OpenItems, PathStep, Place, TeamShown } from "../contract.ts";
+import type { Band, FrameName, Landmark, OpenItems, PathStep, Place, TeamShown, View } from "../contract.ts";
 import { DOCK, type Pace, RAIL, type Theme } from "./device.ts";
 import { teamHead } from "./kit/layout.ts";
 import {
@@ -14,6 +14,7 @@ import {
   guidance,
   icon,
   type Listener,
+  made,
   mark,
   type Phrase,
   parts,
@@ -94,6 +95,24 @@ const PLACES: Readonly<Record<Place, readonly [IconName, name: Phrase, holds: Ph
 };
 
 const text = (value: string): Content => ({ is: "text", text: value });
+
+/** Places of the rail as rows: their icon and name, and what they hold. */
+export const placeRows = (places: readonly { readonly place: Place; readonly to: string }[]): View =>
+  made(
+    element(
+      "div",
+      { class: "mk-morerows" },
+      places.map(({ place, to }) => {
+        const [drawn, name, holds] = PLACES[place];
+        return element(
+          "div",
+          { class: "mk-morerow" },
+          [element("a", { class: "cs-ref", href: to }, [icon(drawn), sayIt(name)]), element("p", {}, [sayIt(holds)])],
+          { key: place },
+        );
+      }),
+    ),
+  );
 const button = (
   attributes: Readonly<Record<string, Attribute>>,
   children: readonly Content[],
