@@ -28,7 +28,19 @@ import { checksOn } from "./money-checks.ts";
 import { amountOf, cleared, hasMoved, type MoneyView, partySaid, uncountedInForm, type WhomKey } from "./money-page.ts";
 import { standingBrief, standingFields, standingGiven } from "./money-standing.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, inLine, menu, menuAtOnce, moneyAt, type Named, note, pager, spanGiven, timelineOf } from "./parts.ts";
+import {
+  atTimes,
+  inLine,
+  menu,
+  menuAtOnce,
+  moneyAt,
+  type Named,
+  note,
+  pager,
+  spanGiven,
+  timelineOf,
+  wentIn,
+} from "./parts.ts";
 import { eventSaid } from "./timeline-page.ts";
 
 const KINDS = {
@@ -270,6 +282,7 @@ export function bringIn(view: MoneyView, set: string, known: ReadonlySet<string>
   const { readings, memory, remember } = view;
   return together(
     whomIn(view, "of", "screen.money.bring-whom", "screen.money.bring-help"),
+    wentIn(atTimes(readings.brought), ({ given }) => given.removed, view.liking.language),
     memory.whom.of.chosen === null
       ? null
       : state(

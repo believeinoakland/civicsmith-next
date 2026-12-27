@@ -71,6 +71,8 @@ import {
   note,
   pager,
   placeZone,
+  removedSaid,
+  wentIn,
   zoneIn,
 } from "./parts.ts";
 import { askEventsOf, type EventsRead } from "./timeline-page.ts";
@@ -170,6 +172,7 @@ function trailOn(view: MoneyView, set: string, { given, more }: SetRead): View {
       ],
       primary: "read",
     }),
+    removedSaid(given.removed, view.liking.language),
     pictureOn(view, included),
     // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
     readings.includes("waiting") ? note("screen.money.reading") : null,
@@ -214,7 +217,7 @@ const setsOn = (
       together(
         layout(
           "sheet",
-          ...items.map(({ id, label, by, at, included, purpose }) =>
+          ...items.map(({ id, label, by, at, included, purpose, removed }) =>
             row({
               key: id,
               mark: withIcon("money"),
@@ -223,6 +226,7 @@ const setsOn = (
               beneath: [
                 said({ key: "screen.money.count", values: { count: included.length } }),
                 together(said({ key: "screen.money.started-by", values: { member: by } }), gapless, moment(at)),
+                removedSaid(removed, view.liking.language),
               ],
             }),
           ),
@@ -288,6 +292,7 @@ function moneyOn(view: MoneyView, id: string): View {
     entity !== undefined && entity.is !== "read"
       ? state(entity, () => null)
       : together(
+          wentIn(fund, ({ removed }) => removed, view.liking.language),
           isContract
             ? section("screen.money.checks", checksOn(view, { contract: id, at: "page" }, atTimes(readings.checks)))
             : null,
@@ -295,6 +300,7 @@ function moneyOn(view: MoneyView, id: string): View {
           state(atTimes(readings.facts) ?? { is: "waiting" }, (facts) => {
             const all = listed(facts);
             return together(
+              removedSaid(facts.given.given.removed, view.liking.language),
               figures(view, all, all),
               pager("figures", memory.turned, facts.given.given.next, (turned) => remember({ turned })),
             );

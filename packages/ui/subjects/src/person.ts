@@ -1,8 +1,7 @@
 // Person: one person, organization, office or other thing the record follows, with what the record holds of it.
 
 import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
-import type { Entity, Page } from "@civicsmith/substrate-entities";
-import type { Line } from "@civicsmith/substrate-organisations";
+import type { Entity } from "@civicsmith/substrate-entities";
 import {
   type Ask,
   called,
@@ -40,15 +39,26 @@ import {
   proceedingAt,
   sortOf,
   timelineOf,
+  wentIn,
 } from "./parts.ts";
-import { askWho, countDocuments, namedIn, whoSaid } from "./people-rows.ts";
+import { askWho, countDocuments, namedIn, whoSaid, whoWent } from "./people-rows.ts";
 import { askEvents, eventsOn } from "./person-events.ts";
 import { factsOn, removing } from "./person-facts.ts";
 import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn } from "./person-lines.ts";
 import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
-import type { Memory, More, NamingAsked, OfficeAsked, Part, Reads, SourceKey, WhomKey } from "./person-page.ts";
+import type {
+  LinesRead,
+  Memory,
+  More,
+  NamingAsked,
+  OfficeAsked,
+  Part,
+  Reads,
+  SourceKey,
+  WhomKey,
+} from "./person-page.ts";
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
@@ -73,14 +83,14 @@ const askLines = (
     readonly after: string | null;
     readonly limit: number;
   },
-): Ask<Named<Page<Line>>> =>
+): Ask<Named<LinesRead>> =>
   named(look(OPS.linesOf, { entity, ...given }), ({ items }) => ({
     entities: items.flatMap(endsOf),
     documents: items.flatMap(documentsOf),
   }));
 
 /** What one record holds, to be set beside what another does. */
-const askHeld = (entity: string): Ask<Named<Page<Line>>> =>
+const askHeld = (entity: string): Ask<Named<LinesRead>> =>
   named(
     look(OPS.linesOf, { entity, kinds: null, direction: "from", withdrawn: false, after: null, limit: SHARED }),
     ({ items }) => ({ entities: items.map(({ to }) => to.entity) }),
@@ -91,7 +101,7 @@ const askOffices = (
   entity: string,
   { turned }: Memory,
   now: () => number,
-): { offices: Ask<NonNullable<More["offices"]>>; officeNames: Ask<Named<Page<Line>>> } => {
+): { offices: Ask<NonNullable<More["offices"]>>; officeNames: Ask<Named<LinesRead>> } => {
   const given = {
     kinds: ["post_in"],
     direction: "to",
@@ -175,6 +185,7 @@ function askMore(
       facts: named(look(OPS.personFactsOf, { person: id }), (all) => ({
         documents: all.map(({ cites }) => cites.document),
       })),
+      factsWent: look(OPS.personFactsRemoved, { person: id }),
       identity: named(look(OPS.identityOf, { person: id }), (cluster) => ({
         entities: [...("records" in cluster ? cluster.records : []), ...cluster.claims.flatMap(({ a, b }) => [a, b])],
         documents: cluster.claims.flatMap(passagesOf).map(({ document }) => document),
@@ -321,6 +332,7 @@ export const person: Screen<Reads, Memory> = {
         { thing: called(entity.label), card: [kindWord(entity.kind)] },
         underTheName(part),
       ),
+      wentIn(more.who, whoWent, view.liking.language),
       sortOf(entity.kind) === "office" ? layout("note", originSaid(more.origins, entity.id, more.places)) : null,
       connectionsOn(part),
       waysOn(part),

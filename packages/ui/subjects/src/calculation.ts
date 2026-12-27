@@ -18,6 +18,7 @@ import {
   moment,
   paragraph,
   type Reading,
+  type RemovedFrom,
   row,
   type Screen,
   said,
@@ -105,6 +106,7 @@ import {
   pager,
   passageNamed,
   placeZone,
+  removedSaid,
   standardAt,
   type Turned,
   tableAt,
@@ -117,6 +119,16 @@ const EXAMPLES = 5;
 const OVER = 50;
 /** The most of the member's own accounts that are offered for a visit. */
 const ACCOUNTS = 50;
+
+/** What went with a passage of a letter, of what a result rests on: whether its limit was in force or binds, and how its
+ *  figures stand. */
+const wentOf = ({
+  targetRemoved = [],
+  figuresRemoved = [],
+}: Pick<Calculation, "targetRemoved" | "figuresRemoved">): readonly RemovedFrom[] => [
+  ...targetRemoved,
+  ...figuresRemoved,
+];
 
 /** What it came to, large, and out of what. */
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -591,7 +603,7 @@ function drawsOver(view: CalculationView, is: Calculation, frames: Frames): View
 }
 
 /** What was worked out from the same thing, each leading to its own page. */
-const overThis = ({ readings, memory, remember }: CalculationView): View =>
+const overThis = ({ readings, memory, remember, liking }: CalculationView): View =>
   section(
     "screen.calculation.over",
     state(
@@ -606,7 +618,7 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
                 mark: withIcon("finding"),
                 words: strong(link(calculationAt(one.id), written(one.question))),
                 end: resultSaid(one),
-                beneath: [doubtOf(one), chosenInLine(one)],
+                beneath: [doubtOf(one), chosenInLine(one), removedSaid(wentOf(one), liking.language)],
               }),
             ),
           ),
@@ -692,6 +704,7 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
       ? null
       : state(atTimes(readings.set) ?? { is: "waiting" }, () =>
           together(
+            set === null ? null : removedSaid(set.removed, view.liking.language),
             section(
               "screen.calculation.work",
               set === null || set.included.length === 0
@@ -846,6 +859,7 @@ export const calculation: Screen<Reads, Memory> = {
         const frames = framesOf(view, is);
         return together(
           doubtOf(is) === null ? null : layout("note", doubtOf(is)),
+          removedSaid(wentOf(is), view.liking.language),
           is.engine === "workbook" ? note("screen.calculation.by-workbook") : cameTo(is),
           countedApart(is),
           againstTarget(is),

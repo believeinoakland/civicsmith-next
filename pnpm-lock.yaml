@@ -15392,12 +15392,21 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../../slice/renditions
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../../substrate/datasets
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
       '@civicsmith/substrate-ties':
         specifier: workspace:*
         version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

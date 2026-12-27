@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldPlace } from "@civicsmith/kernel-instance";
-import type { ConcernedDocument, Entity, Page } from "@civicsmith/substrate-entities";
+import type { ConcernedDocument, Entity, Page, Removed } from "@civicsmith/substrate-entities";
 import type { HolderAt, Line, Structure } from "@civicsmith/substrate-organisations";
 import type { PersonAt } from "@civicsmith/substrate-people";
 import {
@@ -13,6 +13,7 @@ import {
   look,
   moment,
   type Reading,
+  type RemovedFrom,
   row,
   said,
   strong,
@@ -46,6 +47,7 @@ import {
   namedBeside,
   only,
   period,
+  removedSaid,
   sortOf,
   today,
 } from "./parts.ts";
@@ -56,7 +58,7 @@ export type Who =
   | {
       readonly of: "person";
       /** Their posts, whenever held, and those of them that hold on the day. */
-      readonly posts: Page<Line>;
+      readonly posts: Page<Line> & Removed;
       readonly on: Reading<PersonAt>;
       readonly day: string;
     }
@@ -186,11 +188,16 @@ export function whoSaid({ given, names }: Named<Who>): ViewPart {
   ];
   return all.length === 0 ? null : inLine(...all);
 }
+/** What went with a passage of a letter, of what says who somebody is today. */
+export const whoWent = ({ given }: Named<Who>): readonly RemovedFrom[] =>
+  given.of !== "person"
+    ? given.at.removed
+    : [...given.posts.removed, ...(given.on.is === "read" ? given.on.value.linesRemoved : [])];
 /** How many documents are counted for a row; one named in more is said to be named in as many or more. */
 const COUNTED = 100;
 export type Row = {
   readonly entity: Entity;
-  readonly documents: Reading<Page<ConcernedDocument>>;
+  readonly documents: Reading<Page<ConcernedDocument> & Removed>;
   readonly who: Reading<Named<Who>> | null;
   /** Where the offices of the page came from, for one that is an office. */
   readonly origins: Reading<OriginsRead> | null;
@@ -227,20 +234,22 @@ export const rowsFor = (
     }),
   );
 type Asked =
-  { readonly documents: Page<ConcernedDocument> } | { readonly who: Named<Who> } | { readonly origins: OriginsRead };
+  | { readonly documents: Page<ConcernedDocument> & Removed }
+  | { readonly who: Named<Who> }
+  | { readonly origins: OriginsRead };
 const ORIGINS = "origins";
 const isOffice = ({ kind }: Entity): boolean => sortOf(kind) === "office";
 const documentsKey = ({ id }: Entity): string => `documents ${id}`;
 const whoKey = ({ id }: Entity): string => `who ${id}`;
 /** The documents that name somebody, by a reference resolved to them. */
-export const countDocuments = (entity: string): Ask<Page<ConcernedDocument>> =>
+export const countDocuments = (entity: string): Ask<Page<ConcernedDocument> & Removed> =>
   look(OPS.concerns, { entity, after: null, limit: COUNTED });
 
 /** In how many documents somebody is named, or that it couldn't be read. A name that several people share counts for
  *  nobody until it is matched. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-export function namedIn(documents: Reading<Page<ConcernedDocument>>): ViewPart {
+export function namedIn(documents: Reading<Page<ConcernedDocument> & Removed>): ViewPart {
   if (documents.is === "waiting") return null;
   if (documents.is !== "read") return said("screen.subject.count-unread");
   const { items, next } = documents.value;
@@ -267,6 +276,7 @@ export function namedIn(documents: Reading<Page<ConcernedDocument>>): ViewPart {
 export const personRow = (
   { entity, documents, who, origins }: Row,
   places: Reading<readonly HeldPlace[]> | undefined,
+  language: string,
 ): View =>
   row({
     key: entity.id,
@@ -283,6 +293,13 @@ export const personRow = (
       // What its holder is known by stands beside it, for whoever checks the offices.
       who?.is === "read" ? sourceOf(who.value) : null,
       namedIn(documents),
+      removedSaid(
+        [
+          ...(who?.is === "read" ? whoWent(who.value) : []),
+          ...(documents.is === "read" ? documents.value.removed : []),
+        ],
+        language,
+      ),
       together(said("screen.people.followed-since"), gapless, moment(entity.registered)),
     ],
   });

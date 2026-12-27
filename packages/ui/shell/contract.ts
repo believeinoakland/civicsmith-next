@@ -91,6 +91,7 @@ import {
   origin as originImpl,
   outward as outwardImpl,
   recreated as recreatedImpl,
+  removedSaid as removedSaidImpl,
   strength as strengthImpl,
   tag as tagImpl,
   tension as tensionImpl,
@@ -510,6 +511,20 @@ export const outward: View = outwardImpl;
 /** Says, in place of words that were expunged, that they were removed for good (`words` of `kernel/authority`, where it
  *  is `"expunged"`). */
 export const expunged: View = expungedImpl;
+
+/** What an answer tells of something read in a letter that went with a passage removed from it: which letter, and the
+ *  day, `YYYY-MM-DD` (`RemovedNote` of `kernel/passages`). */
+export type RemovedFrom = { readonly document: string; readonly on: string };
+/** Says beside whatever may lack it that something read in a letter was removed, never what: a line for each letter,
+ *  with the last of its days in the member's language, leading to `letterAt` of it, or nowhere where that is `null`,
+ *  which is on the letter's own page. Notes of several answers may be given together. It is `null` where there is none,
+ *  and an answer that gives notes is never drawn without them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const removedSaid: (
+  removed: readonly RemovedFrom[],
+  letterAt: (letter: string) => string | null,
+  language: string,
+) => View | null = removedSaidImpl;
 
 /** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
 export type LadderName = "stage" | "readiness" | "identity";

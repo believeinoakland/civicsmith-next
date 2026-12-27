@@ -56,7 +56,7 @@ const NAMES = {
   event: () => ({ kind: "meeting", when: null, putOff: false }),
 };
 const named = (given: unknown): Reading<never> => yes({ given, names: NAMES });
-const page = (...items: readonly unknown[]) => ({ items, next: null });
+const page = (...items: readonly unknown[]) => ({ items, next: null, removed: [] });
 
 /** An act as a screen offers it. */
 type Offered = {
@@ -171,6 +171,7 @@ const CLERK = {
   aliases: ["Asha Rao", "A. Rao"],
   identifiers: [],
   registered: "2026-10-05T10:00:00.000Z",
+  removed: [],
 };
 const line = (more: object = {}) => ({
   id: "LIN-1",
@@ -280,7 +281,10 @@ test("People opens on the offices by their address, and says of each who holds i
     drawn(people, {
       subject: "offices",
       readings: {
-        list: yes({ rows: [{ entity: office, documents: yes(page()), who: named({ of: "office", at }) }], next: null }),
+        list: yes({
+          rows: [{ entity: office, documents: yes(page()), who: named({ of: "office", at: { ...at, removed: [] } }) }],
+          next: null,
+        }),
       },
     });
   const held = listed({ holder: "ENT-1", line: line() });
@@ -328,7 +332,7 @@ test("what was withdrawn stays readable, with who withdrew it and why, and can't
 
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
 test("two records are claimed the same only of persons, and an organization's offices say which records they keep", () => {
-  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [] });
+  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] });
   assert.ok(about({}, { identity }).acts.includes(OPS.claimIdentity.name));
   const post = line({
     kind: "post_in",
@@ -354,7 +358,7 @@ test("two records are claimed the same only of persons, and an organization's of
 
 // canon:k8hng6 — A member decides each identity claim and its grade, never above what its basis earns
 test("a claim is offered no grade above what it rests on earns", () => {
-  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [] });
+  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] });
   const offered = (claimBasis: string) =>
     about({}, { identity }, {}, { claimBasis }).keys.flatMap((key) => /^mark\.grade\.(.)\.name$/.exec(key)?.[1] ?? []);
   assert.deepEqual(offered("name"), ["C", "D"]);
@@ -410,7 +414,7 @@ const between = (id: string, a: string, b: string, more: object = {}) => ({
 // canon:j4vmk8 — Where two records may be the same person, the member records a graded claim; records are never merged
 test("a claim is told of the two records it is about, and what both have is no reason that they are two", () => {
   const cluster = (...claims: readonly object[]) =>
-    about({}, { identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims }) });
+    about({}, { identity: named({ person: "ENT-1", records: ["ENT-1", "ENT-7", "ENT-8"], claims, removed: [] }) });
   const { text, keys } = cluster(between("IDC-1", "ENT-1", "ENT-7"), between("IDC-2", "ENT-7", "ENT-8"));
   assert.equal(text.split('"ENT-7"').length - 1, 2);
   assert.ok(text.includes('"ENT-8"') && keys.includes("screen.person.same-through"));
@@ -463,9 +467,9 @@ test("nothing is said to be nowhere while it is still asked for, was cut, or is 
     claimBasis: "corroborated",
     whom: { ...person.memory.whom, claim: { words: "", chosen: { id: "ENT-7", label: "Z", kind: "person" } }, ...more },
   });
-  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [] });
+  const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] });
   const sought = { ...person.memory.source, state: { words: "x", chosen: null } };
-  const cut = { items: [], next: "p" };
+  const cut = { ...page(), next: "p" };
   const graph = named({ paths: [], atDepth: [], hubs: [{ node: "ENT-1" }], truncated: null });
   const cases: readonly (readonly [says: string, never: string, keys: readonly string[]])[] = [
     [
@@ -662,6 +666,8 @@ test("a match reported as wrong isn't counted as one, and an event put off has n
     when: { value: "2026-11-02", precision: "day", zone: "UTC" },
     where: null,
     participants: [],
+    removed: [],
+    participantsRemoved: [],
     attestations: [],
   };
   const told = about({}, { events: named(page(event)) }).keys;
@@ -676,7 +682,7 @@ test("a post with no stated end is said of whoever may hold it, and a parent tha
         list: yes({ rows: [{ entity: { ...CLERK, ...entity }, documents: yes(page()), who: named(who) }], next: null }),
       },
     }).keys;
-  const held = { entity: "ENT-1", lines: [], held: [], truncated: false };
+  const held = { entity: "ENT-1", lines: [], held: [], truncated: false, removed: [], linesRemoved: [] };
   const keys = row({}, { of: "person", posts: page(line()), on: yes(held), day: "2026-12-24" });
   assert.ok(keys.includes("screen.subject.no-end"));
   const undetermined = [{ line: line({ kind: "part_of" }), why: "x" }];
@@ -817,6 +823,8 @@ const EVENT = {
     },
   ],
   aliases: [],
+  removed: [],
+  participantsRemoved: [],
 };
 const EVENTS = { items: [EVENT], more: false };
 const CHOSEN = { words: "", chosen: { passage: FROM, document: { name: "Minutes", address: null }, excerpt: null } };
@@ -879,6 +887,7 @@ const stage = (key: string, state: string, more: object = {}) => ({
   stage: key,
   placed: [],
   over: false,
+  removed: [],
   state,
   due: null,
   why: null,
@@ -1049,7 +1058,9 @@ test("a due date says its rule, what was counted and why the day moved, and wher
       ...moved,
       notes: notes.map((code) => ({ code, fills: { day: "31", from: "", to: "" } })),
     };
-    return drawn(dueDate, { readings: { ...FACTS, worked: yes({ due, trace, basisKind: "rule", lawSet: true }) } });
+    return drawn(dueDate, {
+      readings: { ...FACTS, worked: yes({ due, trace, basisKind: "rule", lawSet: true, removed: [] }) },
+    });
   };
   const { keys, text } = worked(day("2026-10-13"));
   for (const part of [TRACE.citation, "Indigenous Peoples' Day", "2026-10-02", "2026-10-13"])
@@ -1084,6 +1095,7 @@ test("a day that a body states and the team's own are neither of them said to be
   const occurrence = {
     key: "OCC-1",
     trigger: { kind: "date", ref: "2026-10-30", when: day("2026-10-30"), label: null },
+    triggerRemoved: [],
     due: due("commitment", "body"),
     state: "overdue",
     reason: null,
@@ -1091,6 +1103,7 @@ test("a day that a body states and the team's own are neither of them said to be
     derivation: { sourceInForce: { source: "norm", answer: { answer: "in_force" } }, level: "meaning" },
   };
   const duty = {
+    passagesRemoved: [],
     fields: {
       obligor: "ENT-2",
       performance: { act: "Produce the schedules" },
@@ -1105,7 +1118,7 @@ test("a day that a body states and the team's own are neither of them said to be
   const said = yes({
     words: { items: [{ text: "The City will do so by June.", place: { kind: "pdf-page", ref: "page 9" } }] },
   });
-  const none = { occurrences: [], undated: [], unread: [] };
+  const none = { occurrences: [], undated: [], unread: [], removed: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
   const ahead = yes({ ahead: { ...none, occurrences: [occurrence] } });
   const statuses = yes({ statuses: { places: ["Port Ellery"], statuses: [IMPLEMENTED] } });
@@ -1139,7 +1152,7 @@ test("a day that a body states and the team's own are neither of them said to be
     },
   );
   assert.ok(lawful.text.includes("Reply statute") && lawful.keys.includes("norms.in-force-answer.answer.not_in_force"));
-  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes(due("window", "team")) } }).keys;
+  const own = drawn(dueDate, { readings: { ...FACTS, worked: yes({ ...due("window", "team"), removed: [] }) } }).keys;
   assert.ok(own.includes("civil-time.team"));
   assert.ok(![...held, ...own].includes("screen.due-date.set-by-law"));
 });
@@ -1212,7 +1225,7 @@ const matter = (read: Reading<never>, memory: object = {}, readings: object = {}
   drawn(proceeding, { subject: "ENT-5", memory, readings: { entity: yes(CASE), read, ...readings } });
 const registered = named({
   facet: FACET,
-  parties: { parties: [], undetermined: [], truncated: false },
+  parties: { parties: [], undetermined: [], truncated: false, removed: [] },
   judgments: [],
 });
 
@@ -1480,7 +1493,8 @@ test("a duty still to fall due has its day, and what beside it could not be read
   const duty = { obligation: "DUT-1", obligor: "ENT-2", modality: "duty", occurrences: [], unread: [] };
   const orders = (ahead: Reading<never>) =>
     matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });
-  const next = orders(yes({ ahead: { occurrences: [{ key: "OCC-1", due, state: "pending" }] } }));
+  const once = { triggerRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
+  const next = orders(yes({ ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], removed: [] } }));
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
 });
@@ -1559,6 +1573,7 @@ const figure = (more: object = {}) => ({
   basis: "accrual",
   period: { period: DAY("2021-07-01/2022-06-30"), fiscal: { label: "FY2022", body: null } },
   standing: { standing: "undetermined", why: "not_read" },
+  standingRemoved: [],
   debtPart: null,
   payer: { stated: true, entity: null, fund: "ENT-1", account: null, asWritten: null, identifier: null },
   payee: { stated: false },
@@ -1579,9 +1594,10 @@ const figure = (more: object = {}) => ({
 const factRead = (more: object = {}, beside: object = {}) => ({
   fact: figure(more),
   adjustments: [],
-  states: { states: [], others: [], said: [] },
+  states: { states: [], others: [], said: [], removed: [] },
   mayBeOne: { facts: [], more: false },
   standings: [],
+  removed: [],
   ...beside,
 });
 const fact = (more: object = {}, beside: object = {}) => named(factRead(more, beside));
@@ -1599,6 +1615,7 @@ const trail = (
         given: {
           id: "MSR-1",
           purpose: "trail",
+          removed: [],
           label: "Sewer fund",
           focus: null,
           by: "ana",
@@ -1668,7 +1685,7 @@ test("two figures compared are told by each thing they differ in, and by nothing
       { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }) },
       [included("MNY-1"), included("MNY-2")],
       { pair: ["MNY-1", "MNY-2"] },
-      { pair: yes({ related: { figure: "two" }, ...pair }) },
+      { pair: yes({ related: { figure: "two" }, removed: [], ...pair }) },
     ).keys;
   const differ = compared({ consistent: false, differs: [{ dimension: "basis", a: "budgetary", b: "accrual" }] });
   assert.ok(differ.includes("money.basis") && differ.includes("money.budgetary"));
@@ -1686,6 +1703,8 @@ const checked = (all: readonly object[]) =>
       chosen: { states: null, facts: [], resolution: { by: "natural" } },
       counted: [],
       leftOut: [],
+      shareRemoved: [],
+      removed: [],
       ...one,
     })),
     more: {},
@@ -1719,6 +1738,7 @@ const BEGUN_TRAIL = {
   by: "ana",
   at: "2026-10-05T10:00:00.000Z",
   included: [],
+  removed: [],
   purpose: "trail",
 };
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
@@ -1821,6 +1841,7 @@ const stateOf = (id: string, value: string, laterThan: readonly string[], place:
   fact: id,
   figure: { value, sign: "+", precision: "exact", currency: "USD", asRead: value },
   standing: { standing: "undetermined", why: "not_read" },
+  standingRemoved: [],
   place,
   laterThan,
 });
@@ -1828,7 +1849,7 @@ const stateOf = (id: string, value: string, laterThan: readonly string[], place:
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 test("the sources of one payment stand together, the latest first and the others behind it, or it is said that their order can't be told", () => {
   const listed = (states: readonly object[]) => {
-    const beside = { states: { states, others: [], said: [] } };
+    const beside = { states: { states, others: [], said: [], removed: [] } };
     const { view, keys } = trail(
       { "MNY-1": fact({}, beside), "MNY-3": fact({ id: "MNY-3" }), "MNY-2": fact({ id: "MNY-2" }, beside) },
       [included("MNY-1"), included("MNY-3"), included("MNY-2")],
@@ -1850,7 +1871,7 @@ test("what is said of some figures, and the reason typed for it, is never that o
         { "MNY-1": fact(), "MNY-2": fact({ id: "MNY-2" }), "MNY-3": fact({ id: "MNY-3" }) },
         ["MNY-1", "MNY-2", "MNY-3"].map((id) => included(id)),
         { pair },
-        { pair: yes({ related: { figure: "undetermined" }, consistent: true }) },
+        { pair: yes({ related: { figure: "undetermined" }, consistent: true, removed: [] }) },
       ).view,
     )
       .filter(({ op }) => op === OPS.sayWhetherSame.name)
@@ -1870,7 +1891,7 @@ test("which of two compared is the earlier is still told once the list is turned
       [],
       { pair: ["MNY-1", "MNY-2"] },
       {
-        pair: yes({ related: { figure: "one", earlier }, consistent: true }),
+        pair: yes({ related: { figure: "one", earlier }, consistent: true, removed: [] }),
         "compared-MNY-1": read("MNY-1", "310,000"),
         "compared-MNY-2": read("MNY-2", "324,500", { withdrawn }),
       },
@@ -2011,6 +2032,7 @@ test("a figure the assistant proposed for the trail is put in by taking its prop
     reason: null,
     acts: [],
     included: [],
+    removed: [],
   };
   const set = yes({
     given: { ...given, proposed: [{ proposal: "p1", fact: "MNY-1", at: "" }] },
@@ -2036,7 +2058,8 @@ const norm = (more: object = {}) => ({
   held: { state: "text", text: [PASSAGE] },
   instrument: { key: "astm/d6433" },
   copy: { declared: "vendor_model", saysOfItself: [], currentThrough: null },
-  period: { start: { stated: false }, end: { stated: false } },
+  period: { start: { stated: false, removed: [] }, end: { stated: false, removed: [] } },
+  removed: [],
   supersedes: null,
   corrects: null,
   supersededBy: null,
@@ -2047,7 +2070,10 @@ const norm = (more: object = {}) => ({
   placeUndetermined: [],
   ...more,
 });
-const WHOM = { adoptions: [], impositions: [], benchmarks: [], commitments: [] };
+const WHOM = {
+  ...{ adoptions: [], impositions: [], benchmarks: [], commitments: [] },
+  ...{ adoptionsRemoved: [], impositionsRemoved: [] },
+};
 const rule = (more: object = {}, given: object = {}, memory: object = {}, readings: object = {}) =>
   drawn(standard, {
     subject: "STD-1",
@@ -2342,6 +2368,7 @@ test("a rule is entered as what it is: only a code is called a standard, access 
 /** What a table tells of its data where nothing was said of it. */
 const UNSAID = {
   standing: { standing: "undetermined", why: "not_stated", said: null },
+  standingRemoved: [],
   resolution: { undetermined: "not_stated", said: null },
   sourceDate: null,
 };
@@ -3157,4 +3184,41 @@ test("a spreadsheet that wasn't worked out here says why, and counts no cell as 
   assert.ok(told("file_unread", "document_not_in_use").includes("refusal.document_not_in_use.says"));
   assert.ok(keys.includes("analysis.not_recomputed_here") && keys.includes("analysis.no_worker"));
   assert.ok(keys.includes("screen.calculation.recompute-open") && !keys.includes("screen.calculation.recompute-agree"));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("wherever an answer tells that something read in a letter went, its page says so, where nothing is left in the list too", () => {
+  const SAID = "screen.subject.removed-from-letter";
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const gone = { ...page(), removed };
+  const event = { ...EVENT, participantsRemoved: removed };
+  const inForce = {
+    given: { answer: "in_force", reason: { knownThrough: "NRF-1" }, version: "STD-1", removed },
+    more: {},
+  };
+  const office = { of: "office", at: { holder: null, undetermined: "no_line_covers", lines: [], removed } };
+  const shown: Readonly<Record<string, readonly string[]>> = {
+    lines: about({}, { lines: named(gone) }).keys,
+    documents: about({}, { documents: named(gone) }).keys,
+    "names to match": about({}, { naming: yes({ given: gone, more: {} }) }).keys,
+    facts: about({}, { facts: named([]), factsWent: yes({ removed }) }).keys,
+    identifiers: about({ removed }).keys,
+    holder: about({ kind: "office" }, { who: named(office) }).keys,
+    "an event": about({}, { events: named(page(event)) }).keys,
+    "an event on the timeline": timed({
+      line: lined([happened("EVT-1", day("2024-01-12"))]),
+      "about-ENT-1": named({ items: [event], more: false }),
+    }).keys,
+    "dates that documents state": timed({
+      line: lined([]),
+      "dated-ENT-1": yes({ given: page({ document: "INFO-9" }), more: { "went INFO-9": yes({ removed }) } }),
+    }).keys,
+    "a rule": rule({ removed }).keys,
+    "whom a rule binds": rule({}, { whom: { ...WHOM, impositionsRemoved: removed } }).keys,
+    "in force on a day": rule({}, {}, { day: "2026-10-08" }, { inForce: yes(inForce) }).keys,
+    "a figure's standing": trail({ "MNY-1": fact({ standingRemoved: removed }) }, [included("MNY-1")]).keys,
+    "a calculation": calculated({ figuresRemoved: removed }).keys,
+  };
+  for (const [what, keys] of Object.entries(shown)) assert.ok(keys.includes(SAID), what);
+  for (const { keys } of [about({}), rule(), calculated()]) assert.ok(!keys.includes(SAID));
 });

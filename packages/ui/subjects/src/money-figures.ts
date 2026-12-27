@@ -18,6 +18,7 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
   said,
   state,
   strong,
@@ -62,6 +63,7 @@ import {
   inLine,
   moneyAt,
   note,
+  removedSaid,
   timelineOf,
   wordFor,
 } from "./parts.ts";
@@ -367,6 +369,19 @@ function inTheTrail({ memory, remember }: MoneyView, set: string, row: Row): rea
   return (["include", "exclude"] as const).map((is) => (stands?.act === is ? null : include(set, fact.id, is, then)));
 }
 
+/** What went with a passage of a letter, of a figure, its other states and what adjusts it: how settled one was may so be
+ *  read as it stood earlier. */
+const wentOf = ({ fact, adjustments = [], stands }: Row): readonly RemovedFrom[] => [
+  ...[fact, ...adjustments].flatMap(({ standingRemoved }) => standingRemoved),
+  ...(typeof stands !== "object"
+    ? []
+    : [
+        ...stands.removed,
+        ...stands.states.removed,
+        ...stands.states.states.flatMap(({ standingRemoved }) => standingRemoved),
+      ]),
+];
+
 /** What opens beneath a figure. */
 // canon:05dwjr — A row's name opens a panel beneath it: where it came from, what is undetermined, and every act on that row
 function panel(view: MoneyView, set: string | null, row: Row): View {
@@ -388,6 +403,7 @@ function panel(view: MoneyView, set: string | null, row: Row): View {
           gapless,
           written(fact.withdrawn.reason),
         ),
+    removedSaid(wentOf(row), view.liking.language),
     told(row),
     standingsSaid(row, typeof row.stands === "object" ? row.stands.standings : undefined),
     settle(view, fact),
@@ -506,7 +522,7 @@ function earlierOf(
  *  by itself. */
 // canon:9yxrmk — Reconciling, of two readings
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
-function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]): ViewPart {
+function compared({ memory, readings, remember, liking }: MoneyView, all: readonly Row[]): ViewPart {
   if (memory.pair === null) return null;
   const { pair } = memory;
   const two = pair.map((id): Reading<Known> => {
@@ -522,6 +538,7 @@ function compared({ memory, readings, remember }: MoneyView, all: readonly Row[]
     inLine(...two.map((one) => (one.is === "read" ? called(amountOf(one.value.fact)) : unread(one)))),
     state(atTimes(readings.pair) ?? { is: "waiting" }, (told) =>
       together(
+        removedSaid(told.removed, liking.language),
         relatedOn(pair, two, told.related),
         told.consistent === true
           ? note("screen.money.compared-agree")
@@ -579,6 +596,7 @@ export function figuresOn(view: MoneyView, set: string | null, all: readonly Row
           },
         });
   return together(
+    removedSaid(all.flatMap(wentOf), view.liking.language),
     table<Row>({
       name: TABLE,
       rows: statesTogether(all),
