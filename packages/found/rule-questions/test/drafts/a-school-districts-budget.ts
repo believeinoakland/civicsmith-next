@@ -112,8 +112,8 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
         "No public hearing on the budget was held.",
         "The day of the public hearing on the budget is not known.",
       ],
+      // Each: where two were held, the agenda of either in time is enough.
       [yes("On 9 June 2027 the public hearing on the budget was held."), nothing("The budget was discussed.")],
-      "last",
     ),
     // 8.3
     asked(
