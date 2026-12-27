@@ -31,12 +31,12 @@ import { passage } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { cited, concluded, draws } from "@civicsmith/world/slice-inquiry";
 import {
+  beginDetermination,
   DETERMINATIONS_PACKAGE,
   type DeterminationsPosition,
   determinationsChangedAfter,
   determinationsOnFindings,
   determinationsRebuild,
-  determine,
   reevaluate,
   supersede,
 } from "../../contract.ts";
@@ -161,7 +161,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { of } = await begun(w);
     const hidden = await norm(w, "LP 202", ["2000-01-01", "2024-12-31"], null, DUES);
-    const id = await determined(w, { ...of, norms: [{ ...hidden, outcome: "compliant" }] });
+    const id = await determined(w, { ...of, norms: [{ ...hidden }] });
     assert.equal((await looked(w, id, null, "bo")).ok, true);
     await placed(w, of.event, day("2025-03-01"));
     await w.settle();
@@ -201,7 +201,11 @@ export const Cases = casesObject({
       };
       assert.deepEqual(told(), [["DET-before", "made", null]]);
 
-      const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, findings: first });
+      const { determination: id } = await w.done("ann", beginDetermination, {
+        project: TIPS,
+        ...breach,
+        findings: first,
+      });
       assert.equal((await looked(w, id, of.findings)).ok, true);
       assert.equal((await looked(w, id, first)).ok, true);
       assert.deepEqual(told(), [
@@ -386,7 +390,7 @@ export const Cases = casesObject({
     const passed = await event(w, day("2024-01-10"));
     await imposes(w, its, office, passed);
     const elsewhere = await adopts(w, its, await entity(w, "office", "Port Quay Board"));
-    const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+    const id = await determined(w, { ...of, norms: [{ ...its }] });
     const now = () => {
       const [one] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
       assert.deepEqual([one?.determination, one?.standing?.is], [id, "live"]);
@@ -418,7 +422,7 @@ export const Cases = casesObject({
     const first = await capture(w, ADDRESS, "The lease was signed on 3 June 2024.\n\nIt was put to no vote.");
     const shownBy = [await passage(w, first.document, 0)];
     const shown = { ...breach, act: { ...breach.act, shownBy } };
-    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const { determination: id } = await w.done("ann", beginDetermination, { project: TIPS, ...shown });
     const stirred = async () => (await seenBy(w, id)).stirred;
     await w.pass(DAY);
     assert.deepEqual(await stirred(), []);
@@ -433,7 +437,7 @@ export const Cases = casesObject({
     assert.deepEqual(await stirred(), [], "each pairing is told of once");
     // Nor is it in a copy put back, or of one made, or put in its place, once that copy was held.
     determinationsRebuild(determinationsOf(w)).rebuild(null);
-    const { determination: other } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const { determination: other } = await w.done("ann", beginDetermination, { project: TIPS, ...shown });
     const by = { determination: other, by: shown, reason: says("Anew.") };
     const { determination: later } = await w.done("ann", supersede, by);
     await w.pass(DAY);
@@ -481,7 +485,7 @@ export const Cases = casesObject({
     const early = new Date(w.clock.now() + MINUTE).toUTCString();
     const shownBy = [await passage(w, document, 0)];
     const shown = { ...breach, act: { ...breach.act, shownBy } };
-    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const { determination: id } = await w.done("ann", beginDetermination, { project: TIPS, ...shown });
     const stirred = async () => (await seenBy(w, id)).stirred;
     // The archive's copies were taken the minute after the first, and come late.
     const browser = browserOf(w) as { send: (asked: { readonly address: string }) => Promise<object> };
@@ -541,7 +545,7 @@ export const Cases = casesObject({
         await w.pass(MINUTE);
       };
       await flags("It misreads the minutes.");
-      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const id = await determined(w, { ...of, norms: [{ ...its }] });
       const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
       assert.deepEqual(await both(), [[], []], "it stood as this was determined");
       await flags("It names another lease.");
@@ -572,7 +576,7 @@ export const Cases = casesObject({
         await w.pass(MINUTE);
       };
       await findsWrong();
-      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const id = await determined(w, { ...of, norms: [{ ...its }] });
       const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
       assert.deepEqual(await both(), [[], []], "it stood as this was determined");
       for (const _ of ["again", "and again"]) {

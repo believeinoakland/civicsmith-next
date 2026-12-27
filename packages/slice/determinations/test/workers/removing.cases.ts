@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, type Who, type World } from "@civicsmith/world";
 import {
+  beginDetermination,
   type ComparisonProposal,
   DETERMINATIONS_PACKAGE,
-  determine,
   expungeFromDeterminations,
   openComparisons,
   proposeComparison,
@@ -47,7 +47,7 @@ export const Cases = casesObject({
     const sent = async () => (await w.done("bo", proposeComparison, { request: null, proposal })).proposal as string;
     const [open, aside, drawn, left] = [await sent(), await sent(), await sent(), await sent()];
     await w.done("ann", setComparisonAside, { proposal: aside, reason: `So ${SECRET} asked.` } as never);
-    const { determination } = await w.done("ann", determine, { project: TIPS, ...breach, comparison: drawn });
+    const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...breach, comparison: drawn });
     const named = [open, aside, drawn].map((comparison) => ({ comparison }));
     assert.equal(await expunge(w, named, undefined, "dee"), "nothing_there");
     assert.equal(await expunge(w, named), "accepted");

@@ -22,10 +22,10 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import {
+  beginDetermination,
   breachStands,
   type DeterminationHeld,
   determinationOf,
-  determine,
   type FindingAsked,
   type FindingRefused,
   judgeFinding,
@@ -133,7 +133,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [of],
-      norms: [{ ...its, outcome: "noncompliant" }],
+      norms: [{ ...its }],
     });
     assert.deepEqual([await stands(w, id), breach(w, id)], ["live", "live"]);
     now = { is: "undetermined" };
@@ -177,7 +177,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [asked],
-      norms: [{ ...its, outcome: "noncompliant" }],
+      norms: [{ ...its }],
     });
     const before = await w.done("ann", readDetermination, { determination: id });
     assert.deepEqual([before.determination.stirred, before.determination.withheld], [[], false]);
@@ -198,8 +198,8 @@ export const Cases = casesObject({
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const states = { event: act, office, findings: [asked] };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
+    const broke = await determined(w, { ...states, norms: [{ ...its }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its }] });
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
     assert.equal(breach(w, kept), "no_breach");
     await withdraw();
@@ -213,7 +213,7 @@ export const Cases = casesObject({
     // By a law that imposes it, which no answer names, put out of force on the day and back.
     const [imposed, passed] = [await norm(w, "LP 505"), await event(w, day("2024-01-10"))];
     await imposes(w, imposed, office, passed);
-    const byLaw = await determined(w, { ...states, norms: [{ ...imposed, outcome: "noncompliant" }] });
+    const byLaw = await determined(w, { ...states, norms: [{ ...imposed }] });
     const elsewhere = await entity(w, "office", "Port Quay Board");
     await (await adopts(w, imposed, elsewhere))();
     assert.equal(await stands(w, byLaw), "live", "whether it binds another office is nothing to this one");
@@ -242,8 +242,8 @@ export const Cases = casesObject({
     const [theirs, wharf] = [await norm(w, "LP 606"), await entity(w, "office", "Port Wharf Board")];
     await adopts(w, theirs, wharf);
     await w.done("ann", correctOffice, { office: wharf, to: elsewhere });
-    const byThem = await determined(w, { ...states, norms: [{ ...theirs, outcome: "noncompliant" }] });
-    const keptThem = await determined(w, { ...states, norms: [{ ...theirs, outcome: "compliant" }] });
+    const byThem = await determined(w, { ...states, norms: [{ ...theirs }] });
+    const keptThem = await determined(w, { ...states, norms: [{ ...theirs }] });
     const isle = await entity(w, "office", "Port Isle Board");
     await w.done("ann", correctOffice, { office: elsewhere, to: isle });
     assert.equal(await stands(w, byThem), "live", "both came to be read as a third by one act");
@@ -263,8 +263,8 @@ export const Cases = casesObject({
     const { office, its, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
     const states = { event: act, office, findings: [asked] };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
+    const broke = await determined(w, { ...states, norms: [{ ...its }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its }] });
     for (const citation of ["LP 201", "LP 202"]) {
       const citing = await norm(w, citation);
       const cites = { document: citing.document, extent: paragraph(0) };
@@ -292,8 +292,8 @@ export const Cases = casesObject({
       const states = { event: act, office, findings: [asked] };
       const on = async (of: typeof its) =>
         [
-          await determined(w, { ...states, norms: [{ ...of, outcome: "noncompliant" }] }),
-          await determined(w, { ...states, norms: [{ ...of, outcome: "compliant" }] }),
+          await determined(w, { ...states, norms: [{ ...of }] }),
+          await determined(w, { ...states, norms: [{ ...of }] }),
         ] as const;
       const [open, ended] = [await on(its), await on(old)];
       const both = async ([broke, kept]: typeof open) => [await stands(w, broke), await stands(w, kept)];
@@ -348,7 +348,7 @@ export const Cases = casesObject({
       const norms = [{ ...its, outcome: "compliant" as const }];
       const { norms: stated, ...rest } = await stating(w, { event: act, office, findings: [asked], norms });
       const args = { project: TIPS, ...rest, norms: stated.map((one) => ({ ...one, portion: path })) };
-      return (await w.done("ann", determine, args)).determination as string;
+      return (await w.done("ann", beginDetermination, args)).determination as string;
     };
     const [first, second] = [await on("1"), await on("2")];
     const both = async () => [await stands(w, first), await stands(w, second)];
@@ -370,7 +370,7 @@ export const Cases = casesObject({
     const states = { event: act, office, findings: [asked] };
     const passed = await event(w, day("2024-01-10"));
     await imposes(w, its, office, passed);
-    const id = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
+    const id = await determined(w, { ...states, norms: [{ ...its }] });
     const there = { norm: its.norm, body: office, reason: "We compare by it." };
     const { id: fact } = await w.done("ann", declareBenchmark, there);
     await w.done("ann", withdrawBinding, { fact, reason: "It binds." });
@@ -383,7 +383,7 @@ export const Cases = casesObject({
 
     const [other, start] = [await norm(w, "LP 606"), await event(w, day("2024-01-10"))];
     await adopts(w, other, office, { event: start });
-    const started = await determined(w, { ...states, norms: [{ ...other, outcome: "noncompliant" }] });
+    const started = await determined(w, { ...states, norms: [{ ...other }] });
     for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, start, day(later));
     assert.equal(await stands(w, started), "norm_moved");
     const same = await event(w, day("2024-01-10"));
@@ -403,9 +403,9 @@ export const Cases = casesObject({
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
       const read = async (date: unknown) => {
         const on = await event(w, date as never);
-        const states = { event: on, office, findings: [asked], norms: [{ ...its, outcome: "unclear" }] } as const;
+        const states = { event: on, office, findings: [asked], norms: [{ ...its }] } as const;
         const args = { project: TIPS, ...(await stating(w, states)) };
-        const made = await w.ask("ann", determine, args);
+        const made = await w.ask("ann", beginDetermination, args);
         if (!made.ok) return [made.code];
         const id = made.value.determination;
         const [one] = (await held(w, id)).norms;
@@ -429,7 +429,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ ...its, outcome: "noncompliant" }] as const;
+    const norms = [{ ...its }] as const;
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     await placed(w, act, day("2024-06-04"));
     const { determination } = await w.done("ann", readDetermination, { determination: id });
@@ -454,8 +454,8 @@ export const Cases = casesObject({
       office,
       findings: [{ from: "published", ...(await found.publish()), finding: found.question } as const],
     };
-    const broke = await determined(w, { ...states, norms: [{ ...its, outcome: "noncompliant" }] });
-    const kept = await determined(w, { ...states, norms: [{ ...its, outcome: "compliant" }] });
+    const broke = await determined(w, { ...states, norms: [{ ...its }] });
+    const kept = await determined(w, { ...states, norms: [{ ...its }] });
     const both = async () => [await stands(w, broke), await stands(w, kept)];
     for (const off of ["postponed", "canceled"] as const) {
       await stated(w, act, off);
@@ -491,7 +491,7 @@ export const Cases = casesObject({
       event: act,
       office,
       findings: [asked],
-      norms: [{ ...its, outcome: "noncompliant", rows }],
+      norms: [{ ...its, rows }],
     });
     const readings = async (who: Who) => {
       const read = await held(w, id, who);
@@ -541,7 +541,7 @@ export const Cases = casesObject({
       const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
       const other = await norm(w, "LP 202");
       const secret = await norm(w, "Resolution 9", undefined, office, DUES);
-      const norms = [its, other].map((one) => ({ ...one, outcome: "compliant" }) as const);
+      const norms = [its, other].map((one) => ({ ...one }) as const);
       const id = await determined(w, { event: act, office, findings: [asked], norms });
       const adoptedUnseen = async () =>
         (
@@ -635,7 +635,7 @@ export const Cases = casesObject({
     const its = await norm(w, "HSO 7/21");
     const start = await event(w, day("2024-01-01"));
     await begins(w, "HSO 7/21", start, (await bring(w, "HSO 7/21 ends in 2030.")).document);
-    const norms = [{ ...its, outcome: "compliant" }] as const;
+    const norms = [{ ...its }] as const;
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     const read = async () => {
       const [one] = (await seenBy(w, id)).norms;
@@ -685,7 +685,7 @@ export const Cases = casesObject({
       [byPaper, cited, ["in_force", "binds"], ["in_force", "undetermined"]],
       [bounded, both, ["in_force", "undetermined"], ["undetermined", "undetermined"]],
     ] as const) {
-      const norms = [{ ...one, outcome: "compliant" }] as const;
+      const norms = [{ ...one }] as const;
       const id = await determined(w, { event: act, office, findings: [asked], norms });
       const read = async () => {
         const {
@@ -714,7 +714,7 @@ export const Cases = casesObject({
     const old = await paper("In force in 2010, and in 2011.");
     for (const through of ["2010-01-01", "2011-01-01"]) await checked(through, old);
     const id = await determined(w, {
-      ...{ event: act, office, findings: [asked], norms: [{ ...open, outcome: "noncompliant" }] },
+      ...{ event: act, office, findings: [asked], norms: [{ ...open }] },
     });
     await w.pass(SECOND);
     await checked("2025-01-02", await paper("In force on 2 January 2025."));
@@ -727,7 +727,7 @@ export const Cases = casesObject({
     const start = (await eventOn(w, paperOf, "2001-02-03")).id as string;
     await placed(w, start, day("2001-02-03"));
     const twice = await begins(w, "LP 606", start, paperOf);
-    const on = { event: act, office, findings: [asked], norms: [{ ...twice, outcome: "compliant" }] } as const;
+    const on = { event: act, office, findings: [asked], norms: [{ ...twice }] } as const;
     const changed = await determined(w, on);
     await w.pass(SECOND);
     await goes(paperOf);
@@ -741,7 +741,7 @@ export const Cases = casesObject({
     const other = (await eventOn(w, after, "2001-03-02")).id;
     await w.done("ann", mergeEvents, { keep: said, absorb: other, reason: "They are one meeting." });
     const dated = await begins(w, "LP 707", said, await paper("LP 707 ends in 2030."));
-    const twoDays = { event: act, office, findings: [asked], norms: [{ ...dated, outcome: "compliant" }] } as const;
+    const twoDays = { event: act, office, findings: [asked], norms: [{ ...dated }] } as const;
     const two = await determined(w, twoDays);
     await w.pass(SECOND);
     for (const document of [before, after]) await expunges(document);
@@ -767,7 +767,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, withdraw, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const norms = [{ ...its, outcome: "compliant" }] as const;
+    const norms = [{ ...its }] as const;
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     const own = State.of(determinationsOf(w));
     const kept = determinationKept(own, id);

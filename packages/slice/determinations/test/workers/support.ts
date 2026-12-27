@@ -17,8 +17,8 @@ import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import {
+  beginDetermination,
   type DeterminationAsked,
-  determine,
   type FindingAsked,
   type NormAsked,
   type RowAsked,
@@ -186,13 +186,13 @@ export async function finding(w: World, words = "Was the lease put to a vote?") 
 export { entity };
 
 type Asked = Omit<DeterminationAsked, "project">;
-/** What a determination is made of here: each norm shown by one row of its own document beside what shows the act, and an
- *  unclear one leaving a question open, where nothing else is said. */
+/** What a determination is made of here: each norm shown by one row of its own document beside what shows the act,
+ *  where nothing else is said. */
 export type Stating = {
   readonly event: string;
   readonly office: string;
   readonly findings: readonly FindingAsked[];
-  readonly norms: readonly (Pick<NormAsked, "norm" | "outcome"> & {
+  readonly norms: readonly (Pick<NormAsked, "norm"> & {
     readonly document: string;
     readonly rows?: readonly RowAsked[];
   })[];
@@ -200,16 +200,13 @@ export type Stating = {
 export async function stating(w: World, { event, office, findings, norms }: Stating): Promise<Asked> {
   const minutes = await passage(w, (await bring(w, `The minutes of ${event}: the lease was signed.`)).document);
   const asked: NormAsked[] = [];
-  for (const { norm, document, outcome, rows } of norms) {
+  for (const { norm, document, rows } of norms) {
     const aligned = {
       requires: await passage(w, document, 0),
       did: { piece: minutes },
-      reading: "aligns",
       note: null,
     } as const;
-    const ask = { ask: { words: "Was there a quorum that day?", drafted: null }, acknowledged: [] };
-    const questions = outcome === "unclear" ? [ask] : [];
-    asked.push({ norm, portion: null, outcome, rows: rows ?? [aligned], questions });
+    asked.push({ norm, portion: null, rows: rows ?? [aligned] });
   }
   return { act: { event, office, shownBy: [minutes] }, findings, norms: asked, cause: null, comparison: null };
 }
@@ -219,7 +216,7 @@ export async function determined(w: World, its: Stating & { readonly inPlaceOf?:
   const { inPlaceOf } = its;
   const { determination } =
     inPlaceOf === undefined
-      ? await w.done(who, determine, { project: TIPS, ...asked })
+      ? await w.done(who, beginDetermination, { project: TIPS, ...asked })
       : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason: says("Anew.") });
   return determination as string;
 }
@@ -277,6 +274,6 @@ export async function begun(w: World) {
   const edition = await found.publish();
   const asked = { from: "published", ...edition, finding: found.question } as const;
   const of = { event: act, office, findings: [asked] };
-  const breach = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
+  const breach = await stating(w, { ...of, norms: [{ ...its }] });
   return { office, its, withdraw, act, found, edition, of, breach };
 }
