@@ -16,8 +16,8 @@ import { AT_NO_ACT } from "./acting.ts";
 import { areas } from "./home-areas.ts";
 import { firstSteps, welcome, whatHappened } from "./home-begin.ts";
 import { gettingIn, projects } from "./home-projects.ts";
-import { asks, type HomeScreen, type HomeView, isIn, type Reads } from "./home-seen.ts";
-import { before, needsTeam, needsYou, news, urgent } from "./home-waiting.ts";
+import { asks, type HomeScreen, type HomeView, isIn, type Reads, working } from "./home-seen.ts";
+import { before, needsTeam, needsYou, news, told, urgent } from "./home-waiting.ts";
 import { AT, joined } from "./parts.ts";
 
 /** What the team is called, and what it says it is for, or what it looks into. */
@@ -41,13 +41,14 @@ function headed({ readings: { identity, description } }: HomeView): View {
   );
 }
 
-type Standing = "new_team" | "new_member" | "member";
+type Standing = "new_team" | "new_member" | "between" | "member";
 /** Who the home is drawn for: an administrator of a team that holds no document, and who is in no project; a member who is
- *  in none; or one who is. `null` until it can be told. */
+ *  in none; one whose projects are all closed; or one who works in a project. `null` until it can be told. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 function standing({ readings: { own, documents, listed }, me }: HomeView): Standing | null {
   if (own.is !== "read") return null;
-  if (own.value.given.some(isIn)) return "member";
+  if (working(own.value.given).length > 0) return "member";
+  if (own.value.given.some(isIn)) return "between";
   if (me?.administrator !== true) return "new_member";
   if (documents.is === "waiting" || listed.is === "waiting") return null;
   const isEmpty =
@@ -79,9 +80,10 @@ export const home: HomeScreen = {
       urgent(view),
       headed(view),
       who === "new_member" ? welcome(view) : who === "new_team" ? firstSteps(view) : null,
+      layout("stack", told(view)),
       state(feed, (page) =>
         together(
-          layout("stack", before(view, page)),
+          layout("stack", before(page)),
           needsYou(view, page, isMember),
           who === "new_team" ? null : needsTeam(view, page),
         ),
@@ -89,8 +91,8 @@ export const home: HomeScreen = {
       who === "new_team" ? null : areas(view),
       isMember || who === null
         ? state(own, ({ given }) => (isMember ? projects(view, given) : null))
-        : who === "new_member"
-          ? gettingIn(view)
+        : who === "new_member" || who === "between"
+          ? gettingIn(view, who === "between")
           : null,
       who === "new_team" || feed.is !== "read" ? null : news(view, feed.value),
       whatHappened(view),

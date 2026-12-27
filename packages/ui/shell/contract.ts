@@ -1056,6 +1056,8 @@ export type SignsIn = "own_device" | "shared_device";
  *    no other and is named with why, by `names`; where the program doesn't answer, the rest aren't sent, and how many
  *    were done is said. The button says beforehand that each is done by itself. Not with `first`, `bytes` or `next`, nor
  *    for an act a password confirms.
+ *  - `once`, with `every` alone: what the same press also does, by `send`, after they were sent and where one of them at
+ *    least was done. What `next` says of such a step holds for it.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
@@ -1088,6 +1090,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly args: (given: Given) => Arguments<A> | Missing;
   readonly first?: (args: Arguments<A>, given: Given, send: SendStep) => Promise<Arguments<A> | Missing>;
   readonly every?: (args: Arguments<A>) => readonly { readonly item: string; readonly args: Arguments<A> }[];
+  readonly once?: (send: SendStep) => Promise<void>;
   readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;

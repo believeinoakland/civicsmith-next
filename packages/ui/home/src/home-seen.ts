@@ -11,7 +11,7 @@ import {
   type ScreenView,
 } from "@civicsmith/ui-shell";
 import { type ActsMemory, type ActsReads, asksForActs, leadsTo } from "./acting.ts";
-import type { Item } from "./item.ts";
+import { type Item, isTold, waits } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
 
 type Own = Answer<"ownProjects">;
@@ -103,10 +103,6 @@ export type HomeScreen = Screen<Reads, Memory>;
 
 // ---- what waits, told apart ----
 
-/** Whether an item is told to members by name and to nobody else. */
-const isTold = ({ addressed }: Item): boolean =>
-  typeof addressed !== "string" && addressed.length > 0 && addressed.every(({ to }) => to === "member");
-
 /** Whether something waits for this member: a to-do of theirs, alone or among others; or what was noticed and told to them
  *  by name, and leads to an act, such as a passage they cited that now reads otherwise. */
 export const isYours = (item: Item): boolean =>
@@ -117,7 +113,8 @@ export const isYours = (item: Item): boolean =>
 export type Waiting = {
   /** What waits for this member. */
   readonly you: readonly Item[];
-  /** What nobody has taken or judged, and what waits for somebody, on the team or outside it. */
+  /** What nobody has taken or judged, and what waits for somebody, on the team or outside it, though a member be told of
+   *  it by name. */
   readonly team: readonly Item[];
   /** What else came that the member has not yet marked as seen. */
   readonly news: readonly Item[];
@@ -126,25 +123,13 @@ export type Waiting = {
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 export function waiting({ items }: Answer<"readFeed">): Waiting {
   const shown = items.filter(({ snoozed }) => snoozed === null);
-  const isTeams = (item: Item) =>
-    !isYours(item) && !isTold(item) && (item.class !== "status" || item.deadline !== null || UNFINISHED.has(item.kind));
+  const isTeams = (item: Item) => !isYours(item) && (waits(item) || (!isTold(item) && item.class !== "status"));
   return {
     you: shown.filter(isYours),
     team: shown.filter(isTeams),
     news: shown.filter((item) => item.new && !isYours(item) && !isTeams(item)),
   };
 }
-/** The kinds of status that say of something that it waits for somebody. */
-const UNFINISHED = new Set([
-  "action_dates_left",
-  "check_untaken",
-  "expertise_declared",
-  "key_pending",
-  "milestone_overdue",
-  "project_ownerless",
-  "step_overdue",
-]);
-
 /** Whether the feed gave everything it holds, so that what is counted of it is all there is. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 export const isWhole = ({ next, classes }: Answer<"readFeed">): boolean =>

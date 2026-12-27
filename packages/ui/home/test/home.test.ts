@@ -215,9 +215,62 @@ test("a to-do is somebody's and can't be muted; what was noticed says how, and t
       noticed.acts.includes(name),
     ),
   );
+  // That nobody took it up is no way of finding it, and is said once.
+  assert.ok(noticed.says("screen.queue.how-untold"));
+  assert.equal(noticed.keys.filter((key) => key === "item.question_surfaced.says.unjudged").length, 1);
   const status = drawn(queue, { readings: { feed: page({ items: [STATUS] }) } });
   assert.ok(status.says("screen.queue.installation") && status.says("screen.queue.open-security"));
   assert.deepEqual(status.acts, ["mute_item"]);
+});
+
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+test("a question nobody took up is marked so wherever an item names it", () => {
+  const surfaced = { kind: "question", id: "INQ-1", title: "Who signed?", state: "surfaced", final: false, depth: 0 };
+  const feed = page({ items: [item({ homes: { cases: [surfaced], installation: false, unknown: [] } })] });
+  assert.ok(drawn(queue, { memory: { order: "raised" }, readings: { feed } }).says("screen.queue.not-taken-up"));
+  const quiet = [{ quiet: "case", case: surfaced, until: AT }];
+  assert.ok(drawn(queue, { readings: { feed: page(), quieted: yes({ quiet }) } }).says("screen.queue.not-taken-up"));
+});
+
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+test("an item about something without a title names it by its values, or says that it can't be told which it is", () => {
+  const paused = (of: string | null) =>
+    drawn(queue, {
+      readings: {
+        feed: page({
+          items: [
+            item({
+              kind: "register_standing_paused",
+              subject: { kind: "register_import", id: "r-1", title: null },
+              summary: { code: "import", values: { of } },
+              detail: { code: "member_gone", values: { of } },
+              door: null,
+            }),
+          ],
+        }),
+      },
+    });
+  assert.ok(paused("Payments").says("screen.queue.about") && !paused("Payments").says("screen.queue.unnamed"));
+  assert.ok(paused(null).says("screen.queue.unnamed"));
+});
+
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+test("something followed is stopped only once it is read that no other work relies on it", () => {
+  const paused = item({
+    kind: "follow_paused",
+    subject: { kind: "follow", id: "FOL-1", title: "Port board" },
+    summary: { code: "follow", values: {} },
+    detail: { code: "member_gone", values: {} },
+    door: [{ op: { name: "stop_follow" }, on: { kind: "follow", id: "FOL-1" } }],
+  });
+  const acts = (memory: object, follows?: object) =>
+    drawn(queue, {
+      memory,
+      readings: { feed: page({ items: [paused] }), ...(follows && { follows: yes(follows) }) },
+    }).acts.filter((name) => name === "stop_follow").length;
+  const opened = { opened: { is: "follow", item: paused.id } };
+  const read = (reliedOn: boolean) => ({ items: [{ follow: "FOL-1", reliedOn }], next: null });
+  assert.deepEqual([acts({}), acts(opened, read(true)), acts(opened, read(false))], [0, 0, 1]);
 });
 
 // canon:6mh4f1 — A member's own feed states what it suppresses, and a mute is undone from there
@@ -323,7 +376,13 @@ const atHome = ({ readings, ...given }: Given = {}) => drawn(home, { ...given, r
 
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 test("a member with nothing waiting sees no reading at zero and no empty part of the home", () => {
-  const { says } = atHome();
+  const limit = (used: number) => ({
+    amount: { in: "tokens", most: 1000 },
+    used: { in: "tokens", most: used },
+    ...{ covers: "all", counts: "everyone", measurable: true, per: "month", unstated: null },
+  });
+  const ai = yes({ decide: ["rosa"], accounts: [{ name: "Team", way: "key", on: true, limits: [limit(0)] }] });
+  const { says } = atHome({ readings: { ai } });
   assert.ok(says("screen.home.documents") && says("screen.projects.title") && says("screen.home.happened"));
   for (const key of [
     "screen.home.needs-you",
@@ -359,6 +418,47 @@ test("what waits stands in one place each, with its act, and what can't wait abo
   );
 });
 
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+test("what waits for somebody stands under what needs the team, with whose move it is, though a member is told by name", () => {
+  const values = { milestone: "File", day: "2026-10-01" };
+  const overdue = item({
+    kind: "milestone_overdue",
+    class: "status",
+    subject: { kind: "milestone", id: "m-1", title: "File" },
+    summary: { code: "overdue", values },
+    detail: { code: "overdue", values },
+    door: null,
+    whose: null,
+  });
+  const key = item({
+    kind: "key_pending",
+    class: "status",
+    subject: { kind: "signing_key", id: "k-1", title: null },
+    summary: { code: "pending", values: { member: "bo" } },
+    detail: { code: "from_member", values: { member: "bo" } },
+    door: null,
+    addressed: [{ to: "administrators" }],
+    whose: null,
+  });
+  for (const [one, move] of [
+    [overdue, "screen.queue.our-move"],
+    [key, "screen.queue.move-administrators"],
+  ] as const) {
+    const { says } = atHome({ readings: { feed: page({ items: [one] }) } });
+    assert.ok(says("screen.home.needs-team") && says(move), move);
+  }
+});
+
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+test("an area of which a source failed stands and says so, and no other does for it", () => {
+  const sources = [{ ...source("item_producer_threw"), kinds: ["action_date_reminder"] }];
+  const { keys, says } = atHome({
+    readings: { feed: page({ sources, classes: { ...READ, to_do: "failed" } }) },
+  });
+  assert.ok(says("screen.home.area-action"));
+  assert.equal(keys.filter((key) => key === "screen.home.needs-untold").length, 1);
+});
+
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 test("where a source failed or a read was refused, the home says so, and never that nothing needs the member", () => {
   const { says } = atHome({
@@ -386,6 +486,10 @@ test("a member in no project is welcomed and shown the ways into one, or who can
   const none = atHome({ mayStart: false, readings: { own: owns() } });
   assert.ok(none.says("screen.home.none-open") && none.says("screen.home.administrators"));
   assert.ok(none.says("screen.home.happened") && none.acts.length === 0);
+  // Projects that are all closed are no table without a row, and make nobody a new member.
+  const closed = atHome({ readings: { own: owns({ ...own("joined"), active: false }) } });
+  assert.ok(closed.says("screen.home.getting-in") && closed.says("screen.home.all-closed"));
+  assert.ok(!closed.says("screen.projects.title") && !closed.says("screen.home.welcome"));
 });
 
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
@@ -487,8 +591,23 @@ test("the help on a records request tells what the places give, and says of the 
   assert.ok(shows([PLACE], [], [], missing).says("screen.help-records-requests.nothing"));
   const bare = shows([PLACE], [ASKING], [], missing);
   assert.ok(bare.says("screen.help-records-requests.no-time") && bare.says("screen.help-records-requests.no-guide"));
-  const differ = { ...RULE, time: null, withheld: [{ fact: "time", places: [] }] };
-  assert.ok(shows([PLACE], [ASKING], [differ], missing).says("screen.subject.places-differ"));
+  // A kind for which the places give no law stands with what they do give.
+  const lawless = shows([PLACE], [{ ...ASKING, laws: [] }], [RULE], missing);
+  assert.ok(lawless.says("screen.help-records-requests.no-law") && lawless.says(codeWord("instance", "received")));
+  // Where they differ, each one's word stands beneath; a rule for some weekdays alone says so.
+  const said = (fact: string, says: unknown) => ({ fact, places: [{ ...BASES[0], says }] });
+  const differ = { ...RULE, direction: null, withheld: [said("direction", "backward"), said("else", "§ 9")] };
+  const differs = shows([PLACE], [ASKING], [differ], missing);
+  for (const key of ["screen.subject.places-differ", codeWord("instance", "backward"), codeWord("instance", "else")])
+    assert.ok(differs.says(key), key);
+  const monday = shows([PLACE], [ASKING], [{ ...RULE, onlyOn: ["mon"] }], missing);
+  assert.ok(monday.says("screen.due-date.rule-only-on") && monday.says(codeWord("instance", "mon")));
+  const unneeded = shows([PLACE], [ASKING], [RULE], { profiles: { state: "none_needed" } });
+  assert.ok(unneeded.says("screen.help-records-requests.no-procedure"));
+  assert.ok(!unneeded.says("screen.help-records-requests.no-guide"));
+  const says = [{ ...BASES[0], procedure: "none" }];
+  const unsettled = shows([PLACE], [ASKING], [RULE], { profiles: { state: "undetermined", guides: [], says } });
+  assert.ok(unsettled.says("screen.help-records-requests.follows-none"));
   const items = [{ route: "Ask", expect: "An answer", citation: "§ 3", after: ["denied"] }];
   const whole = shows([PLACE], [ASKING], [RULE], {
     profiles: {
@@ -496,7 +615,12 @@ test("the help on a records request tells what the places give, and says of the 
       guide: { given: true, value: { items, bases: BASES.map((one) => ({ ...one, confirmBy: null })) } },
     },
   });
-  for (const key of [codeWord("instance", "received"), codeWord("guides", "expect"), "screen.elsewhere.read"])
+  for (const key of [
+    codeWord("instance", "received"),
+    codeWord("guides", "expect"),
+    "screen.elsewhere.read",
+    "screen.help-records-requests.law-untold",
+  ])
     assert.ok(whole.says(key), key);
   assert.ok(!whole.says("screen.help-records-requests.no-time"));
 });

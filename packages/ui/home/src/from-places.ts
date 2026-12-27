@@ -1,9 +1,16 @@
 // What the places a team chose tell of the world, as these screens show it: when each thing was last read at its source,
 // and that no place was chosen, which is not that the places tell nothing.
 
-import type { PlaceBasis } from "@civicsmith/kernel-instance";
-import { layout, link, type Phrase, said, tag, together, type View } from "@civicsmith/ui-shell";
+import type { HeldPlace, PlaceBasis } from "@civicsmith/kernel-instance";
+import { called, layout, link, type Phrase, type Reading, said, tag, together, type View } from "@civicsmith/ui-shell";
 import { joined } from "./parts.ts";
+
+/** A place by its name, or that this is still being read or could not be. */
+export function placeNamed(held: Reading<readonly HeldPlace[]>, id: string): View {
+  const name = held.is === "read" ? held.value.find(({ profile }) => profile === id)?.name : undefined;
+  if (name !== undefined) return called(name);
+  return said(held.is === "waiting" ? "screen.subject.name-waiting" : "screen.subject.name-unread");
+}
 
 /** A basis that is a reading: its day, then where it was read. */
 const READING = /^(\d{4}-\d{2}-\d{2})(?:\s+(.*))?$/s;

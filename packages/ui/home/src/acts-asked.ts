@@ -10,6 +10,7 @@ import {
   form,
   type Given,
   layout,
+  link,
   type Phrase,
   press,
   said,
@@ -110,7 +111,7 @@ export const recording: Drawn = (view, item, task) => {
 /** Saying who issued a document, or that it can't be told and what else it may come from. Which capture that is said of
  *  is read as the act is sent: an item names the document alone. */
 // canon:20yswe — Declare where a document came from and whether its route can be shown
-export const issuing: Drawn = (_, item, document) => {
+export const issuing: Drawn = (view, item, document) => {
   const [issuer, others] = [`issuer-${nameOf(item)}`, `origins-${nameOf(item)}`];
   return fold(
     `authority-${nameOf(item)}`,
@@ -142,6 +143,7 @@ export const issuing: Drawn = (_, item, document) => {
           const { capture } = await send(OPS.heldDocument, { document });
           return capture === null ? { missing: "screen.queue.no-capture" } : { ...args, capture };
         },
+        ...toldOf(view, OPS.determineAuthority),
       }),
     ),
   );
@@ -447,6 +449,49 @@ export const answering: Drawn = (view, item, escalation) => {
               }),
           ),
         ),
+  );
+};
+
+// ---- a follow whose member left ----
+
+/** Stopping what is followed. Whether other work relies on it is read first: one that does is shown without the act. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const ending: Drawn = (view, item, follow) => {
+  const { opened } = view.memory;
+  const isOpen = opened?.is === "follow" && opened.item === item.id;
+  return layout(
+    "stack",
+    layout(
+      "acts",
+      press({
+        key: "follow",
+        label: isOpen ? "screen.project-dashboard.compare-close" : "screen.queue.follow-end",
+        means: isOpen ? "screen.queue.stage-close-means" : "screen.queue.follow-end-means",
+        tone: "quiet",
+        does: () => view.remember({ opened: isOpen ? null : { is: "follow", item: item.id } }),
+      }),
+    ),
+    !isOpen
+      ? null
+      : state(asked(view.readings.follows), ({ items }) => {
+          const one = items.find((each) => each.follow === follow);
+          if (one === undefined)
+            return layout(
+              "stack",
+              layout("small", said("screen.queue.follow-untold")),
+              layout("links", link(`/app/watched/${encodeURIComponent(follow)}`, said("screen.watched.title"))),
+            );
+          return one.reliedOn
+            ? layout("small", said("screen.watched.relied-on"))
+            : layout(
+                "acts",
+                act(OPS.stopFollow, {
+                  on: follow,
+                  args: () => ({ follow, reason: null }),
+                  then: () => view.remember({ opened: null }),
+                }),
+              );
+        }),
   );
 };
 

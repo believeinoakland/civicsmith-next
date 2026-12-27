@@ -3,7 +3,17 @@
 // known here, and is never filled in from what is usual.
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
-import type { DeadlineRule, RuleChange, RuleStart, RuleTime } from "@civicsmith/kernel-instance";
+import type {
+  DeadlineRule,
+  HeldPlace,
+  PlaceBasis,
+  PlaceSays,
+  RuleChange,
+  RuleDifference,
+  RuleStart,
+  RuleTime,
+} from "@civicsmith/kernel-instance";
+import type { OwnActionKind } from "@civicsmith/slice-action";
 import type { ProcedureGuides } from "@civicsmith/slice-guides";
 import {
   type Ask,
@@ -16,6 +26,7 @@ import {
   link,
   list,
   look,
+  paragraph,
   quiet,
   type Reading,
   row,
@@ -31,7 +42,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { howCurrent, nothingFrom } from "./from-places.ts";
+import { howCurrent, nothingFrom, placeNamed } from "./from-places.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, joined, space } from "./parts.ts";
 
@@ -39,12 +50,19 @@ type Kind = Answer<"actionKinds">["kinds"][number];
 type Reads = {
   readonly rules: Answer<"deadlineRules">;
   readonly kinds: { readonly given: readonly Kind[]; readonly each: readonly Reading<ProcedureGuides>[] };
+  /** Every place this release holds, by which one is named that says something else than another. */
+  readonly held: readonly HeldPlace[];
 };
+/** What is told of a kind rests on: the names of the places, and the member's language. */
+type Told = { readonly held: Reading<Reads["held"]>; readonly language: string };
 
-/** The kinds of action that ask for records: those under a records law that are themselves a way to find something out. */
+/** The one kind that seeks evidence and asks for no records: a request for a comment, which is Civicsmith's own. */
+const COMMENT: OwnActionKind = "request_for_comment";
+/** The kinds of action that ask for records: those that seek evidence, but for a request for a comment. One for which the
+ *  places give no law is among them, and is said to have none here. */
 const kindsAsked = (): Ask<readonly Kind[]> =>
   taken(look(OPS.actionKinds, { office: null }), ({ kinds }) =>
-    kinds.filter(({ laws, evidenceSeeking }) => laws.length > 0 && evidenceSeeking),
+    kinds.filter(({ kind, evidenceSeeking }) => evidenceSeeking && (kind as string) !== COMMENT),
   );
 const isOf =
   ({ kind }: Kind) =>
@@ -83,25 +101,78 @@ const changeSaid = ({ from, amount, count }: RuleChange, time: RuleTime | null):
       : [amountSaid({ ...time, amount: amount ?? time.amount }), countSaid({ ...time, count: count ?? time.count })]),
   );
 
-/** One rule on how long an office has. A fact on which the places differ is undetermined, and one none of them gives is
- *  said not to be given. */
+const daysSaid = (days: NonNullable<DeadlineRule["onlyOn"]>): View =>
+  together(joined(days.map((one) => said(codeWord("instance", one)))));
+
+const DIFFER = (): View => undetermined(said("screen.subject.places-differ"));
+/** What one place says of something, by the place's name, with how current that is. */
+const placeSays = ({ held, language }: Told, basis: PlaceBasis, says: View): View =>
+  paragraph(placeNamed(held, basis.profile), called(": "), says, space, howCurrent([basis], language));
+
+/** A fact of a rule on which the places differ: that they do, and what each says. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+function differing(to: Told, { time }: DeadlineRule, given: RuleDifference): View {
+  const told = <T>(places: readonly PlaceSays<T>[], saying: (says: T) => View): View =>
+    layout(
+      "stack",
+      paragraph(said(codeWord("instance", given.fact)), called(": "), DIFFER()),
+      ...places.map((one) => placeSays(to, one, saying(one.says))),
+    );
+  switch (given.fact) {
+    case "label":
+    case "else":
+      return told(given.places, called);
+    case "time":
+      return told(given.places, (one) => together(amountSaid(one), countSaid(one)));
+    case "direction":
+    case "binds":
+      return told<(typeof given.places)[number]["says"]>(given.places, (code) => said(codeWord("instance", code)));
+    case "counted_from":
+      return told(given.places, startSaid);
+    case "weekdays":
+      return told(given.places, daysSaid);
+    case "change":
+      return told(given.places, (change) =>
+        together(changeSaid(change, time), space, cited(change.citation, change.bases, to.language)),
+      );
+  }
+}
+
+/** One rule on how long an office has. A fact on which the places differ is undetermined, with what each says beneath, and
+ *  one none of them gives is said not to be given. */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
-function ruleRow(rule: DeadlineRule, language: string): View {
-  const { time, direction, countedFrom, binds, changes, citation, bases, withheld, label } = rule;
-  const unsaid = (fact: "time" | "counted_from" | "binds"): View =>
-    withheld.some((one) => one.fact === fact)
-      ? undetermined(said("screen.subject.places-differ"))
-      : said("screen.due-date.rule-unsaid");
+function ruleRow(rule: DeadlineRule, to: Told): View {
+  const { time, direction, countedFrom, onlyOn, binds, changes, citation, bases, withheld, label } = rule;
+  const unsaid = (fact: RuleDifference["fact"]): View =>
+    withheld.some((one) => one.fact === fact) ? DIFFER() : said("screen.due-date.rule-unsaid");
+  const more = [
+    ...(changes === null
+      ? []
+      : [
+          paragraph(
+            changeSaid(changes, time),
+            called(" · "),
+            quiet(cited(changes.citation, changes.bases, to.language)),
+          ),
+        ]),
+    ...withheld.map((given) => differing(to, rule, given)),
+  ];
   return row({
     key: rule.rule,
     words: [
       strong(time === null ? unsaid("time") : amountSaid(time)),
       space,
-      countedFrom === null || direction === null
-        ? [said(codeWord("instance", "counted_from")), called(": "), unsaid("counted_from")]
-        : [said(codeWord("instance", direction)), space, startSaid(countedFrom)],
+      direction !== null && countedFrom !== null
+        ? [said(codeWord("instance", direction)), space, startSaid(countedFrom)]
+        : [
+            [said(codeWord("instance", "direction")), called(": ")],
+            direction === null ? unsaid("direction") : said(codeWord("instance", direction)),
+            [called(" · "), said(codeWord("instance", "counted_from")), called(": ")],
+            countedFrom === null ? unsaid("counted_from") : startSaid(countedFrom),
+          ],
       countSaid(time),
+      onlyOn === null ? null : [called(", "), said("screen.due-date.rule-only-on"), space, daysSaid(onlyOn)],
       label === null ? null : called(` (${label})`),
       // Under this heading it is the office that has to answer, unless something else is said.
       binds === "body"
@@ -113,10 +184,8 @@ function ruleRow(rule: DeadlineRule, language: string): View {
             binds === null ? unsaid("binds") : said(codeWord("instance", binds)),
           ],
     ],
-    beneath: cited(citation, bases, language),
-    ...(changes !== null && {
-      says: together(changeSaid(changes, time), called(" · "), quiet(cited(changes.citation, changes.bases, language))),
-    }),
+    beneath: cited(citation, bases, to.language),
+    ...(more.length > 0 && { says: layout("stack", ...more) }),
   });
 }
 
@@ -142,21 +211,45 @@ const outcomeNamed = (outcome: string): View => {
   return known === undefined ? called(outcome) : said(codeWord("action-keeping", known));
 };
 
-function guideShown({ profiles }: ProcedureGuides, language: string): View {
-  const guides =
-    profiles.state === "held" ? [profiles.guide] : profiles.state === "undetermined" ? profiles.guides : [];
-  const told = guides.flatMap((one) => (one.given ? [one.value] : []));
+/** What the places give of how one goes about it: the steps; that it follows no set procedure; what each says where they
+ *  differ; or that they give no steps. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+function guideShown({ profiles }: ProcedureGuides, to: Told): View {
+  if (profiles.state === "none_needed") return layout("note", said("screen.help-records-requests.no-procedure"));
+  const [guides, says] =
+    profiles.state === "held"
+      ? [[profiles.guide], []]
+      : profiles.state === "undetermined"
+        ? [profiles.guides, profiles.says]
+        : [[], []];
+  const steps = guides.flatMap((one) => (one.given ? [one.value] : []));
   return together(
-    profiles.state === "undetermined" ? layout("note", undetermined(said("screen.subject.places-differ"))) : null,
-    told.length === 0
+    profiles.state === "undetermined" ? layout("note", DIFFER()) : null,
+    ...says.map((one) =>
+      placeSays(
+        to,
+        one,
+        said(
+          one.procedure === "none"
+            ? "screen.help-records-requests.follows-none"
+            : "screen.help-records-requests.follows",
+        ),
+      ),
+    ),
+    steps.length === 0 && says.length === 0
       ? layout("note", said("screen.help-records-requests.no-guide"))
       : together(
-          ...told.map(({ items, bases }) =>
+          ...steps.map(({ items, bases }) =>
             together(
+              // Where the places differ each one's steps stand under its name.
+              guides.length > 1
+                ? layout("note", joined(bases.map(({ profile }) => placeNamed(to.held, profile))))
+                : null,
               layout("sheet", ...items.map(routeRow)),
               layout(
                 "small",
-                howCurrent(bases, language),
+                howCurrent(bases, to.language),
                 ...bases.flatMap(({ confirmBy }) =>
                   confirmBy === null
                     ? []
@@ -171,30 +264,29 @@ function guideShown({ profiles }: ProcedureGuides, language: string): View {
 
 // ---- the page ----
 
+/** The laws of a kind, each by its citation. Where and when each was read is in no answer, which is said. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 const lawsOf = ({ laws }: Kind): View =>
-  layout(
-    "sheet",
-    ...laws.map(({ name, citation, binds }) =>
-      row({
-        key: name,
-        words: strong(called(name)),
-        beneath: called(citation),
-        says: together(
-          said(codeWord("instance", "binds")),
-          called(": "),
-          binds === null ? said("screen.due-date.rule-unsaid") : called(binds),
+  laws.length === 0
+    ? layout("note", said("screen.help-records-requests.no-law"))
+    : layout(
+        "sheet",
+        ...laws.map(({ name, citation, binds }) =>
+          row({
+            key: name,
+            words: strong(called(name)),
+            beneath: [called(citation), undetermined(said("screen.help-records-requests.law-untold"))],
+            says: together(
+              said(codeWord("instance", "binds")),
+              called(": "),
+              binds === null ? said("screen.due-date.rule-unsaid") : called(binds),
+            ),
+          }),
         ),
-      }),
-    ),
-  );
+      );
 
 /** What the places give of one kind of request: for the kind a team usually makes, and apart for any other. */
-function kindShown(
-  kind: Kind,
-  guide: Reading<ProcedureGuides> | undefined,
-  rules: Reads["rules"],
-  language: string,
-): View {
+function kindShown(kind: Kind, guide: Reading<ProcedureGuides> | undefined, rules: Reads["rules"], to: Told): View {
   const those = rules.rules.filter(isOf(kind));
   const label = those.map(({ appliesTo }) => (appliesTo.what === "action_kind" ? appliesTo.label : null)).at(0) ?? null;
   return section({ thing: label === null ? said("screen.help-records-requests.a-request") : called(label) }, [
@@ -203,22 +295,22 @@ function kindShown(
       "screen.help-records-requests.time",
       those.length === 0
         ? layout("note", said("screen.help-records-requests.no-time"))
-        : layout("sheet", ...those.map((one) => ruleRow(one, language))),
+        : layout("sheet", ...those.map((one) => ruleRow(one, to))),
     ),
     subsection(
       "screen.help-records-requests.steps",
-      state(guide ?? { is: "waiting" }, (given) => guideShown(given, language)),
+      state(guide ?? { is: "waiting" }, (given) => guideShown(given, to)),
     ),
   ]);
 }
 
-const given = (rules: Reads["rules"], { given: kinds, each: guides }: Reads["kinds"], language: string): View =>
-  kinds.length === 0
+const given = (rules: Reads["rules"], { given: kinds, each: guides }: Reads["kinds"], to: Told): View =>
+  kinds.length === 0 || rules.places.length === 0
     ? nothingFrom(rules.places, "screen.help-records-requests.no-place", "screen.help-records-requests.nothing")
     : together(
-        ...kinds.map((kind, nth) => kindShown(kind, guides[nth], rules, language)),
+        ...kinds.map((kind, nth) => kindShown(kind, guides[nth], rules, to)),
         // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-        layout("note", said("screen.subject.current-all-means")),
+        layout("note", said("screen.help-records-requests.current-means")),
       );
 
 // canon:kchttq — Help: How a records request works
@@ -235,6 +327,7 @@ export const recordsRequests: Screen<Reads, Record<never, never>> = {
     kinds: each(kindsAsked(), (kinds) =>
       kinds.map(({ kind }) => look(OPS.procedureGuides, { action: kind, own: false, after: null, limit: 1 })),
     ),
+    held: look(OPS.heldPlaces, {}),
   }),
   draw: ({ readings, liking }) =>
     together(
@@ -243,7 +336,9 @@ export const recordsRequests: Screen<Reads, Record<never, never>> = {
         "screen.help-records-requests.title",
         said("screen.help-records-requests.says"),
       ),
-      state(readings.rules, (rules) => state(readings.kinds, (kinds) => given(rules, kinds, liking.language))),
+      state(readings.rules, (rules) =>
+        state(readings.kinds, (kinds) => given(rules, kinds, { held: readings.held, language: liking.language })),
+      ),
       section("screen.help-records-requests.unknown", [
         list([
           said("screen.help-records-requests.unknown-portal"),

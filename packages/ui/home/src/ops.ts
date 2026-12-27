@@ -50,7 +50,13 @@ type Owned = Pick<
 > &
   Pick<
     typeof instance,
-    "courtNotice" | "deadlineRules" | "instanceReport" | "placesToTurnTo" | "teamDescription" | "toldOfCourt"
+    | "courtNotice"
+    | "deadlineRules"
+    | "heldPlaces"
+    | "instanceReport"
+    | "placesToTurnTo"
+    | "teamDescription"
+    | "toldOfCourt"
   > &
   Pick<
     typeof members,
@@ -65,7 +71,7 @@ type Owned = Pick<
   Pick<typeof contradictionActs, "dismissLead"> &
   Pick<typeof escalation, "answerStage" | "readEscalation" | "takeUpEscalation"> &
   Pick<typeof followReadings, "readFollowNow"> &
-  Pick<typeof following, "stopFollow" | "takeOverFollow"> &
+  Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
   Pick<typeof importArrivals, "readDocketNow" | "stopBringing" | "takeUpBringing" | "watchDocket"> &
   Pick<typeof inquiry, "answerWait" | "personsNamed" | "remindMeOfWait" | "takeUpQuestion"> &
   Pick<typeof operations, "checkNow" | "declineWatch" | "takeVersion"> &
@@ -132,8 +138,10 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endSnooze: opRef("end_snooze"),
   endStep: opRef("end_step"),
   endorseAdministrator: opRef("endorse_administrator"),
+  follows: opRef("follows"),
   forwardTask: opRef("forward_task"),
   heldDocument: opRef("held_document"),
+  heldPlaces: opRef("held_places"),
   identitySettings: opRef("identity_settings"),
   instanceReport: opRef("instance_report"),
   invitations: opRef("invitations"),

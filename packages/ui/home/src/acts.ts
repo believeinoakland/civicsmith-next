@@ -11,6 +11,7 @@ import {
   type Drawn,
   deciding,
   dismissing,
+  ending,
   forwarding,
   issuing,
   keeping,
@@ -48,13 +49,14 @@ const about =
     return who === null ? null : draw(who, view, on);
   };
 
-const answeringRequest = about("member", (member, _, project) =>
+const answeringRequest = about("member", (member, view, project) =>
   together(
     act(OPS.answerRequest, {
       on: project,
       key: "grant",
       label: "screen.queue.grant",
       args: () => ({ project, member, answer: "grant" as const, comment: null }),
+      ...toldOf(view, OPS.answerRequest),
     }),
     act(OPS.answerRequest, {
       on: project,
@@ -62,6 +64,7 @@ const answeringRequest = about("member", (member, _, project) =>
       label: "screen.queue.decline",
       tone: "quiet",
       args: () => ({ project, member, answer: "decline" as const, comment: null }),
+      ...toldOf(view, OPS.answerRequest),
     }),
   ),
 );
@@ -116,9 +119,10 @@ const PRESSED: readonly Row[] = [
   },
   {
     op: OPS.endorseAdministrator,
-    draw: (_, { subject: { kind, id } }) =>
+    draw: (view, { subject: { kind, id } }) =>
       act(OPS.endorseAdministrator, {
         args: () => ({ candidate: kind === "invitee" ? { cover: id } : { member: id } }),
+        ...toldOf(view, OPS.endorseAdministrator),
       }),
   },
   {
@@ -132,7 +136,9 @@ const PRESSED: readonly Row[] = [
   },
   {
     op: OPS.confirmExpertise,
-    draw: about("expertise", (label, _, member) => act(OPS.confirmExpertise, { args: () => ({ member, label }) })),
+    draw: about("expertise", (label, view, member) =>
+      act(OPS.confirmExpertise, { args: () => ({ member, label }), ...toldOf(view, OPS.confirmExpertise) }),
+    ),
   },
   { op: OPS.takeVersion, draw: taking },
   {
@@ -154,10 +160,6 @@ const PRESSED: readonly Row[] = [
   {
     op: OPS.takeOverFollow,
     draw: (_, __, followed) => act(OPS.takeOverFollow, { args: () => ({ followed }) }),
-  },
-  {
-    op: OPS.stopFollow,
-    draw: (_, __, follow) => act(OPS.stopFollow, { tone: "quiet", args: () => ({ follow, reason: null }) }),
   },
   { op: OPS.readFollowNow, draw: (_, __, followed) => act(OPS.readFollowNow, { args: () => ({ followed }) }) },
   {
@@ -243,6 +245,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.answerWatchQuestion, draw: keeping },
   { op: OPS.writeToSharers, draw: writing },
   { op: OPS.answerStage, draw: answering },
+  { op: OPS.stopFollow, draw: ending },
   { op: OPS.decideNoticed, draw: deciding },
   { op: OPS.askOfNoticed, draw: asking },
   { op: OPS.dismissLead, draw: dismissing },
@@ -422,15 +425,20 @@ export const projectsNamed = (items: readonly Item[], projects: readonly string[
       }) ?? said("screen.held.a-project"),
   }));
 
-/** The acts among these items' that a member is told of a court before, those whose words others may be made to show. */
+/** The acts among these items' that a member is told of a court before: those by which they say something, in words of
+ *  their own or of somebody by name, that others may be made to show. */
 const WORDED = [
   OPS.agreeOwner,
+  OPS.answerRequest,
   OPS.answerStage,
   OPS.answerWait,
   OPS.askOfNoticed,
   OPS.decideNoticed,
+  OPS.confirmExpertise,
   OPS.declineWatch,
+  OPS.determineAuthority,
   OPS.dismissLead,
+  OPS.endorseAdministrator,
   OPS.forwardTask,
   OPS.putTaskAside,
   OPS.recordCheck,

@@ -27,6 +27,8 @@ export type ActsReads = {
   readonly copies?: Beside<Answer<"readQuestion">, Answer<"newerCopiesNoticed">>;
   /** The escalation whose next stage is being answered. */
   readonly stage?: Answer<"readEscalation">;
+  /** What is followed and not being read, by which one tells whether other work relies on it. */
+  readonly follows?: Answer<"follows">;
   /** The persons in no public role whom an act was refused for. */
   readonly persons?: Answer<"personsNamed">;
   /** The members whose handle begins as was typed. */
@@ -36,7 +38,8 @@ export type ActsReads = {
 /** What stands open beneath an item, since it has to be read before the act. */
 type Opened =
   | { readonly is: "compared"; readonly item: string; readonly question: string; readonly documents: readonly string[] }
-  | { readonly is: "stage"; readonly item: string; readonly escalation: string };
+  | { readonly is: "stage"; readonly item: string; readonly escalation: string }
+  | { readonly is: "follow"; readonly item: string };
 export type ActsMemory = {
   readonly opened: Opened | null;
   /** Whether the program refused to move a citation until the member says that they know the copy is limited to some. */
@@ -63,6 +66,8 @@ export const passagesIn = ({ basis }: Answer<"readQuestion">, documents: readonl
   );
 
 const HANDLES = 20;
+/** The most follows looked through for the one to be stopped. */
+const FOLLOWS = 100;
 export const asksForActs = ({
   opened,
   naming,
@@ -77,6 +82,16 @@ export const asksForActs = ({
     ),
   }),
   ...(opened?.is === "stage" && { stage: look(OPS.readEscalation, { escalation: opened.escalation }) }),
+  ...(opened?.is === "follow" && {
+    follows: look(OPS.follows, {
+      which: "not_running",
+      of: null,
+      project: null,
+      about: null,
+      after: null,
+      limit: FOLLOWS,
+    }),
+  }),
   ...(naming !== null && {
     persons: look(OPS.personsNamed, { text: "", subjects: naming.about.map((entity) => ({ entity })) }),
   }),
@@ -108,15 +123,20 @@ const isUntold = ({ court }: ActsView["readings"], { name }: { readonly name: st
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 export const courtBefore = (view: ActsView, ops: readonly { readonly name: string }[]): View | null =>
   ops.some((op) => isUntold(view.readings, op)) ? layout("note", said("screen.setup.court-says")) : null;
+const telling = async ({ name }: { readonly name: string }, send: SendStep): Promise<void> => {
+  await send(OPS.toldOfCourt as RefOf<never>, { occasion: name } as never);
+};
 /** What the press of such an act also does: it keeps that the member was told. */
 export const toldOf = (view: ActsView, op: { readonly name: string }) =>
   isUntold(view.readings, op)
     ? {
-        next: async (_answer: unknown, _given: unknown, send: SendStep): Promise<void> => {
-          await send(OPS.toldOfCourt as RefOf<never>, { occasion: op.name } as never);
-        },
+        next: (_answer: unknown, _given: unknown, send: SendStep): Promise<void> => telling(op, send),
       }
     : {};
+
+/** The same of an act taken for each of several: once for them all. */
+export const toldOfEach = (view: ActsView, op: { readonly name: string }) =>
+  isUntold(view.readings, op) ? { once: (send: SendStep): Promise<void> => telling(op, send) } : {};
 
 /** What an act does once it was refused for want of saying that somebody it names is meant: whom, is then asked. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

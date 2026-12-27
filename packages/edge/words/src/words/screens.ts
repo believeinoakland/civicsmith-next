@@ -5683,7 +5683,6 @@ export const SCREEN_WORDS = {
   "screen.places.says": {
     en: "The places whose rules your team's Civicsmith follows, and the offices your team deals with.",
   },
-  "screen.places.source": { en: "Where it was read" },
   "screen.places.title": { en: "Places and offices" },
   "screen.places.use": { en: "Use these places" },
   "screen.places.wanted": { en: "A place you want that isn't listed (optional)" },
@@ -9663,15 +9662,27 @@ export const SCREEN_WORDS = {
   "screen.glossary.whose": { en: "Who made it" },
   "screen.help-records-requests.a-request": { en: "A records request" },
   "screen.help-records-requests.confirm-by": { en: "To be checked again by" },
+  "screen.help-records-requests.current-means": {
+    en: "What is here comes with Civicsmith, for the places your team chose. Where it is known when something was last read again at its source, that stands beside it. Civicsmith promises what it read on that day, not that the law is unchanged. New releases bring changes. This is not legal advice.",
+  },
   "screen.help-records-requests.does": { en: "What Civicsmith does with it" },
   "screen.help-records-requests.does-says": {
     en: "Civicsmith never sends a request: a member does, and records that it went out. Civicsmith then works out from the law when an answer is due and shows how it counted. The date counts once a member confirms it. If it passes and no answer was recorded, your queue says so.",
   },
+  "screen.help-records-requests.follows": { en: "it follows a set procedure" },
+  "screen.help-records-requests.follows-none": { en: "it follows no set procedure" },
+  "screen.help-records-requests.law-untold": {
+    en: "because when this was last read at its source is not told here",
+  },
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
   "screen.help-records-requests.no-guide": { en: "Your places give no steps for this, so they aren't known here." },
+  "screen.help-records-requests.no-law": {
+    en: "Your places give no records law for this, so the law it goes under isn't known here.",
+  },
   "screen.help-records-requests.no-place": {
     en: "Your team has chosen no place, so what the law asks of an office isn't known here. An administrator can choose one under Places and offices.",
   },
+  "screen.help-records-requests.no-procedure": { en: "Your places say that this follows no set procedure." },
   "screen.help-records-requests.no-time": { en: "Your places give no time for this, so it isn't known here." },
   "screen.help-records-requests.nothing": {
     en: "The places your team chose give no records law, so what the law asks of an office isn't known here.",
@@ -9710,6 +9721,7 @@ export const SCREEN_WORDS = {
   "screen.home.area-investigation": { en: "Investigation" },
   "screen.home.area-members": { en: "Members" },
   "screen.home.areas": { en: "Each area at a glance" },
+  "screen.home.all-closed": { en: "Every project you are in is closed. You can still read what they hold." },
   "screen.home.areas-means": {
     en: "Your team's work in four areas: what needs you in each, and how it stands. An area with nothing to show is left out.",
   },
@@ -9752,6 +9764,7 @@ export const SCREEN_WORDS = {
   "screen.home.needs-team-means": {
     en: "What nobody has taken or judged yet, and what waits for somebody, in your team or outside it.",
   },
+  "screen.home.needs-untold": { en: "It can't be told whether anything here needs you." },
   "screen.home.needs-you": { en: "Needs you" },
   "screen.home.needs-you-means": {
     en: "What is yours to do, what is due soonest first, each with the way to do it. When nothing needs you, this part isn't here.",
@@ -9763,6 +9776,9 @@ export const SCREEN_WORDS = {
   },
   "screen.home.no-reply": { en: "no reply recorded · their move" },
   "screen.home.none-open": { en: "No project is open to you yet. A project's owners can invite you to theirs." },
+  "screen.home.none-other": {
+    en: "No other project is open to you now. A project's owners can invite you to theirs.",
+  },
   "screen.home.own-situation": { en: "Help for my own situation" },
   "screen.home.own-situation-says": {
     en: "A notice, a bill, a repair, a deadline that is yours alone. It is not Civicsmith's work, but it can say who to turn to.",
@@ -9819,6 +9835,10 @@ export const SCREEN_WORDS = {
   "screen.home.way-registers": { en: "Look in the public registers" },
   "screen.home.way-registers-says": {
     en: "See which lists of payments, contracts or filings your team has brought in.",
+  },
+  "screen.home.way-step": { en: "Plan a step to learn more" },
+  "screen.home.way-step-says": {
+    en: "Look up the question it belongs to, and write down on its page what somebody could do next to learn more.",
   },
   "screen.home.way-watch": { en: "Have an address watched" },
   "screen.home.way-watch-says": {
@@ -9910,6 +9930,11 @@ export const SCREEN_WORDS = {
   "screen.queue.grouped": { en: "by the question or project each is under" },
   "screen.queue.how-found": { en: "How was this found?" },
   "screen.queue.how-untold": { en: "because how it was worked out is not told here" },
+  "screen.queue.follow-end": { en: "Stop following" },
+  "screen.queue.follow-end-means": { en: "First shows whether other work relies on it." },
+  "screen.queue.follow-untold": {
+    en: "It can't be told here whether other work relies on it, so it can't be stopped here. Look at it among what is watched.",
+  },
   "screen.queue.installation": { en: "Your team's Civicsmith" },
   "screen.queue.instances": { en: "What it was found in: {count}" },
   "screen.queue.it-rests-on": { en: "It rests on" },
@@ -9933,6 +9958,8 @@ export const SCREEN_WORDS = {
   "screen.queue.met": { en: "Record that day" },
   "screen.queue.met-on": { en: "The day it was done, or the answer came" },
   "screen.queue.met-on-help": { en: "The day it really happened, though that was late." },
+  "screen.queue.move-administrators": { en: "The administrators' move" },
+  "screen.queue.move-owners": { en: "The project owners' move" },
   "screen.queue.muted-in": { en: "under" },
   "screen.queue.muted-item": { en: "this one alone:" },
   "screen.queue.muted-on": { en: "Muted on" },
@@ -9977,6 +10004,7 @@ export const SCREEN_WORDS = {
   "screen.queue.rests-on": { en: "What this rests on" },
   "screen.queue.see-to-it": { en: "See to it on its page" },
   "screen.queue.settle": { en: "Say how this date ended" },
+  "screen.queue.seen-together": { en: "What is new is marked as seen under both of these at once:" },
   "screen.queue.since-untold": { en: "because when this came up is not told here" },
   "screen.queue.something": { en: "Something in your team's record" },
   "screen.queue.source-answered": { en: "Answered" },
@@ -10002,6 +10030,7 @@ export const SCREEN_WORDS = {
   "screen.queue.title": { en: "Your queue" },
   "screen.queue.to-untold": { en: "Who it went to is no longer known." },
   "screen.queue.under": { en: "Under" },
+  "screen.queue.unnamed": { en: "Which one this is about can't be told here." },
   "screen.queue.until": { en: "Put it off until" },
   "screen.queue.until-help": {
     en: "Everything here comes back to your list that day. Anybody else's list stays as it is.",

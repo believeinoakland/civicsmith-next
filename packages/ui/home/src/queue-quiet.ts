@@ -19,7 +19,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { type Case, type Item, kindNamed } from "./item.ts";
+import { type Case, caseNamed, type Item, kindNamed } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, line, space, titled } from "./parts.ts";
 import type { QueueView } from "./queue-seen.ts";
@@ -93,7 +93,7 @@ function quietRow(quiet: Quiet): View {
     return row({
       key: `case-${quiet.case.id}`,
       mark: withIcon("clock"),
-      words: titled(quiet.case),
+      words: caseNamed(quiet.case),
       beneath: together(said("screen.queue.comes-back"), space, moment(quiet.until)),
       end: act(OPS.endSnooze, { args: () => ({ case: quiet.case.id }) }),
     });
@@ -102,7 +102,7 @@ function quietRow(quiet: Quiet): View {
     return row({
       key: `kind-${quiet.case.id}-${quiet.kind}`,
       mark: withIcon("noticed"),
-      words: [strong(kindNamed(quiet.kind)), space, said("screen.queue.muted-in"), space, titled(quiet.case)],
+      words: [strong(kindNamed(quiet.kind)), space, said("screen.queue.muted-in"), space, caseNamed(quiet.case)],
       beneath,
       end: act(OPS.endMute, { args: () => ({ case: quiet.case.id, kind: quiet.kind }) }),
     });

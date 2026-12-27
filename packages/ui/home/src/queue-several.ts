@@ -1,7 +1,7 @@
 // Several items of the queue, chosen and acted on together: each is done by itself, and one that can't be stays, with why.
 
 import { act, form, itemClass, layout, rows, type View } from "@civicsmith/ui-shell";
-import { leadsTo } from "./acting.ts";
+import { leadsTo, toldOfEach } from "./acting.ts";
 import { projectsNamed } from "./acts.ts";
 import { handleField, settingAside } from "./acts-asked.ts";
 import { type Item, itemNamed, itemRow } from "./item.ts";
@@ -30,6 +30,7 @@ export function actsOn(view: QueueView, items: readonly Item[], picked: readonly
           names,
           args: ({ reason }) => ({ task: "", reason }),
           every: ({ reason }) => tasks.map(({ item, task }) => ({ item, args: { task, reason } })),
+          ...toldOfEach(view, OPS.putTaskAside),
         })
       : null,
     isTasks
@@ -43,6 +44,7 @@ export function actsOn(view: QueueView, items: readonly Item[], picked: readonly
               return to === null ? { missing: "screen.project.member-needed" } : { task: "", to, note: null };
             },
             every: ({ to }) => tasks.map(({ item, task }) => ({ item, args: { task, to, note: null } })),
+            ...toldOfEach(view, OPS.forwardTask),
           }),
         )
       : null,

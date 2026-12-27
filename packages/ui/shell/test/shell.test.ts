@@ -696,6 +696,7 @@ test("an act of one thing, taken on several, is sent for each with one reason, a
   offer([described("create_project", "authored", { rung: "reasoned" })]);
   const comes: Record<string, Told | "nothing"> = { r1: receipt({}), r2: no("handle_taken"), r3: "nothing" };
   here.answers.set("create_project", ({ args }) => comes[(args as { id: string }).id] ?? "nothing");
+  here.answers.set("undoable", () => receipt({}));
   const tab = await opened("/app/rows");
   await tab.until(q("tr.mk-r"));
   for (const id of Object.keys(comes)) await tab.run(press(`tr[data-row=${id}] .mk-pick`));
@@ -711,6 +712,11 @@ test("an act of one thing, taken on several, is sent for each with one reason, a
       .slice(0, 3)
       .map(({ args }) => args),
     Object.keys(comes).map((id) => ({ id, reason: "Asked about" })),
+  );
+  // What goes with them all is sent once, though not every one was done.
+  assert.deepEqual(
+    sent("undoable").map(({ args }) => args),
+    [{ id: "told" }],
   );
   const cut = word("screen.shell.act-cut").replace("{done}", "1").replace("{all}", "3");
   assert.ok(await tab.run(shows(cut, ".cs-hold")));

@@ -14,6 +14,7 @@ import {
   layout,
   paragraph,
   press,
+  quiet,
   row,
   type Screen,
   said,
@@ -26,7 +27,7 @@ import { AT_NO_ACT, courtBefore } from "./acting.ts";
 import { actsOf, asideOf, wordedOf } from "./acts.ts";
 import { type Case, type Item, itemRow, raisedByMachine } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asked, space, titled, turning } from "./parts.ts";
+import { AT, asked, joined, space, titled, turning } from "./parts.ts";
 import { answered } from "./queue-answered.ts";
 import { lessOf, muting, quieted } from "./queue-quiet.ts";
 import { asks, type Memory, type Order, type QueueView, type Reads } from "./queue-seen.ts";
@@ -84,6 +85,14 @@ function groupDrawn(view: QueueView, { under, items }: Group): View {
         ? layout(
             "acts",
             act(OPS.lookedAtCase, { key: within ?? String(under), tone: "quiet", args: () => ({ case: within }) }),
+            // What is under no question or project has one mark between it, whichever of the two headings it stands under.
+            isCase
+              ? null
+              : quiet(
+                  said("screen.queue.seen-together"),
+                  space,
+                  joined([said("screen.queue.installation"), said("screen.queue.no-case")]),
+                ),
           )
         : null,
       isCase ? lessOf(under, items) : null,

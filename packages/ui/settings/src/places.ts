@@ -1,3 +1,6 @@
+// The places whose rules the team follows, the one it wants that Civicsmith doesn't hold, the way to those that its places
+// list to turn to, and the offices the team deals with.
+
 import {
   type Ask,
   act,

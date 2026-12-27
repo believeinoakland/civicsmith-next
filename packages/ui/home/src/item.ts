@@ -4,6 +4,7 @@
 import { codeWord, itemKindWords } from "@civicsmith/edge-words";
 import {
   age,
+  called,
   due,
   fold,
   hint,
@@ -22,6 +23,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { leadsTo } from "./acting.ts";
 import type { Answer } from "./ops.ts";
 import { daysWritten, joined, line, space, titled } from "./parts.ts";
 
@@ -68,12 +70,20 @@ function writtenWith({ kind, summary, detail }: Item): ViewPart {
 /** The most things named one by one of those an item rests on, or is about. */
 const NAMED = 10;
 type Ref = { readonly kind: string; readonly id: string };
+/** A question or a project by its name, and that a question was raised by the assistant where nobody took it up. */
+// canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
+export function caseNamed(one: Case): View | null {
+  const [name, raised] = [titled(one), raisedByMachine(one)];
+  return name === null || raised === null ? name : together(name, space, raised);
+}
 /** Several things by their names, and how many more there are. A title is known of what the item itself names. */
 function named({ subject, instances, homes }: Item, refs: readonly Ref[]): View | null {
-  const known = [subject, ...instances, ...homes.cases];
-  const things = refs.map(({ kind, id }) =>
-    titled({ kind, id, title: known.find((one) => one.kind === kind && one.id === id)?.title ?? null }),
-  );
+  const known = [subject, ...instances];
+  const things = refs.map(({ kind, id }) => {
+    const isIt = (one: Ref): boolean => one.kind === kind && one.id === id;
+    const under = homes.cases.find(isIt);
+    return under === undefined ? titled({ kind, id, title: known.find(isIt)?.title ?? null }) : caseNamed(under);
+  });
   const shown = things.filter((one) => one !== null);
   const more = things.length - Math.min(shown.length, NAMED);
   return joined([
@@ -90,11 +100,28 @@ const derived = (reader: Reader, { kind, basis: { derivation } }: Item): View | 
       ? sentence(reader, kind, derivation.how)
       : undetermined(said(wordsOf(kind)?.says(derivation.why) ?? "screen.queue.how-untold"));
 
+/** The details that say of machine work that nobody has looked at it, which is no way of finding it. */
+const UNLOOKED = ["no_member_acted", "unjudged"];
+/** Whether the detail of something a machine noticed says how it was found, where no derivation comes with it. */
+const tellsHow = ({ class: of, machineWork, basis, summary, detail }: Item): boolean =>
+  of === "noticed" &&
+  machineWork &&
+  basis.derivation === null &&
+  detail.code !== summary.code &&
+  !UNLOOKED.includes(detail.code);
+/** How a machine came to what an item says: by its derivation, else by its detail where that tells; else that this isn't
+ *  told. */
+// canon:wbfmzv — The queue's kinds are told apart by icon and word, not color, and only a date's mark turns rust as it nears
+const machineFound = (reader: Reader, item: Item): View =>
+  derived(reader, item) ??
+  (tellsHow(item) ? sentence(reader, item.kind, item.detail) : null) ??
+  undetermined(said("screen.queue.how-untold"));
+
 /** What an item rests on and how it was worked out; of something noticed, that nobody has judged it by its standing here. */
 // canon:6mjkke — Your queue
 function found(reader: Reader, item: Item): View | null {
   const isNoticed = item.class === "noticed";
-  const how = derived(reader, item);
+  const how = isNoticed && item.machineWork ? machineFound(reader, item) : derived(reader, item);
   const rests = item.basis.rests.filter(({ kind, id }) => kind !== item.subject.kind || id !== item.subject.id);
   const on = named(item, rests);
   if (!isNoticed && how === null && on === null) return null;
@@ -113,11 +140,7 @@ function found(reader: Reader, item: Item): View | null {
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 const madeByMachine = (reader: Reader, item: Item): View | null =>
-  !item.machineWork
-    ? null
-    : item.class === "noticed"
-      ? hint(derived(reader, item) ?? sentence(reader, item.kind, item.detail) ?? said("screen.queue.how-untold"))
-      : origin({ by: "machine" });
+  !item.machineWork ? null : item.class === "noticed" ? hint(machineFound(reader, item)) : origin({ by: "machine" });
 /** That a question was raised by the assistant and nobody took it up. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 export const raisedByMachine = ({ kind, state }: Case): View | null =>
@@ -127,28 +150,73 @@ export const raisedByMachine = ({ kind, state }: Case): View | null =>
 
 // ---- whose it is, and by when ----
 
-/** Whose move something is that has a day, where its own sentence says so: by its kind and what it says. */
-const MOVES: Readonly<Record<string, "ours" | "theirs">> = {
+type Move = "ours" | "theirs" | "administrators" | "nobody";
+/** Whose move an item is that is no to-do, where that follows from its kind or from what it says, and not from whom it is
+ *  told to. */
+const MOVES: Readonly<Record<string, Move>> = {
   "action_date_passed.no_reply_by": "theirs",
   "action_date_passed.ours_not_done": "ours",
+  check_untaken: "nobody",
+  milestone_overdue: "ours",
+  // Its members are told too, and only an administrator can act.
+  project_ownerless: "administrators",
+  step_overdue: "ours",
 };
-/** Whose move an item with a day is, the team's or the other side's; `null` where its sentence says neither. */
-export const moveOf = ({ kind, summary }: Item): "ours" | "theirs" | null => MOVES[`${kind}.${summary.code}`] ?? null;
-/** The kinds whose day the team or the member set, and no law. */
+export const moveOf = ({ kind, summary }: Item): Move | null => MOVES[`${kind}.${summary.code}`] ?? MOVES[kind] ?? null;
+/** The kinds of status that say of something that it waits for somebody. */
+const UNFINISHED = [
+  "action_dates_left",
+  "check_untaken",
+  "expertise_declared",
+  "key_pending",
+  "milestone_overdue",
+  "project_ownerless",
+  "step_overdue",
+];
+/** Whether an item says that something waits for somebody, whoever is told of it: by its kind, its day or its words. */
+export const waits = (item: Item): boolean =>
+  UNFINISHED.includes(item.kind) || item.deadline !== null || moveOf(item) !== null;
+/** Whether an item is told to members by name and to nobody else. */
+export const isTold = ({ addressed }: Item): boolean =>
+  typeof addressed !== "string" && addressed.length > 0 && addressed.every(({ to }) => to === "member");
+/** The kinds whose day the team set, and no law. The day of a reminder is the member's own, and is none of these. */
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
-const OWN_DAY = ["milestone_overdue", "milestone_reminder", "step_overdue", "step_reminder"];
+const OWN_DAY = ["milestone_overdue", "milestone_reminder", "step_overdue"];
 
-/** Whose an item is: of a to-do, the member's, several members' or nobody's; else whose move its date waits for. */
+/** Whose move an item is that is no to-do: by its kind or its words, else that of whom it is told to; nothing of one that
+ *  asks nothing of anybody. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+function movesOn(item: Item): ViewPart {
+  const { addressed } = item;
+  const [move, isAsked] = [moveOf(item), leadsTo(item).length > 0 || waits(item)];
+  if (move === "ours" || move === "theirs")
+    return tag(move === "ours" ? "screen.queue.our-move" : "screen.queue.their-move", {
+      as: move === "ours" ? "strong" : "faint",
+    });
+  if (move === "administrators") return said("screen.queue.move-administrators");
+  if (isTold(item) && move === null) return isAsked ? tag(codeWord("feed", "mine"), { as: "strong" }) : null;
+  if (!isAsked && item.class === "status") return null;
+  if (move === "nobody" || typeof addressed === "string") return tag(codeWord("feed", "nobody_yet"));
+  return line(
+    ...[...new Set(addressed.map(({ to }) => to))].map((to) =>
+      to === "administrators"
+        ? said("screen.queue.move-administrators")
+        : to === "owners"
+          ? said("screen.queue.move-owners")
+          : null,
+    ),
+    ...addressed.map(fieldAsked),
+  );
+}
+/** Whom an item asks by what they know, `null` for anybody else. */
+const fieldAsked = (one: Exclude<Item["addressed"], string>[number]): View | null =>
+  one.to === "expertise" ? said({ key: "screen.queue.asked-field", values: { expertise: one.label } }) : null;
+
+/** Whose an item is: of a to-do, the member's, several members' or nobody's; of any other, whose move. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 function whose(item: Item): ViewPart {
   const { whose: held, addressed } = item;
-  const move = moveOf(item);
-  if (held === null)
-    return move === null
-      ? null
-      : tag(move === "ours" ? "screen.queue.our-move" : "screen.queue.their-move", {
-          as: move === "ours" ? "strong" : "faint",
-        });
+  if (held === null) return movesOn(item);
   const others =
     held !== "shared" || typeof addressed === "string"
       ? []
@@ -156,7 +224,7 @@ function whose(item: Item): ViewPart {
           one.to === "member"
             ? null
             : one.to === "expertise"
-              ? said({ key: "screen.queue.asked-field", values: { expertise: one.label } })
+              ? fieldAsked(one)
               : said(one.to === "owners" ? "screen.queue.asked-owners" : "screen.queue.asked-administrators"),
         );
   return [tag(codeWord("feed", held), held === "mine" ? { as: "strong" } : {}), line(...others)];
@@ -189,15 +257,40 @@ const alsoUnder = ({ homes }: Item, within: string | null): ViewPart => {
       : together(
           said(within === null ? "screen.queue.under" : "screen.queue.also-under"),
           space,
-          joined(others.map(titled)),
+          joined(others.map(caseNamed)),
         ),
     ...homes.unknown.map((why) => said(codeWord("feed", why))),
   ];
 };
 
-/** What an item is about, beside its sentence; `null` where it is the case it stands under already. */
-const subjectOf = ({ subject }: Item, within: string | null): View | null =>
-  subject.id === within ? null : titled(subject);
+/** Which values of an item name what it is about, by its kind, where that has no title of its own and its sentence doesn't
+ *  hold the name. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+const NAMED_BY: Readonly<Record<string, readonly string[]>> = {
+  capture_ended: ["address"],
+  capture_request_paused: ["address"],
+  copy_left_behind: ["tool", "name"],
+  register_alert_came: ["docket", "host"],
+  register_alerts_unread: ["host"],
+  register_import_ended: ["register"],
+  register_standing_paused: ["of"],
+};
+/** What an item says that names that already in its sentence. */
+const NAMES_IT = ["brought_nothing"];
+/** What an item is about, beside its sentence: by its title, what its kind is called, or the name its values hold, or that
+ *  this isn't told; `null` where it is the case it stands under already. */
+function subjectOf({ kind, subject, summary, detail }: Item, within: string | null): View | null {
+  if (subject.id === within) return null;
+  const named = NAMED_BY[kind];
+  if (named === undefined || subject.title !== null || NAMES_IT.includes(summary.code)) return titled(subject);
+  const names = named
+    .map((name) => summary.values[name] ?? detail.values[name])
+    .filter((name) => typeof name === "string" && name !== "")
+    .map((name) => called(String(name)));
+  return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
+}
+/** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
+const PAGELESS = ["milestone", "wait"];
 
 /** What an item is called where it is spoken of apart from its row, such as in a refusal. */
 export const itemNamed = (reader: Reader, item: Item): View =>
@@ -222,7 +315,8 @@ export function itemRow(
 ): RowParts & { readonly key: string } {
   const { kind, summary, detail, subject, instances } = item;
   const says = sentence(reader, kind, summary) ?? kindNamed(kind);
-  const more = detail.code === summary.code ? null : sentence(reader, kind, detail);
+  // A detail that says how a machine found it stands with its hint, and isn't said again beside it.
+  const more = detail.code === summary.code || tellsHow(item) ? null : sentence(reader, kind, detail);
   // A sentence that holds the title already isn't followed by it: the thing is then led to from beneath.
   const isSaid = subject.title !== null && Object.values(summary.values).includes(subject.title);
   const about = subjectOf(item, within);
@@ -240,7 +334,9 @@ export function itemRow(
       madeByMachine(reader, item),
       more,
       ...[writtenWith(item)].flat(),
-      about === null || !(isSaid || subject.title === null) ? null : together(said("screen.queue.about"), space, about),
+      about === null || (isSaid ? PAGELESS.includes(subject.kind) : subject.title !== null)
+        ? null
+        : together(said("screen.queue.about"), space, about),
       ...[whose(item)].flat(),
       OWN_DAY.includes(kind)
         ? said(wordsOf("action_date_passed")?.says("own_window") ?? "screen.queue.how-untold")

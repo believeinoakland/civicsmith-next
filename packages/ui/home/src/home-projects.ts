@@ -127,8 +127,10 @@ const ownTable = (view: HomeView, all: readonly Own[]): View => {
 
 /** The projects the member may ask to join, as the directory gives its first page. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
-const listedRows = ({ readings: { listed }, me }: HomeView): readonly View[] =>
-  listed.is !== "read"
+const listedRows = (view: HomeView): readonly View[] => {
+  const { me } = view;
+  const { listed } = view.readings;
+  return listed.is !== "read"
     ? []
     : listed.value.entries.map(({ project, name, request }) =>
         row({
@@ -150,9 +152,14 @@ const listedRows = ({ readings: { listed }, me }: HomeView): readonly View[] =>
                   tone: "quiet",
                   args: () => ({ project }),
                 })
-              : act(OPS.requestToJoin, { on: project, args: () => ({ project, comment: null }) }),
+              : act(OPS.requestToJoin, {
+                  on: project,
+                  args: () => ({ project, comment: null }),
+                  ...toldOf(view, OPS.requestToJoin),
+                }),
         }),
       );
+};
 
 /** The members who can let somebody start a project, by name. */
 const administrators = ({ readings: { ai } }: HomeView): View | null =>
@@ -167,22 +174,23 @@ const mayNotStart = (view: HomeView): View =>
 const couldNotRead = (reading: Reading<unknown>): ViewPart =>
   reading.is === "refused" || reading.is === "unreached" ? state(reading, () => null) : null;
 
-/** The ways into a project, for a member who is in none: those they were invited to and those they may ask to join; or that
- *  there is none, with who can help. */
-export function gettingIn(view: HomeView): ViewPart {
+/** The ways into a project, for a member who is in none, or whose projects are all closed: those they were invited to and
+ *  those they may ask to join; or that there is none, with who can help. */
+export function gettingIn(view: HomeView, areClosed: boolean): ViewPart {
   const { own, listed } = view.readings;
   const rows = [...invitations(view), ...listedRows(view)];
   const isKnown = own.is === "read" && listed.is === "read";
   return section(
     "screen.home.getting-in",
     [
+      areClosed ? layout("note", said("screen.home.all-closed")) : null,
       rows.length > 0
-        ? [layout("note", said("screen.home.getting-in-says")), layout("sheet", ...rows)]
+        ? [areClosed ? null : layout("note", said("screen.home.getting-in-says")), layout("sheet", ...rows)]
         : isKnown
-          ? layout("note", said("screen.home.none-open"))
+          ? layout("note", said(areClosed ? "screen.home.none-other" : "screen.home.none-open"))
           : null,
       couldNotRead(listed),
-      listed.is === "read" && listed.value.more ? toAll() : null,
+      areClosed || (listed.is === "read" && listed.value.more) ? toAll() : null,
       view.offers(OPS.createProject) ? null : mayNotStart(view),
     ],
     { means: "screen.home.getting-in-means" },

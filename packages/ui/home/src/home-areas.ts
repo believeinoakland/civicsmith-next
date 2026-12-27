@@ -20,7 +20,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type HomeView, invitedTo, isWhole, waiting } from "./home-seen.ts";
-import type { Item } from "./item.ts";
 import type { Answer } from "./ops.ts";
 import { joined, space } from "./parts.ts";
 
@@ -49,6 +48,7 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
   members: ["access_given", "ballot_open", "expertise_declared", "join_asked", "key_pending", "project_ownerless"],
   administration: [
     "browser_not_seen_before",
+    "choose_passphrase",
     "copy_left_behind",
     "domain_no_longer_shown",
     "engine_worse",
@@ -61,20 +61,38 @@ const KINDS: Readonly<Record<Exclude<Area, "investigation">, readonly string[]>>
     "security_level_high",
     "security_tool_in_trouble",
     "signing_key_approved",
+    "stayed_out_of_copy",
   ],
 };
-const areaOf = ({ kind }: Item): Area =>
+const areaOf = (kind: string): Area =>
   (["action", "members", "administration"] as const).find((one) => KINDS[one].includes(kind)) ?? "investigation";
 
+/** Whether everything of an area that waits was read: the feed gave all it holds, and every source that raises something of
+ *  the area answered. */
+function isWholeOf(page: Answer<"readFeed">, of: Area): boolean {
+  if (isWhole(page)) return true;
+  const silent = page.sources.filter(({ failure }) => failure !== null);
+  // Where no source is said to have failed, which kinds are missing isn't known.
+  return (
+    page.next === null && silent.length > 0 && !silent.some(({ kinds }) => kinds.some((one) => areaOf(one) === of))
+  );
+}
 /** What needs the member in an area: how many things that wait for them are of it, an invitation to a project among them; or
- *  only that some are, where the feed didn't give everything; `undefined` where it can't be told that none is. */
+ *  only that some are, or that it can't be told whether any is, where not everything of it was read. `null` where nothing
+ *  does; `undefined`, which says nothing of it, while that is being read, and where nothing of this area is known to be
+ *  missing but the feed lacks something. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 function needsIn({ readings: { feed, own } }: HomeView, of: Area): View | null | undefined {
-  if (feed.is !== "read" || (of === "members" && own.is !== "read")) return undefined;
+  if (feed.is === "waiting" || (of === "members" && own.is === "waiting")) return undefined;
+  if (feed.is !== "read" || (of === "members" && own.is !== "read")) return said("screen.home.needs-untold");
   const invited = of === "members" && own.is === "read" ? invitedTo(own.value.given).length : 0;
-  const count = waiting(feed.value).you.filter((item) => areaOf(item) === of).length + invited;
-  if (isWhole(feed.value)) return count === 0 ? null : said({ key: "screen.home.need-you", values: { count } });
-  return count === 0 ? undefined : said("screen.home.some-need-you");
+  const count = waiting(feed.value).you.filter(({ kind }) => areaOf(kind) === of).length + invited;
+  if (count > 0)
+    return isWholeOf(feed.value, of)
+      ? said({ key: "screen.home.need-you", values: { count } })
+      : said("screen.home.some-need-you");
+  if (isWhole(feed.value)) return null;
+  return isWholeOf(feed.value, of) ? undefined : said("screen.home.needs-untold");
 }
 
 // ---- the readings ----
@@ -187,7 +205,7 @@ function amount(of: Amount, language: string): View {
 const numberOf = (of: Amount): number => (of.in === "money" ? Number(of.most.amount) : of.most);
 
 /** How much of the team's accounts is used against each limit on all of their use, for those the program tells it to: an
- *  account that has no such limit gives nothing to measure by. */
+ *  account that has no such limit gives nothing to measure by, and one of which nothing was used nothing to show. */
 // canon:rv0aqz — What reads at a glance on a dashboard
 const uses = ({ readings: { ai }, liking }: HomeView): readonly View[] =>
   (valueOf(ai)?.accounts ?? []).flatMap((account) =>
@@ -195,6 +213,7 @@ const uses = ({ readings: { ai }, liking }: HomeView): readonly View[] =>
       ? []
       : account.limits
           .filter(({ covers, counts, measurable }) => covers === "all" && counts === "everyone" && measurable)
+          .filter(({ used, unstated }) => numberOf(used) > 0 || unstated !== null)
           .map((limit) =>
             meter({
               small: true,
@@ -243,7 +262,8 @@ const AREAS: readonly (readonly [Area, Phrase, (view: HomeView) => Shown])[] = [
   ["administration", "screen.home.area-administration", administration],
 ];
 
-/** Each area that has anything to show: what needs the member in it, its readings, and what else is known of it. */
+/** Each area that has anything to show, or of which it can't be told whether it has: what needs the member in it, its
+ *  readings, and what else is known of it. */
 // canon:cfgkyx — Four areas: Investigation, Action, Members, Administration
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 export function areas(view: HomeView): ViewPart {

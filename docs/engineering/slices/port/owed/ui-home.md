@@ -17,6 +17,8 @@
 - `intake/review`: no item tells of captures to vouch for (flaw notice on `releaseDocuments`): the act is in no row of the queue's table.
 - `ui/projects`: agreeing to an owner, and voting to remove one, ask no reason on a project's dashboard, and so are refused (flaw notice on `dashboard`).
 - `kernel/instance`: what a profile's `records_help` states (the page where a city takes requests, what a copy may cost, how an office has to help, each cited) no op answers (flaw notice `nd7x99v6j`, on `deadlineRules`). The help on a records request says that it can't tell them; once an op does, `src/help-records-requests.ts` of `ui/home` draws them in place of its section "What this page can't tell you".
+- `slice/action-keeping`: `LawForOffice`, which `action_kinds` answers, gives a records law's name and citation and not what they rest on (flaw notice `nb711pwe9`). The help on a records request says of each law that when it was last read isn't told; once it is, `lawsOf` of `src/help-records-requests.ts` shows it by `howCurrent`.
+- `slice/operations`: neither `read_watch` nor `watches` says whether another plan or project relies on a watch, as `follows` does of a follow, so a paused one is offered for stopping all the same, against `mwn6jz` (flaw notice `n24xd5k4h`).
 
 ## Owes
 
@@ -24,7 +26,7 @@
 - The acts of a plan, a phase and a checkpoint: `slice/plans` and `slice/plan-replies`, with `ui/matter`.
 - The home, what no read gives (looked for in every package's contract, 27 December 2026; none is added up here): how many questions are open (`slice/question-reading`), how many people are followed (`substrate/entities`), a reading's change in words and eight weeks of work in any area (each package its own), when a project last changed (`slice/projects`), and what members did since the reader last looked, beyond what the feed marks `new` (`ui/feed`).
 - The home, "Continue the guided welcome", "Start from…", and what each start of "What happened?" begins as a wizard: `ui/wizards`.
-- The home, the dashboards that an area's name would lead to, Action's before all, and "An action" among the places of "What happened?": `ui/action`.
+- The home, the dashboards that an area's name would lead to, Action's before all, and "An action" among the places of "What happened?": `ui/action`. "Plan a step" leads there to Find, since a step is planned on its question's page: `ui/wizards` begins one itself.
 - The home, an update that is ready: `dist/installer` raises none. How much of an account of the team's is used, beyond its limits, and the way to it: `ui/ai`.
 - "I know about this key": no op answers it.
 - "Help me write this" at a reason or a note: `slice/assistant`.
@@ -35,3 +37,4 @@
 ## Must act
 
 - `ui/shell` `door`, `DoorShown`, `placeRows` -> none: the items are new.
+- `ui/shell` `ActOptions` -> none: `once` is a new choice, which may be left out, and nothing else of it changed. An act taken for each of several can keep by it that the member was told of a court.

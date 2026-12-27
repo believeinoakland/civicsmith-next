@@ -17,7 +17,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { courtBefore } from "./acting.ts";
+import { courtBefore, toldOf } from "./acting.ts";
 import { actsOf, wordedOf } from "./acts.ts";
 import { type HomeView, invitedTo, isWhole, isYours, type Waiting, waiting } from "./home-seen.ts";
 import { type Item, isNear, itemRow, moveOf } from "./item.ts";
@@ -33,15 +33,13 @@ type Page = Answer<"readFeed">;
 
 // ---- what can't wait ----
 
-/** The kinds of status that say that a day the team set itself passed. */
-const OWN_PASSED = ["milestone_overdue", "step_overdue"];
 /** The kinds of to-do by which somebody else waits for the member's answer. */
 const ASKED = ["ballot_open", "check_asked", "join_asked"];
 
 /** Which of the four things that can't wait an item is, `null` for one that can. */
 function pressing(view: HomeView, item: Item): Phrase | null {
   const move = moveOf(item);
-  if (move === "ours" || OWN_PASSED.includes(item.kind)) return "screen.project-dashboard.days-passed";
+  if (move === "ours") return "screen.project-dashboard.days-passed";
   if (move === "theirs") return "screen.home.no-reply";
   if (!isYours(item)) return null;
   if (isNear(view, item)) return "screen.home.due-soon";
@@ -113,6 +111,7 @@ export const invitations = (view: HomeView): readonly View[] => {
         on: project,
         label: "screen.projects.join",
         args: () => ({ project }),
+        ...toldOf(view, OPS.joinProject),
       }),
     }),
   );
@@ -132,15 +131,23 @@ export const needsTeam = (view: HomeView, page: Page): ViewPart =>
 export const news = (view: HomeView, page: Page): ViewPart =>
   listed(view, "screen.home.news", "screen.home.news-means", waiting(page).news);
 
-/** What stands once above every list: what didn't answer, that more waits than was read, and what a court can reach. */
-export function before(view: HomeView, page: Page): ViewPart {
-  const { you, team, news: came }: Waiting = waiting(page);
-  const shown = [you, team, came].flatMap((items) => items.slice(0, ROWS));
+/** What stands once above every act of the home that is not public: what a court can reach. */
+export function told(view: HomeView): View | null {
+  const { feed, own, listed: open } = view.readings;
+  const { you, team, news: came }: Waiting = feed.is === "read" ? waiting(feed.value) : { you: [], team: [], news: [] };
+  return courtBefore(view, [
+    ...wordedOf([you, team, came].flatMap((items) => items.slice(0, ROWS))),
+    ...(own.is === "read" && invitedTo(own.value.given).length > 0 ? [OPS.joinProject] : []),
+    ...(open.is === "read" && open.value.entries.some(({ request }) => request !== "open") ? [OPS.requestToJoin] : []),
+  ]);
+}
+
+/** What stands once above every list: what didn't answer, and that more waits than was read. */
+export function before(page: Page): ViewPart {
   return [
     unanswered(page),
     page.next === null
       ? null
       : layout("note", said("screen.home.more-waits"), space, link(QUEUE, said("screen.home.rest-in-queue"))),
-    courtBefore(view, wordedOf(shown)),
   ];
 }
