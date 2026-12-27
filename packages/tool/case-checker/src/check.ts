@@ -8,9 +8,11 @@ import { type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
 import {
   type CaseFileEntry,
   caseFilePath,
+  checkAnswerWords,
   checkPassages,
   type ManifestFile,
   readCaseFilePath,
+  type StatedParts,
 } from "@civicsmith/slice-case-judging";
 import type { CheckOptions, CheckState, OpenCaseFile, ProgressOther } from "../contract.ts";
 import { answerOf } from "./answer.ts";
@@ -27,6 +29,7 @@ import {
   readProgress,
   writeProgress,
 } from "./progress.ts";
+import { byOurs, documentsOfRules, foundByOurs, partsOf } from "./rules.ts";
 import { type Called, judgeSignature, signaturesOf } from "./signatures.ts";
 import { collect } from "./sources.ts";
 import { firstDayOf, judgeToken } from "./timestamps.ts";
@@ -39,8 +42,14 @@ class Subject {
   readonly #materials: ReadonlyMap<string, Material>;
   readonly #signatures: ReadonlyMap<string, Called>;
   readonly #passages: ReadonlyMap<string, readonly { readonly at: PassageAt; readonly passage: CitedPassage }[]>;
+  readonly #parts: StatedParts;
+  readonly #ours: StatedParts | null;
+  readonly #ofRules: ReadonlySet<string>;
 
-  constructor(file: OpenCaseFile) {
+  constructor(file: OpenCaseFile, parts: StatedParts) {
+    this.#parts = parts;
+    this.#ours = byOurs(file.document, parts);
+    this.#ofRules = documentsOfRules(file.document);
     const { document, documentSha256 } = file;
     this.#file = file;
     this.#materials = new Map(document.materials.map((one) => [one.sha256, one]));
@@ -50,6 +59,13 @@ class Subject {
       ),
     );
     this.#passages = passagesOf(document);
+  }
+
+  #judgeAnswers(material: Material["sha256"], text: string) {
+    const { document } = this.#file;
+    const answers = checkAnswerWords(document, this.#parts, material, text);
+    const ours = this.#ours === null ? null : checkAnswerWords(document, this.#ours, material, text);
+    return { ...answers, byOurs: ours === null ? [] : foundByOurs(answers.faults, ours.faults) };
   }
 
   /** How a file is judged beside its digest, or `null` where its digest is all there is to judge. */
@@ -64,7 +80,15 @@ class Subject {
     }
     if (entry.is === "extracted_text") {
       const cited = this.#passages.get(entry.material) ?? [];
-      return cited.length === 0 ? null : (bytes) => judgeText(bytes, cited);
+      const { material } = entry;
+      const isOfRules = this.#ofRules.has(material);
+      return cited.length === 0 && !isOfRules
+        ? null
+        : (bytes) => ({
+            ...judgeText(bytes, cited),
+            // Bytes that are no text are no extracted text either.
+            answers: isOfRules ? this.#judgeAnswers(material, fromUtf8(bytes) ?? "") : null,
+          });
     }
     const material = "material" in entry ? this.#materials.get(entry.material) : undefined;
     if (entry.is === "copy" && material?.travels.as === "photo_copy") {
@@ -101,7 +125,7 @@ function passagesOf(document: CaseDocument) {
 function judgeText(
   bytes: Uint8Array,
   cited: readonly { readonly at: PassageAt; readonly passage: CitedPassage }[],
-): Judged {
+): Omit<Extract<Judged, { is: "text" }>, "answers"> {
   const text = fromUtf8(bytes);
   if (text === null)
     return { is: "text", faults: cited.map(({ at }) => ({ at, why: "extracted_text_malformed" })), tooMany: false };
@@ -170,7 +194,9 @@ export async function checkCaseFile(
   const paused = (): Outcome<CheckState, ProgressOther> =>
     accept({ state: "paused", progress: writeProgress(of, done) });
 
-  const subject = new Subject(file);
+  // They are read again on resuming, since a paused check holds no file's content.
+  const parts = await partsOf(file, heldBytes);
+  const subject = new Subject(file, parts);
   for (const listed of manifest.files.slice(done.files.length)) {
     if (pause()) return paused();
     done.files.push(await lookAt(file, subject, listed, heldBytes));
@@ -183,5 +209,5 @@ export async function checkCaseFile(
     if (pause()) return paused();
     done.calculations.push(await makeAgain(calculation, hold));
   }
-  return accept({ state: "checked", check: await answerOf(file, options, done) });
+  return accept({ state: "checked", check: await answerOf(file, options, done, parts) });
 }

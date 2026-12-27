@@ -1,4 +1,6 @@
 // How each question of a list reads, from all that was laid before it.
+import type { Figure } from "@civicsmith/found-calc";
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type {
   AnswerGiven,
   Day,
@@ -8,9 +10,11 @@ import type {
   RuleList,
   RuleQuestion,
   Shown,
+  SumBeside,
 } from "../contract.ts";
 import { readDeed, spread } from "./deeds.ts";
-import { readOne } from "./passages.ts";
+import { type Read, readOne, unread } from "./passages.ts";
+import { sameSum, sumsIn } from "./places.ts";
 import type { Reader } from "./reader.ts";
 import { byText, inOrder, merged } from "./told.ts";
 import { readValue, type Tally, type World } from "./values.ts";
@@ -31,6 +35,28 @@ function bothWays(q: RuleQuestion, shown: readonly Shown[], by: ReadBy): NotRead
   return alike && against.size > 1 ? spread("test" in q.takes ? q.takes.test : null, by) : "shown_both_ways";
 }
 
+/** What was read in a passage, where every other sum of money in its document is answered for; else why it isn't known
+ *  (rule: every sum is answered for). What is said of a sum, or read of it, before the question holds wherever it stands
+ *  in that document. */
+function answeredFor(r: Read, all: readonly Read[], place: Jurisdiction): Read {
+  if (r.why) return r;
+  const { sums, of } = r.laid;
+  const off = unread[sums?.through ?? "part"];
+  if (off || sums === null) return { ...r, why: off ?? "read_in_part" };
+  const same = all.filter((one) => one.laid.of.document === of.document);
+  const read = same.flatMap((one) => one.figures);
+  const each = same.flatMap((one) => one.laid.sums?.each ?? []).map((one) => ({ ...one, found: onlySum(one, place) }));
+  const said = each.flatMap(({ found, said: what }) => (found && what?.trim() ? [found] : []));
+  const isAnswered = (sum: Figure | null) => sum !== null && [...read, ...said].some((one) => sameSum(one, sum));
+  const open = each.filter(({ found }) => !isAnswered(found));
+  return open.length === 0 ? r : { ...r, why: "sum_unanswered", sentences: open.map((one) => one.read.words) };
+}
+/** The amount in the words of a sum, `null` where they don't give just one. */
+function onlySum({ read }: SumBeside, place: Jurisdiction): Figure | null {
+  const found = sumsIn(read.words, place);
+  return found.length === 1 ? (found[0]?.figure ?? null) : null;
+}
+
 /** Reads one question. */
 function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World): QuestionRead {
   const t: Tally = {
@@ -49,7 +75,8 @@ function readQuestion(q: RuleQuestion, given: AnswerGiven | undefined, w: World)
     t.why.add(takes.kind === "judgment" ? "judgment" : "left_open");
     return told(q, t);
   }
-  const reads = answer.laid.map((l) => readOne(q, l, w.reader));
+  const alone = answer.laid.map((l) => readOne(q, l, w.reader));
+  const reads = takes.kind === "figure" ? alone.map((r) => answeredFor(r, alone, w.by.place)) : alone;
   for (const r of reads) t.sentences.set(r.laid.laid, r.sentences);
   if (takes.kind === "done" || takes.kind === "vote") readDeed(q, answer, reads, w, t);
   else {

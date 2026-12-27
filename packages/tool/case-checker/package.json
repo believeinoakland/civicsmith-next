@@ -14,6 +14,8 @@
     "@civicsmith/found-formats": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
