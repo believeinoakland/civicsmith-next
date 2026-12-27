@@ -229,13 +229,14 @@ const RAISED: Readonly<Record<Axis, Phrase | null>> = {
   testimony: null,
 };
 
-/** A project's bar: a letter on each axis it sets, and that it leaves the other unset. */
+/** A bar, the project's unless `whose` says otherwise: a letter on each axis it sets, and that it leaves the other
+ *  unset. */
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
-export const barSaid = (bar: Bar | null): View =>
+export const barSaid = (bar: Bar | null, whose: Phrase = "screen.published.bar"): View =>
   bar === null
     ? said("screen.published.bar-none")
     : sentences(
-        said("screen.published.bar"),
+        said(whose),
         joined(
           (["capture", "connection"] as const).map((axis) =>
             sentences(

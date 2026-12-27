@@ -20,6 +20,9 @@ import type * as docket from "@civicsmith/slice-docket";
 import type * as docketInbox from "@civicsmith/slice-docket-inbox";
 import type * as docketSigning from "@civicsmith/slice-docket-signing";
 import type * as finding from "@civicsmith/slice-find";
+import type * as imports from "@civicsmith/slice-import";
+import type * as arrivals from "@civicsmith/slice-import-arrivals";
+import type * as lenses from "@civicsmith/slice-import-lens";
 import type * as looks from "@civicsmith/slice-looks";
 import type * as journal from "@civicsmith/slice-project-journal";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
@@ -129,6 +132,46 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "settleFindingNumbers"
     | "withdrawEditions"
   > &
+  Pick<
+    typeof imports,
+    | "acceptImported"
+    | "clearFlag"
+    | "expungeImported"
+    | "fileMaterials"
+    | "flagImported"
+    | "importedCalculations"
+    | "importedCase"
+    | "importedCases"
+    | "importedCheck"
+    | "importedEdition"
+    | "importedEditions"
+    | "importedFindings"
+    | "importedGaps"
+    | "importedMaterials"
+    | "importHistory"
+    | "keepAcceptance"
+    | "withdrawAcceptance"
+  > &
+  Pick<
+    typeof arrivals,
+    | "addFile"
+    | "bringings"
+    | "checkAgain"
+    | "completeWith"
+    | "docketSeen"
+    | "docketWatch"
+    | "expungeDocketEntry"
+    | "finishFiles"
+    | "importFromAddress"
+    | "openBringing"
+    | "putPiece"
+    | "readDocketNow"
+    | "stopBringing"
+    | "stopWatching"
+    | "takeUpBringing"
+    | "watchDocket"
+  > &
+  Pick<typeof lenses, "reruns" | "startRerun" | "weighImported"> &
   Pick<typeof finding, "search"> &
   Pick<typeof contradiction, "readCandidate"> &
   Pick<typeof determining, "determinations"> &
@@ -157,24 +200,30 @@ type Owned = Pick<typeof review, "heldDocument"> &
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  acceptImported: opRef("accept_imported"),
   accounts: opRef("accounts"),
   acknowledgeForCase: opRef("acknowledge_for_case"),
   acknowledgeStatement: opRef("acknowledge_statement"),
+  addFile: opRef("add_file"),
   arrivalsToName: opRef("arrivals_to_name"),
+  askedToSign: opRef("asked_to_sign"),
   askForCredits: opRef("ask_for_credits"),
   askForDrafting: opRef("ask_for_drafting"),
   askForResponses: opRef("ask_for_responses"),
-  askedToSign: opRef("asked_to_sign"),
   askToSign: opRef("ask_to_sign"),
   beforeDeletion: opRef("before_deletion"),
+  bringings: opRef("bringings"),
   caseReadiness: opRef("case_readiness"),
+  checkAgain: opRef("check_again"),
   checkCase: opRef("check_case"),
   checkHomeDetails: opRef("check_home_details"),
   chooseCredit: opRef("choose_credit"),
   citationsMoved: opRef("citations_moved"),
   claimsSetAside: opRef("claims_set_aside"),
+  clearFlag: opRef("clear_flag"),
   commentOnDraft: opRef("comment_on_case_draft"),
   commentsOnDraft: opRef("comments_on_case_draft"),
+  completeWith: opRef("complete_with"),
   courtNotice: opRef("court_notice"),
   creditAsked: opRef("credit_asked"),
   credits: opRef("credits"),
@@ -183,27 +232,46 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   determinations: opRef("determinations"),
   discardItems: opRef("discard_items"),
   docketOwes: opRef("docket_owes"),
+  docketSeen: opRef("docket_seen"),
+  docketWatch: opRef("docket_watch"),
   drafts: opRef("case_drafts"),
   drawCopy: opRef("draw_review_copy"),
   endHold: opRef("end_hold"),
   exportReviewCopy: opRef("export_review_copy"),
+  expungeDocketEntry: opRef("expunge_docket_entry"),
   expungeFromChecks: opRef("expunge_from_checks"),
   expungeFromDocket: opRef("expunge_from_docket"),
   expungeFromDocketInbox: opRef("expunge_from_docket_inbox"),
   expungeFromDraft: opRef("expunge_from_case_draft"),
+  expungeImported: opRef("expunge_imported"),
   expungeMyCredit: opRef("expunge_my_credit"),
   expungeReasons: opRef("expunge_reasons"),
+  fileMaterials: opRef("file_materials"),
   fileSubmission: opRef("file_submission"),
   fileToDocket: opRef("file_to_docket"),
   filings: opRef("filings"),
+  finishFiles: opRef("finish_files"),
+  flagImported: opRef("flag_imported"),
   goOnPublishing: opRef("go_on_publishing"),
   grantReview: opRef("grant_review"),
   grants: opRef("review_grants"),
   heldDocument: opRef("held_document"),
   homeDetails: opRef("home_details"),
+  importedCalculations: opRef("imported_calculations"),
+  importedCase: opRef("imported_case"),
+  importedCases: opRef("imported_cases"),
+  importedCheck: opRef("imported_check"),
+  importedEdition: opRef("imported_edition"),
+  importedEditions: opRef("imported_editions"),
+  importedFindings: opRef("imported_findings"),
+  importedGaps: opRef("imported_gaps"),
+  importedMaterials: opRef("imported_materials"),
+  importFromAddress: opRef("import_from_address"),
+  importHistory: opRef("import_history"),
   inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
   judgeThinking: opRef("judge_thinking"),
+  keepAcceptance: opRef("keep_acceptance"),
   keptVersions: opRef("kept_draft_versions"),
   keyRoster: opRef("key_roster"),
   leaveOutOfCase: opRef("leave_out_of_case"),
@@ -213,6 +281,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   markPressure: opRef("mark_pressure"),
   milestones: opRef("milestones"),
   numbersSaid: opRef("numbers_said"),
+  openBringing: opRef("open_bringing"),
   openDraftings: opRef("open_draftings"),
   openSuggestedResponses: opRef("open_suggested_responses"),
   outcomesCarried: opRef("outcomes_carried"),
@@ -226,10 +295,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   prepareEntry: opRef("prepare_entry"),
   projectActions: opRef("project_actions"),
   projectStanding: opRef("project_standing"),
+  putPiece: opRef("put_piece"),
   questionHistory: opRef("question_history"),
   readCandidate: opRef("read_candidate"),
   readCase: opRef("read_case"),
   readDocket: opRef("read_docket"),
+  readDocketNow: opRef("read_docket_now"),
   readDraft: opRef("read_case_draft"),
   readFeed: opRef("read_feed"),
   readFiling: opRef("read_filing"),
@@ -244,6 +315,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordReading: opRef("record_review_reading"),
   registerOwnKey: opRef("register_own_key"),
   reports: opRef("reports"),
+  reruns: opRef("reruns"),
   restateFiling: opRef("restate_filing"),
   restoreLeg: opRef("restore_leg"),
   revokeReview: opRef("revoke_review"),
@@ -263,15 +335,22 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stances: opRef("project_stances"),
   standingOf: opRef("standing_of"),
   startDraft: opRef("start_case_draft"),
+  startRerun: opRef("start_rerun"),
+  stopBringing: opRef("stop_bringing"),
+  stopWatching: opRef("stop_watching"),
   subjectsOf: opRef("subjects_of"),
   takeBackFiling: opRef("take_back_filing"),
+  takeUpBringing: opRef("take_up_bringing"),
   takeUpDraft: opRef("take_up_case_draft"),
   takeUpDrafting: opRef("take_up_drafting"),
   takeUpResponse: opRef("take_up_response"),
   thinkingJudged: opRef("thinking_judged"),
   timeline: opRef("timeline"),
   toldOfCourt: opRef("told_of_court"),
+  watchDocket: opRef("watch_docket"),
+  weighImported: opRef("weigh_imported"),
   whatToSign: opRef("what_to_sign"),
+  withdrawAcceptance: opRef("withdraw_acceptance"),
   withdrawEditions: opRef("withdraw_editions"),
   withdrawLeg: opRef("withdraw_leg"),
   withdrawMark: opRef("withdraw_photo_mark"),

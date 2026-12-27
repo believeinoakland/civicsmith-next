@@ -9,6 +9,7 @@ import { defineScreen } from "@civicsmith/ui-shell";
 import { theCase as theCaseImpl } from "./src/case.ts";
 import { ceremony as ceremonyImpl } from "./src/ceremony.ts";
 import { docket as docketImpl } from "./src/docket.ts";
+import { importedCase as importedCaseImpl } from "./src/imported.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 // ---- preparing a case ----
@@ -58,3 +59,18 @@ export const ceremony: AnyScreen = defineScreen(ceremonyImpl);
  *  opens the kinds `case` and `filing`. */
 // canon:bpbtr1 — Docket
 export const docket: AnyScreen = defineScreen(docketImpl);
+
+// ---- other teams' cases ----
+
+/** The cases of other teams that this team holds, at `/app/imported-case`, where one is brought in, by its publisher's
+ *  address or from files, and what is being brought in stands with how far it has come; and one of them, read-only, at
+ *  `/app/imported-case/<imported>`, its newest edition, or at `/app/imported-case/<imported>/<edition>`. The band and each
+ *  finding say whose it is and at which edition. Each finding says how it recreated, by a mark and a word of its own,
+ *  with what differs, what is missing and what the check doesn't show; its strength as published stands beside this
+ *  team's own bar, or a project's. The team accepts what recreated, by finding or all of it, once each gap is spoken to,
+ *  and is told what was left out; keeps or withdraws that; and flags an issue. What the publisher did since is told as
+ *  verified or as only listed, and a docket never read as that. The case is read under another lens; its work is done
+ *  again in a project, which goes on there; and a question that is to rest on a finding is led to. It opens the kinds
+ *  `imported_case`, `imported_edition`, by its id alone among those held, and `bringing`, lit in its list. */
+// canon:czthvc — Another team's case
+export const importedCase: AnyScreen = defineScreen(importedCaseImpl);

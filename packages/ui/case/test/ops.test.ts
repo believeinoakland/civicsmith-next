@@ -21,6 +21,9 @@ import * as docket from "@civicsmith/slice-docket";
 import * as docketInbox from "@civicsmith/slice-docket-inbox";
 import * as docketSigning from "@civicsmith/slice-docket-signing";
 import * as find from "@civicsmith/slice-find";
+import * as imports from "@civicsmith/slice-import";
+import * as arrivals from "@civicsmith/slice-import-arrivals";
+import * as lenses from "@civicsmith/slice-import-lens";
 import * as looks from "@civicsmith/slice-looks";
 import * as journal from "@civicsmith/slice-project-journal";
 import * as stancesOf from "@civicsmith/slice-project-stances";
@@ -43,7 +46,7 @@ test("every op these screens ask for is the one its owner has under that name", 
       ...{ ...preparation, ...citing, ...contradiction, ...determining, ...stancesOf, ...projects },
       ...{ ...publicRead, ...looks, ...reading, ...copies, ...success, ...time },
       ...{ ...inbox, ...text, ...evidence, ...renditions, ...feed, ...credentials, ...signing, ...journal },
-      ...{ ...docket, ...docketInbox, ...docketSigning, ...find },
+      ...{ ...docket, ...docketInbox, ...docketSigning, ...find, ...imports, ...arrivals, ...lenses },
     } as unknown as Parameters<typeof misnamed>[1]),
     [],
   );
