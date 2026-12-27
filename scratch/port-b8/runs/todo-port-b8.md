@@ -85,3 +85,4 @@
 - J2 DONE sm-b8-aide 5a7f7bfab; flaw raised on slice/answer-check checkProposed; branch HANDED to #9. Left to me: 1100, 1097, last handover
 - 1100 MERGED
 - 1097 failed ci: a storage timeout in slice/counsel-packets' tests (apart lacking); mended there, pushed
+- 1097 MERGED. All of Port B #8's is in; #9 keeps the handover page. STOPPED
