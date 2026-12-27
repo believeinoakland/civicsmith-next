@@ -355,15 +355,25 @@ function outsideOf(shown: C.PacketShown, holds: Holds): object {
     },
   };
 }
+/** What a version must disclose as it stands now, by what the call sees of its pins. */
+function owedBy(eyes: Eyes, known: Known, version: number) {
+  const made = eyes.made(known.versions);
+  const held = pinsOf(eyes.state, known.packet.packet, version).filter((pin) => eyes.sees(pin, made) === "seen");
+  return disclosedBy(eyes, known.packet, held);
+}
+type Owed = ReturnType<typeof owedBy>;
 /** Whether the call may still see all that a version pins, all it must disclose and every document its chronology cites,
  *  asked at once, after whatever was waited for. */
-function stillWhole(eyes: Eyes, known: Known, version: number, { whatTheyDid, whatWeDid }: Holds["chronology"]) {
-  const pins = pinsOf(eyes.state, known.packet.packet, version);
-  const made = eyes.made(known.versions);
-  const held = pins.filter((pin) => eyes.sees(pin, made) === "seen");
+function stillWhole(
+  eyes: Eyes,
+  known: Known,
+  version: number,
+  owed: Owed,
+  { whatTheyDid, whatWeDid }: Holds["chronology"],
+) {
   return (
-    eyes.whole(pins, made) &&
-    !disclosedBy(eyes, known.packet, held).withheld &&
+    eyes.whole(pinsOf(eyes.state, known.packet.packet, version), eyes.made(known.versions)) &&
+    !owed.withheld &&
     [...whatTheyDid, ...whatWeDid].every(({ cites }) => cites.every(({ document }) => eyes.couldSee(document)))
   );
 }
@@ -402,6 +412,8 @@ export async function exportRun(
   if (known === null || one === undefined) return refuseAt("packet_unknown", asked.packet);
   const joined = actsIn(state, ctx, known.packet.project);
   if (joined !== null) return refuse(joined);
+  // Taken before anything is waited for, since it holds what other teams say of themselves, which may be expunged here.
+  const owedFirst = owedBy(eyes, known, asked.version);
   const shown = await shownOf(eyes, known, asked.version);
   if (shown === null) return refuseAt("packet_unknown", asked.packet);
   const { holds } = shown;
@@ -412,12 +424,14 @@ export async function exportRun(
   const still = new EyesOf(state, ctx);
   const now = still.packet(asked.packet);
   if (now === null) return refuseAt("packet_unknown", asked.packet);
-  if (!stillWhole(still, now, asked.version, holds.chronology)) return refuseAt("packet_withheld", asked.packet);
+  const owed = owedBy(still, now, asked.version);
+  if (!stillWhole(still, now, asked.version, owed, holds.chronology)) return refuseAt("packet_withheld", asked.packet);
   const place = actsIn(state, ctx, known.packet.project);
   if (place !== null) return refuse(place);
   // No file carries words that went while it was made: it is made again.
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  if (isRewritten(eyes, still, now, shown, late)) return exportRun(state, ctx, asked);
+  if (JSON.stringify(owedFirst) !== JSON.stringify(owed) || isRewritten(eyes, still, now, shown, late))
+    return exportRun(state, ctx, asked);
   // What the action says of itself may have been written anew since the version was made.
   const action = shown.action === null ? null : still.action(shown.action);
   const about = pinsOf(state, now.packet.packet, asked.version).map(({ named }) => named);
