@@ -244,20 +244,25 @@ function aloneCounts(state: State, within: CallContext | null, rule: Rule, read:
   return counts(answer.reason) && (laterVersions.length === 0 || laterVersions.some(({ id }) => counts(id)));
 }
 
-/** What displaces a portion on a day, of the overrides that count here alone; an override whose end or whose own force
- *  isn't known leaves it undetermined. */
-function displacedOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+/** Each override of a portion on a day that counts here and isn't over: whether it is `on`, or `unsure`, since its end or
+ *  its own force isn't known. */
+function displacing(state: State, within: CallContext | null, rule: Rule, date: string) {
   const { norm, portion } = rule;
-  if (portion === null) return null;
+  if (portion === null) return [];
   const read = overridesAt(state.given.norms, state.given.whole(), { norm, path: portion as PortionPath, date });
-  const standing = (read.ok ? read.value : [])
+  return (read.ok ? read.value : [])
     .filter(({ override }) => answerCounts(state, within, rule, [override.by, override.cites]))
-    .map(({ override: { by }, own, ends }) => {
+    .flatMap(({ override: { by }, own, ends }) => {
       const ended = ends.filter((one) => answerCounts(state, within, rule, one.by)).map((one) => one.ended);
-      const isOff = own === "not_in_force" || ended.includes("yes");
+      if (own === "not_in_force" || ended.includes("yes")) return [];
       const isUnsure = own === "undetermined" || ended.includes("undetermined");
-      return { by, is: isOff ? "off" : isUnsure ? "unsure" : "on" };
+      return [{ by, is: isUnsure ? ("unsure" as const) : ("on" as const) }];
     });
+}
+/** What displaces a portion on a day, of the overrides that count here alone; one of which that isn't known leaves it
+ *  undetermined. */
+function displacedOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
+  const standing = displacing(state, within, rule, date);
   const on = standing.find(({ is }) => is === "on") ?? standing.find(({ is }) => is === "unsure");
   if (on === undefined) return null;
   return on.is === "on"
@@ -332,19 +337,37 @@ const bindsTold = (read: BindingRead): Told =>
     ? { reads: "yes" }
     : { reads: "not_known", why: read.answer === "benchmark" ? "benchmark_declared" : read.why };
 
-/** What overrode the portion on a day: each by the key the list gives that law, and `null` where it can't be told. */
-function overridingOn(state: State, list: RuleList, answer: InForceAnswer | null): RuleStands["overriding"] {
+/** What overrode the portion on a day: each by the key the list gives that law, and `null` where it can't be told. The
+ *  answer names one alone, and another beside it may be one that the list doesn't name. */
+function overridingOn(
+  state: State,
+  within: CallContext | null,
+  rule: Rule,
+  list: RuleList,
+  date: string,
+): RuleStands["overriding"] {
+  const answer = forceOn(state, within, rule, date);
   if (answer === null || answer.answer === "undetermined") return null;
   if (!("overriddenBy" in answer.reason)) return [];
-  const by = answer.reason.overriddenBy;
+  const all = displacing(state, within, rule, date);
+  if (all.some(({ is }) => is === "unsure")) return null;
   const { norms, whole } = state.given;
-  const [held, at] = [normOf(norms, whole(), by.norm), portionOf(norms, whole(), by.norm, by.path)];
-  if (!held.ok) return null;
-  const said = at.ok ? textAt(state, at.value.passage as Passage<Id<string>>) : null;
-  const isLaw = ({ text, printings }: RuleList["laws"][number]) =>
-    said !== null && [text, ...printings].some((words) => sameRuleText(words, said.words));
-  return [{ law: list.laws.find(isLaw)?.law ?? null, citation: held.value.citation }];
+  const each = [answer.reason.overriddenBy, ...all.map(({ by }) => by)].map((by) => {
+    const [held, at] = [normOf(norms, whole(), by.norm), portionOf(norms, whole(), by.norm, by.path)];
+    if (!held.ok) return null;
+    const said = at.ok ? textAt(state, at.value.passage as Passage<Id<string>>) : null;
+    const isLaw = ({ text, printings }: RuleList["laws"][number]) =>
+      said !== null && [text, ...printings].some((words) => sameRuleText(words, said.words));
+    return { law: list.laws.find(isLaw)?.law ?? null, citation: held.value.citation };
+  });
+  const told = each.filter((one) => one !== null);
+  return told.length < each.length
+    ? null
+    : told.filter((one, n) => told.findIndex((other) => sameLaw(one, other)) === n);
 }
+type Overriding = NonNullable<RuleStands["overriding"]>[number];
+const sameLaw = (one: Overriding, other: Overriding): boolean =>
+  one.law === other.law && one.citation === other.citation;
 
 /** The kinds of norm that another law of a list may be. */
 const LAWS = ["statute", "regulation", "ordinance", "court", "agency"] as const;
@@ -426,8 +449,7 @@ export function standsThen(
     days === null ? UNDATED : lawTold(state, within, pair.project, law, on);
   const laws = Object.fromEntries(list.laws.map((law) => [law.law, lawOn(law)]));
   if (days === null) return { ...stoodThen(state, within, pair, days), overriding: null, laws };
-  const forces = on.map((date) => forceOn(state, within, pair, date));
-  const [over, overLast] = [forces[0], forces.at(-1)].map((force) => overridingOn(state, list, force ?? null));
+  const [over, overLast] = [days.first, days.last].map((date) => overridingOn(state, within, pair, list, date));
   const isAlike = JSON.stringify(over) === JSON.stringify(overLast);
   return {
     ...stoodThen(state, within, pair, days),

@@ -2,24 +2,25 @@
 // a paper that couldn't be read as it went, an office corrected, a calendar corrected, and a paper left out for what isn't
 // so any more.
 import assert from "node:assert/strict";
-import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS } from "@civicsmith/world";
-import { bring, limit } from "@civicsmith/world/intake-capture";
+import { TIPS } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
 import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
+  BYLAW,
   begun,
   COMPLAINTS,
   certified,
   contract,
-  day,
+  declared,
   eventAlso,
   eventOn,
   expunge,
@@ -192,47 +193,44 @@ export const Cases = casesObject({
     },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-  "another law that frees the act frees it no more where that was overridden on the day, by what counts in the project":
-    async (state, env) => {
-      const w = world(state, env);
-      const { of, contract: paper } = await begun(w, contract("£72,000", "The Supplier is a public body."));
-      const statute = async (citation: string, words: string) => {
-        const { document } = await bring(w, `${citation}.\n\n${words}`);
-        const text = [0, 1].map((n) => ({ document, extent: paragraph(n) }));
-        const bound = (date: string) => ({ stated: true, date: day(date), cites: text[0] });
-        const { id } = await w.done("ann", declareNorm, {
-          ...{ citation, kind: "statute", issuer: { name: "The Legislature" }, held: { state: "text", text } },
-          copy: { declared: "official", saysOfItself: [], currentThrough: null },
-          period: { start: bound("2010-01-01"), end: bound("2027-12-31") },
-          ...{
-            basis: null,
-            supersedes: null,
-            reason: "It is the law.",
-            inquiry: null,
-            restrictedTo: null,
-            detail: null,
-          },
-        } as never);
-        await w.done("ann", holdPortion, { norm: id, path: "1", passage: text[1], requires: [] } as never);
-        return { document, at: { norm: id, path: "1" } };
-      };
-      const freeing = "A contract between a town and another public body needs no approval by the town's board.";
-      const act = await statute("Test Stat. § 4.9", freeing);
-      await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
-      await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
-      const { noVote, noOrder } = await certified(w);
-      await laid(w, of, "approved_first", noVote);
-      await laid(w, of, "named_in_order", noOrder);
-      assert.equal((await read(w, of)).reads, "asked_nothing");
-      const later = await statute("Test Stat. § 5.2", "Section 4.9 frees no contract signed in 2026.");
-      await w.done("ann", recordOverride, {
-        ...{ by: later.at, target: act.at, until: { revision: true }, reason: "It says so." },
-        cites: { document: later.document, extent: paragraph(1) },
-      } as never);
-      assert.equal((await read(w, of)).reads, "not_followed");
-      await limit(w, later.document, [DUES]);
-      assert.equal((await read(w, of)).reads, "undetermined", "what told of it counts here no more, and that is held");
-    },
+  "a portion overridden by a law that the list names is read by its exception, and by another gives no outcome": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const ofPortion = { text: BYLAW, citation: "P.E.B.L. §" };
+    const { of: whole, text, contract: paper } = await begun(w, undefined, undefined, null, ofPortion);
+    const portion = async (norm: string, path: string, document: string) => {
+      const passage = { document, extent: paragraph(0) };
+      await w.done("ann", holdPortion, { norm, path, passage, requires: [] } as never);
+      return { norm, path };
+    };
+    const target = await portion(whole.norm, "21", text);
+    const of = { ...whole, portion: "21" as never };
+    await laid(w, of, "over_limit", await price(w, paper));
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    const { noVote, noOrder } = await certified(w);
+    await laid(w, of, "approved_first", noVote);
+    const { norm } = await laid(w, of, "named_in_order", noOrder);
+    assert.equal(norm.reads, "not_followed");
+    const overrides = async (citation: string, words: string) => {
+      const { document } = await bring(w, words);
+      const by = await portion(await declared(w, document, "2010-01-01", undefined, citation), "1", document);
+      const cites = { document, extent: paragraph(0) };
+      const until = { revision: true };
+      return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
+    };
+    const named = "A contract between a town and another public body needs no approval by the town's board.";
+    await overrides("Test Stat. § 4.9", named);
+    const told = async () => {
+      const { reads, shows } = await read(w, of);
+      return [reads, "none" in shows ? shows.none : null];
+    };
+    // The list reads that law by the exception it makes, which frees no contract with a private company.
+    assert.deepEqual(await told(), ["not_followed", null]);
+    await overrides("Test Stat. § 5.2", "Section 21 asks nothing of a contract signed in 2026.");
+    assert.deepEqual(await told(), [null, "overridden"]);
+  },
 
   // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
   "a limit counted over a day that the team corrected isn't known, and one counted over none is": async (
