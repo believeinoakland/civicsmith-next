@@ -15,10 +15,12 @@ import { isObject } from "./values.ts";
  *  where the words themselves say what a number in them is. `isLoose` where a name may be another number's: then a number
  *  is only looked for that is as long as a telephone's and isn't written as one of another kind is. Words that the same
  *  names stand beside are given the same list. `isKey` where the words are what a reader knows a thing by: an identifier,
- *  which no loose name makes a telephone's. */
+ *  which no loose name makes a telephone's. `before` is what stands right before them in their row or above them, which
+ *  may say that a number at their beginning is another thing's. */
 export type Beside = {
   readonly leads: readonly string[];
   readonly words: string;
+  readonly before?: string;
   readonly isLoose?: true;
   readonly isKey?: true;
 };
@@ -108,11 +110,11 @@ function* underAny(rows: readonly (readonly string[])[]): Iterable<Beside> {
   if (leads.length === 0) return;
   for (const row of rows.slice(first))
     if (widths.size > 1 || !widths.has(row.length))
-      for (const words of row) if (hasLong(words)) yield { leads, words, isLoose: true };
+      for (const [n, words] of row.entries())
+        if (hasLong(words)) yield { leads, words, before: `${row[n - 1] ?? ""}\t`, isLoose: true };
 }
 /** The numbers of lines of which nothing tells which are cells, or of which column. `isPage` where a line may hold several
- *  cells: its headings are the words above that can head a column, and of a line that is a number alone the line right
- *  above it. Else each line is a cell, and the lines without a long number above the first of a table are its headings, but
+ *  cells: its headings are the lines above that are made up of heading words alone. Else each line is a cell, and the lines without a long number above the first of a table are its headings, but
  *  for the last of three or more, which names its row; that one and the line right above any other number are that
  *  number's alone. */
 function* underLines(lines: readonly string[], isPage: boolean, headings: TelephoneHeadings): Iterable<Beside> {
@@ -133,13 +135,13 @@ function* underLines(lines: readonly string[], isPage: boolean, headings: Teleph
     if (isNew || found.length > 0) heads = [...new Set(found)];
     const before = line.slice(0, line.search(/\d/));
     const isAlone = !/\p{L}/u.test(line);
-    const own = !isPage || isAlone ? labels(above.slice(-1)) : [];
-    const isSum = headings.isTotal(isAlone ? (above.at(-1) ?? "") : before);
+    const own = isPage ? [] : labels(above.slice(-1));
+    const upon = isAlone ? `${above.at(-1) ?? ""}\n` : "";
+    const isSum = headings.isTotal(isAlone ? upon : before);
     above = [];
     since = 0;
     if (isSum) continue;
-    if (own.length > 0) yield { leads: own, words: line, isLoose: true };
-    if (heads.length > 0) yield { leads: heads, words: line, isLoose: true };
+    for (const leads of [own, heads]) if (leads.length > 0) yield { leads, words: line, before: upon, isLoose: true };
   }
 }
 /** Whether a line is a piece of a sentence, and heads nothing: more than two words, most of which begin small. */
@@ -234,5 +236,5 @@ function leadsOf(beside: CellBeside | undefined, words: string): readonly Beside
   if (beside === undefined || !DIGITS.test(words)) return [];
   const ofRow = [beside.row, beside.before].flatMap((before) => (before ? [`${before}\t`] : []));
   const under: Beside = { leads: labels(beside.column), words };
-  return SUM.test(words) ? [under] : [under, { leads: ofRow, words, isLoose: true }];
+  return SUM.test(words) ? [under] : [under, { leads: ofRow, words, before: beside.before, isLoose: true }];
 }

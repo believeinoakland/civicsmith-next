@@ -1,6 +1,6 @@
-// Which words of a line that isn't parted into cells can stand over a column of telephone numbers, as on a page of a
-// PDF: a word for a telephone is as often a piece of a name or of a sentence.
-import type { TelephoneHeadings, View } from "../contract.ts";
+// Which words of a line that isn't parted into cells stand over a column of telephone numbers, as on a page of a PDF, and
+// what the words right before a figure say of it: a word for a telephone is as often a piece of a name or of a sentence.
+import type { LanguageWordKind, TelephoneHeadings, View } from "../contract.ts";
 import { compile, isObj, type Raw } from "./checks.ts";
 import { contactFinder, headingLabel } from "./contacts.ts";
 import { languageWords } from "./languages/words.ts";
@@ -10,15 +10,19 @@ import { wordPiece } from "./localities.ts";
 const PLAIN = "612 345 678";
 /** Letters that are no word of any list. */
 const NO_WORD = "qxq";
-/** The most words of a piece of a line that heads several columns; more are a sentence. */
+/** The most words before a figure that may say it is a sum. */
 const WORDS_MOST = 12;
-/** What parts a line's cells: a tab, a sign, or more blanks than one. */
-const CELLS = /[\t,;|/]|[^\S\t]{2,}/;
+/** The most words of one heading in the lists: "social security number". */
+const TOGETHER = 3;
 /** What the columns beside a telephone's are, by their role in a list of a body's people. */
 const BESIDE = new Set(["name", "title", "address", "postal_code", "employee_id"]);
 
-/** Words of a piece that stand together, each naming a telephone. */
-type Named = { readonly at: number; readonly end: number; readonly leads: readonly string[] };
+/** What a word of a line of headings is: a telephone's by itself (`plain`) or by a colon (`side`); what heads another
+ *  column, `beside` and `extension` where a telephone's as a rule stands beside it; and what joins or goes on from them. */
+type Is = "plain" | "side" | "beside" | "extension" | "who" | "fact" | "number" | "joining" | "within";
+type Word = { readonly is: Is; readonly leads: readonly string[]; readonly isClose: boolean };
+
+const wordsOf = (text: string) => [...text.matchAll(/\p{L}[\p{L}\p{M}'’-]*/gu)];
 
 export function telephoneHeadings(view: View): TelephoneHeadings {
   const finder = contactFinder(view);
@@ -32,68 +36,115 @@ export function telephoneHeadings(view: View): TelephoneHeadings {
   /** Whether words say so with neither a colon nor brackets, as "phone" does and "home" doesn't. */
   const isPlain = (words: string): boolean => isPhone(`${PLAIN} ${words}`);
 
-  const small = new RegExp(`^${wordPiece(view, "connectors", "conjunctions")}$`, "iu");
   const words = languageWords(view);
-  const listed = words.ok ? words.words.words : null;
+  const patterns = (kind: LanguageWordKind, value?: string): readonly RegExp[] =>
+    (words.ok ? words.words.words[kind] : [])
+      .filter((one) => value === undefined || one.value === value)
+      .map(({ pattern }) => new RegExp(`^(?:${pattern.re})$`, "iu"));
   const vocabulary: Raw = view["vocabulary"];
   const headers: Raw = isObj(vocabulary) ? vocabulary["roster_headers"] : null;
-  const roster = (Array.isArray(headers) ? headers : []).flatMap((one: Raw) =>
-    isObj(one) && BESIDE.has(String(one["role"])) ? [compile(one["pattern"])] : [],
-  );
-  const others = [
-    ...(listed?.other_address_heading_words ?? []),
-    ...(listed?.address_heading_words ?? []).filter(({ value }) => value === "address"),
-  ].map(({ pattern }) => new RegExp(`^(?:${pattern.re})$`, "iu"));
-  const extension = new RegExp(`^${wordPiece(view, "extension_words")}$`, "iu");
-  const isBeside = (word: string): boolean => [...roster, ...others, extension].some((one) => one?.test(word) === true);
-  const totals = (listed?.counting_heading_words ?? []).map(({ pattern }) => new RegExp(`^(?:${pattern.re})$`, "iu"));
+  const roster = (of: (role: string) => boolean) =>
+    (Array.isArray(headers) ? headers : []).flatMap((one: Raw) =>
+      isObj(one) && of(String(one["role"])) ? (compile(one["pattern"]) ?? []) : [],
+    );
+  const list = (value: Is | "name") => patterns("list_heading_words", value);
+  const references = patterns("reference_words");
+  const others: readonly (readonly [Is, readonly RegExp[]])[] = [
+    [
+      "beside",
+      [
+        ...list("name"),
+        ...roster((role) => BESIDE.has(role)),
+        ...patterns("other_address_heading_words"),
+        ...patterns("address_heading_words", "address"),
+      ],
+    ],
+    ["extension", patterns("extension_words")],
+    ["who", list("who")],
+    ["fact", [...list("fact"), ...roster((role) => !BESIDE.has(role)), ...patterns("parcel_words")]],
+    ["number", list("number")],
+    ["joining", list("joining")],
+    ["within", list("within")],
+  ];
+  const fits = (all: readonly RegExp[], text: string): boolean => all.some((one) => one.test(text));
+  /** What words that no telephone has are together, `null` where they are no heading. */
+  const headed = (text: string, count: number): Is | null =>
+    others.find(([, all]) => fits(all, text))?.[0] ?? (count > 1 && fits(references, text) ? "fact" : null);
 
-  function namedIn(all: readonly string[]): readonly Named[] {
-    const named: { at: number; end: number; leads: string[] }[] = [];
-    for (const [n, word] of all.entries()) {
-      const before = all[n - 1];
-      const isOne = isLabel(word);
-      // "Contact number", but not "phone" with whatever word stands after it.
-      const isPair = !isOne && before !== undefined && isLabel(`${before} ${word}`) && !isLabel(`${before} ${NO_WORD}`);
-      if (!isOne && !isPair) continue;
-      const at = isPair ? n - 1 : n;
-      const leads = [headingLabel(isPair ? `${before} ${word}` : word)];
-      const last = named.at(-1);
-      if (last !== undefined && last.end >= at) {
-        last.end = n + 1;
-        last.leads.push(...leads);
-      } else named.push({ at, end: n + 1, leads });
+  /** The words of a line of headings, `null` where one of its words is none. */
+  function headingsOf(line: string): readonly Word[] | null {
+    const all = wordsOf(line);
+    const read: Word[] = [];
+    for (let at = 0; at < all.length; ) {
+      const textOf = (count: number) => all.slice(at, at + count).map(([word]) => word.replace(/['’]s?$/, ""));
+      const before = all[at - 1];
+      const gap = before === undefined ? "" : line.slice(before.index + before[0].length, all[at]?.index);
+      const isClose = /^[^\S\t]$/.test(gap);
+      let count = Math.min(TOGETHER, all.length - at);
+      // "Phone Address" is two headings, and no address of one kind.
+      for (; count > 1; count--)
+        if (!textOf(count).some(isPlain) && headed(textOf(count).join(" "), count) !== null) break;
+      const [word = "", next = ""] = textOf(2);
+      const isNumbered = fits(list("number"), next);
+      const isTold = isLabel(isNumbered ? `${word} ${next}` : word);
+      if (count === 1 && isTold) {
+        const leads = [word, ...(isNumbered ? [`${word} ${next}`] : [])].filter(isLabel).map(headingLabel);
+        read.push({ is: isNumbered || (isPlain(word) && !isAnother(word, next)) ? "plain" : "side", leads, isClose });
+      } else {
+        const is = headed(textOf(count).join(" "), count);
+        if (is === null) return null;
+        read.push({ is, leads: [], isClose });
+      }
+      at += count;
     }
-    return named;
+    return read;
   }
+  /** "Mobile" before "home" is no telephone, by the finder's own word for it. */
+  const isAnother = (word: string, next: string): boolean =>
+    next !== "" && isPlain(`${word} ${NO_WORD}`) && !isPlain(`${word} ${next}`);
+
+  const reference = new RegExp(
+    `(?<![\\p{L}\\p{N}])${wordPiece(view, "reference_words", "parcel_words")}(?!\\p{L})[-\\s:.#]*$`,
+    "iu",
+  );
+  // The language's own "no.", written out.
+  const numbered = (words.ok ? words.words.words.list_heading_words : []).flatMap(({ value, pattern }) =>
+    value === "number" && /^\p{L}+$/u.test(pattern.re) ? [pattern.re] : [],
+  );
+  const isThing = (word: string): boolean =>
+    fits(references, word) || numbered.some((number) => fits(references, `${word} ${number}`));
+  const [before, after] = [patterns("counting_heading_words", "before"), patterns("counting_heading_words", "after")];
+  const totals = patterns("totals");
 
   return {
     inLine: (line) => {
       if (/[.!?;]\s*$/.test(line) && !/\b\p{L}{1,4}\.\s*$/u.test(line)) return [];
-      const pieces = line.split(CELLS).map((piece) => piece.match(/\p{L}[\p{L}\p{M}'’-]*/gu) ?? []);
-      const all = pieces.flat();
-      // A small word that joins others makes a name or a sentence of them.
-      if (all.some((word) => small.test(word))) return [];
-      const isOver = all.some(isBeside);
-      return pieces.flatMap((piece) =>
-        piece.length > WORDS_MOST
-          ? []
-          : namedIn(piece).flatMap(({ at, end, leads }) => {
-              const after = piece.slice(end, end + 2).join(" ");
-              if (after !== "" && others.some((one) => one.test(piece[end] ?? ""))) return [];
-              // "Mobile" before "Home" is no telephone, by the finder's own word for it.
-              const isAnother = piece
-                .slice(at, end)
-                .some((word, n) => isPlain(word) && !isPlain(piece.slice(at + n, end + 2).join(" ")));
-              const isAlone = at === 0 && end === piece.length;
-              const isSure = !isAnother && (isAlone || (at > 0 && piece.slice(at, end).some(isPlain)));
-              return isOver || isSure ? leads : [];
-            }),
-      );
+      const all = headingsOf(line);
+      const ends = [all?.[0]?.is, all?.at(-1)?.is];
+      if (all === null || ends.includes("joining") || ends.includes("within")) return [];
+      const isBeside = all.some(({ is }) => is === "beside" || is === "extension");
+      const isOfPeople = isBeside || all.some(({ is }) => is === "who");
+      const isAlone = all.filter(({ is }) => is !== "number").length === 1;
+      return all.flatMap(({ is, leads }, n) => {
+        const next = all[n + 1];
+        if (leads.length === 0 || all[n - 1]?.is === "within") return [];
+        const goesOn = next !== undefined && !["plain", "side", "number", "joining"].includes(next.is);
+        if (is === "plain") return isOfPeople || !goesOn ? leads : [];
+        const isOfNext = next?.is === "beside" && next.isClose;
+        return isAlone || (isBeside && !isOfNext) ? leads : [];
+      });
     },
     isTotal: (written) => {
-      const all = written.match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
-      return all.length <= WORDS_MOST && all.some((word) => totals.some((one) => one.test(word)));
+      const all = wordsOf(written).map(([word]) => word);
+      const [first = "", last = ""] = [all[0], all.at(-1)];
+      if (all.length === 0 || all.length > WORDS_MOST) return false;
+      return all.some((word) => fits(totals, word)) || fits(before, first) || fits(after, last);
+    },
+    isAnothers: (written) => {
+      if (reference.test(written)) return true;
+      const all = wordsOf(written).map(([word]) => word);
+      const last = all.at(-1);
+      return last !== undefined && isThing(last) && (all.every(isThing) || /^\p{Ll}/u.test(last));
     },
   };
 }

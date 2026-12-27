@@ -977,8 +977,8 @@ test("a text is cut of every telephone number and street address, each leaving i
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-test("of a line's words those that can head a column of telephone numbers are told, and no piece of a name or a sentence", () => {
-  const { inLine, isTotal } = telephoneHeadings(viewOf("oakland-alameda"));
+test("of a line of headings the telephone's are told, and none in a name or a sentence; and what a figure's own words say", () => {
+  const { inLine, isTotal, isAnothers } = telephoneHeadings(viewOf("oakland-alameda"));
   for (const [line, ...headings] of [
     ["Name Phone 1 Phone 2", "Phone", "Phone"],
     ["Speaker Phone Room", "Phone"],
@@ -986,6 +986,24 @@ test("of a line's words those that can head a column of telephone numbers are to
     ["Name Home Cell 2025", "Home", "Cell"],
     ["Home", "Home"],
     ["Contact number", "Contact", "Contact number"],
+    ["Name Home Phone Email", "Home", "Phone"],
+    ["Name | Phone | Email Address", "Phone"],
+    ["Home Phone Number", "Phone", "Phone Number"],
+    ["Phone No.", "Phone", "Phone No"],
+    ["Name and Phone", "Phone"],
+    ["Name of Commissioner Phone", "Phone"],
+    ["Name Phone Term of Office", "Phone"],
+    ["Department Telephone", "Telephone"],
+    ["HOMEPHONE", "HOMEPHONE"],
+    ["Oakland Mobile Crisis Team"],
+    ["IT Phone System"],
+    ["New City Phone Contract"],
+    ["Comcast Business Phone"],
+    ["Program Name Home Loans"],
+    ["Vessel Phone Berth"],
+    ["Contact Name"],
+    ["Name Term of Office"],
+    ["and phone number"],
     ["Mobile Home Rent Board"],
     ["Telephone or Zoom"],
     ["Home Loans Program"],
@@ -1001,7 +1019,18 @@ test("of a line's words those that can head a column of telephone numbers are to
       headings.map((one) => `\u2013 ${one}: `),
       line,
     );
-  assert.deepEqual(["Grand total", "Ana Lee"].map(isTotal), [true, false]);
+  assert.deepEqual(["Grand total", "Ana Lee", "Per Olsen"].map(isTotal), [true, false, false]);
+  for (const words of [
+    "Permit ",
+    "Account ",
+    "Case No. ",
+    "Case File ",
+    "Parcel ",
+    "Purchase order ",
+    "Lee, contract ",
+  ])
+    assert.equal(isAnothers(words), true, words);
+  for (const words of ["Ann Lee ", "Jimmy Page ", "Phone "]) assert.equal(isAnothers(words), false, words);
 });
 
 test("a comma that parts a number from the next cell is told from an amount's", () => {

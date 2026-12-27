@@ -607,7 +607,8 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
  *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
- *  pattern writes them. To a word of counting `#` and `%` are words too.
+ *  pattern writes them. To a word of counting `#` and `%` are words too. One more, read by `telephoneHeadings`, is what
+ *  the headings of a list of people are made of (`list_heading_words`).
  *
  *  Six more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
@@ -638,7 +639,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  heading that is these words alone, one blank between them. Of a telephone number it is `word` or `whole`. Of a part
  *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
  *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
- *  as in "address count".
+ *  as in "address count". Of a word that heads a list it is what stands under it: `name`, a name or a title; `who`, the
+ *  person by what they are; or `fact`, any other thing told of one; or else `number`, what follows the name of a number;
+ *  `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -971,22 +974,33 @@ export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const headingLabel: (heading: string) => string = headingLabelImpl;
 
-/** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words can stand over a column
- *  of telephone numbers, so that a piece of a name or of a sentence takes no figure below it. Pure; neither throws.
+/** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words stand over a column of
+ *  telephone numbers. It is for whoever keeps what it reads, where nobody can say that a figure is no number: in doubt
+ *  nothing is a heading. Pure; none throws.
  *
- *  `inLine` answers their labels, as `headingLabel` writes them, in the line's order; none for "Mobile Home Rent Board",
- *  "Telephone or Zoom" or "Roll Call". Blanks, tabs, commas and the like part its pieces. A word that says so with no
- *  colon, as "phone" and "mobile" do in `contactFinder`, counts, but not at the start of a longer piece, nor before what
- *  it is no telephone's before, "mobile home". One that a colon alone makes so, as "home", "office" or "call", counts
- *  where it is all of its piece. Any counts beside the heading of another column of a list of people: a name, a title, an
- *  address, an e-mail address or an extension. None does in a line with "of", "or" and the like, or that ends as a
- *  sentence. In doubt a plain word counts and the other kind doesn't.
+ *  `inLine` answers their labels, as `headingLabel` writes them, in the line's order. A line of headings is one made up of
+ *  heading words alone (`list_heading_words`, the words of a telephone, an address, an e-mail address or an extension, a
+ *  parcel's, "case no." and the like, the profiles' `roster_headers`), however they are parted, with "and", "of", "no." and
+ *  "number" among them: "Name and Phone", "Name Phone Term of Office", "Phone Number". Any other word makes a name or a
+ *  sentence of it, and it answers none: "Oakland Mobile Crisis Team", "Telephone or Zoom", and "Vessel Phone Berth" too.
+ *  In such a line a word that says so with no colon, as "phone" and "mobile" do in `contactFinder`, counts at the line's
+ *  end, before "number" or another such word, and anywhere beside a name, who is listed, an address, an e-mail address or
+ *  an extension; not before what it is no telephone's before, "mobile home". One that a colon alone makes so, as "home",
+ *  "office" or "contact", counts where the line is it alone, or beside a name, a title, one of those addresses or an
+ *  extension, but not right before one, "Home Address". None counts after "of". A name made of such words alone,
+ *  "Department Telephone", can't be told from a heading and counts.
  *
- *  `isTotal` says whether the words before a figure count or sum up, as "Grand total" does. */
+ *  `isTotal` says whether the words before a figure count or sum up, as "Grand total" does and "Per Olsen" doesn't.
+ *
+ *  `isAnothers` says whether the words that stand between a figure and what is before it on its line name another thing's
+ *  number: "Permit", "account" or "Case no.", as `contactFinder` has it, and "Parcel". What it takes for one only with
+ *  "no.", "file" or "order", does so here too where nothing else stands there, "Purchase order", or in small letters; so
+ *  "Jimmy Page" names nobody's file, and "Page" alone does. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TelephoneHeadings = {
   readonly inLine: (line: string) => readonly string[];
   readonly isTotal: (words: string) => boolean;
+  readonly isAnothers: (words: string) => boolean;
 };
 /** Takes a view, and returns what tells the headings of telephone numbers in its language. It is made once and asked of
  *  many lines. */

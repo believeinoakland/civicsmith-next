@@ -1,9 +1,16 @@
 // The one place where telephone numbers and streets are left out: of what a kind's reader found, before it is kept and
 // before the words that names are found by are made; and by which what is proposed or stated is refused.
-import { type ContactFinder, type ContactPlace, contactFinder, type View } from "@civicsmith/found-jurisdictions";
+import {
+  type ContactFinder,
+  type ContactPlace,
+  contactFinder,
+  type TelephoneHeadings,
+  telephoneHeadings,
+  type View,
+} from "@civicsmith/found-jurisdictions";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { Beside } from "./beside.ts";
-import { digitsOf, FEWEST, longNumbersIn, numbersIn } from "./numbers.ts";
+import { digitsOf, FEWEST, longNumbersIn, type NumberIn, numbersIn } from "./numbers.ts";
 import { isObject } from "./values.ts";
 
 /** Goes up whenever what is left out of a document's words could change, so that those read before are found. */
@@ -58,10 +65,12 @@ function phoneWithin(finder: ContactFinder, stretch: string, is: LeftOut): Conta
  *  Each is known by its digits, so that it is found wherever what is kept of the document has it. */
 class Told {
   readonly #finder: ContactFinder;
+  readonly #headings: () => TelephoneHeadings;
   readonly #beside: () => Iterable<Beside>;
   #numbers: ReadonlySet<string> | null = null;
-  constructor(finder: ContactFinder, beside: () => Iterable<Beside>) {
+  constructor(finder: ContactFinder, headings: () => TelephoneHeadings, beside: () => Iterable<Beside>) {
     this.#finder = finder;
+    this.#headings = headings;
     this.#beside = beside;
   }
   /** They are looked for when a text first has digits enough. */
@@ -79,19 +88,37 @@ class Told {
       return known;
     };
     const asked = new WeakMap<readonly string[], readonly string[]>();
-    for (const { leads, words, isLoose, isKey } of this.#beside()) {
+    for (const { leads, words, before, isLoose, isKey } of this.#beside()) {
       if (isKey) keys.add(digitsOf(words));
       const telling = asked.get(leads) ?? leads.filter(isName).slice(0, NAMES_ASKED);
       asked.set(leads, telling);
       if (telling.length === 0) continue;
       if (!isLoose) for (const lead of telling) for (const number of this.#after(lead, words)) numbers.add(number);
       else
-        for (const number of longNumbersIn(words))
-          if (telling.some((lead) => this.#after(lead, number).length > 0)) loose.add(digitsOf(number));
+        for (const { digits: number, isAnothers } of this.#ownIn(words, before ?? ""))
+          if (isAnothers) keys.add(digitsOf(number));
+          else if (telling.some((lead) => this.#after(lead, number).length > 0)) loose.add(digitsOf(number));
     }
     for (const digits of loose) if (!keys.has(digits)) numbers.add(digits);
     this.#numbers = numbers;
     return numbers;
+  }
+  /** The long numbers of some words, and whether their own words right before each say that it is another thing's: those of
+   *  a list after the first go by its word too, "Permits 1354679, 1354680". */
+  *#ownIn(words: string, above: string): Iterable<NumberIn & { readonly isAnothers: boolean }> {
+    let isAnothers = false;
+    let reach = 0;
+    for (const begun of longNumbersIn(words)) {
+      const { from, to } = begun.at(-1) as NumberIn;
+      let start = from;
+      while (start > 0 && !/\d/.test(words.charAt(start - 1))) start -= 1;
+      const own = words.slice(start, from);
+      // What begins within the one before is a piece of it.
+      if (from >= reach && !(isAnothers && /^(?:,\s+|,?\s+\p{Ll}{2,3}\s+)$/u.test(own)))
+        isAnothers = this.#headings().isAnothers(start === 0 ? above + own : own);
+      reach = Math.max(reach, to);
+      for (const one of begun) yield { ...one, isAnothers };
+    }
   }
   /** The digits of the telephone numbers that some words hold where that name stands before them. */
   #after(lead: string, words: string): readonly string[] {
@@ -209,12 +236,16 @@ export class Leaving {
  *  each. */
 export class Contacts {
   readonly #finder: ContactFinder;
+  /** Made when a number first asks for them. */
+  readonly #headings: () => TelephoneHeadings;
   readonly #told: Told;
   /** `beside` gives what names words of the document beside them; it is asked for once, and only where a text kept of the
    *  document has a number to ask of. */
   constructor(view: View, beside: () => Iterable<Beside> = () => []) {
     this.#finder = contactFinder(view);
-    this.#told = new Told(this.#finder, beside);
+    let headings: TelephoneHeadings | null = null;
+    this.#headings = () => (headings ??= telephoneHeadings(view));
+    this.#told = new Told(this.#finder, this.#headings, beside);
   }
   /** One for each thing named, so that `leftOut` says what was left out of that thing alone. */
   leaving(type: string | null): Leaving {
@@ -230,7 +261,7 @@ export class Contacts {
     beside: Iterable<Beside> = [],
   ): "phone_in_text" | "street_address_in_text" | null {
     const found = new Set(placesIn(this.#finder, words).map(({ is }) => is));
-    const told = [this.#told, new Told(this.#finder, () => beside)];
+    const told = [this.#told, new Told(this.#finder, this.#headings, () => beside)];
     if (found.has("phone") || told.some((one) => one.in(words).length > 0)) return "phone_in_text";
     const keeps = type !== null && KEEPS_STREETS.has(type) && thing !== "person";
     return found.has("street_address") && !keeps ? "street_address_in_text" : null;

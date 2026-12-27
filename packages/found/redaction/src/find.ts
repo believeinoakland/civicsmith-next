@@ -85,8 +85,12 @@ async function findInText<T extends Stretch>(
     else if (piece.kind === "table-row") found.push(...inWebRow(look, piece, inWeb.get(i) ?? []));
     else if (piece.cells.length > 0) found.push(...amongCells(look, piece));
     else if (values !== null) found.push(...amongValues(look, piece, values.get(i) ?? [], format as "json" | "xml"));
-    else if (parted?.has(i) === true) found.push(...amongRows(look, piece, parted.get(i) ?? []));
     else {
+      const rows = parted?.(i) ?? null;
+      if (rows !== null) {
+        found.push(...amongRows(look, piece, rows));
+        continue;
+      }
       const beside = told.beside.get(i) ?? inWeb.get(i)?.[0] ?? null;
       found.push(...at(piece, look(piece.text, "passage", beside, piece.place)));
     }
@@ -282,7 +286,7 @@ function amongRow<T extends Stretch>(found: Among<T>, look: Look<T>, piece: Piec
 function amongRows<T extends Stretch>(
   look: Look<T>,
   piece: Piece,
-  rows: readonly (readonly InRow[])[],
+  rows: Iterable<readonly InRow[]>,
 ): readonly FoundPlace<T>[] {
   const found = new Among<T>(piece);
   found.add(0, look(piece.text, "passage", null, piece.place));

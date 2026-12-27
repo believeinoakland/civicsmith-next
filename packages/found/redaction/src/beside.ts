@@ -31,28 +31,33 @@ const hasWords = (cell: string): boolean => /\p{L}/u.test(cell);
 /** The fewest digits that make a row's words the name of what it holds, and no heading. */
 const HOLDS = /(?:\d\D*){5}/;
 
+/** A row with cells from above in the place of its blank ones, those before a column; the row itself where there are none. */
+function over(row: RowCells, above: RowCells, before: number): RowCells {
+  const more = above.filter(([at]) => at < before && !row.some(([one, cell]) => one === at && isFilled(cell)));
+  if (more.length === 0) return row;
+  return [...row.filter(([at]) => !more.some(([one]) => one === at)), ...more].sort(([a], [b]) => a - b);
+}
+
 /** Goes down a table once, row by row, and answers for each filled cell of a row what stands beside it, by its column, so
  *  that nothing of the table is held but its columns' headings, and a cell far to the right costs no more than another. */
 export class Table {
   readonly #columns = new Map<number, Column>();
-  /** The words that stood last in a column before a number in their row, and go on over the blank cells below them, as a
-   *  cell over several rows is written where no reading tells its rows. */
+  /** The words that stood before a number in the last row with any, and go on over the blank cells below them, as a cell
+   *  over several rows is written where no reading tells its rows. */
   #names: RowCells = [];
   #row = 0;
 
   /** `above` are the cells known to reach into this row from one above. */
   next(cells: RowCells, above: RowCells = []): ReadonlyMap<number, CellBeside> {
-    const own = new Set(cells.flatMap(([at, cell]) => (isFilled(cell) ? [at] : [])));
     const last = Math.max(-1, ...cells.slice(-1).map(([at]) => at));
-    const names = [...above, ...this.#names.filter(([at]) => !above.some(([one]) => one === at))];
-    const over = own.size === 0 ? [] : names.filter(([at]) => at < last && !own.has(at));
-    const said =
-      over.length === 0
-        ? this.#beside(cells)
-        : this.#beside(
-            [...cells.filter(([at]) => !over.some(([one]) => one === at)), ...over].sort(([a], [b]) => a - b),
-          );
-    this.#name(cells, own);
+    const isOwn = cells.some(([, cell]) => isFilled(cell));
+    const row = isOwn ? over(cells, above, last) : cells;
+    const said = this.#beside(row);
+    // Words that a blank cell alone hands down go no further than the row's own.
+    const first = row.find(([, cell]) => hasWords(cell))?.[0] ?? Number.POSITIVE_INFINITY;
+    const whole = isOwn && this.#names.length > 0 ? over(row, this.#names, Math.min(last, first)) : row;
+    if (whole !== row) for (const [at, beside] of this.#beside(whole)) if (at < first) said.set(at, beside);
+    this.#name(cells);
     this.#learn(cells.filter(([, cell]) => isFilled(cell)));
     this.#row++;
     return said;
@@ -67,13 +72,16 @@ export class Table {
     return table;
   }
 
-  #name(cells: RowCells, own: ReadonlySet<number>): void {
-    if (own.size === 0) return;
+  #name(cells: RowCells): void {
     let holds = Number.NEGATIVE_INFINITY;
     for (const [at, cell] of cells) if (HOLDS.test(cell)) holds = at;
-    const kept = this.#names.filter(([at]) => !own.has(at));
-    const more = cells.filter(([at, cell]) => at < holds && hasWords(cell) && !HOLDS.test(cell));
-    if (kept.length + more.length > 0 || this.#names.length > 0) this.#names = [...kept, ...more].slice(-REACH);
+    const words = cells.filter(([, cell]) => hasWords(cell) && !HOLDS.test(cell));
+    const more = words.filter(([at]) => at < holds);
+    // A row with words of its own before its number, or with no number, ends what went on from above it.
+    const isEnded = more.length > 0 || (words.length > 0 && holds < 0);
+    if (isEnded) this.#names = more.slice(-REACH);
+    else if (this.#names.length > 0)
+      this.#names = this.#names.filter(([at]) => !cells.some(([one, cell]) => one === at && isFilled(cell)));
   }
 
   #column(at: number): Column {
@@ -85,7 +93,7 @@ export class Table {
     return column;
   }
 
-  #beside(cells: RowCells): ReadonlyMap<number, CellBeside> {
+  #beside(cells: RowCells): Map<number, CellBeside> {
     const [first = 0, head = ""] = cells.find(([, cell]) => isFilled(cell)) ?? [];
     // What each is before, from the right.
     const after: string[] = [];

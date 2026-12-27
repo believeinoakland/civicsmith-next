@@ -290,8 +290,9 @@ type Line = { readonly block: Whole; readonly fields: readonly Field[]; readonly
 /** The rows of a plain text, each its cells, by the element they stand in: lines that follow each other in a paragraph, or
  *  in a text of single lines, and are parted alike, as the reader of delimited files tells it; and a line apart from those
  *  with as many fields. All that one delimiter parts is one table, over the lines and gaps between, as a delimited file
- *  is, so that no number loses its heading. */
-export async function rowsIn(pieces: readonly Piece[]): Promise<ReadonlyMap<number, readonly (readonly CellIn[])[]>> {
+ *  is, so that no number loses its heading. They are read as they are asked for, the elements in their order, so that the
+ *  cells of a long text are never held together; `null` for an element with none. */
+export async function rowsIn(pieces: readonly Piece[]): Promise<(piece: number) => Iterable<readonly CellIn[]> | null> {
   const isOfLines = !pieces.some(({ text }) => text.trim().includes("\n"));
   const blocks = (isOfLines ? [new Whole(pieces)] : pieces.map((piece, i) => new Whole([piece], i))).filter(
     ({ text }) => /[,;\t|]/.test(text),
@@ -303,25 +304,32 @@ export async function rowsIn(pieces: readonly Piece[]): Promise<ReadonlyMap<numb
     const name = read.ok ? read.dialect?.delimiter : null;
     if (name !== null && name !== undefined) delimiters.set(block, DELIMITERS[name]);
   }
-  const out = new Map<number, (readonly CellIn[])[]>();
-  for (const delimiter of new Set(delimiters.values())) {
-    const table = new Table();
-    for (const { block, fields } of partedBy(delimiter, blocks, delimiters)) {
-      const cells = fields.flatMap(({ from, to, column }) => {
-        const isQuoted = to - from > 1 && block.text.charAt(from) === '"' && block.text.charAt(to - 1) === '"';
-        const inside = trimmed(block.text, from + Number(isQuoted), to - Number(isQuoted));
-        return inside === null ? [] : [{ from: inside[0], to: inside[1], column: column - 1 }];
-      });
-      const said = table.next(cells.map(({ from, to, column }) => [column, block.text.slice(from, to)] as const));
-      const told = cells.flatMap(({ column, ...at }) => block.parts({ ...at, beside: said.get(column) ?? null }));
-      for (const [piece, own] of byPiece(told)) {
-        const rows = out.get(piece);
-        if (rows === undefined) out.set(piece, [own]);
-        else rows.push(own);
-      }
-    }
+  const tables = [...new Set(delimiters.values())].map((delimiter) => {
+    const rows = rowsOf(partedBy(delimiter, blocks, delimiters));
+    return { rows, next: rows.next() };
+  });
+  return (piece) => {
+    const here = tables.filter(({ next }) => next.done !== true && next.value[0] === piece);
+    if (here.length === 0) return null;
+    return (function* () {
+      for (const table of here)
+        for (; table.next.done !== true && table.next.value[0] === piece; table.next = table.rows.next())
+          yield table.next.value[1];
+    })();
+  };
+}
+/** The cells of a table's lines, each row's by the elements it stands in. */
+function* rowsOf(lines: readonly Line[]): Generator<readonly [piece: number, cells: readonly CellIn[]], void> {
+  const table = new Table();
+  for (const { block, fields } of lines) {
+    const cells = fields.flatMap(({ from, to, column }) => {
+      const isQuoted = to - from > 1 && block.text.charAt(from) === '"' && block.text.charAt(to - 1) === '"';
+      const inside = trimmed(block.text, from + Number(isQuoted), to - Number(isQuoted));
+      return inside === null ? [] : [{ from: inside[0], to: inside[1], column: column - 1 }];
+    });
+    const said = table.next(cells.map(({ from, to, column }) => [column, block.text.slice(from, to)] as const));
+    yield* byPiece(cells.flatMap(({ column, ...at }) => block.parts({ ...at, beside: said.get(column) ?? null })));
   }
-  return out;
 }
 
 /** The lines of a text that are rows by one delimiter, in their order. */

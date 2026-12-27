@@ -16,7 +16,8 @@ const LONG = 7;
 const JOINED = /^[\s().·/-]{1,3}$/u;
 /** What stands right before or after digits that are part of a sum, a word, an address, an identifier or a file's name. */
 const FOLLOWS = /(?:[\p{L}\p{Sc}_]|\d[.,]|(?:\p{L}|(?<!\d{6})\d)-)$/u;
-const GOES_ON = /^(?:[.,]\d|[\p{L}@_]|-(?!\d{7})[\p{L}\d]|\.\p{Ll}{1,5}(?![\p{L}\d]))/u;
+const GOES_ON =
+  /^(?!(?:x|ext\.?\s?)\d{1,6}(?![\p{L}\d]))(?:[.,]\d|[\p{L}@_]|-(?!\d{7})[\p{L}\d]|\.\p{Ll}{1,5}(?![\p{L}\d]))/u;
 /** A slash parts two numbers of a list, or the parts of an identifier; a short number is taken for the latter. */
 const AFTER_SLASH = /[\p{L}\d]\/$/u;
 const BEFORE_SLASH = /^\/[\p{L}\d]/u;
@@ -74,10 +75,13 @@ const OF_ANOTHER_KIND = new RegExp(
     .join("|")})(?![\\p{L}\\d]|[.,/-]\\d)`,
   "gu",
 );
-/** The numbers of a text long enough to be a telephone's by themselves, but those written as another kind is. */
-export function* longNumbersIn(words: string): Iterable<string> {
+/** The numbers of a text long enough to be a telephone's by themselves, but those written as another kind is: all that
+ *  begin at one place, the longest first, their digits as they are written. */
+export function* longNumbersIn(words: string): Iterable<readonly NumberIn[]> {
   if (!/(?:\d\D*){7}/u.test(words)) return;
   const rest = numberSigns(words).replace(OF_ANOTHER_KIND, (other) => "~".repeat(other.length));
-  for (const begun of numbersIn(rest))
-    for (const { digits, from, to } of begun) if (digits.length >= LONG) yield rest.slice(from, to);
+  for (const begun of numbersIn(rest)) {
+    const long = begun.filter(({ digits }) => digits.length >= LONG);
+    if (long.length > 0) yield long.map((one) => ({ ...one, digits: rest.slice(one.from, one.to) }));
+  }
 }

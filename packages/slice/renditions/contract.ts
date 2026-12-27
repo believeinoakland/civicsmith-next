@@ -682,7 +682,9 @@ export const readCopy: (
  *  telephone's heading any figure of five digits or more, an amount or two years among them, until a member says that it
  *  is no telephone's. One written just as a figure is, with none of these, "612 345 678", is not found, nor one under
  *  "Number" alone, one that is divided among cells, or one that only a heading on a page of a PDF, in a picture or in
- *  words set in columns by blanks names (`PrintedDetails.unheaded`). So some are missed, and stay readable until a member who looks covers
+ *  words set in columns by blanks names (`PrintedDetails.unheaded`); nor one whose name stands in the paragraph before it,
+ *  "Home phone" and then "5550142" in a web page or a word-processing document with no table, of which nothing is told
+ *  either. So some are missed, and stay readable until a member who looks covers
  *  them. Nor is a
  *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
  *  and says where the other stands (`CoverUnmade`). */
@@ -715,7 +717,8 @@ export type PrintedDetails = {
  *  a figure as a value, where another value there is a telephone's word, "Home phone" in "label" beside "value", which may
  *  as well name a request's. It is told only of a place with a figure
  *  that was not found, of 7 digits or more, run together or parted by blanks, as a row's columns are too, or by points,
- *  dashes or slashes, unless `contactFinder` makes no number of it under the document's own heading, as of a date, or it is
+ *  dashes or slashes, two numbers that one of these joins among them, whether an extension, "x12", or a single letter ends
+ *  it or not, unless `contactFinder` makes no number of it under the document's own heading, as of a date, or it is
  *  years, an amount with cents or one with commas, which a comma after digits enough for a number is none of. And it is told only of a document that somewhere there shows a word
  *  that would name a telephone over a column, by `contactFinder`: one that does wherever it stands, "Phone", or one that a
  *  heading alone makes so, "Home", where no word in small letters follows it, "Home rule". A letter alone, "M", counts

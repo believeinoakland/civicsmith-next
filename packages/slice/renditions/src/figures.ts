@@ -7,11 +7,12 @@ import { bare } from "./letters.ts";
 
 /** What stands between the groups of one figure: blanks, or one sign with a blank on either side or none. */
 const BETWEEN = "(?:[^\\S\\r\\n]{0,2}[./\\p{Pd}][^\\S\\r\\n]?|[^\\S\\r\\n]{1,3})";
-/** Digits run together or parted on one line by blanks, points, slashes and dashes, that no letter and no sign of an
- *  amount or of a code stands against. A comma ends one, as it parts cells. */
+/** Digits run together or parted on one line by blanks, points, slashes and dashes, that no word and no sign of an
+ *  amount or of a code stands against: an extension may follow, "x12", or one letter, "5550142H". A comma ends one, as it
+ *  parts cells. */
 const FIGURE = new RegExp(
-  `(?<![\\p{L}\\p{N}$€£%#]|\\d[.:/\\p{Pd}])\\(?\\d+\\)?(?:${BETWEEN}\\(?\\d+\\)?)*(?![\\p{L}\\p{N}%]|:\\d)`,
-  "gu",
+  `(?<![\\p{L}\\p{N}$€£%#]|\\d[.:/\\p{Pd}])\\(?\\d+\\)?(?:${BETWEEN}\\(?\\d+\\)?)*(?![\\p{N}%]|:\\d|(?!(?:x|ext)\\.?\\d|\\p{L}(?![\\p{L}\\p{N}]))\\p{L})`,
+  "giu",
 );
 /** Its parts that blanks alone part. */
 const PART = /\(?\d+\)?(?:[^\S\r\n]*[./\p{Pd}][^\S\r\n]*\(?\d+\)?)*/gu;
@@ -145,12 +146,15 @@ export class Unheaded {
   #mayBe(part: string, groups: readonly string[], whole: string, headings: readonly string[]): boolean {
     if (groups.length < 2 || groups.join("").length < FEWEST_PARTED) return true;
     const texts = whole.length > LONGEST ? [part] : [part, whole];
+    // A sign may join two numbers, so all that is found together may hold the part.
     return headings.some((heading) =>
-      texts.some((text) =>
-        this.#finder
-          .in(heading + text)
-          .some(({ is, from, to }) => is === "phone" && (heading + text).slice(from, to).includes(part)),
-      ),
+      texts.some((text) => {
+        const all = heading + text;
+        const found = this.#finder.in(all).filter(({ is }) => is === "phone");
+        const at = all.lastIndexOf(part);
+        const digits = [...part.matchAll(/\d+/g)].map(({ 0: { length }, index }) => [at + index, at + index + length]);
+        return digits.every(([begins = 0, ends = 0]) => found.some(({ from, to }) => from <= begins && to >= ends));
+      }),
     );
   }
 

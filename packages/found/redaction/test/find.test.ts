@@ -192,6 +192,12 @@ test("a cell is given its headings and its row's words in each format that has t
       { column: [], row: "Phone", before: "Phone", after: "" },
       "text/csv",
     ],
+    // A row with words of its own is of no row above, and nor is one after it.
+    ...[
+      [`Telephone,,1234567\n,Subtotal,${number}\n`, "Subtotal"],
+      [`Telephone,,1234567\n,Subtotal,3580245\n,,${number}\n`, "Subtotal"],
+      [`Telephone,,1234567\n,Benefits,5\n,,${number}\n`, null],
+    ].map(([text, row]) => [utf8(text ?? ""), { column: [], row, before: row ?? "", after: "" }, "text/csv"] as const),
     [
       page(`<table><th>Name</th><th>Phone</th></tr><td>Ann</td><td>${number}</td></tr></table>`),
       { column: named, row: "Ann", before: "Ann", after: "" },

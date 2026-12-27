@@ -271,7 +271,9 @@ export type LookedAt = "passage" | "row";
  *   characters. Empty where no row above has words.
  * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`. A cell over
  *   several rows is of each of them. So is one at the left of blank cells, down to the next filled one, where it stood
- *   before five digits or more, since not every format says how many rows a cell is over.
+ *   before five digits or more, since not every format says how many rows a cell is over; but only for what stands in
+ *   such a row before any words of its own, and the first row with words before its number, or with words and none, ends
+ *   it: "Telephone" isn't told of "Subtotal, 3580245" below it.
  * - `before`: its row from the nearest cell before it that has a letter up to it, tabs between; empty where there is none
  *   within 20 columns.
  * - `after`: the next filled cell of its row; empty where there is none.

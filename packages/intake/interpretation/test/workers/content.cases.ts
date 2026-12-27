@@ -134,6 +134,14 @@ export const Cases = casesObject({
       ["Mobile Home Rent Board", "Fund 700 100 200", "Fund 700 100 200"],
       ["Telephone or Zoom", "Fund 700 100 200", "Fund 700 100 200"],
       ["Name Phone Fund", "Grand total 9200300", "Grand total 9200300"],
+      ["Name Phone Email", "Per Olsen 5550142x12", "Per Olsen x12"],
+      ["Name Phone Term of Office", "Bo Lee 612 345 678", "Bo Lee"],
+      ["Phone Number", "Bo Lee 612 345 678", "Bo Lee"],
+      ["Oakland Mobile Crisis Team", "Fund 1234567", "Fund 1234567"],
+      // Its own word says what a figure is, whatever stands above, and of all in its list.
+      ["Name Phone", "Permits 1354690, 1354691 and 1354692", "Permits 1354690, 1354691 and 1354692"],
+      ["Contact", "Case File 1354679", "Case File 1354679"],
+      ["Name Phone", "Ann Permit 1354679 5550142", "Ann Permit 1354679"],
     ] as const)
       assert.deepEqual(await under(heading, line, "25-0464"), ["25-0464", left], heading);
   },

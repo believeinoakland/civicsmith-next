@@ -238,6 +238,12 @@ export const Cases = casesObject({
         ["page 5", "heading_unread"],
         ["page 6", "heading_unread"],
       ]);
+      // Two numbers that a sign joins, and what an extension or a letter ends.
+      const joined = ["5550142/5550143", "5550142 - 5550143", "5550142/43", "5550142x12", "5550142H"];
+      assert.deepEqual(
+        (await untold("pairs.pdf", ["Name Phone"], ...joined.map((one) => [`Ann Lee ${one}`]))).map(([page]) => page),
+        joined.map((_, n) => `page ${n + 2}`),
+      );
       const names = ["Well Depth Yield", "M. Lee", "Home rule", "Text of the act"];
       assert.deepEqual(await untold("wells.pdf", names, ["North 612 345 679"]), []);
     },
