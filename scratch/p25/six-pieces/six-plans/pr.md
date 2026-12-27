@@ -8,6 +8,7 @@
 - `startPlans`, `PlansStart`: takes `joinedSince` and `lastDeparture`; `app/plane` gives both here.
 - `ScenarioShown`, `layOutScenario`: a checkpoint gives `afterDays`; a new refusal, `occurrence_unread`.
 - `OfferUnknown`: an offer given back is judged anew less often.
+- `substrate/obligations`: `changeSeen` and `changeLimits` are new: whether a call may see one recorded change of a duty, and who may (`ChangeLimits`, which names the request that set the duty running, for whoever asks to judge). Nobody else must act.
 - Comments alone: `remindMeOfOption`, `PlanCheck`, `repliesThatMarked`, `PLAN_ITEMS`, `adoptInto`, `PLAN_TEAM_TEXTS`, `MatterShown`.
 
 **Decisions, as a §6 item** (all readings by the session, under Bob's delegation; number from Arch)
@@ -17,7 +18,7 @@
 
 **Known fault.** A phase that names one occurrence of a duty, where the duty was written again and gives that one no more, is never marked as opened, though it is shown as started: `transitionsOf` of `substrate/obligations` admits members and the assistant alone.
 
-**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1.
+**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1, nkfhxjmnn, nh31m80ag.
 **Notices it lands past** (item 533): `nskt0cra0` (`mainProgram` of `app/plane`) and `n6y57x91t` (`ui/find`): not touched here. [Those `notices --below` still names on packages only used: flaws or changed requirements of theirs, which this doesn't touch.]
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

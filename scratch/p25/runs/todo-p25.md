@@ -24,3 +24,10 @@
 - 02:39 wizard-scripts WRITTEN and checked (fb3cde11b); its reader and lander STARTED (lands past 965/935/985).
 - 02:40 985 at 7a55fd2a4 all read; merged.sh runs. STARTED ui-case parts 4 and 5. RUNNING: ui-action, packets/plans, wizard-scripts' lander, ui-case.
 - 02:42 985 MERGED. sm-25-b (nw7g5vgd9, notes/design-nw7g5vgd9.md) free.
+- 02:46 packets at 6c35b17bf and plans at f3de20892 joined onto filings; their unread commits being READ (agent). Then plan-replies joined onto plans.
+- 02:55 965 ON MAIN (87a884be7). CASE-SIGNING FIRST OF ALL: joiner STARTED (joined.txt), then a BLIND reading of the joined code, then merged.sh; tell Arch when it is on main. No other landing of ours before it.
+- 02:56 packets 83fbcb79e, plans 0cdce2f06: all read but 83fbcb79e and 3c479e2d3, which their LANDERS read first. NEXT: plan-replies joined onto plans.
+- 02:57 case-signing joined at 208a4dd9b; blind check STARTED (check2/findings.md); its findings are mended on the branch, read by another, then merged.sh.
+- 02:58 986 = wizard-scripts at 942f9d04c READY, all read, no ids; held till Arch says whether it goes before case-signing; then merged.sh 986. Arch folds 1zf3sf.
+- 02:58 Arch: 986 goes now; whatever is ready, read and green may land beside case-signing's reading if it shares only lists or users with it. merged.sh 986 runs.
+- 03:01 986 (slice/wizard-scripts) MERGED.

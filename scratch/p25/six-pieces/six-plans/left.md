@@ -1,3 +1,35 @@
+# NOW (27 Dec 2026, second reader for Port #25): read this first; what stands below is older, and wrong where it differs
+**Branch** claude/six-plans at 0cdce2f06 (3c479e2d3 and the merge of claude/six-counsel-packets 83fbcb79e, no conflict), pushed, no pull request.
+**Read now by another:** 39f2fdced, 1bd8b7695, b49c7b67c, bc557a37c, efcb8e11b, and the merge f3de20892. Mended in 3c479e2d3:
+- once a duty is written again, nothing named the request that had set the old occurrence running, so its day could go to a member who may not see that request. `changeLimits` now answers `ChangeLimits`: `limitedTo`, and the request as `item`, which src/told.ts of slice/plans judges.
+- a change recorded without where its days were read (rows older than that column) was taken as limited by nothing; now it is seen by nobody.
+- the contract named a matter's proceeding as unjudged, as if it could let in who may not see it. It can't: `proceedingOf` refuses only what isn't registered, and an entity is every member's to see. The code needed nothing; the comment says that.
+**No case needed** for a text held still whose file gave way: `limitsOf` limits what went with it as that document is, read right; a test would show nothing that was broken.
+**Read by nobody but its writer:** 3c479e2d3. One assertion in transitions.cases.ts shows `item`; no case goes through slice/plans for a duty written again.
+**Passed on 0cdce2f06:** `pnpm check packages/substrate/obligations packages/slice/plans`; Biome; package-keys. app/plane, edge/words and ui/find weren't run again.
+**Left for the landing:** as in the next section. origin/main has moved (985) and wasn't merged in.
+
+---
+# Before (27 Dec 2026, Port #25's worker)
+**Branch** claude/six-plans at f3de20892, pushed, no pull request; worktree /home/user/six-plans. It holds claude/six-counsel-packets 6c35b17bf, and so six-filings 7e2aad1a8, claude/sm-23-g 40016e4f8 and origin/main 9bb00f2cf.
+**Waits for** 935, six-filings and six-counsel-packets on main.
+**Passed:** type-check; `pnpm check` of slice/plans, substrate/obligations, edge/words, app/plane, ui/find; Biome; package-keys. slice/plans failed first, one case of matters.cases.ts by the platform's thirty seconds for one storage operation: passed alone in 52 s; its world now stores before each call, as slice/escalation's does, and the package passed whole in 199 s.
+## Conflicts, and how they were settled (39f2fdced)
+- **substrate/obligations src/rests.ts, not trivial, to be read:** 935 made what went with a text (`Gone`) a thing asked by an instant. `limitsOf` now asks it for each version by when that was made, and for the change by when it was recorded; and what went with a text that is held still, whose file gave way, is limited as that document is (it would have been asked by a fact's own id). No case shows the last.
+- **src/transitions.ts:** `transitionSight` answers the change or `null`, so `changeOf` finds the first that isn't `null`; `placeAfter` goes through `changeOf`, `daysStand` stays.
+- contract.ts of obligations, comment of `changeLimits`: says that a matter's proceeding isn't judged either, as the code never did.
+- app/plane compose.ts, own.ts, holds.ts, CLAUDE.md: both sides, plans after packets. Compared with six-counsel-packets line by line: nothing lost or doubled. Not touched against it: slice/determinations, slice/filings, slice/projects, intake.
+- edge/words test/read.ts: both. tools/world-stances src/reevaluating.ts: packets' side whole.
+- Tests' world: `passagesRemoved`, `withholding`, sentLetters registered, a participant's `ownership`.
+- slice/plans uses neither `briefingOf` nor `exhibitsFor` of filings: its code and contract needed nothing.
+## Which commits only their writer has read
+- 1bd8b7695 and b49c7b67c (no note here says that anybody read them) and bc557a37c (app/plane of an older merge); 39f2fdced, for obligations above all; the commit that stores before each call of the tests.
+- 877dbcb08 is read now, against both contracts: a day is told to nobody whom `changeLimits` doesn't let in; sound but for the proceeding named above, which the contract now says. af98c9243 was read before.
+## Left for the landing
+1. Merge origin/main once both are on it; compare app/plane again; `pnpm check` only what that changed.
+2. Notices to close: those of the next section, and nkfhxjmnn (`reached`, met by `movesOf`) and nh31m80ag (`transitionsFor`, met by `readNamed`). n81m164bb and n4y7ew6m4 stay for slice/plan-replies. Open on substrate/obligations, which this changes: n9s40my49 (m2h4y2, whom a norm binds; `obligorBinding` of fields.ts): it asks `binds` of substrate/norm-binding, so the new grounds come from there; whether a new arm of the answer needs anything in it, the lander says.
+3. pr.md: its brackets; `changeSeen` and `changeLimits` are named in it now.
+---
 # NOW (26 Dec, latest): read this first; what stands below it is older, and wrong where it differs
 
 **Branch** claude/six-plans at 877dbcb08, pushed; no pull request. It changes substrate/obligations too (`changeSeen`, `changeLimits`, two new items of its contract).
