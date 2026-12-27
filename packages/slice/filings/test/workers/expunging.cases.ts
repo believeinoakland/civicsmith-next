@@ -11,6 +11,12 @@ import { copiesEmptied, entryOf, takeBackEntry } from "@civicsmith/slice-action"
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
 import { determine } from "@civicsmith/slice-determinations";
+import {
+  FILING_TEMPLATES_PACKAGE,
+  readTemplate,
+  reviewTemplate,
+  writeTemplate,
+} from "@civicsmith/slice-filing-templates";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -34,9 +40,9 @@ import {
 import { publisherWordsCopied } from "../../src/expunge.ts";
 import { approvalsHeld, reasonSlot, versionsHeld, whySlot } from "../../src/held.ts";
 import { runIn } from "../../src/state.ts";
-import { APPROVAL, LEAVING, TAKEN, TEMPLATE_VERSION } from "../../src/tables.ts";
+import { APPROVAL, LEAVING, TAKEN } from "../../src/tables.ts";
 import { sentenceKey } from "../../src/values.ts";
-import { keepProposal, keepReview, keepSignature, keepTemplateVersion } from "../../src/write.ts";
+import { keepProposal, keepSignature } from "../../src/write.ts";
 import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from "./kept.ts";
 import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -62,6 +68,7 @@ function expunging(
 }
 const everywhere = (w: World, text: string) => [
   ...w.keeps(FILINGS_PACKAGE, text),
+  ...w.keeps(FILING_TEMPLATES_PACKAGE, text),
   ...w.keeps(RECORD_PACKAGE as never, text),
 ];
 const removedOf = (w: World) => filingsExpungedUnderHold(filingsOf(w), null, 200).removed;
@@ -127,45 +134,29 @@ export const Cases = casesObject({
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master");
     const text = await prepared(w, await opened(w, office), "Please send every lease.");
-    const made = await writing(w, "bo", (held, tx, ctx) => {
-      const { template, version } = keepTemplateVersion(
-        ...([held, tx, ctx] as const),
-        {
-          title: "A zanzibar letter",
-          kind: "records_request" as never,
-          use: "send",
-          purpose: "action",
-          profiles: null,
-        },
-        ...([
-          {
-            words: words("Of zanzibar."),
-            notes: words("As in zanzibar."),
-            from: null,
-            starterBorn: false,
-            inUse: true,
-          },
-        ] as const),
-      );
-      const review = (digest: never) =>
-        keepReview(held, tx, ctx, {
-          ...{ template, version, digest, asLawyer: true, found: "concerns", whole: true },
-          professional: { named: "Zoe of zanzibar", of: "zanzibar bar", credential: null },
-          ...{ looked: words("All of it, in zanzibar."), says: words("Not in zanzibar.") },
-        });
-      return { template, reviews: [review(null as never), review("a starter's" as never)] };
-    });
-    const [act] = stateOf(w)
-      .rows(sql`SELECT act FROM ${TEMPLATE_VERSION} WHERE template = ${made.template}`)
-      .map((row) => String(row.act));
+    const { template, version } = value(
+      await w.ask("bo", writeTemplate, {
+        of: { title: "A zanzibar letter", kind: "records_request", use: "send", purpose: "action", profiles: null },
+        ...{ words: words("Of zanzibar."), notes: words("As in zanzibar."), from: null, inUse: true },
+      }),
+    );
+    const review = async (of: string) => {
+      const by = { named: "Zoe of zanzibar", of: "zanzibar bar", credential: null };
+      const said = { looked: words("All of it, in zanzibar."), says: words("Not in zanzibar.") };
+      const asked = { template: of, version, by, asLawyer: true, found: "concerns" as const, whole: true, ...said };
+      return String(value(await w.ask("bo", reviewTemplate, asked)).review.act);
+    };
+    const reviews = [await review(template), await review("TPL-test-bylaw-complaint")];
+    const [first] = value(await w.ask("bo", readTemplate, { template })).versions;
+    const act = (first?.words as { readonly act: string }).act;
     // Of a review of a starter letter, which is no bundle of the team's, the hold is asked of the whole store.
-    w.here.hold = made.template;
-    value(await expunging(w, [{ act: String(act) }, ...made.reviews.map((review) => ({ act: review }))]));
+    w.here.hold = template;
+    value(await expunging(w, [{ act }, ...reviews.map((review) => ({ act: review }))]));
     assert.deepEqual(everywhere(w, "zanzibar"), []);
     assert.deepEqual(
       removedOf(w).map(({ over, project, by, hold, ground }) => [over, project, by, hold, ground]),
       [
-        [made.template, null, "ann", "in_place", "unlawful_to_hold"],
+        [template, null, "ann", "in_place", "unlawful_to_hold"],
         [null, null, "ann", "in_place", "unlawful_to_hold"],
       ],
     );

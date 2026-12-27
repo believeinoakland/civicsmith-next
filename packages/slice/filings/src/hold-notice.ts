@@ -8,8 +8,8 @@ import type * as C from "../contract.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import { stampFor } from "./disclosures.ts";
 import { type State, sessionRefused } from "./state.ts";
-import { wordingOf } from "./templates.ts";
 import { accept, asJson, must, refuse, utf8 } from "./values.ts";
+import { wordingOf } from "./wording.ts";
 
 /** The project of what a hold is on, `null` for an action of none. */
 function projectOf(state: State, { on }: LitigationHold): Id<string> | null {

@@ -166,6 +166,7 @@ import {
 } from "./slice-docket-signing.ts";
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
+import { filingTemplates } from "./slice-filing-templates.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
   find,
@@ -442,6 +443,7 @@ export const VOCABULARIES = {
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
   export: exported,
+  "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,

@@ -883,6 +883,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResolverRegistered",
       "SourceKeyMalformed",
       "SourceKeyRegistered",
+      "WriteCountRegistered",
       "StandingCheckMismatch",
       "TargetKindMalformed",
     ],
@@ -1292,6 +1293,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
     between_packages: ["CopyLacks", "CopyUnreadable", "FileEntry", "ReadingFault"],
+  },
+  "slice/filing-templates": {
+    starting: ["SlotFilled"],
+    between_packages: ["TemplateFor"],
   },
   "slice/find": {
     starting: [
