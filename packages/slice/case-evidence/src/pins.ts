@@ -25,7 +25,7 @@ export const containerOf = (travels: Carried): Sha256Hex | null =>
 /** One document or observation: a mark of the acts that last decided what is covered in it and left out of it, and one of
  *  what was last said of how its source knows; whether a file of it travels, or the case states its fingerprint alone;
  *  the copy and the archive that travel, with a mark of what is covered in each other file of that archive, which holds
- *  its original; a mark of all that is told of its source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
+ *  its original; whether a determination alone brings it; a mark of all that is told of its source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
 export type MaterialPin = {
   readonly material: Id<string>;
   readonly cover: string;
@@ -34,6 +34,7 @@ export type MaterialPin = {
   readonly copy: Sha256Hex | null;
   readonly container: Sha256Hex | null;
   readonly beside: readonly { readonly document: Id<string>; readonly cover: string }[];
+  readonly uncited: boolean;
   readonly source: string;
   readonly shows: readonly string[];
 };
@@ -140,6 +141,7 @@ export const pinsOf = (
   materials: readonly C.MaterialHere[],
   began: number,
   beside: (document: Id<string>, container: Sha256Hex | null) => readonly Id<string>[],
+  isUncited: (document: Id<string>) => boolean,
 ): C.EvidencePins =>
   pinned({
     made: madeFrom(state, draft.project, began),
@@ -158,6 +160,7 @@ export const pinsOf = (
                 document,
                 cover: coverMark(state, draft, document),
               })),
+              uncited: isUncited(one.material),
               source: sourceMark(state, draft.project, one.source),
               shows: showsMarks(state, draft.project, one.material, one.source),
             },
