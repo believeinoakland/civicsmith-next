@@ -4,8 +4,9 @@
 import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
-/** What a refusal tells as a fact of its own: which field of what was given is at fault. The contract has no type of it. */
-type Told = "ask" | "lays" | "by" | "shownBy" | "what" | "is" | "sums";
+/** What a refusal tells as a fact of its own: which field of what was given is at fault, or who read the words it gives. The
+ *  contract has no type of it. */
+type Told = "machine" | "ask" | "lays" | "by" | "shownBy" | "what" | "is" | "sums";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -35,6 +36,8 @@ export const normAnswers = vocabulary<Met | Told>()({
   says_what_is_asked: "What is asked stands in the document",
   search_found_it: "A paper of the search names what was looked for",
   shows_the_act: "The document is one of those that show the act",
+
+  machine: "a machine, and nobody has checked it against the page",
 
   stands: "It counts",
   not_now: "It doesn't count now: its document is held out of use, or can't be used in this project",

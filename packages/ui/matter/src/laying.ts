@@ -29,6 +29,7 @@ import { chosenRow, lookingForDocument, markedPassages, offeredRows } from "./ch
 import type { Seeking } from "./choosing-seen.ts";
 import { dateShown } from "./dates.ts";
 import {
+  beganAs,
   type Form,
   fieldOf,
   foundAs,
@@ -372,12 +373,13 @@ const whichKind = (of: Of, made: LayingMade, paper: Paper, remake: (change: Part
     choose: (as) => remake({ paper: { ...paper, as, marks: marksFound(of, made, as) } }),
   });
 
-/** What is said of a passage that the assistant found, with what it took the document for. */
+/** What is said of a passage that the assistant found, brought before or not, with what it took the document for where that
+ *  is still what it found. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function foundSays(of: Of, made: LayingMade): View | null {
-  const found = foundAs(of, made);
-  if (!found?.drafted || found.lays.lays === "look") return null;
-  const { as } = found.lays.of;
+  if (!beganAs(of, made)?.drafted) return null;
+  const lays = foundAs(of, made)?.lays;
+  const as = lays === undefined || lays.lays === "look" ? null : lays.of.as;
   const kind = made.form.kinds.find(({ document }) => document === as)?.calls;
   return line(
     origin({ by: "machine" }),
@@ -428,7 +430,7 @@ export function layingForm(of: Of, made: LayingMade): View {
         : isMended && shows !== null
           ? together(
               strong(said("screen.matter.the-passage")),
-              layout("sheet", row({ key: "shows", words: shows.shown })),
+              layout("sheet", row({ key: "shows", words: shows.shown, beneath: foundSays(of, made) })),
             )
           : passageOf(view, made, remake, {
               slot: "shows",
@@ -488,7 +490,7 @@ export function layingForm(of: Of, made: LayingMade): View {
             const what = laysOf(made);
             return what === null
               ? { missing: "screen.matter.votes-needed" }
-              : { ...made.of, question: made.question, lays: what, drafted: markOf(foundAs(of, made), what) };
+              : { ...made.of, question: made.question, lays: what, drafted: markOf(beganAs(of, made), what) };
           },
           then: settled(view),
         }),

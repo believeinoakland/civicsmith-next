@@ -144,7 +144,8 @@ const isAllHeld = ({ state }: Eyes, lays: LaidAsked): boolean =>
 /** By what one thing laid is the same as another, however its kind or its day was given: the passage, or all of a look. */
 const passageOf = (lays: LaidAsked): unknown => (lays.lays === "look" ? lays : [lays.lays, lays.shows]);
 /** What the comparison that a determination drew on found for a question of a norm that nobody laid there yet, as far as
- *  the call sees every document of it. What of it was laid or left out is no more to be laid. */
+ *  the call sees every document of it. What of it was laid or left out is no more to be laid, nor what began as it: a look
+ *  that a member changed before they laid it. */
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly NormRead[]): readonly C.FoundToLay[] {
   const row = eyes.state.row(sql`SELECT content FROM ${COMPARISON_CONTENT} WHERE proposal = ${kept.comparison}`);
@@ -159,7 +160,10 @@ export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly 
       if (its === undefined) return [];
       const taken = [...its.laid, ...its.leftOut.flatMap(({ what }) => ("laid" in what ? [what.laid] : []))];
       const same = written(passageOf(lays));
-      const isTaken = taken.some(({ asLaid }) => asLaid !== null && written(passageOf(asLaid)) === same);
+      const isTaken = taken.some(
+        ({ asLaid, drafted }) =>
+          asLaid !== null && (written(passageOf(asLaid)) === same || (draft !== null && drafted?.draft === draft)),
+      );
       const isSeen = documentsLaidIn(lays).every((document) => eyes.sees(document));
       const isLeft = !isTaken && isSeen && isAllHeld(eyes, lays);
       const drafted = draft === null ? null : { draft, edited: false };

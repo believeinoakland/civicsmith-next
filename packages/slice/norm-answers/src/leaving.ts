@@ -112,6 +112,7 @@ function kindFinds(state: State, { question, row, documents }: Leaving): Finds {
 }
 /** Whether what the question asks stands nowhere in it. Of a passage the document is searched whole, whichever part of
  *  it was laid; of a look it is what it found of the act. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function sayingFinds(state: State, leaving: Leaving): Finds {
   const { working, question, row, documents } = leaving;
   const { list, asked } = working;
@@ -130,7 +131,7 @@ function sayingFinds(state: State, leaving: Leaving): Finds {
     const unit = read.units[n];
     return unit === undefined
       ? [{ documents: [document] }]
-      : [{ documents: [document], words: told(unit.text.slice(start, end)), place: unit.place }];
+      : [{ documents: [document], words: told(unit.text.slice(start, end)), read: unit.read, place: unit.place }];
   });
   if (row?.lays === "look") {
     const look = given?.looks.find(({ looked }) => looked === row.laid);
@@ -155,7 +156,7 @@ function namedIn(state: State, { working, question }: Leaving, row: LaidRow): Pa
   const [first] = held.flatMap(({ named }) => named);
   if (first === undefined) return {};
   const { document, extent } = first.passage;
-  return { documents: [String(document)], words: told(first.words), place: extent };
+  return { documents: [String(document)], words: told(first.words), read: first.text, place: extent };
 }
 /** Whether it is about this act after all: it attests the event, and nobody laid it, or as of one act alone. That it is
  *  about another is never found, and stays the member's word. */

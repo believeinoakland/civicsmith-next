@@ -535,11 +535,47 @@ test("what the assistant found is offered as its finding with no kind chosen, an
   const begins = pressed(null, withLook, `found ${JSON.stringify(search)}`);
   begins.options.does();
   const [made] = begins.kept.flatMap((one) => (one.open?.does === "look" ? [one.open] : []));
-  assert.ok(made !== undefined && matterOn(withLook, OWN, { open: made }).says("screen.matter.found-look-says"));
+  assert.ok(made !== undefined && matterOn(withLook, OWN, { open: made }).says("screen.matter.found-look"));
   const marked = (one: Open) => pressed(one, withLook, "lay").options.args({}).drafted;
   assert.deepEqual([marked(made), marked({ ...made, held: [] })], [drafted, { draft: "D-1", edited: true }]);
   const own = made.listed.map((paper) => ({ ...paper, document: "INFO-7" }));
   assert.equal(marked({ ...made, listed: own, held: [] }), null);
+});
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+test("what began as the assistant's finding keeps its mark when it is set right, gone on with, or begun again", () => {
+  const drafted = { draft: "D-1", edited: false };
+  const marks = (laidThere: object, form: object, name: string) =>
+    [{ drafted }, {}].map((mark) => {
+      const its = { ...laidThere, ...mark };
+      const isLeft = name.startsWith("from");
+      const left = {
+        ...{ what: { laid: its }, why: "other_kind", checked: true, shownBy: [], by: "dev", at: AT },
+        says: { act: "a1", words: "One paper is of another body.", gone: null, drafted: null },
+      };
+      const asked = question("yes", { form, laid: isLeft ? [] : [its], leftOut: isLeft ? [left] : [] });
+      const change = { norms: [norm("followed", { answers: [asked] })] };
+      const begun = pressed(null, change, name);
+      begun.options.does();
+      const [open] = begun.kept.flatMap((one) => (one.open ? [one.open] : []));
+      assert.ok(open !== undefined);
+      const made = open.does === "lay" ? ({ ...open, day: words("5 March 2024") } as unknown as Open) : open;
+      const { says } = matterOn(change, OWN, { open: made });
+      return [
+        pressed(made, change, "lay").options.args({}).drafted,
+        says("screen.matter.found-passage") || says("screen.matter.found-look"),
+      ];
+    });
+  const searched = { ...FORM, record: RECORD };
+  assert.deepEqual(marks(laid("L-1"), FORM, "mend L-1"), [
+    [{ draft: "D-1", edited: true }, true],
+    [null, false],
+  ]);
+  for (const name of ["go-on K-1", "look question STD-1 7.2 amount", "from K-1"])
+    assert.deepEqual(marks(look("K-1"), searched, name), [
+      [drafted, true],
+      [null, false],
+    ]);
 });
 
 test("a reason to leave something out tells what is looked for, and nothing read there of a rule that is withheld", () => {

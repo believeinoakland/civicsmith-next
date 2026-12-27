@@ -1,6 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import { localDay } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
+import type { WordsRead } from "@civicsmith/found-rule-questions";
 import {
   type Accepted,
   canonicalJson,
@@ -31,7 +32,7 @@ export function must<T>(
 /** The names by which a refusal here tells a fact; each has its words in the edge tier. */
 export const FACT = {
   ...{ field: "field", size: "size", bound: "bound", reason: "reason" },
-  ...{ words: "words", page: "page", para: "para" },
+  ...{ words: "words", page: "page", para: "para", readBy: "read_by" },
 } as const;
 const figure = (name: string, value: number): RefusalFact => ({ name, value });
 /** Which field of what was given is at fault, by the name the op's arguments give it, which has its words there too. */
@@ -40,17 +41,24 @@ export const atField = (field: string): OffendingItems => ({ facts: [{ name: FAC
 export const overBound = (field: string, size: number, bound: number): OffendingItems => ({
   facts: [{ name: FACT.field, code: field }, figure(FACT.size, size), figure(FACT.bound, bound)],
 });
-/** Why, by a code of this package's; and in which documents, by which words and at which place, where that is told. */
+/** Why, by a code of this package's; and in which documents, by which words, whether a machine alone read these there,
+ *  and at which place, where that is told. */
 export const because = (
   code: string,
-  at: { readonly documents?: readonly string[]; readonly words?: string; readonly place?: Extent } = {},
+  at: {
+    readonly documents?: readonly string[];
+    readonly words?: string;
+    readonly read?: WordsRead["text"];
+    readonly place?: Extent;
+  } = {},
 ): OffendingItems => {
-  const { documents = [], words, place } = at;
+  const { documents = [], words, read, place } = at;
   return {
     ...(documents.length > 0 && { items: documents.map((one) => one as Id<string>) }),
     facts: [
       { name: FACT.reason, code },
       ...(words === undefined ? [] : [{ name: FACT.words, value: words }]),
+      ...(read === "machine" ? [{ name: FACT.readBy, code: read }] : []),
       ...(place?.kind === "pdf-page" ? [figure(FACT.page, place.page)] : []),
       ...(place?.kind === "doc-para" ? [figure(FACT.para, place.para)] : []),
     ],

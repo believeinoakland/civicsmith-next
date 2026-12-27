@@ -266,6 +266,10 @@ export const Cases = casesObject({
       (await laidAt(w, id, "over_limit")).map((one) => one.drafted),
       [drafted],
     );
+    // What began as a thing found is told no more, however the member changed it.
+    const other = { ...found[1], lays: await laying(paper, 0, signed) };
+    await w.done("ann", lay, { ...act, ...other, drafted: { ...all[1], edited: true } } as never);
+    assert.deepEqual((await seenBy(w, id)).comparison?.found, []);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

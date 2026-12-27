@@ -687,10 +687,12 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
 export type ReadsThere = "reads_there";
 /** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`.
  *  `every_paper_is_of_its_kind`: of a look, each holds those of its kind. `says_what_is_asked`: the document, with the
- *  first `words` and the `page` or `para` they stand at, where that can be told. `search_found_it`: the same of the paper that names the act by the
+ *  first `words` and the `page` or `para` they stand at, where that can be told, and `read_by` `machine` where a machine alone
+ *  read them there. `search_found_it`: the same of the paper that names the act by the
  *  look's own terms; where only another look's terms find it, no paper is named to anybody, since these may be of a document
  *  that the call may not see. `shows_the_act`: the document, which attests the event. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundThere =
   "holds_words_of_kind" | "every_paper_is_of_its_kind" | "says_what_is_asked" | "search_found_it" | "shows_the_act";
 /** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they

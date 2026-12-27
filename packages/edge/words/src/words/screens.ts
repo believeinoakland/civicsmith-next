@@ -13142,9 +13142,8 @@ export const SCREEN_WORDS = {
   "screen.matter.found-passage-as": {
     en: "The assistant found this passage, and took the document for this kind: {kind}. That is recorded with it. You say which kind it is.",
   },
-  "screen.matter.found-look-says": {
-    en: "The assistant put this search together. That is recorded with it. Look at each paper, and take out what doesn't belong.",
-  },
+  "screen.matter.found-look": { en: "The assistant put this search together. That is recorded with it." },
+  "screen.matter.found-look-check": { en: "Look at each paper, and take out what doesn't belong." },
   "screen.matter.look-paper": { en: "Look for another document" },
   "screen.matter.the-document": { en: "The document" },
   "screen.matter.the-passage": { en: "The passage" },

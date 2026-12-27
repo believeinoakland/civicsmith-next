@@ -55,8 +55,8 @@ export type LayingMade = OfQuestion & {
 /** A paper held for a day of a record. */
 export type PaperHeld = { readonly day: string; readonly paper: Paper };
 /** A search of a record: the papers that list its days, those held for them, and each term's words by the term. A record
- *  that is one file stands in `held` alone. `keptTerms`, those of the search that is carried on. `began`, the search that a
- *  comparison found, where the form was begun with it. */
+ *  that is one file stands in `held` alone. `keptTerms`, those of the search that is carried on. `began`, the search that the
+ *  form was begun with, where that began as the assistant's finding. */
 export type LookingMade = OfQuestion & {
   readonly does: "look";
   readonly form: Form;
@@ -64,8 +64,10 @@ export type LookingMade = OfQuestion & {
   readonly held: readonly PaperHeld[];
   readonly terms: Readonly<Record<string, Picked>>;
   readonly keptTerms: readonly string[];
-  readonly began: Found | null;
+  readonly began: Began | null;
 };
+/** Something with the mark of the assistant's finding it began as, `null` for a member's own. */
+type Began = Pick<Found, "lays" | "drafted">;
 export type LeavingMade = OfQuestion & {
   readonly does: "leave";
   readonly what: Taken<"leaveOut">["what"];
@@ -184,7 +186,7 @@ export function lookBegun(
   { known: { things }, question: { question, form } }: Of,
   at: Place,
   stands: LookAsked | null,
-  { isKept }: { readonly isKept: boolean } = { isKept: true },
+  { isKept = true, began = null }: { readonly isKept?: boolean; readonly began?: Began | null } = {},
 ): Begin<LookingMade> {
   const isOneFile = form.record?.listed === null;
   const paper = (one: PaperAsked): Paper => ({ ...paperAs(things, one), isKept });
@@ -197,7 +199,7 @@ export function lookBegun(
     held: (stands?.held ?? []).map(({ day, of }) => ({ day, paper: paper(of) })),
     terms: Object.fromEntries((stands?.terms ?? []).map(({ term, piece }) => [term, pickedAs(things, piece)])),
     keptTerms: isKept ? (stands?.terms ?? []).map(({ term }) => term) : [],
-    began: null,
+    began,
   };
 }
 /** A search with each paper by its name and each passage by its words as they are read now: of a long one they come only
@@ -242,7 +244,7 @@ export function passageMended(of: Of, at: Place, laid: Laid): Begin<LayingMade> 
 // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
 export function foundBegun(of: Of, at: Place, found: Found): Begin<LayingMade> | Begin<LookingMade> {
   const { lays } = found;
-  if (lays.lays === "look") return { ...lookBegun(of, at, lays, { isKept: false }), began: found };
+  if (lays.lays === "look") return lookBegun(of, at, lays, { isKept: false, began: found });
   const begun = passageFrom(of, at, lays);
   const unsaid = lays.lays === "keeper" ? {} : { as: null, marks: [] };
   return { ...begun, paper: { ...begun.paper, isKept: false, ...unsaid } };
@@ -250,14 +252,25 @@ export function foundBegun(of: Of, at: Place, found: Found): Begin<LayingMade> |
 
 // ---- what of it an assistant found ----
 
+const isPassage = ({ lays: its }: Began, { lays, shows }: Pick<LayingMade, "lays" | "shows">): boolean =>
+  its.lays !== "look" &&
+  its.lays === lays &&
+  String(its.shows.document) === shows?.document &&
+  String(its.shows.address) === shows.address;
 /** What a comparison found for the question that is this very passage, whichever way the member came to it. */
 export const foundAs = (of: Of, { lays, shows }: Pick<LayingMade, "lays" | "shows">): Found | null =>
-  foundFor(of).all.find(
-    (one) =>
-      one.lays.lays === lays &&
-      String(one.lays.shows.document) === shows?.document &&
-      String(one.lays.shows.address) === shows.address,
-  ) ?? null;
+  foundFor(of).all.find((one) => isPassage(one, { lays, shows })) ?? null;
+/** Something brought already that began as the assistant's finding, `null` for what is a member's own. */
+export const beganOf = ({ asLaid, drafted }: Laid): Began | null =>
+  asLaid === null || drafted === null ? null : { lays: asLaid as LaidAsked, drafted };
+/** The same of a passage, whichever of the two it was: so one that is brought anew, or again once it was left out, keeps its
+ *  mark, which the program takes from whoever brings it. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function beganAs(of: Of, made: Pick<LayingMade, "lays" | "shows">): Began | null {
+  const { laid, leftOut } = of.question;
+  const brought = [...laid, ...leftOut.flatMap(({ what }) => ("laid" in what ? [what.laid] : []))];
+  return foundAs(of, made) ?? brought.map(beganOf).find((one) => one !== null && isPassage(one, made)) ?? null;
+}
 const inOrder = (value: unknown): unknown =>
   Array.isArray(value)
     ? value.map(inOrder)
@@ -273,11 +286,11 @@ const isSame = (one: LaidAsked, other: LaidAsked): boolean =>
 /** The mark with which something is brought that began as the assistant's finding, and whether the member changed anything
  *  of it; `null` for what is the member's own, as a search is of which no paper is left. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export function markOf(found: Found | null, lays: LaidAsked): Taken<"lay">["drafted"] {
-  if (found === null || found.drafted === null) return null;
-  const its = documentsFound(found.lays);
+export function markOf(began: Began | null, lays: LaidAsked): Taken<"lay">["drafted"] {
+  if (began === null || began.drafted === null) return null;
+  const its = documentsFound(began.lays);
   return documentsFound(lays).some((one) => its.includes(one))
-    ? { draft: found.drafted.draft, edited: !isSame(found.lays, lays) }
+    ? { draft: began.drafted.draft, edited: began.drafted.edited || !isSame(began.lays, lays) }
     : null;
 }
 

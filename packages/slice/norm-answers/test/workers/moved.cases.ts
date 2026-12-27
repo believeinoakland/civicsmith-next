@@ -24,6 +24,7 @@ import {
   eventAlso,
   eventOn,
   expunge,
+  foundThere,
   laid,
   laying,
   leaving,
@@ -48,7 +49,11 @@ export const Cases = casesObject({
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
       const { document } = await bring(w, scan());
       const lays = await onScan(w, document);
-      assert.deepEqual(whyOf((await laid(w, of, "over_limit", lays)).norm, "over_limit"), ["text_unchecked"]);
+      const { norm: first, laid: scanned } = await laid(w, of, "over_limit", lays);
+      assert.deepEqual(whyOf(first, "over_limit"), ["text_unchecked"]);
+      // A refusal gives such words as a machine's.
+      const [, , told] = await foundThere(w, leaving(of, "over_limit", { laid: scanned }, "says_nothing"));
+      assert.deepEqual([told.words, told.read_by, told.page], ["The total price is £48,000.", "machine", 1]);
       for (const page of [0, 1]) await checked(w, await onPage(w, document, page));
       assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["text_unchecked"], "the rest of it was not checked");
       await checked(w, await onPage(w, document, 2));

@@ -22,6 +22,7 @@ import { foundFor, naming, type Of } from "./answer-shown.ts";
 import { choosingPiece, chosenRow } from "./choosing.ts";
 import { choosingDocument, leavingForm, paperParts, wouldRead } from "./laying.ts";
 import {
+  beganOf,
   fieldOf,
   type LookingMade,
   laysOf,
@@ -58,7 +59,11 @@ export function lookingPress(of: Of, place: string): View | null {
         means: "screen.matter.opens-form-means",
         does: () => {
           const from = standing(of);
-          openForm(of.view, lookBegun(of, { of: pair, place }, from && lookLaid(from)), { from });
+          openForm(
+            of.view,
+            lookBegun(of, { of: pair, place }, from && lookLaid(from), { began: from && beganOf(from) }),
+            { from },
+          );
         },
       });
 }
@@ -76,9 +81,13 @@ export function carryingOn(of: Of, laid: Laid): View | null {
     means: "screen.matter.look-on-means",
     tone: "quiet",
     does: () =>
-      openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, stands), {
-        from: laid,
-      }),
+      openForm(
+        of.view,
+        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, stands, { began: beganOf(laid) }),
+        {
+          from: laid,
+        },
+      ),
   });
 }
 
@@ -96,7 +105,10 @@ export function beginningFrom(of: Of, laid: Laid): View | null {
     does: () =>
       openForm(
         of.view,
-        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, held, { isKept: false }),
+        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, held, {
+          isKept: false,
+          began: beganOf(laid),
+        }),
         { from: laid },
       ),
   });
@@ -378,12 +390,22 @@ export function lookingForm(of: Of, open: LookingMade): View | null {
   const court = courtBefore(view.readings.court, "lay");
   const isGoingOn =
     made.keptTerms.length > 0 || [...made.listed, ...made.held.map(({ paper }) => paper)].some((one) => one.isKept);
+  const now = laysOf(made);
+  const isFound = made.began?.drafted != null && (now === null || markOf(made.began, now) !== null);
   return subsection(
     { key: "screen.matter.look-through", values: { record: record.calls } },
     form(
       layout("note", said("screen.matter.look-means")),
       isGoingOn ? layout("note", said("screen.matter.look-on-says")) : null,
-      made.began?.drafted ? line(origin({ by: "machine" }), said("screen.matter.found-look-says")) : null,
+      isFound
+        ? small(
+            line(
+              origin({ by: "machine" }),
+              said("screen.matter.found-look"),
+              isGoingOn ? null : said("screen.matter.found-look-check"),
+            ),
+          )
+        : null,
       ...(record.listed === null
         ? [itsFile(of, made, remake, record.each)]
         : [itsLists(of, made, remake, record.listed), itsDays(of, made, remake, record.each)]),
