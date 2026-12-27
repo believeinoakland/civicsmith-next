@@ -19,6 +19,7 @@ import {
   deleted,
   document,
   entity,
+  expungeDocument,
   hiddenEvent,
   line,
   onPage,
@@ -184,4 +185,26 @@ export const Cases = casesObject({
     assert.deepEqual(of(same.id, corroborated.id, fact), ["goes", "goes", "goes"]);
     assert.deepEqual(of(word.id, unseen, "IDC-none"), ["apart", "hidden", "apart"]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [doc, other, elsewhere] = [document(w), document(w), document(w)];
+      const { pat, patricia, office } = await records(w);
+      const [a, b] = [await line(w, pat, office, from(doc)), await line(w, patricia, office, from(other))];
+      const named = (one: string, two: string) =>
+        claim(w, pat, patricia, { name: { a: onPage(one), b: onPage(two), directory: false } });
+      const [same, apart] = [await named(doc, other), await named(other, elsewhere)];
+      const corroborated = await claim(w, pat, patricia, {
+        corroborated: { a: onPage(elsewhere), b: onPage(elsewhere, 2), fact: { a, b } },
+      });
+      const [{ fact: born }, { fact: unmoved }] = [await personFact(w, pat, doc), await personFact(w, pat, other)];
+      for (const one of [doc, other]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      const stands = peopleOutside(w.people)({ ...limited(doc), within: [] });
+      const of = (...ids: string[]) => ids.map((id) => stands(id as Id<string>));
+      assert.deepEqual(of(same.id, corroborated.id, born), ["goes", "goes", "goes"]);
+      assert.deepEqual(of(apart.id, unmoved), ["apart", "apart"]);
+    },
 });

@@ -37,14 +37,14 @@ import type {
   NotAMember,
 } from "../contract.ts";
 import { mayCite, notInUse } from "./citing.ts";
-import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
+import { connectionOf, restingNow, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { referencesKept, strongestGiven } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
 import { isMember, jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
-import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED, GONE, LAST_POSITION } from "./tables.ts";
+import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED, LAST_POSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -146,20 +146,23 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   );
   const derivation: Derivation = { method: methodOf(rule.version, entity), asOf: state.today() };
   const memo = new Map<string, boolean>();
+  const rests = restingNow(state);
   const written = transact(state.store, state.attribution(ctx), (tx) => {
-    const at = state.now();
+    const at = state.readAt(...documents.map((concerned) => concerned.document));
     const waiting = new Set<string>();
     let made = 0;
     let best: { readonly connection: RelationshipId; readonly pair: Pair } | null = null;
     const wanted = new Set(pairs.map((pair) => pairKeyOf(pair.first.document, pair.second.document, entity)));
+    // One of a file that gave way is seen by nobody, and goes as all that was read there does (`src/expunged.ts`).
     for (const row of runIn(
       tx,
-      sql`SELECT id, from_id, to_id, pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`,
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`,
     ))
       if (
         !wanted.has(text(row.pair_key)) &&
         state.sees(ctx, text(row.from_id), memo) &&
-        state.sees(ctx, text(row.to_id), memo)
+        state.sees(ctx, text(row.to_id), memo) &&
+        rests(row)
       )
         runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE id = ${text(row.id)}`);
     for (const pair of pairs) {
@@ -167,9 +170,9 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       if (outOfUse.has(pair.first.document) || outOfUse.has(pair.second.document)) {
         const held = runIn(
           tx,
-          sql`SELECT id FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
+          sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
         );
-        if (held.length === 0)
+        if (!held.some(rests))
           for (const { document } of [pair.first, pair.second]) if (outOfUse.has(document)) waiting.add(document);
         continue;
       }
@@ -177,7 +180,17 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       const id = derivedRelationshipId(kind, pair.first.document, pair.second.document, derivation);
       if (best === null || gradeRank(pair.ends.weaker) > gradeRank(best.pair.ends.weaker))
         best = { connection: id, pair };
-      runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
+      // One of a file that gave way may wait here for a hold: it leaves its id and its pair to the one made now.
+      for (const row of runIn(
+        tx,
+        sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`,
+      ))
+        runIn(
+          tx,
+          rests(row)
+            ? sql`DELETE FROM ${CONNECTION} WHERE seq = ${Number(row.seq)}`
+            : sql`UPDATE ${CONNECTION} SET id = id || '~' || seq, pair_key = NULL WHERE seq = ${Number(row.seq)}`,
+        );
       writeConnection(state, tx, {
         id,
         kind: "mentioned_together",
@@ -253,8 +266,9 @@ function awaitUse(
 }
 
 /** The derivations made after the position, oldest first, at most the limit, with the position to read after: the one
- *  given where none was made since. One whose strongest connection has a document at an end that is expunged names none,
- *  while a hold keeps it here too. A limit that is no whole number from 1 to `DERIVATIONS_READ_MAX` is a defect. */
+ *  given where none was made since. One whose strongest connection has a document at an end that is deleted since, or
+ *  whose file gave way, names none, while a hold keeps it here too. A limit that is no whole number from 1 to
+ *  `DERIVATIONS_READ_MAX` is a defect. */
 // canon:arfq6z — What each level's looks record
 export function derivationsMadeAfter(
   state: TiesState,
@@ -266,10 +280,11 @@ export function derivationsMadeAfter(
   const rows = state.rows(
     sql`SELECT * FROM ${DERIVATION_MADE} WHERE position > ${after === null ? 0 : Number(after)} ORDER BY position LIMIT ${limit}`,
   );
-  const gone = new Set(state.rows(sql`SELECT document FROM ${GONE}`).map((row) => text(row.document)));
+  const stands = state.standing();
   const strongestOf = (row: Row): DerivationMade["strongest"] => {
     const found = jsonOrNull<NonNullable<DerivationMade["strongest"]>>(row.strongest);
-    return found === null || gone.has(found.from) || gone.has(found.to) ? null : found;
+    const at = text(row.made_at) as Instant;
+    return found !== null && stands(found.from, at) && stands(found.to, at) ? found : null;
   };
   const derivations = rows.map(
     (row): DerivationMade => ({
@@ -329,7 +344,8 @@ export function derivationCut(state: TiesState, ctx: CallContext, entity: Entity
   if (resolving === null || resolving.length > most) return true;
   const held = new Set(
     state
-      .rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .rows(sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
+      .filter(restingNow(state))
       .map((pair) => text(pair.pair_key)),
   );
   const documents = resolving.toSorted();
@@ -485,18 +501,19 @@ export async function chooseRun(
     const { ok: _, code, ...why } = judged;
     return code === "passage_unknown" ? refuse("mention_unknown") : refuse(code, why);
   }
+  if (!judged.value.isOfNow()) return chooseRun(state, ctx, args);
   const [row] = state.rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE id = ${held.id}`);
   if (row === undefined) return refuse("connection_unknown");
   const pairKey = text(row.pair_key);
   return transact(state.store, state.attribution(ctx), (tx) => {
-    const at: Instant = state.now();
+    const at = state.readAt(document);
     runIn(
       tx,
       sql`UPDATE ${CHOICE} SET superseded_at = ${at} WHERE pair_key = ${pairKey} AND side = ${args.end} AND superseded_at IS NULL`,
     );
     runIn(
       tx,
-      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${at})`,
+      sql`INSERT INTO ${CHOICE} (pair_key, side, reference, grade, unchecked, author, made_at) VALUES (${pairKey}, ${args.end}, ${JSON.stringify(chosen.reference)}, ${JSON.stringify(chosen.grade)}, ${heldBound(judged.value.bounds[0] ?? null)}, ${ctx.caller}, ${at})`,
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");

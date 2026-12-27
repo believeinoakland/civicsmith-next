@@ -10,6 +10,7 @@ import {
   dated,
   document,
   entity,
+  expungeDocument,
   line,
   onPage,
   PROJECT_A,
@@ -138,4 +139,20 @@ export const Cases = casesObject({
     assert.deepEqual(of(goes, bounded), ["goes", "goes"]);
     assert.deepEqual(of(testified, unseen, tie, "LIN-none"), ["apart", "hidden", "apart", "apart"]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [doc, other] = [document(w), document(w)];
+      const { pat, office } = await records(w);
+      const goes = await line(w, pat, office, from(doc));
+      const bounded = await line(w, pat, office, { ...from(other), ...since(await appointmentIn(w, doc)) });
+      const apart = await line(w, pat, office, from(other));
+      for (const one of [doc, other]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      const stands = linesOutside(w.organisations)({ ...limited(doc), within: [] });
+      const told = [goes, bounded, apart].map((id) => stands(id as Id<string>));
+      assert.deepEqual(told, ["goes", "goes", "apart"]);
+    },
 });

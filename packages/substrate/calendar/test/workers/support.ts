@@ -41,15 +41,18 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -57,6 +60,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -302,6 +306,12 @@ export type World = {
   /** The documents that a litigation hold covers; while there is one, the hold's check of the whole store says that one
    *  stands. */
   readonly holds: Set<string>;
+  /** The letters from which something went as confidential: of these, on a person or an organisation, ann alone is told. */
+  readonly confided: Set<string>;
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which another file is put in the place of a document's. */
+  readonly replaces: MechanicalOperation;
   /** Whether the hypothesis test calls an id a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The lines a fake owner of `part_of` holds, each from one node to another over inclusive UTC days, when the world
@@ -352,9 +362,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       outOfUse.has(document) ? { use: "held", code: "scan_pending" as never } : { use: "released" },
     ),
   );
+  const meanwhile: World["meanwhile"] = { run: null };
+  const confided = new Set<string>();
+  value(registerWentReader(record, (who, letter) => !confided.has(letter) || who.caller === ctx.ann.caller));
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) => {
+      registerPassageReader(record, async ({ document }) => {
+        const { run } = meanwhile;
+        meanwhile.run = null;
+        await run?.();
         const answer = passages.get(document);
         return boundsOf(answer === "outside" ? false : answer === "untold" ? null : true);
       }),
@@ -381,6 +397,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replaces = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const findingsStore = value(bindPackage(store, FINDINGS));
   const findingsHold = value(bindRecordPackage(record, stores.meaning, FINDINGS, [FIND_TYPE]));
   const entitiesStore = value(bindPackage(store, ENTITIES_PACKAGE));
@@ -524,6 +541,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       value(await purge(store, storeName, { form: "bundle", bundle: bundle as Id<string> }));
     },
     holds,
+    meanwhile,
+    confided,
+    replaces,
     hypotheses,
     lines,
     offices,
@@ -645,6 +665,23 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       transact(store, by, (tx) => {
         value(deleteBundle(docs, tx, w.ctx.admin, { bundle, base, reason: "It may not be held." }));
         return expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const bundle = document as Id<string>;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        const asked = { bundle, follows: follows as Id<string>, file, operation: w.replaces, hold };
+        value(replaceOriginal(docs, tx, w.ctx.admin, asked));
+        return cascade(docs, tx, w.ctx.admin, { cause: "source_status", source: bundle });
       }),
     ),
   );

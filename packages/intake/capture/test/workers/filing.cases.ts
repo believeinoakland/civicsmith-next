@@ -81,6 +81,7 @@ export const Cases = casesObject({
         home: "held",
         documents: [one.document],
         unresolved: 0,
+        emptied: [],
       });
       assert.equal(receiptsOf(w.provenance, ctx, one.capture).length, 1);
       assert.match(one.arrival, /^ARRV-2026-[a-z0-9]{16}$/);

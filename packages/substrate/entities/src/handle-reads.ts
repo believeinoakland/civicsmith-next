@@ -1,7 +1,7 @@
 // The reads the packages above make through entities' handle.
 
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type {
@@ -25,11 +25,11 @@ import { statedIn } from "./identifiers.ts";
 import { keptIn, resolutionsApart } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
-import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
+import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity, stated } from "./registry.ts";
 import { reachOf } from "./relations.ts";
-import { referenceKey } from "./shapes.ts";
-import { EntitiesState, text } from "./state.ts";
-import { CHANGE, ENTITY, GONE, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
+import { keyIn } from "./resolve.ts";
+import { EntitiesState, text, textOrNull } from "./state.ts";
+import { CHANGE, ENTITY, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
 
 type SpaceAndValue = Pick<SchemeIdentifier, "space" | "value">;
 
@@ -55,11 +55,15 @@ export function identifiersHeld(entities: Entities, id: unknown): readonly Space
   const state = EntitiesState.of(entities);
   const entity = heldEntity(state, id);
   if (entity === null) return null;
-  return state
-    .rows(
-      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY space, normal ORDER BY MIN(seq)`,
-    )
-    .map(({ space, normal }) => ({ space: text(space) as SchemeIdentifier["space"], value: text(normal) }));
+  const rows = state.rows(
+    sql`SELECT * FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL ORDER BY seq`,
+  );
+  const held = new Map<string, SpaceAndValue>();
+  for (const { space, normal } of stated(state, rows)) {
+    const key = canonicalJson([text(space), text(normal)]);
+    if (!held.has(key)) held.set(key, { space: text(space) as SchemeIdentifier["space"], value: text(normal) });
+  }
+  return [...held.values()];
 }
 
 export function identifierStatedIn(
@@ -79,18 +83,19 @@ export function entitySeen(entities: Entities, ctx: CallContext, id: unknown): b
   const entity = heldEntity(state, id);
   if (entity === null) return false;
   const behind = state.rows(
-    sql`SELECT document, max(stated) AS stated FROM (SELECT DISTINCT document, 0 AS stated FROM ${RESOLUTION} WHERE entity = ${entity} UNION ALL SELECT json_extract(basis, '$.document'), 1 FROM ${IDENTIFIER} WHERE entity = ${entity} AND basis IS NOT NULL UNION ALL SELECT json_extract(cites, '$.document'), 1 FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND cites IS NOT NULL) GROUP BY document`,
+    sql`SELECT document, max(made_at) AS stated_at FROM (SELECT DISTINCT document, NULL AS made_at FROM ${RESOLUTION} WHERE entity = ${entity} UNION ALL SELECT document, made_at FROM ${IDENTIFIER} WHERE entity = ${entity} AND document IS NOT NULL UNION ALL SELECT json_extract(cites, '$.document'), made_at FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND cites IS NOT NULL) GROUP BY document`,
   );
+  const stands = state.standing();
   const keptOf = keptIn(state, ctx);
-  /** Whether a document that the call sees is one the entity could have come from, by what isn't kept from the call. */
-  const isTold = (document: DocumentId, stated: unknown): boolean => {
+  /** Whether a document that the call sees is one the entity could have come from, by what still stands and isn't kept
+   *  from the call. */
+  const isTold = (document: DocumentId, statedAt: string | null): boolean => {
     if (!state.sees(ctx, document)) return false;
     // A passage that a member cites is what the member states, wherever it lies.
-    if (stated === 1) return true;
-    const isKept = keptOf(document);
-    return isKept === null || resolutionsApart(state, isKept, document, entity).given.length > 0;
+    if (statedAt !== null && stands(document, statedAt as Instant)) return true;
+    return resolutionsApart(state, keptOf(document), document, entity).given.length > 0;
   };
-  if (behind.some(({ document, stated }) => isTold(text(document) as DocumentId, stated))) return true;
+  if (behind.some(({ document, stated_at: at }) => isTold(text(document) as DocumentId, textOrNull(at)))) return true;
   return behind.length === 0 && state.rows(sql`SELECT 1 AS held FROM ${NAMED} WHERE entity = ${entity}`).length === 0;
 }
 
@@ -160,7 +165,7 @@ export function mentionAt(
   reference: Reference,
 ): Resolution | null {
   const state = EntitiesState.of(entities);
-  return mentionsIn(state, ctx, document, entity, referenceKey(reference), 1).mentions[0] ?? null;
+  return mentionsIn(state, ctx, document, entity, keyIn(state, document, reference), 1).mentions[0] ?? null;
 }
 
 /** The entities whose resolutions changed after the position, each once, oldest change first: an entity changed

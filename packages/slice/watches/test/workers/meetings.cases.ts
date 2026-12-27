@@ -1,12 +1,27 @@
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, removePassage } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { readWatch, setFrequency, watchDocument } from "@civicsmith/slice-operations";
 import { holdRecurrence } from "@civicsmith/substrate-calendar";
 import { attest, chooseGoverning, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { meetingsNamed, nameMeetings, WATCHES_PACKAGE } from "../../contract.ts";
-import { aiIn, bringLimited, capture, DAY, entity, HOUR, member, TIPS, type World, world } from "./world.ts";
+import {
+  aiIn,
+  bringLimited,
+  capture,
+  DAY,
+  DUES,
+  entity,
+  HOUR,
+  MINUTE,
+  member,
+  SCHEDULER,
+  TIPS,
+  value,
+  type World,
+  world,
+} from "./world.ts";
 
 /** The test profile's rule for the notice of a sitting: 36 hours before it. */
 const NOTICE = "notice_of_sitting";
@@ -131,6 +146,43 @@ export const Cases = casesObject({
     const named = await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
     assert.deepEqual(named?.next, { why: "no_meeting" });
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "regular meetings read in a letter's old file are told as removed to who may know, and to another as never held":
+    async (state, env) => {
+      const w = world(state, env);
+      const document = await capture(w, AGENDA, "The agenda.\n");
+      const letter = await capture(w, "https://team.example.gov/letter", "The board meets on second Tuesdays.\n");
+      const source = await bringLimited(w, DUES, "Meets on second Tuesdays.\n");
+      const body = await entity(w, "body", "Selectboard");
+      await regular(w, body, letter);
+      const meetings = { body, notice: NOTICE };
+      const named = await w.done("ann", nameMeetings, { document, meetings });
+      assert.ok(named !== null && "due" in named.next);
+      assert.deepEqual(named.removed, []);
+
+      // Bo sees the letter, and could never see the document that the passage was of.
+      w.letters.add(letter);
+      await w.pass(MINUTE);
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: source, ground, reason: "It was given in confidence." });
+      const words = ["The board ", { of: source }];
+      value(await removePassage(w.withholding, await w.as(SCHEDULER), { document: letter as never, words }));
+      const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+      const told = async (who: string) => {
+        const { next, removed } = (await w.done(who, meetingsNamed, { document })) ?? assert.fail("a body is named");
+        return [next, removed];
+      };
+      const known = [{ why: "no_meeting" }, [{ went: "passage", document: letter, on }]];
+      const unknown = [{ why: "no_meeting" }, []];
+      assert.deepEqual([await told("ann"), await told("bo")], [known, unknown]);
+      // So it stays once the day's work is done, by the scheduler's own call.
+      await w.pass(DAY);
+      assert.deepEqual([await told("ann"), await told("bo")], [known, unknown]);
+      assert.deepEqual((await w.done("ann", nameMeetings, { document, meetings }))?.removed, known[1]);
+      assert.deepEqual((await w.done("bo", nameMeetings, { document, meetings }))?.removed, []);
+    },
 
   "whose meetings a document is about is said by who contributes and sees it, of a body, by a rule of notice": async (
     state,

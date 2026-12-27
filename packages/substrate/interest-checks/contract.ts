@@ -9,6 +9,7 @@
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -184,7 +185,19 @@ export type InterestCheck = {
  *  reader alike. Shown only where the call may see every input, and an event's saying what it was matched by. One
  *  match that several lines, or several chains of them, lead to is told once, by the first that the call sees, the
  *  shortest before the others and then in the order recorded. Held in the checks' own table, never on the person;
- *  never a fact, and never a "conflict". */
+ *  never a fact, and never a "conflict".
+ *
+ *  What was read in a file of a letter that has given way since to a copy without a passage counts no more from that
+ *  moment, the act that set a sector among it. `removed` names the letter, and the day, where something read there went
+ *  from what the result rests on: from the lines at whom its records join, from a sector later than the one that
+ *  governs now, or from an event it was matched by. So it may be noticed by what is left. It is told as
+ *  `substrate/organisations` and `substrate/time` tell it of these: on a line and a sector, of what went as
+ *  confidential, only to whoever could see the document removed too. It is made for the call at each read and never held,
+ *  moves neither `found` nor an order, and is empty for anybody else and wherever nothing went. A result that nothing
+ *  raises any more is not told of. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:m3nb22 — A count is a disclosure
@@ -195,6 +208,7 @@ export type CheckNoticed = {
   readonly denominator: string;
   readonly counted: number | null;
   readonly found: Instant;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** No check has that id, or that version. */

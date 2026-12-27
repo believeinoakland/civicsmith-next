@@ -37,6 +37,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -208,10 +209,16 @@ export type MeetingUntold =
  *
  *  It is a fact about the document, seen by whoever sees the document, and not about any watch of it: it says of nobody
  *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
- *  that others can read. */
+ *  that others can read. The next meeting is worked out at each reading, while the looks move once a day.
+ *
+ *  `removed` says that something read in a letter, from which meetings of the body were expected, was removed since, and
+ *  the day, so that a meeting may be missing here. It is what `expectedMeetings` of `substrate/calendar` answers in the
+ *  caller's own sight, handed on as it is, and empty for whoever it tells nothing: for them the rest reads as though
+ *  that had never been held. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:9z0z3r — Recurrence
 // canon:m3nb22 — A count is a disclosure
+// canon:tnxf4b — The removal of cited material is never silent
 export type MeetingsNamed = {
   readonly document: InformationId;
   readonly body: Id<string>;
@@ -225,6 +232,7 @@ export type MeetingsNamed = {
         readonly due: Instant;
       }
     | { readonly why: MeetingUntold };
+  readonly removed: readonly RemovedNote[];
 };
 
 /** No rule of that key is in the active profiles, it does not count back from a meeting or a hearing, or it cites no

@@ -3,13 +3,16 @@ import { type Tombstone, tombstones } from "@civicsmith/kernel-store";
 import type { People, PeopleExpungedDespiteHold, PeopleUnderHoldPosition } from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { PeopleState } from "./state.ts";
-import { CONTACT, IDENTITY_CLAIM, PERSON_FACT, SOURCE_LINK } from "./tables.ts";
+import { CONTACT, EXPUNGED, IDENTITY_CLAIM, PERSON_FACT, SOURCE_LINK } from "./tables.ts";
 
 /** The most acts one read returns, and the most tombstones read at a time. */
 const MOST = 1000;
 
-/** The tables whose tombstones each stand for one act: that of the links a source link replaced goes with the link's. */
-const ACTS: ReadonlySet<string> = new Set([IDENTITY_CLAIM, PERSON_FACT, CONTACT, SOURCE_LINK].map(({ name }) => name));
+/** The tables whose tombstones each stand for one act, a file's mark among them: that of the links a source link replaced
+ *  goes with the link's. */
+const ACTS: ReadonlySet<string> = new Set(
+  [IDENTITY_CLAIM, PERSON_FACT, CONTACT, SOURCE_LINK, EXPUNGED.gaveWay].map(({ name }) => name),
+);
 
 /** Whether a tombstone is of an act of people's that went on while a hold stood, or could not be asked. An expunging of
  *  something confidential waits for the hold, so it never did: one that reads otherwise is in a copy put back, whose
@@ -38,6 +41,7 @@ export function peopleExpungedUnderHold(
       read = n + 1;
       expunged.push({
         position: start as PeopleUnderHoldPosition,
+        ...(stone.hold.over.form === "bundle" ? { over: stone.hold.over.bundle } : {}),
         ground: stone.ground.ground,
         by: stone.by,
         at: stone.at,

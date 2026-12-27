@@ -13,6 +13,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -22,7 +23,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -31,7 +32,9 @@ const table = (
 // ---- what was removed ----
 
 /** One row for each document expunged, by its place in the feeds: on what ground, whole; by whom and when; and what the
- *  litigation hold's check answered. */
+ *  litigation hold's check answered. One whose `passage` is 1 is of a document that stays, from which a passage was
+ *  taken while a hold covered it or couldn't be asked, which the feed of those alone tells; or while others held the
+ *  bytes of the file that gave way, beside which they are kept as beside any removal. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const REMOVED = table(
   "removed",
@@ -39,6 +42,33 @@ export const REMOVED = table(
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
   ],
   { mode: "append-only", key: ["n"], bundleColumn: "document", exportClass: "administrators_only" },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
+);
+/** One row for each document of which a passage was taken out of one that stays, and one more for each time that more of
+ *  the same went: when, by whose act and on what ground,
+ *  which are those of that document's own expunging; and the files that the one that stays held then as an archive, by
+ *  their documents (`within`, a list); and whether it was limited to projects then, 1 too where a purge had taken what
+ *  would tell, so that a copy put back, which doesn't know what was purged, tells nobody more. `days` has the day of each
+ *  of its places, in the letter's order, as the last copy gives them, and its latest row alone is read. The day alone is ever
+ *  told, so that nobody learns from the document that stays which other it was. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const PASSAGE = table(
+  "passage",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, limited INTEGER NOT NULL, days TEXT NOT NULL, PRIMARY KEY (document, source, at))`,
+  ],
+  { key: ["document", "source", "at"], bundleColumn: "document", exportClass: "administrators_only" },
+);
+/** Each copy that stood in the place of a letter's file and gave way in its turn, only while something else holds that
+ *  very file, by whose own rows its digest is held anyway: which of the document's files it was, from 0, and the digest.
+ *  Of any other such copy nothing is kept anywhere. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const COPY_WENT = table(
+  "copy_went",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, n INTEGER NOT NULL, capture TEXT NOT NULL, PRIMARY KEY (document, n))`,
+  ],
+  { bundleColumn: "document", exportClass: "never" },
 );
 /** The places in public that carried the bytes of a removed document then, on any ground but the confidential. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -63,7 +93,8 @@ export const HELD = table("held", holding, { bundleColumn: "document", exportCla
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const HELD_CONFIDED = table("held_confided", holding, { bundleColumn: "document", exportClass: "never" });
 /** What is kept beside a removal while anything holds the bytes: the projects the document was limited to, as a list, or
- *  null for none; and the bytes' digest, where a file of them waited outside the record or an archive held them. */
+ *  null for none; and the digests, as a list, of its own bytes and of each file that gave way in it before (`untoldOf`)
+ *  of which a file waited outside the record. */
 export const REMAINS = table(
   "remains",
   (t) => [
@@ -71,6 +102,11 @@ export const REMAINS = table(
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { bundleColumn: "document", exportClass: "never" },
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN digests TEXT NOT NULL DEFAULT '[]'`,
+    sql`UPDATE ${t} SET digests = json_array(digest) WHERE digest IS NOT NULL`,
+    sql`ALTER TABLE ${t} DROP COLUMN digest`,
+  ],
 );
 
 // ---- redaction ----
@@ -129,6 +165,8 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   REMOVED,
+  PASSAGE,
+  COPY_WENT,
   PUBLISHED_IN,
   HELD,
   HELD_CONFIDED,

@@ -32,12 +32,13 @@ export function linesListed(
   if (after !== null && !parseId(LINE_ID, after).ok) return refuse("position_malformed");
   const seen: Line[] = [];
   let cursor = after ?? "";
+  const stands = state.standing();
   for (;;) {
     const rows = state.rows(
       sql`SELECT * FROM ${LINE} WHERE id > ${cursor} AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL}) ORDER BY id LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      const one = lineView(state, ctx, row, "no ties");
+      const one = lineView(state, ctx, row, "no ties", stands);
       if (one !== null) seen.push(one);
       if (seen.length > limit) break;
     }

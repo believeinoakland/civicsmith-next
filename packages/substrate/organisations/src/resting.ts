@@ -5,6 +5,7 @@ import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -17,9 +18,9 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsConcerning, factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Organisations } from "../contract.ts";
-import { lineRow, seenBy } from "./lines.ts";
+import { lineRow, lineStands, seenBy } from "./lines.ts";
 import { text } from "./shapes.ts";
-import { OrgState } from "./state.ts";
+import { OrgState, type Standing } from "./state.ts";
 import { LINE, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** Something still seen outside the projects, part of which goes with the documents. */
@@ -32,15 +33,22 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 class Outside {
   readonly document: (bundle: Id<string>) => StandsOutside;
   readonly event: (event: Id<string>) => StandsOutside;
+  readonly #gone: (went: readonly string[]) => StandsOutside;
+  readonly #stands: Standing;
 
   constructor(state: OrgState, asked: LimitAsked) {
     this.document = documentOutside(state.record, asked);
+    this.#gone = goneOutside(state.record, asked);
     this.event = eventsOutside(state.time, asked);
+    this.#stands = state.standing();
   }
 
-  /** A line: the document its passage lies in, and each event that bounds it. */
+  /** A line: the document its passage lies in, and each event that bounds it; once what it was read from stands no
+   *  more, as `goneOutside` says too, `hidden` settling it. */
   line(row: Row): readonly StandsOutside[] {
     const { documents, events } = seenBy(row);
+    const gone = lineStands(row, this.#stands) ? "apart" : this.#gone([text(row.document)]);
+    if (gone === "hidden") return [gone];
     return [...documents.map(this.document), ...events.map(this.event)];
   }
 }

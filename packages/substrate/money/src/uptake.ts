@@ -1,6 +1,6 @@
 // How a proposal is decided: set aside, or its uptake, marked in the transaction of the act that takes it up, so the
 // act and the marking commit together or not at all.
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ProposalSetAside, SettingAside, Uptake, WorkProposalId } from "@civicsmith/kernel-work";
@@ -8,14 +8,18 @@ import { accept, refuse } from "./outcome.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
-/** A proposal being taken up: its id, and the uptake kept with it. */
-export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue>; readonly reason: string };
+/** A proposal being taken up: its id, the uptake kept with it, and when. */
+export type Taking = {
+  readonly id: WorkProposalId;
+  readonly uptake: Uptake<JsonValue>;
+  readonly reason: string;
+  readonly at: Instant;
+};
 
-/** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
+/** Marks the proposal taken up as what the act made, by the caller, in the act's own transaction; or refuses one
  *  already taken up or set aside, and the refusal, returned from the transaction, undoes the act with it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function takeUp(
-  state: MoneyState,
   tx: Transaction,
   ctx: CallContext,
   taking: Taking,
@@ -23,7 +27,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${taking.at}, taken_reason = ${taking.reason}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
   );
   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
 }

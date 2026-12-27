@@ -6,6 +6,7 @@
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -30,7 +31,7 @@ import { type Behind, clauseBehind, documentsIn } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
-import { isSaidStill } from "./held.ts";
+import { isSaidStill, passagesOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
@@ -139,14 +140,20 @@ async function adoptedSource(
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "norm_unknown", "clause_unknown", "entity_unknown"];
 
-/** Whether the call may see everything a held proposal names, and the text of its clause, or of the norm still proposed, stands. To a caller who may not, the proposal is as one not held:
- *  neither read nor decided. */
+/** The documents of those. */
+const documentsOf = (held: ObligationsProposal): readonly string[] => passagesOf(held).map(({ document }) => document);
+
+/** Whether the call may see everything a held proposal names; and whether each passage it names still says what was read
+ *  there, and the text of its clause, or of the norm still proposed, stands. To a caller who may not, the proposal is as
+ *  one not held: neither read nor decided; and so to everybody once one of these doesn't. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function seen(state: ObligationsState, ctx: CallContext, row: Row): Promise<boolean> {
   const held = json<ObligationsProposal>(row.proposal);
-  // What a decided one proposed goes with a document it cites that is expunged.
-  if (!("fields" in held) || !isSaidStill(state, row)) return false;
+  // What a decided one proposed goes with a document it cites that is expunged, or with a file of it that gave way.
+  if (!("fields" in held)) return false;
   const read = await judged(state, ctx, held);
+  const at = text(row.made_at) as Instant;
+  if (!isSaidStill(state, row) || !passagesOf(held).every((one) => state.stands(one, at))) return false;
   return typeof read !== "string" || !UNSEEN.includes(read);
 }
 
@@ -186,6 +193,7 @@ export async function proposeRun(
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  const gaveWay = state.filesOf(documentsOf(proposal));
   if (isMachine(ctx) === 0) {
     if (memberReason(proposal.why) === null) return refuse("text_malformed", textTold("reason", proposal.why));
     const address = addressGiven(proposal.fields, null);
@@ -205,13 +213,15 @@ export async function proposeRun(
       : judgeProposed(state, ctx, { ...fields, source: STAND_IN }, pending.kind);
   if (typeof standing === "string") return refuse(standing);
   if (!state.sees(ctx, proposal.from.document)) return refuse("passage_unknown");
+  // The same place may hold other words since it was judged.
+  if (gaveWay()) return proposeRun(state, ctx, given);
   const documents = pending === null ? clauseBehind(state, ctx, fields.source) : pending.documents;
   const behind: readonly Behind[] = documents.map((document) => ({ version: 1, document, by: "source" }));
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()}, ${canonicalJson(behind as unknown as JsonValue)})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.nowOf([...documentsOf(proposal), ...documents])}, ${canonicalJson(behind as unknown as JsonValue)})`,
     );
     return accept({ proposal: id });
   });
@@ -230,7 +240,7 @@ export async function openObligationsProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, behind FROM ${PROPOSAL} WHERE id = ${after}`);
+    const [row] = state.rows(sql`SELECT seq, proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
     if (row === undefined || !(await seen(state, ctx, row))) return refuse("position_malformed");
     position = Number(row.seq);
   }
@@ -264,7 +274,10 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId }, FieldCode | CitationCode | "not_a_member" | "proposal_unknown"> {
+): Answer<
+  { readonly obligation: ObligationId; readonly removed: readonly RemovedNote[] },
+  FieldCode | CitationCode | "not_a_member" | "proposal_unknown"
+> {
   const args = parseAcceptance<ObligationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -288,6 +301,7 @@ export async function acceptRun(
   // took it up.
   if (why !== held.why && memberReason(why) === null) return refuse("text_malformed", textTold("reason", why));
   if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+  const gaveWay = state.filesOf([...documentsOf(held), ...documentsIn(json(row.behind ?? "[]")), at.document]);
   const read = await judgeCitations(state, ctx, [at]);
   if (!read.ok) return read;
   const fields = await judgeForWrite(state, ctx, content.fields, [clause], null, held.fields);
@@ -299,6 +313,8 @@ export async function acceptRun(
   const passagesUndetermined = [...new Map(unplaced.map((one) => [passageKey(one.passage), one])).values()];
   const adopted = { ...fields.value, passagesUndetermined };
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
+  // The proposal, or what was taken up in its place, may have been read in a file that gave way since.
+  if (gaveWay() || fields.value.gaveWay()) return acceptRun(state, ctx, given);
   const taking: Taking = { id, uptake: uptake as unknown as Taking["uptake"] };
   return inTransaction(state, ctx, (tx) => {
     if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
@@ -307,7 +323,7 @@ export async function acceptRun(
     const obligation = held.value;
     // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.
     const taken = takeUp(state, tx, ctx, taking, obligation);
-    return taken.ok ? accept({ obligation }) : taken;
+    return taken.ok ? accept({ obligation, removed: adopted.removed }) : taken;
   });
 }
 
@@ -326,7 +342,7 @@ export async function setAsideObligationsProposalRun(
   // The reason's length is `kernel/work`'s to judge, whose parser counts it by code points.
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", tells(field("reason")));
-  const [row] = state.rows(sql`SELECT proposal, behind FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(sql`SELECT proposal, behind, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !(await seen(state, ctx, row))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

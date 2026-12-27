@@ -4,6 +4,7 @@
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import {
   documentOutside,
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -17,10 +18,10 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { People } from "../contract.ts";
-import { claimRests, claimRow } from "./identity.ts";
-import { factRow } from "./people.ts";
+import { claimRests, claimRow, claimStands, claimWent } from "./identity.ts";
+import { factRow, factStands } from "./people.ts";
 import { text } from "./shapes.ts";
-import { PeopleState } from "./state.ts";
+import { PeopleState, type Standing } from "./state.ts";
 import { IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 /** How what each thing here is seen by stands, once the documents asked are limited. */
@@ -30,12 +31,16 @@ class Outside {
   readonly #within: readonly Id<string>[];
   readonly #document: (bundle: Id<string>) => StandsOutside;
   readonly #event: (event: Id<string>) => StandsOutside;
+  readonly #gone: (went: readonly string[]) => StandsOutside;
+  readonly #stands: Standing;
 
   constructor(state: PeopleState, asked: LimitAsked) {
     this.#state = state;
     this.#within = asked.within;
     this.#document = documentOutside(state.record, asked);
     this.#event = eventsOutside(state.time, asked);
+    this.#gone = goneOutside(state.record, asked);
+    this.#stands = state.standing();
   }
 
   /** A document by which a line since expunged was seen: one removed too stands as it was limited when it went, and one
@@ -49,11 +54,11 @@ class Outside {
 
   /** What a line that a claim names adds to how the claim stands: how the line does. One since expunged is not itself
    *  left behind, so it adds something only while it hides the claim. One that part of what it is seen by hides already
-   *  adds each part, so that the claim it hides counts for nothing though another part goes; and so does one of which nothing
-   *  is kept, since its document was purged with it. */
+   *  adds each part, so that the claim it hides counts for nothing though another part goes. One that went with its
+   *  document or its file, or of which nothing is kept, stands as `goneOutside` says. */
   #line(line: string): readonly StandsOutside[] {
     const by = lineSeenBy(this.#state.organisations, line as Id<string>);
-    if (by === null || by.purged) return ["hidden"];
+    if (by === null || by.purged) return [this.#gone(by?.documents ?? [])];
     const on = [
       ...by.documents.map((document) => (by.held ? this.#document(document) : this.#whenHeld(document))),
       ...by.events.map((event) => this.#event(event)),
@@ -63,17 +68,22 @@ class Outside {
     return by.held || stands === "goes" ? [stands] : [];
   }
 
-  /** An identity claim: each document it cites, and each line that corroborates it. */
+  /** An identity claim: each document it cites, and each line that corroborates it; once what it says stands no
+   *  more, as `goneOutside` says too, `hidden` settling it. */
   claim(row: Row): readonly StandsOutside[] {
+    const gone = claimStands(this.#state, row, this.#stands) ? [] : [this.#gone(claimWent(row, this.#stands))];
+    if (gone.includes("hidden")) return gone;
     const { documents, lines } = claimRests(row);
     return [
+      ...gone,
       ...documents.map((document) => this.#document(document as Id<string>)),
       ...lines.flatMap((line) => this.#line(line)),
     ];
   }
 
   personFact(row: Row): readonly StandsOutside[] {
-    return [this.#document(text(row.document) as Id<string>)];
+    const document = text(row.document);
+    return [factStands(row, this.#stands) ? this.#document(document as Id<string>) : this.#gone([document])];
   }
 }
 

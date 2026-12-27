@@ -47,6 +47,7 @@ export const Cases = casesObject({
         aliases: ["Sewer Service Fund", "Fund 2310"],
         identifiers: [],
         registered: "2026-12-21T09:30:00.250Z",
+        removed: [],
       });
       const second = await entity(w, "fund", "Parks Fund");
       assert.notEqual(second, answer.written.entity, "every entity has its own id");

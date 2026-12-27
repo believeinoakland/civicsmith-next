@@ -20,6 +20,8 @@ import {
   captured,
   decision,
   event,
+  expunged,
+  givesWay,
   hiddenEvent,
   law,
   looked,
@@ -91,6 +93,7 @@ export const Cases = casesObject({
       answer: { state: "undetermined", why: "history_unread", by: [] },
       treatments: [],
       changed: [],
+      removed: [],
     });
     assert.deepEqual(value(standing(w.judgments, w.ctx.bo, lower.id, null, "2020-01-01")), none);
   },
@@ -430,4 +433,38 @@ export const Cases = casesObject({
     refusedWith(standing(w.judgments, w.ctx.ann, lower.id, null, "2020-13-01"), "date_malformed");
     refusedWith(standing(w.judgments, w.ctx.ann, ordinance.id, null, "2020-01-01"), "not_a_judgment");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "where a reversal that a letter's old file told of went, the decision reads as affirmed again, and whoever sees the letter is told in the answer that something went":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence] = [captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const [lower, affirmed] = [await decision(w, "2010-05-01"), await decision(w, "2011-01-01")];
+      const own = captured(w);
+      const held = { state: "text", text: [page(own, 0), page(letter, 3)] };
+      const appeal = await decision(w, "2012-03-01", { held }, own);
+      await treat(w, "affirmed", lower, affirmed);
+      await treat(w, "reversed", lower, appeal);
+      const read = async (ctx = w.ctx.ann) => {
+        const { answer, removed } = await ask(w, lower, "2013-01-01", null, ctx);
+        return [answer.why, removed.map((one) => one.document)];
+      };
+      assert.deepEqual(
+        [await read(), await read(w.ctx.bo)],
+        [
+          ["ended", []],
+          ["ended", []],
+        ],
+      );
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      assert.deepEqual(
+        [await read(), await read(w.ctx.bo)],
+        [
+          ["affirmed", [letter]],
+          ["affirmed", [letter]],
+        ],
+      );
+    },
 });

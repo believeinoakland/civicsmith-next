@@ -79,6 +79,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(await act(w, readContract, { contract: made })), {
       ...expected,
       parties: { parties: "unread", refused: null },
+      joinsRemoved: [],
     });
     assert.deepEqual(value(focusOf(w.record, "CTR-2026-0001" as Id<string>)), []);
   },
