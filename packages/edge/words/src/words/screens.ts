@@ -153,6 +153,9 @@ export const SCREEN_WORDS = {
     en: "When the assistant searches the web, its words may come from material your team holds in confidence, and the search engine is sent them.",
     protected: true,
   },
+  "screen.assistant.searches-kept": {
+    en: "Each search it makes in what your team holds, the public registers included, is kept in your team's log of searches.",
+  },
   "screen.assistant.see-estimate": { en: "See what it would take" },
   "screen.assistant.send-it": { en: "Send it to this provider" },
   "screen.assistant.served-by": { en: "Done by" },

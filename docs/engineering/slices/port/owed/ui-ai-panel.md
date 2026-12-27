@@ -6,6 +6,7 @@
 - `OWED.md`, `ui/interface`, "Each package of screens adds its screens there": the panel is joined, in `src/parts.ts`.
 - `OWED.md`, "The screens", "To be drawn, each in its place": that the assistant's searches may use words from confidential material, before work that searches the web begins; and a search of the web by how it came out.
 - `OWED.md`, `ui/shell`, "or each screen that draws a non-public act": the court notice, by `told_of_court`, before the first thing a member asks.
+- `OWED.md`, `ui/ai`, "Say that a search of the registers asked of the assistant is kept": beside what the work may do, before it begins.
 - `owed/ui-question.md`, "Help me write this, Ask the assistant and Stop the assistant": the last two, by the panel beside a question.
 - `OWED.md` and `owed/six-assistant-contracts.md`, the rows on screens of `slice/assistant`: what a run waits for and answering it, why one can't begin or ended, and the test of a connection. A run's sign-in at a source is told, and stands under "Owes".
 

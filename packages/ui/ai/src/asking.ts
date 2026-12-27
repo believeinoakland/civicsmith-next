@@ -358,6 +358,8 @@ function whatItTakes(
       layout(
         "stack",
         list(uses.map((use) => said(codeWord("run-kinds", use)))),
+        // canon:d7c9f2 — The observation log records where a search went, and is never a transcript
+        uses.includes("read") ? layout("small", said("screen.assistant.searches-kept")) : null,
         layout("small", strong(said("screen.assistant.at-most"))),
         facts(BOUNDS.map((bound) => [codeWord("agent", bound), figure(bounds[bound])] as const)),
       ),
