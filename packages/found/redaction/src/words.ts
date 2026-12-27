@@ -50,16 +50,20 @@ function asciiFold(text: string): Folded | null {
 /** About how much of a text is folded at once. */
 const FOLDED_AT_ONCE = 1 << 16;
 
+/** What is one letter with what stands before it: the second half of a character, a vowel or an end of a Korean one. */
+const PART_OF_A_LETTER = /[\udc00-\udfff\u1160-\u11ff]/;
+
 /** `text` as passages are compared. */
 export function fold(text: string): Folded {
   if (text.length <= FOLDED_AT_ONCE) return foldAll(text);
   // Letter by letter a long one would weigh many times itself, so it is folded a stretch at a time, each ending where a
-  // word does: at a blank.
+  // word does: at a blank, or where one that has none for long is made of no letter's parts.
   const all: Folded[] = [];
-  const blank = /[\0-\x20]/g;
   for (let at = 0; at < text.length; ) {
-    blank.lastIndex = at + FOLDED_AT_ONCE;
-    const end = (blank.exec(text)?.index ?? text.length) + 1;
+    const most = at + 2 * FOLDED_AT_ONCE;
+    let end = at + FOLDED_AT_ONCE;
+    while (end < text.length && end < most && text.charCodeAt(end - 1) > 0x20) end++;
+    if (end === most) while (end < most + FOLDED_AT_ONCE && PART_OF_A_LETTER.test(text.charAt(end))) end++;
     all.push(foldAll(text.slice(at, end)));
     at = end;
   }
@@ -155,18 +159,23 @@ const addressed = (s: string): string =>
 
 const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\n", t: "\t", b: " ", f: " ", v: " " };
 
-/** A program's and JSON's escapes undone, and an address's. */
+/** A character as a workbook writes one that its markup can't hold, and an OpenDocument name one that no name may. */
+const BY_NUMBER = /_(?:x([0-9a-f]{4})|([0-9a-f]{2,4}))_/gi;
+
+/** A program's and JSON's escapes undone, and an address's and a workbook's. */
 export const unescaped = (s: string): string =>
   addressed(
-    s.replace(
-      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([\s\S]))/gi,
-      (_, long, four, two, one: string) => {
-        const code = long ?? four ?? two;
-        if (code === undefined) return ESCAPES[one] ?? one;
-        const n = Number.parseInt(code, 16);
-        return n <= 0x10ffff ? String.fromCodePoint(n) : " ";
-      },
-    ),
+    s
+      .replace(BY_NUMBER, (_, four?: string, few?: string) => String.fromCharCode(Number.parseInt((four ?? few)!, 16)))
+      .replace(
+        /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([\s\S]))/gi,
+        (_, long, four, two, one: string) => {
+          const code = long ?? four ?? two;
+          if (code === undefined) return ESCAPES[one] ?? one;
+          const n = Number.parseInt(code, 16);
+          return n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+        },
+      ),
   );
 
 /** The passages removed from one file, and what is looked for of them. */
@@ -234,7 +243,7 @@ export class Passages {
   inHidden(text: string, figures = true): boolean {
     if (this.whole.size === 0 && this.ownWords.size === 0) return false;
     const folds = [fold(text)];
-    if (/[%\\]/.test(text)) folds.push(fold(unescaped(text)));
+    if (/[%\\]|_x?[0-9a-f]{2,4}_/i.test(text)) folds.push(fold(unescaped(text)));
     for (const set of [this.whole, this.ownWords, this.runs])
       for (const w of set.values()) if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0)) return true;
     return false;

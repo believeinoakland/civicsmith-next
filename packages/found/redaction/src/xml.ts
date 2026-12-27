@@ -162,7 +162,7 @@ export class Text {
 }
 
 /** A part's markup, held as numbers: a tag of a few bytes would weigh a hundred or more as an object, and a small file
- *  may unpack to millions. `asides` are comments and processing instructions, the declaration apart. */
+ *  may unpack to millions. `asides` are comments and processing instructions, the declaration it begins with apart. */
 export class Markup {
   readonly source: string;
   readonly tags: Ints;
@@ -223,7 +223,7 @@ const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", qu
 /** Text with its character references and XML's five entities expanded; any other is left as written. */
 export const expand = (s: string): string =>
   s.includes("&")
-    ? s.replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z]+);/gi, (whole, ref: string) => {
+    ? s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, ref: string) => {
         if (ref[0] !== "#") return NAMED[ref] ?? whole;
         const code = /^#x/i.test(ref) ? Number.parseInt(ref.slice(2), 16) : Number.parseInt(ref.slice(1), 10);
         return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
@@ -231,6 +231,9 @@ export const expand = (s: string): string =>
     : s;
 
 const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
+
+/** The declaration a part begins with, saying no more than one does. */
+const DECLARATION = /^<\?xml(?:\s+(?:version|encoding|standalone)\s*=\s*(?:"[\w.-]*"|'[\w.-]*'))*\s*\?>/;
 
 const NAME = /[^\s/>=]+/y;
 const SPACE = /\s*/y;
@@ -331,7 +334,7 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
     tags.set(e * OF_ELEMENT + TO, to);
     tags.set(e * OF_ELEMENT + PAST, tags.length / OF_ELEMENT);
   };
-  let at = 0;
+  let at = DECLARATION.exec(s.slice(0, 200))?.[0].length ?? 0;
   const text = (from: number, to: number, within = open): void => {
     if (to <= from) return;
     runs.push(from);
@@ -355,7 +358,7 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
       const i = s.indexOf(mark, from);
       return i < 0 ? -1 : i + mark.length;
     };
-    if (s.startsWith("<!--", lt) || (s.startsWith("<?", lt) && !/^<\?xml\s/.test(s.slice(lt, lt + 6)))) {
+    if (s.startsWith("<!--", lt) || s.startsWith("<?", lt)) {
       const past = s[lt + 1] === "?" ? until(html ? ">" : "?>", lt) : until("-->", lt + 4);
       if (past < 0 && !html) return null;
       at = past < 0 ? s.length : past;
@@ -373,7 +376,6 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
     const gt = tagEnd(s, lt);
     if (gt < 0) return null;
     at = gt + 1;
-    if (s[lt + 1] === "?") continue;
     if (s[lt + 1] === "!") {
       // A document type may declare entities of its own, whose words would stand in no text.
       if (!html) return null;

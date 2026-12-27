@@ -94,6 +94,15 @@ export function targetOf(source: string, target: string): string {
   return base.join("/");
 }
 
+/** A target as the name of a part it may be: written with an address's codes or without. */
+export function decoded(target: string): string {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    return target;
+  }
+}
+
 /** What a relationship weighs in memory as it is read, in bytes about. */
 const RELATIONSHIP_WEIGHT = 300;
 

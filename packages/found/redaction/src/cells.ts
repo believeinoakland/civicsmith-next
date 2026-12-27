@@ -4,7 +4,7 @@
 import { readSheets, readWorkbook } from "@civicsmith/found-formats";
 import type { SheetCellExtent, SheetRangeExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { relsOf, targetOf } from "./office-parts.ts";
+import { decoded, relsOf, targetOf } from "./office-parts.ts";
 import type { OfficeFormat, Parts } from "./package.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
 import { type LeftOuts, MARK } from "./words.ts";
@@ -99,6 +99,13 @@ export async function sheetsOf(format: OfficeFormat, parts: Parts): Promise<Shee
   return out;
 }
 
+/** Whether a part is a sheet that its workbook names, so that a reader is shown its cells: any other is left in the file
+ *  and shown by nothing. */
+export async function readSheetsOf(format: OfficeFormat, parts: Parts): Promise<(part: string) => boolean> {
+  const read = new Set([...(await sheetsOf(format, parts)).values()].map(({ part }) => decoded(part).toLowerCase()));
+  return (part) => read.has(decoded(part).toLowerCase());
+}
+
 /** Takes the cells out. */
 export async function removeCells(
   bytes: Uint8Array,
@@ -128,7 +135,7 @@ export async function removeCells(
         await parts.write(part, m, e);
       });
     }
-    await forgetUnused(parts);
+    await forgetUnused(format, parts);
   }
   await emptyCharts(parts, ranges, leftOut);
 }
@@ -241,12 +248,13 @@ async function tableHeads(
 const USED_WEIGHT = 40;
 
 /** Empties every shared string no cell shows: a program leaves there what cells held before. */
-export async function forgetUnused(parts: Parts): Promise<void> {
+export async function forgetUnused(format: OfficeFormat, parts: Parts): Promise<void> {
   const store = "xl/sharedStrings.xml";
   if (!parts.isMarkup(store)) return;
+  const isRead = await readSheetsOf(format, parts);
   const used = new Set<number>();
   for (const name of parts.names()) {
-    if (!/^xl\/.*sheets?\//i.test(name) || name.endsWith(".rels")) continue;
+    if (!isRead(name)) continue;
     await parts.read(name, (m) => {
       for (const c of m.elements) {
         if (c.local !== "c" || valueOf(m, c, "t") !== "s") continue;

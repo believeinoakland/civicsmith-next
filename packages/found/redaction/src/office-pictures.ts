@@ -4,21 +4,12 @@
 import { sha256Hasher } from "@civicsmith/found-formats-container";
 import { coverAreas } from "@civicsmith/found-images";
 import { pictureTells } from "./details.ts";
-import { ownWords, PICTURE, relationships, targetOf } from "./office-parts.ts";
+import { decoded, ownWords, PICTURE, relationships, targetOf } from "./office-parts.ts";
 import type { Parts } from "./package.ts";
 import { latin1 } from "./platform.ts";
 import { unproven } from "./refusal.ts";
 import type { LeftOuts, Passages } from "./words.ts";
 import { type Element, escapeXml, expand, type Markup, valueOf } from "./xml.ts";
-
-// A target as the name of a part it may be: written with an address's codes or without.
-function decoded(target: string): string {
-  try {
-    return decodeURIComponent(target);
-  } catch {
-    return target;
-  }
-}
 
 /** A part named in another's markup: by which of its elements. */
 interface Use {
