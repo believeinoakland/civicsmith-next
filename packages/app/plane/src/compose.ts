@@ -352,6 +352,12 @@ import {
   startExport,
 } from "@civicsmith/slice-export";
 import {
+  FILING_TEMPLATES_PACKAGE,
+  FILING_TEMPLATES_TEAM_TEXTS,
+  FILING_TEMPLATES_TYPES,
+  startFilingTemplates,
+} from "@civicsmith/slice-filing-templates";
+import {
   FILINGS_ITEMS,
   FILINGS_PACKAGE,
   FILINGS_TEAM_TEXTS,
@@ -2440,6 +2446,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of escalationReaders(escalations, { dates, time })) kept(register());
+  const templates = kept(
+    startFilingTemplates({
+      ...holds(FILING_TEMPLATES_PACKAGE),
+      ...common,
+      record: recordOf(FILING_TEMPLATES_PACKAGE, FILING_TEMPLATES_TYPES),
+      actions,
+      profiles: jurisdiction,
+    }),
+  );
   const filings = kept(
     startFilings({
       ...holds(FILINGS_PACKAGE),
@@ -2448,7 +2463,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       work: workOf(FILINGS_PACKAGE, [FILINGS_WORK]),
       items: itemsOf(FILINGS_PACKAGE, FILINGS_ITEMS),
       ...{ actions, dates, stances, inquiries, reading, publication, importing, publicRead, capturing, contents },
-      ...{ norms, time, analysis, obligations, entities, organisations, withholding },
+      ...{ templates, norms, time, analysis, obligations, entities, organisations, withholding },
       holds: litigation,
       determinations: determining,
       texts: text,
@@ -2725,6 +2740,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...SUCCESS_RECORDS_TEAM_TEXTS,
     ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
+    ...FILING_TEMPLATES_TEAM_TEXTS,
     ...FILINGS_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
