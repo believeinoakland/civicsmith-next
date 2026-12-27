@@ -1,7 +1,8 @@
 // The contract of `slice/case-facts`: what a finding of a published case rests on, as the case states it. A member, a
-// source and a day; a finding and its legs; each document, how it travels and its sealed fingerprint; each calculation
-// and the bytes of its inputs; and what was searched, what happened and what was done. Pure: no storage, no clock, no
-// network. It stands in the text an owner signs, and is versioned with it (`CASE_FORMAT`).
+// source and a day; a finding and its legs; what Civicsmith states of a rule from the evidence, with all it was worked
+// out from; each document, how it travels and its sealed fingerprint; each calculation and the bytes of its inputs; and
+// what was searched, what happened and what was done. Pure: no storage, no clock, no network. It stands in the text an
+// owner signs, and is versioned with it (`CASE_FORMAT`).
 //
 // The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
 // `writeFinding` and `chainFacts`. The checks named here, such as `hour_told`, are `slice/case-judging`'s.
@@ -25,7 +26,16 @@ import type {
   UndeterminedCode,
 } from "@civicsmith/found-calc";
 import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
-import type { ContentAddress, Extent } from "@civicsmith/found-passages";
+import type { ContentAddress, Extent, Passage } from "@civicsmith/found-passages";
+import type {
+  AnswerGiven,
+  Asked,
+  ReadBy,
+  RuleList,
+  RuleStands,
+  WordsRead,
+  Worked,
+} from "@civicsmith/found-rule-questions";
 import type { Branded, GradeLetter, Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CreditLevel,
@@ -330,7 +340,8 @@ export type OfficePart = { readonly says: string; readonly legs: readonly number
  *  says applied to what it did, and what it did, each as its side states it; why, or that the cause is not established;
  *  what came of it, or `null` where that is not stated; and what the team recommends, which is an action and never a
  *  policy, or `null` for nothing. A finding with no such rule or duty has no such form: it states what happened, against
- *  nobody. */
+ *  nobody. It is what a member stated, and goes with the last of its users: that a finding is against an office is told
+ *  by what Civicsmith states in it (`againstOfficeStated` of `slice/case-document`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 // canon:wbsmnh — A finding against an office names what the office is measured against
 export type AgainstOffice = {
@@ -387,6 +398,153 @@ export const isFindingKey: (key: string) => boolean = isFindingKeyImpl;
 /** Takes a finding's form against an office, `null` for one against none, and returns every text it states, in order: the
  *  office, what each part says, and the recommendation. A part that only a code stands for has none. */
 export const officeTexts: (against: AgainstOffice | null) => readonly string[] = officeTextsImpl;
+
+// ---- what a case states of a rule ----
+//
+// The evidence decides whether a rule was followed, and Civicsmith states what it shows. A case carries what that was
+// worked out from, so that a stranger works it out again from the case file alone. "Rule" is any norm, as in
+// `found/rule-questions`.
+//
+// Rule: nothing held back shows by its trace. What is stated names no document that the case doesn't list, says of none
+// that it is missing here, and tells no id of the record's for what was laid: a document stands by the fingerprint its
+// `Material` states, sealed where that is, and what was laid by its place. Where that can't be, nothing is stated of the
+// rule but `not_stated`, whatever the cause.
+
+/** Why Civicsmith states no outcome: it has published no list for the rule; its list is tied to another wording; another
+ *  rule overrode this one and the list doesn't name that; or `not_stated`, that it states none here. A case says no more
+ *  of the last, and nothing else in it, in the page or in a checker's answer may: its causes are that the rule's words
+ *  couldn't be read, that a document tied to the act is unread, that something was removed for good, and that something
+ *  can't be published, and which it was could point to a source. This type and the fixed word `rule.none.not_stated` are
+ *  the only places that say so. */
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export type WhyNoneStated = "no_list" | "other_wording" | "overridden" | "not_stated";
+
+/** A rule as a case names it: by its id in the team's record, its title and how it is cited; the portion at issue, `null`
+ *  for the whole; its words, `null` where they can't be read, may not be published or are more than
+ *  `LIST_MAX.text` letters, and the passages of the case that hold them, none where it carries none; whether it was in
+ *  force on the day of the act, and whether it binds the office, each with what that rests on. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export type RuleNamed = {
+  readonly norm: Id<string>;
+  readonly title: string;
+  readonly citedAs: string;
+  readonly portion: string | null;
+  readonly words: string | null;
+  readonly heldIn: readonly Passage<Sha256Hex>[];
+  readonly inForce: { readonly answer: "in_force" | "not_in_force" | "undetermined"; readonly because: string };
+  readonly binding: StandardBinding;
+};
+
+/** One question of the list as a reader needs it with no list at hand: its key, what it asks, the words of the law it
+ *  comes from, and what the list calls each kind of document that answers it. All are the list's own. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+export type QuestionAsked = {
+  readonly question: string;
+  readonly asks: string;
+  readonly quotes: readonly string[];
+  readonly kinds: readonly { readonly document: string; readonly calls: string }[];
+};
+
+/** What was laid before one question, as `AnswerGiven`, each document by the fingerprint its `Material` states. It has no
+ *  place for a document unread or removed: with one of either nothing is stated (`WhyNoneStated`). The ids of what was
+ *  laid are its places, `laid-1` and `looked-1` on, counted through the rule in the order of the list's questions and,
+ *  within one, of the canonical JSON of what was laid, so that they tell neither who laid it nor what came first. */
+export type RuleAnswer = Omit<AnswerGiven<Sha256Hex>, "unread" | "removed">;
+
+/** A document left out of a question, and why, by the code and in the member's words, marked as theirs. One that is about
+ *  another act is always listed, and the case carries it, since only that member says so. One that is of no kind the
+ *  question names, or says nothing of what it asks, the copy checked itself: it is listed where the case carries it for
+ *  another reason, and otherwise not mentioned. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export type LeftOutTold = {
+  readonly question: string;
+  readonly document: Sha256Hex;
+  readonly why: "another_act" | "other_kind" | "says_nothing";
+  readonly says: string;
+};
+
+/** By what days are counted and words are read: the shipped profile of the list's place, which travels whole under the
+ *  digest of its canonical JSON; the days for which the team holds a correction of its calendar; the office's level; the
+ *  first and the last day the act may have been on, `null` where no document gives it, and the passages that do; and for
+ *  each document that gives its own day (`DocumentLaid.dated`), the words by which it does. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export type RuleReadBy = Pick<ReadBy, "corrected" | "level" | "act"> & {
+  readonly place: { readonly profile: string; readonly sha256: Sha256Hex };
+  readonly actShownBy: readonly WordsRead<Sha256Hex>[];
+  readonly dated: readonly { readonly document: Sha256Hex; readonly read: WordsRead<Sha256Hex> }[];
+};
+
+/** What Civicsmith states of a rule by its list, with all that a stranger needs to work it out again: the list, which
+ *  travels whole under its digest; its questions, each once and in its order; how the rule stood that day, which is the
+ *  team's word; the answers, one entry at most for a question and none for one before which nothing was laid; what was
+ *  left out; by what it was read; what was worked out; the last day that each record looked through reaches; and `says`,
+ *  the whole of what Civicsmith says (`civicsmithSays`). It names no member. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+export type OutcomeTold = {
+  readonly list: { readonly list: string; readonly version: number; readonly sha256: Sha256Hex };
+  readonly questions: readonly QuestionAsked[];
+  readonly stands: RuleStands;
+  readonly answers: readonly RuleAnswer[];
+  readonly leftOut: readonly LeftOutTold[];
+  readonly by: RuleReadBy;
+  readonly worked: Worked;
+  readonly reaches: readonly { readonly record: string; readonly to: string }[];
+  readonly says: string;
+};
+
+/** What a case states of one rule and one act: what the evidence shows of it, or why nothing is stated. */
+export type RuleStated = RuleNamed & (OutcomeTold | { readonly none: WhyNoneStated });
+
+/** The act as Civicsmith's sentences name it: what was done and by which office, in words; the last day of each record;
+ *  and how many documents were left out as being about another act, each counted once. */
+export type ActSaid = {
+  readonly what: string;
+  readonly office: string;
+  readonly reaches: OutcomeTold["reaches"];
+  readonly leftOut: number;
+};
+/** Takes a list, what was worked out by it, and the act, and returns the whole of what Civicsmith says: the sentences of
+ *  the list with their blanks filled; what is missing, or was shown two ways; how the act compares with a rule that
+ *  doesn't bind the office or isn't known to; the last day of each record; how many documents were left out as being
+ *  about another act; and the outcome's own sentence. It is the one place where an outcome is worded, so a letter, a case
+ *  and a page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its
+ *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
+export declare const civicsmithSays: (list: RuleList, worked: Worked, act: ActSaid) => string;
+
+/** What a rule's outcome is worked out from, each document by the record's own id: what `workOut` takes; the digests of
+ *  the list and of its place's profile, with that profile's id; and the rest as `OutcomeTold` states it. */
+export type RuleGiven = {
+  readonly asked: Asked;
+  readonly list: Sha256Hex;
+  readonly place: RuleReadBy["place"];
+  readonly actShownBy: readonly WordsRead[];
+  readonly dated: readonly { readonly document: string; readonly read: WordsRead }[];
+  readonly leftOut: readonly (Omit<LeftOutTold, "document"> & { readonly document: string })[];
+  readonly reaches: OutcomeTold["reaches"];
+};
+/** Takes a rule, what its outcome is worked out from, the act and the office in words, and a reader of the fingerprint by
+ *  which the case lists a document, `null` for one it doesn't; and returns what the case states. It is worked out here
+ *  from what is stated and from nothing else, so what is signed is what a checker gets. It is `not_stated`, whole, where
+ *  the case doesn't list a document that something laid rests on, that gives the act's day or its own, or that was left
+ *  out as being about another act; and where a question has something unread or removed. That nothing else counts in the
+ *  record is the caller's to have made sure of (`statementOf` of `slice/determinations`). */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+// canon:2gfktb — The same recipe over the same inputs gives the same result
+export declare const stateRule: (
+  rule: RuleNamed,
+  given: RuleGiven,
+  act: Pick<ActSaid, "what" | "office">,
+  listedAs: (document: string) => Sha256Hex | null,
+) => RuleStated;
+/** Takes what a case states by a list, that list and the profile of its place, both read out of the case file, and returns
+ *  what `workOut` takes: the one way from a case back to its outcome, for whoever writes a case and whoever checks it. */
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+export declare const askedAgain: (stated: OutcomeTold, list: RuleList, place: ReadBy["place"]) => Asked<Sha256Hex>;
 
 // ---- the evidence ----
 
