@@ -1,0 +1,2 @@
+slice/plans days exit 0 ℹ pass 6 ℹ fail 0 
+slice/plans scenarios exit 0 ℹ pass 7 ℹ fail 0 
