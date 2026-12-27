@@ -24,10 +24,7 @@ export type StoodWhat = "figure" | "piece" | "settled" | "flagged";
 export type Pinned = { readonly what: StoodWhat; readonly name: string; readonly pin: string };
 /** What stood, at the latest look that pinned anything of it, of what a part names, but
  *  for its pieces, each of which is pinned by itself (`copiesKnown`). */
-export function stoodOf(
-  state: State,
-  about: string,
-): { readonly act: string; readonly pins: readonly Pinned[] } | null {
+function stoodOf(state: State, about: string): { readonly act: string; readonly pins: readonly Pinned[] } | null {
   const last = state.row(
     sql`SELECT s.act FROM ${STOOD} s JOIN ${ACT} a ON a.act = s.act WHERE s.about = ${about} AND s.what <> 'piece' ORDER BY a.n DESC LIMIT 1`,
   );

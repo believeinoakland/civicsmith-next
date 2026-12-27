@@ -70,6 +70,12 @@ import {
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_READINGS,
+  type BreachEffects,
+  breachEffectsRebuild,
+} from "@civicsmith/slice-breach-effects";
+import {
   CASE_CHECKS_PACKAGE,
   CASE_CHECKS_READINGS,
   type Checking,
@@ -362,6 +368,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  BREACH_EFFECTS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   ACTION_PACKAGE,
@@ -468,6 +475,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
+  BREACH_EFFECTS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
   ACTION_READINGS,
@@ -599,6 +607,7 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly determining: Determinations;
+  readonly effects: BreachEffects;
   readonly successes: Successes;
   readonly actions: Actions;
   readonly evidencing: Evidencing;
@@ -651,6 +660,7 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
+  breachEffectsRebuild(made.effects),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),

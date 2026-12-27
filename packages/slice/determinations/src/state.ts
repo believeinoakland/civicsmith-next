@@ -1,5 +1,5 @@
-// The state, which the handle is: what the composition root gave. Beside that it holds what registered with it as it started, and nothing read from storage, so nothing
-// outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
+// The state, which the handle is: what the composition root gave, and what registered with it at startup. It holds
+// nothing read from storage, so nothing outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { declareMechanicalOperation, type MechanicalOperation } from "@civicsmith/kernel-record";

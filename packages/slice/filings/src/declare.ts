@@ -76,7 +76,7 @@ export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
       .concat("substrate-analysis", "substrate-entities", "substrate-norms", "substrate-obligations")
       .concat("substrate-organisations", "substrate-time")
       .concat("slice-inquiry", "slice-question-reading", "slice-content", "slice-publication", "slice-public-read")
-      .concat("slice-import", "slice-project-stances", "slice-determinations", "slice-action")
+      .concat("slice-import", "slice-project-stances", "slice-determinations", "slice-breach-effects", "slice-action")
       .concat("slice-action-dates", "slice-litigation-holds")
       .map(nameOf),
   ),

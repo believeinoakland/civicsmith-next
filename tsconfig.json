@@ -455,6 +455,9 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/breach-effects/test"
+    },
+    {
       "path": "packages/slice/success-records/test"
     },
     {

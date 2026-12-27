@@ -32,7 +32,7 @@ const ZERO = must(outcomeOf(parseDecimal("0")), "zero");
 function outcomeOf<T>(value: T | null) {
   return value === null ? ({ ok: false, code: "no_decimal" } as const) : ({ ok: true, value } as const);
 }
-export const decimalOf = (written: string): Decimal => must(outcomeOf(parseDecimal(written)), "an amount");
+const decimalOf = (written: string): Decimal => must(outcomeOf(parseDecimal(written)), "an amount");
 const isZero = (...bounds: readonly Decimal[]): boolean => bounds.every((one) => compareDecimals(one, ZERO) === 0);
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -68,7 +68,7 @@ function extentShown(showing: Showing, { consequence, extent, act }: Consequence
 
 /** The answer a question has for a project: its own where it has one, and else the team's. `mark` is that very answer, as
  *  it is kept with a part. */
-export type AnswerNow = {
+type AnswerNow = {
   readonly answered: "project" | "team";
   readonly version: string | null;
   readonly digest: string | null;

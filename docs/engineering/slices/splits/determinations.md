@@ -72,6 +72,8 @@ No cycle, by script over the contracts on `main` with every paper in their place
 
 **Where each would be cut again:** the lower one at "what a breach did", at the cost above. The upper one needs none.
 
+**Cut there on 27 December 2026** (item [995](../../../harvest/rulings/995.md)), since what the evidence decides needs room: `slice/breach-effects`, 29 KB, holds what a breach did and what cured it, and `slice/determinations` is 80 KB with the slot `EffectsOfBreach`, by which it asks for them. The lines above and the lists below are as they were before.
+
 **For Bob:** he has agreed to the cut (`qm1wzm2jx`, item 762 (b)). No answer, refusal or screen changes by it.
 
 ---

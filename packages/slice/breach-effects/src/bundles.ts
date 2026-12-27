@@ -44,7 +44,7 @@ const headings = Object.freeze({
 });
 type Part = keyof typeof headings;
 const nameOf = (name: string): ObjectTypeName => must(parseObjectTypeName(name), "a type's name");
-export const CONSEQUENCE_TYPE = nameOf("consequence");
+const CONSEQUENCE_TYPE = nameOf("consequence");
 /** The one state: a record is never edited, and how it stands is worked out at each read. */
 const RECORDED = "recorded";
 const PARTS: readonly Part[] = Object.freeze(["affected"] as const);
@@ -96,7 +96,7 @@ const bodyOf = (parts: readonly Part[], shown: readonly Shown[]): string =>
     })
     .join("\n");
 /** The texts of one part of a document, as `bodyOf` wrote them. */
-export function textsIn(body: string, part: Part): readonly { readonly words: string; readonly machine: boolean }[] {
+function textsIn(body: string, part: Part): readonly { readonly words: string; readonly machine: boolean }[] {
   const found: { words: string[]; machine: boolean }[] = [];
   for (const line of (sectionOf(body, headings[part] as Heading) ?? "").split("\n")) {
     if (line.startsWith("- ")) found.push({ words: [], machine: line === "- machine" });

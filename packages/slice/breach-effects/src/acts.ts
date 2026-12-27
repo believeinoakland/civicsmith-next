@@ -61,7 +61,7 @@ export function onRecord<Found extends Seen<unknown>, Unknown extends string>(
 /** The acts here, by what each has the feed of `slice/determinations` say of the determination that the record it is on is
  *  read under. A look is a member's look at the determination, kept with each part of the harm under it; an expunging, that
  *  package's own act, which tells it: neither tells anything here. */
-export const TELLS = Object.freeze({
+const TELLS = Object.freeze({
   record_consequence: "consequence",
   revise_consequence: "consequence",
   state_addressed: "consequence",

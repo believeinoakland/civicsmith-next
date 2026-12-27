@@ -17,7 +17,8 @@ import { type InLine, lineOf } from "./line.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
-/** What one call sees of a determination's project's work. Made anew in each transaction, since sight is asked as it stands. */
+/** What one call sees of a determination's project's work. Made anew in each transaction, since sight
+ *  is asked as it stands. */
 export class Eyes {
   readonly state: State;
   readonly ctx: CallContext;

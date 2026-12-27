@@ -202,6 +202,9 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../../slice/breach-effects
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../../slice/case-checks
@@ -861,6 +864,9 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../../slice/breach-effects
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../../slice/case-checks
@@ -5118,39 +5124,12 @@ importers:
         specifier: workspace:*
         version: link:../../substrate/time
     devDependencies:
-      '@civicsmith/fleet-file-scanner':
-        specifier: workspace:*
-        version: link:../../fleet/file-scanner
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/found-signatures':
-        specifier: workspace:*
-        version: link:../../found/signatures
-      '@civicsmith/intake-acquisition':
-        specifier: workspace:*
-        version: link:../../intake/acquisition
-      '@civicsmith/intake-attestations':
-        specifier: workspace:*
-        version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
-      '@civicsmith/intake-fetch':
-        specifier: workspace:*
-        version: link:../../intake/fetch
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
-      '@civicsmith/intake-member-sign-ins':
-        specifier: workspace:*
-        version: link:../../intake/member-sign-ins
-      '@civicsmith/intake-sources':
-        specifier: workspace:*
-        version: link:../../intake/sources
-      '@civicsmith/intake-text':
-        specifier: workspace:*
-        version: link:../../intake/text
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
@@ -5166,69 +5145,39 @@ importers:
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
-      '@civicsmith/slice-case-document':
-        specifier: workspace:*
-        version: link:../case-document
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../case-judging
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation
-      '@civicsmith/slice-citing':
-        specifier: workspace:*
-        version: link:../citing
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../contradiction-acts
-      '@civicsmith/slice-docket':
-        specifier: workspace:*
-        version: link:../docket
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../import-keeping
-      '@civicsmith/slice-import-lens':
-        specifier: workspace:*
-        version: link:../import-lens
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
-      '@civicsmith/slice-public-docket':
-        specifier: workspace:*
-        version: link:../public-docket
-      '@civicsmith/slice-publication':
-        specifier: workspace:*
-        version: link:../publication
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
-      '@civicsmith/slice-reevaluation':
-        specifier: workspace:*
-        version: link:../reevaluation
-      '@civicsmith/slice-steps':
-        specifier: workspace:*
-        version: link:../steps
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
@@ -7916,6 +7865,9 @@ importers:
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../action-dates
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../breach-effects
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
@@ -8266,6 +8218,9 @@ importers:
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../action-dates
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../breach-effects
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
@@ -13236,6 +13191,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../breach-effects
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../case-checks
@@ -17532,6 +17490,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../packages/kernel/grammar
+      '@civicsmith/slice-breach-effects':
+        specifier: workspace:*
+        version: link:../../packages/slice/breach-effects
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../packages/slice/content

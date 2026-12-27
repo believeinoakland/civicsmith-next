@@ -214,6 +214,9 @@
     },
     {
       "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../slice/determinations"
     }
   ]
 }

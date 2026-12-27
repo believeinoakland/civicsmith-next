@@ -57,7 +57,6 @@ import type {
 import type { Contents, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type {
   CureShown,
-  DayMalformed,
   DeterminationActId,
   DeterminationId,
   DeterminationMark,
@@ -230,6 +229,10 @@ export type Extent = ExtentOf<FigureRead, Written, Evidence>;
 export type AmountMalformed = "amount_malformed";
 /** The figure to compute from states another unit or currency than the part's; or, for money or time, states none. */
 export type UnitDiffers = "unit_differs";
+
+/** A day is not a calendar day, `YYYY-MM-DD`, a period ends before it starts, or something said to have happened lies
+ *  ahead. */
+export type DayMalformed = "day_malformed";
 
 /** One part of what a breach did, unchecked: `norm` and `portion` name the breach as the determination does; an end of
  *  `period` is a day, or `null` where it isn't known; and `followsBy` is the question by which the harm came of the

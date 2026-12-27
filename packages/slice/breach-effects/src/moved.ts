@@ -118,14 +118,9 @@ const piecesOfPart = (state: State, part: ConsequenceKept): readonly PieceNamed[
   ...piecesStated(part),
   ...statementsOn(state, part.consequence).flatMap(({ shownBy }) => inEvidence(shownBy)),
 ];
-export const NONE_SETTLED: CopiesPin = Object.freeze({ known: [], gone: [] });
+const NONE_SETTLED: CopiesPin = Object.freeze({ known: [], gone: [] });
 /** The copies of a piece's document by which a reader is told that the piece, as a part names it, is gone. */
-export function goneIn(
-  state: State,
-  about: string,
-  piece: string,
-  sees: (document: string) => boolean,
-): readonly string[] {
+function goneIn(state: State, about: string, piece: string, sees: (document: string) => boolean): readonly string[] {
   const [document = "", address = ""] = readAs<readonly string[]>(piece);
   if (!sees(document)) return [];
   const { known, gone } = copiesKnown(state, about, piece) ?? NONE_SETTLED;
@@ -154,7 +149,7 @@ export const piecesShown = (eyes: Eyes, about: string): boolean => piecesTold(ey
 /** What is settled of the copies of a piece's document, as a record names it, once this member looked: what was before,
  *  and each copy by which they are told that the piece is gone. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export function copiesSettled(eyes: Eyes, about: string, piece: string): CopiesPin {
+function copiesSettled(eyes: Eyes, about: string, piece: string): CopiesPin {
   const { known, gone } = copiesKnown(eyes.state, about, piece) ?? NONE_SETTLED;
   const told = goneIn(eyes.state, about, piece, (document) => eyes.sees(document));
   return { known, gone: [...new Set([...gone, ...told])].sort() };
@@ -170,8 +165,8 @@ function namedWith(state: State, kept: InLine): ReadonlyMap<string, Named> {
   return new Map(named.map((one) => [keyOf(one), one]));
 }
 export type Compared = Named & { readonly copy: string; readonly stands: boolean | null };
-/** Compares the pieces of the harm read under a determination with every newer copy of each one's document that no look settled,
- *  up to so many, and says whether that was all of them: the newest of all may be one that a reader doesn't see. A
+/** Compares the pieces of the harm read under a determination with every newer copy of each one's document that
+ *  no look settled, up to so many, and says whether that was all of them: the newest of all may be one that a reader doesn't see. A
  *  pairing is compared once, or again at each round while it can't be told. */
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -212,8 +207,8 @@ export function keepCompared(state: State, tx: Transaction, kept: InLine, found:
     );
 }
 
-/** What a member who looks again pins of every piece that the harm read under a determination names: the copies settled before,
- *  and each by which they were told that the piece is gone. Any other stays to be told of. */
+/** What a member who looks again pins of every piece that the harm read under a determination names: the copies
+ *  settled before, and each by which they were told that the piece is gone. Any other stays to be told of. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export function copiesAtLook(eyes: Eyes, kept: InLine): ReadonlyMap<string, readonly Pinned[]> {
@@ -286,8 +281,8 @@ export function copiesTakenOver(
 // ---- for the stamp of how a determination read ----
 
 /** Of one part of its harm: that something is flagged under it, each thing by itself, that a figure is not what it was,
- *  and that a piece is told to be gone. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
- *  the new one takes over what others are still to be told of. */
+ *  and that a piece is told to be gone. It goes by the first of the parts put in one another's place. So one recorded or
+ *  revised changes nothing, though the new one takes over what others are still to be told of. */
 export function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
   const { state } = eyes;
   const { consequence } = part;
