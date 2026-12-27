@@ -80,6 +80,7 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 ## Must act
 
 - `ui/shell` act -> none: `warns` is new, and nothing that stands is changed.
+- `slice/case-judging` CheckFault -> none: `calculation_undisclosed` names its calculation, which was `null`; a user hands the fault on as it is.
 - `edge/words` codeWord -> none: `case-checker` has three vocabularies more, of what differs and of signatures.
 - `edge/words` codeWord -> none: one sentence of `case-document` is another now.
 - `edge/words` acts, codeWord -> none: what `grant_review` says of when a link ends, and `draft_moved` of `review-copies`, are corrected.
