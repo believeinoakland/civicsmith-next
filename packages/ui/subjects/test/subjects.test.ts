@@ -2137,6 +2137,22 @@ test("a rule is told by its force, its access, and whether its text is held, cit
   assert.ok(sought.keys.includes("screen.standard.looked-in") && sought.text.includes("the city's page"));
 });
 
+// canon:m3nb22 — A count is a disclosure
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+test("an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted", () => {
+  const act = (reads: string | null, withheld = false) => ({
+    ...{ determination: "DETR-1", project: "PROJ-1", act: { event: null, office: "ENT-2" } },
+    norms: [{ norm: "STD-1", portion: null, reads }],
+    ...{ standing: { is: "live" }, stirred: [], withheld, by: "ana", at: "2026-10-08T16:12:00.000Z" },
+  });
+  const on = (...items: readonly object[]) => rule({}, {}, {}, { acts: named({ items, next: null }) });
+  assert.equal(on(act(null, true)).text, on(act(null)).text);
+  assert.equal(on(act("followed", true)).text, on(act("followed")).text);
+  assert.ok(on(act(null)).keys.includes("screen.standard.acts-no-outcome"));
+  assert.ok(on(act("followed")).text.includes("/app/matter/DETR-1"));
+  assert.ok(on().keys.includes("screen.standard.acts-none"));
+});
+
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
 test("whether it was in force on a day is said with its reason, and what can't be told is never taken for no", () => {
   const on = (answer: string, reason: object) =>

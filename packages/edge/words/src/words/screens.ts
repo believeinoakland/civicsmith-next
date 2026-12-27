@@ -4793,6 +4793,9 @@ export const SCREEN_WORDS = {
   },
   "screen.contradiction.waits-for": { en: "It waits for these projects:" },
   "screen.contradiction.what-shows": { en: "What shows it" },
+  "screen.contradiction.matter-says": {
+    en: "What was done can be set beside the rule. The evidence decides whether it was followed, and Civicsmith states what the evidence shows. What you set there rests on findings, and what was concluded here can be one of them once a case with it is checked or published.",
+  },
   "screen.contradiction.what-you-can-do": { en: "What you can do" },
   "screen.contradiction.where-it-lies": { en: "Where it lies in your project's work" },
   "screen.contradiction.which-obligation": { en: "Which one says what had to be done" },

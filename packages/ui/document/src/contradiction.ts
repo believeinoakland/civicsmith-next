@@ -367,7 +367,7 @@ type Resolved = NonNullable<Candidate["resolved"]>;
 const besideTheRule = (question: string): View =>
   layout(
     "note",
-    said("screen.question.matter-says"),
+    said("screen.contradiction.matter-says"),
     space,
     link(matterFrom(question), withIcon("standard", said("screen.matter.new-title"))),
   );
