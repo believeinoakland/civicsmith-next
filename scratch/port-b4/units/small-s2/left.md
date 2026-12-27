@@ -1,15 +1,10 @@
-# flb2-s2: what is left
+# flb2-s2: what is left, after the mends of 27 December 2026
 
-Not covered by handon.md nor by Arch's answers, so left out, first:
-1. `unseenConflicts` of slice/contradiction: a project that sees one side is told that a conflict "stands" again, where what showed the difference went with a letter, and isn't told that something went. To say so would tell what others gave (`pqp2ac`: nothing about the other side). For Arch.
-2. A leg on a passage wider or narrower than the side that went, or on the passage an amount was read from, loses the conflict's mark and its disclosure (`sidedBy`, `amountsOn`): no place of it is left to compare. The same address keeps both. The leg's own passage went too, which whoever shows the leg must say (slice/citing, slice/question-reading, slice/content: nothing in them follows a letter's file).
-3. In a copy put back the package's secret is drawn anew, so what cites the old address finds no mark there.
+For Arch:
+1. `unseenConflicts` stays untold: the package can't tell cheaply that a conflict had been settled, since an expunging removes what showed it, so only a letter's file could be told, which gives the cause away. The contract has 115 bytes left as well.
+2. A leg on an overlapping passage, or on the passage an amount was read from, loses the mark and the disclosure; the shared note reaches it (`SideMarks.removed`, `Disclosures.removed`), under the limit for persons.
+3. A machine that read the old file earlier in its run may still propose in its own words after: nothing says what it had read. A proposal on a side that went is refused; one on two claims isn't.
 
-Seen, not mended:
-- slice/contradiction-acts `HELD_CONCERN` may keep "the letter names this entity" after the giving way, where no leg cites the letter any more: `takeResolved` writes anew only cited documents. Shown to nobody (`pairsStanding` judges afresh). Mend: in `takeResolved`, delete the rows of the entity for documents no leg cites. Read, not tried.
-- slice/contradiction, on main already: a fact given to show a difference (`EVIDENCE.shown.fact`) keeps its value where the document that states it is expunged and is no side's; `named` is null for a fact, so `forget` doesn't find it. Read, not tried. No notice was raised.
+Seen: `slice/docket-signing` keeps each side of a change under a plain digest of its name, the old address of a passage among them. That address is made of the letter's plain fingerprint and a place, no words; the legs of questions have it too.
 
-Others:
-- `claude/sm-b4-h1` (0c4f5aa53) gives `Reconciled.removed`: not needed here, since the standing's and the states' notes are read from money itself. Nothing of it is merged in. No branch of another session changes these two packages.
-- The notices `nhr2e48cy` and `nf2njmtee` are open still; they close with the landing.
-- Must act: docs/engineering/slices/port/owed/flb2-s2.md (`ui/document`, `slice/case-checks`).
+Others: `claude/sm-b4-docket` (965) changes slice/case-checks and slice/docket-signing too; here only `placeOf` of `src/conflicts.ts`, and `src/meant.ts` with `src/conflicts.ts`, are touched. The notices close with the landing.

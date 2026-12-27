@@ -114,3 +114,5 @@
 - s2 read (readS2.md): 5 musts; its reader mends. 965 at 5cc842024 read by me: OK, waits for 971. (d)'s two gaps -> a notice once 965 landed
 - 971 mended 62194af67: last short reading (read971c.md); 965's worker takes 971 in meanwhile. Then: 971 auto-merge + merged.sh 971 n7rk0wb7r; then 965 + merged.sh 965 nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf(,ntk3p16wc? look), notice for (d); tell Arch
 - 971: three small mends put in by its last reader; I read the diff, then auto-merge
+- 965 at 0ac51a659 with 971(62194af67) in; ready; land right after 971 (merge main/971's last commit in if needed)
+- s2 mended 0630b3b1d (+598/-245); second reading started -> readS2b.md; for Arch at landing: unseenConflicts untold; note on a leg only to who may be told of the conflict
