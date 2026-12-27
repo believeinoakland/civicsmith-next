@@ -289,6 +289,9 @@ importers:
       '@civicsmith/slice-network':
         specifier: workspace:*
         version: link:../../slice/network
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../../slice/norm-answers
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations
@@ -954,6 +957,9 @@ importers:
       '@civicsmith/slice-network':
         specifier: workspace:*
         version: link:../../slice/network
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../../slice/norm-answers
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations

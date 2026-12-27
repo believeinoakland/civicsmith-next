@@ -64,6 +64,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
+import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
@@ -1723,6 +1724,32 @@ export const REFUSALS = {
     "This passage doesn't name that person, as the document is read now.",
     "Choose the passage that names them, or say first whom the name in it means.",
   ],
+  nothing_asked: [
+    "This rule has no list of questions here that could be answered now, or no such question.",
+    "Open the rule to see what is asked and why.",
+  ],
+  not_for_this_project: [
+    "This document can't be used in this project: it is limited to others.",
+    "Have it opened to this project first, or use another.",
+  ],
+  laid_malformed: [
+    "This isn't what the question asks for: a kind of document it doesn't name, or a day, a count or a search that is missing or not wanted.",
+    "Check what the question takes.",
+  ],
+  laid_already: ["This was brought to the question already.", "There is nothing more to do."],
+  nothing_to_leave_out: [
+    "There is nothing there to leave out, or it was left out already.",
+    "Reload the page to see what counts.",
+  ],
+  reads_there: [
+    "It can't be left out for this reason: the document itself says otherwise.",
+    "Bring it to the question as what it is. If it records another event, split that off first.",
+  ],
+  words_accuse: [
+    "Your words say that somebody broke a rule. Only Civicsmith states that, from the evidence.",
+    "Say what happened, or place Civicsmith's own statement.",
+  ],
+  nothing_missing: ["Nothing of that is missing any more, as far as you can see.", "Reload the page to see what is."],
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",
     "Reopen it, or ask another.",
@@ -4043,6 +4070,9 @@ export const OWNERS_REFUSALS = {
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "norm-answers": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   determinations: {
     not_a_contradiction: [
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
@@ -4268,6 +4298,7 @@ export const OWNERS_REFUSALS = {
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
+  "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;

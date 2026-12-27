@@ -113,6 +113,7 @@ import {
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
+  correctedDays as correctedDaysImpl,
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
@@ -994,6 +995,15 @@ export const actOnLocalFact: Op<
 /** Takes a local fact's path, and answers it. */
 export const localFact: Op<{ readonly path: string }, LocalFact, ArgumentsMalformed | FactUnknown, "look"> =
   localFactImpl;
+
+/** Takes the handle, a profile's id and two days, and returns each day from the one to the other, both among them, on
+ *  which a member's correction makes this copy's calendar say otherwise than that profile does: of a year's holidays,
+ *  each day that one of the two holds and the other doesn't; of a zone or an office's hours, every day. It is for
+ *  whoever counts on a profile as it was shipped, as what Civicsmith states of a norm is counted, and may count over no
+ *  such day. It answers at once. Internal: it applies no sight; a local fact is everybody's. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export const correctedDays: (calendar: Calendar, profile: string, from: string, to: string) => readonly string[] =
+  correctedDaysImpl;
 
 /** What a read over live deadlines read them from: how many sources are registered, and each that refused with its
  *  code. With none registered, no deadline is live to calendar, which the read says rather than answering "none

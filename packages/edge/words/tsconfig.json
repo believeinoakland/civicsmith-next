@@ -247,6 +247,9 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/norm-answers"
+    },
+    {
       "path": "../../slice/escalation"
     },
     {

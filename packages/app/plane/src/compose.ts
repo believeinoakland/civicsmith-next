@@ -432,6 +432,7 @@ import {
   type RowsWorked,
   startNetwork,
 } from "@civicsmith/slice-network";
+import { NORM_ANSWERS_PACKAGE, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import {
   actsResting,
   OPERATIONS_ITEMS,
@@ -605,6 +606,7 @@ import {
 } from "@civicsmith/substrate-analysis";
 import {
   CALENDAR_PACKAGE,
+  correctedDays,
   LATE_STAGE,
   lateStage,
   registerGoverningLines,
@@ -2117,6 +2119,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     stands: later(() => heldNow()?.stands),
     movedAfter: later(() => heldNow()?.movedAfter),
   };
+  const answering = kept(
+    startNormAnswers({
+      ...holds(NORM_ANSWERS_PACKAGE),
+      ...common,
+      record: recordOf(NORM_ANSWERS_PACKAGE),
+      opener: kept(bindQuestionOpener(citing, NORM_ANSWERS_PACKAGE.name)),
+      inquiries,
+      stances,
+      importing,
+      contents,
+      text,
+      capturing,
+      norms,
+      bindings,
+      time,
+      entities,
+      organisations,
+      place: {
+        shipped: profiles.shipped,
+        corrected: (place, from, to) => correctedDays(calendar, place, from, to),
+      },
+    }),
+  );
   const determining = kept(
     startDeterminations({
       ...holds(DETERMINATIONS_PACKAGE),
@@ -2504,6 +2529,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reevaluating,
       stances,
       pursued,
+      answering,
       determining,
       successes,
       copies: reviewCopies,
@@ -2810,6 +2836,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    answering,
     determining,
     effects,
     successes,

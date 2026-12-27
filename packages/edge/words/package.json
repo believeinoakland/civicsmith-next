@@ -113,6 +113,7 @@
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
