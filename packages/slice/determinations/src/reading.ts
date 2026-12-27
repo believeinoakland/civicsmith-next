@@ -21,6 +21,7 @@ import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKep
 import { since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy, normTold } from "./norms.ts";
 import { causesRead } from "./questions.ts";
+import { notesOf, unnoted } from "./removed.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -47,6 +48,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
     office: officeNow(state, kept.office),
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
+    removed: read?.ok ? notesOf(read.value.removed, read.value.participantsRemoved) : [],
   };
 }
 
@@ -299,7 +301,10 @@ const worksOf = (state: State, kept: DeterminationKept) =>
  *  here, with what it names by an id alone and tells no more of: the day and the kind of its event, and the words of
  *  the questions it leaves open; with the stake that another team whose work it rests on declared, and what it took from
  *  that; and with every office read in its office's place. A person and a norm keep their names. It asks nothing of a
- *  prepared case only where none of them rests on a held finding, which whoever asks makes sure of. */
+ *  prepared case only where none of them rests on a held finding, which whoever asks makes sure of.
+ *
+ *  What the reads tell went with a letter's old file (`removed`) is left out: a note changes nothing that a case says,
+ *  and what went shows in the answer itself where it moved that. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export function markOf(state: State, all: readonly DeterminationKept[]): C.DeterminationMark {
@@ -312,10 +317,15 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
         return question.ok ? question.value.words : null;
       }),
     );
+    const { act, norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
     // That a norm was changed since the last look is told beside it, and changes nothing that a case says of it.
-    const { norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
+    const judged = norms.map(({ changed: _, inForce, binds, ...norm }) => ({
+      ...norm,
+      inForce: inForce === null ? null : unnoted(inForce),
+      binds: binds === null ? null : unnoted(binds),
+    }));
     return [
-      { ...held, norms: norms.map(({ changed: _, ...norm }) => norm) },
+      { ...held, act: unnoted(act), norms: judged },
       event.ok ? event.value.kind : null,
       eventDateHeld(time, kept.event),
       words,
@@ -353,7 +363,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since.",
+      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since. `removed` names a letter from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

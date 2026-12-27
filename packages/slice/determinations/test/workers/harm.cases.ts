@@ -335,7 +335,7 @@ export const Cases = casesObject({
         addressed,
       };
     };
-    const nothing = { state: "computed", from: null, value: null, grade: null };
+    const nothing = { state: "computed", from: null, value: null, grade: null, removed: [] };
     assert.deepEqual(await read("bo"), {
       parts: [[nothing, "withheld", true]],
       unproven: 0,
