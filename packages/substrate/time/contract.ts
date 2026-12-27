@@ -225,8 +225,7 @@ export type SlotClosed = "slot_closed";
 // canon:0nkwpc — Lane
 export type Lane = "what_they_did" | "what_we_did";
 
-/** What a timeline source is asked: the set the timeline is read over (entities or events), and the inclusive local
- *  days it covers (`null` at an open end). */
+/** What a timeline source is asked: the timeline's set and its days. */
 export type TimelineAsk = {
   readonly over: readonly Id<string>[];
   readonly from: string | null;
@@ -248,8 +247,11 @@ export type TimelineItem = {
 };
 
 /** A source of timeline items beside the events: takes the call's context and what is asked, and answers its items,
- *  each in its own lane, or refuses with its owner's code. */
-export type TimelineSource = (ctx: CallContext, ask: TimelineAsk) => Outcome<readonly TimelineItem[], ForeignCode>;
+ *  each in its own lane, or refuses with its owner's code; and, where any can go with a letter's file, tells what went. */
+export type TimelineSource = {
+  (ctx: CallContext, ask: TimelineAsk): Outcome<readonly TimelineItem[], ForeignCode>;
+  readonly removed?: (ctx: CallContext, ask: TimelineAsk) => readonly RemovedNote[];
+};
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
 export type SourceNameTaken = "source_name_taken";
@@ -257,7 +259,7 @@ export type SourceNameTaken = "source_name_taken";
 /** Takes the handle, a source's name and the source, and adds it to what `timeline` reads; one per name. Filled at
  *  startup by the composition root with `substrate/money`'s money lane (the money facts concerning the set's events
  *  and entities, with their parties, in "what they did") and with the slices' sources of the team's own acts and the
- *  record's own acts (in "what we did"). Time imports none of them. */
+ *  record's own acts (in "what we did"). */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
 export const registerTimelineSource: (
@@ -1104,7 +1106,8 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
  *  the record time the answer is as of. An event is answered only where an attestation the call may see states its
- *  participant or concern naming the entity, as `eventsConcerning` reads it. */
+ *  participant or concern naming the entity, as `eventsConcerning` reads it. `removed`, on the first page, is what the
+ *  call is told went of these, on whatever days. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const eventsFor: Op<
@@ -1116,7 +1119,12 @@ export const eventsFor: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Event> & { readonly from: string | null; readonly to: string | null; readonly asOf: Instant },
+  Page<Event> & {
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
+  },
   ArgumentsMalformed | EntityUnknown | VocabularyUnknown | DateMalformed | PositionMalformed,
   "look"
 > = eventsForImpl;
@@ -1142,7 +1150,7 @@ export const whoWasSent: Op<
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
  *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
- *  the call may see. */
+ *  the call may see. `removed` is as of `eventsFor`. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -1152,6 +1160,7 @@ export const statementsOf: Op<
     readonly from: string | null;
     readonly to: string | null;
     readonly asOf: Instant;
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EntityUnknown | DateMalformed,
   "look"
@@ -1184,7 +1193,8 @@ export const sequence: Op<
 
 /** A timeline: the set it was read over, its days, the record time it is as of, and the two lanes, never interleaved
  *  as one, each in order (bands shown as bands, undated items last as "placed nowhere"), with the items of every
- *  registered source in their lanes and the sources that refused named with their codes. */
+ *  registered source in their lanes, the sources that refused named with their codes, and what the call is told went of
+ *  what the set was read by, on whatever days. */
 // canon:7zfqcd — Timeline
 // canon:v6yft8 — The two lanes are never interleaved as one
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1197,10 +1207,10 @@ export type Timeline = {
   readonly whatTheyDid: readonly TimelineItem[];
   readonly whatWeDid: readonly TimelineItem[];
   readonly refused: readonly { readonly source: string; readonly code: ForeignCode }[];
+  readonly removed: readonly RemovedNote[];
 };
 
-/** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
+/** Takes a set of entities or events (at most 500), inclusive local days and a limit per lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
  *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of
  *  sequence are calculations, never part of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
@@ -1324,11 +1334,11 @@ export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDa
 export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
   eventAttestedOnceImpl;
 
-/** An event by its id; the events of a kind that concern an entity or that it takes part in; or those that stand in a
+/** An event by its id; the events of a kind (`null` for any) that concern an entity or that it takes part in; or those that stand in a
  *  relation to an event. */
 export type EventsAsked =
   | { readonly event: Id<string> }
-  | { readonly concerning: Id<string>; readonly kind: EventKind }
+  | { readonly concerning: Id<string>; readonly kind: EventKind | null }
   | { readonly to: Id<string>; readonly relation: EventRelationKind };
 
 /** Takes the handle, the call's context, the events asked of and what the note will stand on (`NotedField`), and answers
@@ -1544,8 +1554,8 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
  *  when may lie in the days, and one with no when only where neither end is given; where those that give no date are
  *  asked, whatever day they hold: the cut then falls within the window, and one whose start is open or unknown is
- *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. Read by
- *  `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
+ *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. What went
+ *  of them `eventsRemoved` tells. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1560,7 +1570,7 @@ export const eventsConcerning: (
 
 /** Takes the handle, the call's context, an entity's id from outside and a kind, and answers the id of every event of
  *  the kind that `eventsConcerning` would answer over all time, in id order, none cut: ids alone, so that a package
- *  holding a digest of one finds it however many there are. Read by `substrate/obligations`, for an occurrence's key. */
+ *  holding a digest of one finds it however many there are. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventIdsConcerning: (
   time: Time,

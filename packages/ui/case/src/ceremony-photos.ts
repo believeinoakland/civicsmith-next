@@ -1,7 +1,7 @@
 // The photos the case carries: whether a member has looked at each, the areas to cover, and taking a wrong mark off.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { MarkedArea } from "@civicsmith/slice-renditions";
 import {
   act,

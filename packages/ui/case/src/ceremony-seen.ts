@@ -1,7 +1,7 @@
 // What the publication ceremony reads and remembers; and what is known in it of the case being published: how it was
 // checked, whether it stands prepared, and how its signing went.
 
-import type { DocumentShown } from "@civicsmith/slice-case-checks";
+import type { DocumentShown } from "@civicsmith/slice-case-check-forms";
 import type { OpenedTo } from "@civicsmith/slice-project-stances";
 import {
   type Address,

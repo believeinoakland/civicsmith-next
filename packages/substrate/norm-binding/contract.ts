@@ -231,9 +231,17 @@ export type Commitment = {
   readonly cites: CitedPassage;
 };
 
+/** The commitments made to a norm, and `removed`, what the call is told went with a letter's file: of one that is listed
+ *  no more, or of the clause of one that is. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type CommitmentsRead = {
+  readonly commitments: readonly Commitment[];
+  readonly removed: readonly RemovedNote[];
+};
+
 /** The read of commitments made to a norm under contracts, which `substrate/obligations` offers: takes the call's
  *  context and a norm, and answers them as the call's sight allows, or refuses with obligations' own code. */
-export type CommitmentsReader = (ctx: CallContext, norm: NormId) => Outcome<readonly Commitment[], ForeignCode>;
+export type CommitmentsReader = (ctx: CallContext, norm: NormId) => Outcome<CommitmentsRead, ForeignCode>;
 
 /** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root with
  *  `substrate/obligations`' read; this package never imports obligations. Until it is filled, `whomItBinds` answers its
@@ -471,8 +479,8 @@ export const bindsAt: Op<
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
  *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. What the call
- *  may not see is neither listed nor counted (the head's rule). `adoptionsRemoved` and `impositionsRemoved` tell whoever
- *  may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
+ *  may not see is neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they
+ *  are read, `commitmentsRemoved` tell whoever may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
  *  day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
@@ -484,6 +492,7 @@ export type WhomItBinds = {
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
   readonly adoptionsRemoved: readonly RemovedNote[];
   readonly impositionsRemoved: readonly RemovedNote[];
+  readonly commitmentsRemoved: readonly RemovedNote[];
 };
 
 /** A standing adoption as the layers read it: the adoption, and the local days it may have started (one day for a date,

@@ -27,6 +27,7 @@ export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
       "kernel-record",
       "kernel-store",
       "kernel-work",
+      "slice-breach-effects",
       "slice-case-checks",
       "slice-content",
       "slice-determinations",

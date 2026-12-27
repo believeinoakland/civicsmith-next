@@ -31,7 +31,7 @@ export const Cases = casesObject({
       ).written;
       const source = rosterSource(w.datasets);
       const ask = (at: string) => ({ organisation: office, units: [], at: day(at) as never });
-      assert.deepEqual(value(source(w.ctx.ann, ask("2025-06-01"))), [
+      assert.deepEqual(value(source(w.ctx.ann, ask("2025-06-01"))).rosters, [
         {
           table: t.key,
           entries: [{ row: "2", name: "V-501", post: "Deputy Clerk", person }],
@@ -39,7 +39,7 @@ export const Cases = casesObject({
           level: "content",
         },
       ]);
-      assert.deepEqual(value(source(w.ctx.ann, ask("2026-06-01"))), []);
+      assert.deepEqual(value(source(w.ctx.ann, ask("2026-06-01"))).rosters, []);
     },
 
   // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
@@ -56,10 +56,11 @@ export const Cases = casesObject({
     const t = value(await table(w, "unit,staff,post\r\nV-500,V-501,Deputy Clerk\r\n", ROSTER, { vintage })).written;
     const source = rosterSource(w.datasets);
     const ask = (at: unknown) => ({ organisation: office, units: [], at: at as never });
-    assert.deepEqual(value(source(w.ctx.ann, ask({ value: "2025", precision: "edtf", zone: "America/Halifax" }))), [
-      { table: t.key, entries: [], more: false, level: "content", notRead: "vintage_undetermined" },
-    ]);
-    assert.deepEqual(value(source(w.ctx.ann, ask(day("2025-07-01")))), [
+    assert.deepEqual(
+      value(source(w.ctx.ann, ask({ value: "2025", precision: "edtf", zone: "America/Halifax" }))).rosters,
+      [{ table: t.key, entries: [], more: false, level: "content", notRead: "vintage_undetermined" }],
+    );
+    assert.deepEqual(value(source(w.ctx.ann, ask(day("2025-07-01")))).rosters, [
       {
         table: t.key,
         entries: [{ row: "2", name: "V-501", post: "Deputy Clerk", person }],
@@ -67,7 +68,7 @@ export const Cases = casesObject({
         level: "content",
       },
     ]);
-    assert.deepEqual(value(source(w.ctx.ann, ask(day("2025-01-01")))), []);
+    assert.deepEqual(value(source(w.ctx.ann, ask(day("2025-01-01")))).rosters, []);
     // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
     w.fakes.keptIn.set(w.fakes.captures.get(t.capture as string)?.document as string, () => true);
     // It is said whatever body and day are asked for, so that no asking tells whom the roster names, or when.
@@ -76,9 +77,9 @@ export const Cases = casesObject({
     for (const organisation of [office, harbour])
       for (const at of ["2025-07-01", "2025-01-01"]) {
         const asked = { organisation, units: [], at: day(at) as never };
-        assert.deepEqual(value(source(w.ctx.assistant, asked)), kept, `${organisation} on ${at}`);
+        assert.deepEqual(value(source(w.ctx.assistant, asked)).rosters, kept, `${organisation} on ${at}`);
       }
-    assert.deepEqual(value(source(w.ctx.ann, { ...ask(day("2025-07-01")), organisation: harbour })), []);
+    assert.deepEqual(value(source(w.ctx.ann, { ...ask(day("2025-07-01")), organisation: harbour })).rosters, []);
   },
 
   // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
@@ -122,7 +123,7 @@ export const Cases = casesObject({
         level: "content",
         notRead: "vintage_undetermined",
       };
-      assert.deepEqual(value(source(w.ctx.ann, ask)), [
+      assert.deepEqual(value(source(w.ctx.ann, ask)).rosters, [
         {
           table: walked.key,
           entries: [{ row: "2", name: "", post: "Deputy Clerk", person: null }],
@@ -131,7 +132,7 @@ export const Cases = casesObject({
         },
         notRead,
       ]);
-      assert.deepEqual(value(source(w.ctx.bo, ask)), [notRead]);
+      assert.deepEqual(value(source(w.ctx.bo, ask)).rosters, [notRead]);
     },
 
   "a start whose registration a kernel refuses names the kernel and its code": async (s) => {

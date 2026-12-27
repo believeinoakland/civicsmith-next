@@ -2,20 +2,18 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { type RecordHold, registerCheck, registerEdgeKind, registerFocusReader } from "@civicsmith/kernel-record";
+import { type RecordHold, registerCheck, registerFocusReader } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DETERMINATIONS_TYPES, onlyByItsActs } from "./bundles.ts";
 import * as comparing from "./comparing.ts";
 import { consumer } from "./consumer.ts";
-import * as curing from "./curing.ts";
 import * as judging from "./determining.ts";
 import { expungeFromDeterminations, PARSE_EXPUNGING, runExpunge } from "./expunging.ts";
 import { producer } from "./items.ts";
 import { determinations, PARSE_LISTING, runDeterminations } from "./listing.ts";
 import { PARSE_READING, readDetermination, runReadDetermination } from "./reading.ts";
-import * as recording from "./recording.ts";
 import { idOf, State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -37,9 +35,6 @@ function toldToRecord(state: State, record: RecordHold): readonly (() => Registe
     ),
     () => registerCheck(record, onlyByItsActs(state)),
     () => state.declareRenewing(),
-    // canon:8cyw13 — The vocabulary of edge kinds is closed
-    () =>
-      registerEdgeKind(record, "cures", "the act this records put right the breach that the determination named finds"),
   ];
 }
 
@@ -66,12 +61,6 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     provide(state, comparing.openComparisons, comparing.PARSE.open, comparing.runOpen),
     provide(state, comparing.setComparisonAside, comparing.PARSE.setAside, comparing.runSetAside),
     provide(state, comparing.comparisonFrom, comparing.PARSE.from, comparing.runFrom),
-    provide(state, recording.recordConsequence, recording.PARSE.record, recording.runRecord),
-    provide(state, recording.reviseConsequence, recording.PARSE.revise, recording.runRevise),
-    provide(state, recording.stateAddressed, recording.PARSE.state, recording.runState),
-    provide(state, recording.consequencesOf, recording.PARSE.read, recording.runRead),
-    provide(state, curing.linkCure, curing.PARSE.link, curing.runLink),
-    provide(state, curing.endCure, curing.PARSE.end, curing.runEnd),
     provide(state, expungeFromDeterminations, PARSE_EXPUNGING, runExpunge),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

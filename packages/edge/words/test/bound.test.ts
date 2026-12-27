@@ -16,7 +16,7 @@ import { OWNERS_REFUSALS, REFUSALS } from "../src/words/refusals.ts";
 import { REMEDIES } from "../src/words/remedies.ts";
 import { refusedByOps } from "./compiled.ts";
 import { isBelowTheEdges, namedBy, type Pkg, packages, writtenIn } from "./contracts.ts";
-import { READ_AS, SAME_CONDITION } from "./read.ts";
+import { READ_AS, SAME_CONDITION, TOLD_AS } from "./read.ts";
 import { UNMET_TYPES } from "./unmet-types.ts";
 
 const built = packages.filter(({ isBuilt }) => isBuilt);
@@ -141,9 +141,10 @@ test("an edge package is none of those worded here, wherever its folder lies, bu
 const refused = refusedByOps(built);
 const REFUSALS_SOURCE = readFileSync(new URL("../src/words/refusals.ts", import.meta.url), "utf8");
 
-/** The codes the package's own vocabularies lead to words, or say that nobody meets. */
+/** The codes the package's own vocabularies, or those of the package it is told as, lead to words, or say that nobody
+ *  meets. */
 function wordedIn({ at, name }: Pkg): ReadonlySet<string> {
-  const short = shortOf(name);
+  const short = TOLD_AS[at]?.replace(/^.*\//, "") ?? shortOf(name);
   const found = new Set(Object.keys(UNMET[at] ?? {}));
   for (const [of, one] of Object.entries(VOCABULARIES)) {
     if (of !== short && !of.startsWith(`${short}.`)) continue;
@@ -173,7 +174,7 @@ type Judged = {
 function judge(one: Pkg, lists: Lists): Judged {
   const { at, name, contract } = one;
   const written = writtenIn(contract);
-  const words = new URL(`../src/words/codes/${at.replace("/", "-")}.ts`, import.meta.url);
+  const words = new URL(`../src/words/codes/${(TOLD_AS[at] ?? at).replace("/", "-")}.ts`, import.meta.url);
   const inVocabulary = namedBy(existsSync(words) ? readFileSync(words, "utf8") : "", one, written);
   const beforeOps = namedBy(REFUSALS_SOURCE, one, written);
   const worded = wordedIn(one);
