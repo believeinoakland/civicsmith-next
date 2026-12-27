@@ -11,7 +11,6 @@
 
 ## Owed by others
 
-- `substrate/analysis`, `substrate/datasets`, `substrate/entities`, `substrate/money`, `substrate/money-sums`, `substrate/norm-binding`, `substrate/obligations`, `substrate/organisations`, `substrate/people`, `substrate/ties` (on `main` since pull request 940): each states `files: false` here, one line, so that it compiles. Each still owes the rest: what it read out of a letter's old file stays with it and is shown until it states `true` and does what "Must act" says, the notes too.
 
 - `slice/filings`: which documents are letters that the team sent (`registerSentLetters` of `intake/withholding`), and with each blank it fills, the documents whose words those were, through every letter they were taken over from. Until it offers the reader and `app/plane` registers it, `removePassage` refuses every document.
 
@@ -45,19 +44,19 @@
 
 **Changed after the third reading, for whoever builds on the notes already.** `ReadThen` is `{ readIn, seenBy, at }`: `readIn` is the documents the thing was read in, `seenBy` what else it takes to see it, as ids, all of it needed: a document that only decides sight, a project, the other side of a join; `[]` where there is nothing. What was `seenBy: [document]` is `readIn: [document], seenBy: []`. A package hands `removedNotes` every row of the field, those the call may not see among them, and leaves none out. `KeepsNotes` has an optional `sees(ctx, id)`, the reader by which the package judges an id of `seenBy`; without it the record's `heldAndVisible` does. The table `removed_note` has the column `read_in` beside `seen_by`. On a list (`several`) a letter's note stays though an entry is read again; on a field of one value (`one`) it goes once filled. `registerWentReader` is new, filled in `app/plane` here; in a test's world it is unfilled, and then no note with `about: "party"` is told. The other fields of `NotedField`, `NotePlace`, `RemovedNote`, `removedNotes`, `keepRemovedNote`, `ExpungedTables` and `until` have the shapes they had; with `until`, versions go that say more in `bundle.md`, or hold another large file, and every one of a deleted bundle's.
 
-- `kernel/passages` `whenExpunged`, `OnceExpunged`, `ExpungedTables`, `passageStands` -> `slice/filings`, `substrate/entities`, `substrate/money`, `substrate/money-sums`, `substrate/norm-binding`, `substrate/obligations`, `substrate/organisations`, `substrate/people`, `substrate/ties`, `substrate/analysis`, `substrate/datasets`: the same, the notes by `removedNotes` too. The ten of the substrate state `files: false` here, which leaves the fault; `slice/filings` states it on its own branch (`claude/six-filings`). One that states `true` names `gaveWay` to `despiteHold` too.
-- `kernel/passages` `registerWentReader`, `WentReader` -> `app/plane`: fill it with `passageToldOf` of `intake/withholding`; done here.
+- `kernel/passages` `whenExpunged`, `OnceExpunged`, `ExpungedTables`, `passageStands` -> `slice/filings`: state `files: true` on its own branch (`claude/six-filings`), and do as "Changed after the third reading" above has it, the notes by `removedNotes` too; and name `gaveWay` to `despiteHold`. The fifteen packages of the substrate do so here (`flb2-p1.md`, `flb2-p2.md`, `flb2-q1.md`, `flb2-q2.md`).
+- `kernel/passages` `registerWentReader`, `WentReader` -> none: `app/plane` is brought into step here.
 - `kernel/passages` * -> none: the other items' words are as they were.
 - `intake/withholding` `PassageGoing`, `removePassage`, `SentLetterReader`, `registerSentLetters` -> `slice/filings`: offer the reader of which documents hold a letter as it was sent; keep with each blank the document whose words it holds, those of a letter it was filled from being of the document that letter had them from; and once that document is expunged call `removePassage` for each letter sent that holds them, naming the passage `{ of }` by it, the words of each document apart.
 - `intake/withholding` `registerSentLetters` -> `app/plane`: register that reader once `slice/filings` is there.
-- `intake/withholding` `documentsGone` -> `intake/inbox`: `remains.waits` is a list; done here.
+- `intake/withholding` `documentsGone` -> none: `intake/inbox` is brought into step here.
 - `intake/withholding` * -> none: comments.
-- `intake/attestations` `requestTimestamp`, `TeamsOwnCopy` -> `edge/words`: the words of the new refusal `teams_own_copy`; done here.
-- `intake/attestations` `keepArrivalPlace`, `CameThrough` -> `intake/capture`: keep the place that an arrival was signed in at where nothing is owed over it; done here.
-- `intake/attestations` `oweDayEndTimestamp` -> `slice/case-evidence`: over the team's own copy it answers `null`, as where one is held, so ask `isTeamsCopy` of `kernel/provenance` first and promise no timestamp there; done here.
+- `intake/attestations` `requestTimestamp`, `TeamsOwnCopy` -> none: `edge/words` is brought into step here.
+- `intake/attestations` `keepArrivalPlace`, `CameThrough` -> none: `intake/capture` is brought into step here.
+- `intake/attestations` `oweDayEndTimestamp` -> none: `slice/case-evidence` is brought into step here.
 - `intake/attestations` * -> none: over the team's own copy `retryAttestations` asks nothing; its users act by what it answers.
 - `slice/case-evidence` `readyEvidence` -> none: a comment; its users read `lacking`, which is as it was.
-- `intake/capture` `Arrived` -> `intake/sources`, `intake/withholding`: it has one field more, `address`, the arrival's own as it is kept now; take the address of a paid result from it and not from a receipt; done here.
+- `intake/capture` `Arrived` -> none: `intake/sources`, `intake/withholding` are brought into step here.
 - `intake/capture` * -> none: a second sighting of the team's own copy has no receipt, and `AlreadyHeld` is as it was.
 - `kernel/provenance` * -> none: `isTeamsCopy` is new, for `intake/attestations` and `slice/case-evidence`; `Homed` has one field more, `emptied`, and its users read `documents`, which is as it was; `tellFileGone` and `forgetFile` are for `intake/withholding` and `intake/capture`, which call them here; `captureUnstated` answers as its comment said before; the others say of a home that holds nothing what they promised already.
 - `kernel/record-forms` * -> none: `until` is optional, and the other words are comments.

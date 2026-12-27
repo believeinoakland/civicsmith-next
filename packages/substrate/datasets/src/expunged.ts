@@ -165,6 +165,26 @@ function loosed(state: DatasetsState, ctx: CallContext, asked: readonly Went[], 
     .map(({ key, binding }) => ({ table: text(key) as TableKey, binding: text(binding) as BindingKey }));
 }
 
+/** The bindings by which facts were written from what a file said, though the same columns are adopted again over the copy
+ *  and over nothing else: what was written from the file goes all the same, and what is written from the copy stays. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+function readAgain(state: DatasetsState, ctx: CallContext, went: Went): readonly Bound[] {
+  if (went.went !== "file") return [];
+  const wrote = sql`SELECT DISTINCT d.key, i.binding, i.adopted FROM ${INGEST} i JOIN ${DATA_TABLE} d ON d.seq = i.adopted WHERE i.total > 0 AND d.document = ${went.document}`;
+  const own = numbersOf(readFrom(state, went));
+  return state.rows(wrote).flatMap(({ key, binding, adopted }) => {
+    if (!own.has(Number(adopted))) return [];
+    const over = state
+      .rows(sql`SELECT declaration FROM ${MONEY_BINDING} WHERE key = ${text(binding)}`)
+      .map((row) => Number(row.declaration));
+    const left = standing(state, ctx, text(key), true).filter(
+      ({ seq }) => !own.has(Number(seq)) && over.includes(Number(seq)),
+    );
+    const isOfCopy = left.length > 0 && left.every(({ document }) => document === went.document);
+    return isOfCopy ? [{ table: text(key) as TableKey, binding: text(binding) as BindingKey }] : [];
+  });
+}
+
 // ---- what goes by the hold's answer for the whole store ----
 
 const took = (tx: Transaction, table: TableDeclaration, key: Row, { ground, by, hold }: ExpungedDocument): void => {
@@ -317,13 +337,14 @@ function takeUndocumented(tx: Transaction, own: readonly number[], gone: Expunge
   for (const { ingest = null } of outcomes) took(tx, INGEST_OUTCOME, { ingest }, gone);
 }
 
-/** Lets go of the money facts written by a binding that nobody is shown any more, by either hold's answer: one asked of
- *  the whole store covers the document too. */
+/** Lets go of the money facts written by a binding that nobody is shown any more, and of those written from a file whose
+ *  copy has the same (`readAgain`), by either hold's answer: one asked of the whole store covers the document too. */
 function takeFacts(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   for (const { table, binding } of loosed(state, ctx, [gone], true)) {
     expungeTableFacts(state.money, tx, { table, binding }, gone);
     runIn(tx, sql`UPDATE ${INGEST} SET done = 1, next = 0, total = 0 WHERE binding = ${binding}`);
   }
+  for (const bound of readAgain(state, ctx, gone)) expungeTableFacts(state.money, tx, bound, gone);
 }
 
 /** Removes that. A table's rows go in one statement, as they were written in one turn. What was said keeps who said it,

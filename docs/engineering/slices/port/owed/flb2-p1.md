@@ -40,7 +40,7 @@ Stands on [`flb2-k.md`](flb2-k.md) and lands with it.
 
 ## Must act
 
-- `substrate/contracts` `clauseAt`, `TermsVersion`, `PeriodBound`, `ContractRead` -> `substrate/obligations`: an obligation that a member adopted from a clause stays as adopted once that clause went with a letter's old file, with its occurrences, overdue state and deadlines (`te0cnm`), for whoever `clauseAt` tells so: a refusal `clause_unknown` whose `removed` isn't empty is to be taken as a text that is held no more, wherever it asks `clauseAt` (`restsOnSeen`, `seenBy`, what lies behind an obligation, its search and its scans); `textsGone` knows only of a document that is held no more, and the letter still is. One whose `removed` is empty hides it, as now. Then hand `removed` on beside the clause, and beside a bound of the period, so that they read that it went, and the day. Until it does, such an obligation vanishes for everybody with nothing told, so this too is done before `app/plane` registers the reader of sent letters.
+- `substrate/contracts` `clauseAt`, `TermsVersion`, `PeriodBound`, `ContractRead` -> none: `substrate/obligations` is brought into step here ([`flb2-q2.md`](flb2-q2.md)): a duty adopted from a clause that went stays, and says so.
 - `substrate/contracts` `AmendmentWithheld`, `holdTerms`, `setPeriod`, `readContract` -> none: a text read again is a version with no amending document, a period is answered as it is read, and `record_absent` may tell two facts, whose words stand in `edge/words`; nobody but the assistant reads them yet.
 - `substrate/contracts` * -> none: comments.
 - `substrate/calendar` `startCalendar` -> none: its reads leave out a day read in the old file by what `substrate/time` gives, which gives none of it ([`flb2-p2.md`](flb2-p2.md)).

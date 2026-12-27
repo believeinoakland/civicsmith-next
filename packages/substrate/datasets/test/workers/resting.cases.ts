@@ -476,6 +476,10 @@ export const Cases = casesObject({
         await fireOnce(w);
         return ingest;
       };
+      /** How many money facts hold the ledger's amount. */
+      const amounts = () =>
+        s.storage.sql.exec(`SELECT * FROM "meaning__substrate_money__fact" WHERE figure LIKE '%1500%'`).toArray()
+          .length;
       const ingest = await written();
       const drawn = await wrote(w, recordDraw, { set: plain, n: 1, seed: "s", question: null, focus: null });
       const others = await held(w, 1);
@@ -535,6 +539,7 @@ export const Cases = casesObject({
       assert.equal(await declared(second), key);
       assert.equal(await seen(key), 1);
       await written();
+      assert.equal(amounts(), 2);
       assert.equal(await says("final", letter), "final");
       const saidSince = [[letter], [report.document], []];
       assert.deepEqual(await noted(), saidSince, "a standing said since governs, and lists stay noted");
@@ -547,6 +552,11 @@ export const Cases = casesObject({
       later(w, 24 * 60 + 1);
       await fireOnce(w);
       assert.deepEqual([rows("gave_way"), rows("gone_document")], [[], []]);
+      assert.equal(
+        amounts(),
+        1,
+        "of what money wrote, what it wrote from the copy stays, and what is of the file goes",
+      );
       assert.deepEqual(
         [await seen(key), await seen(plain), (await settled()).standing],
         [1, "table_unknown", "amended"],
