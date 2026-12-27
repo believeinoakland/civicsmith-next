@@ -3,18 +3,19 @@
 // One such form is open at a time. It holds no outcome, no yes and no no.
 
 import { type Ask, look, type View } from "@civicsmith/ui-shell";
-import type { Of } from "./answer-shown.ts";
+import { foundFor, type Of } from "./answer-shown.ts";
 import { LISTED, type Looking, type Seeking } from "./choosing-seen.ts";
 import type { Picked } from "./making-seen.ts";
-import { alsoKnown, type Judged, judgedOn, type MatterView } from "./matter-seen.ts";
+import { alsoKnown, documentsFound, type Found, type Judged, judgedOn, type MatterView } from "./matter-seen.ts";
 import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { valueIn } from "./parts.ts";
-import { type Laid, lookLaid, papersKey, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
+import { type Laid, papersKey, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
 import { documentNamed, documentNow, type Piece, pieceNow, pieceShown, plain, type Things } from "./things.ts";
 
 export type LaidAsked = Taken<"lay">["lays"];
 type PassageAsked = Exclude<LaidAsked, { readonly lays: "look" }>;
+type LookAsked = Exclude<LaidAsked, PassageAsked>;
 type PaperAsked = PassageAsked["of"];
 export type Form = Question["form"];
 export type Needs = Taken<"askForMissing">["needs"];
@@ -54,7 +55,8 @@ export type LayingMade = OfQuestion & {
 /** A paper held for a day of a record. */
 export type PaperHeld = { readonly day: string; readonly paper: Paper };
 /** A search of a record: the papers that list its days, those held for them, and each term's words by the term. A record
- *  that is one file stands in `held` alone. `keptTerms`, those of the search that is carried on. */
+ *  that is one file stands in `held` alone. `keptTerms`, those of the search that is carried on. `began`, the search that a
+ *  comparison found, where the form was begun with it. */
 export type LookingMade = OfQuestion & {
   readonly does: "look";
   readonly form: Form;
@@ -62,6 +64,7 @@ export type LookingMade = OfQuestion & {
   readonly held: readonly PaperHeld[];
   readonly terms: Readonly<Record<string, Picked>>;
   readonly keptTerms: readonly string[];
+  readonly began: Found | null;
 };
 export type LeavingMade = OfQuestion & {
   readonly does: "leave";
@@ -180,10 +183,9 @@ export const passageBegun = (
 export function lookBegun(
   { known: { things }, question: { question, form } }: Of,
   at: Place,
-  laid: Laid | null,
+  stands: LookAsked | null,
   { isKept }: { readonly isKept: boolean } = { isKept: true },
 ): Begin<LookingMade> {
-  const stands = laid === null ? null : lookLaid(laid);
   const isOneFile = form.record?.listed === null;
   const paper = (one: PaperAsked): Paper => ({ ...paperAs(things, one), isKept });
   return {
@@ -195,6 +197,7 @@ export function lookBegun(
     held: (stands?.held ?? []).map(({ day, of }) => ({ day, paper: paper(of) })),
     terms: Object.fromEntries((stands?.terms ?? []).map(({ term, piece }) => [term, pickedAs(things, piece)])),
     keptTerms: isKept ? (stands?.terms ?? []).map(({ term }) => term) : [],
+    began: null,
   };
 }
 /** A search with each paper by its name and each passage by its words as they are read now: of a long one they come only
@@ -213,23 +216,69 @@ export function lookNamed(things: Things, made: LookingMade): LookingMade {
     terms: Object.fromEntries(Object.entries(made.terms).map(([term, piece]) => [term, pieceNow(things, piece)])),
   };
 }
-/** The form by which a passage that stands is brought anew, with its kind, its day, its count or its marks set right. It
- *  begins with all that the passage was brought with. */
-// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function passageMended(of: Of, at: Place, laid: Laid): Begin<LayingMade> | null {
-  const stands = passageLaid(laid);
-  if (stands === null) return null;
+/** The form with a passage, and with all that it was brought with, or would be. */
+function passageFrom(of: Of, at: Place, stands: PassageAsked): Begin<LayingMade> & { readonly paper: Paper } {
   const { things } = of.known;
   const some = (piece: Piece | null | undefined): Picked | null => (piece ? pickedAs(things, piece) : null);
   const { votes } = stands;
   return {
     ...passageBegun(of, at, stands.lays),
-    isMended: true,
     paper: paperAs(things, stands.of),
     shows: pickedAs(things, stands.shows),
     day: some(stands.day),
     votes: { inFavor: some(votes?.inFavor), against: some(votes?.against), present: some(votes?.present) },
   };
+}
+
+/** The form by which a passage that stands is brought anew, with its kind, its day, its count or its marks set right. It
+ *  begins with all that the passage was brought with. */
+export function passageMended(of: Of, at: Place, laid: Laid): Begin<LayingMade> | null {
+  const stands = passageLaid(laid);
+  return stands === null ? null : { ...passageFrom(of, at, stands), isMended: true };
+}
+/** The form for what a comparison found, with its passages. Which kind of document it is the member says: what the
+ *  comparison took it for stands beside it (`layingForm`), and is chosen by nobody yet. */
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+export function foundBegun(of: Of, at: Place, found: Found): Begin<LayingMade> | Begin<LookingMade> {
+  const { lays } = found;
+  if (lays.lays === "look") return { ...lookBegun(of, at, lays, { isKept: false }), began: found };
+  const begun = passageFrom(of, at, lays);
+  const unsaid = lays.lays === "keeper" ? {} : { as: null, marks: [] };
+  return { ...begun, paper: { ...begun.paper, isKept: false, ...unsaid } };
+}
+
+// ---- what of it an assistant found ----
+
+/** What a comparison found for the question that is this very passage, whichever way the member came to it. */
+export const foundAs = (of: Of, { lays, shows }: Pick<LayingMade, "lays" | "shows">): Found | null =>
+  foundFor(of).all.find(
+    (one) =>
+      one.lays.lays === lays &&
+      String(one.lays.shows.document) === shows?.document &&
+      String(one.lays.shows.address) === shows.address,
+  ) ?? null;
+const inOrder = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(inOrder)
+    : typeof value === "object" && value !== null
+      ? Object.fromEntries(
+          Object.entries(value)
+            .sort(([one], [other]) => (one < other ? -1 : 1))
+            .map(([key, one]) => [key, inOrder(one)]),
+        )
+      : value;
+const isSame = (one: LaidAsked, other: LaidAsked): boolean =>
+  JSON.stringify(inOrder(one)) === JSON.stringify(inOrder(other));
+/** The mark with which something is brought that began as the assistant's finding, and whether the member changed anything
+ *  of it; `null` for what is the member's own, as a search is of which no paper is left. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function markOf(found: Found | null, lays: LaidAsked): Taken<"lay">["drafted"] {
+  if (found === null || found.drafted === null) return null;
+  const its = documentsFound(found.lays);
+  return documentsFound(lays).some((one) => its.includes(one))
+    ? { draft: found.drafted.draft, edited: !isSame(found.lays, lays) }
+    : null;
 }
 
 // ---- what is asked for it ----

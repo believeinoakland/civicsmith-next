@@ -24,10 +24,11 @@ import {
 } from "@civicsmith/ui-shell";
 import { daysSaid, foundFor, naming, type Of, type Read, readingOf, waysShown, whyCodes } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
-import { layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
+import { layFound, layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
 import { mayLay, questionPlace } from "./laying-seen.ts";
 import { leavingDocument, leavingLaid, leavingOutForm } from "./leaving-out.ts";
 import { beginningFrom, carryingOn, lookingForm, lookingPress } from "./looking.ts";
+import { documentsFound } from "./matter-seen.ts";
 import { byWhom, firstOf, joined, line, sentences, small, space, theRest, wordsOf } from "./parts.ts";
 import {
   isGone,
@@ -228,6 +229,49 @@ function unreadShown(of: Of): View | null {
         theRest(unread, key, view),
       );
 }
+/** What the comparison found for the question that nobody has brought to it, each with the way to bring it. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function foundShown(of: Of): View | null {
+  const {
+    view,
+    known: { things },
+    rule,
+    question,
+  } = of;
+  const { all } = foundFor(of);
+  const key = listKey(rule, question, "found");
+  return all.length === 0
+    ? null
+    : together(
+        strong(said("screen.matter.comparison-found")),
+        layout(
+          "sheet",
+          ...firstOf(all, key, view.memory.whole).map((found, nth) => {
+            const { lays, drafted } = found;
+            return row({
+              key: `found-${nth}`,
+              words:
+                lays.lays === "look"
+                  ? said(codeWord("norm-answers", lays.lays))
+                  : pieceShown(things, plain(lays.shows)),
+              beneath: line(
+                drafted === null ? null : origin({ by: "machine" }),
+                said("screen.matter.found-not-counted"),
+              ),
+              says: layout(
+                "stack",
+                lays.lays === "look"
+                  ? list([...new Set(documentsFound(lays))].map((document) => documentNamed(things, document)))
+                  : null,
+                actsOf(layFound(of, found)),
+              ),
+            });
+          }),
+        ),
+        theRest(all, key, view),
+      );
+}
 /** What was left out: which, why, in whose words, what shows it, and whether Civicsmith found the same. */
 function leftOutShown(of: Of): View | null {
   const {
@@ -357,6 +401,7 @@ export function questionShown(of: Of): View {
           theRest(laid, key, view),
         ),
     unreadShown(of),
+    foundShown(of),
     actsOf(...waysToLay(of, place)),
     sumsShown(of),
     leftOutShown(of),

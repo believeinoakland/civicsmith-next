@@ -28,8 +28,11 @@ export const workedOut = ({ shows }: Rule) => ("none" in shows ? null : shows);
 export const readsOf = (rule: Rule, { reads }: Question): Question["reads"] => (isWithheld(rule) ? null : reads);
 
 /** The key of one of a question's lists, for asking to see it whole. */
-export const listKey = (rule: Rule, { question }: Question, of: "laid" | "unread" | "sums" | "left"): string =>
-  `${ruleKey(rule)} ${question} ${of}`;
+export const listKey = (
+  rule: Rule,
+  { question }: Question,
+  of: "laid" | "unread" | "found" | "sums" | "left",
+): string => `${ruleKey(rule)} ${question} ${of}`;
 export const papersKey = ({ laid }: Laid): string => `papers ${laid}`;
 export const hadKey = (rule: Rule): string => `${ruleKey(rule)} had`;
 

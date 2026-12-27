@@ -1,6 +1,14 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import { localDay } from "@civicsmith/found-civil-time";
-import { type Accepted, canonicalJson, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
+import type { Extent } from "@civicsmith/found-passages";
+import {
+  type Accepted,
+  canonicalJson,
+  type Id,
+  type JsonValue,
+  type Outcome,
+  type Refused,
+} from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
@@ -21,7 +29,10 @@ export function must<T>(
 // ---- what a refusal tells ----
 
 /** The names by which a refusal here tells a fact; each has its words in the edge tier. */
-export const FACT = { field: "field", size: "size", bound: "bound", reason: "reason" } as const;
+export const FACT = {
+  ...{ field: "field", size: "size", bound: "bound", reason: "reason" },
+  ...{ words: "words", page: "page", para: "para" },
+} as const;
 const figure = (name: string, value: number): RefusalFact => ({ name, value });
 /** Which field of what was given is at fault, by the name the op's arguments give it, which has its words there too. */
 export const atField = (field: string): OffendingItems => ({ facts: [{ name: FACT.field, code: field }] });
@@ -29,8 +40,22 @@ export const atField = (field: string): OffendingItems => ({ facts: [{ name: FAC
 export const overBound = (field: string, size: number, bound: number): OffendingItems => ({
   facts: [{ name: FACT.field, code: field }, figure(FACT.size, size), figure(FACT.bound, bound)],
 });
-/** Why, by a code of this package's. */
-export const because = (code: string): OffendingItems => ({ facts: [{ name: FACT.reason, code }] });
+/** Why, by a code of this package's; and in which documents, by which words and at which place, where that is told. */
+export const because = (
+  code: string,
+  at: { readonly documents?: readonly string[]; readonly words?: string; readonly place?: Extent } = {},
+): OffendingItems => {
+  const { documents = [], words, place } = at;
+  return {
+    ...(documents.length > 0 && { items: documents.map((one) => one as Id<string>) }),
+    facts: [
+      { name: FACT.reason, code },
+      ...(words === undefined ? [] : [{ name: FACT.words, value: words }]),
+      ...(place?.kind === "pdf-page" ? [figure(FACT.page, place.page)] : []),
+      ...(place?.kind === "doc-para" ? [figure(FACT.para, place.para)] : []),
+    ],
+  };
+};
 
 // ---- arguments ----
 

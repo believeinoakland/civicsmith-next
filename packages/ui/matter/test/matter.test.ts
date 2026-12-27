@@ -51,10 +51,18 @@ import {
 
 const HARM = yes({ given: NO_HARM, each: [] });
 /** Matter on a determination as it stands with this changed. */
-const matterOn = (change: object = {}, own: object = OWN, memory: object = {}, harm = HARM, more: object = {}) =>
+const matterOn = (
+  change: object = {},
+  own: object = OWN,
+  memory: object = {},
+  harm = HARM,
+  more: object = {},
+  remember: (change: object) => void = () => {},
+) =>
   drawn(matter, {
     subject: "DETR-1",
     memory,
+    remember,
     readings: {
       own: yes(own),
       court: yes({ tell: false, told: [] }),
@@ -111,11 +119,21 @@ const pressed = (open: Open | null, change: object, name: string) => {
   });
   const options = givenTo<{
     readonly does: () => void;
-    readonly args: (given: object) => { readonly missing?: string; readonly lays?: object };
+    readonly args: (given: object) => { readonly missing?: string; readonly lays?: object; readonly drafted?: object };
     readonly then: (answer: object) => void;
     readonly refused?: (refusal: object) => void;
   }>(view, name);
   return { kept, options };
+};
+/** The field that asks which kind of document it is, and what the screen keeps once one is chosen. */
+const chosenKind = (open: Open, change: object, kind: string) => {
+  const kept: Partial<Memory>[] = [];
+  const { fields } = matterOn(change, OWN, { open }, HARM, {}, (some) => kept.push(some));
+  const field = fields.find(({ name }) => name === `kind-${open.nth}`) as unknown as {
+    readonly atOnce: { readonly stands: string; readonly choose: (value: string) => void };
+  };
+  field.atOnce.choose(kind);
+  return { kept, field };
 };
 const times = (text: string, words: string): number => text.split(words).length - 1;
 const OUTCOMES = ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"] as const;
@@ -450,7 +468,7 @@ test("a form stays where it was opened though what it was opened for is missing 
 
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 test("a document in which the assistant found something is labeled so on the page, among the choices and once it is chosen", () => {
-  const found = [{ norm: "STD-1", portion: "7.2", question: "amount", lays: laid("L-9").asLaid }];
+  const found = [{ norm: "STD-1", portion: "7.2", question: "amount", lays: laid("L-9").asLaid, drafted: null }];
   const labels = (machine: boolean, open: Open | null) =>
     matterOn(
       {
@@ -469,6 +487,59 @@ test("a document in which the assistant found something is labeled so on the pag
     ],
     [1, 2, 2, 0],
   );
+});
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("what the assistant found is offered as its finding with no kind chosen, and is brought with its mark", () => {
+  const lays = {
+    ...laid("L-9").asLaid,
+    of: { document: "INFO-2", as: "notice", marks: [{ document: "INFO-2", address: "c1" }], dated: null },
+  };
+  const drafted = { draft: "D-1", edited: false };
+  const found = [{ norm: "STD-1", portion: "7.2", question: "amount", lays, drafted }];
+  const change = {
+    norms: [norm("undetermined", { answers: [question("not_known", { laid: [] })] })],
+    comparison: { proposal: "P-1", machine: true, found },
+  };
+  const { says } = matterOn(change);
+  assert.ok(says("screen.matter.lay-found") && says("screen.matter.found-not-counted"));
+  const press = pressed(null, change, `found ${JSON.stringify(lays)}`);
+  press.options.does();
+  const [open] = press.kept.flatMap((one) => (one.open?.does === "lay" ? [one.open] : []));
+  assert.ok(open?.paper != null);
+  assert.deepEqual([open.paper.as, open.paper.marks, open.shows?.address], [null, [], "c2"]);
+  assert.ok(matterOn(change, OWN, { open }).says("screen.matter.found-passage-as"));
+  const as = (kind: string) => {
+    const { kept, field } = chosenKind(open, change, kind);
+    assert.equal(field.atOnce.stands, "");
+    return kept.flatMap((one) => (one.open ? [one.open] : []))[0] as typeof open;
+  };
+  const sent = (made: Open) => {
+    const given = pressed(made, change, "lay").options.args({});
+    return [given.lays, given.drafted];
+  };
+  assert.deepEqual(sent(as("notice")), [lays, drafted]);
+  assert.deepEqual(sent(as("minutes"))[1], { draft: "D-1", edited: true });
+  const other = { document: "INFO-2", address: "c7", shown: open.paper.shown };
+  assert.equal(sent({ ...as("notice"), shows: other })[1], null);
+  // A search is its finding while a paper of it is left.
+  const search = look("K-9").asLaid;
+  const withLook = {
+    ...change,
+    norms: [
+      norm("undetermined", { answers: [question("not_known", { laid: [], form: { ...FORM, record: RECORD } })] }),
+    ],
+    comparison: { proposal: "P-1", machine: true, found: [{ ...found[0], lays: search }] },
+  };
+  const begins = pressed(null, withLook, `found ${JSON.stringify(search)}`);
+  begins.options.does();
+  const [made] = begins.kept.flatMap((one) => (one.open?.does === "look" ? [one.open] : []));
+  assert.ok(made !== undefined && matterOn(withLook, OWN, { open: made }).says("screen.matter.found-look-says"));
+  const marked = (one: Open) => pressed(one, withLook, "lay").options.args({}).drafted;
+  assert.deepEqual([marked(made), marked({ ...made, held: [] })], [drafted, { draft: "D-1", edited: true }]);
+  const own = made.listed.map((paper) => ({ ...paper, document: "INFO-7" }));
+  assert.equal(marked({ ...made, listed: own, held: [] }), null);
 });
 
 test("a reason to leave something out tells what is looked for, and nothing read there of a rule that is withheld", () => {

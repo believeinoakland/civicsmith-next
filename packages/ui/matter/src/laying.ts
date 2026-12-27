@@ -10,6 +10,7 @@ import {
   gap,
   layout,
   list,
+  origin,
   type Phrase,
   paragraph,
   press,
@@ -30,9 +31,12 @@ import { dateShown } from "./dates.ts";
 import {
   type Form,
   fieldOf,
+  foundAs,
+  foundBegun,
   type LayingMade,
   type LookingMade,
   laysOf,
+  markOf,
   mayLay,
   openForm,
   type Paper,
@@ -45,11 +49,11 @@ import {
   type Votes,
 } from "./laying-seen.ts";
 import type { Picked } from "./making-seen.ts";
-import type { MatterView } from "./matter-seen.ts";
+import type { Found, MatterView } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, choosingAtOnce, courtBefore, firstOf, joined, line, sentences, small, theRest } from "./parts.ts";
 import { isWithheld, type Laid, listKey, passageLaid } from "./rule-seen.ts";
-import { documentNamed } from "./things.ts";
+import { documentNamed, pieceShown, plain } from "./things.ts";
 
 type Kind = Form["kinds"][number] | NonNullable<NonNullable<Form["record"]>["each"]>;
 
@@ -94,6 +98,17 @@ export function layThis(of: Of, document: string): View | null {
         { looking: { slot: "shows", words: "", document, name } },
       );
     },
+  });
+}
+/** Bringing what a comparison found, as it found it. */
+export function layFound(of: Of, found: Found): View | null {
+  const pair = mayLay(of);
+  if (pair === null) return null;
+  return press({
+    key: `found ${JSON.stringify(found.lays)}`,
+    label: "screen.matter.lay-found",
+    means: "screen.matter.opens-form-means",
+    does: () => openForm(of.view, foundBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, found)),
   });
 }
 /** Setting right how a passage was brought: another kind, day, count or mark. */
@@ -202,14 +217,15 @@ export function passageOf<T extends Seeking>(
     readonly label: Phrase;
     readonly paper: Paper;
     readonly stands: Picked | null;
+    readonly says?: View | null;
     readonly keep: (piece: Picked | null) => Partial<T>;
   },
 ): View {
-  const { slot, label, paper, stands, keep } = given;
+  const { slot, label, paper, stands, says = null, keep } = given;
   if (stands !== null)
     return together(
       strong(said(label)),
-      chosenRow(slot, stands.shown, () => remake(keep(null))),
+      chosenRow(slot, stands.shown, () => remake(keep(null)), says),
     );
   if (made.looking?.slot === slot)
     return markedPassages(view, made, remake, { slot, label, document: paper.document, take: keep });
@@ -338,17 +354,38 @@ const VOTES = [
   ["present", "screen.matter.gives-present"],
 ] as const satisfies readonly (readonly [keyof Votes, Phrase])[];
 
-/** Which kind of document it is, in the list's words. */
+/** The words that a comparison found to show that a document is of this kind, where it took it for one. */
+function marksFound(of: Of, made: LayingMade, as: string): readonly Picked[] {
+  const lays = foundAs(of, made)?.lays;
+  if (lays === undefined || lays.lays === "look" || lays.of.as !== as) return [];
+  return lays.of.marks.map((one) => ({ ...plain(one), shown: pieceShown(of.known.things, plain(one)) }));
+}
+/** Which kind of document it is, in the list's words. With the kind that the comparison took it for come the words that it
+ *  found to show it. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-const whichKind = (made: LayingMade, paper: Paper, remake: (change: Partial<LayingMade>) => void): View =>
+const whichKind = (of: Of, made: LayingMade, paper: Paper, remake: (change: Partial<LayingMade>) => void): View =>
   choosingAtOnce({
     name: fieldOf(made, "kind"),
     label: "screen.matter.which-kind",
     all: made.form.kinds.map(({ document, calls }) => ({ value: document, words: called(calls) })),
     stands: paper.as,
-    choose: (as) => remake({ paper: { ...paper, as, marks: [] } }),
+    choose: (as) => remake({ paper: { ...paper, as, marks: marksFound(of, made, as) } }),
   });
 
+/** What is said of a passage that the assistant found, with what it took the document for. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function foundSays(of: Of, made: LayingMade): View | null {
+  const found = foundAs(of, made);
+  if (!found?.drafted || found.lays.lays === "look") return null;
+  const { as } = found.lays.of;
+  const kind = made.form.kinds.find(({ document }) => document === as)?.calls;
+  return line(
+    origin({ by: "machine" }),
+    said(
+      kind === undefined ? "screen.matter.found-passage" : { key: "screen.matter.found-passage-as", values: { kind } },
+    ),
+  );
+}
 /** The form for a passage, or for what the keeper of the record wrote. It asks for what the list takes for this question,
  *  and nothing more. */
 export function layingForm(of: Of, made: LayingMade): View {
@@ -398,12 +435,13 @@ export function layingForm(of: Of, made: LayingMade): View {
               label: "screen.matter.the-passage",
               paper,
               stands: shows,
+              says: foundSays(of, made),
               keep: (piece) => ({ shows: piece }),
             }),
       ...(paper === null || shows === null
         ? []
         : [
-            lays === "keeper" ? null : whichKind(made, paper, remake),
+            lays === "keeper" ? null : whichKind(of, made, paper, remake),
             ...(kind === null
               ? []
               : paperParts(view, made, remake, {
@@ -450,7 +488,7 @@ export function layingForm(of: Of, made: LayingMade): View {
             const what = laysOf(made);
             return what === null
               ? { missing: "screen.matter.votes-needed" }
-              : { ...made.of, question: made.question, lays: what, drafted: null };
+              : { ...made.of, question: made.question, lays: what, drafted: markOf(foundAs(of, made), what) };
           },
           then: settled(view),
         }),

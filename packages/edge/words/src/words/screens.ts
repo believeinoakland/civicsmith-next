@@ -13136,6 +13136,15 @@ export const SCREEN_WORDS = {
   "screen.matter.comparison-found-says": {
     en: "The assistant found something in it for this question, and nobody has brought that yet.",
   },
+  "screen.matter.lay-found": { en: "Bring this to it" },
+  "screen.matter.found-not-counted": { en: "It counts for nothing until somebody brings it to the question." },
+  "screen.matter.found-passage": { en: "The assistant found this passage. That is recorded with it." },
+  "screen.matter.found-passage-as": {
+    en: "The assistant found this passage, and took the document for this kind: {kind}. That is recorded with it. You say which kind it is.",
+  },
+  "screen.matter.found-look-says": {
+    en: "The assistant put this search together. That is recorded with it. Look at each paper, and take out what doesn't belong.",
+  },
   "screen.matter.look-paper": { en: "Look for another document" },
   "screen.matter.the-document": { en: "The document" },
   "screen.matter.the-passage": { en: "The passage" },

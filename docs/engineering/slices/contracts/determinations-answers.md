@@ -296,12 +296,13 @@ export type DeterminationListed = {
   readonly at: Instant;
 };
 /** A passage that the comparison it drew on proposed for a question of a norm, that nobody has laid there yet and whose
- *  documents the call sees. */
+ *  documents the call sees. `drafted` is the mark `lay` takes with it, `null` where a member made the comparison. */
 export type FoundToLay = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly question: string;
   readonly lays: LaidAsked;
+  readonly drafted: DraftMark | null;
 };
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it;

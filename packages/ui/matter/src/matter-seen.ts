@@ -85,11 +85,22 @@ const inReason = (answer: Judged["norms"][number]["inForce"]): readonly string[]
   if ("versionsCover" in reason) return reason.versionsCover.map(String);
   return "noVersionDecides" in reason ? reason.noVersionDecides.map(String) : [];
 };
-/** The documents of something that a comparison found for a question, which nobody has laid. */
-export const documentsFound = (lays: NonNullable<Judged["comparison"]>["found"][number]["lays"]): readonly string[] =>
+/** Something that a comparison found for a question, which nobody has laid; and its documents, and its passages. */
+export type Found = NonNullable<Judged["comparison"]>["found"][number];
+export const documentsFound = (lays: Found["lays"]): readonly string[] =>
   lays.lays === "look"
     ? [...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => String(document))
     : [String(lays.of.document)];
+function piecesFound(lays: Found["lays"]): readonly Piece[] {
+  const papers = lays.lays === "look" ? [...lays.listed, ...lays.held.map(({ of }) => of)] : [lays.of];
+  const own =
+    lays.lays === "look"
+      ? lays.terms.map(({ piece }) => piece)
+      : [lays.shows, lays.day, lays.votes?.inFavor, lays.votes?.against, lays.votes?.present];
+  return [...own, ...papers.flatMap(({ marks, dated }) => [...marks, dated])].flatMap((one) =>
+    one ? [plain(one)] : [],
+  );
+}
 export const namedByJudged =
   (whole: Whole) =>
   ({ determination: { act, rests, norms, cause, comparison } }: Answer<"readDetermination">): Named => {
@@ -109,6 +120,7 @@ export const namedByJudged =
         ),
         ...shows.filter(isPiece).map(({ piece }) => piece),
         ...rules.flatMap(({ pieces = [] }) => pieces),
+        ...(comparison?.found ?? []).flatMap(({ lays }) => piecesFound(lays)),
       ],
       documents: [
         ...rules.flatMap(({ documents = [] }) => documents),

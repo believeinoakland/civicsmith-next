@@ -33,7 +33,12 @@ const WHY = ["another_act", "other_kind", "says_nothing"] as const satisfies rea
 /** The most characters of what a member writes on it. */
 const MOST = 2000;
 
-function leavingPress(of: Of, key: string, begun: Pick<LeavingMade, "what" | "shown" | "documents">): View | null {
+function leavingPress(
+  of: Of,
+  key: string,
+  begun: Pick<LeavingMade, "what" | "shown" | "documents">,
+  from: Laid | null = null,
+): View | null {
   const pair = mayLay(of);
   return pair === null
     ? null
@@ -43,15 +48,19 @@ function leavingPress(of: Of, key: string, begun: Pick<LeavingMade, "what" | "sh
         means: "screen.matter.opens-form-means",
         tone: "quiet",
         does: () =>
-          openForm(of.view, {
-            ...begun,
-            of: pair,
-            place: questionPlace(of.rule, of.question),
-            does: "leave",
-            question: of.question.question,
-            why: null,
-            shownBy: [],
-          }),
+          openForm(
+            of.view,
+            {
+              ...begun,
+              of: pair,
+              place: questionPlace(of.rule, of.question),
+              does: "leave",
+              question: of.question.question,
+              why: null,
+              shownBy: [],
+            },
+            { from },
+          ),
       });
 }
 /** Leaving out a document that nobody has looked at for the question. */
@@ -68,18 +77,20 @@ export function leavingLaid(of: Of, laid: Laid): View | null {
     ...new Set(laid.documents.flatMap(({ document }) => (document === null ? [] : [String(document)]))),
   ];
   const { things } = of.known;
-  return leavingPress(of, String(laid.laid), {
+  const begun = {
     what: { laid: String(laid.laid) },
     shown:
       laid.lays === "look"
         ? said(codeWord("norm-answers", laid.lays))
         : joined(documents.map((one) => documentNamed(things, one))),
     documents: laid.lays === "look" ? [] : documents,
-  });
+  };
+  // A refusal may name any paper of a search.
+  return leavingPress(of, String(laid.laid), begun, laid);
 }
 
 /** What Civicsmith looks for in what is left out before it takes the reason, and what of that the page was told already.
- *  Where the document says otherwise the act is refused, and that alone tells no more. */
+ *  Where the document says otherwise the act is refused, and the refusal tells what was found. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 function lookedFor({ known: { judged }, rule, question }: Of, { what, why, documents }: LeavingMade): View | null {
   if (why === null) return null;
@@ -171,6 +182,7 @@ export function leavingOutForm(of: Of, made: LeavingMade): View {
         "acts",
         act(OPS.leaveOut, {
           key: fieldOf(made, "leave-out"),
+          names: (item) => documentNamed(things, item),
           reason: "own",
           tone: "primary",
           ...court.after,

@@ -11,6 +11,7 @@ type Told = "ask" | "lays" | "by" | "shownBy" | "what" | "is" | "sums";
 type Met = Codes<
   | NormAnswers.NotStated
   | NormAnswers.LeftOutWhy
+  | NormAnswers.FoundThere
   | At<NormAnswers.LaidShown, "is" | "lays">
   | At<NormAnswers.OutcomeHad, "moved">
   | At<NormAnswers.AnswerWritten, "gone">
@@ -28,6 +29,12 @@ export const normAnswers = vocabulary<Met | Told>()({
   another_act: "It is about another act",
   other_kind: "It isn't the kind of document that the question asks for",
   says_nothing: "It says nothing of what is asked",
+
+  holds_words_of_kind: "The document holds the words that show it is of that kind",
+  every_paper_is_of_its_kind: "Every paper of the search holds the words of its kind",
+  says_what_is_asked: "What is asked stands in the document",
+  search_found_it: "A paper of the search names what was looked for",
+  shows_the_act: "The document is one of those that show the act",
 
   stands: "It counts",
   not_now: "It doesn't count now: its document is held out of use, or can't be used in this project",

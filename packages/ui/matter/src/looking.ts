@@ -8,6 +8,7 @@ import {
   field,
   form,
   layout,
+  origin,
   type Phrase,
   paragraph,
   press,
@@ -26,6 +27,7 @@ import {
   laysOf,
   lookBegun,
   lookNamed,
+  markOf,
   mayLay,
   openForm,
   type Paper,
@@ -56,7 +58,7 @@ export function lookingPress(of: Of, place: string): View | null {
         means: "screen.matter.opens-form-means",
         does: () => {
           const from = standing(of);
-          openForm(of.view, lookBegun(of, { of: pair, place }, from), { from });
+          openForm(of.view, lookBegun(of, { of: pair, place }, from && lookLaid(from)), { from });
         },
       });
 }
@@ -66,14 +68,17 @@ const standing = ({ question }: Of): Laid | null =>
 /** Going on with one search that stands. */
 export function carryingOn(of: Of, laid: Laid): View | null {
   const pair = mayLay(of);
-  if (pair === null || laid.is !== "stands" || lookLaid(laid) === null || of.question.form.record === null) return null;
+  const stands = lookLaid(laid);
+  if (pair === null || laid.is !== "stands" || stands === null || of.question.form.record === null) return null;
   return press({
     key: `go-on ${laid.laid}`,
     label: "screen.matter.look-on",
     means: "screen.matter.look-on-means",
     tone: "quiet",
     does: () =>
-      openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid), { from: laid }),
+      openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, stands), {
+        from: laid,
+      }),
   });
 }
 
@@ -81,7 +86,8 @@ export function carryingOn(of: Of, laid: Laid): View | null {
  *  needn't be chosen again. */
 export function beginningFrom(of: Of, laid: Laid): View | null {
   const pair = mayLay(of);
-  if (pair === null || isGone(laid) || lookLaid(laid) === null || of.question.form.record === null) return null;
+  const held = lookLaid(laid);
+  if (pair === null || isGone(laid) || held === null || of.question.form.record === null) return null;
   return press({
     key: `from ${laid.laid}`,
     label: "screen.matter.look-from",
@@ -90,7 +96,7 @@ export function beginningFrom(of: Of, laid: Laid): View | null {
     does: () =>
       openForm(
         of.view,
-        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid, { isKept: false }),
+        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, held, { isKept: false }),
         { from: laid },
       ),
   });
@@ -377,6 +383,7 @@ export function lookingForm(of: Of, open: LookingMade): View | null {
     form(
       layout("note", said("screen.matter.look-means")),
       isGoingOn ? layout("note", said("screen.matter.look-on-says")) : null,
+      made.began?.drafted ? line(origin({ by: "machine" }), said("screen.matter.found-look-says")) : null,
       ...(record.listed === null
         ? [itsFile(of, made, remake, record.each)]
         : [itsLists(of, made, remake, record.listed), itsDays(of, made, remake, record.each)]),
@@ -393,7 +400,7 @@ export function lookingForm(of: Of, open: LookingMade): View | null {
             const lays = laysOf(made);
             return lays === null
               ? { missing: record.listed === null ? "screen.matter.file-needed" : "screen.matter.list-needed" }
-              : { ...made.of, question: made.question, lays, drafted: null };
+              : { ...made.of, question: made.question, lays, drafted: markOf(made.began, lays) };
           },
           then: settled(view),
         }),

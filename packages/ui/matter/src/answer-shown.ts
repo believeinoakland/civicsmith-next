@@ -16,7 +16,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { dateShown } from "./dates.ts";
 import { figureText } from "./figures.ts";
-import { documentsFound, type Known, type MatterView } from "./matter-seen.ts";
+import { documentsFound, type Found, type Known, type MatterView } from "./matter-seen.ts";
 import { joined, line, space } from "./parts.ts";
 import type { Question, Rule } from "./rule-seen.ts";
 
@@ -35,8 +35,8 @@ export const daysSaid = (days: readonly string[]): View => joined(days.map(dateS
 /** A few words, then what they are said of. */
 export const naming = (words: Phrase, ...of: readonly (View | null)[]): View => together(said(words), space, ...of);
 
-/** The documents in which the comparison that the determination drew on found something for a question that nobody has
- *  brought to it; and what is said of one of them wherever it is named, where a machine found it. */
+/** What the comparison that the determination drew on found for a question that nobody has brought to it; the documents of
+ *  it; and what is said of one of them wherever it is named, where a machine found it. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function foundFor({
   known: {
@@ -44,16 +44,20 @@ export function foundFor({
   },
   rule,
   question,
-}: Of): { readonly documents: readonly string[]; readonly says: (document: string) => View | null } {
-  const documents = (comparison?.found ?? [])
-    .filter(
-      (one) =>
-        String(one.norm) === String(rule.norm) &&
-        String(one.portion) === String(rule.portion) &&
-        one.question === question.question,
-    )
-    .flatMap(({ lays }) => documentsFound(lays));
+}: Of): {
+  readonly all: readonly Found[];
+  readonly documents: readonly string[];
+  readonly says: (document: string) => View | null;
+} {
+  const all = (comparison?.found ?? []).filter(
+    (one) =>
+      String(one.norm) === String(rule.norm) &&
+      String(one.portion) === String(rule.portion) &&
+      one.question === question.question,
+  );
+  const documents = all.flatMap(({ lays }) => documentsFound(lays));
   return {
+    all,
     documents: [...new Set(documents)],
     says: (document) =>
       comparison?.machine === true && documents.includes(document)

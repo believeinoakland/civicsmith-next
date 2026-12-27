@@ -683,8 +683,16 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
  *  must hold, or, laid by nobody, one of a kind the question names. As `says_nothing`: what the question asks stands in
  *  it (`readLaid`, `standsIn`), or in an item that a look found. As `another_act`: it attests the event, and nobody
  *  laid it, or it was laid as of one act alone. It is laid, or laid anew as what it is; an attestation that is of
- *  another event is split off first. */
+ *  another event is split off first. Its `reason` is a `FoundThere`. */
 export type ReadsThere = "reads_there";
+/** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`.
+ *  `every_paper_is_of_its_kind`: of a look, each holds those of its kind. `says_what_is_asked`: the document, with the
+ *  first `words` and the `page` or `para` they stand at, where that can be told. `search_found_it`: the same of the paper that names the act by the
+ *  look's own terms; where only another look's terms find it, no paper is named to anybody, since these may be of a document
+ *  that the call may not see. `shows_the_act`: the document, which attests the event. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type FoundThere =
+  "holds_words_of_kind" | "every_paper_is_of_its_kind" | "says_what_is_asked" | "search_found_it" | "shows_the_act";
 /** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they
  *  followed one (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may say so only
  *  where its words stand in a piece that the same act names, but for a member's own account. The member's words state what happened, or place Civicsmith's
