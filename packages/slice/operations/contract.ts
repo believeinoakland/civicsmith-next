@@ -156,6 +156,7 @@ import {
 import {
   meetingsChanged as meetingsChangedImpl,
   registerMeetingClock as registerMeetingClockImpl,
+  registerWatchReliers as registerWatchReliersImpl,
   startOperations as startOperationsImpl,
 } from "./src/start.ts";
 import { QUIET_LOOKS as QUIET_LOOKSImpl, REMOVAL_WINDOW_HOURS as REMOVAL_WINDOW_HOURSImpl } from "./src/values.ts";
@@ -606,14 +607,18 @@ export type WatchEnd = { readonly day: string; readonly by: Actor; readonly at: 
  *  record; the address, as captured, its versions being one subject; the document looks are judged against, `null`
  *  until the first is brought in; its project; how it came to be; how it was taken up from a proposal, `null`
  *  where it was not; the member behind it; how a page is captured; how often it is looked at; whether it runs; its last
- *  day, `null` stating that none is set; its last look, `null` for none yet; the last that reached the source; and how
- *  many in a row have not, since when, the team's own holds counted apart. */
+ *  day, `null` stating that none is set; its last look, `null` for none yet; the last that reached the source; how
+ *  many in a row have not, since when, the team's own holds counted apart; and whether an open plan, or a project other
+ *  than its own, that the call may see relies on it (`WatchReliers`), which is said and never whose. A screen shows one
+ *  that is relied on without offering `stopAct` of `slice/standing-acts` for it, which itself refuses nobody for that. */
 // canon:8z4wzz — See every watched address, including unscheduled ones
 // canon:tk9pk1 — Watched addresses
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 // canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:m3nb22 — A count is a disclosure
 export type Watch = {
   readonly watch: WatchId;
   readonly version: VersionKey;
@@ -631,6 +636,7 @@ export type Watch = {
   readonly last: Look | null;
   readonly lastReached: Instant | null;
   readonly failing: { readonly times: number; readonly since: Instant; readonly heldBack: number } | null;
+  readonly reliedOn: boolean;
 };
 
 /** The document was never at a public address: it has none, or the one stated is not public. */
@@ -1156,6 +1162,20 @@ export type MeetingClock = (document: Id<string>, after: Instant) => Instant | n
 // canon:n3n7eb — Ask for a document to be monitored
 export const registerMeetingClock: (operating: Operating, clock: MeetingClock) => Outcome<true, SlotFilled> =
   registerMeetingClockImpl;
+
+/** Answers, of a call, whether an open plan, or a project other than its own, that the call may see relies on each of
+ *  the watches given, in the order given: by a link that stands, or by an answer to keep it whose day has not passed.
+ *  It is asked outside any transaction, and may wait. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+// canon:m3nb22 — A count is a disclosure
+export type WatchReliers = (ctx: CallContext, watches: readonly WatchId[]) => Promise<readonly boolean[]>;
+
+/** Takes the handle and what `slice/watches` answers, and registers it, or refuses once it is filled: the first then
+ *  stays. Called at startup. Until it is, nothing relies on any watch (`Watch.reliedOn`); where it throws, each watch
+ *  asked about is shown as relied on, so that none is offered for stopping by mistake. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+export const registerWatchReliers: (operating: Operating, reliers: WatchReliers) => Outcome<true, SlotFilled> =
+  registerWatchReliersImpl;
 
 /** Takes the handle, an open transaction, which it joins, and a document of which the clock may now answer otherwise, as
  *  when a member names its body or a meeting is moved. The next turn of each act judged against that document, whoever

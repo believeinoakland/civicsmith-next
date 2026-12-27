@@ -68,9 +68,13 @@ import { type OperationsState, plan, runIn } from "./state.ts";
 import { ADDRESS, LOOK, SOURCE } from "./tables.ts";
 import { idOf, written } from "./values.ts";
 
-/** A watch as the call is told it, which sees it: the document it is judged against included. */
+/** A watch but for who relies on it. */
+type Kept = Omit<Watch, "reliedOn">;
+
+/** A watch as the call is told it, which sees it, the document it is judged against included, but for who relies on it
+ *  (`told`). */
 // canon:8z4wzz — See every watched address, including unscheduled ones
-export function watchOf(state: OperationsState, ctx: CallContext, { act, row }: Asking): Watch {
+function watchOf(state: OperationsState, ctx: CallContext, { act, row }: Asking): Kept {
   const { address, page, archiveSave, basis } = fieldsOf<WatchFields>(act);
   const { version, project, behind, from, over } = act;
   return {
@@ -99,8 +103,26 @@ export function watchOf(state: OperationsState, ctx: CallContext, { act, row }: 
   };
 }
 
-const watchNow = (state: OperationsState, ctx: CallContext, watch: string): Watch =>
-  watchOf(state, ctx, heldAsking(state, watch) as Asking);
+/** The watches with whether other work that the call may see relies on each, asked of all at once. */
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+async function told(state: OperationsState, ctx: CallContext, kept: readonly Kept[]): Promise<readonly Watch[]> {
+  const { reliers } = state.slots;
+  if (reliers === null || kept.length === 0) return kept.map((one) => ({ ...one, reliedOn: false }));
+  try {
+    const ids = kept.map(({ watch }) => watch);
+    const relied = await reliers(ctx, ids);
+    return kept.map((one, i) => ({ ...one, reliedOn: relied[i] === true }));
+  } catch {
+    return kept.map((one) => ({ ...one, reliedOn: true }));
+  }
+}
+async function toldOne(state: OperationsState, ctx: CallContext, asking: Asking): Promise<Watch> {
+  const [one] = await told(state, ctx, [watchOf(state, ctx, asking)]);
+  return one as Watch;
+}
+
+const watchNow = (state: OperationsState, ctx: CallContext, watch: string): Promise<Watch> =>
+  toldOne(state, ctx, heldAsking(state, watch) as Asking);
 
 /** The watch a project has of an address, or the team where it is `null`. */
 // canon:j323sj — Frequency is scheduled per address, once in each project that watches it and once for the team, never per captured version
@@ -268,7 +290,7 @@ export async function watchDocument(
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
   const seen = seenAsking(state, ctx, done.watch, "watch");
   const unseen: WatchUnseen = { watch: null, address: watched.value.address, against: null };
-  return accept({ watch: seen === null ? unseen : watchOf(state, ctx, seen), stood: done.stood });
+  return accept({ watch: seen === null ? unseen : await toldOne(state, ctx, seen), stood: done.stood });
 }
 
 // ---- changing one ----
@@ -297,7 +319,7 @@ export async function changeWatch(
   const changed = state.commit(ctx.caller, (tx) => reviseAct(state.hold("watch"), tx, ctx, watch, change));
   if (!changed.ok) return stillRefused(changed);
   await state.arm();
-  return accept(watchNow(state, ctx, watch));
+  return accept(await watchNow(state, ctx, watch));
 }
 
 /** What a change of a watch may still be refused with, once its caller was let in and its fields come from the watch
@@ -325,7 +347,7 @@ export async function setWatchEnd(
     plan(state, tx, act);
   });
   await state.arm();
-  return accept(watchNow(state, ctx, watch));
+  return accept(await watchNow(state, ctx, watch));
 }
 
 // canon:fbs21p — An address's own frequency is set only by an owner of a project holding a monitored document there, with a reason
@@ -354,7 +376,7 @@ export async function setFrequency(
     plan(state, tx, act);
   });
   await state.arm();
-  return accept(watchNow(state, ctx, watch));
+  return accept(await watchNow(state, ctx, watch));
 }
 
 /** Has later looks judged against a version that a look of the act met. */
@@ -417,7 +439,7 @@ export async function watches(
   }
   const among = keys.length === 0 ? null : askingAll(state, keys);
   const asked = { kinds: ["watch"], project, among, order: "turn", after, limit } as const;
-  return actsInOrder(state.given.acts, ctx, asked, (act) => {
+  const listed = actsInOrder(state.given.acts, ctx, asked, (act) => {
     const watch = watchOf(state, ctx, heldAsking(state, act.act) as Asking);
     const { runs, due } = watch.running;
     const wanted =
@@ -428,6 +450,8 @@ export async function watches(
       (which === "flagged" && watch.last?.flagged === true);
     return wanted ? watch : null;
   });
+  if (!listed.ok) return listed;
+  return accept({ ...listed.value, items: await told(state, ctx, listed.value.items) });
 }
 
 /** One watch, one the call may not see answering as one not held. */
@@ -439,7 +463,7 @@ export async function readWatch(
   { watch }: { readonly watch: string },
 ): Promise<Outcome<Watch, ActUnknown>> {
   const asking = seenAsking(state, ctx, watch, "watch");
-  return asking === null ? refuse("act_unknown") : accept(watchOf(state, ctx, asking));
+  return asking === null ? refuse("act_unknown") : accept(await toldOne(state, ctx, asking));
 }
 
 /** The acts that ask every one of some addresses, each given by its key. */
