@@ -39,3 +39,11 @@
 - 08:17 br-4b CHECKED BLIND (ff7b6e4a7; e6f6625dc on br-4 and 78615f574 unread by another): one LANDER STARTED for br-4 then br-4b. Five places where norm-answers fills otherwise than the checker takes: end of units/br-4b/left.md, given to br-3b's worker.
 - 08:17 1047 MERGED (br-9a), told to Arch.
 - 08:20 1046 MERGED (br-1b). 3b-2 (tests' one way to a determination, two PRs) is FREE; unit 11 too, by dependencies (Oakland's four wait for its published code).
+- 08:24 1048 = br-4 (e730697eb read by me), merge26.sh runs with twelve ids; nb76wtw12, nnkpxzfxq (unit 10 of held-to), ntsmyr4nb (6c) stay open. 1049 = br-6b1; 8475e167d to be read, then merge26.sh 1049 (no ids).
+- 08:24 br-3b2 (3b-2, first of two PRs) STARTED; its worker first reads 8475e167d of 1049.
+- 08:24 PORT B #7: 8a takes `removed: readonly RemovedNote[]` on BasisShown of a determination in slice/action-keeping (steps: port/owed/b7-breach.md, in 1050; notices n58w9e95y, nv6r4x9fw are handed to 8a). 1042 = onceInCall, writesSoFar; how to use: scratch/port-b7/units/b6-once/for-port-27.md on claude/port-b7-scratch (the key names in whose sight an answer was worked out). For 3b-3, 3b-4, 6b-2: jobs 3 to 6 of repeated-reads.md.
+- 08:26 1051 = br-7c; subjectsOf and tests read by me; the shortened comments of 4d6cd15bd being read by br-7a0's worker (STARTED), then merge26.sh 1051. br-7a0 (7a-0) builds after on claude/br-7a0.
+- 08:27 1051 all read (7886bd59a by me), merge26.sh runs, closes nqtfgkrv0.
+- 08:28 1049 all read (585a9becc by me), merge26.sh runs.
+- 08:31 1052 = br-4b, after 1048; 205a9902f being read by br-6a's worker (STARTED), who then builds 6a. 1052 closes ndfpsq7d8,n76eazfbm,n6yqjdpfz,nh9d3t5vc,ns6ab16fh,nfae49ape,n8trf9kr6,nkzgb3xjb,n82z7qm9t; not n8razm03h (10), nf2fqb2tv (6c).
+- 08:41 1049 MERGED (6b-1).

@@ -38,3 +38,9 @@ WAITS: 1028 (br-1a), br-1b (its two lists), br-4a, and found/rule-questions of b
 - The year of a calendar is to be the whole unit that names it, as `yearRead` gives it.
 **Not mended, the team's word, and told each time:** that minutes naming two days are of the one they are held for; that a document left out is about another act.
 **Read only by me:** on claude/br-4 e6f6625dc; on claude/br-4b my commit "The checks of a rule read blind", with three files of found/rule-questions.
+
+## The landing (Port #27's worker, 27 December; governs over all above)
+- origin/main (1046) and claude/br-4 are in; lists.patch is no longer needed, both rules-support.ts are right as they stand, both turbo.json name the shipped lists. The rule tests are green by themselves.
+- found/rule-questions: no further change to accuse.ts, phrases.ts, reader.ts; claude/br-3b (local, 5f2d05592) has the package as it is here.
+- **For br-3b's filler (slice/norm-answers), what the checker now asks of a list of days:** a day that runs over two units ("FEBRUARY" in one, "24, 2026" in the next) is to be told in `days` where the list is said to be read whole, else `through` is "part". A number in a row before a whole day ("2", "March 10, 2026") makes none.
+- Notices: n8razm03h waits for unit 10 of held-to.md, nf2fqb2tv for 6c; the rest of point 5 hold.
