@@ -1364,9 +1364,8 @@ export type StatesAnswered = {
 /** Takes the handle, the call's context and facts' ids, and answers the figure each states and which of them may be one
  *  payment, called without waiting. It is the one holder of whether two facts are one figure or two, and of the order
  *  of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s `statesCounted`).
- *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. A package that asks whether what it
- *  worked out still stands, which must be the same whoever asks, gives `all`: `unsaid` then goes by the words kept from
- *  the call too, and that package tells it to no caller. */
+ *  A package that asks whether what it worked out still stands, which must be the same whoever asks, gives `all`:
+ *  `unsaid` then goes by the words kept from the call too, and that package tells it to no caller. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1375,15 +1374,19 @@ export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<strin
 
 // ---- for the package that takes facts together ----
 
-/** Facts read for a question: the standing ones the call may see, in id order, and whether any other was left out
- *  because it may not, but for one gone as at `StatesAnswered`. `unseen` is for the package that asks, which withholds by
- *  it what rests on every fact, and tells it to no caller of an op. */
+/** Facts read for a question: the standing ones the call may see, in id order; whether any other was left out because it
+ *  may not (`unseen`, as at `StatesAnswered`), by which the package that asks withholds what rests on every fact;
+ *  `removed`, of the facts asked for; and `eventsRemoved`, what went of the events that date those given, once asked. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export type FactsGiven = { readonly facts: readonly MoneyFact[]; readonly unseen: boolean };
+export type FactsGiven = {
+  readonly facts: readonly MoneyFact[];
+  readonly unseen: boolean;
+  readonly eventsRemoved: () => readonly RemovedNote[];
+} & Removed;
 
-/** Takes the handle, the call's context, and ids with a phase and a stage (each `null` for any), and answers the
- *  standing facts of these that name any of the ids among what they concern. */
+/** Takes the handle, the call's context, and ids with a phase, a stage (each `null` for any) and a kind (any if absent),
+ *  and answers the standing facts of these that concern any of the ids. */
 export const standingFactsOn: (
   money: Money,
   ctx: CallContext,
@@ -1391,6 +1394,7 @@ export const standingFactsOn: (
     readonly concerning: readonly Id<string>[];
     readonly phase: Phase | null;
     readonly stage: Stage | null;
+    readonly kind?: MoneyKind;
   },
 ) => FactsGiven = standingFactsOnImpl;
 
@@ -1411,12 +1415,12 @@ export const setsIncluding: (
  *  answers a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded,
  *  withdrawn or gone with an expunged document or a file, an act on a fact in a set, what was said of facts that may be
  *  one figure, or a fiscal year by which a held fact's period is placed. Two texts have no order. Read before a run and
- *  kept with it, it tells afterward whether another is due; what moves during one brings on the next. */
+ *  kept with it, it tells afterward whether another is due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 
 /** Takes the handle and what an act was given, and judges by the hypothesis test registered here that no text in it, at
- *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`). For `substrate/money-sums`, so
+ *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`), so
  *  that the test is registered once. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const hypothesisNamed: (

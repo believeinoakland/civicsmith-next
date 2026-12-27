@@ -1079,6 +1079,62 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(kept).includes("went"), "no note is kept");
     },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "a figure of a letter that a member put in the place of what was proposed goes with the letter's file, and one of the copy stays":
+    async (s) => {
+      const w = await world(s);
+      w.fakes.suggesting.add("ann");
+      const table = await held(w, 1);
+      const letter = captured(w);
+      const asked = {
+        ...{ question: "How many?", kind: "count", period: YEAR },
+        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+      };
+      const counts = {
+        inputs: [{ name: "n", ref: { table: table.key } }],
+        recipe: {
+          ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "table" }], output: "t" },
+          steps: [{ as: "t", op: "count", from: "n" }],
+        },
+      };
+      const takesUp = async (n: number, value: string) => {
+        const proposed = { request: requestId(n), proposal: { recipe: { ...asked, ...counts } } };
+        const { proposal } = await looked(w, proposeToAnalysis, proposed as never, w.ctx.assistant);
+        const read = { figure: { value, sign: "+", precision: "exact" }, cites: page(letter) };
+        const instead = {
+          ...{ ...asked, kind: "difference", inputs: [{ name: "n", ref: read }] },
+          recipe: {
+            ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "figure" }], output: "t" },
+            steps: [{ as: "t", op: "difference", a: "n", b: "n" }],
+          },
+        };
+        const taken = { uptake: "edited", content: { recipe: instead } };
+        await wrote(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." } as never);
+        return proposal as string;
+      };
+      const uptakes = () =>
+        s.storage.sql
+          .exec("SELECT holder, run FROM meaning__substrate_analysis__held_json WHERE holder LIKE '% uptake'")
+          .toArray()
+          .map(({ holder, run }) => [holder, /4217|5317/u.exec(String(run))?.[0] ?? null]);
+      const old = await takesUp(1, "4217");
+      later(w, 1);
+      const other = captured(w);
+      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
+      await givesWay(w, letter, other, "the letter without a passage");
+      later(w, 1);
+      const anew = await takesUp(2, "5317");
+      assert.deepEqual((await fireOnce(w)).threw, []);
+      assert.deepEqual(
+        new Map(uptakes() as [string, string | null][]),
+        new Map([
+          [`${old} uptake`, null],
+          [`${anew} uptake`, "5317"],
+        ]),
+      );
+    },
+
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:2fvj3r — Expunging
   "no key of an expunged table stays anywhere, and the same table declared again is told of nothing that rested on it":

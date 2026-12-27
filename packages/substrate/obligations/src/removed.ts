@@ -17,13 +17,13 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
 import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
 import { itemOf } from "./named.ts";
-import { datedBeside, type EventBeside, eventSeen, idsIn, type Rests } from "./rests.ts";
+import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
@@ -37,10 +37,16 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 
 const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids)].map((id) => id as Id<string>);
 
+/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+ *  attestation of it still: it may have gone with the very file that is told of. */
+const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): boolean =>
+  eventOf(state.time, ctx, id).ok ||
+  eventAttestedOnce(state.time, id).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package
  *  answers it, and all else by the record. */
 function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): boolean {
-  if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
+  if (id.startsWith("EVT-")) return sawEvent(state, ctx, id);
   if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as string as NormId).ok;
   if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
   if (id.startsWith("ENT-")) return judgeMatter(state, ctx, { proceeding: id as never }) === null;
@@ -157,14 +163,25 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 }
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
- *  moved by it. */
+ *  moved by it, and from the events that set them running, one of which may start none any more. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, { row }: Held): readonly RemovedNote[] {
+export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
+  const { row } = held;
+  const { trigger } = fieldsOf(held);
+  const starting =
+    trigger.kind !== "event"
+      ? []
+      : [...entityIds(state, ctx, trigger.entity)].flatMap((id) =>
+          eventsRemoved(state.time, ctx, { concerning: id as Id<string>, kind: trigger.eventKind }, "other"),
+        );
   const texts = textsOf(row);
   const rests = state
     .rows(sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.id)} AND documents IS NOT NULL`)
     .map((one) => changeRead(one, texts));
-  return removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" });
+  return oneEach([
+    ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
+    ...starting,
+  ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
 export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Row, change: Row): void =>

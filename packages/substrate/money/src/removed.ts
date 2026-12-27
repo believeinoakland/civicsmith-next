@@ -16,13 +16,14 @@ import {
 } from "@civicsmith/kernel-passages";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { eventsRemoved } from "@civicsmith/substrate-time";
 import { concernsOf, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
 import { text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
 
 /** What each place on an entity, a fact, a set, a fund or a letter is called. */
-type Noted = "facts" | "standing" | "beside" | "states" | "acts" | "basis";
+type Noted = "facts" | "asked" | "standing" | "beside" | "states" | "acts" | "basis";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 const keeps = ({ store, record }: MoneyState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 
@@ -97,6 +98,19 @@ function readsWith(state: MoneyState, ctx: CallContext, document: string): reado
 /** What the call is told went from a set, given the facts it has acts on. A member's act stands on it still, unseen. */
 export const actsRemoved = (state: MoneyState, ctx: CallContext, set: string, facts: readonly Row[]) =>
   toldOf(state, ctx, set, "acts", "party", factsRead(state, ctx, facts));
+
+/** What the call is told went of facts taken together for a question, given those of them that no longer stand and nobody
+ *  withdrew, each kept with its document, its time and what it concerns. A payment joins two, whatever it is asked by. */
+export const askedRemoved = (state: MoneyState, ctx: CallContext, gone: readonly Row[]): readonly RemovedNote[] => {
+  const [first] = gone;
+  return first === undefined ? [] : toldOf(state, ctx, text(first.id), "asked", "party", factsRead(state, ctx, gone));
+};
+
+/** What the call is told went of the events that these facts concern, by which each is dated. */
+export const datesRemoved = (state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] =>
+  [...new Set(facts.flatMap(({ id }) => concernsOf(state, text(id))))]
+    .filter((id) => id.startsWith("EVT-"))
+    .flatMap((event) => eventsRemoved(state.time, ctx, { event }, "party"));
 
 /** What a note on a fact stands on: on parties, where the fact names an entity on either side, or concerns one, or a
  *  line, which joins two; an event is none. */

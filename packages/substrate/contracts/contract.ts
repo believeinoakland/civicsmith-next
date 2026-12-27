@@ -691,10 +691,13 @@ export type MoneySide = { readonly facts: readonly Id<string>[]; readonly leftOu
 
 /** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
  *  what was paid on it (the paid actual facts concerning it and those a member counted toward it), with what was
- *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, of how settled
- *  a source says these figures are, or of which facts were said to state one figure, and the day (`removedNotes` of
- *  `kernel/passages`): the sums then count by what is left. It is empty for anybody else, and where nothing went. */
+ *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, and the day
+ *  (`removedNotes` of `kernel/passages`): of these facts, one read there or found by an event that was; of how settled a
+ *  source says these figures are; or of which facts were said to state one figure. The sums then count by what is left.
+ *  Of a fact, which joins two parties, whoever could see the document removed is told, where it went as confidential. It
+ *  is empty for anybody else, and where nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -724,7 +727,7 @@ export type DebtServiceRow = {
  *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
  *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
  *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
- *  in no row's sum. `removed` is as in `ContractMoney`. */
+ *  in no row's sum. `removed` is as in `ContractMoney`, and of what went of the events that date these facts too. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result

@@ -791,7 +791,8 @@ export type SourceUnread = {
  *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
  *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
  *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
- *  occurrences are derived anew from what is left, so their days may have moved. It is empty for anybody else, and
+ *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
+ *  that set them running, one of which may start none any more. It is empty for anybody else, and
  *  where nothing went. What went from the event that set an occurrence running, whose day may now be an older one, that
  *  occurrence says itself (`Occurrence.triggerRemoved`), wherever it is answered. */
 // canon:tnxf4b — The removal of cited material is never silent
