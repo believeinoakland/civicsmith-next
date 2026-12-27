@@ -41,4 +41,4 @@ Nothing answers "no" but a passage of a thing done once, a name, an amount, a da
 
 ## Dependencies
 
-`found/calc` (figures, how one stands to a limit), `found/civil-time` (days, time rules), `found/jurisdictions` (`JsonValue`, the lists' data and the place's profile), `found/passages` (a passage). `found/recognisers`, whose `matchersOf` finds the amount and the day in a passage. `found/jurisdictions` can't depend on this package, since calc and civil time stand on it: so it ships the lists as data, and this package's own tests hold every one of them to `readList`. No third-party dependency.
+`found/calc` (figures, how one stands to a limit), `found/civil-time` (days, time rules), `found/jurisdictions` (`JsonValue`, the lists' data and the place's profile), `found/passages` (a passage), and `found/recognisers`, whose `matchersOf` finds the amount and the day in a passage. `found/jurisdictions` can't depend on this package, since calc and civil time stand on it: so it ships the lists as data, and this package's own tests hold every one of them to `readList`. No third-party dependency.
