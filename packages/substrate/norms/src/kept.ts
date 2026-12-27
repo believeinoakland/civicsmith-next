@@ -4,12 +4,13 @@
 // from again (`marks.ts`).
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { type Id, parseSha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { digestOf, isLike, runsIn, sampleOf } from "./likeness.ts";
-import { fileOf, keyOf, lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
+import { digestOf, isLike, isNearlyAll, runsIn, type Sample, sampleOf } from "./likeness.ts";
+import { fileOf, type Key, keyOf, lettersAt, type Marks, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
@@ -108,7 +109,7 @@ function* after(
 
 /** A norm in a document of its text, with what it names there, and what it is cited by, the same for each entry of one
  *  text. */
-type Lying = Omit<C.TextIn, "by"> & { readonly places: readonly Extent[] | null; readonly cited: string };
+type Lying = Omit<C.TextIn, "by" | "whole"> & { readonly places: readonly Extent[] | null; readonly cited: string };
 /** Whether a norm names a document whole: as that, or by places that have all of its text, where nothing of it stands
  *  unread and no picture has words that nobody names. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -120,15 +121,16 @@ function isAll(state: NormsState, document: string, { places }: Lying): boolean 
   return digest === digestOf(lettersAt(state, document, null) ?? []);
 }
 
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => {
-  const state = NormsState.of(norms).serve();
+/** Whether the call is told of a document expunged, and of a norm whose bundle was purged, since the row stays: the
+ *  scheduler's. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const toldOfGone = (ctx: CallContext): boolean => ctx.class === "scheduler";
+/** The documents that norms' texts lie in, each with the norms that name it and what tells their texts again. */
+function sourcesOf(state: NormsState, ctx: CallContext, key: Key) {
   const rows = state.rows(
     sql`SELECT id, kind, citation, issuer, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
-  // The scheduler's call is told of a document expunged, and of a norm whose bundle was purged, since the row stays.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isWhole = ctx.class === "scheduler";
+  const isWhole = toldOfGone(ctx);
   const isTold = (id: string) => state.sees(ctx, id) || (isWhole && !state.sees(NO_SIGHT, id));
   const lies = new Map<string, Lying[]>();
   for (const row of rows) {
@@ -153,8 +155,7 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
       lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), kept, stands, places, cited }]);
     }
   }
-  const key = keyOf(state);
-  const sources = [...lies].map(([document, held]) => ({
+  return [...lies].map(([document, held]) => ({
     document,
     isGone: isWhole && !state.sees(NO_SIGHT, document),
     held: held.map((norm) => ({
@@ -165,88 +166,269 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
     marks: marksOf(state, ctx, key, document, true),
     file: held.some((norm) => norm.kept === false) ? fileOf(state, ctx, key, document) : null,
   }));
-  // Where a norm's document is gone and nothing kept of its text can be read, any document may hold that, until another
-  // entry of the same text says that it is free, or names a document whole by which it is known again.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isUntold = (isGone: boolean, { kept, named }: (typeof sources)[number]["held"][number]) =>
-    isGone && kept !== false && named.length === 0;
-  const unread = new Set(
-    sources.flatMap(({ held, isGone }) => held.flatMap((norm) => (isUntold(isGone, norm) ? [norm.cited] : []))),
-  );
-  const untold = new Set(
-    [...unread].filter(
-      (cited) =>
-        !sources.some(({ document, held, isGone, marks }) =>
-          held.some((norm) => {
-            if (norm.cited !== cited || !norm.stands) return false;
-            if (norm.kept === false) return true;
-            return isGone ? norm.named.some(({ digest }) => marks.text.has(digest)) : isAll(state, document, norm);
-          }),
-        ),
+}
+type Source = ReturnType<typeof sourcesOf>[number];
+/** How a document stands to each that a norm's text lies in, by its marks. */
+const tiesOf = (sources: readonly Source[], one: string, marks: Marks) =>
+  sources.map((source) => ({
+    ...source,
+    tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
+  }));
+/** What somebody declared to be free is that and not another's: of these numbers of runs, those that lie in what the free
+ *  norms name in these documents. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+const freeRuns = (
+  state: NormsState,
+  key: Key,
+  sources: readonly Pick<Source, "document" | "held">[],
+  among: ReadonlySet<number>,
+): ReadonlySet<number> =>
+  new Set(
+    sources.flatMap(({ document, held }) =>
+      held.flatMap(({ kept, stands, places }) =>
+        stands && kept === false
+          ? [...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], key.seal, among)]
+          : [],
+      ),
     ),
   );
-  const said = new Map<string, boolean>();
-  /** Whether a free norm names a document whole. */
-  const isFreeWhole = ({ document, held }: (typeof sources)[number]): boolean => {
-    const is =
-      said.get(document) ?? held.some((norm) => norm.stands && norm.kept === false && isAll(state, document, norm));
-    said.set(document, is);
-    return is;
-  };
-  const withText = sources.some(({ marks }) => marks.text.size > 0);
-  const runs = new Set(
-    sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))),
-  );
-  const told = new Map<string, readonly C.TextIn[]>();
-  for (const one of sources.length === 0 ? [] : new Set(asked)) {
-    const marks = marksOf(state, ctx, key, one, withText);
-    const tied = sources.map((source) => ({
-      ...source,
-      tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
-    }));
-    // What somebody declared to be free, from this document or another of its text, is that and not another's.
-    // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
-    const free = tied.flatMap(({ document, held, tie }) =>
-      tie === null || tie === "address"
-        ? []
-        : held.flatMap(({ kept, stands, places }) => (stands && kept === false ? [{ document, places }] : [])),
+
+/** What a document has of the norms' texts: the runs of theirs that its words have, its letters where any of those was
+ *  looked for, and each norm and document of which it reads as all that is named there, though no run of it is kept. */
+type Has = {
+  readonly marks: Marks;
+  readonly tied: ReturnType<typeof tiesOf>;
+  readonly letters: readonly string[] | null;
+  readonly found: ReadonlySet<number>;
+  readonly all: ReadonlySet<string>;
+};
+const EMPTY: ReadonlySet<number> = new Set();
+const lyingAt = (id: string, document: string): string => `${id} ${document}`;
+
+/** The norms' texts as one turn reads them: each norm's own once, and once what each document asked of has of them. */
+class Reading {
+  readonly #state: NormsState;
+  readonly #ctx: CallContext;
+  readonly #key: Key;
+  readonly #sources: readonly Source[];
+  readonly #runs: ReadonlySet<number>;
+  readonly #withText: boolean;
+  readonly #has = new Map<string, Has>();
+  readonly #naming = new Map<Lying, boolean>();
+  readonly #parts = new Map<string, readonly number[]>();
+  #free: ReadonlySet<number> | null = null;
+  #kept: readonly Shared[] | null = null;
+  constructor(state: NormsState, ctx: CallContext) {
+    [this.#state, this.#ctx, this.#key] = [state, ctx, keyOf(state)];
+    this.#sources = sourcesOf(state, ctx, this.#key);
+    this.#runs = new Set(
+      this.#sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))),
     );
-    const letters = runs.size === 0 || parseSha256(one).ok ? null : lettersAt(state, one, null);
-    const found = letters === null ? new Set<number>() : runsIn(letters, key.seal, runs);
-    const sample = letters === null || found.size === 0 ? null : sampleOf(letters, key.seal);
-    const numbers = new Set([...runs, ...(sample?.runs ?? [])]);
-    const isFree = new Set(
-      sample === null
-        ? []
-        : free.flatMap(({ document, places }) => [
-            ...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], key.seal, numbers),
-          ]),
-    );
-    // Said to be free whole: a free norm names all of this document, or of one it is a copy of or reads the same as.
-    const isSaidFree = tied.some(
-      (source) =>
-        (source.tie === "document" ||
-          (source.file !== null && marks.made.has(source.file)) ||
-          meet(marks.text, source.marks.text)) &&
-        isFreeWhole(source),
-    );
-    const all = tied.flatMap(({ held, tie, isGone }) =>
-      held.flatMap((one): readonly C.TextIn[] => {
-        const { named, places: _, cited, ...norm } = one;
-        const isRead = tie === "text" || meet(marks.text, new Set(named.map(({ digest }) => digest)));
-        const isLikely = () => sample !== null && named.some((of) => isLike(of.sample, sample, found, isFree));
-        const any = isUntold(isGone, one) && untold.has(cited) ? "undetermined" : null;
-        const by =
-          tie === "document" ? tie : isRead ? "text" : isLikely() ? "likeness" : isSaidFree ? null : (tie ?? any);
-        if (by === null) return [];
-        // Nor is it said of one that is gone what in it the other matches, or whether anything does.
-        // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-        return [{ ...norm, by: isGone && by !== "document" ? "undetermined" : by }];
-      }),
-    );
-    if (all.length > 0) told.set(one, all);
+    this.#withText = this.#sources.some(({ marks }) => marks.text.size > 0);
   }
-  return told;
+
+  #hasOf(one: string): Has {
+    const before = this.#has.get(one);
+    if (before !== undefined) return before;
+    const marks = marksOf(this.#state, this.#ctx, this.#key, one, this.#withText);
+    const tied = tiesOf(this.#sources, one, marks);
+    const letters = this.#runs.size === 0 || parseSha256(one).ok ? null : lettersAt(this.#state, one, null);
+    const all = tied.flatMap(({ document, held, tie, marks: theirs }) =>
+      held.flatMap(({ id, named }) =>
+        tie === "document" ||
+        meet(marks.text, theirs.text) ||
+        meet(marks.text, new Set(named.map(({ digest }) => digest)))
+          ? [lyingAt(id, document)]
+          : [],
+      ),
+    );
+    const found = letters === null ? EMPTY : runsIn(letters, this.#key.seal, this.#runs);
+    const has = { marks, tied, letters, found, all: new Set(all) };
+    this.#has.set(one, has);
+    return has;
+  }
+  /** Whether a norm names a document whole. */
+  #namesAll(document: string, norm: Lying): boolean {
+    const is = this.#naming.get(norm) ?? isAll(this.#state, document, norm);
+    this.#naming.set(norm, is);
+    return is;
+  }
+  /** Of the runs kept, those that lie in a text somebody declared to be free, as in a law that a standard repeats: whoever
+   *  has them, and from whatever file, has them of that. */
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  #freeOfAll(): ReadonlySet<number> {
+    this.#free ??= freeRuns(this.#state, this.#key, this.#sources, this.#runs);
+    return this.#free;
+  }
+
+  told(asked: readonly string[]): ReadonlyMap<string, readonly C.TextIn[]> {
+    const [state, sources] = [this.#state, this.#sources];
+    const isWhole = toldOfGone(this.#ctx);
+    // Where a norm's document is gone and nothing kept of its text can be read, any document may hold that, until another
+    // entry of the same text says that it is free, or names a document whole by which it is known again.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const isUntold = (isGone: boolean, { kept, named }: Source["held"][number]) =>
+      isGone && kept !== false && named.length === 0;
+    const unread = new Set(
+      sources.flatMap(({ held, isGone }) => held.flatMap((norm) => (isUntold(isGone, norm) ? [norm.cited] : []))),
+    );
+    const untold = new Set(
+      [...unread].filter(
+        (cited) =>
+          !sources.some(({ document, held, isGone, marks }) =>
+            held.some((norm) => {
+              if (norm.cited !== cited || !norm.stands) return false;
+              if (norm.kept === false) return true;
+              return isGone ? norm.named.some(({ digest }) => marks.text.has(digest)) : this.#namesAll(document, norm);
+            }),
+          ),
+      ),
+    );
+    /** Whether a free norm names a document whole. */
+    const isFreeWhole = ({ document, held }: Source): boolean =>
+      held.some((norm) => norm.stands && norm.kept === false && this.#namesAll(document, norm));
+    /** In how many documents a norm's text lies. */
+    const lyingIn = (id: C.NormId) => sources.filter(({ held }) => held.some((norm) => norm.id === id)).length;
+    const told = new Map<string, readonly C.TextIn[]>();
+    for (const one of sources.length === 0 ? [] : new Set(asked)) {
+      const { marks, tied, letters, found } = this.#hasOf(one);
+      const sample = letters === null || found.size === 0 ? null : sampleOf(letters, this.#key.seal);
+      // Of its own runs those are free too that lie in a free text of the same file.
+      const near = tied.filter(({ tie }) => tie !== null && tie !== "address");
+      const isFree =
+        sample === null
+          ? EMPTY
+          : new Set([...this.#freeOfAll(), ...freeRuns(state, this.#key, near, new Set(sample.runs))]);
+      // Said to be free whole: a free norm names all of this document, or of one it is a copy of or reads the same as.
+      const isSaidFree = tied.some(
+        (source) =>
+          (source.tie === "document" ||
+            (source.file !== null && marks.made.has(source.file)) ||
+            meet(marks.text, source.marks.text)) &&
+          isFreeWhole(source),
+      );
+      const all = tied.flatMap(({ document, held, tie, isGone, marks: theirs }) =>
+        held.flatMap((one): readonly C.TextIn[] => {
+          const { named, places: _, cited, ...norm } = one;
+          const isRead = tie === "text" || meet(marks.text, new Set(named.map(({ digest }) => digest)));
+          const isLikely = () => sample !== null && named.some((of) => isLike(of.sample, sample, found, isFree));
+          const any = isUntold(isGone, one) && untold.has(cited) ? "undetermined" : null;
+          const by =
+            tie === "document" ? tie : isRead ? "text" : isLikely() ? "likeness" : isSaidFree ? null : (tie ?? any);
+          if (by === null) return [];
+          // Nor is it said of one that is gone what in it the other matches, or whether anything does.
+          // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+          if (isGone) return [{ ...norm, by: by === "document" ? by : "undetermined", whole: null }];
+          if (!isWhole) return [{ ...norm, by, whole: null }];
+          if (norm.kept === false)
+            return [{ ...norm, by, whole: by === "document" ? this.#namesAll(document, one) : null }];
+          // By its bytes, its origin or its address alone a file says nothing of how much of the text is in it still.
+          const digests = new Set(named.map(({ digest }) => digest));
+          const its = named.map((of) => of.sample).find(({ runs }) => runs.size > 0);
+          const isIn =
+            by === "document" || meet(marks.text, theirs.text) || meet(marks.text, digests)
+              ? true
+              : by === "address" || letters === null || its === undefined
+                ? null
+                : isNearlyAll(its, found, isFree);
+          // Whether some passages are a whole standard, nothing says.
+          return [{ ...norm, by, whole: isIn === true && !this.#namesAll(document, one) ? null : isIn }];
+        }),
+      );
+      // Of a text that lies in several documents a whole copy has each of them.
+      const isEach = (id: C.NormId) => all.filter((norm) => norm.id === id && norm.whole).length === lyingIn(id);
+      const isPart = ({ id, kept, whole }: C.TextIn) => whole === true && kept !== false && !isEach(id);
+      if (all.length > 0)
+        told.set(
+          one,
+          all.map((norm) => (isPart(norm) ? { ...norm, whole: null } : norm)),
+        );
+    }
+    return told;
+  }
+
+  /** Each norm whose text may be kept inside the team, with where that lies and what is kept of it that is its own. */
+  #shared(): readonly Shared[] {
+    if (this.#kept !== null) return this.#kept;
+    const { kinds } = this.#state;
+    const isKept = ({ kind, kept, stands }: Lying) =>
+      stands && kept !== false && (kinds.get(kind)?.registration.textKeptInTeam ?? null) !== null;
+    const ids = new Set(this.#sources.flatMap(({ held }) => held.filter(isKept).map(({ id }) => id)));
+    this.#kept = [...ids].map((id) => {
+      const lies = this.#sources.flatMap(({ document, isGone, held }) =>
+        held
+          .filter((norm) => norm.id === id)
+          .map((norm) => ({
+            at: lyingAt(id, document),
+            its: norm.named.map(({ sample }) => sample).find((sample) => sample.runs.size > 0) ?? null,
+            // Of some passages, or of a document that is gone, no more is said than that it may be so.
+            isTold: () => !isGone && this.#namesAll(document, norm),
+          })),
+      );
+      const free = this.#freeOfAll();
+      const its = new Set(lies.flatMap(({ its: one }) => [...(one?.runs ?? [])].filter((run) => !free.has(run))));
+      return { id, lies, its };
+    });
+    return this.#kept;
+  }
+  /** What a document has of a norm's own text, by its runs. */
+  #partOf(one: string, { id, its }: Shared): readonly number[] {
+    const key = `${id} ${one}`;
+    const part = this.#parts.get(key) ?? [...this.#hasOf(one).found].filter((run) => its.has(run));
+    this.#parts.set(key, part);
+    return part;
+  }
+
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  together(out: readonly string[], going: readonly string[]): ReadonlyMap<C.NormId, C.TextShared> {
+    const told = new Map<C.NormId, C.TextShared>();
+    const reads = (one: string) => this.#hasOf(one);
+    if (!going.some((one) => reads(one).found.size > 0 || reads(one).all.size > 0)) return told;
+    for (const norm of this.#shared()) {
+      const { id, lies } = norm;
+      const has = (one: string) =>
+        this.#partOf(one, norm).length > 0 || lies.some(({ at, its }) => its === null && reads(one).all.has(at));
+      const ours = going.filter(has);
+      if (ours.length === 0) continue;
+      const among = out.filter(has);
+      const gathered = (files: readonly string[]) => ({
+        runs: new Set(files.flatMap((one) => this.#partOf(one, norm))),
+        all: new Set(files.flatMap((one) => [...reads(one).all])),
+      });
+      type Gathered = ReturnType<typeof gathered>;
+      const [before, now] = [gathered(among), gathered([...among, ...ours])];
+      const added = [...now.runs].filter((run) => !before.runs.has(run)).length;
+      // A text of which no run is kept is added as a whole.
+      const isNew = lies.some((one) => one.its === null && now.all.has(one.at) && !before.all.has(one.at));
+      if (added === 0 && !isNew) continue;
+      // Of a text that lies in several documents a whole copy has each of them.
+      const share = ({ runs, all }: Gathered): boolean | null => {
+        const each = lies.map((one) =>
+          one.its === null ? all.has(one.at) : isNearlyAll(one.its, runs, this.#freeOfAll()),
+        );
+        return each.every((is) => is === true) ? true : each.every((is) => is === false) ? false : null;
+      };
+      const all = share(now);
+      const whole = all === true && !lies.every(({ isTold }) => isTold()) ? null : all;
+      told.set(id, { adds: added, whole, brings: all === true && share(before) !== true, among });
+    }
+    return told;
+  }
+}
+type Shared = {
+  readonly id: C.NormId;
+  readonly lies: readonly { readonly at: string; readonly its: Sample | null; readonly isTold: () => boolean }[];
+  readonly its: ReadonlySet<number>;
+};
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) =>
+  new Reading(NormsState.of(norms).serve(), ctx).told(asked);
+
+export const textsTogether: typeof C.textsTogether = (norms, ctx) => {
+  const reading = new Reading(NormsState.of(norms).serve(), ctx);
+  return { told: (asked) => reading.told(asked), together: (out, going) => reading.together(out, going) };
 };
 
 // ---- whether two places stand apart ----

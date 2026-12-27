@@ -94,7 +94,7 @@ export const Cases = casesObject({
           { norm: policy.id, did: "released" },
           { norm: next.id, did: "declared" },
           { norm: law.id, did: "superseded" },
-        ].map((what) => ({ ...what, expunged: [] })),
+        ].map((what) => ({ ...what, ...("norm" in what ? { kept: false } : {}), expunged: [] })),
         "an act refused is not told",
       );
       const at = told.changes.map((one) => one.at);
