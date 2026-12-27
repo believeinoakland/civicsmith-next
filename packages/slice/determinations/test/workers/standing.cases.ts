@@ -221,7 +221,7 @@ export const Cases = casesObject({
     assert.equal((await held(w, byLaw)).norms[0]?.binds?.answer, "binds");
     assert.equal(await stands(w, byLaw), "norm_moved");
 
-    // By the office, which was another for a while. That it is the one it reads as is confirmed changes nothing.
+    // The office was another for a while, and what it took up itself bound it all the while.
     await adopts(w, its, elsewhere);
     assert.ok((await looked(w, broke)).ok);
     const confirm = (one: string) => w.done("ann", confirmOffices, { offices: [one] });
@@ -235,12 +235,26 @@ export const Cases = casesObject({
       "that one adopted it too",
     );
     await confirm(office);
-    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
-    assert.ok((await looked(w, broke)).ok);
-    await w.done("ann", correctOffice, { office, to: await entity(w, "office", "Port Isle Board") });
-    assert.equal(await stands(w, broke), "live", "what it adopted under the id it had binds it still");
     await w.done("ann", correctOffice, { office, to: elsewhere });
-    assert.equal(await stands(w, broke), "norm_moved", "read as another more than once");
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
+
+    // By what another took up, which was corrected to it: that one was another for a while.
+    const [theirs, wharf] = [await norm(w, "LP 606"), await entity(w, "office", "Port Wharf Board")];
+    await adopts(w, theirs, wharf);
+    await w.done("ann", correctOffice, { office: wharf, to: elsewhere });
+    const byThem = await determined(w, { ...states, norms: [{ ...theirs, outcome: "noncompliant" }] });
+    const keptThem = await determined(w, { ...states, norms: [{ ...theirs, outcome: "compliant" }] });
+    const isle = await entity(w, "office", "Port Isle Board");
+    await w.done("ann", correctOffice, { office: elsewhere, to: isle });
+    assert.equal(await stands(w, byThem), "live", "both came to be read as a third by one act");
+    assert.ok((await looked(w, keptThem)).ok);
+    const stirred = async () =>
+      (await w.done("ann", readDetermination, { determination: keptThem })).determination.stirred;
+    assert.deepEqual(await stirred(), []);
+    await confirm(wharf);
+    await w.done("ann", correctOffice, { office: wharf, to: isle });
+    assert.equal((await held(w, byThem)).norms[0]?.binds?.answer, "binds");
+    assert.deepEqual([await stands(w, byThem), await stirred()], ["norm_moved", ["norm_reads_otherwise"]]);
   },
 
   // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply

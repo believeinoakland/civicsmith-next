@@ -3,11 +3,11 @@
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { EntityId } from "@civicsmith/substrate-entities";
+import { bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import type { NormId } from "@civicsmith/substrate-norms";
-import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventMovesGone, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { type BodiesPin, bodiesPinned, readSince, unsteadyBodies } from "./bodies.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { changesSince, type Force, forceOf, ownOf } from "./forces.ts";
@@ -46,9 +46,9 @@ import { NORM_FELL } from "./tables.ts";
 
 /** What is pinned of a norm: what its owners' answers name, `null` where they couldn't be asked; how far the feeds went
  *  that tell what these turn on; what it turned on whether it was in force, and whether another version that the answer
- *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); how
- *  many offices had been read in the office's place by then; and the adoptions and impositions that were gone by then
- *  though no feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
+ *  names was; what it turned on whether it bound the office; by what a change of it is told later (`grounds.ts`); by
+ *  what a correction of an office is (`bodies.ts`); and the adoptions and impositions that were gone by then though no
+ *  feed told it (`gone.ts`). It holds ids alone and no day, since a document that states one may go. */
 // canon:2fvj3r — Expunging
 export type NormPin = {
   readonly named: Naming | null;
@@ -56,11 +56,9 @@ export type NormPin = {
   readonly forces: readonly Force[];
   readonly bound: Bound;
   readonly grounds: Grounds;
-  readonly offices: number;
+  readonly offices: BodiesPin;
   readonly gone: readonly string[];
 };
-const officesRead = (state: State, office: string): readonly EntityId[] =>
-  officesReadFor(state.given.organisations, office as EntityId);
 const jsonOf = (pin: NormPin | QuestionPin): string => canonicalJson(pin as unknown as JsonValue);
 export const pinIn = <T extends NormPin | QuestionPin>(pin: string): T => JSON.parse(pin) as T;
 
@@ -87,7 +85,6 @@ export const normThenWhole = (
 export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
   const { state } = eyes;
   const day = actDay(state, stated.event);
-  const offices = officesRead(state, stated.office).length;
   const marked = mark(state, tx);
   const figures = stated.norms.flatMap(({ rows }) =>
     rows.flatMap(({ did }) => (did !== null && "calculation" in did ? [{ calculation: did.calculation }] : [])),
@@ -102,6 +99,7 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
       const bound = boundBy(state, one, stated, day);
       const grounds = groundsOf(state, state.given.whole(), one, stated.office);
       const leads = [...new Set(grounds.grounds.map(({ lead }) => lead))];
+      const offices = bodiesPinned(state, one.norm);
       const gone = goneFacts(state, stated.office, leads).map(({ thing }) => thing);
       return {
         what: "norm" as const,
@@ -165,7 +163,8 @@ function changesAt(
 /** Everything that was done since a look to what a refusal of a norm would turn on, each change once (`changesAt`). What
  *  was done to another version of its instrument counts only where the norm itself may have been out of force, or
  *  overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
- *  (`boundThroughout`). No feed tells that the office came to be read as another: each time since is counted by itself.
+ *  (`boundThroughout`). That is done too by each act since by which the office, or a body that the norm was recorded
+ *  for, came to be read as another (`bodies.ts`), which no feed tells.
  *  Most of the time nothing was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export function normMovedSince(
@@ -181,9 +180,13 @@ export function normMovedSince(
     bindings: since(state, "bindings", stood.mark),
     dates: since(state, "dates", stood.mark),
   };
-  const offices = isBreach(norm) ? officesRead(state, act.office).slice(stood.offices) : [];
-  const read = offices.map((_, n) => `office ${n}`);
-  if (read.length === 0 && Object.values(feeds).every(({ any }) => !any)) return read;
+  const read = isBreach(norm) ? readSince(state, act.office, stood.offices.act) : [];
+  const bodies = isBreach(norm) ? unsteadyBodies(state, act.office, norm.norm, stood.offices) : [];
+  const corrected = new Set([
+    ...read.map((one) => one.act),
+    ...bodies.flatMap(({ binds, acts }) => (binds ? acts : [])),
+  ]);
+  if (corrected.size === 0 && Object.values(feeds).every(({ any }) => !any)) return [];
   const answers = [stood.named, now === null ? null : namingOf(now)].filter((one) => one !== null);
   const day = actDay(state, act.event);
   const dated = (events: readonly string[]) => feeds.dates.of(new Set(events)).map((at) => `dates ${at}`);
@@ -212,12 +215,15 @@ export function normMovedSince(
       force: (one: NormId) => ownMoved(one).length > 0,
       incorporation: (one: string) => feeds.incorporations.of(new Set([one])).length > 0,
       event: (one: string) => dated([one]).length > 0,
+      bodies: bodies.map(({ body }) => body),
     };
     // Which day the act had at the look isn't kept, so of one that was moved since nothing says what bound it then.
     if (acted.length === 0 && boundThroughout(state, norm, act, day, stood.bound, boundNow, isMoved)) return [];
     const { bound, leads } = leadsIn(norm, answers, bounds);
-    // One that went with a document is in no read any more, and its feed may tell nothing of it, or not yet.
-    const standing = new Set<string>(boundNow.by.flatMap(({ facts }) => facts));
+    // One that went with a document is in no read any more, of whomever it was, and its feed may tell nothing of it, or
+    // not yet.
+    const all = bindingTurnsOn(state.given.bindings, state.given.whole(), norm.norm, () => true);
+    const standing = new Set<string>(all.ok ? all.value.flatMap(({ facts }) => facts) : []);
     const gone = stood.bound.by
       .filter((lead) => bound.has(lead.norm))
       .flatMap(({ facts }) => facts.filter((one) => !standing.has(one)))
@@ -231,6 +237,7 @@ export function normMovedSince(
         .filter(isNews(feeds.bindings, stood.gone))
         .map((at) => `bindings ${at}`),
       ...gone.map((fact) => `gone ${fact}`),
+      ...[...corrected].map((by) => `office ${by}`),
     ];
   };
   const places = [
@@ -242,7 +249,7 @@ export function normMovedSince(
       ...(isBreach(norm) ? bindingMoved() : []),
     ]),
   ];
-  return [...changesAt(state, feeds, places), ...read];
+  return changesAt(state, feeds, places);
 }
 /** The norms that fell since the last look: which `determine` would refuse now with the outcome found; or whose answers
  *  were moved more than once since, so that one may have been put back; or which the consumer saw fallen. */

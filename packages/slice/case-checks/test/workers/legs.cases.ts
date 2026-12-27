@@ -19,7 +19,7 @@ import {
   occurrencesOf,
   withdrawObligation,
 } from "@civicsmith/substrate-obligations";
-import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
+import { confirmOffices, correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -212,7 +212,15 @@ export const Cases = casesObject({
       const causes = () => C.whatMoved(checksOf(w), kept(made), null).causes;
       assert.deepEqual([answer(made), causes()], ["undetermined", []]);
       await w.done("ann", correctOffice, { office: other, to: port });
-      assert.deepEqual([answer(await composed(w, draft)), causes()], ["benchmark", ["finding_moved"]]);
+      const now = await composed(w, draft);
+      assert.deepEqual([answer(now), causes()], ["benchmark", ["finding_moved"]]);
+      const since = () => C.whatMoved(checksOf(w), kept(now), null).causes;
+      const pier = await portOf(w, "Quay Office");
+      await w.done("ann", correctOffice, { office: pier, to: await portOf(w, "Lock Office") });
+      assert.deepEqual(since(), [], "an office that the rule isn't recorded for");
+      await w.done("ann", confirmOffices, { offices: [other] });
+      await w.done("ann", correctOffice, { office: other, to: port });
+      assert.deepEqual(since(), ["finding_moved"], "it was another for a while");
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

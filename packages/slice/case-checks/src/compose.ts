@@ -20,7 +20,7 @@ import type { Credit } from "@civicsmith/slice-case-facts";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { stancesTaken } from "@civicsmith/slice-project-stances";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
-import { tiesMark } from "@civicsmith/substrate-organisations";
+import { lastOfficeAct, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { calculationsStated } from "./calculations.ts";
 import { type ChainMade, chainStated } from "./chain.ts";
@@ -174,6 +174,7 @@ async function composedOnce(
     findings: chosen.map(({ question }) => question),
   };
   const heads = read ?? headsOf(state, draft.project, of);
+  const officeAct = prepared?.officeAct ?? lastOfficeAct(given.organisations);
   const reach = await reachOf(given.evidencing, ctx, {
     project: draft.project,
     draft: draft.draft,
@@ -270,6 +271,7 @@ async function composedOnce(
     draft: draft.draft,
     case: of.case,
     heads,
+    officeAct,
     stands: [...stands],
     findings: chain.pins,
     grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,

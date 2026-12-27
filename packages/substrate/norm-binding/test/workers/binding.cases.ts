@@ -653,7 +653,13 @@ export const Cases = casesObject({
     await takesIn(w, bylaw, far);
     const named = value(bodiesBound(w.bindings, w.ctx.ann, asked.id));
     const issuer = "entity" in bylaw.issuer ? bylaw.issuer.entity : null;
-    assert.deepEqual(new Set(named), new Set([away, board, issuer]), "a benchmark counts of the norm itself");
+    const each = new Map(named.map(({ body, binds }) => [body, binds]));
+    const all = new Map<unknown, boolean>([
+      [board, true],
+      [issuer, true],
+      [away, false],
+    ]);
+    assert.deepEqual(each, all, "a benchmark counts of the norm itself");
   },
 
   // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -689,7 +695,10 @@ export const Cases = casesObject({
       w.corrected.set(former, office);
       assert.deepEqual([answers(former), answers(office)], [counted, counted]);
       const ask = { norm: adopted.id, body: office, date: "2026-06-01" };
-      assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([own.id]))).answer, "undetermined");
+      for (const left of [own.id, former])
+        assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([left]))).answer, "undetermined");
+      const byIssue = { ...ask, norm: issued.id };
+      assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, byIssue, new Set([former]))).answer, "undetermined");
       const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office));
       assert.deepEqual(turns[0]?.facts, [its.id]);
       const adoptions = (body: EntityId) =>

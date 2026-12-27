@@ -183,8 +183,8 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], at: At): St
   const bound = binds(given.bindings, making.ctx, { norm, body: body.id, date });
   const named = bodiesBound(given.bindings, making.ctx, norm);
   if (!bound.ok || !named.ok) return null;
-  // Each is kept with the one read in its place, so that a correction by which the norm may bind otherwise is found.
-  for (const one of named.value) making.readAs(one);
+  // They are kept, so that a correction by which the norm may bind otherwise is found.
+  making.rests.measured.push({ body: body.id, by: named.value.map((one) => one.body) });
   const read = bound.value;
   legLeft(making, at, read.removed);
   const { restsOn } = read;

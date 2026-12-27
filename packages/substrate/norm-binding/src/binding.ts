@@ -26,7 +26,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen } from "./facts.ts
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { bindingRemoved, held, listRemoved, oneEach } from "./removed.ts";
+import { bindingRemoved, held, listRemoved, oneEach, type Whose } from "./removed.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
@@ -36,14 +36,8 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 /** The standing facts of the kind about a norm the call sees, for the body or for any, oldest first: each whose own
  *  norms, passage and events the call may see too. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function standing(
-  state: BindingState,
-  ctx: CallContext,
-  kind: FactKind,
-  norm: string,
-  body: string | null,
-): readonly Row[] {
-  return held(state, kind, norm, body).filter((row) => rowSeen(state, ctx, kind, row));
+function standing(state: BindingState, ctx: CallContext, kind: FactKind, norm: string, isBody: Whose): readonly Row[] {
+  return held(state, kind, norm, isBody).filter((row) => rowSeen(state, ctx, kind, row));
 }
 
 /** The local days an adoption may have started, each `null` where that end cannot be told: both where it starts at an
@@ -91,7 +85,7 @@ type Lead = {
 /** What one answer is about, and what counts for nothing in it. */
 type Ask = {
   readonly norm: NormId;
-  readonly body: string;
+  readonly isBody: (body: string) => boolean;
   readonly date: string;
   readonly without: ReadonlySet<string>;
 };
@@ -104,13 +98,13 @@ function* groundsOf(
   state: BindingState,
   ctx: CallContext,
   norm: Norm,
-  { body, date, without }: Ask,
+  { isBody, date, without }: Ask,
   versionOn: (norm: NormId) => InForceAnswer["answer"],
 ): Iterable<Ground> {
-  if ("entity" in norm.issuer && state.isBody(body)(norm.issuer.entity))
+  if ("entity" in norm.issuer && isBody(norm.issuer.entity))
     yield { basis: { issued: true }, holds: true, unsure: null };
   const counted = (kind: "adoption" | "imposition") =>
-    standing(state, ctx, kind, norm.id, body).filter((row) => !without.has(text(row.id)));
+    standing(state, ctx, kind, norm.id, isBody).filter((row) => !without.has(text(row.id)));
   for (const row of counted("adoption")) {
     if (adoptionEvents(row).some((event) => without.has(event))) continue;
     const { earliest, latest, unadopted } = adoptionStart(state, ctx, row);
@@ -266,16 +260,18 @@ function bindsOf(
   const body = state.body(ctx, given.body);
   if (body === null) return refuse("entity_unknown");
   if (!calendarDate(given.date)) return refuse("date_malformed");
-  const { leads, removed } = gathered(state, ctx, { norm: norm.id, body, date: given.date, without });
+  const isAsked = state.isBody(body);
+  const isBody = (one: string): boolean => !without.has(one) && isAsked(one);
+  const { leads, removed } = gathered(state, ctx, { norm: norm.id, isBody, date: given.date, without });
   workedOut(leads);
   const restsOn = basisOf(leads, norm.id);
   const asked = leads.get(norm.id);
-  const ofBody = bindingRemoved(state, ctx, norm.id, [...leads.keys()], body, without);
+  const ofBody = bindingRemoved(state, ctx, norm.id, [...leads.keys()], isBody, without);
   const answered = (answer: C.Binding) => accept({ ...answer, removed: oneEach([...ofBody, ...removed]) });
   if (asked !== undefined && asked.binds !== null) return answered({ answer: "binds", restsOn });
   if (asked !== undefined && asked.undetermined !== null)
     return answered({ answer: "undetermined", why: asked.undetermined.why, restsOn });
-  const benchmarks = standing(state, ctx, "benchmark", norm.id, body).map((one) => ({
+  const benchmarks = standing(state, ctx, "benchmark", norm.id, isBody).map((one) => ({
     benchmark: text(one.id) as C.BindingFactId,
   }));
   if (benchmarks.length > 0) return answered({ answer: "benchmark", restsOn: [...restsOn, ...benchmarks] });
@@ -353,17 +349,26 @@ export function bodiesBound(
   bindings: C.NormBindings,
   ctx: CallContext,
   norm: NormId,
-): Outcome<readonly C.Adoption["body"][], NormUnknown> {
+): Outcome<readonly C.BodyBound[], NormUnknown> {
   const state = BindingState.of(bindings).serve();
   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
   const found = new Set<string>();
   for (const id of leadingTo(state, ctx, norm)) {
     const issuer = state.norm(ctx, id)?.issuer;
     if (issuer !== undefined && "entity" in issuer) found.add(issuer.entity);
-    const kinds: readonly FactKind[] = ["adoption", "imposition", ...(id === norm ? (["benchmark"] as const) : [])];
-    for (const kind of kinds) for (const row of standing(state, ctx, kind, id, null)) found.add(text(row.body));
+    for (const kind of ["adoption", "imposition"] as const)
+      for (const row of standing(state, ctx, kind, id, null)) found.add(text(row.body));
   }
-  return accept([...found] as C.Adoption["body"][]);
+  const compared = new Set(standing(state, ctx, "benchmark", norm, null).map((row) => text(row.body)));
+  const told = (bodies: Iterable<string>, binds: boolean) =>
+    [...bodies].map((body) => ({ body: body as C.Adoption["body"], binds }));
+  return accept([
+    ...told(found, true),
+    ...told(
+      [...compared].filter((body) => !found.has(body)),
+      false,
+    ),
+  ]);
 }
 
 /** Whom a norm the call sees binds: its standing adoptions, impositions and benchmark declarations, and apart, the
@@ -412,7 +417,7 @@ export function adoptionsOf(
   const state = BindingState.of(bindings).serve();
   if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
   return accept(
-    standing(state, ctx, "adoption", norm, body).map((one) => {
+    standing(state, ctx, "adoption", norm, body === null ? null : state.isBody(body)).map((one) => {
       const { earliest, latest, unadopted } = adoptionStart(state, ctx, one);
       const undated = unadopted || (earliest === null && latest === null);
       return { adoption: adoptionFrom(state, ctx, one), start: undated ? null : { first: earliest, last: latest } };

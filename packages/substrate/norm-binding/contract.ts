@@ -559,21 +559,25 @@ export const bindingTurnsOn: (
   isBody: (body: EntityId) => boolean,
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
 
+/** A body on whose account `binds` may answer, as it was recorded; `binds`, whether by something that may put the norm in
+ *  force for it, and not by a benchmark alone. */
+export type BodyBound = { readonly body: EntityId; readonly binds: boolean };
+
 /** Takes the handle, the call's context and a norm, and answers at once, each once, every body on whose account `binds`
  *  may answer of any: the issuer of the norm and of each that leads to it by incorporations, whom each of these was
- *  adopted by or imposed on, and for whom the norm itself was declared a benchmark, all as they were recorded. For a
- *  package that keeps an answer: once one of them is corrected, or a correction of it is taken back, the answer may be
- *  another (rule: one body), which no feed here tells. The head's rule holds. */
+ *  adopted by or imposed on, and for whom the norm itself was declared a benchmark. For a package that keeps an answer:
+ *  once one of them is corrected to the body asked about, or a correction of it is taken back, the answer may be another
+ *  (rule: one body), which no feed here tells. The head's rule holds. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const bodiesBound: (
   bindings: NormBindings,
   ctx: CallContext,
   norm: NormId,
-) => Outcome<readonly EntityId[], NormUnknown> = bodiesBoundImpl;
+) => Outcome<readonly BodyBound[], NormUnknown> = bodiesBoundImpl;
 
 /** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption
- *  or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to
- *  the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
+ *  or an imposition; an event, with each adoption that starts at it or was made by it; a law or a norm that leads to
+ *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (

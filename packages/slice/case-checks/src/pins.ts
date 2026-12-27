@@ -99,10 +99,14 @@ export type Pins = {
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
     readonly mark: Sha256Hex | null;
   }[];
-  /** Each body or office it names from the record, and each that a standard it states was issued by, adopted by or
-   *  imposed on, with the one read in its place (`readAs` of `making.ts`): itself, but for an office that an
-   *  administrator corrected. */
+  /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
+   *  for an office that an administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
+  /** Each body measured against a standard it states, as it is read, with those on whose account that may bind it
+   *  (`bodiesBound`). */
+  readonly measured: readonly { readonly body: string; readonly by: readonly string[] }[];
+  /** The place of the last act on any office by then (`lastOfficeAct`). */
+  readonly officeAct: number;
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */

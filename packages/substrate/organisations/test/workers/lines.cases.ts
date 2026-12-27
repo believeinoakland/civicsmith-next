@@ -12,9 +12,11 @@ import {
   expunge,
   importSourceLines,
   type Line,
+  lastOfficeAct,
   linesOf,
   type OfficeState,
   officeReadAs,
+  officeReadings,
   officesAsHeld,
   officesReadFor,
   readLine,
@@ -758,6 +760,15 @@ export const Cases = casesObject({
     assert.deepEqual(officesReadFor(w.organisations, second), [second, third]);
     await confirm(second, first);
     assert.deepEqual(read(), [first, second, first, second, third, first], "both confirmed at once is one act");
+
+    // Of two read alike, one act moves both where it is on the office that both lead to.
+    const last = lastOfficeAct(w.organisations);
+    await correct(first, second);
+    await correct(second, third);
+    const since = (office: EntityId) => officeReadings(w.organisations, office).filter(({ act }) => act > last);
+    const [one = assert.fail(), other = assert.fail()] = since(first);
+    assert.deepEqual([one.office, other.office, since(second)], [second, third, [other]]);
+    assert.deepEqual([one.act, other.act], [last + 1, lastOfficeAct(w.organisations)]);
   },
 
   // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity

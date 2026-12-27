@@ -154,9 +154,11 @@ import {
 } from "./src/find.ts";
 import {
   holderOf as holderOfImpl,
+  lastOfficeAct as lastOfficeActImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
   officeReadAs as officeReadAsImpl,
+  officeReadings as officeReadingsImpl,
   officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
@@ -963,6 +965,20 @@ export const officeReadAs: (organisations: Organisations, office: EntityId) => E
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
   officesReadForImpl;
+
+/** One office read in another's place, and the place, among all acts on offices, of the act that made it so: 0 for an
+ *  office read as itself from the first. Two offices that one act made read as another have one place. */
+export type OfficeReading = { readonly office: EntityId; readonly act: number };
+
+/** What `officesReadFor` answers, each with its act: so a package above that keeps what two offices came to can tell
+ *  whether they were read as one all the while. The same in a team's copy put back. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officeReadings: (organisations: Organisations, office: EntityId) => readonly OfficeReading[] =
+  officeReadingsImpl;
+
+/** Takes the handle, and answers at once the place of the last act on any office, 0 where there is none: while it is the
+ *  same, every office is read as it was. */
+export const lastOfficeAct: (organisations: Organisations) => number = lastOfficeActImpl;
 
 // ---- reads of lines and structure ----
 

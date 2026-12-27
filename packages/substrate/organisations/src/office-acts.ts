@@ -4,7 +4,7 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import type { OfficeState } from "../contract.ts";
+import type { OfficeReading, OfficeState } from "../contract.ts";
 import { administers, inTransaction } from "./acts.ts";
 import { parseCorrectOffice, parseOffices } from "./declare.ts";
 import { entityAt } from "./lines.ts";
@@ -39,10 +39,15 @@ const followedNow = (state: OrgState, office: EntityId): ReadonlySet<EntityId> =
 /** The last office that corrections lead to from an office, itself where it is not corrected. */
 export const lastOf = (state: OrgState, office: EntityId): EntityId => [...followedNow(state, office)].at(-1) ?? office;
 
-/** Every office read in an office's place, itself first, worked out by going through the acts again: those on each
- *  office that a correction ever led to from it, since no other act could bear on how it reads. */
+/** The place of the last act on any office, 0 where there is none. */
+export const lastPlace = (state: OrgState): number =>
+  Number(state.rows(sql`SELECT MAX(seq) AS last FROM ${OFFICE_ACT}`)[0]?.last ?? 0);
+
+/** Every office read in an office's place, itself first, each by the act that made it read so, worked out by going
+ *  through the acts again: those on each office that a correction ever led to from it, since no other act could bear on
+ *  how it reads. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-export function readFor(state: OrgState, office: EntityId): readonly EntityId[] {
+export function readFor(state: OrgState, office: EntityId): readonly OfficeReading[] {
   const reached = new Set([office]);
   const acts: Row[] = [];
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
@@ -54,11 +59,11 @@ export function readFor(state: OrgState, office: EntityId): readonly EntityId[] 
     }
   acts.sort((one, other) => Number(one.seq) - Number(other.seq));
   const latest = new Map<EntityId, Row>();
-  const read = [office];
+  const read: OfficeReading[] = [{ office, act: 0 }];
   for (const act of acts) {
     latest.set(text(act.office) as EntityId, act);
     const last = [...followed(office, (one) => latest.get(one))].at(-1) ?? office;
-    if (last !== read.at(-1)) read.push(last);
+    if (last !== read.at(-1)?.office) read.push({ office: last, act: Number(act.seq) });
   }
   return read;
 }
