@@ -250,7 +250,7 @@ export const Cases = casesObject({
     const lives = await toSign(w, live);
     storeStands(w, false);
     const { stamp } = await w.done("ann", C.signCase, lives);
-    // Each step ends what it stored: starting twice and putting back would else be one write, too long for a slow machine.
+    // Each step ends what it stored: starting again and putting back would else be one write, too long for a slow machine.
     await pause();
     const taken = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
     // No signature over what is not public leaves, nor how far its files were carried; and what tells of a source, or in
