@@ -14,7 +14,7 @@ const covered = {
 /** What Civicsmith says of the rule, as the program hands it over ready: the screen draws it and words none of it. */
 export const SAYS = "THE STATEMENT, WHOLE, AS GIVEN.";
 const BY = { list: "list-1", version: 1, sha256: "d" };
-const FORM = {
+export const FORM = {
   of: ["kept"],
   takes: "figure",
   quotes: [{ of: "rule", words: "Any adjustment of the rent requires a vote of the City Council." }],
@@ -49,6 +49,23 @@ export const laid = (id: string, change: object = {}) => ({
   brought: null,
   ...change,
 });
+/** A search of a record that was laid: the list of its days, one paper, and the words for one term. */
+export const look = (id: string) => {
+  const paper = (document: string, as: string) => ({ document, as, marks: [], dated: null });
+  return laid(id, {
+    lays: "look",
+    documents: [
+      { document: "INFO-1", as: "calendar" },
+      { document: "INFO-2", as: "minutes" },
+    ],
+    asLaid: {
+      lays: "look",
+      listed: [paper("INFO-1", "calendar")],
+      held: [{ day: "2024-03-05", of: paper("INFO-2", "minutes") }],
+      terms: [{ term: "name", piece: LETTER }],
+    },
+  });
+};
 /** What was read of a question, and the question with what was laid before it. */
 export const read = (reads: string, change: object = {}) => ({
   question: "amount",

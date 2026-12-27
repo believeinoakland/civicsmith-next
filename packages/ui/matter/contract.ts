@@ -19,6 +19,9 @@ import { matter as matterImpl } from "./src/matter.ts";
  *  outcome for all; or why none is stated. With it stand what is missing, each question the rule turns on with what was
  *  brought to it, what it read before, and by which list. Then what the act and the findings rest on, why it happened, and
  *  what a case would publish. To whom something that counts is withheld, it tells of that rule that something is, once, and
- *  no outcome, reading or history. It records no significance and no priority. */
+ *  no outcome, reading or history. Whoever takes part in the
+ *  project brings a passage or a search of a record to a question, leaves something out, says what other sums of money are,
+ *  and asks for what is missing; before anything is brought it tells what would be read there, and no outcome. It records no
+ *  significance and no priority. */
 // canon:cyhzyr — Matter
 export const matter: AnyScreen = defineScreen(matterImpl);

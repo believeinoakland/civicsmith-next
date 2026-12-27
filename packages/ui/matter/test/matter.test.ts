@@ -13,6 +13,7 @@ import * as acts from "@civicsmith/slice-determinations";
 import * as pursued from "@civicsmith/slice-escalation";
 import * as find from "@civicsmith/slice-find";
 import * as imported from "@civicsmith/slice-import";
+import * as inquiry from "@civicsmith/slice-inquiry";
 import * as answers from "@civicsmith/slice-norm-answers";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as reading from "@civicsmith/slice-question-reading";
@@ -24,12 +25,29 @@ import * as organisations from "@civicsmith/substrate-organisations";
 import * as time from "@civicsmith/substrate-time";
 import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
+import type { Open } from "../src/laying-seen.ts";
 import { emptyRow, type Making, NOTHING_YET, namedByRules } from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
-import { drawn, foldedUnder, whole } from "./drawn.ts";
-import { AT, determination, laid, NO, NO_HARM, none, norm, OWN, question, SAYS, shows, yes } from "./given.ts";
+import { drawn, foldedUnder, givenTo, whole } from "./drawn.ts";
+import {
+  AT,
+  determination,
+  FORM,
+  laid,
+  look,
+  NO,
+  NO_HARM,
+  none,
+  norm,
+  OWN,
+  question,
+  read,
+  SAYS,
+  shows,
+  yes,
+} from "./given.ts";
 
 const HARM = yes({ given: NO_HARM, each: [] });
 /** Matter on a determination as it stands with this changed. */
@@ -45,6 +63,60 @@ const matterOn = (change: object = {}, own: object = OWN, memory: object = {}, h
       ...more,
     },
   });
+/** A form of the rule's question as it is open, with this changed. */
+const opened = (change: object) =>
+  ({
+    nth: 0,
+    looking: null,
+    place: "question STD-1 7.2 amount",
+    of: PAIR,
+    question: "amount",
+    ...change,
+  }) as unknown as Open;
+const PAIR = { project: "PROJ-1", event: "EVT-1", office: "ENT-1", norm: "STD-1", portion: "7.2" };
+const words = (text: string) => ({ document: "INFO-2", address: "c2", shown: { is: "text", text } });
+const PAPER = {
+  document: "INFO-2",
+  shown: { is: "text", text: "the notice" },
+  as: "minutes",
+  marks: [],
+  dated: null,
+  isKept: false,
+};
+/** The form for a passage, with its document, its kind and its words chosen. */
+const passage = (form: object, change: object = {}) =>
+  opened({
+    does: "lay",
+    lays: "passage",
+    isMended: false,
+    form: { ...FORM, ...form },
+    paper: PAPER,
+    shows: words("the vote"),
+    day: null,
+    votes: { inFavor: null, against: null, present: null },
+    ...change,
+  });
+/** What one act or press of Matter is given while a form is open, and what the screen then keeps. */
+const pressed = (open: Open | null, change: object, name: string) => {
+  const kept: Partial<Memory>[] = [];
+  const { view } = drawn(matter, {
+    subject: "DETR-1",
+    memory: { open },
+    remember: (some) => kept.push(some),
+    readings: {
+      own: yes(OWN),
+      court: yes({ tell: false, told: [] }),
+      judged: whole({ determination: determination(change) }, namedByJudged([])),
+    },
+  });
+  const options = givenTo<{
+    readonly does: () => void;
+    readonly args: (given: object) => { readonly missing?: string; readonly lays?: object };
+    readonly then: (answer: object) => void;
+    readonly refused?: (refusal: object) => void;
+  }>(view, name);
+  return { kept, options };
+};
 const times = (text: string, words: string): number => text.split(words).length - 1;
 const OUTCOMES = ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"] as const;
 /** Each outcome's own word that a text has. */
@@ -62,6 +134,7 @@ test("each op is named as its owner names it", () => {
     ...pursued,
     ...find,
     ...imported,
+    ...inquiry,
     ...answers,
     ...breaches,
     ...organisations,
@@ -205,6 +278,28 @@ test("no act, field or choice of the page or of its form takes an outcome, a yes
     matterOn({}, OWN, { causing: { by: [], looking: null } }),
     matterOn({}, OWN, { making: again }),
     making({ making: form }, {}),
+    matterOn({}, OWN, { open: passage({ votes: "counts" }) }),
+    matterOn({}, OWN, {
+      open: opened({
+        does: "leave",
+        what: { document: "INFO-1" },
+        shown: RULE.shown,
+        documents: ["INFO-1"],
+        why: null,
+        shownBy: [],
+      }),
+    }),
+    matterOn({ norms: [norm("followed", { answers: [question("yes", { sums: [SUM] })] })] }, OWN, {
+      open: opened({ does: "sums", document: "INFO-2" }),
+    }),
+    matterOn({ norms: [norm("undetermined")] }, OWN, {
+      open: opened({
+        does: "ask",
+        place: 'missing STD-1 7.2 {"question":"amount"}',
+        needs: { question: "amount" },
+        by: "new",
+      }),
+    }),
   ];
   const TAKEN = [...OUTCOMES, "compliant", "noncompliant", "unclear", "yes", "no", "aligns", "diverges", "open"];
   for (const { fields } of pages) {
@@ -217,12 +312,116 @@ test("no act, field or choice of the page or of its form takes an outcome, a yes
   }
   assert.deepEqual([...new Set(pages.flatMap(({ acts }) => acts))].sort(), [
     "ask_for_comparison",
+    "ask_for_missing",
     "begin_determination",
     "expunge_from_determinations",
+    "lay",
+    "leave_out",
     "reevaluate_determination",
+    "say_of_sums",
     "state_cause",
     "supersede_determination",
   ]);
+});
+
+const SUM = { document: "INFO-2", sum: "+4000 USD", read: "$4,000", said: null, by: null, at: null };
+const RECORD = {
+  calls: "the approved minutes",
+  listed: { document: "calendar", calls: "the calendar of meetings", holds: [], fromBody: false },
+  each: { document: "minutes", calls: "the minutes", holds: [], fromBody: true },
+  keeper: { document: "certificate", calls: "the clerk's certificate", holds: ["I certify"], fromBody: true },
+  terms: [
+    { term: "name", calls: "the contract", needed: true, most: 6, own: null },
+    { term: "word", calls: "a waiver", needed: false, most: null, own: ["waiver"] },
+  ],
+};
+
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+test("the form for a question asks for what the list takes for it, and nothing more", () => {
+  const at = (open: Open) => matterOn({}, OWN, { open });
+  const asked = (open: Open) => {
+    const { says } = at(open);
+    return [
+      "which-kind",
+      "gives-day",
+      "gives-in-favor",
+      "gives-against",
+      "gives-present",
+      "shows-kind",
+      "gives-date-if",
+    ].filter((one) => says(`screen.matter.${one}`));
+  };
+  assert.deepEqual(asked(passage({ day: false })), ["which-kind", "gives-date-if"]);
+  assert.deepEqual(asked(passage({ day: true })), ["which-kind", "gives-day", "gives-date-if"]);
+  assert.deepEqual(asked(passage({ day: false, votes: "counts" })), [
+    "which-kind",
+    "gives-in-favor",
+    "gives-against",
+    "gives-date-if",
+  ]);
+  assert.ok(asked(passage({ votes: "counts_and_present" })).includes("gives-present"));
+  assert.ok(asked(passage({ kinds: [{ ...FORM.kinds[0], holds: ["not to exceed"] }] })).includes("shows-kind"));
+  const keeper = passage(
+    { record: RECORD, day: true, votes: "counts" },
+    { lays: "keeper", paper: { ...PAPER, as: "certificate" } },
+  );
+  assert.deepEqual(asked(keeper), ["shows-kind", "gives-date-if"]);
+  // Nobody has said which kind a new document is until the member does, and without that nothing is sent.
+  const { options } = pressed(passage({}, { paper: { ...PAPER, as: null } }), {}, "lay");
+  assert.equal(options.args({}).missing, "screen.matter.kind-needed");
+  // A search and a keeper's words are offered only where the list has a record, and nothing where no document answers.
+  const keys = (form: object) =>
+    ["lay", "look-through", "lay-keeper"].filter((one) =>
+      matterOn({ norms: [norm("followed", { answers: [question("yes", { form: { ...FORM, ...form } })] })] }).says(
+        `screen.matter.${one}`,
+      ),
+    );
+  assert.deepEqual(
+    [keys({}), keys({ record: RECORD }), keys({ takes: "judgment" })],
+    [["lay"], ["lay", "look-through", "lay-keeper"], []],
+  );
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a search of a record begins from the one that stands, with all that it holds, and a day that isn't held is told", () => {
+  const form = { ...FORM, record: RECORD };
+  const change = { norms: [norm("followed", { answers: [question("yes", { form, laid: [look("K-1")] })] })] };
+  const { kept, options } = pressed(null, change, "look question STD-1 7.2 amount");
+  options.does();
+  const [open] = kept.flatMap((one) => (one.open ? [one.open] : []));
+  assert.ok(open !== undefined);
+  assert.deepEqual(pressed(open, change, "lay").options.args({}).lays, look("K-1").asLaid);
+  const tried = yes({ reads: null, sums: [], question: read("not_known", { missing: ["2024-03-19"] }) });
+  const { says, text } = matterOn(change, OWN, { open }, HARM, { tried });
+  assert.ok(says("screen.matter.not-held") && text.includes("2024-03-19") && text.includes("2024-03-05"));
+});
+
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("before a passage is brought the form tells what would be read there, and no outcome, though the program gave one", () => {
+  const tried = yes({
+    outcome: "not_followed",
+    norm: norm("not_followed"),
+    reads: { value: { words: "adopted" }, day: null },
+    question: read("no"),
+    sums: [SUM],
+  });
+  const at = (change: object) => matterOn(change, OWN, { open: passage({}) }, HARM, { tried });
+  const { says, text } = at({ norms: [norm("followed")] });
+  for (const one of ["then-question", "leaves-sums", "then-stated"]) assert.ok(says(`screen.matter.${one}`), one);
+  assert.ok(text.includes("adopted"));
+  assert.deepEqual(worded(text), ["followed"]);
+  // Of a rule that is withheld it doesn't say how the question would read either.
+  assert.ok(!at({ norms: [none("withheld", { withheld: true })] }).text.includes("screen.matter.reads-"));
+});
+
+// canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+test("a refusal keeps what was chosen, and an answer closes the form", () => {
+  const { kept, options } = pressed(passage({}), {}, "lay");
+  options.refused?.({ code: "laid_already" });
+  assert.equal(kept.length, 0);
+  options.then({ written: { norm: norm("followed") } });
+  assert.equal(kept.at(-1)?.open, null);
 });
 
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

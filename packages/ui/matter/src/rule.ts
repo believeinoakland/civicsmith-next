@@ -238,22 +238,32 @@ const isSame = (one: Missing["needs"], other: Missing["needs"]): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
 /** What a member may do about one thing that is missing, and the form of it that is open there: bring something to its
  *  question, look through the record, or ask for it. One that no document answers has none: nobody answers it. */
-function mended(view: MatterView, known: Known, one: Rule, needs: Missing["needs"]): readonly (View | null)[] {
+function mended(
+  view: MatterView,
+  known: Known,
+  one: Rule,
+  needs: Missing["needs"],
+): { readonly ways: View | null; readonly form: View | null } {
   const question =
     typeof needs === "string" || !("question" in needs)
       ? null
       : (one.answers.find((each) => each.question === needs.question) ?? null);
-  if (question !== null && (question.form.takes === "judgment" || question.form.takes === "open")) return [];
+  if (question !== null && (question.form.takes === "judgment" || question.form.takes === "open"))
+    return { ways: null, form: null };
   const place = missingPlace(one, needs);
   const of: Of | null = question === null ? null : { view, known, rule: one, question, mayAct: true };
   const asks = askingPress(view, known, one, needs);
   const { open } = view.memory;
   const ways = [...(of === null ? [] : waysToLay(of, place)), ...(asks === null ? [] : [asks])];
-  return [
-    ways.length === 0 ? null : layout("acts", ...ways),
-    of === null ? null : questionForm(of, place),
-    asks !== null && open?.does === "ask" && open.place === place ? askingForm(view, open, needed(one, needs)) : null,
-  ];
+  return {
+    ways: ways.length === 0 ? null : layout("acts", ...ways),
+    form:
+      of !== null && open?.does !== "ask"
+        ? questionForm(of, place)
+        : asks !== null && open?.does === "ask" && open.place === place
+          ? askingForm(view, open, needed(one, needs))
+          : null,
+  };
 }
 /** Each thing that is missing: what, why, for which days, and what would tell; the team's question for it; and what a
  *  member may do about it. */
@@ -264,32 +274,32 @@ function missingShown(view: MatterView, known: Known, one: Rule, mayAct: boolean
   if (states?.is !== "undetermined" || states.missing.length === 0) return null;
   return together(
     strong(said("screen.matter.missing")),
-    layout(
-      "sheet",
-      ...states.missing.map(({ needs, why, days, calls }, nth) => {
-        const asked = one.asked.filter((each) => isSame(each.needs, needs));
-        return row({
-          key: `missing-${nth}`,
-          words: strong(needed(one, needs)),
-          beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
-          says: layout(
-            "stack",
-            days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
-            calls.length === 0
-              ? null
-              : paragraph(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
-            asked.length === 0
-              ? null
-              : paragraph(
-                  said("screen.matter.asked-for-it"),
-                  space,
-                  joined(asked.map(({ question }) => questionNamed(things, String(question)))),
-                ),
-            ...(mayAct ? mended(view, known, one, needs) : []),
-          ),
-        });
-      }),
-    ),
+    // Each in a sheet of its own, so that the form of one stands beneath it.
+    ...states.missing.flatMap(({ needs, why, days, calls }, nth) => {
+      const asked = one.asked.filter((each) => isSame(each.needs, needs));
+      const { ways, form } = mayAct ? mended(view, known, one, needs) : { ways: null, form: null };
+      const wanted = row({
+        key: `missing-${nth}`,
+        words: strong(needed(one, needs)),
+        beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
+        says: layout(
+          "stack",
+          days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
+          calls.length === 0
+            ? null
+            : paragraph(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
+          asked.length === 0
+            ? null
+            : paragraph(
+                said("screen.matter.asked-for-it"),
+                space,
+                joined(asked.map(({ question }) => questionNamed(things, String(question)))),
+              ),
+          ways,
+        ),
+      });
+      return [layout("sheet", wanted), form];
+    }),
   );
 }
 

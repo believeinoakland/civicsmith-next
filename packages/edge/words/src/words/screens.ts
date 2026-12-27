@@ -13235,6 +13235,11 @@ export const SCREEN_WORDS = {
   "screen.matter.own-words-help": {
     en: "It is printed as your team's word wherever the outcome is published. Say what the document is, never whether somebody followed a rule.",
   },
+  "screen.matter.sums-words-help": {
+    en: "It is printed as your team's word wherever the outcome is published. Say what the money is, never whether somebody followed a rule.",
+  },
+  "screen.matter.close-form": { en: "Close without recording" },
+  "screen.matter.gives-date-if": { en: "The words that give its own date, if it gives one" },
   "screen.matter.what-shows-it": { en: "What shows that, if anything does" },
   "screen.matter.look-left-by": { en: "Look for a document that shows it" },
   "screen.matter.say-sums": { en: "Say what these are" },

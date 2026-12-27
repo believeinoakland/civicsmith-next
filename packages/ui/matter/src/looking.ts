@@ -15,7 +15,6 @@ import {
   said,
   strong,
   subsection,
-  together,
   type View,
 } from "@civicsmith/ui-shell";
 import { naming, type Of } from "./answer-shown.ts";
@@ -293,13 +292,22 @@ function itsTerms(
   const without = (term: string) => Object.fromEntries(Object.entries(made.terms).filter(([one]) => one !== term));
   const chosen = ({ term, calls, needed, most }: Term): View => {
     const [slot, stands] = [`term-${term}`, made.terms[term]];
-    const label: Phrase = { key: "screen.matter.term", values: { term: calls } };
     return layout(
       "stack",
+      strong(said({ key: "screen.matter.term", values: { term: calls } })),
+      small(
+        sentences(
+          said(needed ? "screen.matter.term-needed" : "screen.matter.term-may"),
+          most === null ? null : said({ key: "screen.matter.term-most", values: { most } }),
+        ),
+      ),
       stands === undefined
         ? choosingPiece(view, made, remake, {
             slot,
-            label,
+            label:
+              made.looking?.slot === slot && made.looking.document !== null
+                ? "screen.matter.the-passage"
+                : "screen.matter.look-paper",
             near: near.map((document) => {
               const held = things.read("document", document);
               const name = held.is === "read" ? (held.value.name?.trim() ?? "") : "";
@@ -314,18 +322,9 @@ function itsTerms(
             }),
             take: (piece) => ({ terms: { ...made.terms, [term]: piece } }),
           })
-        : together(
-            strong(said(label)),
-            made.keptTerms.includes(term)
-              ? layout("sheet", row({ key: slot, words: stands.shown }))
-              : chosenRow(slot, stands.shown, () => remake({ terms: without(term) })),
-          ),
-      small(
-        sentences(
-          said(needed ? "screen.matter.term-needed" : "screen.matter.term-may"),
-          most === null ? null : said({ key: "screen.matter.term-most", values: { most } }),
-        ),
-      ),
+        : made.keptTerms.includes(term)
+          ? layout("sheet", row({ key: slot, words: stands.shown }))
+          : chosenRow(slot, stands.shown, () => remake({ terms: without(term) })),
     );
   };
   return layout(

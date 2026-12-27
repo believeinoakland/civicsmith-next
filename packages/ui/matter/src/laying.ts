@@ -279,7 +279,7 @@ export function paperParts<T extends Seeking>(
       ? [
           passageOf(view, made, remake, {
             slot: `${slot}-dated`,
-            label: "screen.matter.gives-date",
+            label: "screen.matter.gives-date-if",
             paper,
             stands: paper.dated,
             keep: (dated) => change({ dated }),
@@ -346,7 +346,7 @@ export function wouldRead({ view, rule, question }: Of, made: LayingMade | Looki
 export const leavingForm = (view: MatterView): View =>
   press({
     key: "leave-open",
-    label: "screen.matter.leave-form",
+    label: "screen.matter.close-form",
     means: "screen.matter.leave-form-means",
     tone: "quiet",
     does: () => view.remember({ open: null, naming: null }),

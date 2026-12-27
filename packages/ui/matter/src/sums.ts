@@ -111,7 +111,7 @@ export function sumsForm({ view, known: { things }, question }: Of, made: SumsMa
       field({
         name: words,
         label: "screen.matter.what-sums",
-        help: "screen.matter.own-words-help",
+        help: "screen.matter.sums-words-help",
         takes: "lines",
         ownWords: true,
         most: 2000,
