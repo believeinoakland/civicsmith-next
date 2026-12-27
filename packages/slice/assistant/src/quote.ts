@@ -255,12 +255,13 @@ export async function quoted(state: State, ctx: CallContext, args: C.AssistantAs
     recipient: is.refused === null ? recipientOf(choice) : null,
     high: offer.high,
   };
-  // A use that no tool serves here is nothing that the run may do.
+  // A use that no tool serves here is nothing that the run may do; one handed over has what its work needs besides.
   const given = waiting === null ? state.given.tools.filter(isOffered(is.part)) : toolsOf(state, waiting);
+  const served = new Set(given.map((tool) => tool.use));
   const { code, detail } = choice.ok ? { code: null, detail: null } : choice;
   return accept({
     part: is.part,
-    uses: is.uses.filter((use) => given.some((tool) => tool.use === use)),
+    uses: waiting === null ? is.uses.filter((use) => served.has(use)) : [...served],
     bounds: is.bounds,
     serves,
     takes: offer.takes,

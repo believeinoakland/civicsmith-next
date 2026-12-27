@@ -72,7 +72,8 @@ export type Work = {
   readonly attended: Instant | null;
   readonly agreed: C.AssistantAsked["agreed"];
   readonly picked: AiAccountId | null;
-  readonly moves: { readonly at: Instant; readonly to: AiAccountId } | null;
+  /** The move its member set, with whose account that was as they set it, which they agree pays once it comes. */
+  readonly moves: { readonly at: Instant; readonly to: AiAccountId; readonly payer: AccountOwner } | null;
   /** That the run began at a reply, and the project whose account it is chosen for, that of the action replied to. */
   readonly replyIn: { readonly project: Id<string> | null } | null;
   readonly chosenAgain: boolean;
@@ -95,19 +96,23 @@ export type Asks = {
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =
-  | Exclude<C.RunWait, { readonly for: "login" | "provider_down" }>
-  | Omit<Extract<C.RunWait, { for: "login" }>, "address">
-  // With the owner who pays it, `null` where that is told to nobody.
-  | (Extract<C.RunWait, { for: "provider_down" }> & { readonly payer?: AccountOwner | null });
+  Exclude<C.RunWait, { readonly for: "login" }> | Omit<Extract<C.RunWait, { for: "login" }>, "address">;
 
 const instant = (value: unknown) => orNothing(value, asText) as Instant | null;
 const typed = <T>(value: unknown) => orNothing(value, asText) as T | null;
 
+/** The account that stopped a run, as the answer it was at has it, whose rows no copy takes along. A reading's own end
+ *  is not the run's. */
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+const stoppedBy = ({ code, came }: Row): C.StoppedBy | null => {
+  const end = orNothing(came, readBack<C.RunEnd>);
+  return end?.why === "refused" && end.code === code ? end.by : null;
+};
 const endOf = (row: Row): C.RunEnd =>
   (row.why === "bound"
     ? { why: "bound", bound: row.bound, at: row.at_step }
     : row.why === "refused"
-      ? { why: "refused", code: row.code, by: orNothing(row.stopped_by, readBack<C.StoppedBy>) }
+      ? { why: "refused", code: row.code, by: stoppedBy(row) }
       : { why: row.why }) as C.RunEnd;
 
 const ofNow = <T>(kept: T | null, is: (kept: T) => boolean): T | null => (kept !== null && is(kept) ? kept : null);
@@ -140,7 +145,11 @@ const runFrom = (row: Row): Run => {
           moves:
             row.moves_at === null
               ? null
-              : { at: asText(row.moves_at) as Instant, to: asText(row.moves_to) as AiAccountId },
+              : {
+                  at: asText(row.moves_at) as Instant,
+                  to: asText(row.moves_to) as AiAccountId,
+                  payer: readBack(row.moves_payer),
+                },
           replyIn: orNothing(row.reply_in, readBack<Work["replyIn"]>),
           chosenAgain: Number(row.chosen_again) === 1,
           reads: orNothing(row.reads, Number),
@@ -188,7 +197,7 @@ const runFrom = (row: Row): Run => {
 };
 const load = (state: State, by: { readonly n?: number; readonly run?: string }): Run | null => {
   const [row] = state.rows(
-    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.reply_in, w.chosen_again, w.reads, w.asks, w.short FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
+    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.moves_payer, w.reply_in, w.chosen_again, w.reads, w.asks, w.short, (SELECT a.came FROM ${ANSWER} a WHERE a.n = r.n AND a.over_at = r.ended_at ORDER BY a.answer DESC LIMIT 1) AS came FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
   );
   return row === undefined ? null : runFrom(row);
 };

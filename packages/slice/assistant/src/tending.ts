@@ -152,7 +152,7 @@ async function tends(state: State, ctx: CallContext, n: number): Promise<void> {
   const { wait } = work;
   if (work.moves !== null && past(work.moves.at))
     return moves(state, ctx, run, { event: "resumed" }, [
-      sql`UPDATE ${WORK} SET picked = ${work.moves.to} WHERE n = ${run.n}`,
+      sql`UPDATE ${WORK} SET picked = ${work.moves.to}, agreed = ${written([...work.agreed, work.moves.payer])} WHERE n = ${run.n}`,
     ]);
   if (wait?.for === "until" && (wait.until === null || past(wait.until)))
     return moves(state, ctx, run, { event: "resumed" });

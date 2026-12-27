@@ -112,19 +112,19 @@ async function judge(state: State, ctx: CallContext, run: Open, answer: C.WaitAn
   if ("pick" in answer)
     // Whose it is was shown beside it, but a move to another payer is still asked of the member first.
     return accept({ writes: (n) => [sql`UPDATE ${WORK} SET picked = ${picked} WHERE n = ${n}`] });
-  // What moves by itself asks nobody, so it goes only where nothing is left to ask: to an account of the member's own, of
-  // the owner who pays the run already, or of one they agreed to, whose recipient they were told of.
+  // What moves by itself asks nobody, so nothing may be left to ask. Whoever may pay with nothing asked `slice/ai-use`
+  // says; the member's own account pays because they set it so. That is agreed to as the run moves (`tends`), so that a
+  // move that never comes lets nobody pay.
   const at = parseInstant(answer.moveAt);
   if (!at.ok || Date.parse(at.value) <= state.now()) return refuse("arguments_malformed");
   const { owner } = other.account;
-  const own = owner.kind === "member" && owner.member === ctx.caller;
-  const pays = wait.payer != null && samePayer(wait.payer, owner);
-  if (!own && !pays && !agreed.some((one) => samePayer(one, owner))) return refuse("payer_not_agreed");
+  const isOwn = owner.kind === "member" && owner.member === ctx.caller;
+  if (!isOwn && !other.payerAgreed) return refuse("payer_not_agreed");
   if (other.recipientToTell !== null) return refuse("recipient_not_told");
   return accept({
     stays: true,
     writes: (n) => [
-      sql`UPDATE ${WORK} SET moves_at = ${at.value}, moves_to = ${picked}, wait = ${written({ ...wait, movesAt: at.value })} WHERE n = ${n}`,
+      sql`UPDATE ${WORK} SET moves_at = ${at.value}, moves_to = ${picked}, moves_payer = ${written(owner)}, wait = ${written({ ...wait, movesAt: at.value })} WHERE n = ${n}`,
     ],
   });
 }

@@ -538,7 +538,7 @@ export type QuoteShown = Branded<string, "QuoteShown">;
  *  account and AI that would serve it, and what it is estimated to take, for all its steps; whom the member is still to
  *  be told of; and how many turns of the conversation given back would be left out. `cannot` says why it would not
  *  start now, with what the member could do about it, `null` where it would. `shown` is given back to start it, within
- *  the hour. `uses` are those of its kind that some tool given to its part serves. */
+ *  the hour. `uses` are those that some tool it is given serves, the op that receives a request's work among them. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
@@ -645,7 +645,7 @@ export type RunConditions = {
 /** What stood in the way as an account was chosen or was to pay for a call, as the refusal of `slice/ai-use` told it
  *  then: its code; the account; whose that is, who set what it serves and its limits, `null` where that is a project
  *  hidden from the member, now or then; and the limit reached, without how much it is. With `limit_reached` no limit is the provider's own, which nobody here can
- *  change. It is told to the run's own member alone. */
+ *  change. It is told to the run's own member alone, and a team's copy leaves it out. */
 // canon:7h7gk4 — When the AI can't go on
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:m8v6tg — A refusal never names a project the caller cannot see
@@ -662,11 +662,12 @@ export type StoppedBy = {
  *  - `payer`: another owner's account would pay from here on, and the member has not agreed; with what it would add.
  *  - `recipient`: what is sent would go to somebody the member was not told of.
  *  - `provider_down`: it is down or very slow. The member may wait, pick another account, or set an instant after which
- *    the run moves by itself if it is still down.
+ *    the run moves by itself if it is still down. Of each other account, `payerAgreed` says that its owner may pay
+ *    with nothing more asked of the member (`AccountsForWork.others` of `slice/ai-use`).
  *  - `member`: nobody is there, and the provider of each account named rules out unattended work on it, in the words
  *    given, and no other account serves the run. It goes on by itself once its member is there again (`attendRun`).
- *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps; `by` is
- *    the account it waits for, `null` where it waits for no one account's.
+ *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps or an
+ *    account is to be found anew; `by` is the account that was refused for that, `null` where none was.
  *  - `captures`: requests the run made in its last look are still to end; its next step waits for all of them.
  *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
  *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
@@ -689,6 +690,7 @@ export type RunWait =
         readonly account: AccountLine;
         readonly ai: AiId;
         readonly adds: Estimate;
+        readonly payerAgreed: boolean;
         readonly recipientToTell: Recipient | null;
       }[];
       readonly movesAt: Instant | null;
@@ -929,8 +931,10 @@ export const stopRun: Op<
 
 /** What a member answers a run that waits: `accept` what it would take, as `quoteRun` showed it for the request;
  *  `agree` that an owner pays; `told`, once they were told of a recipient (`slice/ai-accounts` keeps that); `pick`
- *  another account while a provider is down; `moveAt` an instant, if it is still down then, to another account of the
- *  member's, of the owner who pays already or of one they agreed to. To wait is to answer nothing, and to go on without AI is `stopRun`. */
+ *  another account while a provider is down; `moveAt` an instant, if it is still down then, to another account whose
+ *  recipient they were told of and that is their own or `payerAgreed`, else `payer_not_agreed`: as the run moves, its
+ *  owner is one the member agreed may pay, so that nothing is left to ask. To wait is to answer nothing, and to go on
+ *  without AI is `stopRun`. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type WaitAnswered =

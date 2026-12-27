@@ -726,8 +726,11 @@ export type AccountsForWork = {
   readonly choose: (ctx: CallContext, asked: UseAsked) => Promise<Outcome<Chosen, ChooseCode, ChooseDetail>>;
 
   /** Takes the same, and answers every other account the member may pick while the first is down, each with who pays,
-   *  what moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
+   *  whether they may with nothing more asked of the member (`payerAgreed`: they paid for the act so far, or come first
+   *  where nothing of it was paid yet, or are among those agreed; else `choose` refuses `payer_not_agreed`), what
+   *  moving would add, and whether its recipient is still to be told of, in the order they are used. It holds
    *  nothing. */
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   readonly others: (
@@ -738,6 +741,7 @@ export type AccountsForWork = {
       readonly account: AccountLine;
       readonly ai: AiId;
       readonly adds: Estimate;
+      readonly payerAgreed: boolean;
       readonly recipientToTell: Recipient | null;
     }[]
   >;

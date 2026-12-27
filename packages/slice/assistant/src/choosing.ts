@@ -213,7 +213,6 @@ export async function becomes(
           for: "provider_down",
           others: await state.given.accounts.others(ctx, { ...asked, instead: null }),
           movesAt: null,
-          payer: detail.payer ?? null,
         },
       };
     case "payer":

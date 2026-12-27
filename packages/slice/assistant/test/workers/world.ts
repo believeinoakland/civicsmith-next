@@ -46,7 +46,13 @@ import {
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
 import { registerWorkProducts } from "@civicsmith/slice-bias";
-import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
+import {
+  GUIDE_WORK_KINDS,
+  guidesInForce,
+  openGuideProposals,
+  procedureGuides,
+  proposeGuide,
+} from "@civicsmith/slice-guides";
 import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
@@ -72,6 +78,8 @@ import {
   startAssistant,
 } from "../../contract.ts";
 
+/** Work whose receiver no tool of its part's is. */
+export const GUIDE_WORK = GUIDE_WORK_KINDS[0] as unknown as WorkTaken["kind"];
 /** Stands in for the work that a recorded reply starts, whose package is not built: a kind of work that it takes. */
 export const REPLY_WORK = HYPOTHESIS_WORK as unknown as WorkTaken["kind"];
 /** What a caller has in place of this world's stand-ins: the accounts, over the same world, and what asks an AI. */
@@ -604,7 +612,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     gathering: gatheringOf(w),
     withholding: withholdingOf(w),
     tools: TOOLS,
-    takes: [{ kind: REPLY_WORK, part: "investigate", told: null, only: null }],
+    takes: [REPLY_WORK, GUIDE_WORK].map((kind) => ({ kind, part: "investigate", told: null, only: null })),
     replies: REPLY_WORK,
     drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
