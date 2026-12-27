@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 07:40 UTC, by **Arch #18**. `main` holds every pull request up to 1027, by GitHub, but 1014, and 1033 and 1034, documents both. Open too, all with code: 1028 (`found/rule-questions`), 1029, 1030 (the cut of `slice/case-checks`), 1031 (`nkt2rzrjt`) and 1032 (the cut of `slice/determinations`). **Pull request 1014 waits for Bob's word** (item [1014](rulings/1014.md) is another matter): the permission check refused its merge. Its last commit was read without fault; by GitHub it now conflicts with `main`. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
+As of 27 December 2026, 07:22 UTC, by **Arch #18**. `main` holds every pull request up to 1027, by GitHub, but 1014, and 1033 and 1034, documents both. Open too, all with code: 1028 (`found/rule-questions`), 1029, 1030 (the cut of `slice/case-checks`), 1031 (`nkt2rzrjt`) and 1032 (the cut of `slice/determinations`). **Pull request 1014 waits for Bob's word** (item [1014](rulings/1014.md) is another matter): the permission check refused its merge. Its last commit was read without fault; by GitHub it now conflicts with `main`. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md), whose chain is in the same order.
 
 ## The sessions
 
