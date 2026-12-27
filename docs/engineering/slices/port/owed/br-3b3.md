@@ -12,6 +12,9 @@ Unit 3b-3 of [`determinations-answers.md`](../../contracts/determinations-answer
 
 - `ui/matter`, not on `main` yet (unit 10a): `DeterminationHeld.causesSaid` of `slice/determinations` gives the acts that said a cause, to be removed for good though the page gives no cause now.
 
+- `slice/breach-effects` (unit 3b-4): while a norm reads otherwise no harm of its breach is read under any determination, so an escalation whose evidence came to show no breach, ended as "restored", is refused as though no consequence was recorded. It can end as "no breach", which is what the canon has it be (`v2vz12`).
+- `slice/escalation` (unit 8): a norm that once read "not followed" is pursued until the escalation ends, by `NormShown.had`; and one whose evidence comes to show it followed still counts as restored by the newest determination, which `v2vz12` no longer has.
+
 ## Must act
 
 - `slice/determinations` `actCalled` -> `slice/success-records`, `slice/filings`: call an act by it, and take the table of kinds out of `slice/success-records` (`src/said.ts`). Units 6b-2 and 9b.
@@ -21,5 +24,6 @@ Unit 3b-3 of [`determinations-answers.md`](../../contracts/determinations-answer
 - `slice/determinations` `determinations` -> none: a listing may leave out `reads`, as `ui/case` does.
 - `slice/determinations` * -> none: the rest compiles by the bridge's names until 12a.
 - `slice/norm-answers` `readBeforeLaying` -> none: nobody read its outcome.
+- `slice/norm-answers` `NormAnswersStart` -> none: `writes` is new, and `app/plane` gives it here.
 - `slice/norm-answers` * -> none: fields added, `Shows.aboutOthers` and `NormHeld.toldToAll` among them.
 - `found/jurisdictions` * -> none: a third list for the place of tests, `port-ellery-contracts-harbour-board`, by which one act keeps one rule and breaks another; `ruleOf(w, "board", office)` of `tools/world-determinations` gives its rule.
