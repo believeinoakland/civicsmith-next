@@ -30,3 +30,6 @@
 - legible (sm-b7-legible) and renditions (sm-b7-renditions) STARTED
 - gone-read B DONE 3fe169bcd (sm-b7-gone-b); contradiction worker told to merge it into sm-b5-gone and finish the description. Then: read mends' diffs, land 1053
 - 09:28 Arch: push each step, land 1053+1054 before new jobs, keep docs/harvest/PORT-B-HANDOVER.md up to date at each merge (1058 lands; text in runs/HANDOVER-PORT-B8.md; tree sm-b7-handover)
+- 1058, 1059 MERGED (handover). RULE: the repository is public: nothing on the account's allowance or accounts in any file, commit or PR
+- legible DONE 1062 (nf5h9r8w4): small, read by me, READY, land6.sh runs. nzhbn7xxj closed (935), n2nvn0j3k (956). intake/text contract at 99,973 bytes. After: tell Arch
+- office-read DONE 610346867 (HIGH: words left in unnamed sheets, DDE copies, ODF values; mended). Second reader of its mends + old/new comparison again STARTED. New flaw nh1ktdvhv (found/formats openDocument quadratic on nested text boxes): tell Arch
