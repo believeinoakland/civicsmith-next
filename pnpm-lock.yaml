@@ -18222,12 +18222,21 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../packages/slice/determinations
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../../packages/slice/norm-answers
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../packages/substrate/entities
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../packages/substrate/norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../../packages/substrate/norms
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../packages/substrate/time
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world

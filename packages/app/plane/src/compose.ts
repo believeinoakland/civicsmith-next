@@ -2157,7 +2157,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES),
       work: workOf(DETERMINATIONS_PACKAGE, [COMPARISON_WORK]),
       items: itemsOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_ITEMS),
-      opener: kept(bindQuestionOpener(citing, DETERMINATIONS_PACKAGE.name)),
+      answers: answering,
       inquiries,
       contradictions: contradictionActs,
       publication,

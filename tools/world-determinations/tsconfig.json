@@ -3,7 +3,9 @@
   "compilerOptions": {
     "outDir": "dist"
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
     {
       "path": "../../packages/slice/project-stances"
@@ -193,6 +195,9 @@
     },
     {
       "path": "../../packages/substrate/norm-binding"
+    },
+    {
+      "path": "../../packages/slice/norm-answers"
     }
   ]
 }
