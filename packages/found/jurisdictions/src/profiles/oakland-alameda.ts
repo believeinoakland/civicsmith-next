@@ -14,6 +14,8 @@ const R = String.raw;
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+// Every section that the entry of the Public Records Act cites, whom it binds and who may ask apart.
+const RECORDS_ACT_READ = "2026-12-27 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_BOUND_READ = "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 // The holidays of the federal law, and the order by which its agencies keep one that falls on a Sunday, on the same page.
 const FEDERAL_DAYS_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s6103";
@@ -25,6 +27,11 @@ const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Publi
 
 const SUNSHINE_READ =
   "2026-12-26 https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf";
+
+// Every section that the ordinance's entry cites, whom it binds and who may ask apart. The City's own copy is
+// of 2020, which the basis says.
+const SUNSHINE_ACT_READ =
+  "2026-12-27 https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf, the copy that the City published in 2020";
 
 // Whom the state's laws bind here: its local bodies, by the Brown Act (Gov. Code § 54951); those and the state's own, by
 // the Public Records Act and the law of claims against a public entity (Gov. Code §§ 900.4, 900.6). A grand jury has a
@@ -1155,7 +1162,7 @@ export const oaklandAlameda: Profile = {
         basis: "NOT_YET_REREAD",
       },
       response: "records_response",
-      basis: "entry 70tr0q",
+      basis: RECORDS_ACT_READ,
     },
 
     {
@@ -1196,7 +1203,7 @@ export const oaklandAlameda: Profile = {
         basis: "NOT_YET_REREAD",
       },
       response: "immediate_disclosure",
-      basis: "NOT_YET_REREAD",
+      basis: SUNSHINE_ACT_READ,
     },
 
     {
