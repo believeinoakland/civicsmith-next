@@ -562,8 +562,9 @@ export type StatementUnknown = "statement_unknown";
  *  `reason`: as `statementOf` of `slice/determinations` has it, asked with `mayStandOutside`, `not_live`, `not_stated`,
  *  `withheld` or `not_publishable`; or `another_project`, where the determination is of another project than the action, or
  *  the action of none, since whoever sees the action reads what it states. `not_publishable` alone names in the items,
- *  after these, each document that may not stand outside, and `statementOf` tells it only to a call that may see all of
- *  them; any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or
+ *  after these, each document that counts there and may not stand outside, and none where it is something else that can't
+ *  be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts;
+ *  any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or
  *  somebody who may opens the document. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

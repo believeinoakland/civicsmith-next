@@ -14,6 +14,7 @@ import {
   type ActionSeen,
   actionOf,
   kindNow,
+  statementsCarried,
 } from "@civicsmith/slice-action-keeping";
 import type { DeterminationUnknown } from "@civicsmith/slice-determinations";
 import { type ProgressionUnknown, progressionOf, type StageUnknown } from "@civicsmith/substrate-calendar";
@@ -42,13 +43,19 @@ import {
 
 type Says = Partial<ActionSays>;
 type Judged<K extends string> = Outcome<Says, K, OffendingItems>;
-/** An action as the member sees it, and as it is, with what they may not see. */
-type Standing = { readonly seen: C.ActionHeld; readonly whole: C.ActionHeld };
-function standing(state: State, seen: C.ActionHeld): Standing {
-  if (!seen.withheld) return { seen, whole: seen };
+/** An action as the member sees it, and as it is, with what they may not see; and the statements it carries as they are
+ *  kept, since what one gave is withheld from every read once the act itself was purged. */
+type Standing = {
+  readonly seen: C.ActionHeld;
+  readonly whole: C.ActionHeld;
+  readonly states: readonly C.StatementKept[];
+};
+function standing(state: State, ctx: CallContext, seen: C.ActionHeld): Standing {
+  const states = statementsCarried(state.handle, seen.action, ctx).map(({ stands: _, ...kept }) => kept);
+  if (!seen.withheld) return { seen, whole: seen, states };
   const whole = actionOf(state.handle, state.given.whole(), seen.action);
   if (!whole.ok) throw new TypeError("action: an action that a member sees is not there");
-  return { seen, whole: whole.value };
+  return { seen, whole: whole.value, states };
 }
 /** What an action has in one of its lists that the member may not see; `keyOf` tells what one names, whatever part of
  *  what is said of it is withheld from the member. */
@@ -86,7 +93,7 @@ function unclaimable(
   ground = at.whole.override !== null,
 ): Refusal<C.BreachUngrounded | C.BreachNeedsOffice> | null {
   const { seen, whole } = at;
-  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < whole.states.length;
+  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < at.states.length;
   const isKept = whole.to.is === "office" && isUntold;
   const rests = [...seen.rests, ...unseen(at, (held) => held.rests, basisKey).map(untold)];
   const [first] = claimRefused({
@@ -157,9 +164,7 @@ function statesChanged(
 ): Judged<DeterminationUnknown | C.StatementRefused | C.BreachUngrounded | C.BreachNeedsOffice | C.TooMany> {
   const { seen, whole } = at;
   const isUntold = new Set(seen.states.flatMap((one) => (one.gave === null ? [statementKey(one)] : [])));
-  const standing = new Map(
-    whole.states.flatMap(({ stands: _, gave, ...of }) => (gave === null ? [] : [[statementKey(of), { ...of, gave }]])),
-  );
+  const standing = new Map(at.states.map((one) => [statementKey(one), one]));
   const over = listRefused("states", asked.map(statementKey), MAX.states);
   if (over !== null) return over;
   const anew = asked.filter((one) => !isUntold.has(statementKey(one)));
@@ -168,11 +173,16 @@ function statesChanged(
   if (first !== undefined) return { ok: false, ...first };
   const given = new Map(kept.map((one) => [statementKey(one), one]));
   const named = asked.flatMap((one) => given.get(statementKey(one)) ?? standing.get(statementKey(one)) ?? []);
-  const hidden = unseen(at, (held) => held.states, statementKey).flatMap(
-    (one) => standing.get(statementKey(one)) ?? [],
+  const shown = new Set(seen.states.map(statementKey));
+  const states = beside(
+    named,
+    at.states.filter((one) => !shown.has(statementKey(one))),
+    statementKey,
   );
-  const states = beside(named, hidden, statementKey);
-  return unclaimable(at, { states: kept }) ?? accept({ states });
+  const refusedNow = unclaimable(at, { states: kept });
+  if (refusedNow !== null) return refusedNow;
+  // What carries a member's claim stays under it, though it was named by a statement alone that is taken off.
+  return accept(whole.claimsBreach ? { states, rests: whole.rests.map(keptBasis) } : { states });
 }
 function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionChange): Judged<ChangeRefused> {
   const { whole } = at;
@@ -259,12 +269,13 @@ function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionC
       const [first] = refused;
       if (first !== undefined) return { ok: false, ...first };
       // One that it rests on by a statement alone stays by that.
-      const carried = new Set<string>(whole.states.map(({ determination }) => determination));
+      const carried = new Set<string>(at.states.map(({ determination }) => determination));
       const hidden = unseen(at, (held) => held.rests, basisKey)
         .filter(({ on }) => !("determination" in on && carried.has(on.determination)))
         .map(untold);
       const rests = beside(shown, hidden, ({ on }) => basisKey({ on, as: "rests_on" }));
-      return unclaimable(at, { rests }) ?? accept({ rests: rests.map(keptBasis) });
+      const stated = at.seen.rests.filter(({ on }) => "determination" in on && carried.has(on.determination));
+      return unclaimable(at, { rests: [...rests, ...stated] }) ?? accept({ rests: rests.map(keptBasis) });
     }
     case "states":
       return statesChanged(state, ctx, at, change.states);
@@ -286,7 +297,7 @@ export function writeChange(
 ): Outcome<C.ActionHeld, ActRefused | ChangeRefused | C.ActionMoved | C.AddresseeFixed, OffendingItems> {
   const held = acting(state, ctx, action);
   if (!held.ok) return held;
-  const says = changed(state, ctx, standing(state, held.value), change);
+  const says = changed(state, ctx, standing(state, ctx, held.value), change);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, null), [
     "action_moved",
@@ -414,7 +425,7 @@ export function writeReasoned(
   if (!held.ok) return held;
   const why = wordingOf(reason, "reason", TEXT_MAX.long);
   if (!why.ok) return why;
-  const says = changedFor(state, ctx, standing(state, held.value), change, why.value);
+  const says = changedFor(state, ctx, standing(state, ctx, held.value), change, why.value);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, why.value), [
     "action_moved",

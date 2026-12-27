@@ -271,5 +271,10 @@ export const Cases = casesObject({
       "compliant",
     );
     assert.equal(await thanks([{ on: { determination: both }, as: "rests_on" }]), "promise_only");
+    // Nor for what a determination said in whose place another stands.
+    const its = { event: one.event, office: one.office, rule: one.rule, inPlaceOf: one.determination } as const;
+    const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
+    await judged(w, { ...its, findings }, "compliant");
+    assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "promise_only");
   },
 });

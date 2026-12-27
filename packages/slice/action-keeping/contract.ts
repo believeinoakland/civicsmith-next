@@ -553,8 +553,8 @@ export type BasisKept = {
   readonly as: "rests_on" | "advances";
 };
 
-/** The same as it is read; a determination with whether it finds a breach now, `null` where that turns on how a norm of it
- *  reads and this is withheld from the call; and with what the call is told went of when the act was, of whether its norms
+/** The same as it is read; a determination with whether it finds a breach now, by those norms of it alone of which the call
+ *  is told that, `null` where it is told that of none and how one reads is withheld from it; and with what the call is told went of when the act was, of whether its norms
  *  applied and of what was done (`ActShown`, `NormThen` and `Row` of what it rests on), a passage of a letter removed since,
  *  which nothing here keeps. One of which the action carries a statement is among them (rule: what an action carries of
  *  Civicsmith's own statements). */
@@ -694,7 +694,7 @@ export type ActionBrief = {
  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
  *  rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the
  *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, the first that fits:
- *  `compliant`, a determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a
+ *  `compliant`, a live determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a
  *  later act that followed; `undone`, a cure of one by which the office undid the act, never told as followed; a success
  *  record; or only what was promised; and `null` too where that turns on what is withheld from the call, a norm that may
  *  read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the

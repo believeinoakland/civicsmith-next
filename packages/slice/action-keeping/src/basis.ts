@@ -3,7 +3,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import type { BreachStands, DeterminationHeld } from "@civicsmith/slice-determinations";
+import type { BreachStands, DeterminationHeld, NormShown } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { judgedSeen, judgedWhole } from "./once.ts";
 import type { State } from "./state.ts";
@@ -15,16 +15,23 @@ export function leavesNormsOut(state: State, ctx: CallContext, judged: Determina
   const [whole] = judgedWhole(state, ctx, [judged.determination]);
   return whole?.norms.length !== judged.norms.length;
 }
-/** Whether it finds a breach now, `null` where that turns on something that is withheld from the call. That it is
- *  undetermined, or that another took its place, is told as its own page tells it: neither turns on how a norm reads. */
-export function breachShown(judged: DeterminationHeld, isToldWhole: () => boolean): BreachStands | null {
+/** Whether it finds a breach now, by the norms of which the call is told that; `null` where none is and that turns on
+ *  something that is withheld from it. That it is undetermined, or that another took its place, is told as its own page
+ *  tells it: neither turns on how a norm reads. */
+export function breachShown(
+  judged: DeterminationHeld,
+  isTold: (one: NormShown) => boolean,
+  isToldWhole: () => boolean,
+): BreachStands | null {
   const { is } = judged.standing;
   if (is !== "live") return { is };
-  if (!isToldWhole()) return null;
-  const norms = judged.norms.flatMap(({ norm, portion, reads }) =>
-    reads === "not_followed" ? [{ norm, portion }] : [],
+  // Asked first, since it says that something is withheld.
+  const isWhole = isToldWhole();
+  const norms = judged.norms.flatMap((one) =>
+    one.reads === "not_followed" && isTold(one) ? [{ norm: one.norm, portion: one.portion }] : [],
   );
-  return norms.length === 0 ? { is: "no_breach" } : { is, norms };
+  if (norms.length > 0) return { is, norms };
+  return isWhole ? { is: "no_breach" } : null;
 }
 /** What the call is told went of when the act was, of whether each norm applied and of what was done: of each letter once,
  *  the last day; and of none that would tell of a source. */
@@ -57,7 +64,7 @@ export function determinationShown(
   const isToldWhole = () => !judged.norms.some(({ withheld }) => withheld) && !leavesNormsOut(state, ctx, judged);
   return {
     determination: judged.determination,
-    breach: breachShown(judged, isToldWhole),
+    breach: breachShown(judged, ({ withheld }) => !withheld, isToldWhole),
     removed: removedOf(judged, () => false),
   };
 }

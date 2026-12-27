@@ -36,7 +36,11 @@ function basisShown(eyes: Eyes, { on, as }: C.BasisKept): C.BasisShown | null {
     const judged = eyes.determination(on.determination);
     if (judged === null) return null;
     const { determination } = judged;
-    const breach = breachShown(judged, () => eyes.isToldWhole(judged));
+    const breach = breachShown(
+      judged,
+      (one) => eyes.isTold(one),
+      () => eyes.isToldWhole(judged),
+    );
     const removed = removedOf(judged, (document) => eyes.tells(document));
     return { on: { determination, breach, removed }, as };
   }
@@ -105,7 +109,7 @@ function disclosed(
   ];
 }
 
-/** For a kind that thanks, what for, the first that fits: that the evidence shows a norm followed and none not followed, or
+/** For a kind that thanks, what for, the first that fits: that a determination stands by which a norm was followed and none wasn't, or
  *  a cure of a breach by a later act; a success; or only what was promised. `null` too where that turns on what is withheld
  *  from the call: a determination or a success that it may not see, or a norm whose answers it may not, since any of
  *  these may be what fits first, or what keeps an act from being thanked for. */
@@ -117,9 +121,10 @@ function thanksFor(
 ): C.ActionHeld["thanksFor"] {
   const told = determinations.map((judged) => ({ ...judged, isTold: eyes.isToldWhole(judged) }));
   const complies = told.some(
-    ({ norms, curedBy, isTold }) =>
+    ({ norms, standing, curedBy, isTold }) =>
       curedBy.some(({ stands }) => stands) ||
       (isTold &&
+        standing.is === "live" &&
         norms.some(({ reads }) => reads === "followed") &&
         !norms.some(({ reads }) => reads === "not_followed")),
   );
