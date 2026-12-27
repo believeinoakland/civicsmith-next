@@ -9,11 +9,10 @@ Since pull request 935 an answer tells, by `removed` or a field ending in `Remov
 - `ui/projects`: Themes doesn't say it on `main`. `claude/ui-action` mends that in `src/themes.ts`, by a function of its own; whichever merges second takes `wentFrom` of `src/parts.ts` in its place.
 - `ui/action`, on `claude/ui-action`: `src/choosing.ts` asks `holder_at` and doesn't say its `removed`; `events_for` and `norms_in` give each event and rule with `removed` too, to be said where one is shown and not only chosen.
 - `ui/matter`: nothing of it was on a pushed branch, so nobody looked; it keeps to rule 11 of "The form every screen package keeps".
-- `substrate/time`: `timeline` (`Timeline`, `TimelineItem`) and `event_sequence` (`Sequence`) give no note. Timeline and Proceeding say it by each event read whole; the story on Project dashboard (`ui/projects`), and Case's (`ui/case`) read `timeline` alone and can't.
-- `substrate/traverse`: `explore` (`Walked`, `Hop`) gives none, so Explore connections (`ui/find`) and a person's picture (`ui/subjects`) draw what is left as the whole.
-- `substrate/money`: `authority_chain` (`AuthorityChain`) gives none, so what authorized a figure is told as the whole.
-- `substrate/norms`: `norm_relations_of` (`Relation`) gives none of a link between two rules that went.
-- `slice/projects`: `Progress`, `NeedProgress` and `InstanceRead` give none of a step that stands by an older reading; only a step missing or replaced says so (`StageReading.removed`).
+- `substrate/time`: `timeline` (`Timeline`, `TimelineItem`) and `event_sequence` (`Sequence`) give no note. Timeline and Proceeding say it by each event read whole; the story on Project dashboard (`ui/projects`), and Case's (`ui/case`) read `timeline` alone and can't (`ns2gwprd0`).
+- `substrate/traverse`: `explore` (`Walked`, `Hop`) gives none, so Explore connections (`ui/find`) and a person's picture (`ui/subjects`) draw what is left as the whole (`nwm90013f`).
+- `substrate/money`: `authority_chain` (`AuthorityChain`) gives none, so what authorized a figure is told as the whole (`n8s85ms61`).
+- `slice/projects`: `Progress`, `NeedProgress` and `InstanceRead` give none of a step that stands by an older reading; only a step missing or replaced says so (`StageReading.removed`; `ndh1tnn04`, `neemc9qy1`).
 
 ## Owes
 
