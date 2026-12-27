@@ -156,6 +156,7 @@ import {
   DISCARDS_KEPT_DAYS as DISCARDS_KEPT_DAYSImpl,
   fileItem as fileItemImpl,
   itemRecorded as itemRecordedImpl,
+  itemsWaiting as itemsWaitingImpl,
   waitingFile as waitingFileImpl,
 } from "./src/inbox.ts";
 import {
@@ -587,6 +588,21 @@ export const itemRecorded: (
   ctx: CallContext,
   item: Id<string>,
 ) => Outcome<true, NotASession | ItemUnknown> = itemRecordedImpl;
+
+/** Takes the owner's hold, a member's context, how what an item is about begins, in the owner's own terms, the item to
+ *  read on after (`null` for the start) and how many, and returns that many of its kind that wait, are about something
+ *  that begins so and that the call may see, the newest first, those of one instant by their ids; fewer only where no
+ *  more follow. It reads what waits about that alone, however much else the inbox holds. As in `inbox`, nothing says
+ *  that anything was left out. It answers a member's own session alone: for any other call there is none. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:m3nb22 — A count is a disclosure
+export const itemsWaiting: (
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: Pick<InboxItem, "received" | "item"> | null,
+  limit: number,
+) => readonly InboxItem[] = itemsWaitingImpl;
 
 // ---- the inbox, as members see it ----
 

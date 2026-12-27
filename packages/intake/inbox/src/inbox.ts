@@ -394,6 +394,36 @@ export function itemRecorded(
   return accept(true);
 }
 
+/** How many of a kind's waiting items are read in one go. */
+const WAITING_READ = 200;
+/** What sorts after every text that begins as another does. */
+const LAST = "\u{10ffff}";
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:m3nb22 — A count is a disclosure
+export function itemsWaiting(
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: Pick<InboxItem, "received" | "item"> | null,
+  limit: number,
+): readonly InboxItem[] {
+  const { state, spec } = kindOf(hold);
+  if (!ownSession(state, ctx)) return [];
+  const view = new View(state, ctx);
+  const found: InboxItem[] = [];
+  let [before, id] = after === null ? [Number.MAX_SAFE_INTEGER, ""] : [Date.parse(after.received), String(after.item)];
+  while (found.length < limit) {
+    const rows = state.rows(
+      sql`SELECT * FROM ${ITEM} WHERE state = 'new' AND about >= ${begins} AND about < ${begins + LAST} AND kind = ${spec.name} AND expunged IS NULL AND (received_ms < ${before} OR (received_ms = ${before} AND item > ${id})) ORDER BY received_ms DESC, item LIMIT ${WAITING_READ}`,
+    );
+    for (const row of rows) if (found.length < limit && view.item(row)) found.push(itemTold(view, row));
+    const last = rows.at(-1);
+    if (last === undefined || rows.length < WAITING_READ) break;
+    [before, id] = [Number(last.received_ms), String(last.item)];
+  }
+  return found;
+}
+
 // ---- the gatekeeper ----
 
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work

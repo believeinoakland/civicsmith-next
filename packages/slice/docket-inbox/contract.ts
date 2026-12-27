@@ -48,7 +48,7 @@
 // field of what was given is wrong (`field`), a text's length and its bound where it is too long (`size`, `bound`),
 // and which bound was reached. What a package beneath told of its own refusal is passed on whole.
 
-import type { Capturing, WordsMalformed } from "@civicsmith/intake-capture";
+import type { Capturing, InformationId, WordsMalformed } from "@civicsmith/intake-capture";
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { FileNotWaiting, FileStated } from "@civicsmith/intake-gathering";
@@ -147,6 +147,7 @@ import {
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
   sendToDocket as sendToDocketImpl,
+  sentToCase as sentToCaseImpl,
   setClaimAside as setClaimAsideImpl,
   setResponseAside as setResponseAsideImpl,
   standingOf as standingOfImpl,
@@ -407,6 +408,40 @@ export const sendToDocket: Op<
   | FilesUnavailable,
   "authored"
 > = sendToDocketImpl;
+
+/** Something sent to a case's docket that waits: its inbox item; the edition it was sent about; who its sender says they
+ *  are and the name they gave themselves, which are their own words and no more, whomever they name, and `null` where
+ *  those are gone; when it came; the document its file is already, where an act was refused or stopped before it had
+ *  filed it, `null` for none, since one that has a document can be discarded by nobody; and whether its file stayed
+ *  behind when the team's copy was put back, so that it can't be filed. How to reach the sender, and the file, are told
+ *  by the item itself (`inboxItem` of `intake/inbox`). */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+export type SentWaiting = {
+  readonly item: InboxId;
+  readonly edition: number;
+  readonly as: SenderClaims;
+  readonly name: string | null;
+  readonly received: Instant;
+  readonly document: InformationId | null;
+  readonly fileStayed: boolean;
+};
+
+/** Takes a published case, a position (or `null`) and a limit, and answers what was sent to its docket, about any of its
+ *  editions, and waits (rule: what becomes of what somebody sent): first what says it is the subject's, then what says
+ *  it is a holder's, then the rest, the newest first of each. Each is there for whoever sees its item in the inbox: one
+ *  whose file is a document that the call may not see is absent, and nothing says so, as there. Of all else a page
+ *  leaves nothing out: it holds fewer than the limit only where `next` is `null`, and an empty first page says that
+ *  nothing waits that the call may see. Admitted to a member's session. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:m3nb22 — A count is a disclosure
+export const sentToCase: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<SentWaiting>,
+  ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
+  "look"
+> = sentToCaseImpl;
 
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";

@@ -10,10 +10,12 @@ import {
   discardItems,
   fileItem,
   gatekeeper,
+  type InboxItem,
   inbox,
   inboxItem,
   itemRecorded,
   itemsKnown,
+  itemsWaiting,
   pullItem,
   receiveItem,
   returnItem,
@@ -288,6 +290,44 @@ export const Cases = casesObject({
         receiveItem(comments, await w.as("away"), "x", { words: "x", contact: null, file: null }, null),
       );
     },
+
+  // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+  // canon:m3nb22 — A count is a disclosure
+  "an owner reads what waits about one thing of its own, the newest first, without what the call may not see": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const all = { perSender: 9, inAll: 9, minutes: 60 };
+    const hold = w.bind({ bounds: all, seen: (ctx, about) => about !== "case 1, 3" || ctx.caller === actor("bo") });
+    const other = w.bind({ name: "other", bounds: all });
+    const stranger = await w.as("operator");
+    const send = async (about: string, on = hold) => {
+      w.clock.advance(MINUTE);
+      return value(await receiveItem(on, stranger, about, { words: "x", contact: null, file: null }, null)).receipt;
+    };
+    const [first, second, hidden] = [await send("case 1, 1"), await send("case 1, 2"), await send("case 1, 3")];
+    const [done, last] = [await send("case 1, 4"), await send("case 1, 5")];
+    await send("case 12, 1");
+    await send("case 1, 1", other);
+    value(itemRecorded(hold, await w.as("ann"), done));
+    const read = async (who: "ann" | "bo" | "away", after: InboxItem | null, limit: number) =>
+      itemsWaiting(hold, await w.as(who), "case 1,", after, limit);
+    const page = await read("ann", null, 2);
+    assert.deepEqual(
+      page.map(({ item }) => item),
+      [last, second],
+    );
+    assert.deepEqual(
+      (await read("ann", page[1] ?? null, 2)).map(({ item }) => item),
+      [first],
+    );
+    assert.deepEqual(
+      (await read("bo", null, 9)).map(({ item }) => item),
+      [last, hidden, second, first],
+    );
+    assert.deepEqual(await read("away", null, 9), []);
+  },
 
   // canon:rmtktn — The consequences of a change are written before the record of the change
   "an owner's act that is done governs an item discarded meanwhile, which then is never cleared": async (

@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
-import { isAside, isFiled, itemId, mayMove, type Sent, sentItem } from "./sent.ts";
+import { isAside, isFiled, itemId, mayMove, type Sent, sentItem, waitingOn } from "./sent.ts";
 import {
   actRefused,
   add,
@@ -207,6 +207,20 @@ export async function setAsideRun(
   });
   recorded(state, ctx, item);
   return accept({ item, at });
+}
+
+/** What was sent to a case's docket and waits. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+export async function sentRun(
+  state: State,
+  ctx: CallContext,
+  args: ArgsOf<typeof C.sentToCase>,
+): Promise<Result<typeof C.sentToCase>> {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const published = caseOf(state, args.case);
+  if (published === null) return refuse("case_unknown");
+  const page = waitingOn(state, ctx, published.case, args.after, limitOf(args.limit));
+  return page === null ? refuse("position_malformed") : accept(page);
 }
 
 type Aside = Extract<Result<typeof C.claimsSetAside>, { readonly ok: true }>["value"]["items"][number];

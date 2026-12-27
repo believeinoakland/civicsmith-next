@@ -38,14 +38,23 @@ const LOCKED = "leaves_locked";
  *  are the gatekeeper's. */
 // canon:zs2kg2 — Inbox
 // canon:kdt899 — What arrives at the doorbell is material, never an act
-export const ITEM = table("item", LOCKED, ["item"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, arrival TEXT, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT, opened TEXT)`,
-  sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
-  sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  sql`CREATE UNIQUE INDEX ${t}_by_arrival ON ${t} (arrival) WHERE arrival IS NOT NULL`,
-  sql`CREATE INDEX ${t}_by_clearing ON ${t} (clears_ms) WHERE clears_ms IS NOT NULL`,
-  sql`CREATE INDEX ${t}_by_withdrawal ON ${t} (state) WHERE answer = 'withdraw'`,
-]);
+export const ITEM = table(
+  "item",
+  LOCKED,
+  ["item"],
+  (t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, arrival TEXT, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT, opened TEXT)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_arrival ON ${t} (arrival) WHERE arrival IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_clearing ON ${t} (clears_ms) WHERE clears_ms IS NOT NULL`,
+    sql`CREATE INDEX ${t}_by_withdrawal ON ${t} (state) WHERE answer = 'withdraw'`,
+  ],
+  (t) => [
+    // What waits about one thing of another package's is found without reading what waits about any other.
+    sql`CREATE INDEX ${t}_by_waiting_about ON ${t} (about) WHERE state = 'new' AND about IS NOT NULL`,
+  ],
+);
 
 /** What an item's sender gave: the file, with the name and type they gave it, their words, and their contact, which
  *  stands nowhere else. `waits` is whether the file is still held for this item outside the record, and `stayed` that it

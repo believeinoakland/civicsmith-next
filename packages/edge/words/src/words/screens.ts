@@ -11925,9 +11925,14 @@ export const SCREEN_WORDS = {
   "screen.docket.contests": { en: "Does it contest the case?" },
   "screen.docket.contests-needed": { en: "Say whether it contests the case." },
   "screen.docket.copy": { en: "A redacted copy to use in place of its document (optional)" },
+  "screen.docket.copy-gone": {
+    en: "The redacted copy that stood in place of its document was removed, and what was said on that copy is told to nobody. Say it again, on another redacted copy of the document.",
+  },
   "screen.docket.copy-help": {
     en: "The number of the copy, as it stands on its page. From then on whoever may see the copy sees what is said here.",
   },
+  "screen.docket.copy-needed": { en: "Give the number of another redacted copy of the document." },
+  "screen.docket.copy-wanted": { en: "The redacted copy to use in place of its document" },
   "screen.docket.day-needed": { en: "Give the day first." },
   "screen.docket.decline": { en: "Decline to list it" },
   "screen.docket.decline-means": { en: "It stays in your team's record and isn't published. You say why." },
@@ -12025,7 +12030,7 @@ export const SCREEN_WORDS = {
   "screen.docket.from-help": { en: "The name the public docket is to give." },
   "screen.docket.from-needed": { en: "Say whom it is from." },
   "screen.docket.gone-say": {
-    en: "What was said of this was removed for good. It can be taken back, or an owner can decline it.",
+    en: "What was said of this was removed for good. It can be said anew or taken back, or an owner can decline it.",
   },
   "screen.docket.history": { en: "What was done with it" },
   "screen.docket.holder-needed": { en: "Choose who was given the right." },
@@ -12233,7 +12238,6 @@ export const SCREEN_WORDS = {
   "screen.docket.sent-means": {
     en: "What people outside your team sent about this case. Nothing of it is on any docket until a member files it.",
   },
-  "screen.docket.sent-more": { en: "Something may be missing here. The inbox has everything that was sent." },
   "screen.docket.sent-no-name": { en: "No name is held any more" },
   "screen.docket.sent-none": { en: "Nothing that was sent waits." },
   "screen.docket.sent-says": { en: "Says they are:" },
