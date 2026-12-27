@@ -5,3 +5,4 @@
 ## Must act
 
 - `found/redaction` * -> none: no type and no code is new. `redactFile` says more often that it left out `hidden_words` or `program_data`, whose words in `edge/words` say it already, and refuses by codes it had.
+- `found/formats-pdf` * -> none: no type and no code is new. A Flate stream that looks back further than its header says is read, where it was told as not decoded.
