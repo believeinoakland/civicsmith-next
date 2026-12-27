@@ -123,8 +123,8 @@ export function suggestedBy(
   return question.ok && suggestedSeen(state, ctx, one) ? { one, question: question.value } : null;
 }
 
-/** Accounts of a question, or of any, no member has decided on that the call sees, in the order of their proposals' ids, from one on: that one may
- *  have been taken up or expunged since, and what follows it is the same. */
+/** Accounts of a question, or of any, no member has decided on that the call sees, in the order of their proposals' ids,
+ *  from one on: that one may have been taken up or expunged since, and what follows it is the same. */
 export function* openAfter(
   state: State,
   ctx: CallContext,

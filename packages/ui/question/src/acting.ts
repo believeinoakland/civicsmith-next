@@ -108,7 +108,8 @@ export const changedAs = ({ ticked }: Given, name: string): "own_words" | "edite
   ticked(name).length > 0 ? "own_words" : "edited";
 
 /** That what was suggested here couldn't be read, or that there may be more of it: each asking answers so many
- *  suggestions. The ways to the rest stand with it, so that none is out of reach. `null` where all of it is here, or is still being read. */
+ *  suggestions. The ways to the rest stand with it, so that none is out of reach. `null` where all of it is here, or is
+ *  still being read. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 export const suggestionsUntold = (
