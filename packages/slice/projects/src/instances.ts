@@ -5,6 +5,7 @@ import type { Instance, StageReading } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import type { NeedHeld } from "./acts.ts";
 import { amountRead, oneEach } from "./amounts.ts";
+import type { Eyes } from "./eyes.ts";
 import { type FlowNeed, flowRead } from "./flows.ts";
 import type { State } from "./state.ts";
 
@@ -103,13 +104,17 @@ async function judged(state: State, ctx: CallContext, need: FlowNeed, instance: 
   };
 }
 
+type Notes = C.InstanceRead["removed"];
 /** The instances of a need, each as it stands for the call; whether there are more than one reading takes; and every id
  *  this was read from, with what went of what they are judged by, those of the instances left out by their amount
- *  among them. */
+ *  among them. `tells` is of the reader's eyes: one whom a published case let in hears of no letter that would tell of a
+ *  source, on a stage neither. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export async function instancesRead(
   state: State,
   ctx: CallContext,
   need: FlowNeed,
+  tells: Eyes["tells"] = () => true,
 ): Promise<{
   readonly instances: readonly InstanceJudged[];
   readonly cut: boolean;
@@ -117,8 +122,13 @@ export async function instancesRead(
   readonly removed: C.InstanceRead["removed"];
 }> {
   const { instances, cut } = await flowRead(state, ctx, need);
+  const toldOf = (notes: Notes): Notes => notes.filter(({ document }) => tells([document]));
   const read: InstanceJudged[] = [];
-  for (const instance of instances) read.push(await judged(state, ctx, need, instance));
+  for (const { stages, ...instance } of instances) {
+    const told = stages.map((stage) => ({ ...stage, removed: toldOf(stage.removed) }));
+    const one = await judged(state, ctx, need, { ...instance, stages: told });
+    read.push({ ...one, read: { ...one.read, removed: toldOf(one.read.removed) } });
+  }
   return {
     instances: read.filter(({ isAsked }) => isAsked),
     cut,

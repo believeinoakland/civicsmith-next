@@ -107,9 +107,9 @@ function gapsIn(need: NeedHeld & { readonly needs: "flow" }, { read, isWeak, fro
     });
   return gaps.map((gap, nth) => ({ gap, nth, over: from }));
 }
-async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
+async function flowJudged(eyes: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
   const { key, progression, of, through, ofKind, amount, share } = need;
-  const { instances, cut, from, removed } = await instancesRead(state, ctx, need);
+  const { instances, cut, from, removed } = await instancesRead(eyes.state, eyes.ctx, need, (read) => eyes.tells(read));
   const stands = shareRead(
     instances.map(({ read }) => read.state),
     share,
@@ -202,7 +202,7 @@ export async function instancesRun(state: State, ctx: CallContext, asked: Instan
   const need = needsHeld(state, eyes.project).find(({ key }) => key === asked.need);
   // Of a need withheld from the reader nothing is told, not even that it has this name.
   if (need === undefined || !isFlow(need) || eyes.of(namedByNeed(need)) !== "seen") return refuse("need_unknown");
-  const { instances } = await instancesRead(state, ctx, need);
+  const { instances } = await instancesRead(state, ctx, need, (read) => eyes.tells(read));
   return inPlaces(
     eyes,
     instances

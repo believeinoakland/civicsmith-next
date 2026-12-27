@@ -57,7 +57,8 @@ export async function amountRead(
   const { removed: told, ...judged } = await amountJudged(state, ctx, instance, wanted);
   // The scheduler's own reading is kept, and a note is told to one call alone.
   if (ctx.class === "scheduler") return { ...judged, removed: [] };
-  const asked = { entity: instance.entity, period: null, kinds: null, phases: null, withdrawn: false, after: null };
+  // What went is told of all the facts whatever is asked for, so none is asked for: none is then judged or put in order.
+  const asked = { entity: instance.entity, period: null, kinds: [], phases: null, withdrawn: false, after: null };
   const held = await state.ask(ctx, moneyOf, { ...asked, limit: 1 });
   return { ...judged, removed: oneEach([...told, ...(held.ok ? held.value.removed : [])]) };
 }

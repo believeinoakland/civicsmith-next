@@ -649,7 +649,8 @@ export type LegCondition = {
  *
  *  `removed` is what the call is told went, with a passage of a letter removed since, of what the leg is read by, and the
  *  day: of a passage, what its document names or is connected by; of a law, anything held of it or stated beside it; of
- *  an occurrence, the event that set it running and whether its source is in force; and of a derived connection, what
+ *  an occurrence, the event that set it running and whether its source is in force; of a calculation, whether its
+ *  threshold was in force or its target binds, and the standing of its figures; and of a derived connection, what
  *  the documents at its ends name. The leg is then read by what is left. Each owner says who is told (`RemovedNote` of
  *  `kernel/passages`); it is empty for anybody else. It is one call's: no write keeps it, and no chain or case has it. */
 // canon:tnxf4b — The removal of cited material is never silent

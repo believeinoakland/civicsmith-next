@@ -6,6 +6,7 @@ import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type Op } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { HeldQuestion } from "@civicsmith/slice-question-keeping";
+import { readCalculation } from "@civicsmith/substrate-analysis";
 import { referencesRemoved } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
@@ -55,7 +56,7 @@ export class Gone {
   }
 
   /** Of a leg that the call may see, on a question as that call reads it. */
-  async ofLeg(question: HeldQuestion, { held: { target } }: LegRead): Promise<Notes> {
+  async ofLeg(question: HeldQuestion, { held: { target }, earns }: LegRead): Promise<Notes> {
     const { given } = this.#state;
     const ctx = this.#ctx;
     switch (target.kind) {
@@ -64,7 +65,7 @@ export class Gone {
         const about = question.about.flatMap((one) => (one.seen ? [one.subject] : []));
         const told = [
           ...(about.some((one) => "entity" in one) ? [await this.#named(document)] : []),
-          ...(about.some((one) => "document" in one && one.document !== document)
+          ...(earns.connectionWent !== false && about.some((one) => "document" in one && one.document !== document)
             ? [await this.#connected(document)]
             : []),
         ];
@@ -80,6 +81,10 @@ export class Gone {
         const { triggerRemoved, derivation } = read.occurrence;
         const source = derivation.sourceInForce;
         return oneEach([...triggerRemoved, ...("answer" in source ? (source.answer.removed ?? []) : [])]);
+      }
+      case "calculation": {
+        const read = await call(given.ops, ctx, readCalculation, { calculation: target.calculation });
+        return read.ok ? oneEach([...(read.value.targetRemoved ?? []), ...(read.value.figuresRemoved ?? [])]) : [];
       }
       case "derived_connection":
         return oneEach([...(await this.#named(target.from)), ...(await this.#named(target.to))]);

@@ -636,7 +636,9 @@ export type StillLacks =
  *  earliest of those that still meets it (rule: days and offices), never before the day the stage was entered nor after
  *  today, `null` where that can't be told, and how many days ago, which is the proposal's age; whether it is proposed,
  *  as it is only while the escalation is open; and each decline that stands, with those of the facts it answers that
- *  still meet the edge (`of`; rule: a proposal declined). */
+ *  still meet the edge (`of`; rule: a proposal declined). `removed` is what the call is told went of the events that the
+ *  dates meeting it go by (`ClockShown` of `slice/action-dates`): one may have passed by an older day alone. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
@@ -654,6 +656,7 @@ export type EdgeShown = {
   readonly days: number | null;
   readonly proposed: boolean;
   readonly declined: readonly (Declined & { readonly of: readonly MetBy[] })[];
+  readonly removed: readonly RemovedNote[];
 };
 /** The escalation is not open: one suspended is resumed first, and one ended or stopped does not move. */
 // canon:0qs7q8 — Advancing or declining is refused unless the escalation is open, with its own sentence

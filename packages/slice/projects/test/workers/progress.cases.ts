@@ -9,6 +9,7 @@ import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { condition, evidence, FIRST, flow, paid, placed, purchase, stated } from "./support.ts";
 import { projectsOf, world } from "./world.ts";
@@ -261,6 +262,18 @@ export const Cases = casesObject({
         [[], []],
       ],
     );
+    // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+    const { opened, tells } = aboveOf(w);
+    opened.set(TIPS, "team");
+    const other = await passageGone(w, open);
+    const ofNeed = async () => {
+      const [need] = (await w.done("dee", C.progressOf, { project: TIPS })).needs;
+      const { removed } = await w.done("dee", C.gapsOf, { project: TIPS, after: null, limit: 50 });
+      return [need?.needs === "flow" ? need.removed : null, removed];
+    };
+    assert.deepEqual(await ofNeed(), [[other], [other]]);
+    tells.add(open);
+    assert.deepEqual(await ofNeed(), [[], []]);
   },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it

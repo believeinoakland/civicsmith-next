@@ -41,6 +41,9 @@ export type Earns = {
   readonly through: readonly C.ConnectedThrough[];
   readonly rows: readonly Id<string>[];
   readonly startedBy: Id<string> | null;
+  /** Whether the whole team's reading of the document's connections tells that any went, `null` where they weren't read:
+   *  where it tells of none, no call is told of any. */
+  readonly connectionWent: boolean | null;
 };
 
 const RANK: Readonly<Record<GradeLetter, number>> = { A: 0, B: 1, C: 2, D: 3 };
@@ -78,6 +81,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
     through: [],
     rows: [],
     startedBy: null,
+    connectionWent: null,
   };
   switch (now.kind) {
     case "inquiry":
@@ -101,6 +105,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
         relaysUnnamed,
         through: read.through,
         rows: read.rows,
+        connectionWent: look.connections.get(piece.document)?.went ?? null,
       };
     }
     case "standard":
@@ -297,16 +302,22 @@ const CONNECTIONS = 5000;
 async function connectionsRead(
   state: State,
   node: Id<string>,
-): Promise<{ readonly found: readonly Connection[]; readonly allFound: boolean }> {
+): Promise<{ readonly found: readonly Connection[]; readonly allFound: boolean; readonly went: boolean }> {
   const found: Connection[] = [];
   let allFound = true;
+  let went = false;
   for (let after: string | null = null; ; ) {
     const read = await call(state.given.ops, state.whole, connectionsOf, { of: node, after, limit: CONNECTIONS });
-    if (!read.ok && read.code === "end_unknown") return { found: [], allFound: true };
-    const page: Page<Connection> & { readonly truncated: boolean } = must(read, "a document's connections");
+    if (!read.ok && read.code === "end_unknown") return { found: [], allFound: true, went };
+    const page: Page<Connection> & { readonly truncated: boolean; readonly removed: readonly unknown[] } = must(
+      read,
+      "a document's connections",
+    );
+    // The first page alone tells of any.
+    went ||= page.removed.length > 0;
     found.push(...page.items);
     allFound &&= !page.truncated;
-    if (page.next === null) return { found, allFound };
+    if (page.next === null) return { found, allFound, went };
     after = page.next;
   }
 }

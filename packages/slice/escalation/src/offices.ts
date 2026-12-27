@@ -32,6 +32,12 @@ export const PURPOSES: Readonly<Record<C.AccountabilityPurpose, "elected" | "ove
 
 /** A line by which an office oversees the one that acted, on the team's day: held for certain, or not to be told. */
 type Overseeing = { readonly office: EntityId; readonly line: LineId; readonly holds: boolean };
+/** Each letter once, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
 /** The lines of oversight to an office that a context sees, but for those that didn't hold on the day, and what it is told
  *  went of the lines at that office. One recorded of an office that was corrected since is of the one read in its place. */
 function overseeing(
@@ -42,14 +48,14 @@ function overseeing(
   const { organisations, jurisdiction } = state.given;
   const [value, zone] = [teamDay(state, state.instant()), zoneOf(state)];
   const found: Overseeing[] = [];
-  const told = new Map<string, RemovedNote>();
+  const told: RemovedNote[] = [];
   for (const to of new Set([actor, officeReadAs(organisations, actor)]))
     for (let after: string | null = null; ; ) {
       const page: LinesConcerning = must(
         linesConcerning(organisations, ctx, to, ["oversees"], "to", after, 1000),
         "the lines of an office",
       );
-      for (const note of page.removed) if ((told.get(note.document)?.on ?? "") < note.on) told.set(note.document, note);
+      told.push(...page.removed);
       for (const { id, from, valid } of page.lines) {
         if (!("entity" in from)) continue;
         const stands =
@@ -62,7 +68,7 @@ function overseeing(
       after = page.lines.at(-1)?.id ?? null;
       if (!page.more || after === null) break;
     }
-  return { lines: found, removed: [...told.values()] };
+  return { lines: found, removed: oneEach(told) };
 }
 
 /** What the profile that an office was seeded from says of it, and never what another place's says of an office with the
