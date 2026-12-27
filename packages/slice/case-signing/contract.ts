@@ -186,6 +186,7 @@ import type {
 } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import {
+  askedToSign as askedToSignImpl,
   askToSign as askToSignImpl,
   CASE_SIGNING_PACKAGE as CASE_SIGNING_PACKAGEImpl,
   goOnPublishing as goOnPublishingImpl,
@@ -628,6 +629,13 @@ export const signings: Op<
 
 // ---- asking an owner ----
 
+/** Whether a project's owners are asked to sign a draft's case now, by who asked first and since when; `null` where
+ *  nobody asks. */
+export type DraftAsked = {
+  readonly draft: CaseDraftId;
+  readonly asked: { readonly by: Actor; readonly at: Instant } | null;
+};
+
 /** Takes a draft and whether to ask, and asks the project's owners to prepare its case and sign it, or takes the asking
  *  back, answering whether it now stands and who asked first. It changes nothing of the draft, and one asked for
  *  already is not asked again; any member who may ask may take it back. An asking ends as well once a signing of the
@@ -638,10 +646,22 @@ export const signings: Op<
 // canon:ben2x2 — A case is committed only under an owner's signature
 export const askToSign: Op<
   { readonly project: string; readonly draft: string; readonly ask: boolean },
-  { readonly draft: CaseDraftId; readonly asked: { readonly by: Actor; readonly at: Instant } | null },
+  DraftAsked,
   ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside,
   "authored"
 > = askToSignImpl;
+
+/** Takes a draft, and answers whether its project's owners are asked to sign its case, as `askToSign` leaves it and as
+ *  it stands now: `null` too while the draft is set aside, and where the asking has ended. Admitted to a session of a
+ *  member who has joined the project, whether or not they hold contribute. */
+// canon:cg6zej — Publication ceremony
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const askedToSign: Op<
+  { readonly project: string; readonly draft: string },
+  DraftAsked,
+  ArgumentsMalformed | NotASession | DraftUnknown,
+  "look"
+> = askedToSignImpl;
 
 // ---- what of a project's thinking would tell of a source ----
 

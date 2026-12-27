@@ -285,15 +285,20 @@ export const Cases = casesObject({
     const { draft } = await w.done("bo", startDraft, { project: TIPS, case: null, title: null });
     const ask = async (who: Who, isAsked = true, of: string = draft) =>
       (await w.done(who, C.askToSign, { project: TIPS, draft: of, ask: isAsked })).asked?.by ?? null;
+    const read = async (who: Who, of: string = draft) =>
+      (await w.done(who, C.askedToSign, { project: TIPS, draft: of })).asked?.by ?? null;
     const refused = (who: Who, of: string = draft) =>
       w.refused(who, C.askToSign, { project: TIPS, draft: of, ask: true });
     assert.equal(await refused("cy"), "draft_unknown");
+    assert.equal(await w.refused("cy", C.askedToSign, { project: TIPS, draft }), "draft_unknown");
     assert.equal(await refused("ann", "DRAFT-2026-zzzzzzzzzzzzzzzz"), "draft_unknown");
     w.here.members.set("bo", member({ contributes: false }));
     assert.equal(await refused("bo"), "capability_missing");
+    assert.equal(await read("bo"), null, "whoever has joined reads it, without contribute too");
     w.here.members.set("bo", member());
 
     assert.deepEqual([await ask("bo"), await ask("ann")], ["bo", "bo"], "it is asked once, by whoever asked first");
+    assert.deepEqual([await read("ann"), await read("bo")], ["bo", "bo"]);
     const [item = assert.fail()] = await w.items("ann", C.CASE_SIGNING_PACKAGE);
     assert.deepEqual(
       [item.detail, item.addressed],
@@ -306,16 +311,18 @@ export const Cases = casesObject({
     assert.notEqual(next.id, item.id, "one put away hides none that comes after");
     await w.done("ann", setDraftAside, { project: TIPS, draft });
     assert.equal(await refused("bo"), "draft_aside");
+    assert.equal(await read("ann"), null);
     assert.deepEqual(await itemsOf(w, "ann"), []);
     await w.done("ann", takeUpDraft, { project: TIPS, draft });
     assert.equal((await itemsOf(w, "ann")).length, 1);
+    assert.equal(await read("bo"), "ann");
 
     // A signing that is recorded ends it for good, though it stops: that has a To-do of its own.
     const its = await prepared(w);
     assert.equal(await ask("bo", true, its.draft), "bo");
     const { stamp } = await waiting(w, its);
     const ofIts = async () => (await itemsOf(w, "ann")).filter(([, on]) => on === its.draft).map(([code]) => code);
-    assert.deepEqual(await ofIts(), []);
+    assert.deepEqual([await ofIts(), await read("ann", its.draft)], [[], null]);
     slotsOf(w).determined = { ...NOTHING_DETERMINED, unseen: true };
     await w.done("ann", C.goOnPublishing, { ...named(its), stamp });
     assert.deepEqual(await ofIts(), ["case_not_ready"]);

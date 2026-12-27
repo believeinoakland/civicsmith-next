@@ -90,6 +90,7 @@ export const PARSE = {
     limit: (value) => typeof value === "number",
   }),
   askToSign: parser<ArgsOf<typeof C.askToSign>>({ project: text, draft: text, ask: flag }),
+  askedToSign: parser<ArgsOf<typeof C.askedToSign>>({ project: text, draft: text }),
   judgeThinking: parser<ArgsOf<typeof C.judgeThinking>>({
     ...NAMED,
     things: listOf(fields({ thing: text, tells: flag, stamp: text })),
@@ -102,5 +103,6 @@ export const signCase: typeof C.signCase = publishing("sign_case", PARSE.signCas
 export const goOnPublishing: typeof C.goOnPublishing = publishing("go_on_publishing", PARSE.goOnPublishing);
 export const signings: typeof C.signings = look("signings", PARSE.signings);
 export const askToSign: typeof C.askToSign = act("ask_to_sign", PARSE.askToSign);
+export const askedToSign: typeof C.askedToSign = look("asked_to_sign", PARSE.askedToSign);
 export const judgeThinking: typeof C.judgeThinking = act("judge_thinking", PARSE.judgeThinking);
 export const thinkingJudged: typeof C.thinkingJudged = look("thinking_judged", PARSE.thinkingJudged);

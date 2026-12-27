@@ -6,7 +6,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerOpened } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { goOnRun, signRun, whatToSignRun } from "./acts.ts";
-import { askToSignRun } from "./asking.ts";
+import { askedToSignRun, askToSignRun } from "./asking.ts";
 import { publishingConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { producer } from "./items.ts";
@@ -55,6 +55,7 @@ export const startCaseSigning: typeof C.startCaseSigning = (start) => {
     provide(D.goOnPublishing, PARSE.goOnPublishing, goOnRun),
     provide(D.signings, PARSE.signings, signingsRun),
     provide(D.askToSign, PARSE.askToSign, askToSignRun),
+    provide(D.askedToSign, PARSE.askedToSign, askedToSignRun),
     provide(D.judgeThinking, PARSE.judgeThinking, judgeThinkingRun),
     provide(D.thinkingJudged, PARSE.thinkingJudged, thinkingJudgedRun),
   ];
