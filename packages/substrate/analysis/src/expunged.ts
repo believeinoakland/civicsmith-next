@@ -4,9 +4,9 @@
 // question, terms, method, who made it and who accepted it, when and why; and whoever rested on it is told once, by the
 // feed of those gone stale. All that it was computed over and came to goes, for no part of it can be told from the
 // others. What rests on a document is noted without a time, so of a file only what was made up to when it gave way is
-// taken: a calculation, with its workbook's bindings and what it measures, by when it was made; a proposal by when it
-// was proposed, and what a member put in its place by when they took it up.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+// taken: a calculation, with its workbook's bindings and what it measures, by when it was made. What is
+// proposed in analysis follows an expunging in `substrate/analysis-proposals`, before this.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
@@ -27,15 +27,14 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import { dutiesOutside, obligationRests } from "@civicsmith/substrate-obligations";
-import type { Analysis, AnalysisProposal, AnalysisUnderHold } from "../contract.ts";
+import type { Analysis, AnalysisUnderHold } from "../contract.ts";
 import { Beneath, isNoted, keepBehind, keepLimits, keepNames, readAmong } from "./behind.ts";
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
 import { behindOf, WORKBOOK_NAME } from "./documents.ts";
-import { heldAs, heldOrNone, hold } from "./held.ts";
+import { heldAs } from "./held.ts";
 import { calculationRow, inputsHeld, measureSeen, refLost, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedOtherwise } from "./judged.ts";
 import { must } from "./outcome.ts";
-import { behindProposal, isNamedSeen } from "./proposals.ts";
 import { keepWent } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState, runIn } from "./state.ts";
@@ -46,7 +45,6 @@ import {
   COMPUTED_ROW,
   EXPUNGED,
   HELD_JSON,
-  PROPOSAL,
   STALED,
   WORKBOOK,
   WORKBOOK_BINDING,
@@ -115,29 +113,6 @@ function evidenceOn(state: AnalysisState, ctx: CallContext, beneath: Beneath, we
 /** What stands in the place of an occurrence's key that went, before its number. */
 const GONE_OCCURRENCE = "gone ";
 
-/** What of each proposal is still held, that nobody is shown any more: what was proposed, and what a member took up in
- *  its place, each with what it is noted under and when it was made. */
-const proposalsUnseen = (state: AnalysisState, ctx: CallContext) =>
-  state.rows(sql`SELECT * FROM ${PROPOSAL} ORDER BY seq`).flatMap((row) => {
-    const id = text(row.id);
-    const proposal = heldOrNone<AnalysisProposal>(state, heldAs.proposal(id));
-    const uptake = heldOrNone<{ readonly content?: AnalysisProposal }>(state, heldAs.uptake(id));
-    const parts = [
-      { holder: id, at: row.made_at, uptake: null, content: proposal },
-      { holder: heldAs.uptake(id), at: row.taken_at, uptake, content: uptake?.content ?? null },
-    ];
-    return parts.flatMap(({ content, ...part }) =>
-      content !== null && !isNamedSeen(state, ctx, { ...part, at: text(part.at) as Instant }, content)
-        ? [{ ...part, row }]
-        : [],
-    );
-  });
-
-const proposalsOn = (state: AnalysisState, ctx: CallContext, beneath: Beneath, went: Went) =>
-  proposalsUnseen(state, ctx).filter(
-    ({ holder, at }) => goesWith(went, at) && beneath.under(holder).has(went.document),
-  );
-
 /** Notes, of documents newly deleted or whose file newly gave way, what can't be told once more has gone: whom each was
  *  limited to, where it stands behind anything here, but not of one that stays, which tells by itself who sees it; and
  *  what went with them unnamed, since an id that is answered to nobody any more doesn't say by which document, as a
@@ -152,7 +127,7 @@ function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
     if (documents.length === 0) return;
     for (const document of documents) if (beneath.under(holder).has(document)) named.add(document);
     if (!isLost()) return;
-    for (const id of beneath.gone(ctx, holder)) {
+    for (const id of beneath.gone(ctx, beneath.under(holder))) {
       if (isNoted(tx, id)) continue;
       const readIn = readAmong(state, ctx, id, documents);
       keepNames(tx, id, readIn);
@@ -165,7 +140,6 @@ function noteWent(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
       row.made_at,
       () => isUnseen(state, ctx, row) && (row.gone !== null || !isStaleToAll(state, text(row.id))),
     );
-  for (const { holder, at } of proposalsUnseen(state, ctx)) look(holder, at, () => true);
   for (const went of asked)
     for (const { obligation } of evidenceOn(state, ctx, beneath, went)) {
       keepNames(tx, text(obligation), [went.document]);
@@ -197,13 +171,12 @@ function heldOf(state: AnalysisState, tx: Transaction, ctx: CallContext, asked: 
     (went) =>
       restingOn(state, ctx, beneath, went).some((row) => isWhole(state, row)) ||
       state.rows(workbooksOf(went.document)).some((row) => goesWith(went, row.made_at)) ||
-      evidenceOn(state, ctx, beneath, went).length > 0 ||
-      proposalsOn(state, ctx, beneath, went).length > 0,
+      evidenceOn(state, ctx, beneath, went).length > 0,
   );
 }
 
 /** Notes what stands behind what was written before that was kept with it. */
-async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void> {
+function noteUnnoted(state: AnalysisState, ctx: CallContext): void {
   const unnoted = (statement: Statement) => state.rows(statement);
   const calculations = unnoted(
     sql`SELECT id FROM ${CALCULATION} WHERE gone IS NULL AND id NOT IN (SELECT holder FROM ${BEHIND})`,
@@ -211,18 +184,11 @@ async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void
   const duties = unnoted(
     sql`SELECT DISTINCT obligation FROM ${CALC_EVIDENCE} WHERE obligation NOT IN (SELECT holder FROM ${BEHIND})`,
   );
-  const proposed = unnoted(sql`SELECT id FROM ${PROPOSAL} WHERE id NOT IN (SELECT holder FROM ${BEHIND})`);
-  if (calculations.length + duties.length + proposed.length === 0) return;
+  if (calculations.length + duties.length === 0) return;
   const names: (readonly [string, readonly string[]])[] = duties.map(({ obligation }) => [
     text(obligation),
     behindOf(state, ctx, { ids: [text(obligation)] }),
   ]);
-  for (const { id } of proposed) {
-    const one = heldOrNone<AnalysisProposal>(state, heldAs.proposal(text(id)));
-    const taken = heldOrNone<{ readonly content?: AnalysisProposal }>(state, heldAs.uptake(text(id)))?.content;
-    names.push([text(id), one === null ? [] : await behindProposal(state, ctx, one)]);
-    if (taken !== undefined) names.push([heldAs.uptake(text(id)), await behindProposal(state, ctx, taken)]);
-  }
   state.write(ctx, (tx) => {
     for (const { id } of calculations) keepBehind(state, tx, ctx, text(id));
     for (const [holder, behind] of names) keepNames(tx, holder, behind);
@@ -300,14 +266,10 @@ function takeApart(state: AnalysisState, tx: Transaction, ctx: CallContext, gone
 
 // ---- what goes by the hold's answer for the document ----
 
-/** Takes the rest of what each calculation was computed over and came to, and the proposals: one not decided goes
- *  whole, and of one decided what was proposed and what a member took up in its place, each only where it rests on what
- *  went. */
+/** Takes the rest of what each calculation was computed over and came to. */
 // canon:2fvj3r — Expunging
-// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(state: AnalysisState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const beneath = new Beneath(state);
-  const proposals = proposalsOn(state, ctx, beneath, gone);
   for (const { id } of restingOn(state, ctx, beneath, gone)) {
     const calculation = text(id);
     runIn(tx, sql`DELETE FROM ${HELD_JSON} WHERE holder > ${`${calculation} `} AND holder < ${`${calculation}!`}`);
@@ -319,21 +281,6 @@ function takeWords(state: AnalysisState, tx: Transaction, ctx: CallContext, gone
       tx,
       sql`UPDATE ${WORKBOOK_BINDING} SET sheet = '', range = '', source = '{}', passages_undetermined = '[]' WHERE calculation = ${calculation}`,
     );
-  }
-  for (const { row, uptake } of proposals) {
-    const id = text(row.id);
-    if (uptake !== null) {
-      const { content: _, ...how } = uptake;
-      hold(tx, heldAs.uptake(id), how);
-      continue;
-    }
-    runIn(tx, sql`DELETE FROM ${HELD_JSON} WHERE holder = ${heldAs.proposal(id)}`);
-    if (row.taken_at !== null || row.set_aside !== null) {
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET capture = iif(capture IS NULL, NULL, '') WHERE id = ${id}`);
-      continue;
-    }
-    runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE id = ${id}`);
-    runIn(tx, sql`DELETE FROM ${BEHIND} WHERE holder = ${id}`);
   }
 }
 
@@ -365,7 +312,7 @@ export function analysisExpunged(state: AnalysisState): ConsumerSpec {
   return {
     ...consumer,
     run: async (ctx, began) => {
-      await noteUnnoted(state, ctx);
+      noteUnnoted(state, ctx);
       return consumer.run(ctx, began);
     },
   };

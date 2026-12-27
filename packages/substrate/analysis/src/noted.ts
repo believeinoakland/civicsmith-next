@@ -10,8 +10,7 @@ import { BEHIND, CALC_INPUT } from "./tables.ts";
 export const notedBy = (state: AnalysisState, ref: string): string =>
   shaKey(ref) === null ? ref : (tableStandIn(state.datasets, ref as TableKey) ?? ref);
 
-/** Whether the table now held under a key that a calculation or a proposal names is the one it was made of: one that came
- *  in again after that was expunged, cell for cell the same, is another. */
+/** Whether the table now held under a key that a calculation names is the one it was made of: one that came in again after that was expunged, cell for cell the same, is another. */
 export const isTableThen = (state: AnalysisState, holder: string, table: string): boolean =>
   state.rows(
     sql`SELECT 1 AS noted FROM ${CALC_INPUT} WHERE calculation = ${holder} AND ref IN (${notedBy(state, table)}, ${table}) UNION ALL SELECT 1 FROM ${BEHIND} WHERE holder = ${holder} AND ref IN (${notedBy(state, table)}, ${table}) LIMIT 1`,

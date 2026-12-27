@@ -1141,7 +1141,7 @@ type LintNoteCode =
   | "finding_unknown";
 
 /** Judges a member's note against a lint finding, and returns the finding and what writes the note in a transaction:
- *  the act `noteLint` and an adopted explanation perform. */
+ *  the act `noteLint` and `takeUpInAnalysis` perform. */
 export function judgeLintNote(
   state: AnalysisState,
   ctx: CallContext,
