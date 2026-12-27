@@ -2,7 +2,7 @@
 // where it is mended.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-check-forms";
 import type { HowTheyKnow } from "@civicsmith/slice-case-facts";
 import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
 import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";

@@ -44,4 +44,4 @@ The rules a change must keep are the named rules in the contract's head: who may
 
 ## Dependencies
 
-`slice/case-preparation` (the prepared case, its checks and its files), `publication` (the edition), `case-drafts`, `project-stances`, `projects`, `question-reading` (what a finding was divided from), `case-document`, `case-facts`; `case-checks`, `case-evidence`, `public-docket` and `action-dates` for types; `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`; `found/signatures` (the statements a key signs). No third-party dependency.
+`slice/case-preparation` (the prepared case, its checks and its files), `publication` (the edition), `case-drafts`, `project-stances`, `projects`, `question-reading` (what a finding was divided from), `case-document`, `case-facts`; `case-check-forms`, `case-evidence`, `public-docket` and `action-dates` for types; `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`; `found/signatures` (the statements a key signs). No third-party dependency.

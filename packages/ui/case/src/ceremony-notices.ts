@@ -2,7 +2,7 @@
 // is about and all it says.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseNotice } from "@civicsmith/slice-case-checks";
+import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import {
   called,
   day,

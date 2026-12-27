@@ -68,7 +68,7 @@ They choose acts and rules, bring in documents, say which passage answers a ques
 | `substrate/norm-binding` | Of policies and standards only: where nothing recorded puts one in force for the body, it reads *not known*, no longer "not binding on" it (`jkdhqp`), else one side's gap contradicts the other. Of a law it is so already (`pb1xbd`) |
 | `slice/basis`, `slice/citing`, `ui/question` | The answer on an office comes out; accusing words refused |
 | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` | The case carries list, answers and outcome; the checker works it out again |
-| `slice/case-checks` (100,107), `slice/success-records` | The first **cut first,** then states it; a cure is a later "followed" |
+| `slice/case-checks` (100,107), `slice/success-records` | The first **cut first,** then states it; a cure is a later "followed", or the act undone by the office, told as "undone" (item [1014](../../../../harvest/rulings/1014.md)) |
 | `slice/action-keeping`, `slice/action`, `slice/escalation` | A letter carries the statement or none; an escalation, still a member's act, opens and ends on it |
 | `slice/filings` (branch) | The sentence goes in whole; accusing words refused |
 | `ui/matter` (branch), `ui/case`, `ui/published`, `edge/words`, `app/plane` | Answering replaces judging |

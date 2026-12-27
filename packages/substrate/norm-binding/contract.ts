@@ -94,7 +94,6 @@ import type {
   SupersessionRefused,
   TextMalformed,
   TextNotHeld,
-  Unbound,
   Withdrawal,
 } from "@civicsmith/substrate-norms";
 import type { ChangesSeen, EventId, Time } from "@civicsmith/substrate-time";
@@ -362,7 +361,8 @@ export const recordImposition: Op<
 > = recordImpositionImpl;
 
 /** A member's declaration that a norm is a benchmark for a body: its id, the norm, the body, the member, the instant,
- *  the reason, and its withdrawal or `null`. It never makes a norm bind. */
+ *  the reason, and its withdrawal or `null`. It lets the norm be compared against, and settles nothing about whether it
+ *  binds: it never makes it bind, nor shows that it doesn't. */
 // canon:1ghqrf — Benchmark
 // canon:0fxjfx — A member may declare a comparison a benchmark, and a declaration never makes a norm bind
 // canon:6b43aw — A benchmark is held, shown and publishable, and the comparison is a fact, not a position on policy
@@ -386,9 +386,9 @@ export const declareBenchmark: Op<
 > = declareBenchmarkImpl;
 
 /** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm, an imposition, a
- *  benchmark declaration, or the kind's default when nothing puts it in force. An incorporating norm carries, as
+ *  benchmark declaration, or, as `kindDefault`, that nothing recorded puts it in force, whatever its kind. An incorporating norm carries, as
  *  `restsOn`, what its own answer for the body on the date rests on: its issue, adoptions, impositions and
- *  incorporations; and never a benchmark or a kind's default, by which nothing incorporated comes to bind, so that it
+ *  incorporations; and never a benchmark or `kindDefault`, by which nothing incorporated comes to bind, so that it
  *  may be empty. It carries that where the answer, read from its beginning, first names it; named again, as where two
  *  ways or a circle lead to it, it carries `null`, and so does the norm asked about, whose basis is the answer's own.
  *  So an answer names no relation twice. Nothing the call may not see is named, at any depth (the head's rule). */
@@ -404,15 +404,21 @@ export type BindingBasis =
     }
   | { readonly imposition: BindingFactId }
   | { readonly benchmark: BindingFactId }
-  | { readonly kindDefault: Unbound };
+  | { readonly kindDefault: "undetermined" };
 
-/** Why a binding answer is undetermined: nothing records whether the law binds the body; a date or an adoption needed
- *  to decide is undetermined; or the norm was not in force on the date in a way that can be told. */
+/** Why a binding answer is undetermined: nothing recorded puts the norm in force for the body on the date, whatever its
+ *  kind, as where it had ended by then or an adoption starts later, which `restsOn` still names; a date or an adoption
+ *  needed to decide is undetermined; or it can't be told whether the norm was in force on the date. */
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+// canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 export type BindingUndetermined =
   "not_recorded" | "date_undetermined" | "adoption_undetermined" | "in_force_undetermined";
 
 /** Whether a norm binds a body on a date: binds, benchmark ("not binding on" the body) or undetermined, each naming
- *  what it rests on. Computed from the record on every read, never stored and never taken from a proposal. */
+ *  what it rests on. A benchmark rests on a member's declaration alone, which `restsOn` names, and never on nothing
+ *  being recorded: that is undetermined. The declaration lets the difference be shown and doesn't settle whether the
+ *  norm binds the body, so a label that rests on one says so, and whoever states an outcome takes it for undetermined.
+ *  Computed from the record on every read, never stored and never taken from a proposal. */
 // canon:g6tgnw — Binds
 // canon:0b5p2p — Whether a norm binds a body on a date is computed from the record, never stored and never taken from a proposal
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -446,7 +452,7 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
  *  (the head's rule). Read by obligations, the slices and the layers. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const binds: (
   bindings: NormBindings,

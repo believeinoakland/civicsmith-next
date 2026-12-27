@@ -4,7 +4,12 @@ import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { readFact, sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
-import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import {
+  declareBenchmark,
+  recordAdoption,
+  recordImposition,
+  withdrawBinding,
+} from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { chooseGoverning, datedFactsFor, markDatedFactsStale } from "@civicsmith/substrate-time";
@@ -899,7 +904,7 @@ export const Cases = casesObject({
       const before = await wrote(w, createCalculation, asked);
       assert.equal(
         (await looked(w, readCalculation, { calculation: before.id }, w.ctx.bo)).target?.reading.binds,
-        false,
+        "undetermined",
       );
       const reason = "The board took it up.";
       const adopted = await wrote(w, recordAdoption, { norm: pledge.id, detail: null, reason, ...adopting });
@@ -1083,8 +1088,12 @@ export const Cases = casesObject({
       const harbour = await entity(w, "body", "Harbour Board");
       const whole = value(await table(w, CSV, COLUMNS)).written;
       const part = value(await table(w, "office,closed\r\nClerk,yes\r\n", COLUMNS)).written;
-      // Owned by the board but issued by a council, the pledge does not bind the board: a benchmark.
+      // Owned by the board but issued by a council, nothing records whether the pledge binds the board, until a member
+      // declares it a benchmark.
       const benchmark = await targetPolicy(w, harbour, "at_least", figure("0.4"), true);
+      const unrecorded = await wrote(w, createCalculation, targetArgs(part.key, whole.key, benchmark.id));
+      assert.deepEqual(unrecorded.target?.reading, { binds: "undetermined", comparison: "below", why: "not_recorded" });
+      await wrote(w, declareBenchmark, { norm: benchmark.id, body: harbour, reason: "Compared against it." });
       const compared = await wrote(w, createCalculation, targetArgs(part.key, whole.key, benchmark.id));
       assert.deepEqual(compared.target, {
         norm: benchmark.id,
