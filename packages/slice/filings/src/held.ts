@@ -191,6 +191,8 @@ export const versionsHeld = (state: State, text: string): readonly VersionHeld[]
 
 /** A passage of a filled blank, by the documents whose words it is (`PASSAGE`), any of which it goes with. */
 export type PassageHeld = {
+  /** Its text, version, blank and place, by which it is this one and no other. */
+  readonly at: string;
   readonly place: number;
   readonly of: readonly Id<string>[];
   readonly length: number;
@@ -239,11 +241,15 @@ export function passagesHeld(
     held.set(blank, mine);
     const last = mine.at(-1);
     if (last?.place === place) mine[mine.length - 1] = { ...last, of: [...last.of, source] };
-    else
-      mine.push({ place, of: [source], length: Number(row.length), digest: String(row.digest), key: String(row.key) });
+    else {
+      const [length, digest, key] = [Number(row.length), String(row.digest), String(row.key)];
+      mine.push({ at: passageAt(row), place, of: [source], length, digest, key });
+    }
   }
   return held;
 }
+export const passageAt = ({ outgoing, version, blank, place }: Row): string =>
+  `${outgoing} ${version} ${blank} ${place}`;
 /** The words of each passage of a blank of a version, `null` for one whose words aren't held here any more. */
 export function passageWords(state: State, { act }: VersionHeld, one: FillHeld): readonly (string | null)[] {
   if (one.value === null)

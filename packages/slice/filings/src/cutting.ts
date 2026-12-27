@@ -82,12 +82,13 @@ export function passageMark(bare: string, secret: string): string {
 
 /** A passage of a filled blank as a letter is looked through for it, `secret` being `null` where this copy can't read its
  *  digest: whether it stays, goes now by the expunging of a document, or is gone by one, in whose place the copy has a
- *  note. */
+ *  note. `again`, of one that goes where others of its document are gone already. */
 export type Place = {
   readonly length: number;
   readonly digest: string;
   readonly secret: string | null;
-} & ({ readonly is: "stays" } | { readonly is: "goes" | "gone"; readonly of: Id<string> });
+} & ({ readonly is: "stays" } | Gone);
+export type Gone = { readonly is: "goes" | "gone"; readonly of: Id<string>; readonly again?: true };
 /** A blank with the letter's own words before and after it, up to whatever else isn't known any more. `others`, of one
  *  that is another letter's, which the text isn't known to hold. */
 export type Blank = {
@@ -96,14 +97,15 @@ export type Blank = {
   readonly after: string;
   readonly others?: true;
 };
-type Stretch = { readonly from: number; readonly to: number };
-/** Where a passage, or the note in its place, stands: in the bare words, and in the words. Of one that a page's head or
- *  number breaks there are several, all but the first `isRest`. */
+export type Stretch = { readonly from: number; readonly to: number };
+/** Where a passage, or the note in its place (`isNote`), stands: in the bare words, and in the words. Of one that a page's
+ *  head or number breaks there are several, all but the first `isRest`. */
 export type Found = Stretch & {
   readonly place: Place;
   readonly start: number;
   readonly end: number;
   readonly isRest: boolean;
+  readonly isNote?: true;
 };
 /** What was found, in order; the passages, those not `others`, that have no place in the text; and those that are to go
  *  of which it can't be told how far they reach there, those without a place among them. */
@@ -537,8 +539,8 @@ export function located(
       ([key, one]) => [key, saying.flatMap(({ said, hits }) => ownRuns(one, said, hits.get(one) ?? []))] as const,
     ),
   );
-  const { spans: first, loose } = spansIn(bare, sought, sides, ownOf);
-  const spans = [...first];
+  const first = spansIn(bare, sought, sides, ownOf);
+  const [spans, loose] = [[...first.spans], [...first.loose]];
 
   type Each = (typeof each)[number];
   /** Where what stands before a passage of a blank ends, and what stands after it begins. */
@@ -749,7 +751,7 @@ export function located(
     const way = best(beside.length > 0 ? beside : ways.filter(({ place }) => place.is === "gone" && !used.has(place)));
     if (way === undefined) continue;
     atNotes.add(keyOf(way.place));
-    found.push({ place: way.place, ...note, isRest: false });
+    found.push({ place: way.place, ...note, isRest: false, isNote: true });
   }
   const keys = new Set([...used.keys()].map(keyOf));
   const missing = mine.filter((place) => !used.has(place) && !keys.has(keyOf(place)));
@@ -775,15 +777,33 @@ export function located(
   });
   return { found: ordered, missing, unsure };
 }
-/** Words with the passages that go or are gone taken out, each named by the document it was of in its place. */
+/** What is left of words: some of the letter's own, some that a machine read, and the place of a passage. */
+export type Left = string | { readonly of: Id<string>; readonly again?: true } | { readonly machineRead: string };
+/** The place of a passage that goes or is gone, as it is named. */
+export const placeOf = ({ of, again }: Gone): Left => (again === true ? { of, again } : { of });
+/** Words with the passages that go or are gone taken out, each named by the document it was of in its place; `machine` is
+ *  where in the words those stand that a machine read, in order, which are told apart. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export function cutOut({ words }: Bared, found: readonly Found[]): readonly (string | { readonly of: Id<string> })[] {
-  const parts: (string | { readonly of: Id<string> })[] = [];
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function cutOut({ words }: Bared, found: readonly Found[], machine: readonly Stretch[] = []): readonly Left[] {
+  const said = (from: number, to: number): readonly Left[] => {
+    const parts: Left[] = [];
+    let till = from;
+    for (const one of machine.filter((other) => other.from < to && other.to > from)) {
+      const [begins, ends] = [Math.max(from, one.from), Math.min(to, one.to)];
+      const read = words.slice(begins, ends);
+      parts.push(words.slice(till, begins), read.trim() === "" ? read : { machineRead: read });
+      till = ends;
+    }
+    return [...parts, words.slice(till, to)];
+  };
+  const parts: Left[] = [];
   let from = 0;
-  for (const { place, start, end, isRest } of found) {
+  for (const { place, start, end, isRest, isNote } of found) {
     if (place.is === "stays") continue;
-    parts.push(words.slice(from, start), ...(isRest ? [] : [{ of: place.of }]));
+    parts.push(...said(from, start));
+    if (!isRest) parts.push(isNote === true ? { of: place.of } : placeOf(place));
     from = end;
   }
-  return [...parts, words.slice(from)].filter((part) => part !== "");
+  return [...parts, ...said(from, words.length)].filter((part) => part !== "");
 }
