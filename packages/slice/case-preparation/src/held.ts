@@ -17,6 +17,7 @@ import type * as C from "../contract.ts";
 import { pieces, type State } from "./state.ts";
 import { CASE_TEXT, DEALT, ENDED, PINNED, PREPARED } from "./tables.ts";
 import { fromJson, json } from "./values.ts";
+import { secretOf, veiled } from "./veil.ts";
 
 /** One finding of a case: its question, its key in the text, the version pinned and its role. */
 export type FindingHeld = C.PreparedShown["findings"][number] & { readonly key: string };
@@ -54,7 +55,9 @@ function heldOf(state: State, row: Row): Held {
   const [project, preparation] = [String(row.project), String(row.preparation)];
   const pinned = pieces(state, PINNED, project, preparation);
   if (pinned === null) throw new TypeError("case-preparation: a prepared case has nothing it was checked over");
-  const { pins, evidencePins, files } = fromJson<Pinned>(pinned);
+  // Where its secret is gone nothing is read by these digests, and they are like no other.
+  const secret = secretOf(state, project, preparation) ?? "";
+  const { pins, evidencePins, files } = fromJson<Pinned>(veiled(secret, "pinned", pinned));
   const ended = state.rows(
     project,
     sql`SELECT became, causes, findings FROM ${ENDED} WHERE project = ${project} AND preparation = ${preparation}`,
@@ -75,7 +78,7 @@ function heldOf(state: State, row: Row): Held {
     as: { case: String(row.case_id) as Id<"CASE">, edition: Number(row.edition) },
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
-    sha256: String(row.sha256) as Sha256Hex,
+    sha256: veiled(secret, "text", String(row.sha256)) as Sha256Hex,
     opens: String(row.opens) as Held["opens"],
     words: String(row.words) as Sha256Hex,
     findings: fromJson(row.findings),

@@ -1,10 +1,9 @@
 // What the record holds that bears on each respect in which two sides may differ. It is the record's own, shown with
 // what states it, and answers nothing for the member.
 
-import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { entityOf, referencesIn } from "@civicsmith/substrate-entities";
+import { entityOf } from "@civicsmith/substrate-entities";
 import { reconcile } from "@civicsmith/substrate-money-sums";
 import { normOf } from "@civicsmith/substrate-norms";
 import type { Respect, RespectFact, Side, Unstated } from "../contract.ts";
@@ -15,25 +14,14 @@ import type { Eyes } from "./sight.ts";
 type Given = RespectFact["a"];
 const NOT_STATED: Unstated = { undetermined: "not_stated" };
 
-/** The entities a document names by a resolution that is established and that nobody disputes. */
-// canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
-export function concernsOf({ state, ctx }: Eyes, document: string): readonly Id<string>[] {
-  const found = referencesIn(state.given.entities, ctx, document as Id<string>).flatMap((one) =>
-    "entity" in one && one.stale === undefined && one.disputed === null && isEstablished(one.grade)
-      ? [one.entity as string as Id<string>]
-      : [],
-  );
-  return [...new Set(found)].sort();
-}
-
-/** The entities a side concerns, as the record holds them. */
+/** The entities a side concerns, as the record holds them and the call may be told. */
 export function entitiesOf(eyes: Eyes, side: Side): readonly Id<string>[] {
   const question = questionIn(side);
   if (question !== null)
     return (eyes.question(question)?.about ?? []).flatMap((one) =>
       "entity" in one ? [one.entity as string as Id<string>] : [],
     );
-  if ("passage" in side) return concernsOf(eyes, side.passage.document);
+  if ("passage" in side) return eyes.concerned(side.passage.document);
   if ("amount" in side) {
     const { payer = null, payee = null } = eyes.fact(side.amount) ?? {};
     return [payer, payee].flatMap((one) =>

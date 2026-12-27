@@ -5,9 +5,8 @@ import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, keptOf, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -35,6 +34,7 @@ import {
   norm,
   placed,
   says,
+  secretly,
   seenBy,
   stating,
 } from "./support.ts";
@@ -45,6 +45,43 @@ const held = async (w: World, id: string, who: Who = "ann") =>
 const codeOf = (answer: { readonly ok: boolean; readonly code?: string }) => (answer.ok ? "accepted" : answer.code);
 
 export const Cases = casesObject({
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a note leaves what a search reads as soon as what its row names is limited, or kept by no change to a norm": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of } = await begun(w);
+    const [one, other] = [await norm(w, "LP 405"), await norm(w, "LP 406")];
+    const outcome = "compliant" as const;
+    const { norms, ...stated } = await stating(w, {
+      ...of,
+      norms: [
+        { ...one, outcome },
+        { ...other, outcome },
+      ],
+    });
+    const words = ["On the first.", "On the second."];
+    const noted = norms.map((its, n) => ({
+      ...its,
+      rows: its.rows.map((row) => ({ ...row, note: says(words[n] ?? "") })),
+    }));
+    const { determination } = await w.done("ann", determine, { project: TIPS, ...stated, norms: noted });
+    await w.settle();
+    const searched = async () => {
+      const { body } = value(readBundle(w.reader, await w.as("ann"), determination));
+      return words.map((said) => body.includes(said));
+    };
+    assert.deepEqual(await searched(), [true, true]);
+    await limit(w, one.document, [TIPS]);
+    await w.settle();
+    assert.deepEqual(await searched(), [false, true]);
+    // A file came in by which both are kept, as an archive would by which one proves to be a part of a kept text.
+    keptOf(w).texts = () => () => () => true;
+    await bring(w, "The harbour codes, bound in one.");
+    assert.deepEqual(await searched(), [false, false]);
+  },
+
   // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
   // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
   "a determination keeps an outcome for each norm, its cause, and the questions it opens in its project": async (
@@ -345,36 +382,38 @@ export const Cases = casesObject({
     assert.deepEqual(await held(w, plain, "bo"), before);
 
     // So with a day that a paper kept from them told: the norm reads by the other day to them all along.
-    const { document: paper } = await bring(w, "The lease was signed on 5 June 2024.");
-    const stated = { document: paper, extent: paragraph(0) };
-    const signed = await w.done("ann", holdEventFound, {
-      kind: "award",
-      status: "scheduled",
-      passage: stated,
-      date: { passage: stated, kind: "meeting", value: day("2024-06-05"), method: "read" },
-      directness: "direct",
-      where: null,
-      concerns: [],
-      within: null,
-    } as never);
-    const testimony = { basis: "I was there.", date: day("2024-06-03") };
-    const { attestations } = await w.done("ann", attest, { event: signed.id, attestation: { testimony } } as never);
-    const [papers] = signed.attestations;
-    const spoken = attestations.find(({ id }) => id !== papers?.id);
-    const govern = (one: typeof papers) =>
-      w.done("ann", chooseGoverning, { event: signed.id, attestation: one?.id ?? "", reason: "The clerk knows." });
-    await govern(papers);
-    await limit(w, paper, [DUES]);
+    const signed = await secretly(w, "2024-06-05", "2024-06-03");
     // The norm binds the office from the day between the two.
     const later = await norm(w, "LP 402");
     await adopts(w, later, office, { date: "2024-06-04" });
-    const onDay = await determined(w, { ...of, event: signed.id, norms: [{ ...later, outcome: "compliant" }] });
+    const onThat = { ...of, event: signed.event, norms: [{ ...later, outcome: "compliant" as const }] };
+    const onDay = await determined(w, onThat);
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");
     assert.deepEqual([await bound("ann"), await bound("bo"), was.withheld], ["binds", "benchmark", false]);
-    await govern(spoken);
+    await signed.govern("said");
     assert.equal(await bound("ann"), "benchmark");
     assert.deepEqual(await held(w, onDay, "bo"), was);
+    // The day moved for whoever read the paper, and never for him.
+    const stirred = async (who: Who) => (await seenBy(w, onDay, who)).stirred;
+    assert.deepEqual([await stirred("ann"), await stirred("bo")], [["event_moved"], []]);
+    // His look settles nothing of what he wasn't told: it stands for ann until she looks herself.
+    for (const [who, left] of [
+      ["bo", ["event_moved"]],
+      ["ann", []],
+    ] as const) {
+      await w.pass(SECOND);
+      assert.equal((await looked(w, onDay, null, who)).ok, true);
+      assert.deepEqual([await stirred("ann"), await stirred("bo")], [left, []]);
+    }
+    // Nor does he settle it by putting another in its place, which is then what she looks at.
+    await signed.govern("paper");
+    const anew = await determined(w, { ...onThat, inPlaceOf: onDay }, "bo");
+    const ofNew = async () => [(await seenBy(w, anew)).stirred, (await seenBy(w, anew, "bo")).stirred];
+    assert.deepEqual(await ofNew(), [["event_moved"], []]);
+    await w.pass(SECOND);
+    assert.equal((await looked(w, anew)).ok, true);
+    assert.deepEqual(await ofNew(), [[], []]);
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
@@ -459,7 +498,7 @@ export const Cases = casesObject({
     await adopts(w, its, office);
     await placed(w, act, day("2024-06-04"));
     const before = await seenBy(w, id, "bo");
-    assert.deepEqual([before.standing.is, before.stirred.includes("flagged")], ["undetermined", true]);
+    assert.deepEqual([before.standing.is, before.stirred.includes("event_moved")], ["undetermined", true]);
     await w.pass(SECOND);
     const other = await finding(w, "Was the tenant told?");
     const anew = { from: "published", ...(await other.publish()), finding: other.question } as const;

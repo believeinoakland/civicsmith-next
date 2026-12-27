@@ -66,6 +66,7 @@ export const Cases = casesObject({
     const said = {
       falsifier: { none: true },
       falsifierDrafted: null,
+      againstOffice: { against: false },
       comment: null,
       limited: false,
       seen: null,

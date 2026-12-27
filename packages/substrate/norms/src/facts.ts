@@ -22,6 +22,7 @@ import { answered, forceDetailSeen, holdNames, namedEvents, namedPassages, names
 import {
   factIndex,
   heldText,
+  inText,
   kindOf,
   portionPassage,
   portionPassages,
@@ -34,6 +35,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { detailRefused, textRefused, toldPart } from "./refusals.ts";
 import { lastRetrievalDay } from "./retrieval.ts";
+import type { Sees } from "./seen-once.ts";
 import { calendarDate, canonical, json, memberReason, passage, passages, REASON_MAX, text, within } from "./shapes.ts";
 import { isMember, type Layer, type NormsState } from "./state.ts";
 import { FACT, FORCE, KNOWN, OVERRIDE, PORTION, RELATION, WITHDRAWAL } from "./tables.ts";
@@ -413,13 +415,15 @@ type Named = {
   readonly events: readonly string[];
 };
 
+/** The event that a bound of a fact names, or none. */
+const eventIn = (value: unknown): readonly string[] => {
+  const read = value === null ? null : json<{ event?: string }>(value);
+  return typeof read?.event === "string" ? [read.event] : [];
+};
+
 /** The norms, the passages and the events a fact's row names. */
-function namedBy(kind: FactKind, row: Row): Named {
+export function namedBy(kind: FactKind, row: Row): Named {
   const p = (value: unknown) => json<CitedPassage>(value);
-  const event = (value: unknown): string[] => {
-    const read = value === null ? null : json<{ event?: string }>(value);
-    return typeof read?.event === "string" ? [read.event] : [];
-  };
   switch (kind) {
     case "portion":
       return { norms: [text(row.norm)], passages: portionPassages(row), events: [] };
@@ -429,10 +433,14 @@ function namedBy(kind: FactKind, row: Row): Named {
       return {
         norms: [text(row.from_norm), text(row.to_norm)],
         passages: [p(row.cites)],
-        events: event(row.effective),
+        events: eventIn(row.effective),
       };
     case "override":
-      return { norms: [text(row.by_norm), text(row.target_norm)], passages: [p(row.cites)], events: event(row.until) };
+      return {
+        norms: [text(row.by_norm), text(row.target_norm)],
+        passages: [p(row.cites)],
+        events: eventIn(row.until),
+      };
     case "known_through":
       return { norms: [text(row.norm)], passages: [p(row.source)], events: [] };
   }
@@ -458,13 +466,17 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
  *  passages lies in, a restriction included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call is told of (`textKnown`); `null` otherwise. */
+ *  text is one the call is told of (`textKnown`), and so a known-through record whose source lies in that text; `null`
+ *  otherwise. `sees` tells how a document and an event are seen:
+ *  as they stand, or as once (`seenOnce`). */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function factSeen(
   state: NormsState,
   ctx: CallContext,
   id: string,
+  sees: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) },
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const index = factIndex(state, id);
   if (index === null) return null;
@@ -472,11 +484,13 @@ export function factSeen(
   if (row === undefined) return null;
   const named = namedBy(index.kind, row);
   if (!named.norms.every((norm) => state.normRow(ctx, norm) !== null)) return null;
-  if (!named.passages.every((one) => state.sees(ctx, one.document))) return null;
-  if (!named.events.every((one) => state.seesEvent(ctx, one))) return null;
-  if (index.kind === "portion" || index.kind === "force") {
+  if (!named.passages.every((one) => sees.document(one.document))) return null;
+  if (!named.events.every(sees.event)) return null;
+  if (index.kind === "portion" || index.kind === "force" || index.kind === "known_through") {
     const norm = state.normRow(ctx, row.norm);
-    if (norm === null || !textKnown(state, ctx, norm)) return null;
+    if (norm === null) return null;
+    const isOfText = index.kind !== "known_through" || inText(norm, json<CitedPassage>(row.source));
+    if (isOfText && !textKnown(state, ctx, norm)) return null;
   }
   return { kind: index.kind, row };
 }

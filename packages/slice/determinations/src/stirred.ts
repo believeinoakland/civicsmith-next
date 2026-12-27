@@ -1,121 +1,76 @@
 // What stirred under a determination since a member last looked, which changes no outcome; and the stamp of how it read
-// then. A thing that moved is told only to a call that sees it, and to any other that something is withheld.
+// then. A thing that moved is told only to a call that may hear of it, and of any other nothing is said.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import { flagOn } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { causesOn } from "@civicsmith/slice-reevaluation";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { normChanges } from "./changed.ts";
 import { pieceKey } from "./evidence.ts";
-import type { Eyes, Showing } from "./eyes.ts";
+import { type Eyes, wholeEyes } from "./eyes.ts";
 import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
+import { flagEvents, flagsTold, isOfTime } from "./flags.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
-import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
-import { since } from "./moves.ts";
-import { actDay } from "./norms.ts";
-import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
+  type ConsequenceKept,
+  consequenceKept,
+  type DeterminationKept,
+  figuresPinned,
+  latestLook,
+  restsAt,
+  stoodOf,
+} from "./kept.ts";
+import { actDay } from "./norms.ts";
+import {
+  type CausesRead,
   conclusionNow,
-  type EventPin,
-  eventPinNow,
-  harmReadUnder,
-  type NormPin,
-  normMovedSince,
-  normThenWhole,
-  pinIn,
-  pinOf,
+  isReopened,
   type QuestionPin,
-  readsAsItIs,
-  standingOf,
-  tookPart,
-} from "./standing.ts";
-import { idOf, type State } from "./state.ts";
+  type UnderQuestions,
+  underQuestions,
+} from "./questions.ts";
+import { goneIn } from "./shown.ts";
+import { findingKey } from "./spelling.ts";
+import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
+import type { State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
-const same = (one: unknown, other: unknown): boolean => json(one) === json(other);
 
 // ---- one thing at a time, as a call is told it ----
 
-/** Whether the record's flag on a bundle is told: where the call sees something that set it. */
-// canon:cqpe2q — A cascade flags every direct dependent
-export function flagShown(showing: Showing, bundle: string): boolean {
-  const events = flagEvents(showing.eyes.state, bundle);
-  const told = events.filter(({ source }) => showing.eyes.sees(source));
-  if (told.length < events.length) showing.leaveOut();
-  return told.length > 0;
+/** The pieces a record names that are gone from the newest copy of their document that a reader sees, each with the
+ *  copies by which they are told so (`goneIn`). */
+function piecesGone(state: State, about: string, sees: (document: string) => boolean): readonly string[] {
+  const compared = state.rows(sql`SELECT DISTINCT document, address FROM ${IN_COPY} WHERE about = ${about}`);
+  return compared
+    .map(({ document, address }) => pieceKey({ document: String(document), address: String(address) }))
+    .map((piece) => ({ piece, copies: goneIn(state, about, piece, sees) }))
+    .flatMap(({ piece, copies }) => (copies.length === 0 ? [] : [json([piece, copies])]))
+    .sort();
 }
-function flagEvents(state: State, bundle: string): readonly { readonly source: string; readonly at: string }[] {
-  const { record, whole } = state.given;
-  const read = flagOn(record, whole(), idOf(bundle));
-  if (!read.ok || read.value === null) return [];
-  const { event, setAt, later } = read.value;
-  return [{ event, at: setAt }, ...later].map((one) => ({ source: one.event.source, at: one.at }));
-}
-/** The pieces a record names that no longer stand in the newest copy of their document, of those that the reader sees, as
- *  the consumer found: of each, the document. A copy that was known at the last look tells nothing any more, and one
- *  that can't be compared yet nothing so far. */
-function piecesGone(
-  state: State,
-  about: string,
-  sees: (copy: string) => boolean,
-): readonly { document: string; piece: string }[] {
-  const latest = new Map<string, { document: string; piece: string; isGone: boolean }>();
-  for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY at, rowid`)) {
-    if (!sees(String(row.copy))) continue;
-    const document = String(row.document);
-    const copy = String(row.copy);
-    const piece = pieceKey({ document, address: String(row.address) });
-    const isGone = row.stands === 0 && !(copiesKnown(state, about, piece) ?? []).includes(copy);
-    latest.set(piece, { document, piece: json([piece, copy]), isGone });
-  }
-  return [...latest.values()].filter(({ isGone }) => isGone);
-}
-/** Of a copy that the call may not see nothing is told, since to it there is none. */
-// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
-export function piecesShown(showing: Showing, about: string): boolean {
-  const gone = piecesGone(showing.eyes.state, about, (copy) => showing.eyes.sees(copy));
-  const told = gone.filter(({ document }) => showing.eyes.sees(document));
-  if (told.length < gone.length) showing.leaveOut();
-  return told.length > 0;
-}
-/** The figures that a record names, each with what stood of it at the latest look. */
-export const figuresOf = (state: State, about: string) =>
-  (stoodOf(state, about)?.pins ?? [])
-    .filter(({ what }) => what === "figure")
-    .map(({ name, pin }) => ({
-      from: (name.startsWith("CALC-") ? { calculation: name } : { fact: name }) as C.FigureFrom,
-      pin: pin as C.FigurePin,
-    }));
+const piecesTold = (eyes: Eyes, about: string): readonly string[] =>
+  piecesGone(eyes.state, about, (document) => eyes.sees(document));
+export const piecesShown = (eyes: Eyes, about: string): boolean => piecesTold(eyes, about).length > 0;
 /** Whether a figure that a record names moved, as the call sees it. Of one that moved unseen nothing is told. */
 export const figuresMoved = (eyes: Eyes, about: string): boolean =>
-  figuresOf(eyes.state, about).some(({ from, pin }) => {
+  figuresPinned(eyes.state, about).some(({ from, pin }) => {
     const now = figureNow(eyes, from, pin);
     return now.ok && now.value.moved;
   });
 
-/** Whether a finding of ours is no longer concluded as it was, or something under it moved. What moved is asked in the
- *  reader's own call: they may see the question, and not the thing under it. */
-// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-async function questionMoved(showing: Showing, question: string, stood: QuestionPin): Promise<boolean> {
-  const { state, ctx } = showing.eyes;
-  const isReopened = stood.concluded !== null && conclusionNow(state, question) !== stood.concluded;
-  const hasMoved = since(state, "questions", stood.mark).of(new Set([question])).length > 0;
-  if (!isReopened && !hasMoved) return false;
-  if (!showing.eyes.sees(question)) {
-    showing.leaveOut();
-    return false;
-  }
-  if (isReopened) return true;
-  const standing = async (call: typeof ctx) => {
-    const read = await causesOn(state.given.reevaluating, call, idOf(question), null);
-    return read.ok && read.value.causes.length > 0;
-  };
-  if (await standing(ctx)) return true;
-  if (await standing(state.given.whole())) showing.leaveOut();
-  return false;
-}
+/** Each question of a finding of ours that a determination rests on, as it is pinned. */
+const questionsPinned = (state: State, kept: DeterminationKept): ReadonlyMap<string, QuestionPin> =>
+  new Map(
+    (stoodOf(state, kept.determination)?.pins ?? [])
+      .filter(({ what }) => what === "question")
+      .map(({ name, pin }) => [name, pinIn<QuestionPin>(pin)]),
+  );
+/** Those of them whose causes a call is told of. */
+export const questionsSeen = (eyes: Eyes, kept: DeterminationKept): readonly string[] =>
+  [...questionsPinned(eyes.state, kept).keys()].filter((question) => eyes.sees(question));
+/** What a call is told that stands under those, by the causes it was given of them (`causesRead`). */
+export const underPins = (eyes: Eyes, kept: DeterminationKept, read: CausesRead): UnderQuestions =>
+  underQuestions(eyes, questionsPinned(eyes.state, kept), read);
 
 // ---- all of it ----
 
@@ -128,51 +83,41 @@ const ORDER: readonly C.Stirred[] = Object.freeze([
   "figure_moved",
   "flagged",
 ]);
+/** Each is told by the sight of what moved, and nothing says that another may have: what is withheld is said of what the
+ *  determination names, whether or not that moved. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export const stirredShown: StirredShown = async (showing, kept) => {
-  const { state, ctx } = showing.eyes;
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const stirredShown: StirredShown = (eyes, kept, under) => {
+  const { state } = eyes;
   const look = latestLook(state, kept.determination);
-  const pins = stoodOf(state, kept.determination)?.pins ?? [];
   const told = new Set<C.Stirred>();
+  for (const [question, pin] of questionsPinned(state, kept))
+    if (isReopened(eyes, question, pin) || (under.get(question) ?? []).length > 0) told.add("finding_reopened");
   for (const { pin } of restsAt(state, look.act)) {
     const { named, newerEdition } = findingNow(state, pin);
-    if (!newerEdition) continue;
-    if (showing.eyes.sees(named.finding)) told.add("newer_edition");
-    else showing.leaveOut();
+    if (newerEdition && eyes.sees(named.finding)) told.add("newer_edition");
   }
-  for (const { name, pin } of pins.filter(({ what }) => what === "question"))
-    if (await questionMoved(showing, name, pinIn<QuestionPin>(pin))) told.add("finding_reopened");
-  // Nothing below waits, so all of it is told as it stands at one moment.
-  const day = actDay(state, kept.event);
-  for (const norm of kept.norms) {
-    const stood = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
-    if (stood === null || same(pinIn<NormPin>(stood).then, normThenWhole(state, kept, norm, day))) continue;
-    if (readsAsItIs(showing, kept, norm)) told.add("norm_reads_otherwise");
-    else showing.leaveOut();
-  }
-  const stood = pinOf(pins, "event", kept.event);
-  const now = eventPinNow(state, kept.event);
-  if (stood !== null && !same(pinIn<EventPin>(stood), now)) {
-    const read = eventOf(state.given.time, ctx, kept.event);
-    const seen = read.ok ? { when: dateGiven(read.value), took: tookPart(read.value.participants) } : null;
-    if (same(seen, now) && showing.eyes.sees(eventNow(state, kept.event))) told.add("event_moved");
-    else showing.leaveOut();
-  }
-  const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence as string);
-  if (piecesShown(showing, kept.determination)) told.add("piece_moved");
-  for (const about of [kept.determination, ...harm]) {
-    if (figuresMoved(showing.eyes, about)) told.add("figure_moved");
-    if (flagShown(showing, about)) told.add("flagged");
+  if (normChanges(eyes, kept).size > 0) told.add("norm_reads_otherwise");
+  if (piecesShown(eyes, kept.determination)) told.add("piece_moved");
+  if (figuresMoved(eyes, kept.determination)) told.add("figure_moved");
+  // The one event that a determination cites is the act's own.
+  for (const one of flagsTold(eyes, kept.determination)) told.add(isOfTime(one) ? "event_moved" : "flagged");
+  for (const { consequence } of harmReadUnder(state, kept)) {
+    if (figuresMoved(eyes, consequence)) told.add("figure_moved");
+    if (flagsTold(eyes, consequence).length > 0) told.add("flagged");
   }
   return ORDER.filter((one) => told.has(one));
 };
 
 // ---- how it read, as a stamp ----
 
-/** Of its own: the last look, how it stands and by what, and every fact that a look pins as it is now. */
-function ownNow(state: State, kept: DeterminationKept): readonly unknown[] {
+const namesOf = (events: readonly { readonly name: string }[]): readonly string[] => events.map(({ name }) => name);
+/** Of its own: the last look, how it stands and by what, every fact that a look pins as it is now, and all that was
+ *  changed or flagged since, by name; and which of that these eyes are told of. */
+function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
+  const { state } = eyes;
   const look = latestLook(state, kept.determination);
-  const pins = stoodOf(state, kept.determination)?.pins ?? [];
   const day = actDay(state, kept.event);
   const standing = standingOf(state, kept);
   return [
@@ -184,44 +129,51 @@ function ownNow(state: State, kept: DeterminationKept): readonly unknown[] {
       const { named, newerEdition } = findingNow(state, pin);
       return [findingKey(named), newerEdition];
     }),
-    kept.norms.map((norm) => {
-      const stood = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
-      const then = normThenWhole(state, kept, norm, day);
-      return [then, stood === null ? [] : normMovedSince(state, kept, norm, pinIn<NormPin>(stood), then)];
-    }),
-    eventPinNow(state, kept.event),
-    pins
-      .filter(({ what }) => what === "question")
-      .map(({ name, pin }) => {
-        const { mark } = pinIn<QuestionPin>(pin);
-        return [conclusionNow(state, name), since(state, "questions", mark).of(new Set([name]))];
-      }),
-    figuresOf(state, kept.determination).map(({ from }) => figurePin(state, from)),
-    piecesGone(state, kept.determination, () => true).map(({ piece }) => piece),
-    flagEvents(state, kept.determination),
+    kept.norms.map((norm) => normThenWhole(state, kept, norm, day)),
+    [...normChanges(wholeEyes(state, kept.project), kept).values()],
+    [...normChanges(eyes, kept).values()],
+    eventReads(state, kept.event),
+    [...questionsPinned(state, kept).keys()].map((question) => conclusionNow(state, question)),
+    figuresPinned(state, kept.determination).map(({ from }) => figurePin(state, from)),
+    piecesGone(state, kept.determination, () => true),
+    piecesTold(eyes, kept.determination),
+    namesOf(flagEvents(state, kept.determination)),
+    namesOf(flagsTold(eyes, kept.determination)),
   ];
 }
-/** Of one part of its harm: only that it is flagged, or that its figure is not what it was. A part recorded or revised
- *  thus changes nothing. */
-function partNow(state: State, { consequence }: ConsequenceKept): readonly unknown[] {
-  const moved = figuresOf(state, consequence).flatMap(({ from, pin }) => {
+/** Of one part of its harm: that something is flagged under it, each thing by itself, that a figure is not what it was,
+ *  and that a piece is told to be gone. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
+ *  the new one takes over what others are still to be told of. */
+function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
+  const { state } = eyes;
+  const { consequence } = part;
+  const firstOf = (one: ConsequenceKept): ConsequenceKept => {
+    const before = one.replaces === null ? null : consequenceKept(state, one.replaces);
+    return before === null ? one : firstOf(before);
+  };
+  const first = firstOf(part).consequence;
+  const moved = figuresPinned(state, consequence).flatMap(({ name, from, pin }) => {
     const now = figurePin(state, from);
-    return now === pin ? [] : [["figure", consequence, now]];
+    return now === pin ? [] : [["figure", first, name, now]];
   });
-  const flags = flagEvents(state, consequence);
-  return [...moved, ...(flags.length === 0 ? [] : [["flag", consequence, flags]])];
+  const told = new Set(namesOf(flagsTold(eyes, consequence)));
+  const flags = namesOf(flagEvents(state, consequence));
+  const pieces = piecesTold(eyes, consequence).map((piece) => ["piece", first, piece]);
+  return [...moved, ...pieces, ...flags.map((name) => ["flag", first, name, told.has(name)])];
 }
 const SHORT = 24;
 // canon:343836 — A write over a stale base is never silently applied
-export const seenOf: SeenOf = (state, kept) => {
+export const seenOf: SeenOf = (eyes, kept, under) => {
+  const { state } = eyes;
   const stamp = (what: unknown): string => state.sealed(kept.determination, json(what)).slice(0, SHORT);
-  const harm = harmReadUnder(state, kept).flatMap((part) => partNow(state, part));
-  return [stamp(ownNow(state, kept)), ...harm.map(stamp).sort()].join(".") as C.DeterminationSeen;
+  const harm = harmReadUnder(state, kept).flatMap((part) => partNow(eyes, part));
+  const told = [...under].map(([question, causes]) => [question, [...causes].sort()]).sort();
+  return [stamp(ownNow(eyes, kept)), stamp(told), ...harm.map(stamp).sort()].join(".") as C.DeterminationSeen;
 };
 /** A stamp holds where its own part reads the same and nothing stands of the harm now that didn't then. So a part that
  *  was revised since moves nothing, though what had moved under it was in the stamp. */
-export const seenHolds: SeenHolds = (state, kept, seen) => {
-  const [own, ...harm] = seenOf(state, kept).split(".");
-  const [ownThen, ...harmThen] = seen.split(".");
-  return own === ownThen && harm.every((one) => harmThen.includes(one));
+export const seenHolds: SeenHolds = (eyes, kept, seen, under) => {
+  const [own, told, ...harm] = seenOf(eyes, kept, under ?? new Map()).split(".");
+  const [ownThen, toldThen, ...harmThen] = seen.split(".");
+  return own === ownThen && (under === null || told === toldThen) && harm.every((one) => harmThen.includes(one));
 };

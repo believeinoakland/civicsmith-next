@@ -29,6 +29,7 @@
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-ai-catalog": "workspace:*",
     "@civicsmith/slice-ai-use": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",

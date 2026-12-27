@@ -201,10 +201,19 @@ export const datesOf = starter("slice-action-dates", (w) => {
   );
 });
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
   datesOf(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle) });
 }
 
 // ---- what `slice/action` does ----

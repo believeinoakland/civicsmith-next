@@ -4,12 +4,13 @@ import { stateReading } from "@civicsmith/intake-interpretation";
 import { setAsideDocuments } from "@civicsmith/intake-review";
 import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   browse,
   countMatches,
   countValues,
+  type FoundInThis,
   findInThis,
   findStanding,
   type SearchAnswer,
@@ -21,8 +22,10 @@ import {
 import { gated } from "../../src/gate.ts";
 import { FindState } from "../../src/state.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted, WHOLE } from "./asks.ts";
+import { docx } from "./made.ts";
 import { type CallerName, DUES, everyRow, id, TIPS, tableOf, value, type World, world } from "./support.ts";
 
+const para = (n: number) => ({ kind: "doc-para", para: n, ref: `paragraph ${n + 1}` });
 const whole = (document: string) => ({ document: document as never, extent: { kind: "document", ref: "whole" } });
 
 /** Everything find tells a caller of a word: each read, but for the instant and the opaque positions. */
@@ -263,6 +266,134 @@ export const Cases = casesObject({
       const notRead = [{ document: code, kinds: ["money"], why: "part", membersOnly: true }];
       assert.deepEqual(await amounts("run"), [[], "none_so_far", notRead]);
       assert.deepEqual(await amounts("ann"), [["$40"], "found", []]);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a text kept inside the team tells the assistant nobody it names, and each document holding one is alike undetermined":
+    async (state, env) => {
+      const w = await world(state, env);
+      const person = async (label: string) =>
+        String((await w.done("ann", createEntity, { kind: "person", label, aliases: [] })).entity);
+      const [pat, lee] = [await person("Pat Moss"), await person("Lee Hart")];
+      const [naming, silent, open] = [
+        await w.read("Pat Moss wrote it.\n\nLee Hart read it.\n", { name: "naming.txt" }),
+        await w.read("Somebody wrote it.\n\nLee Hart read it.\n", { name: "silent.txt" }),
+        await w.read("Pat Moss sent it.\n\nLee Hart read it.\n", { name: "open.txt" }),
+      ];
+      const named = (document: string, name: string, at: number) =>
+        ({ passage: { document, extent: para(at) }, text: name, key: null, name }) as const;
+      for (const document of [naming, open])
+        await w.done("ann", resolve, {
+          document,
+          references: [named(document, "Pat Moss", 0), named(document, "Lee Hart", 1)],
+        } as never);
+      await w.done("ann", resolve, { document: silent, references: [named(silent, "Lee Hart", 1)] } as never);
+      for (const document of [naming, silent])
+        w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 0);
+      const found = async (query: string, who: CallerName) => {
+        const hits = hitsOf(await searched(w, query, { lanes: ["documents"], join: "all" }, who), "documents");
+        const those = (isSure: boolean) =>
+          sorted(...hits.filter((hit) => (hit.undetermined.length === 0) === isSure).map((hit) => hit.document));
+        return [those(true), those(false)];
+      };
+      assert.deepEqual(await found(`about:${pat}`, "ann"), [sorted(naming, open), []]);
+      assert.deepEqual(await found(`about:${pat}`, "run"), [[open], sorted(naming, silent)]);
+      assert.deepEqual(await found(`-about:${pat}`, "run"), [[], sorted(naming, silent)]);
+      assert.deepEqual(await found(`about:${lee}`, "run"), [sorted(naming, silent, open), []]);
+      const values = async (who: CallerName) => {
+        const ask = asked("name:txt", { lanes: ["documents"], join: "all" });
+        const counted = await w.done(who, countValues, { ask, lane: "documents", field: "about" });
+        return [new Map(counted.values.map((one) => [one.value, one.n])), counted.undetermined];
+      };
+      const byName = (pats: number) =>
+        new Map([
+          [pat, pats],
+          [lee, 3],
+        ]);
+      assert.deepEqual(await values("ann"), [byName(2), 0]);
+      assert.deepEqual(await values("run"), [byName(1), 2]);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a column's header kept inside the team between two pages is in none that follows": async (state, env) => {
+    const w = await world(state, env);
+    const table = [
+      ["Item", "Secret levy"],
+      ["Pier", "$5"],
+      ["Quay", "$6"],
+    ];
+    const document = await w.read(docx(["It cost $9."], table), { name: "levy.docx" });
+    const page = async (after: string | null) => {
+      const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+      const { matches, next } = await w.done("run", findInThis, { ask, after, limit: 1 });
+      return { told: matches.map(({ words, read }) => [words, read.as === "column" && read.header]), next };
+    };
+    const first = await page(null);
+    assert.deepEqual(first.told, [["$9", false]]);
+    assert.deepEqual((await page(first.next)).told, [["Secret levy", "Secret levy"]]);
+    w.keptIn.set(document, (place) => place.kind === "doc-para" && [1, 2].includes(place.para));
+    // The document is gone through again from its start.
+    const again = await page(first.next);
+    assert.deepEqual([again.told, (await page(again.next)).told], [first.told, [["", null]]]);
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a header below the first row is lost to the assistant only where that header is kept inside the team": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const table = [
+      ["", ""],
+      ["Item", "Fee ($)"],
+      ["Pier", "5"],
+      ["Quay", "6"],
+    ];
+    const document = await w.read(docx(["Kept words."], table), { name: "fees.docx" });
+    const columns = async (...kept: number[]) => {
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || kept.includes(place.para));
+      const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+      const told = [];
+      for (const who of ["ann", "run"] as const) {
+        const { matches, kinds } = await w.done(who, findInThis, { ask, after: null, limit: 9 });
+        told.push([matches.map(({ words, read }) => [words, read.as === "column" && read.rows]), kinds[0]?.cameOut]);
+      }
+      return told;
+    };
+    const whole = [[["Fee ($)", 2]], "found"];
+    assert.deepEqual(await columns(0), [whole, whole]);
+    // Of the headers, "Item" is the paragraph 3 and "Fee ($)" is 4: a number is an amount by the second alone.
+    assert.deepEqual(await columns(3), [whole, whole]);
+    assert.deepEqual(await columns(4), [whole, [[], "none_so_far"]]);
+  },
+
+  // canon:r36beb — "Find in this", and browse
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a table of more text than one page reads is told a member by its columns, once, and by its cells where a text is kept":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = Array.from({ length: 420 }, (_, n) => ["word", `${n === 9 ? "$" : ""}${n}`]);
+      const table = [["Item", "Fee ($)"], ...rows];
+      const document = await w.read(docx(["Kept words."], table), { name: "long.docx" });
+      const read = async (who: CallerName, characters: number) => {
+        FindState.of(w.finding).findChars = characters;
+        const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+        const told: unknown[] = [];
+        for (let after: string | null = null; ; ) {
+          const page: FoundInThis = await w.done(who, findInThis, { ask, after, limit: 9 });
+          told.push(...page.matches.map(({ words, read: one }) => [words, one.as === "column" && one.rows]));
+          after = page.next;
+          if (after === null) return told;
+        }
+      };
+      const column = [["Fee ($)", 420]];
+      for (const who of ["ann", "run"] as const) assert.deepEqual(await read(who, 1_000), column);
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 0);
+      assert.deepEqual(await read("ann", 1_000), column);
+      assert.deepEqual(await read("run", 1_000), [["$9", false]]);
+      // One a batch longer than a page reads is found so on every page alike, and one a little shorter on none.
+      assert.deepEqual([await read("run", 2_500), await read("run", 2_900)], [[["$9", false]], column]);
     },
 
   // canon:xrdpye — A member's standing question that runs without a member's act only reads

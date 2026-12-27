@@ -280,7 +280,14 @@ import {
   preparationsResting,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
-import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
+import {
+  bindQuestionOpener,
+  CITING_ITEMS,
+  CITING_PACKAGE,
+  registerOfficeFinder,
+  startCiting,
+  VERSION_WORK,
+} from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
   memberAccounts,
@@ -750,6 +757,7 @@ import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders } from "./filings.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
+import { officeFinder } from "./offices.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -1002,6 +1010,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startLooks({ ...holds(LOOKS_PACKAGE), ...common, record: recordOf(LOOKS_PACKAGE), provenance, joined: hasJoined }),
   );
   const own = recordOf(PLANE_PACKAGE);
+  const ownOps = opsOf(PLANE_PACKAGE);
   const sees = (ctx: CallContext, document: Id<string>): boolean => heldAndVisible(own, ctx, document).ok;
   const entities = kept(
     startEntities(
@@ -2094,9 +2103,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contradictions: contradictionActs,
       publication,
       reevaluating,
+      reading,
       stances,
       importing,
       contents,
+      reviewing,
       text,
       norms,
       bindings,
@@ -2105,6 +2116,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       analysis,
       money,
+      capturing,
       held: heldCases,
     }),
   );
@@ -2561,6 +2573,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const office = officeReadAs(organisations, named);
         return { office, rule: seededOffice(organisations, ctx, office)?.rule ?? null };
       }),
+    () =>
+      registerOfficeFinder(
+        citing,
+        officeFinder({
+          ...{ ops: ownOps, clock, dimensions, text, contents, entities },
+          ...{ organisations, norms, bindings, obligations, money, time },
+        }),
+      ),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
@@ -2730,7 +2750,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the feed, last, since it reads the items of every package above ----
 
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
-  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
+  const reads = { record: own, ops: ownOps, reviewing };
   const named = nameReader(reads);
   const instanceNamed: InstanceNamer = instanceNamer({
     ...{ ...reads, named, norms, steps, acts },

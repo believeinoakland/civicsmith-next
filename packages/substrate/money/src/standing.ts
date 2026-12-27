@@ -6,6 +6,7 @@ import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
+import type * as C from "../contract.ts";
 import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, StandingSaid } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
@@ -15,7 +16,7 @@ import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, passage as passageOf, text, textOrNull } from "./shapes.ts";
-import { type MoneyState, runIn } from "./state.ts";
+import { MoneyState, runIn } from "./state.ts";
 import { STANDING_SAID } from "./tables.ts";
 import { type Field, field, tells, textTold } from "./told.ts";
 
@@ -123,11 +124,15 @@ const isRow = (row: Row): boolean => row.source_fact === null && row.sight_table
 const ofTable = (state: MoneyState, ctx: CallContext, row: Row): FactStanding | null =>
   isRow(row) ? (boundOf(state, ctx, row)?.standing ?? null) : null;
 
-/** What is said of a fact's standing, in the order in which each holds before the next: what members said, the latest
- *  first; what it was recorded with; and what its table says of its data as a whole. */
-function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<FactStanding> {
-  for (const said of [...saidRows(state, text(row.id))].reverse()) yield standingHeld(said) as FactStanding;
-  yield* [standingHeld(row), ofTable(state, ctx, row)].filter((one) => one !== null);
+type Placed = { readonly place: number; readonly said: FactStanding };
+/** What is said of a fact's standing, in the order in which each holds before the next, by its place: what members said,
+ *  the latest first; what it was recorded with; and what its table says of its data as a whole. */
+function* standings(state: MoneyState, ctx: CallContext, row: Row): Iterable<Placed> {
+  for (const said of [...saidRows(state, text(row.id))].reverse())
+    yield { place: Number(said.seq), said: standingHeld(said) as FactStanding };
+  const [recorded, table] = [standingHeld(row), ofTable(state, ctx, row)];
+  if (recorded !== null) yield { place: 0, said: recorded };
+  if (table !== null) yield { place: -1, said: table };
 }
 
 /** Whether the call may see the document of a standing's passage. */
@@ -141,11 +146,24 @@ const isSeen = (state: MoneyState, ctx: CallContext, standing: FactStanding): bo
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?: "all"): FactStanding {
-  for (const one of standings(state, ctx, row))
+  for (const { said: one } of standings(state, ctx, row))
     if (isSeen(state, ctx, one))
       return words === "all" ? one : standingTold(state, ctx, one, () => isUnquoted(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
 }
+
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+export const standingsPlaced: typeof C.standingsPlaced = (money, ctx, fact) => {
+  const state = MoneyState.of(money).serve();
+  const row = seenRow(state, ctx, fact);
+  if (row === null) return [];
+  return [...standings(state, ctx, row)]
+    .filter(({ said }) => isSeen(state, ctx, said))
+    .map(({ place, said }) => ({
+      ...{ place, standing: said.standing, why: "why" in said ? said.why : null },
+      document: passageIn(said)?.document ?? null,
+    }));
+};
 
 /** What members said of a fact's standing since it was recorded, oldest first, as far as the call may see it. */
 export function standingsSaid(state: MoneyState, ctx: CallContext, fact: string): readonly StandingSaid[] {
