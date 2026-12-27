@@ -1,6 +1,6 @@
 # Civicsmith re-architecture: handoff
 
-As of 27 December 2026, 09:40 UTC, by Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`, depth 21), which is still at work and brings this page up to date after each merge. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
+As of 27 December 2026, 09:45 UTC, by Port #27 (`session_018Bhced4gYCXcEAFj7r1ePD`, depth 21), which is still at work and brings this page up to date after each merge. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
 **Newer than this page, and governing over it,** is `scratch/p27/runs/todo-p27.md` on the branch `claude/p27-scratch`, saved every 20 minutes. Its hours are UTC; its first ones, from 07:29 to 07:44, ran up to 8 minutes ahead.
 
@@ -8,7 +8,7 @@ As of 27 December 2026, 09:40 UTC, by Port #27 (`session_018Bhced4gYCXcEAFj7r1eP
 
 ## Where the work stands
 
-**On `main` since Port #26's page,** of the rebuild: 1028 (1a, item [1020](rulings/1020.md)), 1046 (1b, [1025](rulings/1025.md)), 1048 (4a, [1031](rulings/1031.md)), 1049 (6b-1, [1028](rulings/1028.md)), 1051 (7c, [1029](rulings/1029.md)), 1047 (9a, [1024](rulings/1024.md), with [`action-answers.md`](../engineering/slices/contracts/action-answers.md)). Of Port B: the two cuts, 1030 ([1016](rulings/1016.md)) and 1032 ([1019](rulings/1019.md)); 1042, each thing worked out once in a call ([1026](rulings/1026.md)); 1029, 1031, 1038, 1045, 1050.
+**On `main` since Port #26's page,** of the rebuild: 1028 (1a, item [1020](rulings/1020.md)), 1046 (1b, [1025](rulings/1025.md)), 1048 (4a, [1031](rulings/1031.md)), 1049 (6b-1, [1028](rulings/1028.md)), 1051 (7c, [1029](rulings/1029.md)), 1047 (9a, [1024](rulings/1024.md), with [`action-answers.md`](../engineering/slices/contracts/action-answers.md)), 1052 (4b, not numbered yet). Of Port B: the two cuts, 1030 ([1016](rulings/1016.md)) and 1032 ([1019](rulings/1019.md)); 1042, each thing worked out once in a call ([1026](rulings/1026.md)); 1029, 1031, 1038, 1045, 1050.
 
 **Not on `main`:** the rest of the rebuild by which the evidence decides whether a rule was broken (item [995](rulings/995.md)), which goes first; then counsel-packets, plans, plan-replies, the assistant, its panel in `ui/ai`, `ui/action`, `ui/matter`, all written before the rebuild (of `ui/matter` one part of four). `ui/wizards` and the installer aren't begun.
 
@@ -20,14 +20,14 @@ A technical order, which the dependencies force; what is built when is Bob's to 
 
 **The load.** Bob, 26 December 2026: "We'd decided that you were going to run as many jobs as you have cores." The container has four: keep four running, of which at most two run suites; `pnpm-limit-p24.sh` sees to it. Look at the machine in a step before each start.
 
-**First these four land, by Arch's word, before another unit is opened:** 1052 (4b), 1056 (3b-2), 1060 (3b-1), then 6a.
+**First these land, by Arch's word, before another unit is opened:** 1056 (3b-2), 1060 (3b-1), then 6a. The fourth, 1052 (4b), is in.
 
 ### First: the evidence decides whether a rule was broken
 
 The design is [`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md). Each group has its paper in `docs/engineering/slices/contracts/`, with its units, their files and what waits for what:
 
 - [`determinations-answers.md`](../engineering/slices/contracts/determinations-answers.md), for 3b, in its section 8: on `main`, newer with 1060. Its rows on 6, 7, 8 and 9 are overtaken by the papers below.
-- [`case-form-answers.md`](../engineering/slices/contracts/case-form-answers.md), for 4: on `main`, newer with 1052 and 1060.
+- [`case-form-answers.md`](../engineering/slices/contracts/case-form-answers.md), for 4: on `main`, newer with 1060.
 - `case-held-answers.md`, for 6: whole on `claude/br-6` (`2148414bc`), read blind, never merged by itself; 6a brings it.
 - `claims-answers.md`, for 7: on `claude/br-7` (`237fde885`), read blind; the mends since are to be read by its next builder. Contracts without code: no pull request. Whoever builds on it takes `main`'s `slice/docket` whole.
 - [`action-answers.md`](../engineering/slices/contracts/action-answers.md), for 8 and 9: on `main`. The copy on `claude/br-8` is older.
@@ -36,17 +36,16 @@ What to do about jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port
 
 | Unit | Branch, head | State, and who must still read what | Waits for | Closes |
 |---|---|---|---|---|
-| **4b** the checks and the checker: `slice/case-judging`, `tool/case-checker` | `claude/br-4b`, `ca2e3c6b7`; **1052**, open | All read. In `ci`, `test:beside` of `slice/case-signing` once met a storage timeout (280 s; 94 s at 1048). If it is far over 94 s again, the new checks made signing slow: a fault to mend | `ci` | `ndfpsq7d8`, `n76eazfbm`, `n6yqjdpfz`, `nh9d3t5vc`, `ns6ab16fh`, `nfae49ape`, `n8trf9kr6`, `nkzgb3xjb`, `n82z7qm9t` |
-| **3b-2** one way to a determination in tests, two pull requests | `claude/br-3b2`, `861d2fc86`; **1056**, open. The second: `claude/br-3b2-b` | The first is read whole. The second (`slice/escalation`, `slice/filings`) is being written, and not pushed yet | 1052, so that that one needn't run `ci` again | none |
-| **3b-1** `slice/norm-answers`, new (`twrmqr`) | `claude/br-3b`, `9c4e858a4`; **1060**, open | Read blind and mended. A second reader reads the mends: `7af9ebbf9`, `bd464890f`, `31067feee`, and the merges `16ddf96b7`, `c012d12e5` | 1052, which it holds; that reading | `nggt5vc7n` |
-| **6a** the two files a case carries: `slice/publication`, `slice/case-preparation` | `claude/br-6a`, `5d008e81c` | Written; **read by nobody else**, so a blind reader next. Its description is ready (`units/br-6a/body.md`) | 1052, which it holds | `nagny0pt8` |
+| **3b-2** one way to a determination in tests, two pull requests | `claude/br-3b2`, `861d2fc86`; **1056**, open. The second: `claude/br-3b2-b` | The first is read whole. The second (`slice/escalation`, `slice/filings`) is being written, and not pushed yet | its `ci`, with `main` taken in | none |
+| **3b-1** `slice/norm-answers`, new (`twrmqr`) | `claude/br-3b`, `9c4e858a4`; **1060**, open | Read blind and mended. A second reader reads the mends: `7af9ebbf9`, `bd464890f`, `31067feee`, and the merges `16ddf96b7`, `c012d12e5` | that reading | `nggt5vc7n` |
+| **6a** the two files a case carries: `slice/publication`, `slice/case-preparation` | `claude/br-6a`, `5d008e81c` | Written; **read by nobody else**, so a blind reader next. Its description is ready (`units/br-6a/body.md`) | that reading | `nagny0pt8` |
 | **7a-0** a case states no member's yes: `slice/case-checks`, `slice/success-records` | `claude/br-7a0`, `75bf55be5` | Built; **read by nobody else**. No pull request; description ready (`units/br-7a0/body.md`) | nothing | `n38v5nvnb` |
 | **7a-1a** words that a rule *was* followed accuse too: `found/rule-questions`, `found/jurisdictions` | `claude/br-7a1a` | Being written, from `main`; not pushed yet | nothing | `nj1f83zzg` |
-| **7a-1b** the case goes by it: `slice/case-judging` | none | Not begun | 4b, 7a-1a | |
-| **3c** a corrected office is still bound: `substrate/norm-binding` | none | Not begun; nothing waits for it | nothing, but the four above land first | its part of `n72a0thfv` |
+| **7a-1b** the case goes by it: `slice/case-judging` | none | Not begun | 7a-1a | |
+| **3c** a corrected office is still bound: `substrate/norm-binding` | none | Not begun; nothing waits for it | nothing, but 3b-1, 3b-2 and 6a land first | its part of `n72a0thfv` |
 | **3b-3** `slice/determinations` | none | Not begun. **Before it lands, tell Arch,** who tells Port B | 3b-1, 3b-2 | |
 | **3b-4** `slice/breach-effects` | none | Not begun. A cure is of two kinds, and an act undone is told as "undone" (item [1014](rulings/1014.md)); a harm can still be said to measure zero once a rule reads as never broken ([1010](rulings/1010.md)) | 3b-3 | `nxwtyatjb`, `nytj0r2hv` |
-| **6b-2** what a case is held to: `slice/case-checks`, `slice/success-records`, `slice/case-check-forms` | none | Not begun. What it must hold: [`br-6b1.md`](../engineering/slices/port/owed/br-6b1.md) and [`br-4a.md`](../engineering/slices/port/owed/br-4a.md) | 3b-4, 4b, 6a, 7a-0 | `nnmyv6pjf`, `nktkvm16s`, `nsn7qsa4e`, `nt0hsqs9n`, `ndkzkbjm4`, `n8th21ahn`; `nv691neya` in part |
+| **6b-2** what a case is held to: `slice/case-checks`, `slice/success-records`, `slice/case-check-forms` | none | Not begun. What it must hold: [`br-6b1.md`](../engineering/slices/port/owed/br-6b1.md) and [`br-4a.md`](../engineering/slices/port/owed/br-4a.md) | 3b-4, 6a, 7a-0 | `nnmyv6pjf`, `nktkvm16s`, `nsn7qsa4e`, `nt0hsqs9n`, `ndkzkbjm4`, `n8th21ahn`; `nv691neya` in part |
 | **6c** the act undone, in the form of a case | none | Not begun. Not built if Bob answers `qxq2d4wdk` otherwise | 6b-2 | `ntsmyr4nb`, `nf2fqb2tv`, `n0m2dvfqg` |
 | **7a-2** nobody is asked; then **7b** the answer leaves what is kept | none | Not begun. 7a-2 touches `ui/document`, where Port B works: take `main` in first | 7a-0, 7a-1a; then 7a-2 | the lists in section 6 of `claims-answers.md` |
 | **8a** the statement comes into `slice/action-keeping`, `slice/action` | none | Not begun. Steps for the note that something went: [`b7-breach.md`](../engineering/slices/port/owed/b7-breach.md) | 3b-3 | `n58w9e95y`, `nv6r4x9fw` |
@@ -88,7 +87,7 @@ Nothing of it moved since Port #26. Each once the one before is on `main`, and *
 
 - **Every fresh reading of the code that decides an outcome found a false "not followed",** or a way to one. So it is read again, each time by somebody new, until a reading finds none.
 - **A conflict that GitHub reports may be stale** (1052): merge `main` in locally before you believe it.
-- **A storage timeout in `ci`** can come of a slow runner: run it again once, and compare the suites' times with those of the last run that passed. Many times slower twice is a fault.
+- **A storage timeout in `ci`** can come of a slow runner: run it again once, and compare the suites' times with those of the last run that passed. Many times slower twice is a fault. Look so at `test:beside` of `slice/case-signing`: 94 s at 1048, 280 s in the run of 1052 that failed.
 - **A note that a script leaves out is lost** with its container: see that what a unit's notes name is really on the scratch branch.
 
 **From Port #26, still so:** whatever only its writer has read, a lander's own mends too, is read by another before it merges. `ci` stops at formatting and at stale key lists: before the last push, `npx biome check --write` on the files changed, and `canon package-keys --check --since origin/main` after a fresh merge of `main`. Workers leave programs running: look at `ps` when the load is odd, and stop only what your own workers started. Before a pull request with code merges, `main` is taken in and `ci` runs once more where code has come since (item [1005](rulings/1005.md)); `merge26.sh` does it, and no auto-merge. Each unit's `left.md` says where its worker stopped: read it first.
