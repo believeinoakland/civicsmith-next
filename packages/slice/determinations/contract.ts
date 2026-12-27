@@ -353,9 +353,6 @@ export const DETERMINATIONS_MAX: {
 export type TooMany = "too_many";
 /** A text is blank, longer than its bound, or not one a document can carry. It is never cut. */
 export type TextMalformed = "text_malformed";
-/** A day is not a calendar day, `YYYY-MM-DD`, a period ends before it starts, or something said to have happened lies
- *  ahead. */
-export type DayMalformed = "day_malformed";
 
 /** What a member writes, with the mark of the machine's draft it began as, `null` for none. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
@@ -962,9 +959,9 @@ export type NothingThere = "nothing_there";
 /** The ground is a lawful demand of a kind no active profile lists. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
-/** Takes the acts that wrote what is to go, of a breach's harm and cures too, or a comparison held apart, the ground and why, and removes for good those
- *  words, and whom a consequence names as harmed with the piece that names them, wherever they show, leaving a
- *  tombstone. Who did what and when stays, and so does every outcome.
+/** Takes the acts that wrote what is to go, of a breach's harm and cures too, or a comparison held apart, the ground
+ *  and why, and removes for good those words, and whom a consequence names as harmed with the piece that names them,
+ *  wherever they show, leaving a tombstone. Who did what and when stays, and so does every outcome.
  *
  *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
  *  Every hold is asked before anything goes, then each record in one commit. What is gone already is passed over, so

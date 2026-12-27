@@ -1,5 +1,5 @@
-// The record's own flag on a determination or on a part of its harm: what set it, whom each thing that did may be told
-// to, and what a member's look settles of it, by name.
+// The record's own flag on a determination, or on a record above that hangs on one: what set it, whom each thing that did
+// may be told to, and what a member's look settles of it, by name.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { canonicalJson, parseId } from "@civicsmith/kernel-grammar";
 import { type CascadeEvent, flagOn } from "@civicsmith/kernel-record";
@@ -88,7 +88,7 @@ export function flaggedBy(eyes: Eyes, bundle: string, known: Known): readonly C.
   }));
 }
 
-/** What a determination, or a part of a harm, takes over that is made in the place of another: each thing under the flag
+/** What a determination takes over that is made in the place of another: each thing under the flag
  *  on that one which its member was not told of, and somebody else may be, where it is about the act's own event or
  *  something that the new one names too. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation

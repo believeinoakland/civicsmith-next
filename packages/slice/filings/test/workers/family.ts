@@ -39,6 +39,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 
 /** The held actions, by whose writing a test states what an act of `slice/action` would. */
@@ -172,7 +173,7 @@ export const datesOf = starter("slice-action-dates", (w) => {
       ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
       ...{ actions: actionsOf(w), holds: holdsOf(w) },
       ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
-      ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
+      ...{ time: timeOf(w), entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
       ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
       ...{
         custody: administered,

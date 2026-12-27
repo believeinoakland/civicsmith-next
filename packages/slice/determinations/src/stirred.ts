@@ -43,9 +43,9 @@ function piecesGone(state: State, about: string, sees: (document: string) => boo
 }
 const piecesTold = (eyes: Eyes, about: string): readonly string[] =>
   piecesGone(eyes.state, about, (document) => eyes.sees(document));
-export const piecesShown = (eyes: Eyes, about: string): boolean => piecesTold(eyes, about).length > 0;
+const piecesShown = (eyes: Eyes, about: string): boolean => piecesTold(eyes, about).length > 0;
 /** Whether a figure that a record names moved, as the call sees it. Of one that moved unseen nothing is told. */
-export const figuresMoved = (eyes: Eyes, about: string): boolean =>
+const figuresMoved = (eyes: Eyes, about: string): boolean =>
   figuresPinned(eyes.state, about).some(({ from, pin }) => {
     const now = figureNow(eyes, from, pin);
     return now.ok && now.value.moved;

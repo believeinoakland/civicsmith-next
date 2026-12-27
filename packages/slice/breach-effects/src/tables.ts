@@ -32,7 +32,7 @@ const table = (
     `the table ${name}`,
   );
 
-/** One act on one record: `did` is a key of `EFFECTS` (`effects.ts`); `on_bundle`, the determination or the part it is
+/** One act on one record: `did` is a key of `TELLS` (`acts.ts`); `on_bundle`, the determination or the part it is
  *  on; and `slots`, each text it wrote, by its slot, with the draft's mark. A slot named here with no row in `words`
  *  was expunged. */
 export const ACT = table(

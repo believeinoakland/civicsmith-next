@@ -213,6 +213,9 @@
       "path": "../../../../substrate/traverse"
     },
     {
+      "path": "../../../../slice/breach-effects"
+    },
+    {
       "path": "../../../../slice/determinations"
     },
     {

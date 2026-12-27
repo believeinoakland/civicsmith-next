@@ -3,10 +3,9 @@
 // `null` where not all of it can be told.
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import {
-  consequenceOf,
-  cureOf,
   type DeterminationHeld,
   determinationOf,
   type Evidence,
@@ -255,13 +254,13 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   if (one === null || one.project !== project) return null;
   // One whose words were removed for good is stated by no case, and nothing that may repeat them is shown.
   if (writtenIn(state, one.carried)("says")?.gone === "expunged") return null;
-  const { determinations, whole } = state.given;
+  const { effects, whole } = state.given;
   const { kind, id, statement } = one.of;
   // A sentence may repeat what the success itself said, which the outcome's own words leave standing.
   if (kind === "success")
     return together([wordsGone(state, id) ? [{ removed: true }] : [], shownBy(evidenceOf(state, id))]);
   if (kind === "addressed") {
-    const part = consequenceOf(determinations, whole(), id);
+    const part = consequenceOf(effects, whole(), id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;
     if (!part.ok || said === undefined) return null;
     return together([
@@ -270,7 +269,7 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
       determinationRests(state, project, part.value.determination),
     ]);
   }
-  const cure = cureOf(determinations, whole(), id);
+  const cure = cureOf(effects, whole(), id);
   if (!cure.ok) return null;
   // What cured a breach may have been found in another project. Where a later judgment finds otherwise the cure stands no
   // more, and what shows the outcome is still what the last to find it showed.

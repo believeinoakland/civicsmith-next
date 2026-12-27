@@ -9,6 +9,7 @@ import {
   type DeterminationsPosition,
   determinationsChangedAfter,
   determinationsOnFindings,
+  determinationsRebuild,
   determine,
   supersede,
 } from "@civicsmith/slice-determinations";
@@ -18,7 +19,7 @@ import { at, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { cited, concluded, draws } from "@civicsmith/world/slice-inquiry";
-import { linkCure, outcomeStands } from "../../contract.ts";
+import { breachEffectsRebuild, linkCure, outcomeStands } from "../../contract.ts";
 import { adopts, begun, day, determined, event, looked, partOf, recorded, says, seenBy } from "./support.ts";
 import { theirs } from "./theirs.ts";
 import { breachEffectsOf, determinationsOf, preparedOf, world } from "./world.ts";
@@ -188,7 +189,15 @@ export const Cases = casesObject({
     assert.deepEqual([heard(broken), (await seenBy(w, curing)).standing.is], [["unsettled"], "live"]);
     assert.equal(outcomeStands(breachEffectsOf(w), cure.cure)?.stands, false);
     await adopts(w, its, office);
-    await determined(w, { ...found, norms: [{ ...its, outcome: "unclear" }], inPlaceOf: curing });
+    const unclear = await determined(w, { ...found, norms: [{ ...its, outcome: "unclear" }], inPlaceOf: curing });
+    await w.settle();
+    assert.deepEqual(heard(broken), ["cure_moved"]);
+    // In a copy put back a cure is taken as it stands then, and what moves it afterwards is told.
+    for (const rebuilding of [determinationsRebuild(determinationsOf(w)), breachEffectsRebuild(breachEffectsOf(w))])
+      assert.deepEqual([rebuilding.tables, rebuilding.rebuild(null)], [[], null]);
+    await w.settle();
+    assert.ok(!heard(broken).includes("cure_moved"));
+    await determined(w, { ...found, inPlaceOf: unclear });
     await w.settle();
     assert.deepEqual(heard(broken), ["cure_moved"]);
   },

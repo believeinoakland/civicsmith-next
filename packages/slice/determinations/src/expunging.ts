@@ -1,5 +1,6 @@
 // Removing for good what may not be held: the words an act wrote, on a determination or on what followed its breach
-// (`slice/breach-effects`), or what a comparison held apart says. That it was done stays, by whom and when, and so does every outcome.
+// (`slice/breach-effects`), or what a comparison held apart says. That it was done stays, by whom and when, and so does
+// every outcome.
 //
 // Everything of one record goes in one commit: the rows that hold it, the document written anew without it, and every
 // earlier version of that document. The litigation hold is asked of the bundle whose rows go, or, for a comparison, of

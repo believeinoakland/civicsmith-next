@@ -238,7 +238,7 @@ function isDayPast(state: State, day: string): boolean {
   if (typeof today !== "string") throw new TypeError("breach-effects: now falls on no local day");
   return isCalendarDate(day) && day <= today;
 }
-function judgePeriod(state: State, { from, to }: C.ConsequenceAsked["period"]): Judged<true, D.DayMalformed> {
+function judgePeriod(state: State, { from, to }: C.ConsequenceAsked["period"]): Judged<true, C.DayMalformed> {
   if (from !== null && !isDayPast(state, from)) return refuse("day_malformed", atField("from"));
   if (to !== null && (!isDayPast(state, to) || (from !== null && to < from)))
     return refuse("day_malformed", atField("to"));
