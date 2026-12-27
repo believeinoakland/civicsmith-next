@@ -13,6 +13,7 @@ import { derive } from "./derive.ts";
 import { Eyes } from "./eyes.ts";
 import { answeredBy, type Letter, mayMove, sendingStands } from "./fold.ts";
 import { type HeldAction, type HeldEntry, heldAction, lettersOf, type Standing, spanOf, standingOf } from "./held.ts";
+import { tellsOfBreach } from "./judged.ts";
 import { type ActionParts, type EntryParts, isSlot, Keeping, type Slot, wordsIn } from "./parts.ts";
 import { actionShown } from "./shown.ts";
 import { runIn, type State } from "./state.ts";
@@ -84,6 +85,9 @@ export class Act {
   /** What follows of the rows, in this commit: how the action stands, its indexes, its feed and its bundle. */
   follows(): HeldAction {
     const { held, now } = derive(this.state, this.tx, this.action);
+    // The record's check reads the same of a version, and a change of statements alone may make none.
+    if (tellsOfBreach(held) && held.part("to")?.value.is !== "office")
+      throw new TypeError("action-keeping: an action that tells of a breach is to an office");
     writeBundle.follow(this.state, this.tx, this.ctx, held, now.state);
     return held;
   }
@@ -97,8 +101,8 @@ const shownTo = (state: State, ctx: CallContext, held: HeldAction): C.ActionHeld
 // ---- what an action says ----
 
 /** The parts that `ActionSays` states under their own names; the claim, and whether a reply is owed, are said below. */
-const PLAIN = ["name", "asks", "to", "copied", "partners", "contact", "press", "laws", "rests", "tier"].concat(
-  ...["confidential", "seeks", "stake"],
+const PLAIN = ["name", "asks", "to", "copied", "partners", "contact", "press", "laws", "rests", "states"].concat(
+  ...["tier", "confidential", "seeks", "stake"],
 ) as readonly (keyof ActionParts & keyof C.ActionSays)[];
 const owedAs = (owed: boolean | null): string => (owed === null ? "unsaid" : owed ? "yes" : "no");
 

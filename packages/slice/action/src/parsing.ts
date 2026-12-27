@@ -26,6 +26,7 @@ const rests: Check = listOf(
     as: oneOf("rests_on", "advances"),
   }),
 );
+const stated: Check = listOf(shape({ determination: text, norm: text, portion: orNull(text) }));
 const ground: Check = either(
   shape({ ground: is("legal_deadline"), cites: wording, day: text }),
   shape({ ground: is("irreversible_act"), what: wording, when: wording }),
@@ -42,19 +43,22 @@ const both =
   (value) =>
     checks.every((check) => check(value));
 const states: Check = both(
-  shape({
-    project: orNull(text),
-    kind: text,
-    name: wording,
-    asks: orNull(wording),
-    to: addressee,
-    rests,
-    claimsBreach: flag,
-    override: orNull(shape({ ground, reason: wording })),
-    replyOwed: orNull(flag),
-    follows: orNull(shape({ action: text, entry: orNull(text) })),
-    forStep: orNull(text),
-  }),
+  shape(
+    {
+      project: orNull(text),
+      kind: text,
+      name: wording,
+      asks: orNull(wording),
+      to: addressee,
+      rests,
+      claimsBreach: flag,
+      override: orNull(shape({ ground, reason: wording })),
+      replyOwed: orNull(flag),
+      follows: orNull(shape({ action: text, entry: orNull(text) })),
+      forStep: orNull(text),
+    },
+    { states: stated },
+  ),
   claiming("claimsBreach", "override"),
 );
 
@@ -78,6 +82,7 @@ const change: Check = either(
   shape({ set: is("seeks"), seeks: listOf(shape({ progression: text, of: text, stage: text })) }),
   shape({ set: is("stake"), stake: orNull(wording) }),
   shape({ set: is("rests"), rests }),
+  shape({ set: is("states"), states: stated }),
 );
 /** A level is judged by the act, which has a code of its own for one that is none. */
 const reasoned: Check = either(
