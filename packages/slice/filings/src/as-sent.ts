@@ -123,8 +123,8 @@ function lettersIn(state: State, document: Id<string>): readonly VersionHeld[] {
   const sent = standing.length > 0 ? standing : sentBy(state, document);
   return [...new Map(sent.map(({ version }) => [version.act, version] as const)).values()];
 }
-/** The other documents that might hold a passage still that went from a letter sent, those a call sees alone: that
- *  there is another is told of none of the rest, which is nothing the letter draws on. */
+/** The documents that might hold a passage still that went from a letter sent, the letter's own among them, those a call
+ *  sees alone: that there is another is told of none of the rest, which is nothing the letter draws on. */
 export const passageElsewhere = (eyes: Eyes, text: string): readonly InformationId[] => [
   ...new Set(
     eyes.state
@@ -438,14 +438,15 @@ function blanksOfOthers(state: State, sources: readonly Id<string>[], letters: r
  *  own, with those that a machine read labeled. Where those can't be read, or this copy can't tell a passage in them, its
  *  digest being under a secret that it doesn't hold, the letter's own words stand in their place, as left. So they do in
  *  the place of what a machine read, where no more than that, or nothing, was read of the letter there and the passage
- *  isn't in it as it was, so that it may stand there otherwise. */
+ *  isn't in it as it was, so that it may stand there otherwise. `mayStay`, where some of what goes may stand in them yet:
+ *  a few words of it, or what a machine read beneath a typed letter, of which nothing says how well. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function wordsWithout(
   state: State,
   document: Id<string>,
   read: Read | null,
   going: readonly Id<string>[],
-): PassageGoing["words"] {
+): { readonly words: PassageGoing["words"]; readonly mayStay: boolean } {
   const went = wentFrom(state, document, going);
   const versions = lettersIn(state, document);
   const sources = [...new Set([...going, ...takenFrom(state, document).map(({ source }) => source)])];
@@ -459,30 +460,35 @@ function wordsWithout(
   };
   const letters = versions.map((version) => ({ version, blanks: blanksOf(state, version, went) }));
   const blanks = [...letters.flatMap((one) => one.blanks), ...blanksOfOthers(state, sources, versions, went)];
-  const lookedThrough = (text: Bared) => located(text, blanks, ownWords(state, versions), read?.days ?? []);
+  const lookedThrough = (text: Bared, ...how: [isRead?: boolean, machine?: readonly Stretch[]]) =>
+    located(text, blanks, ownWords(state, versions), read?.days ?? [], ...how);
   const all = read === null ? null : wordsIn(read, "all");
-  const found = all === null ? null : lookedThrough(all);
+  const found = all === null || read === null ? null : lookedThrough(all, false, machineIn(read));
   const isUntold = found?.missing.some((one) => one.is === "goes" && one.secret === null) === true;
   if (read === null || all === null || found === null || isUntold)
-    return naming(wordsOfLetters(state, versions, went, false));
+    return { words: naming(wordsOfLetters(state, versions, went, false)), mayStay: false };
   const typed = wordsIn(read, "own");
-  const scanned = lookedThrough(wordsIn(read, "machine"));
+  const scanned = lookedThrough(wordsIn(read, "machine"), true);
   // The passage may stand typed elsewhere, as in an exhibit, and be misread in the letter.
   const isLost = ({ version, blanks: mine }: (typeof letters)[number]) =>
     !isTyped(state, version, typed) &&
     mine.some(({ places }) => places.some((one) => one.is === "goes" && scanned?.unsure.includes(one) !== false));
   const isAllOwn = read.isWhole && read.parts.every((one) => !one.machineRead);
   const lost = isAllOwn ? [] : letters.filter(isLost);
-  if (lost.length === 0) return naming(cutOut(all, found.found, machineIn(read)));
+  if (lost.length === 0) {
+    const isBeneath =
+      read.parts.some((one) => one.machineRead) && letters.some((one) => isTyped(state, one.version, typed));
+    return { words: naming(cutOut(all, found.found, machineIn(read))), mayStay: found.isSomeLeft || isBeneath };
+  }
   // What went before from between the lines that a machine read is named among the letter's own words.
   const named = new Set<Place>(lost.flatMap((one) => one.blanks.flatMap(({ places }) => places)));
-  const there = lookedThrough(typed)?.found ?? [];
+  const { found: there, isSomeLeft } = lookedThrough(typed) ?? { found: [], isSomeLeft: false };
   const kept = cutOut(
     typed,
     there.map((one) => (one.isNote === true && named.has(one.place) ? { ...one, isRest: true } : one)),
   );
   const words = lost.map((one) => one.version);
-  return naming([...kept, ...wordsOfLetters(state, words, went, kept.length > 0)]);
+  return { words: naming([...kept, ...wordsOfLetters(state, words, went, kept.length > 0)]), mayStay: isSomeLeft };
 }
 const wordsOfLetters = (
   state: State,
@@ -593,8 +599,13 @@ async function takeOut(
   const known: Known = new Map(sources.map((one) => [one, JSON.stringify(knownOf(state, document, one))]));
   ask(state, document, known);
   const { withholding } = state.given;
-  const remove = (from: Read | null) =>
-    removePassage(withholding, ctx, { document, words: wordsWithout(state, document, from, [...named]) });
+  const remove = async (from: Read | null) => {
+    const { words, mayStay } = wordsWithout(state, document, from, [...named]);
+    const removed = await removePassage(withholding, ctx, { document, words });
+    if (!removed.ok) return removed;
+    const { elsewhere } = removed.value;
+    return accept({ ...removed.value, elsewhere: mayStay ? [document, ...elsewhere] : elsewhere });
+  };
   let done = await remove(read === "waiting" ? null : read);
   // More words than a copy can have: the letter's alone are left.
   if (!done.ok && done.code.startsWith("over_limit_")) done = await remove(null);

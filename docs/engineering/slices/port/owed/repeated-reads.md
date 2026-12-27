@@ -58,6 +58,7 @@ That is one place for every act that checks and then checks again as it writes. 
 | 4. `action-keeping`, 5. `escalation` | None | 3 |
 | 6. `case-checks` | None | 2 |
 
+- **Jobs 1 and 2 are built** ([`b6-once.md`](b6-once.md)): `writesSoFar` of `kernel/store`; `registerWriteCount` and `onceInCall` of `kernel/ops`.
 - **Jobs 1 and 2 go to Port B #6 now,** beside the main chain. **Jobs 3 to 6 go into the rebuild of [`civicsmith-states-breach.md`](civicsmith-states-breach.md)**, right after `slice/filings` (item [995](../../../../harvest/rulings/995.md)): 3 with its job 3, 4 and 5 with its job 8, 6 with its job 6, so that each package is opened once. All of it before the trial installation.
 - **For jobs 1 and 2 no package is cut first:** both contracts have room (93,683 and 55,823 bytes of 100,000).
 - **Its price in `ci`:** nearly 150 packages rest on the first two, so their tests run again. Those two are best merged together.
