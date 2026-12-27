@@ -14,7 +14,8 @@ Written with the code, 23 December 2026. Which screens there are and how they di
 8. **What the frame leads to is said by `landmark`,** never by a screen's name: `account`, `team`, `more` and `about`. Without one the frame has no link there.
 9. **What takes time between a press and the sending is `first`:** the member's key signs, or a file goes up in parts by `send`. A choice that is no act (a filter, a language) is a field with `atOnce`.
 10. **Its tests** check keys and acts (`keysIn`, `actsIn`) of a screen drawn from given readings, in plain Node, for each state the canon names. A walk in a browser is `e2e/journeys`'.
-11. **It joins itself to the interface** in its own pull request, as `packages/ui/interface/CLAUDE.md` says. Until it does, no member meets its screens.
+11. **What an answer tells went from it is said beside it.** Where a reading has `removed`, or a field ending in `Removed`, that something read in a letter was removed is said by `removedSaid`, in no other words, and outside the list, since a list with nothing left says no more than that it is empty. A list of names to choose from says nothing of it.
+12. **It joins itself to the interface** in its own pull request, as `packages/ui/interface/CLAUDE.md` says. Until it does, no member meets its screens.
 
 ## Choices, with their tradeoffs
 

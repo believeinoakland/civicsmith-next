@@ -41,6 +41,7 @@ import {
   note,
   pager,
   period,
+  removedSaid,
   type Turned,
   tableAt,
   UNTOLD,
@@ -157,7 +158,7 @@ export const leftOutOf = ({ leftOut }: Table): ViewPart =>
 
 /** One table, by all that tells it from another, since it has no name: its document, which part of the file, its columns,
  *  how many rows, for which dates, whether a newer one or one in no order stands beside it, and who read it in when. */
-const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPart = null): View =>
+const tableRow = (table: Table, from: Reading<FileRead> | undefined, language: string, end: ViewPart = null): View =>
   row({
     key: table.key,
     mark: withIcon("document"),
@@ -175,6 +176,7 @@ const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPa
       vintageOf(table),
       newerOf(table),
       unorderedOf(table),
+      removedSaid(table.editionsRemoved, language),
       readInBy(table, from),
     ],
   });
@@ -185,7 +187,7 @@ const listed = (view: CalculationView, end: (table: Table) => ViewPart): View =>
   return state(
     atTimes(readings.tables) ?? { is: "waiting" },
     ({ given: { items, next }, more }) => [
-      layout("sheet", ...items.map((one) => tableRow(one, fileOf(more, one), end(one)))),
+      layout("sheet", ...items.map((one) => tableRow(one, fileOf(more, one), view.liking.language, end(one)))),
       pager("tables", memory.turnedTables, next, (turnedTables) => remember({ turnedTables })),
     ],
     {
@@ -222,6 +224,6 @@ export function chooseTable(view: CalculationView): View {
   const from = tables?.is === "read" ? fileOf(tables.value.more, table) : tables?.is === "waiting" ? tables : undefined;
   return together(
     strong(said("screen.calculation.table-which")),
-    layout("sheet", tableRow(table, from, choose(table, true))),
+    layout("sheet", tableRow(table, from, view.liking.language, choose(table, true))),
   );
 }

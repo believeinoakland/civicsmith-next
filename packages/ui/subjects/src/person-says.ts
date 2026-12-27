@@ -42,8 +42,10 @@ import {
   note,
   pager,
   passageNamed,
+  removedSaid,
   sortOf,
   UNTOLD,
+  wentIn,
 } from "./parts.ts";
 import { type Memory, onceMore, type Part, type PersonView, turning, unasked } from "./person-page.ts";
 import { enteredFrom, sourceIn, whomIn } from "./person-stating.ts";
@@ -57,6 +59,7 @@ function names({ entity, view }: Part): View {
   const others = entity.aliases.filter((alias) => alias !== entity.label);
   return subsection(
     "screen.person.names",
+    removedSaid(entity.removed, view.liking.language),
     layout(
       "sheet",
       row({
@@ -141,6 +144,7 @@ function ties({ entity, more, view }: Part): View {
                   moment(one.at),
                 ),
                 one.cites === null ? null : passageNamed(known, one.cites),
+                removedSaid(one.removed, view.liking.language),
                 act(OPS.withdrawRelation, {
                   key: one.id,
                   args: ({ reason }) => ({ relation: one.id, reason }),
@@ -208,6 +212,7 @@ function ties({ entity, more, view }: Part): View {
 const naming = ({ entity, more, view }: Part): View =>
   subsection(
     sortOf(entity.kind) === "person" ? "screen.person.documents" : "screen.person.documents-it",
+    wentIn(more.documents, ({ given }) => given.removed, view.liking.language),
     state(
       more.documents,
       ({ given: { items, next }, names: known }) =>
@@ -272,6 +277,7 @@ function mayName({ entity, more, view }: Part): View {
   return subsection(
     sortOf(entity.kind) === "person" ? "screen.person.may-name" : "screen.person.may-name-it",
     note("screen.person.may-name-says"),
+    wentIn(more.naming, ({ given }) => given.removed, view.liking.language),
     state(more.naming, ({ given: { items, next }, more: asked }) => {
       const rows = items.flatMap((document): readonly View[] => {
         const [held, refs] = [asked[heldKey(document)] ?? unasked, asked[refsKey(document)] ?? unasked];
