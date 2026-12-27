@@ -31,6 +31,9 @@ const days = {
 const REMOVED =
   "`removed` names a letter from which something of the event was removed, and `participantsRemoved` one from which who took part was, each with the day: say so.";
 
+const LISTED =
+  "The answer's own `removed` names a letter from which something was removed that said what happened, so that something may be missing here, and the day: say so.";
+
 /** The closed lists what a model is told names. */
 export type Lists = {
   readonly eventKinds: readonly string[];
@@ -55,7 +58,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: oneEvent,
   },
   events_for: {
-    purpose: `List the events an entity took part in or that concern it. ${REMOVED}`,
+    purpose: `List the events an entity took part in or that concern it. ${REMOVED} ${LISTED}`,
     args: record("Whose events.", {
       entity: text("The entity's id."),
       kinds: orNull(list("The kinds of event; null for all.", word("A kind.", lists.eventKinds))),
@@ -78,11 +81,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("The identifier.", { act: text("The act's older identifier.") }),
   },
   statements_of: {
-    purpose: `Read an entity's statements and communications, in order. ${REMOVED}`,
+    purpose: `Read an entity's statements and communications, in order. ${REMOVED} ${LISTED}`,
     args: record("Whose statements.", { entity: text("The entity's id."), ...days, limit: limit(500) }),
   },
   timeline: {
-    purpose: "Read a timeline over entities and events, in lanes.",
+    purpose: `Read a timeline over entities and events, in lanes. ${LISTED}`,
     args: record("What it covers.", {
       over: list("The entities' and events' ids.", text("An id."), { most: 500 }),
       ...days,
