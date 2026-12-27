@@ -12,7 +12,7 @@
 // holds the list of questions and the profile of its place, each whole. Both are Civicsmith's own, so nobody brings them:
 // they are read here from what this copy ships (`ruleFiles`), held to the digests the text states, and held with the
 // edition as texts. Published, they are never read from what is shipped again: a release that corrects a list or a
-// calendar leaves every edition's own files as they are, so an edition is worked out alike for good. A case not yet
+// calendar leaves every edition's own files as they are, so its outcomes are worked out alike for good. A case not yet
 // published that names a version this copy ships no more is refused (`rule_files_outdated`), and is prepared again.
 //
 // **What goes.** What is published is only added to, and is changed by a signed entry alone; how far its archives and
@@ -462,7 +462,8 @@ export type SignedAct = { readonly signedAt: CaseMoment; readonly delivered: Del
 export type EditionHeld = "edition_held";
 
 /** The edition is not the case's next, or what it states of the edition before is not what `nextEdition` gives now:
- *  another edition was published since it was prepared. It is prepared and signed again. */
+ *  another edition was published since it was prepared. Or what it says that an earlier edition read of a rule is not what
+ *  that one states, or it leaves that out (`readBefore` of `slice/case-document`). It is prepared and signed again. */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type EditionStale = "edition_stale";
