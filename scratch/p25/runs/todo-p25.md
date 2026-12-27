@@ -18,3 +18,9 @@
 - 02:18 984 head 1d0087ff8: 4d0a59f52 and 1d0087ff8 being READ, then merged.sh 984 (no ids). Then sm-25-a's reader.
 - 02:21 984 at 922f23170 all read; merged.sh runs. STARTED sm-25-a's reader and lander.
 - 02:23 984 (ui/home) MERGED. nw7g5vgd9 (sm-25-b) is free now, after sm-25-a.
+- 02:25 six-filings at 7e2aad1a8, joined to sm-23-g (40016e4f8); f465bcc83 and 0ade4dea1 UNREAD: one worker takes in claude/sm-b5-wh once it is in 935, then ONE reader reads all (src/cutting.ts first; does a short shared fragment that stays leak what was removed?). Then its landing. STARTED: counsel-packets, then plans, joined onto it. RUNNING: wizard-scripts, ui-action, sm-25-a, packets/plans.
+- 02:32 985 is open; see whose.
+- 02:32 985 = sm-25-a at 75fe0b290: 75f09c134, 03f89d974, e89fcd8c8 being READ; then merged.sh 985 nvz918v73,nbh710tqp,nsrcm8z9f,n8rfyvhqh,naym66txk,nm9665gwp,nrqgnx3d7,nztxs7h2v. 'Mark it done' is settled by the canon (7e02jj, 8z1fmq, 09f9kk).
+- 02:39 wizard-scripts WRITTEN and checked (fb3cde11b); its reader and lander STARTED (lands past 965/935/985).
+- 02:40 985 at 7a55fd2a4 all read; merged.sh runs. STARTED ui-case parts 4 and 5. RUNNING: ui-action, packets/plans, wizard-scripts' lander, ui-case.
+- 02:42 985 MERGED. sm-25-b (nw7g5vgd9, notes/design-nw7g5vgd9.md) free.
