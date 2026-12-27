@@ -41,7 +41,10 @@ type Stands = "settled" | "passes" | "stays";
 const READ_AGAIN = ["not_opened", "needs_memory", "stopped_here"] as const;
 const FILES_AT_ONCE = 200;
 
-function filesStand(state: State, archive: Id<string>): Stands {
+/** Each archive is read once (`done`), also one that holds another twice, or itself. */
+function filesStand(state: State, archive: Id<string>, done = new Set<string>()): Stands {
+  if (done.has(archive)) return "settled";
+  done.add(archive);
   let stands: Stands = "settled";
   for (let after: string | null = null; ; ) {
     const read: ReturnType<typeof filesInArchive> = filesInArchive(
@@ -63,7 +66,7 @@ function filesStand(state: State, archive: Id<string>): Stands {
           ? "passes"
           : entry.entry === "not_filed" || entry.document === null
             ? "stays"
-            : fileStands(state, entry.document);
+            : fileStands(state, entry.document, done);
       if (one === "stays") return one;
       if (one === "passes") stands = one;
     }
@@ -72,11 +75,11 @@ function filesStand(state: State, archive: Id<string>): Stands {
   }
 }
 /** The same of one file of it: whether it is in use, and what it holds itself. */
-function fileStands(state: State, file: Id<string>): Stands {
+function fileStands(state: State, file: Id<string>, done: Set<string>): Stands {
   const use = useOf(state.given.safety, state.given.whole(), file, null);
   if (!use.ok) return "stays";
   if (use.value.use === "held") return passes(use.value.why) ? "passes" : "stays";
-  return filesStand(state, file);
+  return filesStand(state, file, done);
 }
 
 /** Whether an archive cited as itself, which may not travel, may once a file in it was scanned or cut, as is under way.

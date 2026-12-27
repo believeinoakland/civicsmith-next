@@ -1160,8 +1160,8 @@ export type EvidenceLapsed =
  *  case rests on, and returns at once, waiting for nothing, everything of it that stands no longer, with the document
  *  it concerns; `untold` says that something could not be read. What may be told of a source, its consent included,
  *  only that member's own session can judge: with no context nothing is said of it, and whoever asks goes by
- *  `attributionsChanged` of `intake/sources`. A withdrawal names no document, and neither does a consent that lacks
- *  where the call may not see the document.
+ *  `attributionsChanged` of `intake/sources`. A withdrawal names no document, and nothing names one that the call may
+ *  not see, nor could have before it was removed.
  *
  *  It ends one chain of calls in one turn, asked by `slice/case-checks`. It is answered from the record at that instant
  *  and never from what was kept, and nothing between the answer and the act it is for waits (rule: withheld first,

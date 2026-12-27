@@ -165,6 +165,16 @@ export const Cases = casesObject({
     assert.deepEqual(await lapsed(w, draft, pins), []);
     await limit(w, minutes, [MINE]);
     for (const who of ["ann", null] as const) assert.deepEqual(await lapsed(w, draft, pins, who), ["material_removed"]);
+    // Who may not see it is told that something is, and not which.
+    const told = C.evidenceStill(evidenceOf(w), await w.as("bo"), hereOf(w, draft), pins).lapsed;
+    assert.deepEqual(
+      told.filter(({ why }) => why === "material_removed"),
+      [{ why: "material_removed", material: null }],
+    );
+    assert.deepEqual(
+      told.filter(({ material }) => material !== null),
+      [],
+    );
     assert.equal(reachedBy(await reachOf(w, draft), minutes), null);
   },
 
