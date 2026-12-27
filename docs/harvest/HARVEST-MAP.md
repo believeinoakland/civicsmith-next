@@ -1818,6 +1818,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **951** [What was taken out of a theme, and a change of owners that waits, are told by the ops beneath the screens](rulings/951.md). 27 December, a session, under Bob's delegation
 - **952** [The lowest parts of the assistant may be tried with a real AI before Civicsmith is complete, with limits and budgets first](rulings/952.md). 27 December, Bob
 - **953** [The screen of a question](rulings/953.md). 27 December, a session, under Bob's delegation
+- **954** [The comparison of like cases is built before the trial installation](rulings/954.md). 27 December, Bob
+- **955** [One fall of a strength has one id, whoever asks and whoever meets it first](rulings/955.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
