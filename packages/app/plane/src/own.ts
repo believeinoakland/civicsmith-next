@@ -262,6 +262,7 @@ import {
   wizardScriptsRebuild,
 } from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS } from "@civicsmith/substrate-analysis-proposals";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
@@ -345,6 +346,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   OBLIGATIONS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  ANALYSIS_PROPOSALS_PACKAGE,
   PATTERNS_PACKAGE,
   BIAS_PACKAGE,
   PUBLIC_DOCKET_PACKAGE,
@@ -457,6 +459,7 @@ export const READINGS: readonly OwnerReadings[] = [
   OBLIGATIONS_READINGS,
   DATASETS_READINGS,
   ANALYSIS_READINGS,
+  ANALYSIS_PROPOSALS_READINGS,
   PATTERNS_READINGS,
   BIAS_READINGS,
   PUBLIC_DOCKET_READINGS,

@@ -986,7 +986,8 @@ export type SuggestionDismissed = "suggestion_dismissed";
 
 /** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked and
  *  nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only for
- *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered.
+ *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered, and
+ *  `takenUp` says so: a member had done it already, so this call suggested nothing. Of any other `takenUp` is `false`.
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
  *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
@@ -1003,7 +1004,7 @@ export const suggestHeldCapture: Op<
     readonly reason: string;
     readonly connects: readonly string[];
   },
-  HeldSuggestion,
+  HeldSuggestion & { readonly takenUp: boolean },
   ArgumentsMalformed | DocumentUnknown | NotCollected | PurposeUnknown | WordsMalformed | SuggestionDismissed,
   "propose"
 > = suggestHeldCaptureImpl;

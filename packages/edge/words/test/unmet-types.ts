@@ -1606,6 +1606,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
+  "substrate/analysis-proposals": {
+    starting: ["RegistrationRefused"],
+  },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
     between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
