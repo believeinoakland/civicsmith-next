@@ -1,17 +1,21 @@
 // An occurrence rests on whether its source was in force on the day that sets it off, and never on the day of the read.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { attest, chooseGoverning, type Event, eventOf } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, datedFactOf, type Event, eventOf } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   liveDeadlines,
   matchOccurrence,
   type ObligationId,
+  type OccurrenceKey,
+  type OverduePosition,
   obligationsChangedAfter,
   occurrenceAt,
   occurrencesOf,
   overdueNoticed,
   overdueNow,
+  stateKnownOn,
   type Transition,
 } from "../../contract.ts";
 import {
@@ -22,12 +26,14 @@ import {
   declared,
   entity,
   event,
+  expunged,
   fields,
   firePass,
   heldFact,
   hiddenFact,
   looked,
   norm,
+  PROJECT_B,
   page,
   refusedWith,
   value,
@@ -426,5 +432,69 @@ export const Cases = casesObject({
           [`${p} ${o} ${d} ${o} ${d} ${o} ${d}`, 0, 3],
         ],
       });
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "documents of two projects tell of a source's end, each deleted later: whoever saw one is then told what they weren't for it, a passed deadline too, and nobody else hears of it":
+    async (s) => {
+      const w = await world(s);
+      const ben = { ...w.ctx.bo, sight: { projects: [PROJECT_B], skeleton: [], administers: false } } as CallContext;
+      const repeal = await event(w, "vote", "2026-01-10", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(captured(w)) };
+      const due = (date: string) => ({ basis: "window", date: day(date) });
+      const { clerk, id } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } }, due("2026-06-10"));
+      await onMeetings(w, periodIn(captured(w), "2020-01-01", "2030-12-31"), due("2026-06-22"), {
+        trigger: { kind: "event", eventKind: "meeting", entity: clerk },
+      });
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      /** Attests the day of the repeal by a document of its own, and has that govern; answers the document. */
+      const governs = async (date: string, restricted: boolean | Id<string>) => {
+        const datedFact = await heldFact(w, date, restricted);
+        await wrote(w, attest, { event: repeal.id, attestation: { datedFact, passage: null } }, w.ctx.ada);
+        const all = value(eventOf(w.time, w.ctx.ada, repeal.id)).attestations;
+        const made = all.find(({ by }) => "datedFact" in by && by.datedFact === datedFact) ?? assert.fail("attested");
+        const given = { event: repeal.id, attestation: made.id, reason: "It tells the day." };
+        await wrote(w, chooseGoverning, given, w.ctx.ada);
+        return datedFactOf(w.time, w.ctx.ada, datedFact)?.passage?.document ?? assert.fail("a document");
+      };
+      const readers = [w.ctx.ann, ben, w.ctx.bo].map((ctx) => ({ ctx, position: null as OverduePosition | null }));
+      let key: OccurrenceKey | null = null;
+      /** What each was told last, whether it is a deadline of theirs, and of how many they are noticed since. */
+      const after = async (now: string) => {
+        at(w, now);
+        await firePass(w);
+        key ??= (await read(w, id)).occurrences[0]?.key ?? assert.fail("an occurrence");
+        return readers.map((reader) => {
+          const known = value(stateKnownOn(w.obligations, reader.ctx, id as ObligationId, key as never, "2026-12-31"));
+          const { items, next } = value(overdueNoticed(w.obligations, reader.ctx, reader.position, 10));
+          reader.position = next;
+          const live = value(liveDeadlines(w.obligations)(reader.ctx)).some(({ deadline }) => deadline === key);
+          return [known?.state ?? null, live, items.length];
+        });
+      };
+      const [none, pending, taken] = [
+        [null, false, 0],
+        ["pending", true, 0],
+        ["discharged", false, 0],
+      ];
+      const first = await governs("2030-06-01", true);
+      assert.deepEqual(await after(NOW), [pending, none, none], "only one project's document keeps it in force");
+      await expunged(w, first, { ground: "confidential" });
+      assert.deepEqual(await after("2026-06-01T14:00:00Z"), [taken, none, none], "that one is deleted");
+      await governs("2030-12-31", false);
+      assert.deepEqual(await after("2026-06-01T16:00:00Z"), [pending, pending, pending], "it stands for all");
+      const second = await governs("2026-01-15", PROJECT_B);
+      assert.deepEqual(await after("2026-06-01T18:00:00Z"), [pending, taken, pending], "the other project's ends it");
+      const passed = ["overdue", true, 1];
+      assert.deepEqual(await after("2026-06-20T12:00:00Z"), [passed, taken, passed], "its day passes");
+      const [still, unmoved] = [
+        ["overdue", true, 1],
+        ["discharged", false, 1],
+      ];
+      assert.deepEqual(await after("2026-06-25T12:00:00Z"), [still, unmoved, still], "all are noticed of another");
+      await expunged(w, second, { ground: "confidential" });
+      const same = ["overdue", true, 0];
+      assert.deepEqual(await after("2026-06-25T14:00:00Z"), [same, passed, same], "that one is deleted too");
     },
 });

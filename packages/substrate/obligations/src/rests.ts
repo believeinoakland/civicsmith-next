@@ -254,7 +254,7 @@ export function isTheirs(
   gone: ReturnType<Gone>,
 ): boolean {
   const force = forceOf(row);
-  return force?.to === undefined || (force.to === "seers") === forceSeen(state, ctx, force, gone);
+  return force?.to === undefined || (force.to === "seers") === (forceSeen(state, ctx, force, gone) !== "hidden");
 }
 
 /** A recorded change as answered, with what the call is told of the source, each passage that went with a text its

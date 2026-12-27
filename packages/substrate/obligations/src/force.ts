@@ -1,7 +1,9 @@
 // Whether what an obligation rests on was in force on the day that sets an occurrence off, and what that answer rests on.
 // A norm or an order is asked of its own day, and never of the day of the reading; practice, a dependency, a
 // recommendation and a contract's clause are held as what they are, and never said to be in force or not.
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import {
   type InForceAnswer,
   knownThroughOf,
@@ -11,7 +13,7 @@ import {
   relationsAt,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
 import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
@@ -97,9 +99,11 @@ export type ForceRests = {
   readonly to?: "seers" | "others";
 };
 
+const withSight = (ctx: CallContext, projects: "all" | readonly []): CallContext =>
+  ({ ...ctx, sight: { projects, skeleton: [], administers: false } }) as unknown as CallContext;
+
 /** The call with the sight that everybody has: of no project's own material. */
-export const withoutProjects = (ctx: CallContext): CallContext =>
-  ({ ...ctx, sight: { projects: [], skeleton: [], administers: false } }) as unknown as CallContext;
+export const withoutProjects = (ctx: CallContext): CallContext => withSight(ctx, []);
 
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
  *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. */
@@ -187,20 +191,37 @@ const normsIn = (reason: unknown): readonly string[] =>
         ? Object.values(reason).flatMap(normsIn)
         : [];
 
-/** Whether a call sees all that a recorded change's word on its source turned on. */
+/** Whether a document was deleted and the call's sight is one that saw it. One that says no more whom it was limited to,
+ *  as one purged, was seen by nobody. */
+function sawGone(state: ObligationsState, ctx: CallContext, id: string): boolean {
+  const document = id as Id<string>;
+  if (bundleHeld(state.record, document) || purgedBundle(state.record, document)) return false;
+  const to = limitedTo(state.time, document);
+  return to.length > 0 && seenOrGone(state.time, ctx, document, to);
+}
+
+/** Whether a call sees all that a recorded change's word on its source turned on (`seen`), or saw it before a document of
+ *  that was deleted (`saw`), by which it stays on the line it was told; else `hidden`. A norm, an event or an attestation
+ *  that nobody sees any longer went with such a document, which then says for it who saw it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function forceSeen(
   state: ObligationsState,
   ctx: CallContext,
   { by, events }: Pick<ForceRests, "by" | "events">,
   gone: ReturnType<Gone>,
-): boolean {
-  const isSeen = (id: string): boolean => {
-    if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as NormId).ok;
-    if (id.startsWith("EVT-")) return eventOf(state.time, ctx, id).ok;
-    return state.sees(ctx, id) || goneSeen(state, ctx, gone, id);
-  };
-  return by.every(isSeen) && events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+): "seen" | "saw" | "hidden" {
+  const isNamed = (id: string): boolean => id.startsWith("STD-") || id.startsWith("EVT-");
+  const unseen = by.filter((id) => !isNamed(id) && !state.sees(ctx, id) && !goneSeen(state, ctx, gone, id));
+  if (!unseen.every((id) => sawGone(state, ctx, id))) return "hidden";
+  const isGiven = (one: CallContext, id: string): boolean =>
+    id.startsWith("STD-") ? normOf(state.norms, one, id as NormId).ok : eventOf(state.time, one, id).ok;
+  const isDated = (one: CallContext, by: DatedBy): boolean => eventSeen(state, one, by.event, datedBeside(by));
+  const names = by.filter((id) => isNamed(id) && !isGiven(ctx, id));
+  const dated = events.filter((one) => !isDated(ctx, one));
+  if (unseen.length + names.length + dated.length === 0) return "seen";
+  const whole = withSight(ctx, "all");
+  const isGone = !names.some((id) => isGiven(whole, id)) && !dated.some((one) => isDated(whole, one));
+  return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
 /** What a call is told of a recorded change's source: the answer recorded, where it sees all that this turned on; else its
@@ -212,11 +233,11 @@ export function forceSeen(
 export function forceTold(
   read: InForceRead,
   { to, holds }: ForceRests,
-  isSeen: boolean,
+  sees: ReturnType<typeof forceSeen>,
   own: () => { readonly mine: Force; readonly everybodys: Force },
 ): InForceRead | null {
-  if (to !== undefined && (to === "seers") !== isSeen) return null;
-  if (isSeen) return read;
+  if (to !== undefined && (to === "seers") === (sees === "hidden")) return null;
+  if (sees === "seen") return read;
   const { mine, everybodys } = own();
   if (holds !== "no" && mine.holds === "no" && everybodys.holds !== "no") return null;
   return "answer" in mine.read ? { ...mine.read, answer: { ...mine.read.answer, removed: [] } } : mine.read;
