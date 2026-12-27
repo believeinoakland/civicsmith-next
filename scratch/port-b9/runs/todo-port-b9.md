@@ -6,3 +6,7 @@
 - like-1089 DONE 08bf9f176; sent back once: unit 2 records discharged when the amount falls outside (like 1089). At the units' start: CLAUDE.md for policy-use, use-counts, like-cases, office-acts (package-keys --check fails without)
 - like DONE f632a8ccf. For unit 2's builder: add a member's kept match to EventOutside as notOwed shows it (decided: yes, small)
 - 13:46 J2 handed over (5a7f7bfab): assistant is MINE on claude/sm-b9-aide. aide-merge (main + nmm56qwgc), read-j1, read-j2 STARTED -> p19/b9-aide. B8 lands 1100 (behind 1099), then 1097, writes once. thntxt: write Arch when the PR opens
+- panel jobs 1-3 DONE c2f6fd00f; blind check STARTED -> p19/b9-panel/read-new.md. Then one worker: merge sm-b9-aide in, `later` lists the payer's other accounts too, findings
+- read-j1 DONE: 6 findings (all to be mended)
+- read-j2 DONE: 7. aide-mends STARTED (claude/sm-b9-aide-mends from 53e4bb3dc): all of read-j1 but 3, all of read-j2; aide-merge takes j1/3. Then merge aide-mends into sm-b9-aide. Decided j2/7: plantRequest and watchDocument out of what is offered (a public archive may save the page), followSubject stays, comment corrected
+- panel read-new.md: G1-G9; panel-mends STARTED on sm-b9-panel. Afterwards: merge sm-b9-aide (with mends) in, `later`

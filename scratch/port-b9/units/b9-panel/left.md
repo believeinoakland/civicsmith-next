@@ -1,7 +1,8 @@
-# claude/sm-b9-panel: left by the first worker, 27 December 2026
-**Done.** Part 1: the panel's five commits of claude/ui-ai-panel (d7d3bd401, d63d1f89f, 24e6de05d, ddeffac20, 902a0b450) are on the branch in order, over claude/sm-b8-aide 0614f8dcd. Dropped of them: every change to app/plane src/tools.ts and test/tools.test.ts (sm-b8-aide asks open versions and steps with their question already). In ui/shell CLAUDE.md neither `mk-morerows` nor `mk-msg` is "drawn by one screen" any more. One line of my own: app/plane src/tools.ts imports `JsonValue`.
-ui/ai, ui/shell, ui/interface, edge/words and app/plane type-check, `package-keys --check --since origin/main` is right, and the lockfile matches. **No test was run on the joined branch:** jobs 1 to 3 change ui/ai and edge/words and run theirs; ui/shell and ui/interface are to be run once before the landing (their code changed by the join).
-Part 2: paper.md here. No code of it.
-**Next.** Job 1 of paper.md, section E (what read-ddeff.md found: two of it grave, F1 and F2, and answers lost by F3 and F4); it waits for nothing. Jobs 1 to 3 change the same files, so one after another.
-**For the coordinator.** The fold on `jyarfw` (paper, C) to ask of Arch; two flaws for whoever has slice/assistant (paper, D): `quoteRun.uses`, and `answerRunWait` refusing another account of whoever pays now; `JsonValue` for claude/sm-b8-aide, which doesn't type-check without it. claude/sm-b8-aide may not land before its J2 (p19/b8-aide/account.md).
-main is ahead by 1088 (br-7a2, ui/question and edge/words) and 1098: not merged in, so that it is merged once.
+# claude/sm-b9-panel: left after jobs 1 to 3, 27 December 2026
+**Done.** Jobs 1, 2 and 3 of paper.md: every fault of read-ddeff.md (F1 to F12, N1 to N5), A1 to A12, B, C. `pnpm check` of ui/ai, edge/words, ui/shell and ui/interface passed (211 tasks, 0 failed). `package-keys --check` is right. The changed states were looked at once, light, at 380 px (bench/shot.mjs draws them side by side; icons have no size there, which is the bench's; it also doesn't show the dock itself). Not looked at: dark, and in the running app. account.md says what was decided.
+**Next.** Job 5 of paper.md: a blind check of what changed since b6b4af2a2. Then job 6, the landing, once claude/sm-b8-aide is on main: merge main (1088 and 1098 share edge/words and ui/question), `merged --dry-run`, the notices of paper.md D.
+**Job 4** waits for claude/br-3b3 (`NormShown.says`) and ui/matter.
+**For the coordinator.**
+- for-assistant.md: three mends for whoever has claude/sm-b8-aide, with file and line.
+- The fold on `jyarfw` (paper.md, C) is still to ask of Arch.
+- ui/ai now depends on slice/determinations, slice/norm-answers, substrate/entities, substrate/norm-binding and substrate/time (types alone; pnpm-lock.yaml changed).
