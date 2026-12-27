@@ -154,7 +154,15 @@ export function world(state: DurableObjectState, env: CasesEnv): World {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", standsBehind: true, forgetters });
   plansOf(w);
   authorityOf(w);
-  return w;
+  // Each call first has what was written before it stored: the platform allows one storage operation thirty seconds, and
+  // the calls of a case would otherwise be one, where in production each request is apart.
+  const apart = <Call extends (...given: never[]) => Promise<unknown>>(call: Call): Call =>
+    (async (...given: Parameters<Call>) => {
+      await state.storage.sync();
+      return call(...given);
+    }) as unknown as Call;
+  const calls = { ask: apart(w.ask), done: apart(w.done), refused: apart(w.refused), items: apart(w.items) };
+  return Object.assign(w, calls, { settle: apart(w.settle) });
 }
 
 /** A plan opened by a member, about a question. */
