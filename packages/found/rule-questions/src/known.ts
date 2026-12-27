@@ -349,8 +349,22 @@ const MONTH_SHORT = `(?:${MONTH}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\
 const DAY_LIKE = whole(
   String.raw`\p{N}{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH_SHORT}(?:,?\s+\p{N}{4})?|${MONTH_SHORT}\s+\p{N}{1,4}(?:st|nd|rd|th)?(?:,?\s+\p{N}{4})?|\p{N}{1,4}/\p{N}{1,2}/\p{N}{1,4}|\p{N}{1,2}\.\p{N}{1,2}\.\p{N}{2,4}|\p{N}{4}-\p{N}{1,2}-\p{N}{1,2}|\p{N}{1,2}/\p{N}{1,2}`,
 );
+const DATE = String.raw`(?:0?[1-9]|[12]\d|3[01])(?:st|nd|rd|th)?`;
+const GAP = String.raw`\s{0,4}`;
+const DATES = String.raw`${DATE}(?:${GAP},${GAP}${DATE}){0,30}`;
+const ITS_MONTH = String.raw`(?=(?:the\s{1,4})?${DATE}\s{1,4}(?:of\s{1,4})?${MONTH_SHORT}(?!\p{L}))`;
+const DASH = String.raw`[-\u2010-\u2015]`;
+/** The dates that take their month from the one after them, as "10 and" in "10 and 24 February 2026". A comma, or a dash
+ *  between spaces, joins two only where the first isn't some word's number, as in "Room 4, 3 March 2026". Every run is
+ *  bounded, so that the time of a search grows no faster than the text. */
+const MONTH_AFTER = new RegExp(
+  String.raw`(?<![\p{L}\p{N}.,/$£€-])${DATES}(?:${GAP},?${GAP}(?:and|&|or|to|until|through)${GAP}|${DASH}|/)${ITS_MONTH}|(?<=(?:^|[\r\n:;(]|(?<!\p{L})(?:on|of|the))${GAP})${DATES}${GAP}(?:,|${DASH})${GAP}${ITS_MONTH}`,
+  "giu",
+);
 export const dayLike = (text: string): readonly Stretch[] =>
-  [...text.matchAll(DAY_LIKE)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  [...text.matchAll(DAY_LIKE), ...text.matchAll(MONTH_AFTER)]
+    .map((m) => ({ start: m.index, end: m.index + m[0].trimEnd().length }))
+    .sort((a, b) => a.start - b.start);
 /** A day told by no date, beside a word that calls it so. */
 const DAY_TOLD =
   /(?<!\p{L})(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|yesterday|tomorrow|tonight|(?:same|next|following|previous|preceding|first|last)\s+(?:\p{L}+\s+)?day|days?\s+(?:after|before|later|earlier|following)|\p{N}{1,2}(?:st|nd|rd|th)|(?:jan|febr)uary|march|april|june|july|august|(?:septem|octo|novem|decem)ber|(?:in|during)\s+\p{N}{4}|date\s+(?:below|above|stamped|shown))(?!\p{L})/iu;

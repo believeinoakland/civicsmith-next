@@ -32,6 +32,8 @@ export type Reader = {
   readonly days: (text: string, own: Own) => readonly Value<Day>[];
   /** The days on which something was done, none taken for one that only bounds it ("posted before 3 March 2026"). */
   readonly daysOfDeed: (text: string, own: Own) => readonly Value<Day>[];
+  /** Every amount of money that stands in a text, whatever is said of it. */
+  readonly amounts: (text: string) => readonly Value<Figure>[];
   /** Every day that stands in a text, whatever is said of it. */
   readonly dates: (text: string) => readonly Value<Day>[];
   /** The same, with what looks like a day and gives none, as "2 March": its value is `null`. */
@@ -86,9 +88,15 @@ function clockNames(zone: unknown): ReadonlySet<string> {
   return names;
 }
 
-/** Makes the readings of a place, once for all the texts of one call. Where no words are held for its language nothing
- *  is found. */
+const readers = new WeakMap<Jurisdiction, Reader>();
+/** The readings of a place, made once for each: a document is asked unit by unit. */
 export function readerOf(place: Jurisdiction): Reader {
+  const known = readers.get(place) ?? makeReader(place);
+  readers.set(place, known);
+  return known;
+}
+/** Makes the readings of a place. Where no words are held for its language nothing is found. */
+function makeReader(place: Jurisdiction): Reader {
   const made = matchersOf(place.view);
   const found = languageWords(place.view);
   const words = found.ok ? found.words.words : null;
@@ -184,6 +192,7 @@ export function readerOf(place: Jurisdiction): Reader {
     held,
     sentences,
     known,
+    amounts,
     dates,
     daysSeen,
     figures: (text, own) => called(text, amounts, dates, own, "figure", figureKey),
