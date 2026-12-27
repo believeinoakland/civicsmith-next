@@ -74,7 +74,8 @@ const ELSEWHERE = {
 export const authority = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
     discoverable: "Listed: every member can see that this project exists and what it is called.",
-    hidden: "Hidden: only members who are invited can see that this project exists.",
+    hidden:
+      "Hidden: only members who are invited can see it. Administrators can see that it exists, what it is called and who owns it.",
     reporting: "Reporting",
     fixing: "Fixing a problem",
     legal: "Legal work",

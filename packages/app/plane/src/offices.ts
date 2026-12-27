@@ -19,7 +19,13 @@ import type { OfficeFinder, OfficeFound, OfficeWords } from "@civicsmith/slice-c
 import { type Contents, contentNamed } from "@civicsmith/slice-content";
 import { type CitedPassage, type Entities, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, MONEY_PACKAGE, type Money, type MoneyFact } from "@civicsmith/substrate-money";
-import { bindingTurnsOn, binds, type NormBindings, whomItBinds } from "@civicsmith/substrate-norm-binding";
+import {
+  type BindingBasis,
+  bindingTurnsOn,
+  binds,
+  type NormBindings,
+  whomItBinds,
+} from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, type Norm, type Norms, normOf, portionOf, portionsOf } from "@civicsmith/substrate-norms";
 import {
   heldUses,
@@ -256,8 +262,9 @@ class Look {
     );
   }
 
-  /** Whether what a leg rests on is a rule that binds an office today or may, or a duty that it owes. An office that was
-   *  corrected is still bound by what stands under its other ids. */
+  /** Whether what a leg rests on is a rule that binds an office today or may, or does on another day, since that of the
+   *  act isn't told, or a duty that it owes. An office that was corrected is still bound by what stands under its other
+   *  ids. */
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   mayBind(target: LegTarget, named: EntityId): boolean {
     const { organisations, bindings, obligations } = this.reads;
@@ -273,7 +280,7 @@ class Look {
       }
       return [...ids].some((id) => {
         const read = binds(bindings, this.ctx, { norm: target.norm, body: id, date: this.today() });
-        return read.ok && read.value.answer !== "benchmark";
+        return read.ok && (read.value.answer !== "benchmark" || read.value.restsOn.some(isAnotherDays));
       });
     }
     if (target.kind !== "occurrence") return false;
@@ -371,6 +378,12 @@ function both<T>(...looks: readonly Found<T>[]): Found<T> {
     looks.every(({ whole }) => whole),
   );
 }
+/** Whether something in the record puts a norm in force for a body, if not on the day asked about: as of a policy it
+ *  issued that has ended since. A case states its binding by the same (`src/cited.ts` of `slice/case-checks`). */
+const isAnotherDays = (basis: BindingBasis): boolean =>
+  "incorporatedBy" in basis
+    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+    : !("benchmark" in basis || "kindDefault" in basis);
 /** Who owes these obligations, and whom one outside government acts for. */
 const owing = (duties: readonly Obligation[]): readonly (EntityId | null)[] =>
   duties.flatMap(({ fields: { obligor, actingFor } }) => [obligor, actingFor]);

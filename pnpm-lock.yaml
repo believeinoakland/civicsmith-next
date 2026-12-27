@@ -6878,6 +6878,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -6993,9 +6996,6 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -15380,6 +15380,9 @@ importers:
       '@civicsmith/ui-intake':
         specifier: workspace:*
         version: link:../intake
+      '@civicsmith/ui-projects':
+        specifier: workspace:*
+        version: link:../projects
       '@civicsmith/ui-published':
         specifier: workspace:*
         version: link:../published
@@ -15392,6 +15395,103 @@ importers:
       '@civicsmith/ui-subjects':
         specifier: workspace:*
         version: link:../subjects
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/projects:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/slice-aspirations':
+        specifier: workspace:*
+        version: link:../../slice/aspirations
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
+      '@civicsmith/slice-bias':
+        specifier: workspace:*
+        version: link:../../slice/bias
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../../slice/case-drafts
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../slice/citing
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../../slice/docket-signing
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
+      '@civicsmith/slice-import-lens':
+        specifier: workspace:*
+        version: link:../../slice/import-lens
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../slice/inquiry
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../../slice/project-journal
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../../slice/project-stances
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../../slice/projects
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
+      '@civicsmith/slice-steps':
+        specifier: workspace:*
+        version: link:../../slice/steps
+      '@civicsmith/slice-understanding':
+        specifier: workspace:*
+        version: link:../../slice/understanding
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
     devDependencies:
       '@types/node':
         specifier: ^22
