@@ -4,3 +4,63 @@
 > civicsmith@ check /home/user/sm-b5-pdftime
 > node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/found/runtime-limits packages/found/redaction packages/edge/words
 
+--- @civicsmith/found-formats-pdf#test
+✖ failing tests:
+
+test at test/active.test.ts:584:1
+✖ a small file that opens into very many dictionaries is read through once, not at each look, and what acts among them is told (1635.49337ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        detail: null,
+        kind: 'javascript',
+        where: {
+  ...
+      },
+  +   {
+  +     detail: 'over-bound',
+  +     kind: 'unread',
+  +     where: null
+  +   }
+    ]
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b5-pdftime/packages/found/formats-pdf/test/active.test.ts:608:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { kind: 'javascript', where: [Object], detail: null }, { kind: 'rich-media', where: [Object], detail: null }, { kind: 'javascript', where: [Object], detail: null }, { kind: 'unread', where: null, detail: 'over-bound' } ],
+    expected: [ { kind: 'javascript', where: [Object], detail: null }, { kind: 'rich-media', where: [Object], detail: null }, { kind: 'javascript', where: [Object], detail: null } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test/bounds.test.ts:166:1
+✖ a direct object past the bound is absent and stated, and an input of more objects than the bound leaves the process alive and the answer within it (2024.979319ms)
+  AssertionError [ERR_ASSERTION]: ["over-bound:object_weight:16777217:16777216","xref-reconstructed","links-unread"]
+      at TestContext.<anonymous> (file:///home/user/sm-b5-pdftime/packages/found/formats-pdf/test/bounds.test.ts:178:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 188 tasks in 4.3 minutes
+  36 had passed before (1 from the shared cache, 35 from this machine's)
+  152 ran, 1 failed
+  failed: @civicsmith/found-formats-pdf#test
+  slowest: @civicsmith/found-formats-pdf#test 150 s, @civicsmith/edge-words#test 92 s, @civicsmith/found-redaction#test 82 s, @civicsmith/substrate-money-sums#typecheck 20 s, @civicsmith/found-register-files#typecheck 15 s, @civicsmith/slice-guides#typecheck 14 s, @civicsmith/ui-feed#typecheck 12 s, @civicsmith/slice-understanding#typecheck 12 s
+  136 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 2 times (The operation was aborted due to timeout): what it might have held ran as before
+  the whole output: .turbo/check-1798348157132.log
+ ELIFECYCLE  Command failed with exit code 1.
