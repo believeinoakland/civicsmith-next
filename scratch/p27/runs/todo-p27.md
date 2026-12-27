@@ -76,3 +76,4 @@
 - 10:08 1064 MERGED (6a).
 - 10:10 1065 = br-7a1a (7a-1a, 7a-1b), 2c1b23ae4, ed2f69845 and the conflict read by me; merge26.sh runs, closes nj1f83zzg, nggt5vc7n (so 1060 closes none). 1060 then: accusingUnlessGiven in laying.ts (units/br-7a1a/on-1060.md).
 - 10:10 CONTEXT 45%: no new units by Port #27. The handoff is brought up to date for Port #28 (claude/p27-handoff). I still finish: 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b, 1065. 3c is FREE for Port #28.
+- 10:13 1066 MERGED: the handoff to Port #28 is on main. Port #28 is being started. PORT #27 STILL FINISHES: 1065 (claude/br-7a1a), 1060 (claude/br-3b), claude/br-7a0, claude/br-3b2-b. Each gets here a line MERGED or HANDED OVER. filters.md (units/br-3b-1) is being written by 1060's third checker.
