@@ -22,3 +22,8 @@
 - 11:13 1078 MERGED. 1077 (10c) read by me, merge26.sh runs with nftmv9qwm. For 6b-2: flaw n4hkfp17e (coveredByForm skips rules in a review copy), ny2tzx20h. sm-28-b STARTED: nx7zavxde (slice/find), on claude/br-3c's head.
 - 11:14 1060 all read, merges (Port #27). For 3b-3's SECOND writer, tests that norm-answers lacks: a paper laid as several kinds; a hold judged again when one of several enders goes (removed.ts); overrides of the list's other laws (list.ts).
 - 11:15 1076 all read (a0c864f20 by me); merge26.sh runs with nf6cmnnnw.
+- 11:19 1076 MERGED.
+- 11:24 1077 MERGED (10c, with the paper of 10).
+- 11:33 1074 all read (b40574157 by me, no fault); merge26.sh runs, no ids. Land nothing on found/rule-questions until 1060 is in.
+- 11:33 ARCH, for ui/action when opened (from 1081, counsel-packets): pass on a theory's `proposal`, take `removed` and the refusal `words_accuse`. registerSentLetters waits for our 8a alone.
+- 11:36 br-3b3 CODE WRITTEN (first writer ended; old suites not shown to pass; judged unproven). SECOND writer (tests, judged) STARTED on claude/br-3b3; blind reader of the code beside it on claude/br-3b3-r, whose mends the writer merges.
