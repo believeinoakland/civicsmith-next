@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { crc32 } from "node:zlib";
+import { constants, crc32, deflateSync } from "node:zlib";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import * as I from "../contract.ts";
 import { pngOf } from "./build.ts";
@@ -20,6 +20,7 @@ import {
   jpegOfMarkers,
   jpegSegments,
   judge,
+  pngChunk,
   pngChunks,
   pngDeclaring,
   pngOfChunks,
@@ -783,5 +784,34 @@ test("stripping is pure: the same bytes answer the same bytes, the input unchang
     const b = I.stripMetadata(Uint8Array.from(d));
     assert.ok(a.ok && b.ok && sha(a.bytes) === sha(b.bytes), c.file);
     assert.equal(sha(d), before);
+  }
+});
+
+test("a PNG's data ends where its rows do, however it is deflated; one that says more than its rows is not stripped", () => {
+  const [w, h] = [300, 200];
+  const rows = Uint8Array.from({ length: h * (w + 1) }, (_, i) => (i % (w + 1) === 0 ? 0 : (i * i) >> ((i >> 9) % 7)));
+  const of = (data: Uint8Array) =>
+    Uint8Array.from([
+      ...pngDeclaring(w, h, 0).subarray(0, 33),
+      ...pngChunk("IDAT", [...data.subarray(0, 700)]),
+      ...pngChunk("IDAT", [...data.subarray(700)]),
+      ...pngChunk("IEND"),
+    ]);
+  const strip = (d: Uint8Array) => I.stripMetadata(d);
+  for (const [level, strategy] of [
+    [0, 0],
+    [1, 0],
+    [9, 0],
+    [9, constants.Z_FIXED],
+    [9, constants.Z_HUFFMAN_ONLY],
+  ] as const) {
+    const data = deflateSync(rows, { level, strategy });
+    const sound = strip(of(data));
+    assert.ok(sound.ok && !sound.changed, `${level} ${strategy}`);
+    const cut = strip(of(Buffer.concat([data, Buffer.from("AFTERSECRET")])));
+    assert.ok(cut.ok && cut.changed);
+    assert.deepEqual(Buffer.from(cut.bytes), Buffer.from(sound.bytes));
+    const more = strip(of(deflateSync(Buffer.concat([rows, Buffer.from("AFTERSECRET")]), { level, strategy })));
+    assert.equal(!more.ok && more.code, "image-data-corrupt");
   }
 });

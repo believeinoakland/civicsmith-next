@@ -223,13 +223,15 @@ export class Passages {
     return [...this.short].sort((a, b) => a - b);
   }
 
-  /** How often removed passages stand in a text a reader is shown, as it is or in an address's codes. */
-  shownIn(text: string): number {
+  /** How often removed passages stand in a text a reader is shown, as it is or in an address's codes; but for those of
+   *  one word that is among `own`, the format's. */
+  shownIn(text: string, own?: ReadonlySet<string>): number {
     if (this.whole.size === 0) return 0;
     const folds = [fold(text)];
     if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
     let n = 0;
-    for (const w of this.whole.values()) n += Math.max(...folds.map((f) => timesIn(f, w, Number.POSITIVE_INFINITY)));
+    for (const w of this.whole.values())
+      if (!own?.has(w.letters)) n += Math.max(...folds.map((f) => timesIn(f, w, Number.POSITIVE_INFINITY)));
     return n;
   }
 
