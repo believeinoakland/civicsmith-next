@@ -1,5 +1,5 @@
-// Removing for good what may not be held: the words an act wrote, whom a part of a harm names with the piece that names
-// them, or what a comparison held apart says. That it was done stays, by whom and when, and so does every outcome.
+// Removing for good what may not be held: the words an act wrote, on a determination or on what followed its breach
+// (`slice/breach-effects`), or what a comparison held apart says. That it was done stays, by whom and when, and so does every outcome.
 //
 // Everything of one record goes in one commit: the rows that hold it, the document written anew without it, and every
 // earlier version of that document. The litigation hold is asked of the bundle whose rows go, or, for a comparison, of
@@ -25,25 +25,14 @@ import type * as C from "../contract.ts";
 import { actOn, actOnProject } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { contentKept } from "./comparisons.ts";
-import { forgetUnnamed } from "./copies.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
-import { CAUSE_GONE } from "./effects.ts";
-import {
-  type ActorRefused,
-  actorRefused,
-  consequenceSeen,
-  cureSeen,
-  determinationSeen,
-  type Eyes,
-  mayAct,
-} from "./eyes.ts";
-import { tellUnderHold } from "./feed.ts";
-import { partReadUnder } from "./harm.ts";
-import { consequenceKept } from "./kept.ts";
+import { CAUSE_GONE, EFFECTS } from "./effects.ts";
+import { type ActorRefused, actorRefused, determinationSeen, type Eyes, mayAct } from "./eyes.ts";
+import { tell, tellUnderHold } from "./feed.ts";
 import { idOf, runIn, type State } from "./state.ts";
-import { COMPARISON, CURE, HARMED, WORDS } from "./tables.ts";
+import { COMPARISON, WORDS } from "./tables.ts";
 import { accept, either, ground, listOf, must, parser, refuse, shape, text } from "./values.ts";
-import { type ActKept, actKept, lastingReason, type Text } from "./words.ts";
+import { actKept, lastingReason, type Text } from "./words.ts";
 
 type Refusing<T, K extends string> = Outcome<T, K, OffendingItems>;
 type Asked = ArgsOf<typeof C.expungeFromDeterminations>;
@@ -70,42 +59,38 @@ type Target = {
   readonly eyes: Eyes;
   readonly over: Id<string>;
   readonly rows: readonly { readonly table: TableDeclaration; readonly key: Row }[];
+  /** An act that `slice/breach-effects` keeps, by which determination the feed names, and whether any of it stands. */
+  readonly effect: { readonly act: string; readonly told: C.DeterminationId; readonly stands: boolean } | null;
 };
+const stands = ({ rows, effect }: Target): boolean => rows.length > 0 || effect?.stands === true;
 
-/** The eyes on the record that an act is on, where the call sees that act. What was linked or ended between two
- *  determinations is seen by who sees both. */
+/** The rows of what an act wrote: a text in each of its slots; or, of an act on what a breach did or what cured it, that
+ *  `slice/breach-effects` holds it. Why something was expunged is no such text: it can't be cut later. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function eyesOnAct(state: State, ctx: CallContext, { act: id, did, on }: ActKept): Eyes | null {
-  if (did === "link_cure") return cureSeen(state, ctx, id)?.eyes ?? null;
-  if (did === "end_cure") {
-    const cure = state.row(sql`SELECT cure FROM ${CURE} WHERE ended = ${id}`);
-    return cure === null ? null : (cureSeen(state, ctx, cure.cure)?.eyes ?? null);
-  }
-  return (determinationSeen(state, ctx, on) ?? consequenceSeen(state, ctx, on))?.eyes ?? null;
-}
-/** The rows of what an act wrote: a text in each of its slots, and the person that the part it made names. Why something
- *  was expunged is no such text: it can't be cut later. */
 function ofAct(state: State, ctx: CallContext, id: string): Target | null {
   const kept = actKept(state, id);
-  if (kept === null || kept.on === null || kept.did === "expunge") return null;
+  if (kept === null) {
+    const wrote = state.effects?.wrote(ctx, id) ?? null;
+    const seen = wrote === null ? null : determinationSeen(state, ctx, wrote.told);
+    return wrote === null || seen === null
+      ? null
+      : { eyes: seen.eyes, over: wrote.over, rows: [], effect: { act: id, told: wrote.told, stands: wrote.stands } };
+  }
+  if (kept.on === null || kept.did === "expunge") return null;
   const { on, slots } = kept;
-  const eyes = eyesOnAct(state, ctx, kept);
-  const part = consequenceKept(state, on);
-  const isOfPerson = part?.act === kept.act && part.affected.is === "person";
-  if (eyes === null || (Object.keys(slots).length === 0 && !isOfPerson)) return null;
-  const words = state
+  const eyes = determinationSeen(state, ctx, on)?.eyes ?? null;
+  if (eyes === null || Object.keys(slots).length === 0) return null;
+  const rows = state
     .rows(sql`SELECT slot FROM ${WORDS} WHERE act = ${id} ORDER BY slot`)
     .map(({ slot = null }) => ({ table: WORDS, key: { act: id, slot, on_bundle: on } }));
-  const harmed = state.rows(sql`SELECT 1 AS one FROM ${HARMED} WHERE consequence = ${isOfPerson ? on : ""}`);
-  const rows = [...words, ...harmed.map(() => ({ table: HARMED, key: { consequence: on } }))];
-  return { eyes, over: idOf(on), rows };
+  return { eyes, over: idOf(on), rows, effect: null };
 }
 function ofComparison(state: State, ctx: CallContext, proposal: string): Target | null {
   const kept = contentKept(state, ctx, proposal);
   if (kept === null) return null;
   const { eyes, table } = kept;
   const rows = table === null ? [] : [{ table, key: { proposal, project: eyes.project } }];
-  return { eyes, over: eyes.project, rows };
+  return { eyes, over: eyes.project, rows, effect: null };
 }
 type Found = { readonly over: Id<string>; readonly asked: readonly What[] };
 /** Everything named, by the record it is of; or why it can't go: each that never held words here or that the caller may
@@ -176,13 +161,12 @@ type Removing = {
   readonly hold: HoldAnswer;
   readonly why: Text;
 };
-/** Takes the rows out, with what else is kept of the piece that named a person. */
+/** Takes the rows out. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-function takeRows(state: State, { tx, ctx, ground: on, hold }: Removing, rows: Target["rows"]): Barred | null {
+function takeRows({ tx, ctx, ground: on, hold }: Removing, rows: Target["rows"]): Barred | null {
   for (const { table, key } of rows) {
     const barred = barring(expunge(tx, table, key, on, ctx.caller, hold));
     if (barred !== null) return barred;
-    if (table === HARMED) forgetUnnamed(state, tx, String(key.consequence));
   }
   return null;
 }
@@ -192,20 +176,31 @@ function take(state: State, removing: Removing, over: Id<string>, targets: reado
   const { tx, ctx, ground: on, hold, why } = removing;
   const rows = new Map(targets.flatMap((one) => one.rows).map((row) => [JSON.stringify(row.key), row]));
   const [first] = targets;
-  if (first === undefined || rows.size === 0) return null;
+  if (first === undefined || !targets.some(stands)) return null;
   const { eyes } = first;
-  const barred = takeRows(state, removing, [...rows.values()]);
+  const effects = targets.flatMap((one) => one.effect ?? []);
+  const barred =
+    takeRows(removing, [...rows.values()]) ??
+    (effects.length === 0
+      ? null
+      : (state.effects?.remove(
+          tx,
+          ctx,
+          effects.map(({ act: id }) => id),
+          { ground: on, hold, reason: why.words },
+        ) ?? null));
   if (barred !== null) return barred;
   const texts = new Map([["reason", why] as const]);
   if (over === eyes.project) {
     for (const { proposal = null } of [...rows.values()].map(({ key }) => key))
       runIn(tx, sql`UPDATE ${COMPARISON} SET state = 'expunged' WHERE proposal = ${proposal}`);
     actOnProject(state, tx, eyes, texts);
+  } else if (effects[0] !== undefined && effects[0].told !== over) {
+    // A part of a harm is a record of its own, whose document and history went with its words.
+    tell(state, tx, { determination: effects[0].told, project: eyes.project }, EFFECTS.expunge.tells);
   } else {
-    const part = consequenceKept(state, over);
     const isCause = [...rows.values()].some(({ table, key }) => table === WORDS && key.slot === "cause");
-    const told = part === null ? over : partReadUnder(state, part);
-    actOn(state, tx, eyes, "expunge", over, told, texts, { tells: isCause ? CAUSE_GONE : undefined });
+    actOn(state, tx, eyes, "expunge", over, over, texts, { tells: isCause ? CAUSE_GONE : undefined });
     renewBundle(state, tx, ctx, over);
     const [version, ...more] = earlierVersions(state, over);
     const history = { bundle: over, ground: on, hold };
@@ -231,7 +226,7 @@ export const runExpunge: RunOf<typeof C.expungeFromDeterminations> = async (stat
   if (wrong !== null) return refuse(wrong);
   const all = found(state, ctx, asked.what);
   if (!all.ok) return all;
-  const due: readonly Found[] = all.value.filter((one) => one.found.some(({ rows }) => rows.length > 0));
+  const due: readonly Found[] = all.value.filter((one) => one.found.some(stands));
   const { store } = state.given;
   const onlyOf = (bundle: Id<string>): OneBundle => ({ form: "bundle", bundle });
   for (const { over } of due) {

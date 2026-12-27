@@ -1,9 +1,8 @@
 // The tables of every section. No statement applies a call's sight, so every read does (`eyes.ts`).
 //
-// Each row goes, in a purge and before an expunging's litigation hold, with the bundle whose own act wrote it: a
-// determination (with its looks and the cures of its breach), or one part of a harm (with what was said of it). What
-// is of a comparison goes with its project. Words, and a person named as harmed, stand in tables of their own, so that
-// they can be expunged and what was done stays.
+// Each row goes, in a purge and before an expunging's litigation hold, with the determination whose own act
+// wrote it, its looks among them. What is of a comparison goes with its project. Words stand in a table of their own, so
+// that they can be expunged and what was done stays.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -34,8 +33,7 @@ const table = (
 
 // ---- acts and their words ----
 
-/** One act on one record: `did` is a key of `EFFECTS` (`effects.ts`); `on_bundle`, the determination or the part it is
- *  on; and `slots`, each text it wrote, by its slot, with the draft's mark. A slot named here with no row in `words`
+/** One act on one record: `did` is a key of `EFFECTS` (`effects.ts`); `on_bundle`, the determination it is on; and `slots`, each text it wrote, by its slot, with the draft's mark. A slot named here with no row in `words`
  *  was expunged. */
 export const ACT = table(
   "act",
@@ -98,7 +96,7 @@ export const RESTS = table(
   "exported",
 );
 /** What else stood at one look: `what` it is (`StoodWhat` of `kept.ts`), `name`, which of them, and what stood of it.
- *  `about` is the determination or the part of its harm that names it. */
+ *  `about` is the determination that names it. */
 export const STOOD = table(
   "stood",
   (t) => [
@@ -119,58 +117,6 @@ export const NORM_FELL = table(
   ],
   "determination",
   "exported",
-);
-
-// ---- what a breach did, and what cured it ----
-
-/** One part of a harm, under the determination it was recorded on; under which it is read now is worked out from the
- *  line. `replaces` is unique, so a part is replaced once. `entity` is of any arm but a person, who stands in
- *  `harmed`. */
-export const CONSEQUENCE = table(
-  "consequence",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, consequence TEXT NOT NULL UNIQUE, determination TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, affected TEXT NOT NULL, entity TEXT, measure TEXT NOT NULL, extent TEXT NOT NULL, period_from TEXT, period_to TEXT, question TEXT, answer TEXT, replaces TEXT UNIQUE, act TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
-    sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
-  ],
-  "consequence",
-  "exported",
-);
-export const HARMED = table(
-  "harmed",
-  (t) => [
-    sql`CREATE TABLE ${t} (consequence TEXT PRIMARY KEY, entity TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL)`,
-  ],
-  "consequence",
-  "exported",
-  ["consequence"],
-);
-export const STATEMENT = table(
-  "statement",
-  (t) => [
-    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, consequence TEXT NOT NULL, addressed INTEGER NOT NULL, how TEXT, shown_by TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (consequence)`,
-  ],
-  "consequence",
-  "exported",
-);
-/** A cure is named by the act that linked it. */
-export const CURE = table(
-  "cure",
-  (t) => [
-    sql`CREATE TABLE ${t} (cure TEXT PRIMARY KEY, breach TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, cured_by TEXT NOT NULL, ended TEXT)`,
-    sql`CREATE INDEX ${t}_of ON ${t} (breach)`,
-    sql`CREATE INDEX ${t}_by ON ${t} (cured_by)`,
-  ],
-  "breach",
-  "exported",
-);
-/** Whether a cure stood when that was last told, so that whatever moves it is told once. How it stands is worked out. */
-export const CURE_TOLD = table(
-  "cure_told",
-  (t) => [sql`CREATE TABLE ${t} (cure TEXT PRIMARY KEY, breach TEXT NOT NULL, stands INTEGER NOT NULL)`],
-  "breach",
-  "never",
 );
 
 // ---- comparisons ----
@@ -281,11 +227,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RESTS,
   STOOD,
   NORM_FELL,
-  CONSEQUENCE,
-  HARMED,
-  STATEMENT,
-  CURE,
-  CURE_TOLD,
   COMPARISON,
   COMPARISON_WORDS,
   COMPARISON_USED,

@@ -1278,6 +1278,18 @@ export const determinationSight: (
   id: unknown,
 ) => { readonly determination: DeterminationId; readonly gate: ProjectGate; readonly kept: readonly string[] } | null =
   beneath.determinationSight;
+/** Takes the handle, the call's context, a determination it sees, where a figure of a record that hangs on it is from, and
+ *  what stood of it; and answers as `figureNow`, with `now`, what stands of it for the whole record. */
+export const figureOnDetermination: (
+  determinations: Determinations,
+  ctx: CallContext,
+  determination: Id<string>,
+  from: FigureFrom,
+  stood: FigurePin | null,
+) => Outcome<
+  { readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin; readonly now: FigurePin },
+  FigureRefused
+> = beneath.figureOnDetermination;
 /** One thing under the record's flag on a bundle: its name, alone of its kind; what set it off; whether it is that a day
  *  moved or a participant was corrected; and whether the call may be told of it. */
 export type Flagged = {

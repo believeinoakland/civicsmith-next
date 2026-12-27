@@ -37,17 +37,22 @@ function eventIn(name: string): FlagEvent {
  *  settled. */
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagEvents(state: State, bundle: string): readonly FlagEvent[] {
-  const { record, whole } = state.given;
-  const read = flagOn(record, whole(), idOf(bundle));
-  const flag = read.ok ? read.value : null;
   const kept = (what: "settled" | "flagged") =>
     state
       .rows(sql`SELECT DISTINCT name FROM ${STOOD} WHERE about = ${bundle} AND what = ${what} ORDER BY name`)
       .map(({ name }) => String(name));
-  const settled = new Set(kept("settled"));
+  return eventsUnder(state, bundle, { settled: kept("settled"), flagged: kept("flagged") });
+}
+type Known = { readonly settled: readonly string[]; readonly flagged: readonly string[] };
+/** The same of any bundle, by what is settled there and what it took over. */
+function eventsUnder(state: State, bundle: string, known: Known): readonly FlagEvent[] {
+  const { record, whole } = state.given;
+  const read = flagOn(record, whole(), idOf(bundle));
+  const flag = read.ok ? read.value : null;
+  const settled = new Set(known.settled);
   const under = flag === null ? [] : [{ event: flag.event, at: flag.setAt }, ...flag.later];
   const events = [
-    ...kept("flagged").map(eventIn),
+    ...known.flagged.map(eventIn),
     ...under.map(({ event: { source, cause }, at }) => ({
       ...{ source, cause, at },
       name: nameOf({ source, cause, at }),
@@ -59,16 +64,28 @@ export function flagEvents(state: State, bundle: string): readonly FlagEvent[] {
  *  question, as the question's owner does; and anything else where the call sees what set the flag. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
-export function flagsTold(eyes: Eyes, bundle: string): readonly FlagEvent[] {
-  const { state, ctx } = eyes;
-  const { time, reading } = state.given;
-  return flagEvents(state, bundle).filter((one) => {
+export const flagsTold = (eyes: Eyes, bundle: string): readonly FlagEvent[] =>
+  flagEvents(eyes.state, bundle).filter(isTold(eyes));
+const isTold =
+  (eyes: Eyes) =>
+  (one: FlagEvent): boolean => {
+    const { state, ctx } = eyes;
+    const { time, reading } = state.given;
     const { source, cause, at } = one;
     if (isOfTime(one)) return !eyes.tellsOfSource(source) && eventMovesSeen(time, ctx, [{ source, at }])[0] === "seen";
     if (!eyes.sees(source)) return false;
     const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
     return !isAct || movesSeen(reading, ctx, source, [at])[0] === "seen";
-  });
+  };
+/** What stands under the flag on a bundle that hangs on a determination, and whether a call is told of each. */
+export function flaggedBy(eyes: Eyes, bundle: string, known: Known): readonly C.Flagged[] {
+  const told = isTold(eyes);
+  return eventsUnder(eyes.state, bundle, known).map((one) => ({
+    name: one.name,
+    source: one.source,
+    ofTime: isOfTime(one),
+    told: told(one),
+  }));
 }
 
 /** What a determination, or a part of a harm, takes over that is made in the place of another: each thing under the flag

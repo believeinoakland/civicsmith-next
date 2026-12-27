@@ -1,5 +1,6 @@
 // What members say of what a breach did: a part of the harm, another in its place, and whether one was put right; and
 // the read of all of it.
+
 import { compareDecimals, decimalText, parseDecimal } from "@civicsmith/found-calc";
 import { isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { extentCovers, readExtent } from "@civicsmith/found-passages";
@@ -7,18 +8,17 @@ import { instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
+import type * as D from "@civicsmith/slice-determinations";
+import { DETERMINATIONS_MAX } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type { Value } from "@civicsmith/substrate-analysis";
 import { type EntityId, entityOf, referencesIn } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { acting, actOn, clearFlag, makeConsequence, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
-import { piecesStated } from "./copies.ts";
-import { type ArgsOf, act, DETERMINATIONS_MAX, look, type RunOf } from "./declare.ts";
+import { type ArgsOf, act, BREACH_EFFECTS_PARTS_MAX, look, type RunOf } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
 import { consequenceSeen, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
-import { figureName, figureNow } from "./figures.ts";
-import { leftUnderFlag } from "./flags.ts";
 import { allAddressed, answerNow, consequenceShown, countedApart, partReadUnder, totalsOf } from "./harm.ts";
 import {
   type AffectedKept,
@@ -26,18 +26,14 @@ import {
   type ConsequenceStated,
   consequenceKept,
   copiesKnown,
-  type DeterminationKept,
-  determinationKept,
   type ExtentKept,
   keepStood,
   type MeasureKept,
-  type NormKept,
   type Pinned,
   replacedBy,
 } from "./kept.ts";
-import { zoneOf } from "./norms.ts";
-import { copiesTakenOver, settledFrom } from "./shown.ts";
-import { breachActedOn, harmEverUnder, harmReadUnder } from "./standing.ts";
+import { breachActedOn, harmEverUnder, harmReadUnder, type InLine, lineOf, type NormInLine } from "./line.ts";
+import { copiesTakenOver, figureName, figureNow, leftUnderFlag, piecesStated, settledFrom } from "./moved.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { STATEMENT } from "./tables.ts";
 import {
@@ -120,10 +116,10 @@ type Texts = Map<Slot, Text>;
 /** Takes a text into the slot of the act, or answers why it can't be. */
 function take(
   texts: Texts,
-  given: C.Wording,
+  given: D.Wording,
   slot: Slot,
   bound: "statement" | "note",
-): Judged<true, C.TextMalformed | "arguments_malformed"> {
+): Judged<true, D.TextMalformed | "arguments_malformed"> {
   const taken = textOf(given, slot === "undetermined" ? "why" : slot, bound);
   if (!taken.ok) return taken;
   texts.set(slot, taken.value);
@@ -148,7 +144,7 @@ function judgeAffected(
   pieces: Pieces,
   asked: C.AffectedAsked,
   texts: Texts,
-): Judged<AffectedKept, C.ConsequenceRefused | C.TextMalformed | "arguments_malformed"> {
+): Judged<AffectedKept, C.ConsequenceRefused | D.TextMalformed | "arguments_malformed"> {
   const held = asked.entity === null ? null : entityOf(eyes.state.given.entities, eyes.ctx, asked.entity);
   if (held !== null && !held.ok) return refuse("entity_unknown", about(String(asked.entity)));
   const isPerson = held?.value.kind === "person";
@@ -171,7 +167,7 @@ function judgeAffected(
 function judgeMeasure(
   asked: C.MeasureAsked,
   texts: Texts,
-): Judged<MeasureKept, C.AmountMalformed | C.TextMalformed | "arguments_malformed"> {
+): Judged<MeasureKept, C.AmountMalformed | D.TextMalformed | "arguments_malformed"> {
   if ("each" in asked) {
     const each = take(texts, asked.each, "each", "note");
     return each.ok ? accept({ in: asked.in }) : each;
@@ -200,7 +196,7 @@ function judgeExtent(
   asked: C.ExtentAsked,
   measure: C.MeasureAsked,
   texts: Texts,
-): Judged<ExtentJudged, C.ConsequenceRefused | C.TextMalformed | "arguments_malformed"> {
+): Judged<ExtentJudged, C.ConsequenceRefused | D.TextMalformed | "arguments_malformed"> {
   if (asked.state === "undetermined") {
     const why = take(texts, asked.why, "undetermined", "statement");
     return why.ok ? accept({ extent: { state: "undetermined" }, stood: [] }) : why;
@@ -231,13 +227,18 @@ function judgeExtent(
 /** The first day of any place, where the team's profiles state no zone: a day is refused as lying ahead only where it
  *  surely does. */
 const FIRST_ZONE = "Etc/GMT-14";
+/** The zone a day is read in: the team's jurisdiction's, `null` where its profiles state none or don't agree. */
+function zoneOf(state: State): string | null {
+  const zone = state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
+  return typeof zone?.value === "string" ? zone.value : null;
+}
 /** An end of the harm's period: a day of the calendar that is no day to come, since the harm is said to have happened. */
 function isDayPast(state: State, day: string): boolean {
   const today = localDay(instantAt(state.given.clock.now(), "second"), zoneOf(state) ?? FIRST_ZONE);
-  if (typeof today !== "string") throw new TypeError("determinations: now falls on no local day");
+  if (typeof today !== "string") throw new TypeError("breach-effects: now falls on no local day");
   return isCalendarDate(day) && day <= today;
 }
-function judgePeriod(state: State, { from, to }: C.ConsequenceAsked["period"]): Judged<true, C.DayMalformed> {
+function judgePeriod(state: State, { from, to }: C.ConsequenceAsked["period"]): Judged<true, D.DayMalformed> {
   if (from !== null && !isDayPast(state, from)) return refuse("day_malformed", atField("from"));
   if (to !== null && (!isDayPast(state, to) || (from !== null && to < from)))
     return refuse("day_malformed", atField("to"));
@@ -270,7 +271,7 @@ type PartJudged = {
 async function prepare(
   { state, ctx }: Eyes,
   { affected, extent }: C.ConsequenceAsked,
-): Promise<Judged<Pieces, C.TooMany>> {
+): Promise<Judged<Pieces, D.TooMany>> {
   const restsOn = extent.state === "assessed" ? extent.restsOn : [];
   if (restsOn.length > DETERMINATIONS_MAX.evidence)
     return refuse("too_many", overBound("restsOn", restsOn.length, DETERMINATIONS_MAX.evidence));
@@ -282,10 +283,10 @@ async function prepare(
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
 function judgePart(
   eyes: Eyes,
-  { norm, portion }: NormKept,
+  { norm, portion }: NormInLine,
   asked: C.ConsequenceAsked,
   pieces: Pieces,
-): Judged<PartJudged, C.ConsequenceRefused | C.TextMalformed | "arguments_malformed"> {
+): Judged<PartJudged, C.ConsequenceRefused | D.TextMalformed | "arguments_malformed"> {
   const texts: Texts = new Map();
   const affected = judgeAffected(eyes, pieces, asked.affected, texts);
   if (!affected.ok) return affected;
@@ -313,7 +314,7 @@ function judgePart(
 }
 const keptPart = (state: State, consequence: string): ConsequenceKept => {
   const part = consequenceKept(state, consequence);
-  if (part === null) throw new TypeError("determinations: a part that isn't kept");
+  if (part === null) throw new TypeError("breach-effects: a part that isn't kept");
   return part;
 };
 
@@ -335,8 +336,8 @@ export const runRecord: RunOf<typeof C.recordConsequence> = (state, ctx, { deter
     ({ eyes }) => prepare(eyes, states),
     (tx, { eyes, kept, breach }, pieces) => {
       const size = harmReadUnder(state, kept).length + 1;
-      if (size > DETERMINATIONS_MAX.parts)
-        return refuse("too_many", overBound("parts", size, DETERMINATIONS_MAX.parts));
+      if (size > BREACH_EFFECTS_PARTS_MAX)
+        return refuse("too_many", overBound("parts", size, BREACH_EFFECTS_PARTS_MAX));
       const judged = judgePart(eyes, breach, states, pieces);
       if (!judged.ok) return judged;
       const { stated, texts } = judged.value;
@@ -359,7 +360,8 @@ function onPart(state: State, ctx: CallContext, consequence: string) {
   const { eyes, kept: part } = on.value;
   const by = replacedBy(state, part.consequence);
   if (by !== null) return refuse<C.AlreadyRevised, OffendingItems>("already_revised", about(by));
-  const under = determinationKept(state, partReadUnder(state, part)) as DeterminationKept;
+  const at = partReadUnder(state, part);
+  const under = lineOf(state, at).find(({ determination }) => determination === at) as InLine;
   return accept({ eyes, part, under });
 }
 /** The new part is recorded on the determination under which the one it replaces is read, and so of a breach of its. */
@@ -384,7 +386,7 @@ export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { conse
       const { stated, texts } = judged.value;
       texts.set("reason", why.value);
       const inPlaceOf = part.consequence;
-      const whole = wholeEyes(state, eyes.project);
+      const whole = wholeEyes(state, under.determination);
       // What stirred under the one before it and wasn't told to this member goes on under this one.
       const pins = settledFrom(eyes, inPlaceOf, [...judged.value.stood, ...pieces.pinsOf(piecesStated(stated))]);
       const stood = (names: ReadonlySet<string>) => [...pins, ...leftUnderFlag(eyes, whole, inPlaceOf, names)];
@@ -405,7 +407,7 @@ export const runState: RunOf<typeof C.stateAddressed> = (state, ctx, { consequen
     state,
     ctx,
     () => onPart(state, ctx, consequence),
-    async (): Promise<Judged<Pieces, C.TooMany>> =>
+    async (): Promise<Judged<Pieces, D.TooMany>> =>
       shownBy.length > DETERMINATIONS_MAX.evidence
         ? refuse("too_many", overBound("shownBy", shownBy.length, DETERMINATIONS_MAX.evidence))
         : accept(await Pieces.taken(state, ctx, piecesOf(shownBy))),
