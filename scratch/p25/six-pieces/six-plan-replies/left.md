@@ -1,0 +1,10 @@
+# six-plan-replies: what is left (first lander, 26 December, 22:05 UTC): WAITS TO LAND
+
+- **Branch** claude/six-plan-replies at f84bc35e4, pushed: the reader's mend over 38eda65e2, which is 373dbfdb4 with origin/claude/six-plans at af98c9243 merged in, no conflict. Only slice/plan-replies was type-checked after that merge: it passes. No test was run after it.
+- **Waits for** claude/six-plans to be on main (which waits for claude/six-filings, not on main; 940 and 949 are). No pull request is open for either.
+- **Open pull requests** 935, 941, 946, 951, 956 share with this only compose.ts, pnpm-lock.yaml, edge/words/test/unmet-types.ts and, 946 alone, edge/words/src/words/refusals.ts. Of these only 946 could hold this back (its ci passed or running, and no conflict with main); look again.
+- **Then the lander:** merge origin/main; read the whole diff of app/plane/src/compose.ts against main; `pnpm check packages/slice/plan-replies packages/app/plane packages/edge/words packages/slice/restore`, once; `canon package-keys --check --since origin/main` and `canon merged --dry-run` (both clean now, 16 lists, no notice raised); `canon notices --below slice/plan-replies,app/plane,edge/words,slice/restore`: compare with pr.md and read only the new ones (the 54 of now are read; none bears on this).
+- **pr.md** in this folder is the description, whole. Its first sentence of "How it was checked" becomes true only with the check above. n4y7ew6m4 and n81m164bb stand on slice/plans and are closed by this one; n4tscx3jk, n2t9pdhcp and n8r7adkta by slice/plans' own.
+- No flaw was found in slice/plans.
+- Tests over tools/world need `registerEntityRows` and `projectMarks`, which test/workers/world.ts has.
+- **373dbfdb4 was read by another session (26 December):** all 11 findings of check/findings.md are met. One fault in it: with line breaks, `why` and an expunging's reason had let in every control character; mended in f84bc35e4, with one line of test. `pnpm check packages/slice/plan-replies` passed on f84bc35e4, so over the merge of six-plans too.
