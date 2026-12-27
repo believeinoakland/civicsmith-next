@@ -6,7 +6,8 @@
 // comes back as it came.
 //
 //   JPEG (any process)  the segments up to and between the scans, each scan's entropy-coded data, EOI.
-//   PNG                 IHDR, PLTE, tRNS, IDAT as chunked, IEND; interlaced or not, any bit depth.
+//   PNG                 IHDR, PLTE, tRNS, IDAT as chunked up to the end of its deflated stream, IEND; interlaced or not,
+//                       any bit depth. One whose stream says more than its rows is refused.
 //   GIF                 header, screen descriptor and global table, the image's control extension, descriptor,
 //                       local table and LZW data, the trailer.
 //   WebP                VP8X (its ICC, EXIF and XMP flags cleared), ALPH, VP8 or VP8L.
@@ -19,6 +20,7 @@ import { concat } from "../bytes.ts";
 import { jpegOrientation, orientationOf } from "../exif.ts";
 import { crc32 } from "../pixels/encode.ts";
 import { refusedAt } from "../refusal.ts";
+import { zlibExtent } from "./deflate.ts";
 import { checkCount, checkStride, orientationTiff } from "./geometry.ts";
 import { checkMarkers } from "./jpeg.ts";
 
@@ -140,6 +142,49 @@ function stripJpeg(d: Uint8Array): Uint8Array {
 const PNG_CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const PNG_KEEP = new Set(["IHDR", "PLTE", "tRNS", "IDAT", "IEND"]);
 
+// How many bytes a picture's rows are, each with its filter; of an interlaced one those of its seven passes.
+function rowBytes(ihdr: Uint8Array): number {
+  const [width, height, depth] = [u32(ihdr, 8), u32(ihdr, 12), ihdr[16]!];
+  const bits = depth * (PNG_CHANNELS[ihdr[17]!] ?? 8);
+  const of = (w: number, h: number): number => (w === 0 ? 0 : h * (1 + Math.ceil((w * bits) / 8)));
+  if (ihdr[20] !== 1) return of(width, height);
+  const passes = [
+    [0, 0, 8, 8],
+    [4, 0, 8, 8],
+    [0, 4, 4, 8],
+    [2, 0, 4, 4],
+    [0, 2, 2, 4],
+    [1, 0, 2, 2],
+    [0, 1, 1, 2],
+  ] as const;
+  return passes.reduce((n, [x, y, dx, dy]) => n + of(Math.ceil((width - x) / dx), Math.ceil((height - y) / dy)), 0);
+}
+
+// Ends a PNG's data where its deflated stream does. What the stream says after the last row can't be taken out of it
+// without writing the picture afresh, so one that says any is refused. Of a stream that goes on past the data nothing
+// stands after it.
+function endData(kept: Uint8Array[]): void {
+  const from = kept.findIndex((k) => ascii(k, 4, 4) === "IDAT");
+  const chunks = kept.slice(from).filter((k) => ascii(k, 4, 4) === "IDAT");
+  const rows = rowBytes(kept[0]!);
+  const extent = zlibExtent(
+    chunks.map((k) => k.subarray(8, k.length - 4)),
+    rows,
+  );
+  if (extent === null) throw corrupt("PNG", "image-data-past-the-last-row-or-not-deflated", { rows });
+  if (extent.taken === null) return;
+  let left = extent.taken;
+  const ended = chunks.flatMap((k) => {
+    const size = Math.min(left, k.length - 12);
+    left -= size;
+    if (size === k.length - 12) return [k];
+    if (size === 0) return [];
+    const body = k.subarray(4, 8 + size);
+    return [join([Uint8Array.from(be32(size)), body, Uint8Array.from(be32(crc32(body)))])];
+  });
+  kept.splice(from, chunks.length, ...ended);
+}
+
 function stripPng(d: Uint8Array): Uint8Array {
   const kept: Uint8Array[] = [];
   let p = 8;
@@ -186,6 +231,7 @@ function stripPng(d: Uint8Array): Uint8Array {
     p = end;
   }
   if (!idat) throw corrupt("PNG", "no-idat-chunk");
+  endData(kept);
   if (orientation > 1) {
     const body = orientationTiff(orientation);
     const t = Uint8Array.from("eXIf", (c) => c.charCodeAt(0));
