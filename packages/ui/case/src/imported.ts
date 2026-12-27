@@ -33,6 +33,7 @@ import {
 } from "./imported-edition.ts";
 import { acceptances, acceptedNow, accepting, acting, findings, flagging } from "./imported-findings.ts";
 import { redoing, resting, underLens } from "./imported-lens.ts";
+import { asLaidOut } from "./imported-reasons.ts";
 import {
   asks,
   type Case,
@@ -222,6 +223,7 @@ function ofOne(view: ImportedView): View {
           publisherSaid(view, of, one),
           whose(view, of, one),
           findings(view, of, one),
+          asLaidOut(view, of, one),
           acceptedNow(view),
           acting(view, one),
           accepting(view, one),

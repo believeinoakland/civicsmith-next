@@ -19,7 +19,7 @@ import {
   setComparisonAside,
   supersede,
 } from "../../contract.ts";
-import { adopts, day, entity, event, finding, norm, says, stating } from "./support.ts";
+import { adopts, compares, day, entity, event, finding, norm, says, stating } from "./support.ts";
 import { world } from "./world.ts";
 
 async function begun(w: World) {
@@ -27,6 +27,7 @@ async function begun(w: World) {
   const its = await norm(w, "LP 101");
   const benchmark = await norm(w, "LP 202");
   await adopts(w, its, office);
+  await compares(w, benchmark, office);
   const act = await event(w, day("2024-06-03"));
   const did = { piece: await passage(w, (await bring(w, "The minutes: the lease was signed.")).document) };
   const part = { document: benchmark.document, extent: paragraph(0) };

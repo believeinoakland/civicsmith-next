@@ -8732,6 +8732,9 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding

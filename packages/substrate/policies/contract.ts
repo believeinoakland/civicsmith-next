@@ -88,13 +88,13 @@ export type RegistrationRefused = "registration_refused";
  *  validators and `targetsOf` read whether an entity is held and its kind: a force source's contract, an owner, a
  *  discretion's holder, a body), and the document sight (through which its validators judge that a passage a detail
  *  names lies in a document the caller may see); registers with the core the kinds `policy`
- *  and `commitment` (each binds its issuer and is otherwise a benchmark for a body; never imposing; restrictable to
+ *  and `commitment` (each binds its issuer; whether it binds another body is undetermined where nothing recorded says; never imposing; restrictable to
  *  the sight of the confidential material its text was captured from), the role `implements` from a policy or a
  *  commitment to any registered kind, and its detail validators (below); provides every op below; and returns the
  *  handle, or refuses; the detail carries the core's code (`kernelCode`). Called once, at startup, after `startNorms`
  *  and before `openNorms`. */
 // canon:nyrt0k — A policy binds the body that issued it
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 export const startPolicies: (
   ops: PackageOps,
