@@ -158,6 +158,10 @@ export const REMARK_MAX = 1_000;
 // canon:2fvj3r — Expunging
 export const remarkOf = (says: string | null, words: string | null): View | null =>
   says !== null ? written(says) : words === "expunged" ? expunged : null;
+/** The reason given for removing an owner, on which a vote is open; `null` is one that was expunged. */
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+export const reasonGiven = (reason: string | null): View =>
+  layout("small", said("screen.project.owner-why"), space, remarkOf(reason, "expunged"));
 
 /** What is said of choices taken from readings, each with whether it is known to be of a part alone: in the place of the
  *  choices, where none is there and one of the readings hasn't come or can't be had, so that nobody is told that there

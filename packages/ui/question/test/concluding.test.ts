@@ -55,7 +55,10 @@ const answered = (
     ticked: (name) => (at(name) as readonly string[] | undefined) ?? [],
   } as Given);
 };
-const YES = { found: "ENT-9", did: ["1"], "cause-none": ["none"], action: "Repair what is still open." } as const;
+const YES = {
+  ...{ found: "ENT-9", duty: ["1"], applied: ["applied"], did: ["1"] },
+  ...{ "cause-none": ["none"], action: "Repair what is still open." },
+} as const;
 
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 test("a reading that was accepted, or that the member wrote, is concluded on, and one that says nothing or waits isn't", () => {
@@ -123,16 +126,15 @@ test("a yes says of the cause what it is or that it isn't established, and names
   });
 });
 
-// canon:nh6ewp — The published form of an obligation-against-act finding
-test("a yes that names no rule is sent as that, and the rule is asked for once the act was refused for want of it", () => {
-  const unnamed = answered({}, "yes", YES);
-  assert.ok("answer" in unnamed && unnamed.answer?.against === true && unnamed.answer.duty.length === 0);
-  assert.ok(!concluding(office(), { against: "yes" }).says("screen.question.office-rule-needed"));
-  assert.ok(
-    concluding(office(), { against: "yes", duty: { to: "name", legs: ["1"] } }).says(
-      "screen.question.office-rule-needed",
-    ),
-  );
+// canon:wbsmnh — A finding against an office names what the office is measured against
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
+test("a yes isn't sent until it names a rule or a duty and says that it applied", () => {
+  const sent = answered({}, "yes", YES);
+  assert.ok("answer" in sent && sent.answer?.against === true && sent.answer.applied);
+  for (const over of [{ duty: [] }, { applied: [] }])
+    assert.deepEqual(answered({}, "yes", { ...YES, ...over }), {
+      missing: "screen.contradiction.office-duty-needed",
+    });
 });
 
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
@@ -143,10 +145,7 @@ test("a yes that was refused over a rule that doesn't bind the office says so wh
     askForRule(view as unknown as QuestionView)({ code, facts: [{ name: "leg", value: "1" }] } as never);
     return concluding(office(), { against: "yes", ...kept.concluding });
   };
-  const benchmark = refused("office_duty_benchmark");
-  assert.ok(benchmark.says("screen.question.office-rule-not-binding"));
-  assert.ok(!benchmark.says("screen.question.office-rule-needed"));
-  assert.ok(refused("office_duty_unnamed").says("screen.question.office-rule-needed"));
+  assert.ok(refused("office_duty_benchmark").says("screen.question.office-rule-not-binding"));
 });
 
 const CONCLUDED = {
@@ -174,10 +173,10 @@ test("an answer that is withheld, gone or was never asked for is said to be so, 
   assert.ok(before.says(codeWord("basis.office-kept", "not_asked")) && !before.says(isNo));
   const gone = { act: "a1", drafted: null, words: null, gone: "expunged" };
   const removed = projectConcluded({
-    ...{ against: true, office: "ENT-9", duty: [], did: ["1"] },
+    ...{ against: true, office: "ENT-9", duty: ["1"], applied: true, did: ["1"] },
     ...{ cause: { says: gone, legs: [] }, effect: null, action: gone },
   });
-  assert.ok(removed.says(codeWord("project-stances", "expunged")) && removed.says("screen.question.office-no-rule"));
+  assert.ok(removed.says(codeWord("project-stances", "expunged")));
   assert.ok(!removed.says(isNo) && !removed.says("screen.question.office-cause-none"));
 });
 

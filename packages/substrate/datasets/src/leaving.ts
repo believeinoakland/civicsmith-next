@@ -8,6 +8,7 @@ import {
   hasLeftOut,
   headingLabel,
   PHONE_LEFT_OUT,
+  telephoneHeadings,
 } from "@civicsmith/found-jurisdictions";
 import { headingReads } from "@civicsmith/found-register-files";
 import type { Column, TableLeftOut, TableRow } from "../contract.ts";
@@ -18,11 +19,16 @@ type CellRead = {
   readonly isOfType: boolean;
   /** Whether a workbook stores it as a number, a day or a yes-or-no. */
   readonly isStoredTyped: boolean;
+  /** What a cell of its row that names its kind says of it (`besideOf`). */
+  readonly beside: string;
 };
 
 type Leaving = {
   /** Whether a street could be told at all under the profiles. */
   readonly streetsSought: boolean;
+  /** For a row, what a cell of it that names a value's kind says of the cell in a column: the words to read before that
+   *  one, which say that it is a telephone number, or none. */
+  readonly besideOf: (row: readonly (string | null)[]) => (column: number) => string;
   /** For each column, what a cell of it is held as where something is left out of it; `null` where nothing is. */
   readonly columns: readonly ((cell: string, read: CellRead) => string | null)[];
 };
@@ -66,20 +72,28 @@ const unmarked = (heading: string): string => heading.replaceAll(PHONE_LEFT_OUT,
  *  number, the whole cell goes. A cell that reads as its column's type is kept in any other column of numbers, days or
  *  yes-and-no, but under a heading that names a telephone number; and in one of text a cell that a workbook stores as
  *  one of these. Any other cell is searched, by itself and, but for one of numbers or days under a heading that names a
- *  telephone number, with its heading before it. An empty cell stays empty. One that something was left out of before it came
- *  here, as in a file made from a table held, is as one that something is left out of now. */
+ *  telephone number, with its heading before it and then with what a cell of its row that names its kind says of it, "Home
+ *  phone" under "Kind" beside "5550142" under "Value". An empty cell stays empty. One that something was left out of
+ *  before it came here, as in a file made from a table held, is as one that something is left out of now. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): Leaving {
   const cutter = contactCutter(view);
-  const searched = (cell: string, label = "") => {
-    const own = cutter.cut(cell);
-    const under = label === "" ? own : cutter.cut(label + own);
-    const cut = under.startsWith(label) ? under.slice(label.length) : own;
+  const searched = (cell: string, ...labels: readonly string[]) => {
+    const cut = labels.reduce((own, label) => {
+      const under = label === "" ? own : cutter.cut(label + own);
+      return under.startsWith(label) ? under.slice(label.length) : own;
+    }, cutter.cut(cell));
     return cut === cell ? null : cut;
   };
+  const inRows = telephoneHeadings(view).inRows(new Map(columns.map(({ name }, k) => [k, unmarked(name)])));
   const orAsLeft = (cell: string) => (hasLeftOut(cell) ? cell : null);
   return {
     streetsSought: cutter.readsStreets,
+    besideOf: (row) => {
+      if (inRows === null) return () => "";
+      const cells = new Map(row.map((cell, k) => [k, cell ?? ""]));
+      return (column) => inRows(cells, column);
+    },
     columns: columns.map(({ name, type, contacts }) => {
       if (contacts !== undefined) return orAsLeft;
       const heading = headingReads(view, unmarked(name));
@@ -88,9 +102,12 @@ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): L
       if (heading === "address" || (heading === "phone" && type === "string"))
         return (cell) => (cell.trim() === "" ? null : whole);
       if (type === "string")
-        return (cell, { isStoredTyped }) => (isStoredTyped ? null : (searched(cell, label) ?? orAsLeft(cell)));
-      return (cell, { isOfType }) =>
-        isOfType && heading === null ? null : (searched(cell, isOfType ? "" : label) ?? orAsLeft(cell));
+        return (cell, { isStoredTyped, beside }) =>
+          isStoredTyped ? null : (searched(cell, label, beside) ?? orAsLeft(cell));
+      return (cell, { isOfType, beside }) => {
+        if (isOfType && heading === null) return null;
+        return (isOfType ? searched(cell) : searched(cell, label, beside)) ?? orAsLeft(cell);
+      };
     }),
   };
 }

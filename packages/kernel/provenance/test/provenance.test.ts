@@ -10,11 +10,13 @@ for (const cases of [
   "restriction",
   "expunge",
   "removals",
+  "gave-way",
   "cut",
   "readings",
   "homes",
   "made",
   "migrations",
+  "source-digest",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
 }

@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
+import { attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { editionAt, editionInForce } from "../../contract.ts";
 import {
@@ -12,6 +13,7 @@ import {
   captured,
   entity,
   event,
+  givesWay,
   norm,
   PROJECT_A,
   page,
@@ -70,9 +72,10 @@ export const Cases = casesObject({
       edition: "2020",
       adoption: first.id,
       lagDays: 547,
+      removed: [],
     });
     assert.equal(at("2021-07-01").answer, "edition", "from the start's own day");
-    assert.deepEqual(at("2021-06-30"), { answer: "undetermined", why: "none_decides", adoptions: [] });
+    assert.deepEqual(at("2021-06-30"), { answer: "undetermined", why: "none_decides", adoptions: [], removed: [] });
     const later = await adopt(w, code2023, await ordinance(w, board), { date: "2024-03-01" });
     assert.deepEqual(at("2025-01-01"), {
       answer: "edition",
@@ -80,6 +83,7 @@ export const Cases = casesObject({
       edition: "2023",
       adoption: later.id,
       lagDays: null,
+      removed: [],
     });
     assert.equal((at("2023-01-01") as { edition?: string }).edition, "2020");
     const byNorm = value(
@@ -100,6 +104,34 @@ export const Cases = casesObject({
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");
   },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "an older edition is answered with what went of the later one's adoption, to whoever may be told of the body": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [board, letter] = [await entity(w), captured(w)];
+    const [older, later] = [await standard(w), await standard(w, { edition: "2023" }, { citation: "MHS 101-2023" })];
+    await adopt(w, older, await ordinance(w, board), { date: "2021-07-01" });
+    // The letter and a member's testimony both attest the vote, so the event stays once the letter's file gave way.
+    const voted = await attestedEvent(w, letter, "2024-02-01", "vote", [board]);
+    const attestation = { testimony: { basis: "I was there.", date: "2024-02-01" } };
+    await wrote(w, attest, { event: voted.id, attestation });
+    await wrote(w, recordAdoption, {
+      ...{ norm: later.id, body: board, act: { event: voted.id }, cites: page(letter, 0) },
+      ...{ from: { date: "2024-03-01" }, reason: "The board voted it in." },
+      detail: { edition: "2023", localAmendments: [], mode: "by_reference" },
+    });
+    const at = (ctx = w.ctx.ann) => {
+      const read = value(editionAt(w.standards, ctx, { designation: "MHS 101", body: board, date: "2025-01-01" }));
+      return [read.answer === "edition" ? read.edition : read.why, read.removed];
+    };
+    assert.deepEqual([at(), at(w.ctx.bo)], Array(2).fill(["2023", []]));
+    await givesWay(w, letter);
+    assert.deepEqual(at(), ["2020", [{ went: "passage", document: letter, on: "2026-12-21" }]]);
+    assert.deepEqual(at(w.ctx.bo), ["2020", []]);
+  },
+
   // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
   "two adoptions of different editions starting on one day are undetermined, naming both; of one edition, it decides":
     async (s) => {
@@ -117,12 +149,14 @@ export const Cases = casesObject({
         edition: "2020",
         adoption: one.id,
         lagDays: null,
+        removed: [],
       });
       const other = await adopt(w, code2023, await ordinance(w, board), { date: "2024-03-01" });
       assert.deepEqual(at("2025-01-01"), {
         answer: "undetermined",
         why: "two_decide",
         adoptions: [one.id, again.id, other.id],
+        removed: [],
       });
     },
 
@@ -138,13 +172,19 @@ export const Cases = casesObject({
     assert.equal(at("2025-06-15").answer, "edition");
     const month = await event(w, { value: "2025-06", precision: "edtf", zone: "America/Halifax" }, "vote");
     const banded = await adopt(w, code, by, { event: month.id });
-    assert.deepEqual(at("2025-06-15"), { answer: "undetermined", why: "start_undetermined", adoptions: [banded.id] });
+    assert.deepEqual(at("2025-06-15"), {
+      answer: "undetermined",
+      why: "start_undetermined",
+      adoptions: [banded.id],
+      removed: [],
+    });
     assert.deepEqual(at("2025-05-31"), {
       answer: "edition",
       standard: code.id,
       edition: "2020",
       adoption: plain.id,
       lagDays: null,
+      removed: [],
     });
     assert.deepEqual(at("2025-07-01"), {
       answer: "edition",
@@ -152,10 +192,16 @@ export const Cases = casesObject({
       edition: "2020",
       adoption: banded.id,
       lagDays: null,
+      removed: [],
     });
     const undated = await event(w, null, "vote");
     const unread = await adopt(w, code, by, { event: undated.id });
-    assert.deepEqual(at("2025-07-01"), { answer: "undetermined", why: "start_undetermined", adoptions: [unread.id] });
+    assert.deepEqual(at("2025-07-01"), {
+      answer: "undetermined",
+      why: "start_undetermined",
+      adoptions: [unread.id],
+      removed: [],
+    });
   },
 
   // canon:qseccr — Which edition was in force for a body on a date is answered from its adoptions, with the lag
@@ -167,9 +213,21 @@ export const Cases = casesObject({
     const adopted = await adopt(w, code, await ordinance(w, board), { event: by.id });
     const at = (date: string) =>
       value(editionAt(w.standards, w.ctx.ann, { designation: "MHS 101", body: board, date }));
-    assert.deepEqual(at("2020-05-31"), { answer: "undetermined", why: "start_undetermined", adoptions: [adopted.id] });
+    assert.deepEqual(at("2020-05-31"), {
+      answer: "undetermined",
+      why: "start_undetermined",
+      adoptions: [adopted.id],
+      removed: [],
+    });
     const { id: standardId } = code;
-    const decided = { answer: "edition", standard: standardId, edition: "2020", adoption: adopted.id, lagDays: null };
+    const decided = {
+      answer: "edition",
+      standard: standardId,
+      edition: "2020",
+      adoption: adopted.id,
+      lagDays: null,
+      removed: [],
+    };
     assert.deepEqual(at("2020-06-01"), decided);
   },
 
@@ -191,6 +249,7 @@ export const Cases = casesObject({
       edition: "2020",
       adoption: onDay.id,
       lagDays: 531,
+      removed: [],
     });
     const month = await event(w, { value: "2022-06", precision: "edtf", zone: "America/Halifax" }, "vote");
     const banded = await adopt(w, code, await ordinance(w, board), { event: month.id });
@@ -200,6 +259,7 @@ export const Cases = casesObject({
       edition: "2020",
       adoption: banded.id,
       lagDays: null,
+      removed: [],
     });
   },
 
@@ -264,6 +324,7 @@ export const Cases = casesObject({
       answer: "undetermined",
       why: "none_decides",
       adoptions: [],
+      removed: [],
     });
   },
 
@@ -291,7 +352,7 @@ export const Cases = casesObject({
           date: "2023-01-01",
         }),
       ),
-      { answer: "undetermined", why: "none_decides", adoptions: [] },
+      { answer: "undetermined", why: "none_decides", adoptions: [], removed: [] },
     );
     const base = { designation: null, standard: null, body: board, date: "2023-01-01" };
     const cases: [Record<string, unknown>, string][] = [

@@ -79,7 +79,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { ExpungedDocument, LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  ExpungedDocument,
+  LimitAsked,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type {
   ConsumerName,
@@ -113,11 +120,13 @@ import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
   CitedPassage,
+  DocumentUnknown,
   Entities,
   EntityId,
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Removed,
 } from "@civicsmith/substrate-entities";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
 import type { DepthOver, KindUnregistered, Traverse, Walked } from "@civicsmith/substrate-traverse";
@@ -130,6 +139,7 @@ import {
   createSet as createSetImpl,
   factLabelsOf as factLabelsOfImpl,
   factsFromPassage as factsFromPassageImpl,
+  factsRemoved as factsRemovedImpl,
   followFlow as followFlowImpl,
   fundTypeOf as fundTypeOfImpl,
   MONEY_FACT_ID as MONEY_FACT_IDImpl,
@@ -154,6 +164,7 @@ import {
 } from "./src/declare.ts";
 import {
   expungeTableFacts as expungeTableFactsImpl,
+  moneyExpungedUnderHold as moneyExpungedUnderHoldImpl,
   registerMoneyExpunged as registerMoneyExpungedImpl,
 } from "./src/expunged.ts";
 import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
@@ -278,10 +289,13 @@ export const startMoney: (
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startMoneyImpl;
 
-/** Takes the handle and money's scheduler hold, and registers the consumer `money-expunged` (`whenExpunged`), or
- *  refuses. A fact that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties
- *  and words, and what else cites it without the passage. Called at startup. */
+/** Takes the handle and money's scheduler hold, and registers the consumer `money-expunged` (`whenExpunged`). A fact
+ *  that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties and words, and
+ *  what else cites it without the passage; and so, where a document stays while its file gives way to a copy
+ *  (`replaceOriginal` of `kernel/record`), does what was read up to then. What is read in the copy is held anew. From
+ *  either moment no read here answers or counts any of it, though a hold may keep it a while. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const registerMoneyExpunged: (
   money: Money,
   scheduler: SchedulerHold,
@@ -289,7 +303,8 @@ export const registerMoneyExpunged: (
 
 /** Takes the handle, the caller's open transaction, a table and a binding, and lets go of the facts written through it:
  *  with `null`, as the table's document is marked, it moves `moneyMoved`; else it takes out what they say, leaving a
- *  tombstone. For `substrate/datasets`, which knows the document. */
+ *  tombstone: with a file (`FileWent`), of those written up to when it gave way, since a later one is of the copy. For
+ *  `substrate/datasets`, which knows the document. */
 // canon:2fvj3r — Expunging
 export const expungeTableFacts: (
   money: Money,
@@ -297,6 +312,24 @@ export const expungeTableFacts: (
   of: { readonly table: TableKey; readonly binding: BindingKey },
   expunged: ExpungedDocument | null,
 ) => void = expungeTableFactsImpl;
+
+/** A position in the feed of what money expunged under a litigation hold: it only increases, and is no count. */
+export type MoneyUnderHoldPosition = Branded<number, "MoneyUnderHoldPosition">;
+
+/** What was read here out of a file that gave way, expunged under a hold (`DespiteHold` of `kernel/passages`): once for
+ *  the file, and once for each table's facts. `over` is the document, which stays. */
+export type MoneyExpungedDespiteHold = DespiteHold<MoneyUnderHoldPosition>;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns each, in
+ *  order, for the package that keeps the holds; `next` is the position to read after, the one given where none is
+ *  returned. In a copy put back each made before reads `unknown`. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const moneyExpungedUnderHold: (
+  money: Money,
+  after: MoneyUnderHoldPosition | null,
+  limit: number,
+) => { readonly expunged: readonly MoneyExpungedDespiteHold[]; readonly next: MoneyUnderHoldPosition | null } =
+  moneyExpungedUnderHoldImpl;
 
 // ---- the slots money declares ----
 
@@ -346,21 +379,22 @@ export type BindingKey = Sha256Hex;
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
  *  passage of the captured document the table was read from, the member who adopted it and when. Datasets' own record,
  *  held opaque here but for the passage: no new fact is written from a table whose document is not in use, and a search
- *  finds the table's facts by it, and shows them only to a call that sees that document. Absent, datasets names none; a
- *  search by document then misses those facts, and each says that its document's use is undetermined (`FactSource`).
- *  `standing` is how settled the table's source says its data is as a whole, as datasets holds it now and the call may
- *  see it; absent, nobody has said, or the source says it row by row. It is read afresh and never copied, so a
- *  correction there holds here at once. `dated` is the date that a member said the table's source was made or given out
- *  on, which counts only where the document states none itself, and orders the states of a figure (`FigureState`);
- *  without `passage` it does nothing, since it is documents that are ordered. `membersOnly` says that the table's words
- *  are kept from the call, by any place it was declared from, which need not be the passage (rule: what is kept inside
- *  the team); a binding with no passage has them kept so too, since nothing tells where they stand. */
+ *  finds the table's facts by it, for a call that sees that document. Absent, a search by document misses those facts,
+ *  and each says that its document's use is undetermined (`FactSource`). `standing` is how settled the table's source
+ *  says its data is as a whole, as datasets holds it now and the call may see it; absent, nobody has said, the source
+ *  says it row by row, or it went (`standingRemoved`, as `Removed` has it). It is read afresh, so a correction there
+ *  holds here at once. `dated` is the date that a member said the table's source was made or given out on, which counts
+ *  only where the document states none itself, and orders the states of a figure (`FigureState`), never without
+ *  `passage`. `membersOnly` says that the table's words are kept from the call, by any place it was declared from,
+ *  which need not be the passage (rule: what is kept inside the team); a binding with no passage has them kept so too,
+ *  since nothing tells where they stand. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
   readonly passage?: CitedPassage;
   readonly standing?: FactStanding;
+  readonly standingRemoved?: readonly RemovedNote[];
   readonly dated?: AsJson<DateTime>;
   readonly membersOnly?: true;
   readonly adoptedBy: Actor;
@@ -625,11 +659,12 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
 
 /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it;
  *  its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period;
- *  how settled its source says the figure is; its debt part; its payer and payee; a balance's class; what it buys; what
- *  it concerns (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was
- *  recorded while asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its
- *  withdrawal, or `null`. It is never a total, and no field marks it as the team's own. `membersOnly` says that the words
- *  it was read from are left out, being kept from the call (rule: what is kept inside the team). */
+ *  how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until
+ *  somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what it concerns
+ *  (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was recorded while
+ *  asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its withdrawal, or `null`. It is
+ *  never a total, nor marked as the team's own. `membersOnly` says that the words it was read from are left out, being
+ *  kept from the call (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:m6baa1 — Money fact
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
@@ -652,6 +687,7 @@ export type MoneyFact = {
   readonly basis: Basis;
   readonly period: AccountingPeriod;
   readonly standing: FactStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly debtPart: DebtPart | null;
   readonly payer: Party;
   readonly payee: Party;
@@ -671,7 +707,8 @@ export type MoneyFact = {
 
 /** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
  *  with its other states; the facts that may state the same payment, of all that the call may see; and what members
- *  said of its standing since it was recorded, oldest first, as far as the call may see it. */
+ *  said of its standing since it was recorded, oldest first, as far as the call may see it. `removed` is of the fact it
+ *  adjusts and of its adjustments. */
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
 export type FactRead = {
@@ -680,7 +717,7 @@ export type FactRead = {
   readonly states: StatesHeld;
   readonly mayBeOne: MayBeOne;
   readonly standings: readonly StandingSaid[];
-};
+} & Removed;
 
 // ---- what an act or a read is given ----
 
@@ -1052,9 +1089,10 @@ export type FactListed = MoneyFact & {
  *  for all), whether withdrawn facts are listed, a position and a limit (at most 500), and answers a page of facts, as
  *  the call's sight allows, oldest period first, and in a period the states of one figure together, the latest by their
  *  sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose period
- *  is undetermined cannot be shown to lie outside any period, so it is listed under every period asked, after the
- *  placed facts, its period answered undetermined; but beside a state of its figure that is placed there, where there
- *  is one. It answers facts, never a total. */
+ *  is undetermined can't be shown to lie outside any, so it is listed under each, after the placed facts, and says so;
+ *  but beside a state of its figure that is placed there, where there is one. It answers facts, never a total. The
+ *  first page says what went of all of them (`Removed`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 export const moneyOf: Op<
@@ -1067,10 +1105,15 @@ export const moneyOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<FactListed>,
+  Page<FactListed> & Removed,
   ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed,
   "look"
 > = moneyOfImpl;
+
+/** Takes a document, and answers what the call is told went from the facts read in it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const factsRemoved: Op<{ readonly document: string }, Removed, ArgumentsMalformed | DocumentUnknown, "look"> =
+  factsRemovedImpl;
 
 /** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
  *  reads documents. It is a read, so a document out of use is answered as any other. */
@@ -1153,8 +1196,8 @@ export const factsResting: (money: Money, whole: () => CallContext) => RestingRe
 
 /** Takes the handle, the call's context and a fact, and answers all that is said of its standing whose passage the call
  *  may see, that which holds first (`FactStanding`) and then the rest in order; none for a fact it may not see. For a
- *  package that has to tell a caller whether the standing they read moved: with the whole record's context it learns what
- *  each caller reads, by the documents they see, and tells nobody of the others. */
+ *  package that tells a caller whether the standing they read moved: with the whole record's context it learns what
+ *  each reads, by the documents they see, and tells nobody of the others. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const standingsPlaced: (money: Money, ctx: CallContext, fact: Id<string>) => readonly StandingPlaced[] =
@@ -1280,6 +1323,7 @@ export type FigureState = {
   readonly fact: MoneyFactId;
   readonly figure: AsJson<Figure>;
   readonly standing: FactStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly place: number | null;
   readonly laterThan: readonly MoneyFactId[];
   readonly membersOnly?: true;
@@ -1288,27 +1332,27 @@ export type FigureState = {
 /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the
  *  fact among them unless it is withdrawn, the later first and those out of order last; the facts that a member said
  *  state another figure, with the other states of theirs (`others`); and what members said of any of these, oldest
- *  first. It never says which state counts. */
+ *  first. It never says which state counts. `removed` is of what a member's act named together with a state here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type StatesHeld = {
   readonly states: readonly FigureState[];
   readonly others: readonly MoneyFactId[];
   readonly said: readonly SameSaid[];
-};
+} & Removed;
 
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` where no such fact
  *  is held or the call may not see it; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment
- *  though nobody has said so, each group those that hang together so; and `unseen`, whether a fact asked, another state
- *  of its figure, or a fact that an act on any of these names, was left out because the call may not see it. `unseen`
- *  is for the package that asks, which tells it to no caller of an op.
+ *  though nobody has said so, in groups; and `unseen`, whether a fact asked, another state of its figure, or a fact
+ *  that an act on any of these names, was left out because the call may not see it; one gone (`registerMoneyExpunged`)
+ *  is as if never entered. `unseen` is for the package that asks, which tells it to no caller of an op.
  *
  *  Two facts may state one payment where every state of the one's figure is alike to every state of the other's (rule:
  *  which facts are alike), no act that holds says that they are two, and they come from two documents, with nothing
  *  else that both state to tell them apart: the words for a side that neither of them names, but for case, spacing and
  *  punctuation; and what they concern, as the call sees it, events, entities and lines each by themselves. So may two
  *  that an act said to be one and a later one leaves open, whatever tells them apart so and wherever they come from.
- *  Two from tables whose bindings name no document come from two, unless the table is one. For a call that a fact's words
- *  are kept from, none of them tells it apart from another (rule: what is kept inside the team). */
+ *  Two from tables whose bindings name no document come from two, unless the table is one. For a call that a fact's
+ *  words are kept from, none of them tells it apart from another (rule: what is kept inside the team). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 export type StatesAnswered = {
@@ -1320,9 +1364,8 @@ export type StatesAnswered = {
 /** Takes the handle, the call's context and facts' ids, and answers the figure each states and which of them may be one
  *  payment, called without waiting. It is the one holder of whether two facts are one figure or two, and of the order
  *  of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s `statesCounted`).
- *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. A package that asks whether what it
- *  worked out still stands, which must be the same whoever asks, gives `all`: `unsaid` then goes by the words kept from
- *  the call too, and that package tells it to no caller. */
+ *  A package that asks whether what it worked out still stands, which must be the same whoever asks, gives `all`:
+ *  `unsaid` then goes by the words kept from the call too, and that package tells it to no caller. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -1331,15 +1374,19 @@ export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<strin
 
 // ---- for the package that takes facts together ----
 
-/** Facts read for a question: the standing ones the call may see, in id order, and whether any other was left out
- *  because it may not. `unseen` is for the package that asks, which withholds by it what rests on every fact, and tells
- *  it to no caller of an op. */
+/** Facts read for a question: the standing ones the call may see, in id order; whether any other was left out because it
+ *  may not (`unseen`, as at `StatesAnswered`), by which the package that asks withholds what rests on every fact;
+ *  `removed`, of the facts asked for; and `eventsRemoved`, what went of the events that date those given, once asked. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export type FactsGiven = { readonly facts: readonly MoneyFact[]; readonly unseen: boolean };
+export type FactsGiven = {
+  readonly facts: readonly MoneyFact[];
+  readonly unseen: boolean;
+  readonly eventsRemoved: () => readonly RemovedNote[];
+} & Removed;
 
-/** Takes the handle, the call's context, and ids with a phase and a stage (each `null` for any), and answers the
- *  standing facts of these that name any of the ids among what they concern. */
+/** Takes the handle, the call's context, and ids with a phase, a stage (each `null` for any) and a kind (any if absent),
+ *  and answers the standing facts of these that concern any of the ids. */
 export const standingFactsOn: (
   money: Money,
   ctx: CallContext,
@@ -1347,6 +1394,7 @@ export const standingFactsOn: (
     readonly concerning: readonly Id<string>[];
     readonly phase: Phase | null;
     readonly stage: Stage | null;
+    readonly kind?: MoneyKind;
   },
 ) => FactsGiven = standingFactsOnImpl;
 
@@ -1363,16 +1411,16 @@ export const setsIncluding: (
   facts: readonly Id<string>[],
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] = setsIncludingImpl;
 
-/** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
- *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded, withdrawn
- *  or gone with an expunged document, an act on a fact in a set, what was said of facts that may be one figure, or a
- *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before a
- *  run and kept with it, it tells afterward whether another is due; what moves during one brings on the next. */
+/** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and
+ *  answers a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded,
+ *  withdrawn or gone with an expunged document or a file, an act on a fact in a set, what was said of facts that may be
+ *  one figure, or a fiscal year by which a held fact's period is placed. Two texts have no order. Read before a run and
+ *  kept with it, it tells afterward whether another is due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 
 /** Takes the handle and what an act was given, and judges by the hypothesis test registered here that no text in it, at
- *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`). For `substrate/money-sums`, so
+ *  any depth, is a hypothesis's id; the detail of `hypothesis_cited` names it (`items`), so
  *  that the test is registered once. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const hypothesisNamed: (
@@ -1432,9 +1480,9 @@ export type SetAct = {
 
 /** A set as read at a moment: its id, purpose and label; what it concerns (for an attribution, its one contract); the
  *  project it names as its focus, shown only to who may see the project; who made it, when and why (`null` for one made
- *  before a reason was asked); the facts it includes, each read "attributed by a member" with its reason for an
- *  attribution; every act, oldest first; and the machine's proposed inclusions, labeled, not yet decided, each with the
- *  proposal `acceptMoneyProposal` takes up. */
+ *  before a reason was asked); the facts it includes, each of an attribution read "attributed by a member" with its
+ *  reason; every act, oldest first; and the machine's proposed inclusions, labeled, not yet decided, each with the
+ *  proposal `acceptMoneyProposal` takes up. `removed` is of the facts it has acts on. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:te25x3 — An attribution concerns exactly one contract
@@ -1455,7 +1503,7 @@ export type MoneySet = {
     readonly fact: MoneyFactId;
     readonly at: Instant;
   }[];
-};
+} & Removed;
 
 /** No set has that id. */
 export type SetUnknown = "set_unknown";
@@ -1588,7 +1636,7 @@ export const setFundType: Op<
 > = setFundTypeImpl;
 
 /** A fund's type as read: the fund, its type, who set it and when, and on what basis: the passage that states it, the
- *  member's own word, or `null` where the passage lies in a document the call's sight may not see. */
+ *  member's own word, or `null` where the passage lies in a document the call's sight may not see, or went (`removed`). */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export type FundTypeRead = {
   readonly fund: EntityId;
@@ -1596,7 +1644,7 @@ export type FundTypeRead = {
   readonly by: Actor;
   readonly at: Instant;
   readonly basis: { readonly passage: HeldPassage } | { readonly memberWord: true } | null;
-};
+} & Removed;
 
 /** Takes a fund, and answers its type with who set it, when and on what basis. */
 export const fundTypeOf: Op<

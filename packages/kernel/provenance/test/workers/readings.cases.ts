@@ -120,7 +120,7 @@ export const Cases = casesObject({
       const guarded = exportTables(exporter, "corpus")
         .filter((one) => one.owner === PROVENANCE_READINGS.owner && one.exportClass === "administrators_only")
         .map((one) => String(one.table));
-      assert.deepEqual(guarded, ["directions", "receipt_count", "removals_told", "removal_count"]);
+      assert.deepEqual(guarded, ["directions", "source_digest", "receipt_count", "removals_told", "removal_count"]);
       assert.deepEqual(
         rowsOf(exporter, "directions").map((row) => [row.kind, row.act]),
         [["sweep", "SWP-2026-0001"]],
@@ -330,7 +330,8 @@ export const Cases = casesObject({
       assert.equal(back.putBack([...part, unread], at), 1);
       assert.deepEqual(read(packet), packet.receipt);
       assert.deepEqual(read(leaf)?.source, packet.receipt.source);
-      assert.deepEqual(read(memo)?.hops.slice(1), box.receipt.hops);
+      const undigested = box.receipt.hops.map((hop) => ({ ...hop, asserts: { ...hop.asserts, sha256: null } }));
+      assert.deepEqual(read(memo)?.hops.slice(1), undigested);
       assert.deepEqual(read(linked)?.source, { source: "stated", giver: kept });
       assert.deepEqual(read(searched)?.source, { source: "stated", giver: search });
       assert.deepEqual(read(paged), paged.receipt);

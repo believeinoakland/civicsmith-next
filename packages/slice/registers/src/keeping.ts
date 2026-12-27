@@ -534,12 +534,13 @@ export async function apart(state: State, hash: ReturnType<typeof startSha256>, 
 
 /** What the record is told of a kept file. Of a document whose register states no address of its file, the address of the
  *  register is told only where the profiles give it: a member's own words may be expunged, and a receipt would have them
- *  still, so there the file is named by its digest. */
+ *  still, so there the register is named by its id, and no digest stands where that of an expunged document would stay. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function observedOf({ read, source, fetch, servedBy }: C.RowsKeep): PartOfRegister {
   const { from, data } = source;
-  const own = read.listed === "member" ? `sha256:${from.sha256}` : read.then.address;
+  const own = read.listed === "member" ? `register:${read.register}` : read.then.address;
   const published = read.files.find(({ part }) => part === data.part)?.address;
   return {
     route: "register_part",

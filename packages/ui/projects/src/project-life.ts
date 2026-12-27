@@ -396,7 +396,9 @@ function authored(view: ProjectView, one: Authored, at: number): Entry | null {
   const says = remarkShown(view, one.kind === "participant_removed" ? one.comment : one.reason, one.words);
   const [key, by] = [`authority-${at}`, "by" in one ? one.by : null];
   if (!("member" in one)) return { key, at: one.at, by, words: what, says };
-  const deciders = "deciders" in one ? one.deciders.filter((each) => each !== one.member) : [];
+  // Of an owner who left, only they decided it. One who was removed may have voted for it, and is named with the others.
+  // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+  const deciders = "deciders" in one && one.kind !== "owner_left" ? one.deciders : [];
   return {
     key,
     at: one.at,

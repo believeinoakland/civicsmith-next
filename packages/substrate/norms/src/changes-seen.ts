@@ -2,6 +2,7 @@
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { factSeen } from "./facts.ts";
+import type { PeriodHeld } from "./norms.ts";
 import { seenOnce } from "./seen-once.ts";
 import { json, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
@@ -10,7 +11,7 @@ import { CHANGE, NORM } from "./tables.ts";
 /** Of each thing that a norm says of when it is in force, and that a call reads whole or not at all, the documents it
  *  rests on; one expunged since is named there still. */
 function boundsOf(norm: Row): readonly (readonly string[])[] {
-  const { start, end } = json<C.Period>(norm.period);
+  const { start, end } = json<PeriodHeld>(norm.period);
   const { saysOfItself, currentThrough } = json<C.Copy>(norm.copy);
   const basis = norm.basis === null ? null : json<C.VersionBasis>(norm.basis);
   return [start, end, ...saysOfItself, currentThrough, basis].map(documentsIn);

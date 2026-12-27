@@ -1,8 +1,9 @@
 // What goes with a document: the files that an archive holds, at any depth, and the redacted copies made from any of
 // them.
-import { CAPTURE_PAGE_MAX, madeFrom } from "@civicsmith/intake-capture";
+import { CAPTURE_PAGE_MAX, capturesOf, type InformationId, madeFrom } from "@civicsmith/intake-capture";
+import { namingOf } from "@civicsmith/intake-captured-files";
 import { filesInArchive } from "@civicsmith/intake-gathering";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { factsOf, type State } from "./state.ts";
 import { APPROVAL, REDACTION } from "./tables.ts";
@@ -63,3 +64,31 @@ export const withAll = (state: State, documents: readonly Document[]): readonly 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const limitedWithin = (state: State, document: Document): readonly Document[] =>
   reached([document], (one) => limitedAmong(state, filesOf(state, one)));
+
+/** The documents held that may hold what a document's own files held: what was cut or made from it, at any depth, with
+ *  the files named that it was seen to hold; every document of the same bytes as those files or as any of these, and
+ *  every archive that holds one, at any depth; and the redacted copies of those. Of an archive so found, its other files
+ *  are none. */
+export function mayHold(
+  state: State,
+  document: Document,
+  files: readonly Sha256Hex[],
+  within: readonly Document[],
+): readonly InformationId[] {
+  const { capturing, captureHold, fileHold } = state.given;
+  const madeOf = (one: Document): readonly Document[] => [
+    ...(one === document ? within : []),
+    ...madeFrom(capturing, one).map((made) => made.document),
+    ...filesOf(state, one),
+    ...copiesOf(state, one),
+  ];
+  const below = new Set([document, ...reached([document], madeOf)]);
+  const holding = (one: Document): readonly Document[] =>
+    (one === document ? files : capturesOf(captureHold, one).slice(-1)).flatMap((file) =>
+      namingOf(fileHold, file).map((naming) => naming.document),
+    );
+  const all = reached([...below], (one) => [...holding(one), ...(below.has(one) ? [] : copiesOf(state, one))]);
+  const found = [...below, ...all].filter((one) => one !== document);
+  const held = factsOf(state, found);
+  return found.filter((_, at) => held[at] !== null) as InformationId[];
+}

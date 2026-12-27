@@ -50,6 +50,8 @@ import {
 } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
+import { coverFile as coverFileImpl, forgetFile as forgetFileImpl } from "./src/forget-file.ts";
+import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
 import {
@@ -65,7 +67,11 @@ import {
   registerBytes as registerBytesImpl,
   registeredHomes as registeredHomesImpl,
 } from "./src/register.ts";
-import { removalHolders as removalHoldersImpl, removedElsewhere as removedElsewhereImpl } from "./src/removals.ts";
+import {
+  removalHolders as removalHoldersImpl,
+  removedElsewhere as removedElsewhereImpl,
+  tellFileGone as tellFileGoneImpl,
+} from "./src/removals.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
 import { weightOf as weightOfImpl } from "./src/weight.ts";
@@ -146,8 +152,10 @@ export type StatedAssertion = "stated";
  *  the id of the knock's receipt, which names no one; and `null` where that is not here (`GiverNotCarried`). The
  *  receipt's `source` says which. `at` is `null` where no time is asserted: for material someone gave, for a file of
  *  an imported case, and for a publisher reached through an archive that didn't say when it took the bytes, whose
- *  evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the system, never accepted
- *  from a caller. */
+ *  evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. `sha256` is `null`, and the evidence
+ *  hasn't the digest it states otherwise (`container`, `original`, `page`, or `file` of a register's file that a document
+ *  holds), where that is the digest of another document than the receipt's own and the call isn't told it: the receipt's
+ *  `madeFrom` says so. Built by the system, never accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -155,7 +163,7 @@ export type StatedAssertion = "stated";
 export type Hop = {
   readonly who: string | null;
   readonly asserts: {
-    readonly sha256: Sha256Hex;
+    readonly sha256: Sha256Hex | null;
     readonly locator: Locator | InHandNotCarried;
     readonly at: Instant | null;
   };
@@ -387,7 +395,8 @@ export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
  *  and giver of that document of the container, and nothing of another document of the same bytes. A file is therefore
  *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). A container may yet be limited
  *  to a project whose material is kept from a caller (`Sight.keptAway`) who sees the file: to that caller the file's
- *  receipt is absent, as it is where the container is no longer held. Opening the file's document to the team later
+ *  receipt is absent, as it is where the container is no longer held. The digest of a container is told only to whoever
+ *  may see that document of it (`SourceStated`). Opening the file's document to the team later
  *  opens those facts too, to every caller, which its owner weighs before the release. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:wtjztg — The evidence stays shared, with named exceptions
@@ -424,10 +433,11 @@ export type ServedWithPage = {
   readonly archivedAt: Instant | "not_told" | null;
 };
 /** The capture is a redacted copy of another: the original's digest and its document; whether Civicsmith made the copy
- *  or a member did with a tool of their own; the member whose act it was and when; and each removal's class and reason,
- *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and the original's
- *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
- *  be homed where more callers see it than see the original. */
+ *  or a member did with a tool of their own; the member whose act it was, or, where the act was on another document, the
+ *  package that made the copy, since no reader is told whose that was; when; and each removal's class and reason,
+ *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and nothing else of the
+ *  original: not its document, its address, its giver or its custody; and its digest only to whoever may see the original
+ *  too (`SourceStated`). The copy may so be homed where more callers see it than see the original. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redacted = {
@@ -470,7 +480,7 @@ export type ImportedEdition = {
  *  was served or given; and the headings dropped. Where it was read at its source, `locator` is that address, `fetch`
  *  how it was had and `servedBy` the host that served it; where it was read from a document of the record, `fetch` and
  *  `servedBy` are `null`, and `fromDocument` is that document, whose own receipt says where it came from: that is never
- *  told in this one's hops, which name its digest alone. The receipt never says by what filter the rows were chosen. */
+ *  told in this one's hops, which name its digest alone, to whoever may see that document. The receipt never says by what filter the rows were chosen. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type PartOfRegister = {
@@ -535,12 +545,46 @@ export type ContentAuthority = Determined | Undetermined;
 
 // ---- receipts ----
 
+/** The digest of the document that a receipt's capture was made from, as it was then. */
+export type SourceDigest = { readonly said: "digest"; readonly sha256: Sha256Hex };
+/** That document was removed for good, and its digest with it: on what ground, without the order or the demand, and the
+ *  day, `YYYY-MM-DD` by UTC. `ground` is `null` where the document stays, and only the file went that the capture was
+ *  made from (`forgetFile`, `coverFile`): on what ground is told to nobody there. */
+export type SourceRemoved = {
+  readonly said: "removed";
+  readonly ground: ExpungeGround["ground"] | null;
+  readonly on: string;
+};
+/** Nothing is told of that document: alike where the call may not see it, held or not, where it could not and it was
+ *  removed as confidential, and where a purge took it. */
+export type SourceNotTold = { readonly said: "not_told" };
+/** The digest isn't held, and the record, which holds the document, tells of nothing that would have taken it: no act of
+ *  this program did, so the receipt can't be relied on for it. */
+export type SourceUndetermined = { readonly said: "undetermined" };
+
+/** What a receipt says of a document that its capture was made from, for the call that reads it: the container a file
+ *  was cut from, the original of a redacted copy, the page a part came with, or the document that holds the register's
+ *  file of which rows were kept. The digest is that other document's, and is kept with it: it goes in the transaction that
+ *  removes the document or that file, by that document's own litigation hold, and no row of the receipt is written then.
+ *  So a receipt whose digest went is as sound as before, by any check of rows, in an export and in a copy put back too;
+ *  and who made the copy, when, and what was covered stay. Of a document removed as confidential only whoever could see it
+ *  is told; on the other three grounds, whoever sees the receipt, since what was made from it may hold the same. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type SourceStated = SourceDigest | SourceRemoved | SourceNotTold | SourceUndetermined;
+
 /** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to and the route;
  *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
  *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
  *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
+ *  `madeFrom` is what is said of each document the capture was made from, the innermost container first, and last what the
+ *  outermost, or the capture itself, was redacted from, came with or was kept from; empty for one made from none, a
+ *  register's part fetched at its source included, whose file's digest is a fact of that fetch.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
  *  part its page's fetch, but for the address the part itself was fetched from, and without the one from which a run
  *  made the page's. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
@@ -567,6 +611,7 @@ export type Receipt = {
   readonly evidence: EvidenceClass;
   readonly authority: ContentAuthority;
   readonly addressCut: boolean;
+  readonly madeFrom: readonly SourceStated[];
 };
 
 /** The document given for the unpacked capture's container is no home of the container, or has no receipt of it the
@@ -744,8 +789,8 @@ export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressI
  *  or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has,
  *  with or without empty parts of the query and a slash that closes the path or a part of the query, without the
  *  address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its
- *  page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt names its original
- *  by the bytes alone, which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each
+ *  page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt tells nobody
+ *  which document its original is, so a copy that isn't given keeps its reasons: the caller gives each
  *  copy of what it cuts. A determination keeps its number too, so `authoritiesDetermined` doesn't tell it again. All
  *  else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its address,
  *  another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the caller's to
@@ -790,7 +835,9 @@ export type CaptureUnstated = RouteUnrecorded | HopUnattested | AuthorityUnstate
  *  unstated; none when they may be published by this rule. The homes open to the team now are read, those opened since
  *  they were registered included and those limited since left out, and one of them is enough whose every receipt states what it must: a home limited to
  *  projects neither holds back what the team can see nor stands in for it. Where none is open, the limited homes the
- *  call may see are read, and each must state it all, since nothing here says which of them is to be published. `null`
+ *  call may see are read, and each must state it all, since nothing here says which of them is to be published. Among
+ *  the homes so read, one whose file gave way to another (`Homed.emptied`) speaks only where none of them holds the
+ *  bytes still. `null`
  *  when provenance holds nothing of the bytes that the call may see, as for a file that was never captured. The gate
  *  judges each file of a bundle written in the published scope alike, save that, knowing no caller, it reads every
  *  limited home where none is open; this is for a package that prepares a publication which is no such bundle. */
@@ -827,7 +874,7 @@ export type PartsMalformed = "parts_malformed";
  *  is not that member's own, the member who brought the bytes in; and registers the document as a home of the bytes, or
  *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
  *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
- *  of one sight is refused. The sight is each document's as it stands at the registration, so one opened since counts
+ *  of one sight is refused, also where the first holds the bytes no more, its file having given way. The sight is each document's as it stands at the registration, so one opened since counts
  *  as open and one limited since as limited; homes that were opened, or limited, to one sight stand side by side. To
  *  register a limited document in a call that is no member's own, naming no member, is a defect and throws.
  *
@@ -853,13 +900,17 @@ export const registerBytes: (
 ) => Outcome<NewHome | SameHome, HomeHeld | DocumentUnknown | PartsMalformed, { readonly holder?: Id<string> }> =
   registerBytesImpl;
 
-/** The bytes have homes the caller may see: those documents, the first registered first; and how many more of the
- *  register's rows for the bytes could not be resolved, counted apart. */
+/** The bytes have homes the caller may see: those documents, the first registered first, one whose file gave way more than
+ *  once from when it last did (`forgetFile`); how many more of the
+ *  register's rows for the bytes could not be resolved, counted apart; and which of the documents hold the bytes no
+ *  more, the file they came as having given way to another (`originalsOf` of `kernel/record`): the bytes are known as
+ *  theirs still. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type Homed = {
   readonly home: "held";
   readonly documents: readonly [Id<string>, ...Id<string>[]];
   readonly unresolved: number;
+  readonly emptied: readonly Id<string>[];
 };
 /** The register holds no row for the bytes that the caller may know of. Bytes held only where the caller may not see
  *  answer so too: a home it may not see is not told of. */
@@ -926,7 +977,7 @@ export type PartReader = (address: Sha256Hex, maxBytes: number) => Promise<Bytes
 
 /** Takes provenance's handle, the part reader and a capture held in parts, and returns whether its parts are held: a
  *  capture in parts is never called absent or new for want of an object under its whole hash. Each part the register
- *  names is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
+ *  names, of a home that holds the bytes, is read through the reader within `found/runtime-limits`' bound for verifying a part and verified against its
  *  digest and size: it is present when the bytes read are its own, missing when none are held or the bytes held are
  *  other bytes, and undetermined when the reader cannot tell. Homes that state different parts are each read, and the
  *  capture is sound when one's are: a part is called missing only where no home's parts could still be whole. Answers
@@ -1087,12 +1138,11 @@ export type RemovalNumber = Branded<number, "RemovalNumber">;
 
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
  *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`), so that bytes
- *  another document is a home of stay, which an answer to the member says only as far as they may see that one; and the
+ *  another home holds yet stay, which an answer to the member says only as far as they may see that one; and the
  *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
  *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
  *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
- *  of the document that other documents are homes of still, whoever may see those (`removalHolders`): it is for the
- *  calling package alone. */
+ *  of the document that other homes hold still, whoever may see those (`removalHolders`): it is for the calling package alone. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -1123,8 +1173,9 @@ export type DocumentUnheld = "document_unheld";
  *  ground is refused; the other three proceed, and each tombstone says what was answered, from which the package that
  *  keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's op does. A
  *  file cut from the document as a container is a document of its own: its receipts, which state the container's hops
- *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays, and
- *  states the original's digest. Another document of the same bytes stays with its own rows, and beside each that is a
+ *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays too. The
+ *  digest of the document that such a receipt states, or that of a page's part or of a register's rows, goes with the
+ *  document, whatever hold stands on theirs (`SourceStated`). Another document of the same bytes stays with its own rows, and beside each that is a
  *  home of them it is kept that they were removed elsewhere, on what ground and when, and never from which document
  *  (`removedElsewhere`); on the confidential ground, also which projects that document was limited to. A number a removed row
  *  held is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
@@ -1132,6 +1183,7 @@ export type DocumentUnheld = "document_unheld";
  *  defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p832q6 — No transaction spans two scopes
@@ -1156,7 +1208,7 @@ export type RemovedElsewhere = {
 };
 
 /** Takes provenance's handle, the call's context and a document, and returns the removals from other homes of the bytes
- *  that document was a home of then and is still, the first first, as the context may be told of them: none of a
+ *  that document was a home of then and holds still, the first first, as the context may be told of them: none of a
  *  document it may not see; on the confidential ground, only one from a document that was open to the team, or limited
  *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
  *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
@@ -1173,8 +1225,74 @@ export const removedElsewhere: (
   document: Id<string>,
 ) => readonly RemovedElsewhere[] = removedElsewhereImpl;
 
+/** Takes provenance's handle, a document and one of its captures, and answers whether that is the team's own copy, which
+ *  stands in the place of the file the document came as (`replaceOriginal` of `kernel/record`): no file that anybody
+ *  sent, over which nothing is asked of a service (`intake/attestations`). Internal: it applies no sight. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const isTeamsCopy: (provenance: Provenance, document: Id<string>, capture: Sha256Hex) => boolean =
+  isTeamsCopyImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document
+ *  whose file another has just taken the place of (`replaceOriginal` of `kernel/record`), or that was just expunged
+ *  itself (`expungeDocument`) after its file had given way, in this same transaction, and a capture that went from it, now
+ *  or before; and keeps beside each other home that holds those bytes that they were removed elsewhere, on what ground
+ *  and when, as `expungeDocument` does, for whoever may act on that one (`removedElsewhere`): never of which document, nor
+ *  that one stays. The ground is that of the document's own expunging, or else of the act the last change followed, and the
+ *  day is today's. On the confidential ground nothing is kept and nobody told. It answers the removal's number, for the
+ *  calling package alone, or `null` where nothing is kept. Which files went before of which nobody was told is the
+ *  caller's to know. A document whose file did not give way is a defect and throws. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const tellFileGone: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  capture: Sha256Hex,
+) => RemovalNumber | null = tellFileGoneImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
+ *  file another has just taken the place of (`replaceOriginal` of `kernel/record`, in this same transaction), the capture
+ *  that went, being itself a copy that had taken the place of an earlier file, and what the litigation hold's check
+ *  answered of the document; and removes all that is kept of the document by that capture: its register row, its parts, its
+ *  receipts, what was determined of it, what was told of its removal elsewhere, and its digest in the receipt of whatever
+ *  was made from it (`SourceStated`); on the ground and by the member of the
+ *  act the change followed, leaving tombstones, none of which states the capture. So the bytes are known as the document's
+ *  no more. It is called before the capture that stands now is registered. The file that a document came as stays known
+ *  (`Homed.emptied`): to name that one, or one that the document holds, is a defect and throws. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const forgetFile: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  capture: Sha256Hex,
+  hold: HoldAnswer,
+) => void = forgetFileImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
+ *  file gave way before (`replaceOriginal` of `kernel/record`), the capture it came as with what is to stand in its place,
+ *  and what the litigation hold's check answered of the document; and puts the stand-in, which is the digest of no file,
+ *  wherever that capture is kept: in the document's register row, its receipts and what was determined of it. The
+ *  receipts of what was cut or made from that file, or say that a copy in its place was, state its digest no more, nor
+ *  the stand-in, and that the file went, by the same hold (`SourceRemoved`); so does one recorded later that names the
+ *  stand-in. So the document stays a home by the stand-in alone, every receipt says all else that it said, and the bytes
+ *  themselves are known here no more.
+ *  The list of that file's parts goes. It is on the ground and by the member of the act the last change followed, leaving
+ *  tombstones, none of which states the capture. What was told of its removal to another home stays while that one holds
+ *  the bytes. A capture that the document holds, or didn't come as, is a defect and throws. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const coverFile: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  covered: { readonly capture: Sha256Hex; readonly standIn: Sha256Hex },
+  hold: HoldAnswer,
+) => void = coverFileImpl;
+
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
- *  and are still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
+ *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
  *  what a caller keeps beside it can go too. In a team's copy put back it answers the same of each removal made before,
  *  but for one made as confidential, of which no copy carries anything (`removedElsewhere`): of that it answers none,
  *  so what a caller keeps beside such a number is not to travel either. Internal: it applies no sight. */

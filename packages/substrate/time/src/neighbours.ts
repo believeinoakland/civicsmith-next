@@ -15,6 +15,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { EventId, EventRelationKind, Role } from "../contract.ts";
 import { PACKAGE_NAME, RELATION_KINDS, ROLES } from "./declare.ts";
+import { attestationSeen, attestationsSeen } from "./events.ts";
 import { governingGrade } from "./relations.ts";
 import { json, text } from "./shapes.ts";
 import type { KindNames, TimeState } from "./state.ts";
@@ -56,28 +57,21 @@ function afterCursor(
   return match === null ? undefined : { order: Number(match[1]), id: match[2] ?? "" };
 }
 
-/** The documents an attestation row cites, or `null` where the call may not see one of them, or where it rests on a
- *  dated fact no longer held (its document purged): a relationship resting on an attestation the call may not see is
+/** The documents an attestation row cites, or `null` where the call may not see it: a relationship resting on an attestation the call may not see is
  *  withheld, as the event's read withholds it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function citesOf(state: TimeState, ctx: CallContext, row: Row): readonly Id<string>[] | null {
-  if (row.form === "dated_fact" && (row.fact_document === null || row.fact_document === undefined)) return null;
+  if (!attestationSeen(state, ctx, row)) return null;
   const out: string[] = [];
   if (row.fact_document !== null && row.fact_document !== undefined) out.push(text(row.fact_document));
   if (row.passage !== null && row.passage !== undefined)
     out.push(json<{ readonly document: string }>(row.passage).document);
-  const cited = [...new Set(out)];
-  return cited.every((document) => state.sees(ctx, document)) ? (cited as Id<string>[]) : null;
+  return [...new Set(out)] as Id<string>[];
 }
 
 /** Whether the call may see an event: one of its attestations rests on nothing it may not see. */
-function eventSeen(state: TimeState, ctx: CallContext, event: string): boolean {
-  return state
-    .rows(
-      sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
-    )
-    .some((row) => citesOf(state, ctx, row) !== null);
-}
+const eventSeen = (state: TimeState, ctx: CallContext, event: string): boolean =>
+  attestationsSeen(state, ctx, event as EventId).length > 0;
 
 const relationship = (
   id: string,
@@ -120,7 +114,7 @@ export function neighboursOf(
   const add = (name: RelationshipKindName, made: Relationship) =>
     items.push({ order: orderOf.get(name) ?? 0, relationship: made });
   const participations = state.rows(
-    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
+    sql`SELECT p.id, p.entity, p.event, p.role, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact JOIN ${EVENT} e ON e.id = p.event WHERE p.replaced_by IS NULL AND e.absorbed_into IS NULL AND (p.entity = ${node} OR p.event = ${node})`,
   );
   for (const row of participations) {
     const name = names.roles[text(row.role) as Role];
@@ -131,7 +125,7 @@ export function neighboursOf(
   const stated = new Set<string>();
   if (wanted(names.concerns))
     for (const row of state.rows(
-      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
+      sql`SELECT c.event, c.target, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
     )) {
       const event = text(row.event);
       // A concern keeps the sight of the attestation stating it, as a participation does.
@@ -155,7 +149,7 @@ export function neighboursOf(
       );
     }
   for (const row of state.rows(
-    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
+    sql`SELECT r.id, r.kind, r.from_event, r.to_event, a.form, a.grade, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.from_event = ${node} OR r.to_event = ${node})`,
   )) {
     const name = names.relations[text(row.kind) as EventRelationKind];
     const cites = citesOf(state, ctx, row);

@@ -3,7 +3,7 @@ import { type Chain, derivationCap } from "@civicsmith/found-text-chain";
 import type * as C from "../contract.ts";
 import { ACQUISITION_PAGE_MAX } from "./declare.ts";
 import { outOfUse } from "./gate.ts";
-import { accountOf, countUnits, machineRead, says, wordsRead } from "./held.ts";
+import { accountOf, countUnits, isMachinesAny, machineRead, says, wordsRead } from "./held.ts";
 import { completeOf, judged, tierOf } from "./missing.ts";
 import { type Body, State } from "./state.ts";
 import { promised } from "./values.ts";
@@ -55,7 +55,7 @@ export function readingHeld(state: State, body: Body): C.ReadingHeld {
     cap: chain === null ? null : derivationCap(chain),
     // The ladder says both as a reading ends; until then they are what has landed.
     tier: words === null ? tierOf(state, body) : tier,
-    machineRead: machineRead(chain, null) || wordsRead(state, body).size > 0,
+    machineRead: machineRead(chain, null) || wordsRead(state, body).size > 0 || isMachinesAny(state, body),
     counts,
     words: words ?? { read: countUnits(state, body, null).words, total: null },
     encoding: says(state, body, "encoding"),

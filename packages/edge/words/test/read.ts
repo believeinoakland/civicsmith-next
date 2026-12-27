@@ -77,6 +77,7 @@ export const READ_AS: Readonly<
     refusal: [
       "DocumentNotInUse",
       "HeldOpenly",
+      "LetterAsSent",
       "LetterMalformed",
       "NotTheCapturer",
       "NothingCaptured",
@@ -436,9 +437,6 @@ export const READ_AS: Readonly<
     // Refused by `substrate/calendar`'s `rulesDue` alone.
     refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
-  },
-  "tool/case-checker": {
-    refusal: ["FileAltered"],
   },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],

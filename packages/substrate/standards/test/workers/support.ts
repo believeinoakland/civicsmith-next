@@ -39,7 +39,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -49,9 +49,14 @@ import {
 } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -60,6 +65,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -69,6 +75,7 @@ import {
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
@@ -256,7 +263,7 @@ export type World = {
   readonly provenance: Provenance;
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
-  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold; readonly replaces: MechanicalOperation };
   readonly inquiry: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   /** Whether the record answers that a document holds a passage, and that a captured document is released for use. */
@@ -302,6 +309,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(kernel, (who) => who.caller === actor("ann")));
   const passages: World["passages"] = { holds: true, inUse: true };
   value(registerPassageReader(kernel, () => boundsOf(passages.holds)));
   value(
@@ -331,6 +340,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const inquiryStore = value(bindPackage(store, INQUIRY));
   const inquiryHold = value(bindRecordPackage(kernel, stores.meaning, INQUIRY, [inquiryType]));
   const provenance = value(
@@ -425,7 +435,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     provenance,
     caller,
     reader,
-    intake: { store: intakeStore, hold: intakeHold },
+    intake: { store: intakeStore, hold: intakeHold, replaces },
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
@@ -539,6 +549,35 @@ export function captured(
   value(tx);
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Puts a copy in the place of a letter's file, as follows the expunging of another document: a second after whatever was
+ *  done before, and one before what is done next. */
+export async function givesWay(w: World, letter: string): Promise<void> {
+  const { hold: record, replaces: operation, store } = w.intake;
+  const by = attribution();
+  const [bundle, follows] = [letter, captured(w)] as [Id<string>, Id<string>];
+  const asked = { bundle: follows, base: value(readBundle(record, w.ctx.ann, follows)).version };
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  w.clock.advance(1000);
+  await askHold(store, { form: "bundle", bundle: follows }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ann, { ...asked, reason: "It may not be held." }));
+        const ground = { ground: "unlawful_to_hold" } as const;
+        return expungeHistory(record, tx, w.ctx.ann, { bundle: follows, versions: "every", ground, hold });
+      }),
+    ),
+  );
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(record, tx, w.ctx.ann, { bundle, follows, file, operation, hold }));
+        return cascade(record, tx, w.ctx.ann, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+  w.clock.advance(1000);
 }
 
 /** An inquiry bundle in the meaning scope, restricted to Ann's project. */

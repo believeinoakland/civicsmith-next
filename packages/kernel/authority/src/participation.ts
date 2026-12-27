@@ -10,9 +10,9 @@ import type {
   OwnerAdditionBallot,
   OwnerAdditionBallotsReader,
   OwnerlessProjectsReader,
-  OwnerRemovalBallot,
   OwnerRemovalBallotsReader,
   OwnershipStanding,
+  OwnershipWaiting,
   ProjectId,
   ProjectName,
   RequestsAnsweredReader,
@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { Authority, exec } from "./authority.ts";
-import { additionBallot, type OwnerBallot, removalBallot, standingBallot, votersOf } from "./ballots.ts";
+import { additionBallot, removalBallot, standingBallot, standingRemoval, votersOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -96,21 +96,21 @@ const ownedBy = (auth: Authority, member: Actor) =>
 const oldestFirst = (a: { readonly at: Instant }, b: { readonly at: Instant }): number =>
   a.at === b.at ? 0 : a.at < b.at ? -1 : 1;
 
-/** The open ballots of one kind in the projects the caller owns, the oldest first: `ballotOf` answers how the ballot on a
- *  member of a project stands, and it is open where a vote on it counts. */
+/** The open ballots of one kind in the projects the caller owns, the oldest first: `standingOn` answers how the ballot on
+ *  a member of a project stands, `null` where none is open. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-function openBallots(
+function openBallots<Standing extends OwnershipWaiting>(
   auth: Authority,
   ctx: CallContext,
-  ballotOf: (auth: Authority, project: string, member: string) => OwnerBallot,
-): readonly (OwnerAdditionBallot & OwnerRemovalBallot)[] {
+  standingOn: (project: string, member: string) => Standing | null,
+): readonly (OwnerAdditionBallot & Standing)[] {
   const session = auth.session(ctx);
   if (!session.ok) return [];
   return ownedBy(auth, session.value.member.member)
     .flatMap((row) => {
       const project = row.project as ProjectId;
       return participantsOf(auth, project).flatMap(({ member }) => {
-        const standing = standingBallot(auth, ballotOf(auth, project, member));
+        const standing = standingOn(project, member);
         return standing === null ? [] : [{ project, name: row.name as ProjectName, member, ...standing }];
       });
     })
@@ -120,13 +120,15 @@ function openBallots(
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 export function ownerAdditionBallotsReader(root: AuthorityRoot): OwnerAdditionBallotsReader {
   const auth = Authority.of(root);
-  return (ctx) => openBallots(auth, ctx, additionBallot);
+  return (ctx) =>
+    openBallots(auth, ctx, (project, member) => standingBallot(auth, additionBallot(auth, project, member)));
 }
 
 // canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 export function ownerRemovalBallotsReader(root: AuthorityRoot): OwnerRemovalBallotsReader {
   const auth = Authority.of(root);
-  return (ctx) => openBallots(auth, ctx, removalBallot);
+  return (ctx) => openBallots(auth, ctx, (project, member) => standingRemoval(auth, project, member));
 }
 
 // An owner leaves, or is removed as one, only by an act of an active owner, so where none is active now the last of those
@@ -422,8 +424,9 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         const target = participantRow(auth, project, member);
         if (target === null || !target.owner) return refuse("not_in_project");
         const voter = standing.value.session.member.member;
+        // canon:vykhy2 — The last owner may not leave
         const { eligible, needed, votes: cast } = removalBallot(auth, project, member);
-        if (!eligible.includes(voter)) return refuse("target_cannot_vote");
+        if (eligible.length === 0) return refuse("last_owner");
         const hasVoted = cast.some((vote) => vote.voter === voter);
         // Voting again carries a removal that has its majority already, as when an owner who had not voted left.
         if (hasVoted && cast.length < needed) return refuse("already_voted");

@@ -5,7 +5,16 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { passageStands } from "@civicsmith/kernel-passages";
+import {
+  bundleHeld,
+  heldAndVisible,
+  originalsGone,
+  originalsOf,
+  purgedBundle,
+  type RecordHold,
+  wholeExpunging,
+} from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -15,6 +24,7 @@ import {
   read,
   run,
   type Statement,
+  sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
@@ -23,6 +33,7 @@ import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Time } from "@civicsmith/substrate-time";
 import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
+import { EXPUNGED } from "./tables.ts";
 
 export class DatasetsState {
   readonly store: PackageStore;
@@ -97,6 +108,50 @@ export class DatasetsState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
+   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
+   *  that was only purged is hidden by sight alone. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2fvj3r — Expunging
+  stands(passage: { readonly document: string; readonly extent?: unknown }, at: Instant): boolean {
+    return (
+      passageStands(this.record, passage as Parameters<typeof passageStands>[1], at) &&
+      !this.#isGone(passage.document as Id<string>)
+    );
+  }
+
+  /** Whether what was read at that instant somewhere in the document still stands, as `stands` says. */
+  standsIn(document: string, at: Instant): boolean {
+    return this.stands({ document, extent: { kind: "document", ref: "the whole document" } }, at);
+  }
+
+  /** Whether the document was deleted, purged since or not. */
+  #isGone(document: Id<string>): boolean {
+    if (bundleHeld(this.record, document)) return false;
+    return (
+      !purgedBundle(this.record, document) ||
+      wholeExpunging(this.record, document) !== null ||
+      this.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0
+    );
+  }
+
+  /** Whether a capture read a while ago is still the file its document stands by: once a file gave way, the copy is all
+   *  there is to read. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  isFile(document: string, capture: string): boolean {
+    const { now, gone } = originalsOf(this.record, document as Id<string>);
+    return gone.length === 0 || now === capture;
+  }
+
+  /** What tells, asked as an act writes, whether a file of the document gave way since now, while the act waited: the
+   *  same place may hold other words since, so the act judges again what it cites. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  fileMoved(document: string | null): () => boolean {
+    const times = () => (document === null ? 0 : originalsGone(this.record, document as Id<string>).length);
+    const before = times();
+    return () => times() !== before;
+  }
+
   /** Whether the call's caller has joined a project, whatever their sight of it: custody sees projects never joined. */
   joined(ctx: CallContext, project: string): boolean {
     const position = this.position(ctx, project as Id<string>);
@@ -112,6 +167,15 @@ export class DatasetsState {
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");
+  }
+
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
+  nowOf(documents: readonly string[]): Instant {
+    const gone = documents.flatMap((document) =>
+      originalsGone(this.record, document as Id<string>).map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(this.#clock.now(), ...gone), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. */

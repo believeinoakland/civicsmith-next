@@ -52,10 +52,11 @@ export const admitPulled: typeof C.admitPulled = (handle, tx, ctx, pulled) => {
   return filed;
 };
 // A sender's receipt that is the caller's own handle can be no receipt the doorbell gave.
-const PULLED_CODES = [...FILING_CODES.filter((code) => code !== "capturer_as_source"), "held_openly"] as readonly (
-  | Exclude<(typeof FILING_CODES)[number], "capturer_as_source">
-  | "held_openly"
-)[];
+const PULLED_CODES = [
+  ...FILING_CODES.filter((code) => code !== "capturer_as_source"),
+  "held_openly",
+  "letter_as_sent",
+] as readonly (Exclude<(typeof FILING_CODES)[number], "capturer_as_source"> | "held_openly" | "letter_as_sent")[];
 
 /** Whose bringing in it is, in a call that is no member's own; `null` where the call is that member's. */
 function broughtBy(ctx: CallContext, member: Actor | undefined): Actor | null {

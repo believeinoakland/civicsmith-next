@@ -34,6 +34,7 @@ import {
   entity,
   event,
   fireOnce,
+  givesWay,
   line,
   looked,
   onPage,
@@ -316,6 +317,7 @@ export const Cases = casesObject({
           denominator: "posts in government",
           counted: 1,
           found: "2026-12-21T17:30:00.250Z",
+          removed: [],
         },
       ]);
       const bo = await looked<unknown, Page<CheckNoticed>, string>(
@@ -492,6 +494,45 @@ export const Cases = casesObject({
     await fireOnce(w);
     assert.equal((await read(w.ctx.bo, PROJECT_B)).length, 1, "on a member's word the sector rests on no document");
   },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a sector read in a file that gave way counts no more before any run, and what is noticed by an earlier one says that something went":
+    async (s) => {
+      const w = await world(s);
+      const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "institution", "Paving Co")];
+      const letter = document(w);
+      await wrote(w, setSector, { entity: firm, sector: "nonprofit", basis: null });
+      w.clock.advance(1000);
+      await wrote(w, setSector, { entity: firm, sector: "company", basis: onPage(letter) });
+      const basis = { passage: onPage(letter) };
+      await line(w, pat, firm, { basis, kind: "related_to", capacity: null, valid: days(null, null) });
+      const posts = [
+        await line(w, pat, firm, { valid: days("2018-01-01", "2019-12-31") }),
+        await line(w, pat, firm, { valid: days("2021-01-01", null) }),
+      ];
+      const names = new Map<string, string>();
+      for (const sector of ["nonprofit", "company"]) {
+        const [from, to] = [sector, null].map((one) => ({ line: "holds", sector: one }));
+        names.set(await gated(w, { from, to, join: null, order: DOOR.order, hops: 0 }), sector);
+      }
+      await fireOnce(w);
+      const told = async (ctx = w.ctx.ann, project: string = PROJECT_A) =>
+        (await noticed(w, ctx, project)).map(({ check, derivation, removed }) => [
+          ...[names.get(check), derivation, removed.map(({ document: of, on }) => [of, on])],
+        ]);
+      assert.deepEqual(await told(), [["company", posts, []]]);
+      await givesWay(w, letter);
+      const after = [["nonprofit", posts, [[letter, "2026-12-21"]]]];
+      assert.deepEqual(await told(), after);
+      // Who couldn't see what was removed isn't told of it on an organisation.
+      const bos = [["nonprofit", posts, []]];
+      assert.deepEqual(await told(w.ctx.bo, PROJECT_B), bos);
+      w.clock.advance(3_600_000);
+      await fireOnce(w);
+      assert.deepEqual([await told(), await told(w.ctx.bo, PROJECT_B)], [after, bos]);
+    },
 
   // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen

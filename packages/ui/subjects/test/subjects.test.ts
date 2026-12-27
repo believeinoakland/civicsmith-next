@@ -871,6 +871,7 @@ const FLOW = {
   ],
   version: 2,
   basis: { notStated: true },
+  removed: [],
   by: "ana",
   at: "2026-09-30T10:00:00.000Z",
 };
@@ -1198,6 +1199,7 @@ const FACET = {
   description: "the lease rent case",
   caption: null,
   placeUndetermined: [],
+  removed: [],
 };
 const OAKLAND = { profile: "oakland", basis: "2026-12-23 https://law.example/1" };
 const PORT = { profile: "port", basis: "NOT_YET_REREAD" };
@@ -1699,11 +1701,16 @@ test("what was committed against what was paid is noticed at the level looked at
       checks: checked([
         { noticed: { derivation: "a", denominator: "b", level: "meaning", facts: [] } },
         { check: "signed_against_award", undetermined: "no_award_held", waitsOn: [], suggested: null },
+        {
+          ...{ check: "change_orders_against_award", undetermined: "no_threshold_stated", shareSourceGone: true },
+          ...{ waitsOn: [], suggested: null },
+        },
       ]),
     },
   });
-  for (const key of ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"])
-    assert.ok(keys.includes(key), key);
+  const told = ["screen.money.level-meaning", "screen.money.checks-ask", "money-sums.no_award_held"];
+  for (const key of [...told, "screen.money.share-source-gone"]) assert.ok(keys.includes(key), key);
+  assert.ok(!keys.includes("money-sums.no_threshold_stated"));
 });
 
 const BEGUN_TRAIL = {

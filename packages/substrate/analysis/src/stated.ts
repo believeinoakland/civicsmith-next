@@ -1,7 +1,9 @@
 // What a thing kept here tells of the record rests on, where it tells more than the ids it names: what puts a norm in force
 // for a body, or what set an occurrence running, as whoever made it could read them. It is seen only by who may see a document,
 // or a record, that states each.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type BindingBasis, whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, relationsAt, versionInForce } from "@civicsmith/substrate-norms";
 import {
@@ -19,16 +21,21 @@ import type { AnalysisState } from "./state.ts";
  *  statement. */
 export type Rests = readonly (readonly (readonly string[])[])[];
 
-/** Whether the call may see an id that something kept here rests on: an event through time, anything else through the
- *  record. */
-const restSeen = (state: AnalysisState, ctx: CallContext, id: string): boolean =>
-  id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id);
+/** Whether what was read at an instant of an id that something kept here rests on still stands: of a document held.
+ *  What the record doesn't hold as one, a row or a document deleted, is answered by whatever tells whether it is seen. */
+export const restStands = (state: AnalysisState, id: string, at: Instant): boolean =>
+  !bundleHeld(state.record, id as Id<string>) || state.standsIn(id, at);
 
-/** Whether the call may see every value told stated by something. What was kept without what it rests on is seen by
- *  nobody, since nothing says whom it may be shown to. */
+/** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
+ *  time, anything else through the record. */
+const restSeen = (state: AnalysisState, ctx: CallContext, id: string, at: Instant): boolean =>
+  id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id) && restStands(state, id, at);
+
+/** Whether the call may see every value told, as it was read at that instant, stated by something. What was kept
+ *  without what it rests on is seen by nobody, since nothing says whom it may be shown to. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const restsSeen = (state: AnalysisState, ctx: CallContext, rests: Rests | undefined): boolean =>
-  rests?.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id)))) ?? false;
+export const restsSeen = (state: AnalysisState, ctx: CallContext, rests: Rests | undefined, at: Instant): boolean =>
+  rests?.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at)))) ?? false;
 
 /** The attestation an event's day is taken from: its governing one, else its first. */
 const governingOf = (event: Event): Attestation | undefined =>

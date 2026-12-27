@@ -4,7 +4,7 @@
 import { type Figure, figureReading, type TableField, type TableInput } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -464,7 +464,8 @@ function moneyInput(
 
 /** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
  *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
- *  source; one it may not see is answered as absent, and so to everybody is one that rested on an expunged document. */
+ *  source; one it may not see is answered as absent, and so to everybody is one that rested on a document deleted
+ *  since, or read in a file that gave way. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -477,31 +478,35 @@ export function calculationRow(
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
-  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, id, ref, within)) return null;
+  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, row, ref, within)) return null;
   if (!measureSeen(state, ctx, row)) return null;
-  if (chosenHeld(row) !== null && !besideSeen(state, ctx, id)) return null;
+  if (chosenHeld(row) !== null && !besideSeen(state, ctx, row)) return null;
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
 }
+
+/** When a held calculation was made, by which it is told what it was read in. */
+const madeAt = (row: Row): Instant => text(row.made_at) as Instant;
 
 /** Whether the call may see all that a held calculation was measured against: its threshold, and what puts the norm of its
  *  target in force. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function measureSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
-  if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return false;
+  if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold), madeAt(row))) return false;
   if (row.target === null) return true;
-  return restsSeen(state, ctx, heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.binding);
+  const { binding } = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id))) ?? {};
+  return restsSeen(state, ctx, binding, madeAt(row));
 }
 
 /** Whether the call may see what a calculation counted or left out beside the money facts its inputs name, and the
  *  documents that say how settled its figures are. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-function besideSeen(state: AnalysisState, ctx: CallContext, id: string): boolean {
-  const judged = heldOrNone<EvaluationRead>(state, heldAs.read(id))?.judged;
+function besideSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
+  const judged = heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.judged;
   return (
     judged === undefined ||
     (Object.values(judged.beside).every((facts) => facts.every((fact) => factOf(state.money, ctx, fact).ok)) &&
-      judged.saidIn.every((document) => state.sees(ctx, document)))
+      judged.saidIn.every((document) => state.sees(ctx, document) && state.standsIn(document, madeAt(row))))
   );
 }
 
@@ -520,7 +525,7 @@ export const factsUnder = (
 export const inputsHeld = (state: AnalysisState, calculation: string): readonly Input[] =>
   heldOf<readonly Input[]>(state, heldAs.inputs(calculation));
 
-/** Whether the call may see what one input refers to. */
+/** Whether the call may see what one input refers to, as it now stands. */
 export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, seen: Set<string> = new Set()): boolean {
   if ("moneyFacts" in ref) return ref.moneyFacts.every((id) => factOf(state.money, ctx, id).ok);
   if ("figure" in ref) return state.sees(ctx, ref.cites.document);
@@ -528,38 +533,62 @@ export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, s
   return countedSeen(state, ctx, ref) !== null;
 }
 
-/** The same of what a calculation held refers to, which a table that came in again after it was expunged isn't. */
-export const refStands = (
-  state: AnalysisState,
-  ctx: CallContext,
-  calculation: string,
-  ref: InputRef,
-  seen?: Set<string>,
-): boolean => refSeen(state, ctx, ref, seen) && (!("table" in ref) || isTableThen(state, calculation, ref.table));
+/** The same of what a calculation held refers to, as it was read when that was made: a table that came in again after
+ *  it was expunged isn't it, nor is a figure whose passage stood in a file that gave way since. */
+const refStands = (state: AnalysisState, ctx: CallContext, row: Row, ref: InputRef, seen?: Set<string>): boolean =>
+  "figure" in ref
+    ? state.reads(ctx, ref.cites, madeAt(row))
+    : refSeen(state, ctx, ref, seen) && (!("table" in ref) || isTableThen(state, text(row.id), ref.table));
 
-/** Whether the call may see what a threshold rests on: its passage; or its norm, the text of it and the passages its
- *  target rests on. A declaration is never revised, so a norm answered here without a target is one whose target the
- *  call may not read. */
+/** Whether the call may see the source of a binding of a workbook, as it was read when that was made. */
+export function bindingSeen(state: AnalysisState, ctx: CallContext, binding: Row): boolean {
+  const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(binding.source);
+  return source.table !== undefined
+    ? countedSeen(state, ctx, { table: source.table }) !== null &&
+        isTableThen(state, text(binding.calculation), source.table)
+    : source.cites !== undefined && state.reads(ctx, source.cites, madeAt(binding));
+}
+
+/** The name of the first input of a held calculation, or the id of the first binding of a workbook, whose source the
+ *  call is shown no more; `undefined` where it is shown each. */
+export const refLost = (state: AnalysisState, ctx: CallContext, row: Row): string | undefined =>
+  row.workbook === null
+    ? inputsHeld(state, text(row.id)).find(({ ref }) => !refStands(state, ctx, row, ref))?.name
+    : (state
+        .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${text(row.id)}`)
+        .find((binding) => !bindingSeen(state, ctx, binding))?.id as string | undefined);
+
+/** Whether the call may see what a threshold rests on, as it was read at that instant: its passage; or its norm, the
+ *  text of it and the passages its target rests on. A declaration is never revised, so a norm answered here without a
+ *  target is one whose target the call may not read. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Threshold): boolean {
-  if ("value" in threshold) return state.sees(ctx, (threshold.cites as CitedPassage).document);
+function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Threshold, at: Instant): boolean {
+  if ("value" in threshold) return state.reads(ctx, threshold.cites, at);
   const measure = isMeasure(state.norms, ctx, threshold.norm);
   if (!measure.ok || !measure.value.measure) return false;
   const detail = policyDetail(state.policies, ctx, threshold.norm);
-  return detail.ok && (detail.value?.target ?? null) !== null;
+  const target = detail.ok ? (detail.value?.target ?? null) : null;
+  if (target === null) return false;
+  const { metric, threshold: value, period, definition } = target;
+  return [metric, value, period, definition].every((one) => !("cites" in one) || state.stands(one.cites, at));
 }
 
 /** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read
  *  answers every binding. */
 export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
-  const [book] = state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${calculation}`);
-  if (book === undefined || !state.sees(ctx, text(book.document))) return false;
-  return state.rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`).every((binding) => {
-    const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(binding.source);
-    return source.table !== undefined
-      ? countedSeen(state, ctx, { table: source.table }) !== null && isTableThen(state, calculation, source.table)
-      : source.cites !== undefined && state.sees(ctx, source.cites.document);
-  });
+  const [book] = state.rows(
+    sql`SELECT w.document, w.capture, c.made_at FROM ${WORKBOOK} w JOIN ${CALCULATION} c ON c.id = w.calculation WHERE w.calculation = ${calculation}`,
+  );
+  if (book === undefined) return false;
+  const document = text(book.document);
+  return (
+    state.sees(ctx, document) &&
+    state.standsIn(document, madeAt(book)) &&
+    state.isFile(document, text(book.capture)) &&
+    state
+      .rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`)
+      .every((binding) => bindingSeen(state, ctx, binding))
+  );
 }
 
 /** What each input that a calculation's grade facts name refers to, by that name; for a workbook, each binding's source

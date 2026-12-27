@@ -23,7 +23,7 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CaptureUnseen, type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
+import { type CaptureUnseen, isTeamsCopy, type Receipt, receiptsOf } from "@civicsmith/kernel-provenance";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
@@ -45,9 +45,11 @@ import type {
   Attestations,
   AttestFailure,
   Attesting,
+  CameThrough,
   NotArchivable,
   TeamReceipt,
   TeamSignature,
+  TeamsOwnCopy,
   TimestampHeld,
   TokenUnknown,
 } from "../contract.ts";
@@ -112,12 +114,14 @@ function dayEndAfter(arrived: number, now: number): number {
 // ---- a capture's arrivals ----
 
 /** The containers a file was cut from, nearest first, by the chain its receipt carries: every hop after the file's own
- *  asserts the bytes of the container it is of. */
+ *  asserts the bytes of the container it is of, but one that was removed or that the caller may not see. */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 function containersOf(receipts: readonly Receipt[]): readonly Sha256Hex[] {
   const found = new Set<Sha256Hex>();
   for (const { route, capture, hops } of receipts)
-    if (route === "unpacked") for (const { asserts } of hops) if (asserts.sha256 !== capture) found.add(asserts.sha256);
+    if (route === "unpacked")
+      for (const { asserts } of hops)
+        if (asserts.sha256 !== null && asserts.sha256 !== capture) found.add(asserts.sha256);
   return [...found];
 }
 
@@ -182,7 +186,9 @@ export function oweAttestations(
   const locator = arrival.hops[0]?.asserts.locator;
   if (locator?.locator === "address" && arrival.fetched && arrival.route !== "unpacked")
     keepIndexRows(state.fetching, tx, document, locator.address);
-  keepPlace(state, tx, arrival, stated);
+  const { route, fetch } = arrival;
+  const through = { route, member: fetch?.onBehalfOf ?? null, signedIn: (fetch?.signedInAs ?? null) !== null };
+  keepArrivalPlace(attesting, tx, document, through, stated.place);
   if (arrival.route === "unpacked") return;
   if (stated.givenByPerson) {
     // One over an arrival no person gave shows as much, and more may be shown of it.
@@ -216,16 +222,17 @@ const stampedForNoPerson = (tx: Transaction, capture: Sha256Hex, document: strin
     sql`SELECT 1 AS held FROM ${ATTESTATION} WHERE capture = ${capture} AND document = ${document} AND token_digest IS NOT NULL AND arrival = 'not_given' LIMIT 1`,
   ).length > 0;
 
-/** Keeps the place a document came through signed in, so that its expunging can forget it. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-function keepPlace(
-  { signIns }: AttestationsState,
+export function keepArrivalPlace(
+  attesting: Attesting,
   tx: Transaction,
-  { document, route, fetch }: Receipt,
-  { place }: ArrivalStated,
+  document: Id<string>,
+  { route, member, signedIn }: CameThrough,
+  place: ArrivalStated["place"],
 ): void {
-  if (fetch === null || fetch.signedInAs === null) return;
-  if (place !== null) return keepDocumentPlace(signIns, tx, document, { member: fetch.onBehalfOf, place });
+  if (member === null || !signedIn) return;
+  const { signIns } = AttestationsState.of(attesting);
+  if (place !== null) return keepDocumentPlace(signIns, tx, document, { member, place });
   if (route === "direct" || route === "with_page")
     throw new TypeError("attestations: a capture fetched signed in states the place it was signed in at");
 }
@@ -521,7 +528,11 @@ async function signReceipts(state: AttestationsState, rows: readonly Row[]): Pro
 
 // ---- a member's own asking ----
 
-const homeOf = (receipts: readonly Receipt[]): string => String(receipts.at(-1)?.document);
+/** The document at which one more asking over a capture is kept: that of its latest receipt, but none where the capture is
+ *  the team's own copy of a letter; `null` where it is that at each. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const homeOf = ({ provenance }: AttestationsState, receipts: readonly Receipt[]): string | null =>
+  receipts.findLast(({ document, capture }) => !isTeamsCopy(provenance, document, capture))?.document ?? null;
 
 /** A digest from outside whose receipts the caller may see. */
 function seen(
@@ -567,11 +578,12 @@ export async function requestTimestampRun(
   state: AttestationsState,
   ctx: CallContext,
   given: string,
-): Promise<Outcome<TimestampHeld | AttestationFailed | AttestationPaced, CaptureUnseen>> {
+): Promise<Outcome<TimestampHeld | AttestationFailed | AttestationPaced, CaptureUnseen | TeamsOwnCopy>> {
   const found = seen(state, ctx, given);
   if (!found.ok) return found;
   const { capture, receipts } = found.value;
-  const document = homeOf(receipts);
+  const document = homeOf(state, receipts);
+  if (document === null) return refuse("teams_own_copy");
   keepBrowser(state.fetching, ctx);
   stampAskedFor(state, capture, document, ctx.caller);
   const whose: For = { asked: "later", actor: ctx.caller, document, ctx, ownAct: true };
@@ -622,7 +634,8 @@ export async function oweDayEndTimestamp(
   const found = seen(state, ctx, given);
   if (!found.ok) return found;
   const { capture, receipts } = found.value;
-  const document = homeOf(receipts);
+  const document = homeOf(state, receipts);
+  if (document === null) return accept({ due: null });
   const kind = "day_end_timestamp";
   if (wantedRow(state, capture, kind, document)?.state !== "held") {
     const last = Math.max(...receipts.filter((one) => one.document === document).map(({ at }) => Date.parse(at)));
@@ -648,8 +661,8 @@ export async function retryAttestations(
   const alone = found.value.receipts.some(({ route }) => route !== "unpacked");
   for (const one of [...(alone ? [capture] : []), ...containersOf(found.value.receipts)]) {
     const receipts = receiptsOf(state.provenance, ctx, one);
-    if (receipts.length === 0) continue;
-    const document = homeOf(receipts);
+    const document = homeOf(state, receipts);
+    if (document === null) continue;
     const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
     // Another call may have brought it since this one began.
     // One owed over an arrival no person gave is wanted though a person's is held.
@@ -824,8 +837,13 @@ export const attestConsumer = (state: AttestationsState): ConsumerSpec => ({
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function forgetDocument(attesting: Attesting, tx: Transaction, document: Id<string>): void {
+  forgetPlacesOf(AttestationsState.of(attesting).signIns, tx, document);
+  forgetAttested(attesting, tx, document);
+}
+/** All that is attested or owed of a document; what is remembered of where it was signed in stays. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function forgetAttested(attesting: Attesting, tx: Transaction, document: Id<string>): void {
   const state = AttestationsState.of(attesting);
-  forgetPlacesOf(state.signIns, tx, document);
   forgetIndexRows(state.fetching, tx, document);
   const own = joinTransaction(tx, state.store);
   for (const table of [WANTED, ATTESTATION, TEAM_RECEIPT])

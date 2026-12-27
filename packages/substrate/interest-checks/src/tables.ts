@@ -61,8 +61,8 @@ export const CHECK_GATE = table(
 
 /** What the checks noticed, held apart: each way that two records were found to match for a check's version,
  *  keyed by the two (`first_id`, `second_id`) and by what their events say (`way`, as JSON), so a run over unchanged
- *  inputs adds nothing. Beside the key, all as JSON: the two with their owners (`ends`), and what `Way` names, with
- *  when a run first read each so: the sectors read, with the acts that set them (`rests`), what the events say
+ *  inputs adds nothing. Beside the key, all as JSON: the two with their owners and whom each joins (`ends`), and what
+ *  `Way` names, with when a run first read each so: the sectors read, with the acts that set them (`rests`), what the events say
  *  (`says`), and the lines that lead from the one to the other (`paths`) and join them (`joins`), which hold every line
  *  by which the match holds once (`Leg`), never each two that lead on from one another, however many. A row holds only
  *  so much, so these stand, in their order, in as many rows as `LINES_PART` asks (`part`, from 0), written and replaced

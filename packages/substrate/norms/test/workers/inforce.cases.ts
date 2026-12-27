@@ -807,11 +807,12 @@ export const Cases = casesObject({
       const n = await norm(w, { period: period(doc, "2020-01-01", "2024-12-31") }, doc);
       const read = inForceResolver(w.norms);
       const day = (value: string) => ({ value, precision: "day" as const, zone: "America/Halifax" });
-      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id });
-      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2022-01-01"))), { inForce: "in", version: n.id, removed: [] });
+      assert.deepEqual(value(read(w.ctx.ann, n.id, day("2025-01-01"))), { inForce: "out", version: null, removed: [] });
       assert.deepEqual(value(read(w.ctx.ann, n.id, { value: "2024", precision: "edtf", zone: "UTC" })), {
         inForce: "undetermined",
         version: null,
+        removed: [],
       });
       assert.equal(value(read(w.ctx.ann, "STD-2026-9999" as Id<string>, day("2022-01-01"))), null);
     },

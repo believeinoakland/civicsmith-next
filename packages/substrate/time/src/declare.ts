@@ -312,6 +312,8 @@ export const markDatedFactsStale: typeof C.markDatedFactsStale = authoredOp(
 
 export const parseDocumentArgs = parser<Args<typeof C.datedFactsFor>>({ document: "text" });
 export const datedFactsFor: typeof C.datedFactsFor = lookOp("dated_facts_for", parseDocumentArgs);
+export const parseDatesRemoved = parser<Args<typeof C.datesRemoved>>({ document: "text" });
+export const datesRemoved: typeof C.datesRemoved = lookOp("dates_removed", parseDatesRemoved);
 
 // ---- events ----
 

@@ -17,6 +17,8 @@
 // - An expunging, with what `askHold` of `kernel/store` answered: `PublishedReader`; the forgetters
 // (`registerDocumentForgetter`); `forgetGathered`; `forgetReviewed`; `forgetDocument` of `intake/attestations`;
 // `forgetCaptured`; and this package's own rows.
+// - A passage that goes from a document that stays: the forgetters; of a page or an archive `forgetGathered` and
+// `forgetReviewed`; what this package has of the document's file; and `replaceFile`. Where nothing was sent after all, `coverCame` before it.
 // - A cut: `cutArrivals`, `cutGathered`, `cutReviewed`; this package's own rows; and, unless the longer address stands
 // whole elsewhere (`AddressShortened.wholeElsewhere`), `cutAddress` of `intake/attestations` and `cutLookAddress` of
 // `slice/looks`.
@@ -32,6 +34,7 @@ import type {
   DocumentUnknown,
   HeldOpenly,
   InformationId,
+  LetterAsSent,
   LimitRefused,
   NothingCaptured,
   NotTheCapturer,
@@ -111,11 +114,20 @@ import {
 import { giveWayToCopy as giveWayToCopyImpl } from "./src/giving-way.ts";
 import { documentsGone as documentsGoneImpl, expungedUnderHold as expungedUnderHoldImpl } from "./src/gone.ts";
 import { WITHHOLDING_ITEMS as WITHHOLDING_ITEMSImpl } from "./src/items.ts";
+import {
+  asItCame as asItCameImpl,
+  forgetAsItCame as forgetAsItCameImpl,
+  MACHINE_BEGINS as MACHINE_BEGINSImpl,
+  MACHINE_ENDS as MACHINE_ENDSImpl,
+  passageToldOf as passageToldOfImpl,
+  removePassage as removePassageImpl,
+} from "./src/passages.ts";
 import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
   registerPublishedReader as registerPublishedReaderImpl,
   registerRestingReader as registerRestingReaderImpl,
+  registerSentLetters as registerSentLettersImpl,
   startWithholding as startWithholdingImpl,
 } from "./src/start.ts";
 
@@ -126,7 +138,7 @@ import {
  *  a member travels as never exported, with no rows. What was removed, that other documents still hold the bytes of one
  *  removed on any ground but the confidential, the places in public that carried those, and the last number given to
  *  the rows of each table that numbers them, are exported for administrators only; what is kept of one removed as
- *  confidential, or of whom it was limited to, is never exported. Redactions and flagged places are exported. No table
+ *  confidential, of whom it was limited to, or of a copy that a letter's file gave way to, is never exported. Redactions and flagged places are exported. No table
  *  here says who a source is, and none is derived. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -154,7 +166,9 @@ export type KnownDemand = (kind: string) => boolean;
  *  gathering and review; the readers of the contribute capability, of active members, of whether a member has joined a
  *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
  *  has none; the packages that keep something of a document and must forget it when it goes
- *  (`registerDocumentForgetter`); those that keep what may rest on a document by something other than an edge of the
+ *  (`registerDocumentForgetter`); those among them that keep of a document its id alone, with places, codes and what
+ *  members said of it, and nothing that its file says, so that they aren't asked where a passage goes from it
+ *  (`removePassage`), none where that is left out; those that keep what may rest on a document by something other than an edge of the
  *  record (`registerRestingReader`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type WithholdingStart = {
@@ -178,6 +192,7 @@ export type WithholdingStart = {
   readonly demandKnown: KnownDemand;
   readonly redactor: Redactor | null;
   readonly forgetters: readonly PackageName[];
+  readonly namesAlone?: readonly PackageName[];
   readonly resting: readonly PackageName[];
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -188,7 +203,8 @@ export type WithholdingStart = {
  *  Called once by the composition root, at startup, after `startReview` of `intake/review`; the packages it names in
  *  `forgetters` and `resting` register themselves as each starts.
  *
- *  `withholding-clear` clears what is kept beside a removal once nothing holds the bytes any longer (`documentsGone`),
+ *  `withholding-clear` clears what is kept beside a removal (`documentsGone`), and of a copy that a letter's file gave way
+ *  to (`removePassage`), once nothing holds the bytes any longer,
  *  within a day of that, and is due only while something is kept so. It takes a claim, which expires by itself, and
  *  leaves nothing that a second run would double. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -240,6 +256,201 @@ export const giveWayToCopy: (
     DocumentUnknown | GroundIncomplete | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
   >
 > = giveWayToCopyImpl;
+
+// ---- a passage that goes from a document that stays ----
+
+/** Takes a document, and answers whether it holds a letter that the team sent, the bytes as they went out; and goes on
+ *  answering so once a passage has gone from it. It awaits nothing and writes nothing, and says nothing of whether the
+ *  document may be seen, which is judged first. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+export type SentLetterReader = (document: Id<string>) => boolean;
+
+/** A reader of which documents are letters sent is already registered. */
+export type SentLettersRegistered = "sent_letters_registered";
+
+/** Takes the handle and the reader that the package that keeps the sendings offers (`slice/filings`), and registers it;
+ *  there is one. Until it is, no document is known to be a letter that was sent, and `removePassage` refuses each. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const registerSentLetters: (
+  withholding: WithholdingActs,
+  reader: SentLetterReader,
+) => Outcome<true, SentLettersRegistered> = registerSentLettersImpl;
+
+/** A passage of an expunged document that is to go from a letter that was sent, which stays: the document that holds the
+ *  letter; and all its words, in order, with the document it is of in the place of each passage. A passage is of the
+ *  document whose words it is, however they came into the letter: words that were taken over from another letter, which
+ *  had them from a document, are named by that document and never by the letter they were taken over from, which stays;
+ *  only words that were that letter's own are named by it, once it is expunged. So a passage goes by the expunging of its
+ *  own source alone, and never by an act on something else that stood beside it. Words of two documents are two passages.
+ *  All that a letter holds of one document goes at once. Every passage that went before is named again in its place. One
+ *  that is to stay, as while a hold keeps it, is given as its words.
+ *
+ *  `again` is for a passage of a document of which another went before, and that stands in the file yet, as where it is
+ *  known only later whose words those were: it goes as any that goes now, where the words given aren't those of the copy.
+ *  Without it a document that went before is one that went, whatever words are given, and nothing more goes for it.
+ *
+ *  `machineRead` is words that a machine read, as those of a scanned page in the letter. They are given so each time, as
+ *  `intake/text` tells them (`machineRead` of a part), and never as the letter's own. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type PassageGoing = {
+  readonly document: InformationId;
+  readonly words: readonly (
+    | string
+    | { readonly of: Id<string>; readonly again?: true }
+    | { readonly machineRead: string }
+  )[];
+};
+
+/** The note, a paragraph of its own, after which a copy has words that a machine read. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const MACHINE_BEGINS: "[A machine read what follows, to the next such note.]" = MACHINE_BEGINSImpl;
+/** The note at which those words end. Both are written by `removePassage` alone, which takes neither from the words it is
+ *  given; in no file but a copy in the place of a letter's do they say anything. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const MACHINE_ENDS: "[What a machine read ends here.]" = MACHINE_ENDSImpl;
+
+/** A document that a passage is said to be of was not expunged. A letter whose own file gave way was not. */
+export type NotExpunged = "not_expunged";
+
+/** The document is no letter that the team sent, or there is nobody to ask (`registerSentLetters`). Of any other the digest
+ *  of what it was may not stay, so what may not be held of it goes with the whole of it (`expungeDocument`). */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export type NotASentLetter = "not_a_sent_letter";
+
+/** A passage that is gone: whether it went now or was gone before; the digest of the file that came, `null` once it was forgotten (`forgetAsItCame`); and the documents
+ *  that may hold the passage still, whoever may see them: those cut or made from the document, at any depth; those whose
+ *  file is one that went from it, as it came, or as a copy since that something else has held ever since it went, or is
+ *  one of these; every archive that holds such a
+ *  file, at any depth; and the redacted copies of those. They are for the calling package, and each goes only by an act
+ *  of its own. */
+export type PassageRemoved = {
+  readonly removed: "now" | "before";
+  readonly came: Sha256Hex | null;
+  readonly elsewhere: readonly InformationId[];
+};
+
+/** Takes the handle, a call's context, the scheduler's or a member's own, and a passage to go, and takes it out of the
+ *  document that stays, as a consequence of the expunging of the one it was of: on that act's ground and by its member,
+ *  never the caller's; or refuses, and leaves the document as it was. The document is a letter that the team sent, and
+ *  any other is refused. It keeps its id, with how it came, its
+ *  letter, its weighing and who may see it. Its file, of whatever kind, gives way to a text of the words given, which
+ *  says in English, at its head, that it is not the file that came, and that one's digest; and where each passage stood,
+ *  that one was removed there, and the day, by UTC. With it goes all that was read or made of that file: its text and
+ *  its place in the index, its views, what members quoted from it, the redactions of it that wait with every place
+ *  flagged, and every earlier version. A redaction whose copy was approved stays, as the log of what was withheld. The copy is judged for safety and read as any file is; until then the document is out of use. What
+ *  cites the document is flagged. The digest of the file that came stays and is told (`asItCame`), as the
+ *  fingerprint of the letter as it was sent, until the letter is expunged itself, or it turns out that nothing was sent (`forgetAsItCame`); and those bytes brought in again are
+ *  answered as this document's and not kept. A copy that gives way in its turn was never sent, and its digest goes: the
+ *  same bytes brought in again are a new document. Only while something else holds that very file is the digest still kept
+ *  here, by which it is told as below; it is cleared within a day of the last that held it, and is in no team's copy.
+ *
+ *  Where more of one document goes (`again`), its earlier note keeps its day, and the new one has that of the day it goes.
+ *  What a machine read stands between two notes that say so (`MACHINE_BEGINS`, `MACHINE_ENDS`), and `intake/text` reads
+ *  it there as machine-read.
+ *
+ *  Asked for again, it changes nothing. Passages of several documents may go at once or one after another; of those that
+ *  go at once, the first act that no litigation hold stops, or else the first, is the one that the tombstones state, that
+ *  holders elsewhere are told and that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
+ *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
+ *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one
+ *  that holds a file that went from this document before on the confidential ground, since what goes now stood in that
+ *  file too. The litigation
+ *  hold is asked of the document that stays: while one covers it, or can't be asked, a passage of a document expunged as
+ *  confidential goes from it no more than any other named with it, nothing is changed, and the caller asks again later;
+ *  on the other grounds it goes, and `expungedUnderHold` tells of it. The calling package has seen that the words given
+ *  are the document's and hold nothing of what goes, and that each passage is of the document it names. To name another
+ *  would destroy it by an act that was not its own, which a hold on the letter may not have let through. To name no passage, or to leave out one that went before, is a
+ *  defect and throws. A published edition stays as it is. A file that waits outside
+ *  the record with the bytes that went is told of by nobody here; of a document expunged whole
+ *  `documentsGone` tells of one. For `slice/filings`, whose letters are filled from documents. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:tnxf4b — The removal of cited material is never silent
+export const removePassage: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  going: PassageGoing,
+) => Promise<
+  Outcome<
+    PassageRemoved,
+    DocumentUnknown | NotASentLetter | NotExpunged | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
+  >
+> = removePassageImpl;
+
+/** Takes the handle, the call's context, a letter and an instant at which its file gave way, and answers what the reader of
+ *  `kernel/passages` that it fills is to answer (`WentReader`): whether the call may be told, on a person or an
+ *  organisation, that something read in that file went. Of what the act took, each passage of a document removed as
+ *  confidential must be of one that the call could see, by what that one was limited to as it was removed; one act that
+ *  took passages on a confidence and on another ground is so told to nobody who couldn't see the first. `false` where
+ *  nothing is kept of that act, or where that document was limited and a purge has taken to whom, in a copy put back
+ *  too; of one that was open all are told still. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const passageToldOf: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  document: Id<string>,
+  until: Instant,
+) => boolean = passageToldOfImpl;
+
+/** Takes the handle, the call's context and a document, and answers whether its bytes are those that came: `null` where
+ *  they are; else the digest and the size of the file that came, by which a copy that somebody shows can be told to be
+ *  that very file, both `null` once they were forgotten (`forgetAsItCame`); each day on which a passage was removed, as
+ *  `YYYY-MM-DD` by UTC; and `head`, the words that the copy begins with before the letter's own, one paragraph. It says
+ *  nothing of what the passage was of. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const asItCame: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  document: Id<string>,
+) => Outcome<
+  | ({ readonly removedOn: readonly string[]; readonly head: string } & (
+      | { readonly came: Sha256Hex; readonly bytes: number }
+      | { readonly came: null; readonly bytes: null }
+    ))
+  | null,
+  DocumentUnknown
+> = asItCameImpl;
+
+/** No passage went from the document, so its file is the one that came, and nothing is kept of any other. */
+export type NothingWent = "nothing_went";
+
+/** Takes the handle, a call's context, the scheduler's or a member's own, and a document that a passage went from as from
+ *  a letter sent, of which it turned out that nothing was sent, every entry of its sending being taken back; and keeps no
+ *  plain digest of the file that came any longer, nor its size, nor what was attested of it. A mark under a secret of the
+ *  team's copy stays, by which those bytes brought in again are answered as this document's and not kept, as before, and
+ *  which no answer tells. The copy is made anew with the same words and days, its head without the digest: so all that
+ *  was read in the copy goes and is read again, and what cites the document is flagged, as in `removePassage`. It is a
+ *  consequence of the acts by which the passages went, on the ground and by the member of the first that no hold stops:
+ *  while a litigation hold covers the document, or can't be asked, and all of them were confidential, nothing is changed
+ *  and the caller asks again later; on another ground it goes, and `expungedUnderHold` tells of it. Nobody else is told.
+ *  It answers the documents that may hold the passage still, as `PassageRemoved` does: a file cut from the letter, or a
+ *  redacted copy of it, is a document of its own. The digest that such a one's receipt had of the letter goes in the same
+ *  commit, by the letter's hold, and the receipt says that this file went, and the day (`SourceStated` of
+ *  `kernel/provenance`).
+ *
+ *  Asked for again, it changes nothing. It is for good: a sending recorded anew brings no plain digest back, and whether a
+ *  file that somebody shows is the one that came is then told by bringing it in. Further passages go as before. That
+ *  nothing was sent is the calling package's to have seen: the reader of `registerSentLetters` goes on answering that the
+ *  document holds a letter. For `slice/filings`. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const forgetAsItCame: (
+  withholding: WithholdingActs,
+  ctx: CallContext,
+  document: Id<string>,
+) => Promise<
+  Outcome<
+    { readonly forgotten: "now" | "before"; readonly elsewhere: readonly InformationId[] },
+    DocumentUnknown | NothingWent | HoldInPlace | HoldUnknown | OverLimit | FilesUnavailable
+  >
+> = forgetAsItCameImpl;
 
 // ---- what was limited to named projects ----
 
@@ -664,7 +875,7 @@ export type RedactionApproved = "redaction_approved";
  *  (`expungeDocument`). The copy is filed by the one act of `intake/capture`, `fileDocument`, in the transaction that
  *  approves it. Opening a copy of limited material is refused to whoever could not open the material (`openToTeam`),
  *  and a copy that is to stay limited is refused where the team already holds the same bytes openly (`HeldOpenly` of
- *  `intake/capture`). It is refused with `document_unknown` to a caller who sees the original but from whom every
+ *  `intake/capture`), and any copy as `LetterAsSent` there says. It is refused with `document_unknown` to a caller who sees the original but from whom every
  *  arrival of it is kept, as those of a file cut from an archive that is kept from them, since the copy's receipt rests
  *  on one; whoever sees one may approve it. The same member may redact and approve. Admitted to a session of a member who holds contribute;
  *  its rung is reasoned, and it is never undone. */
@@ -686,6 +897,7 @@ export const approveRedaction: Op<
   | CopyNotInUse
   | NotTheReceiver
   | HeldOpenly
+  | LetterAsSent
   | FilesUnavailable
   | WordsMalformed,
   "authored"
@@ -696,7 +908,8 @@ export const approveRedaction: Op<
 /** What an expunging removed: the document; the ground; whether a litigation hold covered it or could not be asked,
  *  which the act records; the documents cut from it that the caller may see, each of which still states what it was cut
  *  from until it is expunged itself; and the documents the caller may see that hold its bytes still: one of the same
- *  bytes, an archive it was cut from, or a page it is a part of. That others hold them is not told here; whom it is
+ *  bytes, an archive it was cut from, or a page it is a part of; and, on any ground but the confidential, so of each
+ *  file that gave way in it before (`removePassage`) of which nobody was told. That others hold them is not told here; whom it is
  *  told is said by `WITHHOLDING_ITEMS`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -715,7 +928,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history, its
  *  receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when. Beside
  *  that, and only while a document or a file that waits still holds the bytes, it is kept which projects the document
- *  was limited to and, for such a file or an archive that holds them, the digest: by them it is judged who is told, no
+ *  was limited to and, for such files or an archive that holds them, the digests: by them it is judged who is told, no
  *  screen shows them, and they are cleared once nothing holds the bytes (`documentsGone`). On any ground but the
  *  confidential it is kept for good which published editions and docket entries carried the bytes then
  *  (`registerPublishedReader`), as `PublishedPlace` says. Whatever cites it is flagged. The bytes are gone from the
@@ -759,7 +972,8 @@ export const expungeDocument: Op<
 > = expungeDocumentImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings made while
- *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, for
+ *  a litigation hold covered the document, or could not be asked, one for each act though its tombstones are many, and
+ *  each passage taken so out of a document that stays (`removePassage`), which is told as that document's, for
  *  the package that keeps the holds, which alone can tell the hold's placer and the administrators. Internal: it
  *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -782,8 +996,9 @@ export const expungedUnderHold: (
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
  *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`
  *  once they are not: the projects it was limited to then, `null` where it was open, by which it is judged who could
- *  see it; and its digest where a file of the same bytes waits outside the record (`waitingFiles` of `intake/capture`),
- *  `null` where only documents held them as it was removed, so that nothing tells of a file of the same bytes that
+ *  see it; and the digest of each file that waits outside the record yet (`waitingFiles` of `intake/capture`) and waited
+ *  then, of the same bytes or of a file that gave way in the document before (`removePassage`) of which nobody was told,
+ *  none where only documents held them as it was removed, so that nothing tells of a file of the same bytes that
  *  comes to wait later. In a team's copy put back it is `null` for each document removed before: no copy carries whom a
  *  removed document was limited to, that bytes removed as confidential are held elsewhere, or a file that waited;
  *  whoever holds bytes removed on any ground but the confidential is told all the same (`WITHHOLDING_ITEMS`).
@@ -835,7 +1050,7 @@ export const documentsGone: (
     readonly at: Instant;
     readonly remains: {
       readonly limitedTo: readonly Id<string>[] | null;
-      readonly waits: Sha256Hex | null;
+      readonly waits: readonly Sha256Hex[];
     } | null;
     readonly stillHeld: readonly InformationId[] | null;
     readonly publishedIn: readonly PublishedPlace[] | null;
@@ -877,7 +1092,10 @@ export const registerPublishedReader: (
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
  *  of the removal, the member whose act it is, and what the litigation hold's check answered of the document, by which
  *  the package leaves its own tombstones (`kernel/store`'s `expunge`). It awaits nothing; a throw undoes the whole
- *  removal. What the document was is still answered while it is called (`documentFacts`, `arrivalNamed` of
+ *  removal. It is asked too of a document that stays, whose file gives way to a copy without a passage
+ *  (`removePassage`), and `goes` then says `file`: all that was read or made of the file goes, and nothing else, such as
+ *  how the document was found or what a member said of it; and the copy then arrives as a file of the same document. One
+ *  that keeps nothing read of a file isn't asked then (`WithholdingStart.namesAlone`). What the document was is still answered while it is called (`documentFacts`, `arrivalNamed` of
  *  `intake/capture`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -887,6 +1105,7 @@ export type DocumentForgetter = (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes: "document" | "file",
 ) => void;
 
 /** The package's forgetter is already registered. */
@@ -979,7 +1198,8 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 
 /** The kind of item this package puts before members, for the composition root to bind to the catalog.
  *
- *  A To-do for each document that still holds the bytes of one that was expunged: addressed as `HolderTold` of
+ *  A To-do for each document that still holds the bytes of one that was expunged, or of a file that gave way in one
+ *  (`removePassage`): addressed as `HolderTold` of
  *  `intake/capture` says, naming to each caller only the projects they see, and seen only by who may see the document
  *  that remains, which is the one document it names. Where the other was removed as confidential, it is seen only by
  *  who could see that one too, and to anyone else nothing is told; on the other three grounds, which concern whoever
