@@ -1,0 +1,5 @@
+`normStatement` says that it asks the reader (`mayGo`) of every document that counts, "so that whoever gave it knows which stand in the way". It asks of others too: where it works the outcome out again from what may go alone (`narrowed` in `src/statement.ts`), `countsHere` (`src/counts.ts`) asks the reader first, and only then whether the document is held and counts in the project. So the reader is asked of a document limited to a project that is hidden from the caller, as one that attests the act's day there, and of one that is gone. Whoever collects what it refused and names it to the member, as the contract invites, names a hidden project's document (`yw3b6b`).
+
+Met in `slice/action` (unit 8a), where bo was told the id of ann's paper in a hidden project; mended there by naming only what the caller sees and what counts in the project (`isNamed`, `src/basis.ts`). Unit 9b (`slice/filings`) and 8b (`slice/escalation`) would meet it again.
+
+Suggested: `countsHere` asks `state.mayGo` last, so that the reader is asked only of what counts here; and the same is then true of `statementOf` of `slice/determinations`, which hands the reader on.

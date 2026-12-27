@@ -1,0 +1,5 @@
+A case that opens the project's thinking to the public is refused for good over the reason a member gave when they took a conclusion back or ruled a question out.
+
+`accusingFaults` (src/accusing.ts) judges `thinking[].why` as a member's words, whatever the entry is. `openedOf` of `slice/case-checks` prints there the comment of a conclusion, and also the reason of a `taken_back` and a `ruled_out` entry. A conclusion's comment is refused as it is made (`concludeQuestion`'s rule, words that accuse), so it can't meet this. The two reasons aren't: `withdrawConclusion` and `setStance` take any words ("Ruled out: the council did comply with the ordinance"), since reasoning is free (`6eecha`), and nobody can change them afterwards. The owner can then only publish without opening the thinking, or have the words removed for good.
+
+Either such an entry is opened without a reason that accuses, saying that it was left out, or the two reasons are judged as they are written. Found in reading pull request 1088, which changes neither.
