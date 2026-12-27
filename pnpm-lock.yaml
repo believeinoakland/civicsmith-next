@@ -10998,6 +10998,9 @@ importers:
 
   packages/slice/publication:
     dependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
