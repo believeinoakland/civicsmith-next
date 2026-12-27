@@ -131,11 +131,11 @@ export function lookOf(
   held: Held,
   { texts }: Known,
   bars: readonly C.PlacingBar[],
-): Pick<C.FilingShown, "lookWith" | "lookTold"> {
+): Pick<C.FilingShown, "lookWith" | "lookLacking" | "lookTold"> {
   const known = texts.get(textKey(held));
   const { document } = held.stated;
   if (known === undefined || document === null || !bars.includes("standard_not_looked_for"))
-    return { lookWith: [], lookTold: [] };
+    return { lookWith: [], lookLacking: null, lookTold: [] };
   const lookWith = known.lookWith.filter((one) => holdsDocument(state, ctx, one));
   // Of the team's, others are named only once its own file is answered for.
   const isOthers = TEXT_RULE[held.kind]?.asks === "heldBack" && known.lookWith.length > 0;
@@ -143,9 +143,9 @@ export function lookOf(
     ["said_before", !isOthers && soldTextLooked(state.given.renditions, ctx, document)],
     ["each_alone", isOthers && lookWith.length > 0],
     ["one_not_yours", lookWith.length < known.lookWith.length],
-    ["one_nobodys", known.lacking],
+    ["one_nobodys", known.lacking !== null],
   ];
-  return { lookWith, lookTold: told.flatMap(([code, is]) => (is ? [code] : [])) };
+  return { lookWith, lookLacking: known.lacking, lookTold: told.flatMap(([code, is]) => (is ? [code] : [])) };
 }
 /** Whether what bars a filing of that kind for a text in its document is so, by the rule of its kind; `null` where that
  *  can't be told. */

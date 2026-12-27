@@ -47,28 +47,44 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.read(authored("The Board's reply", "Ada"));
-      const { capture, word } = await w.done("ann", soldTextSaid, { document, beside: [] });
+      const { capture, word } = await w.done("ann", soldTextSaid, { document, beside: [], lacking: null });
       assert.ok(capture !== null && word === null);
-      await w.done("ann", saySoldText, { document, capture, beside: [], says: "whole" });
+      await w.done("ann", saySoldText, { document, capture, beside: [], lacking: null, says: "whole" });
       await w.pass(1000);
-      const { word: later } = await w.done("bo", saySoldText, { document, capture, beside: [], says: "quoted" });
-      const { word: read } = await w.done("ann", soldTextSaid, { document, beside: [] });
+      const { word: later } = await w.done("bo", saySoldText, {
+        document,
+        capture,
+        beside: [],
+        lacking: null,
+        says: "quoted",
+      });
+      const { word: read } = await w.done("ann", soldTextSaid, { document, beside: [], lacking: null });
       assert.deepEqual([read, read?.says, read?.ofThisFile], [later, "quoted", true]);
       assert.deepEqual([read?.by, everyRow(w).includes('"says":"whole"')], [(await w.as("bo")).caller, true]);
-      const words = async () => soldTextWords(w.renditions, await w.as("scheduler"), [[id(document)]]);
+      const words = async () =>
+        soldTextWords(w.renditions, await w.as("scheduler"), [{ documents: [id(document)], lacking: null }]);
       assert.deepEqual(await words(), [read]);
       const other = "0".repeat(64);
       assert.equal(
-        await w.refused("ann", saySoldText, { document, capture: other, beside: [], says: "none" }),
+        await w.refused("ann", saySoldText, { document, capture: other, beside: [], lacking: null, says: "none" }),
         "file_replaced",
       );
       // A word on two files together is of just these two, and of neither by itself.
       const second = await w.read(authored("The Board's second reply", "Ada"));
-      const { capture: its } = await w.done("ann", soldTextSaid, { document: second, beside: [] });
+      const { capture: its } = await w.done("ann", soldTextSaid, { document: second, beside: [], lacking: null });
       const beside = [{ document: second, capture: its ?? assert.fail("no file") }];
       await w.pass(1000);
-      const { word: both } = await w.done("ann", saySoldText, { document, capture, beside, says: "whole" });
-      const sets = [[id(second), id(document)], [id(document)], [id(second)]];
+      const { word: both } = await w.done("ann", saySoldText, {
+        document,
+        capture,
+        beside,
+        lacking: null,
+        says: "whole",
+      });
+      const sets = [[id(second), id(document)], [id(document)], [id(second)]].map((documents) => ({
+        documents,
+        lacking: null,
+      }));
       const stand = async () => soldTextWords(w.renditions, await w.as("scheduler"), sets);
       assert.deepEqual([await stand(), both?.says], [[both, read, null], "whole"]);
       // That there is such a word is told of neither to who may not see both.

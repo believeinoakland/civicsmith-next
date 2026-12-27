@@ -86,6 +86,7 @@ import type * as Sweeps from "@civicsmith/slice-sweeps";
 import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
+import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
@@ -198,6 +199,7 @@ type OfOps =
   | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
+  | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
@@ -2331,6 +2333,52 @@ export const REFUSALS = {
   own_guide: ["You wrote this guide, so somebody else has to review it.", "Ask another member."],
   route_unsourced: ["One of the ways described names no source.", "Say where it comes from."],
   words_unknown: ["There are no such words on this guide.", "Reload the guide."],
+  act_absent: ["Nothing by that number was done to this script.", "Reload it to see what was done."],
+  recording_carries_more: [
+    "The recording holds more than the screens you were on and the acts you pressed.",
+    "Record the walk again. This is a fault of the page if it goes on: tell an administrator of your team.",
+  ],
+  screen_unknown: ["A step is on a screen that Civicsmith doesn't have.", "Leave that step out, or record it again."],
+  script_approved: ["This script is your team's own, or was approved already.", "Put it in use when it is ready."],
+  script_file_altered: [
+    "What this file says was changed after it was shared.",
+    "Ask the other team for the file again.",
+  ],
+  script_file_unreadable: [
+    "This file is not a wizard script shared from Civicsmith, or is too large.",
+    "Ask the other team for the file again.",
+  ],
+  script_malformed: [
+    "The script has no name or no steps, has more steps than fit, or a text in it is too long or more than one line.",
+    "Check its name and each step.",
+  ],
+  script_not_approved: [
+    "Another team shared this script, and nobody on your team has approved it yet.",
+    "Read it, and approve it if it suits your team.",
+  ],
+  script_retired: ["This script is retired.", "Put a version of it in use again first."],
+  script_unknown: ["Your team has no such script.", "Go back to the list of wizards."],
+  script_words_gone: [
+    "What this version said was removed for good.",
+    "Choose another version, or record the walk again.",
+  ],
+  step_concludes: [
+    "A step offers words where the member alone has to judge: beside an act that takes no draft or can't simply be taken back, or beside none.",
+    "Take those words out of the step.",
+  ],
+  step_not_recorded: [
+    "A step is on a screen, or at an act, that nobody recorded for this script.",
+    "Record the walk again onto this script to add a step.",
+  ],
+  step_unexplained: ["A step doesn't say what it is, or why it is needed.", "Write both, each in a line."],
+  trip_never_returns: ["A side trip leads back to this same script, so it would never end.", "Choose another wizard."],
+  trip_unknown: ["A step leads to a wizard that isn't offered.", "Choose one in use, or leave the side trip out."],
+  version_in_use: ["This version is in use already.", "There is nothing more to do."],
+  wizard_text_differs: [
+    "This isn't the text of the wizard as Civicsmith has it now.",
+    "Reload the page, and copy the wizard again.",
+  ],
+  wizard_unknown: ["There is no such wizard to use.", "Go back to the list of wizards."],
   not_accepted: ["Your team has not accepted this finding.", "Accept it first, with what it rests on."],
   acceptance_absent: [
     "Your team's acceptance of the other team's finding does not stand, or that can't be told.",
@@ -4117,6 +4165,9 @@ export const OWNERS_REFUSALS = {
     ],
   },
   ...OUTSIDE_OWNERS_REFUSALS,
+  "wizard-scripts": {
+    act_unknown: ["A step leads to an act that Civicsmith doesn't have.", "Leave that step out, or record it again."],
+  },
 } as const satisfies {
   action: OwnRefusals<typeof Action>;
   "action-dates": OwnRefusals<typeof ActionDates>;
@@ -4175,6 +4226,7 @@ export const OWNERS_REFUSALS = {
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  "wizard-scripts": OwnRefusals<typeof WizardScripts>;
   aspirations: OwnRefusals<typeof Aspirations>;
   understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
