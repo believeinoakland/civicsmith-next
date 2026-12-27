@@ -60,7 +60,7 @@ const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { a
   covered_copy: () => null,
   waiting: () => "copy_being_made",
   unchecked: ({ is }) => (is === "photo" ? "photo_unchecked" : "home_not_looked_for"),
-  cannot: () => "copy_impossible",
+  cannot: (one) => (one.is === "archive" && one.passes ? "copy_being_made" : "copy_impossible"),
   register_extract: () => "copy_impossible",
   held: () => "document_not_in_use",
 };
