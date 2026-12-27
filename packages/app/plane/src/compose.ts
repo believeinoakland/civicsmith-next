@@ -282,6 +282,7 @@ import {
   preparationsResting,
   startCasePreparation,
 } from "@civicsmith/slice-case-preparation";
+import { CASE_SIGNING_ITEMS, CASE_SIGNING_PACKAGE, startCaseSigning } from "@civicsmith/slice-case-signing";
 import {
   bindQuestionOpener,
   CITING_ITEMS,
@@ -2332,6 +2333,18 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   casesMade = { evidencing, checking, preparing };
+  // It alone publishes: `publishEdition`, and what leads to it, is called by nothing else here.
+  const signingCases = kept(
+    startCaseSigning({
+      ...holds(CASE_SIGNING_PACKAGE),
+      ...common,
+      ...{ preparing, publication, stances, reading, everyProject },
+      record: recordOf(CASE_SIGNING_PACKAGE),
+      items: itemsOf(CASE_SIGNING_PACKAGE, CASE_SIGNING_ITEMS),
+      caseDrafts: drafts,
+      projects: pursued,
+    }),
+  );
   const litigation = kept(
     startLitigationHolds({
       ...holds(LITIGATION_HOLDS_PACKAGE),
@@ -2368,7 +2381,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   actionsMade = actions;
   datesMade = dates;
-  for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches })) kept(register());
+  for (const register of datesReaders(dates, { steps, calendar, checks: checking, watches, signing: signingCases }))
+    kept(register());
   const escalations = kept(
     startEscalation({
       ...holds(ESCALATION_PACKAGE),
@@ -2739,6 +2753,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     litigation,
     dates,
     pursued,
+    signingCases,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

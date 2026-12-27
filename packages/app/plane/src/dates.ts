@@ -8,9 +8,11 @@ import {
   type DatesPosition,
   datesChangedAfter,
   markableActions,
+  openRequestsFor,
   outwardActs,
 } from "@civicsmith/slice-action-dates";
 import { type Checking, registerOutwardActs } from "@civicsmith/slice-case-checks";
+import { type CaseSigning, registerOpenRequests } from "@civicsmith/slice-case-signing";
 import type { RowsWorked } from "@civicsmith/slice-network";
 import { registerActionReader, type Steps } from "@civicsmith/slice-steps";
 import { registerMarkable, type Watches } from "@civicsmith/slice-watches";
@@ -21,11 +23,11 @@ export type DatesGiven = {
   readonly calendar: Calendar;
   readonly checks: Checking;
   readonly watches: Watches;
+  readonly signing: CaseSigning;
 };
 /** Each reader with the slot it fills, as registrations the root makes one after another. What rests on a document is
- *  registered with every other package's, by `RESTING`, and what a case's signer is shown once `slice/case-signing`
- *  has its slot. */
-export const datesReaders = (dates: ActionDates, { steps, calendar, checks, watches }: DatesGiven) =>
+ *  registered with every other package's, by `RESTING`. */
+export const datesReaders = (dates: ActionDates, { steps, calendar, checks, watches, signing }: DatesGiven) =>
   [
     // canon:xenz0n — One date gives one reminder
     () => registerActionReader(steps, actionReader(dates)),
@@ -35,6 +37,8 @@ export const datesReaders = (dates: ActionDates, { steps, calendar, checks, watc
     () => registerOutwardActs(checks, outwardActs(dates)),
     // canon:yjtmcf — Watch mark
     () => registerMarkable(watches, "action", markableActions(dates)),
+    // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+    () => registerOpenRequests(signing, (ctx, findings) => openRequestsFor(dates, ctx, findings)),
   ] as const;
 
 /** What members did on actions, their letters among it: each entry of that feed is a member's own act. A line outlives

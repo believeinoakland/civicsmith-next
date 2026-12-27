@@ -38,6 +38,7 @@ import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as CasePreparation from "@civicsmith/slice-case-preparation";
+import type * as CaseSigning from "@civicsmith/slice-case-signing";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -149,6 +150,7 @@ type OfOps =
   | RefusedBy<typeof CaseChecks>
   | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof CasePreparation>
+  | RefusedBy<typeof CaseSigning>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -1450,6 +1452,57 @@ export const REFUSALS = {
   ties_unattested: [
     "You haven't said that you have no undeclared tie to anyone this case concerns.",
     "Declare any tie you have, then say so.",
+  ],
+  case_format_unknown: [
+    "The case was written by another version of Civicsmith, in a form this one doesn't read.",
+    "Prepare it again.",
+  ],
+  case_method_unknown: [
+    "The case was graded by a method that this version of Civicsmith doesn't have.",
+    "Prepare it again.",
+  ],
+  case_malformed: ["The text of the case can't be read as a case.", "Prepare it again."],
+  case_page_differs: ["What the page of the case would show is not what its text says.", "Prepare it again."],
+  case_checks_failed: [
+    "The text of the case fails a check that any reader can make of it.",
+    "Settle what is named here, then prepare it again.",
+  ],
+  thinking_judged_since: [
+    "This case opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
+    "Prepare it again. What is to stay back is then left out.",
+  ],
+  finding_unsigned: ["A finding of the case has no signature of its own.", "Sign the case again, whole."],
+  evidence_unsigned: ["A document of the case has no signature of its own.", "Sign the case again, whole."],
+  already_signed: ["You have signed this case, and it is being published.", "See how far it has come."],
+  signing_moved: [
+    "This case was signed again, or another way, since you opened it.",
+    "Reload the page to see how it stands.",
+  ],
+  case_not_drawn: ["The case has a number that your team's Civicsmith never gave out.", "Prepare it again."],
+  case_other_project: [
+    "The earlier editions of this case belong to another project.",
+    "Prepare the next edition there, or publish this as a new case.",
+  ],
+  edition_held: ["An edition with this number is already published.", "Prepare the next edition."],
+  edition_stale: [
+    "Another edition of this case was published since this one was prepared.",
+    "Read that edition, then prepare this one again.",
+  ],
+  finding_edition_differs: [
+    "Another case has published a version of one of its findings since it was prepared.",
+    "Prepare it again.",
+  ],
+  signing_misdated: [
+    "The time of signing doesn't fit when the case was prepared, or when the edition before was published.",
+    "Try again in a few minutes. If it happens again, tell an administrator.",
+  ],
+  case_unseen: [
+    "This case rests on something you can't see, so you can't judge what would tell of its sources.",
+    "Ask an owner who can see all of it.",
+  ],
+  thinking_moved: [
+    "Something here was judged again, or its words changed, since you read it.",
+    "Read it again, then judge it.",
   ],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
   draft_not_aside: ["This draft is not set aside.", "There is nothing more to do."],
@@ -3844,6 +3897,21 @@ export const OWNERS_REFUSALS = {
     ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "case-signing": {
+    not_held: [
+      "The check of this case no longer holds, or it can't be told just now whether it does.",
+      "If something changed, prepare the case again. If it can't be told, try again in a few minutes.",
+    ],
+    signature_refused: [
+      "A signature does not match what is to be signed in this case, or can't be judged here.",
+      "Sign the case again with your current key.",
+    ],
+    case_not_ready: [
+      "The case can't be published as it stands: a check fails, or something is still needed.",
+      "Settle what is named here, then prepare it again.",
+    ],
+    case_too_large: ["The case is longer than a case may be.", "Shorten the draft, then prepare it again."],
+  },
   citing: {
     opens_to_team: [
       "Not everybody who sees this question sees this suggestion, and taking it up here would show it to them for good.",
@@ -4177,6 +4245,7 @@ export const OWNERS_REFUSALS = {
   "case-checks": OwnRefusals<typeof CaseChecks>;
   "case-evidence": OwnRefusals<typeof CaseEvidence>;
   "case-preparation": OwnRefusals<typeof CasePreparation>;
+  "case-signing": OwnRefusals<typeof CaseSigning>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;

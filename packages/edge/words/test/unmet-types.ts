@@ -1214,6 +1214,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     between_programs: ["ManifestMalformed"],
   },
+  "slice/case-signing": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+  },
   "slice/citing": {
     starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
   },

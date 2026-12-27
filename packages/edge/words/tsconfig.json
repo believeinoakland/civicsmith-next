@@ -220,6 +220,9 @@
       "path": "../../slice/case-preparation"
     },
     {
+      "path": "../../slice/case-signing"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
