@@ -10,6 +10,7 @@
     { "path": "../../edge/words" },
     { "path": "../../kernel/instance" },
     { "path": "../../slice/public-read" },
+    { "path": "../ai" },
     { "path": "../document" },
     { "path": "../entry" },
     { "path": "../feed" },

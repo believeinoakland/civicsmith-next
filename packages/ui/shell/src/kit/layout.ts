@@ -346,6 +346,20 @@ export const door = ({ name, says, open, does }: DoorShown): View =>
     ),
   );
 
+export const linkBeside = (address: string, words: ViewPart, options: { readonly as?: "button" } = {}): View =>
+  made(
+    element(
+      "a",
+      {
+        href: address,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        class: options.as === undefined ? null : "cs-btn",
+      },
+      parts(words),
+    ),
+  );
+
 export const withIcon = (name: IconName, ...given: readonly ViewPart[]): View =>
   made(element("span", { class: given.length === 0 ? null : "mk-iconed" }, [icon(name), ...given.flatMap(parts)]));
 

@@ -26,6 +26,7 @@ import {
   act as actImpl,
   field as fieldImpl,
   form as formImpl,
+  handOver as handOverImpl,
   press as pressImpl,
   rows as rowsImpl,
   searchBox as searchBoxImpl,
@@ -58,6 +59,7 @@ import {
   fold as foldImpl,
   heading as headingImpl,
   layout as layoutImpl,
+  linkBeside as linkBesideImpl,
   link as linkImpl,
   list as listImpl,
   lit as litImpl,
@@ -361,6 +363,11 @@ export const link: (
   words: ViewPart,
   options?: { readonly as?: "button" | "primary" | "door" },
 ) => View = linkImpl;
+/** Leads to a page of somebody else's that is read or worked on beside this one, such as the page where an account is
+ *  signed up for: it opens in a tab of its own, so that what stands on the screen stays, and is told nothing of where it
+ *  was opened from. `as` draws it as a button. */
+export const linkBeside: (address: string, words: ViewPart, options?: { readonly as?: "button" }) => View =
+  linkBesideImpl;
 
 /** One of several ways to start that opens where it stands: what it is called, what it is for, whether it is open now,
  *  and what a press does, which the screen's memory holds. One that leads to an address is a `link` drawn as a door, and
@@ -965,6 +972,25 @@ export const form: (...given: readonly ViewPart[]) => View = formImpl;
  *  the line is for. */
 export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View) => View = searchBoxImpl;
 
+/** A form by which the member's browser sends a secret, such as a key, straight to the program that keeps it, at an
+ *  address of that program's own: where it goes, the ticket sent with it, and the names the two are sent by; its label,
+ *  with its help; and the words of its button. */
+export type HandedOver = {
+  readonly to: {
+    readonly action: string;
+    readonly ticket: string;
+    readonly ticketField: string;
+    readonly givenField: string;
+  };
+  readonly label: Phrase;
+  readonly help?: Phrase;
+  readonly sends: Phrase;
+};
+/** Draws it. What is typed there is no field of the screen's: it is told to nobody here, neither the screen nor the main
+ *  program, and stays in no memory of the shell's. Sending it leaves the page for that address. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const handOver: (given: HandedOver) => View = handOverImpl;
+
 /** A button for what is no act of the program's: it changes what the screen shows, or something in the member's own
  *  browser, such as the file of their signing key. Its label; what it does, which explains it; its icon and tone; `on`,
  *  for one that is switched on and off, whether it is on now; `key`, what tells it from another with the same label in
@@ -1321,6 +1347,12 @@ export type ScreenDesk<M> = {
  *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it; `landmark`, which of
  *    the screens the frame leads to it is.
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
+ *  - `takesBrought`, for the one screen that finishes what a member began with the program that keeps keys and sign-ins
+ *    (`fleet/keyholder`). That program sends the browser to `/` with a query (its `Returned`, `KeyReturned` or
+ *    `ProgramReturned`): the shell takes it out of the address and history at once, and opens this screen with that query,
+ *    without its `?`, as the address's `secret`. Where nobody is signed in it waits in the page's memory alone, for whoever
+ *    signs in next, and is gone once they leave. It is told by its names alone: anybody can write such an address, so the
+ *    screen takes nothing in it for true. Any other query changes nothing.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
  *  - `foot`, what stands at the foot of a published page, beside the credit: who signed it, and by which key.
@@ -1341,6 +1373,7 @@ export type Screen<R, M> = {
   readonly opensPlace?: true;
   readonly landmark?: Landmark;
   readonly opens?: readonly string[];
+  readonly takesBrought?: true;
   readonly path?: (view: ScreenView<R, M>) => readonly PathStep[];
   readonly band?: (view: ScreenView<R, M>) => Band;
   // canon:0wgzgq — The frames differ at a glance by ground, masthead and band

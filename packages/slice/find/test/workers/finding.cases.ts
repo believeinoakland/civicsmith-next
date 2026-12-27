@@ -228,7 +228,7 @@ export const Cases = casesObject({
     assert.ok(["kind_untold", "not_minutes", "no_reader"].includes(none.notRead[0]?.why ?? ""));
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "an item whose name was a telephone number is found at its place, and that one was left out is said and never which":
     async (state, env) => {
       const w = await world(state, env);
