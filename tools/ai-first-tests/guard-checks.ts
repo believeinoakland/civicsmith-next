@@ -28,16 +28,23 @@ export function checkGuard(folder: string, say: (line: string) => void): void {
   const locked = fresh();
   writeFileSync(`${locked.ledger}.lock`, "");
   assert.match(why(locked.guard.hold("A", body())), /can't be used/);
-  if (process.getuid?.() !== 0) {
-    const sealed = fresh();
-    chmodSync(sealed.ledger, 0o400);
-    assert.match(why(sealed.guard.hold("A", body())), /can't be used/);
+  // One that can be read and not written. Root may write anything, so where the tests run as root it is tried as nobody.
+  const sealed = fresh();
+  chmodSync(sealed.ledger, 0o444);
+  chmodSync(folder, 0o777);
+  const isRoot = process.getuid?.() === 0;
+  if (isRoot) process.seteuid?.(65_534);
+  try {
+    assert.equal(sealed.guard.spent(), 0);
+    assert.match(why(sealed.guard.hold("A", body())), /can't be used.*(EACCES|EROFS|permission)/);
+  } finally {
+    if (isRoot) process.seteuid?.(0);
   }
   const stopped = fresh();
   writeFileSync(stopped.stop, "");
   assert.match(why(stopped.guard.hold("A", body())), /stop/);
   assert.equal(stopped.guard.spent(), 0);
-  say("nothing is sent with a ledger gone, broken, locked or not whole, nor once the stop is pressed");
+  say("nothing is sent with a ledger gone, broken, locked, not whole or not to be written, nor once the stop is pressed");
 
   // A call of these holds a little over 500,000 billionths. One whose cost is never told goes on counting.
   const small = fresh({ step: 600_000, all: 1_100_000 });

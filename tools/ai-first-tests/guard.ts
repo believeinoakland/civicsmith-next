@@ -30,7 +30,7 @@ const FIELDS = new Set(
 const KINDS = new Set(["message", "reasoning", "function_call", "function_call_output", "input_text", "output_text"]);
 
 /** Why the cost of a request can't be reckoned, or `null`. */
-function unknownIn(body: string): string | null {
+function unknownIn(body: string, mostWritten: number): string | null {
   if (Buffer.byteLength(body) > MOST_BYTES) return "it sends too much";
   let given: unknown;
   try {
@@ -43,7 +43,7 @@ function unknownIn(body: string): string | null {
   if (other !== undefined) return `it has the field ${other}`;
   if (given.model !== MODEL) return "it asks another model";
   if (!isCount(given.max_output_tokens) || given.max_output_tokens < 1) return "it states no bound for the answer";
-  if (given.max_output_tokens > MOST_WRITTEN) return "it lets the answer be too long";
+  if (given.max_output_tokens > mostWritten) return "it lets the answer be too long";
   if (![given.tools ?? []].flat().every((tool) => isFields(tool) && tool.type === "function"))
     return "it offers a tool of the provider's";
   const items = [given.input].flat();
@@ -57,10 +57,11 @@ export type Guard = ReturnType<typeof guard>;
 
 /** `ledger` must be there already (`newLedger`): one that is gone is no reason to begin at nothing. While `stop` is there,
  *  nothing goes out. */
-export function guard({ ledger, stop, ceilings = CEILINGS }: {
+export function guard({ ledger, stop, ceilings = CEILINGS, mostWritten = MOST_WRITTEN }: {
   readonly ledger: string;
   readonly stop: string;
   readonly ceilings?: typeof CEILINGS;
+  readonly mostWritten?: number;
 }) {
   const lock = `${ledger}.lock`;
   let made = 0;
@@ -107,7 +108,7 @@ export function guard({ ledger, stop, ceilings = CEILINGS }: {
     /** Holds the most a call can cost, before it is sent: a token is never less than one byte. */
     hold(step: string, body: string): Held {
       const no = (why: string): Held => ({ ok: false, why });
-      const unknown = unknownIn(body);
+      const unknown = unknownIn(body, mostWritten);
       if (unknown !== null) return no(unknown);
       const { max_output_tokens } = JSON.parse(body) as { readonly max_output_tokens: number };
       const holds = Buffer.byteLength(body) * DEAREST_READ + max_output_tokens * WRITTEN;

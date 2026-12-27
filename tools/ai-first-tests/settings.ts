@@ -13,6 +13,8 @@ export const CEILINGS = { step: 0.05 * DOLLAR, all: 1 * DOLLAR };
 /** The most one call may be asked to write, and the most bytes it may send: far below where a request costs more for
  *  being long. */
 export const MOST_WRITTEN = 2_000;
+/** The most the assistant's desk lets one call of a run write. The guard lets that by to a stand-in alone. */
+export const DESK_WRITES = 16_000;
 export const MOST_BYTES = 60_000;
 /** The longest a real call may take. */
 export const CALL_MS = 2 * 60_000;

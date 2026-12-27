@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { type Guard, guard, newLedger } from "./guard.ts";
 import { checkGuard } from "./guard-checks.ts";
 import { type Call, overHttps, type Send, sent } from "./send.ts";
-import { inDollars } from "./settings.ts";
+import { DESK_WRITES, inDollars } from "./settings.ts";
 import { STAND_INS } from "./stand-ins.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -48,7 +48,7 @@ function standIn(name: string): One {
   newLedger(file);
   const press = () => writeFileSync(`${file}.stop`, "");
   const send: Send = async (_call, body) => answers(JSON.parse(body), press);
-  return { guard: guard({ ledger: file, stop: `${file}.stop` }), send, press, out: 0, kept: 0 };
+  return { guard: guard({ ledger: file, stop: `${file}.stop`, mostWritten: DESK_WRITES }), send, press, out: 0, kept: 0 };
 }
 
 const providers = new Map<string, One>();
@@ -104,13 +104,14 @@ async function cases(file: string): Promise<number> {
     },
     ...{ bundle: true, format: "esm", platform: "neutral", target: "es2023", write: false, outfile: "script.js" },
     ...{ conditions: ["workerd", "worker", "import"], external: ["cloudflare:*", "node:*"] },
-    nodePaths: [of("slice/ai-use"), of("fleet/agent")],
+    nodePaths: [of("slice/assistant"), of("slice/ai-use"), of("fleet/agent")],
   });
   const runtime = new Miniflare(
     convertV4MiniflareOptions({
       modules: [{ type: "ESModule", path: "script.js", contents: outputFiles[0].text }],
       ...{ compatibilityDate: "2026-12-01", compatibilityFlags: ["nodejs_compat"], cf: false },
       durableObjects: { CASES: { className: "Cases", useSQLite: true } },
+      r2Buckets: ["FILES"],
       outboundService: outside,
     }),
   );

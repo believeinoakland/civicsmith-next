@@ -1,22 +1,61 @@
-// The small world, inside workerd: the real slice/ai-use over the real slice/ai-accounts and catalog, and fleet/agent's
-// real stretch, joined by a desk of a few lines that asks as slice/assistant's does. The words are invented. The agent's
-// calls to the gateway go out to Node, where the guard stands.
+// The small world, inside workerd: the real slice/assistant with its own desk, over the real slice/ai-use, slice/ai-accounts
+// and slice/ai-catalog, and fleet/agent's real stretch and `askOnce`. What it is asked is invented, and the kernel beneath is
+// that of the packages' own tests. The agent's calls to the gateway go out to Node, where the guard stands.
 import assert from "node:assert/strict";
-import type { CallTold, Desk, Halt } from "../../packages/fleet/agent/contract.ts";
-import { world as agentWorld, HELD, order } from "../../packages/fleet/agent/test/workers/world.ts";
+import { ADAPTERS, type Agent, type Desk } from "../../packages/fleet/agent/contract.ts";
+import { Once } from "../../packages/fleet/agent/src/worker/once.ts";
 import type { AiBinding } from "../../packages/fleet/agent/src/worker/send.ts";
-import { type AccountLimit, setLimits } from "../../packages/slice/ai-accounts/contract.ts";
-import type { AiId, AiPlanId, PriceLine } from "../../packages/slice/ai-catalog/contract.ts";
-import { type CallHeld, type CallMade, type Chosen, myAi, type ProviderTrouble } from "../../packages/slice/ai-use/contract.ts";
+import { world as agentWorld } from "../../packages/fleet/agent/test/workers/world.ts";
+import { keyholderLimits } from "../../packages/fleet/keyholder/contract.ts";
+import {
+  type AccountLimit,
+  AI_ACCOUNTS_PACKAGE,
+  AI_PROGRAM_LOAN_PURPOSE,
+  AI_PROGRAM_SIGN_IN_PURPOSE,
+  type AiAccountId,
+  confirmKeyEntered,
+  connectAccount,
+  setLimits,
+  startAiAccounts,
+  switchAccount,
+} from "../../packages/slice/ai-accounts/contract.ts";
+import {
+  AI_CATALOG_PACKAGE,
+  type AiId,
+  type AiPlanId,
+  type PriceLine,
+  startAiCatalog,
+} from "../../packages/slice/ai-catalog/contract.ts";
+import {
+  type AccountsForWork,
+  AI_USE_PACKAGE,
+  accountsForWork,
+  type CallMade,
+  myAi,
+  startAiUse,
+  type UseAsked,
+} from "../../packages/slice/ai-use/contract.ts";
+import { MEMBERS_PACKAGE, startMembers } from "../../packages/kernel/members/contract.ts";
+import { bindSecretsPackage, CREDENTIALS_PACKAGE, runOf } from "../../packages/kernel/credentials/contract.ts";
+import { INSTANCE_PACKAGE, profiles } from "../../packages/kernel/instance/contract.ts";
+import { bindOpsPackage, type CallContext, createOps, provideOp } from "../../packages/kernel/ops/contract.ts";
+import { Kernel } from "../../packages/kernel/ops/src/kernel.ts";
+import { run, sql, transact } from "../../packages/kernel/store/contract.ts";
+import { MARKS } from "../../packages/slice/ai-use/test/workers/gate.ts";
 import { adapter, ai, dollars, from, listOf, plan, reached, stated } from "../../packages/slice/ai-use/test/workers/lists.ts";
-import { at, world as accountsWorld } from "../../packages/slice/ai-use/test/workers/support.ts";
-import { CALL_MS, MODEL, MOST_WRITTEN, PRICES } from "./settings.ts";
+import { listKey } from "../../packages/slice/ai-use/test/workers/signing.ts";
+import { type AssistantAsked, assistantDesk, assistantGate, quoteRun, startRun, stopRun, testConnection } from "../../packages/slice/assistant/contract.ts";
+import { driver } from "../../packages/slice/assistant/test/workers/driver.ts";
+import type { CasesEnv } from "../workers-test/cases.ts";
+import { actor, MINUTE, value, type World } from "../world/src/world.ts";
+import { credentialsOf } from "../world/src/kernel-credentials.ts";
+import { CALL_MS, MODEL, PRICES } from "./settings.ts";
 
 const OPENAI = { provider: from<never>("openai"), host: from<never>("openai") };
 const API = from<AiPlanId>("openai-api");
 const list = listOf({
   providers: [{ provider: OPENAI.provider, name: { en: "OpenAI" }, page: "https://openai.com/" }],
-  plans: [plan({ plan: API, provider: OPENAI.provider, ways: ["key", "key_at_gateway"] })],
+  plans: [plan({ plan: API, provider: OPENAI.provider, ways: ["key", "key_at_gateway"], keyDoor: "openai" as never })],
   ais: [
     ai({
       ai: from<AiId>("the-ai"),
@@ -37,8 +76,7 @@ const list = listOf({
           ),
         ),
       ],
-      // The name by which the small world's catalog lets an AI be asked. The agent asks by its Responses form.
-      adapter: adapter("north"),
+      adapter: adapter("openai-responses", 1, { stream: false }),
     }),
   ],
 });
@@ -51,168 +89,257 @@ export const limit = (unit: Unit, most: number | string, more: Partial<AccountLi
     ...more,
   }) as AccountLimit;
 
-const HALT: Halt = { halt: true };
-const READY = "The library has seven chairs. How many chairs has it?";
-
 /** The platform's AI binding, whose gateway is Node's side. `name` says which provider stands there. */
-const bindingOf = (name: string, step: () => string): AiBinding => ({
+const bindingOf = (name: string, step: () => string, isOut: (query: object) => void): AiBinding => ({
   run: async () => new Response(null, { status: 500 }),
   gateway: () => ({
-    run: ({ provider, endpoint, headers, query }, { extraHeaders, signal }) =>
-      fetch(`https://guard.invalid/${name}`, {
+    run: ({ provider, endpoint, headers, query }, { extraHeaders, signal }) => {
+      const going = fetch(`https://guard.invalid/${name}`, {
         method: "POST",
         body: JSON.stringify({ step: step(), provider, endpoint, headers: { ...headers, ...extraHeaders }, query }),
         signal,
-      }),
+      });
+      isOut(query as object);
+      return going;
+    },
     getLog: async () => {
       throw new Error("not asked in these tests");
     },
   }),
 });
 
-export async function joined(state: DurableObjectState, name: string, callMs = CALL_MS) {
-  const w = await accountsWorld(state, { list });
-  await w.member("ann");
-  const { account } = await w.account(w.fay, { kind: "own" }, { plan: API, told: [OPENAI] });
-  const counted: CallMade[] = [];
-  const faults: string[] = [];
-  let runs = 0;
-
-  /** Has the account's one run do one step, to its end or its halt: a question with a tool to use, in the room given.
-   *  `stops` drops it once its first call for the work is out. */
-  async function run({ tokens = 40_000, calls = 20, stops = false } = {}) {
-    runs += 1;
-    const step = `STEP-${runs}`;
-    const made: CallHeld[] = [];
-    const letWrite: number[] = [];
-    let chosen: Chosen | null = null;
-    let ended = "" as string;
-    let answer: unknown = null;
-    const choose = async () => w.choose(w.fay, w.asked("fay", { act: `act-of-${step}`, room: { tokens, calls } }));
-    const tells = (call: CallTold) => {
-      const { hold } = chosen as unknown as Chosen;
-      const metered = call.metered;
-      const kept = made.findIndex((one) => one.call === call.call);
-      const before = made[kept] ?? { call: call.call, reads: 0, writes: 0, searches: 0 };
-      const now = { ...before, reads: metered.input ?? before.reads, writes: metered.output ?? before.writes };
-      made.splice(kept < 0 ? made.length : kept, 1, now);
-      const { connecting, cost, answeredBy, ended: how, charged, opening } = call;
-      const told = {
-        ...{ hold, call: call.call, connecting, at: at(w.now()), metered, cost, answeredBy },
-        ...{ ended: how, charged, opening },
-      } as CallMade;
-      counted.push(told);
-      const count = w.seam.count(told);
-      if (!count.ok) faults.push(`counted no call: ${count.code} ${JSON.stringify(told)}`);
-      const { trouble } = call;
-      if (trouble !== null && trouble.what !== "too_long" && trouble.what !== "form_refused")
-        w.seam.trouble(hold, call.connecting, trouble as ProviderTrouble);
-    };
-    const desk: Desk = {
-      next: async (_held, did) => {
-        if (did !== null) {
-          if (chosen !== null) w.seam.end(chosen.hold);
-          ended ||= did.answer === null ? "gave none" : "answered";
-          answer = did.answer;
-          return HALT;
-        }
-        const choice = await choose();
-        if (!choice.ok) {
-          ended = choice.code;
-          return HALT;
-        }
-        chosen = choice.value;
-        const { model, endUser, door } = chosen;
-        const asked = { ...order().ai, model, endUser, door: door ?? order().ai.door };
-        return order({ step, asked: READY, soFar: [], told: "Answer the question in the form asked for.", ai: asked });
-      },
-      leave: async (_held, { id, sends }) => {
-        const { hold, room } = chosen as unknown as Chosen;
-        const allowed = await w.seam.credential(await w.admit(w.fay), hold, true);
-        if (!allowed.ok) {
-          ended = allowed.code;
-          return HALT;
-        }
-        const { presents, connecting, opening } = allowed.value;
-        const reads = Math.ceil(sends / 3);
-        const others = made.filter(({ call }) => call !== id);
-        const wants = { reads, writes: MOST_WRITTEN, searches: 0, opens: opening !== null };
-        const fits = w.seam.fits(hold, room, others, wants);
-        if (!fits.ok) {
-          ended = fits.code;
-          w.seam.end(hold);
-          return HALT;
-        }
-        const { writes } = fits.value;
-        made.push({ call: id, reads, writes, searches: 0 });
-        letWrite.push(writes);
-        return { presents: presents as never, connecting, opening, mostWritten: writes, mostSearches: 0 };
-      },
-      told: async (_held, _step, call) => {
-        tells(call);
-        return { go: true };
-      },
-      toldLater: async (call) => {
-        tells(call);
-        return { known: true };
-      },
-      use: async () => ({ said: "The library has seven chairs." }),
-    };
-    let ready = () => undefined as void;
-    const isOut = new Promise<void>((resolve) => {
-      ready = () => resolve();
-    });
-    const binding = bindingOf(name, () => step);
-    const { run: goes } = binding.gateway("");
-    const watched: AiBinding = {
-      ...binding,
-      gateway: () => ({
-        ...binding.gateway(""),
-        run: (data, options) => {
-          const going = goes(data, options);
-          if ("text" in (data.query as object)) ready();
-          return going;
+/** The accounts, their catalog and their use, in a world beside the assistant. `keys` holds the places a key was put. */
+function accountsIn(w: World, signed: { readonly line: string; readonly text: string; readonly signature: string }, keys: Set<string>) {
+  const never = async () => assert.fail("nothing here is asked outside");
+  const reach = {
+    keys: {
+      form: async (place: string) => ({
+        ok: true,
+        value: {
+          form: { action: "https://keys.example.org/give", ticket: place, ticketField: "ticket", givenField: "given" },
+          lapses: new Date(w.clock.now() + 10 * MINUTE).toISOString(),
         },
       }),
-    };
-    const agent = agentWorld(state, {
-      desk,
-      ai: watched,
-      send: { limit: (ms) => AbortSignal.timeout(Math.min(ms, callMs)) },
+      held: async (place: string) => keys.has(place),
+      remove: async () => ({ ok: true, value: true }),
+    },
+    ...{ programs: null, keyholder: null, federated: [], references: never, fetchList: async () => null },
+    ...{ gateway: { tellGateway: never, forgetAtGateway: never }, tester: { version: async () => null }, send: null },
+  } as never;
+  const common = { clock: w.clock, randomness: w.randomness };
+  const held = (one: Parameters<typeof w.holds>[0]) => {
+    const { store, ops, scheduler } = w.holds(one);
+    return { store: store as never, ops, scheduler };
+  };
+  const { joined, hidden, owners } = w.authority;
+  // The accounts read of a member that they are there from the table of members itself. Its ops the world stands in for.
+  const members = w.holds(MEMBERS_PACKAGE);
+  value(startMembers(members.store as never, value(bindOpsPackage(createOps(w.clock), MEMBERS_PACKAGE)), w.clock, w.randomness));
+  const [table] = MEMBERS_PACKAGE.tables.filter(({ name }) => String(name).endsWith("members"));
+  value(
+    transact(members.store, { actor: actor("ann"), producedBy: { component: MEMBERS_PACKAGE.name, version: "0" } } as never, (tx) =>
+      run(tx, sql`INSERT INTO ${table as never} (member, active, cover, administrator, founder, capabilities, through, joined_at) VALUES ('ann', 1, '', 1, 1, '[]', 'claim', '')`),
+    ),
+  );
+  const none = async () => ({ ok: true, value: { profiles: [] } });
+  value(provideOp(w.holds(INSTANCE_PACKAGE).ops, profiles, none as never, null, null));
+  // A run acts for its member, as the credential it was opened with says.
+  const ofRun = async ({ run }: CallContext) => ({ ok: true, value: { id: run?.id, principal: actor("ann"), closed: null } });
+  value(provideOp(w.holds(CREDENTIALS_PACKAGE).ops, runOf, ofRun as never, null, null));
+  const purposes = [AI_PROGRAM_SIGN_IN_PURPOSE, AI_PROGRAM_LOAN_PURPOSE];
+  const secrets = value(bindSecretsPackage(credentialsOf(w).sealed, AI_ACCOUNTS_PACKAGE.name, purposes));
+  const catalog = value(
+    startAiCatalog({
+      ...{ ...held(AI_CATALOG_PACKAGE), ...common, reach, marks: MARKS, listKeys: [signed.line], shippedList: signed },
+      confirmPassword: never as never,
+      adapters: ADAPTERS.map(({ name, version }) => ({ name, version })),
+    } as Parameters<typeof startAiCatalog>[0]),
+  );
+  const accounts = value(
+    startAiAccounts({
+      ...{ ...held(AI_ACCOUNTS_PACKAGE), ...common, catalog, reach, joined, hidden, projects: owners },
+      ...{ secrets, joinedSince: (() => null) as never },
+      custody: (() => ({ administrators: [actor("ann")] })) as never,
+    }),
+  );
+  const use = value(
+    startAiUse({ ...held(AI_USE_PACKAGE), ...common, catalog, accounts, send: null, joined, hidden, projects: owners }),
+  );
+  return accountsForWork(use);
+}
+
+export async function joined(state: DurableObjectState, env: CasesEnv, name: string, callMs = CALL_MS) {
+  const key = await listKey();
+  const signed = { line: key.line, ...(await key.sign(list)) };
+  const keys = new Set<string>();
+  const counted: CallMade[] = [];
+  const bearers = new Map<string, unknown>();
+  /** What the desk threw: nothing, or the case fails. */
+  const faults: string[] = [];
+  const now = { step: "", out: (() => undefined) as (query: object) => void };
+  let seam: AccountsForWork | null = null;
+  let deskNow: Desk | null = null;
+  /** Its desk is made once the assistant stands. Time that the agent let pass has passed for the rest too. */
+  const desk = new Proxy({} as Desk, {
+    get: (_, act: keyof Desk) => async (...given: readonly unknown[]) => {
+      if (deskNow === null) assert.fail("the desk isn't there yet");
+      const later = stretch.clock.ms - d.w.clock.now();
+      if (later > 0) d.w.clock.advance(later);
+      const [held, ...more] = given as [{ readonly bearer?: string }];
+      const as = held.bearer === undefined ? held : { ...held, bearer: bearers.get(held.bearer) };
+      try {
+        return await (deskNow[act] as (...given: readonly unknown[]) => unknown)(as, ...more);
+      } catch (failure) {
+        faults.push(`${act}: ${failure instanceof Error ? failure.stack : failure}`);
+        throw failure;
+      }
+    },
+  });
+  const binding = bindingOf(name, () => now.step, (query) => now.out(query));
+  const stretch = agentWorld(state, {
+    desk,
+    ai: binding,
+    send: { limit: (ms) => AbortSignal.timeout(Math.min(ms, callMs)) },
+  });
+  let onceOf: { readonly call: string; readonly once: Once } | null = null;
+  const agent: Agent = {
+    version: async () => ({ ok: true, build: null, adapters: [], bound: { federated: [], references: [] } }) as never,
+    takeUp: async (held) => {
+      stretch.clock.ms = Math.max(stretch.clock.ms, d.w.clock.now());
+      now.step = held.run;
+      // In this world a bearer is whom it stands for, and goes over the wire by a name.
+      const bearer = `bearer-of-${held.segment}`;
+      bearers.set(bearer, held.bearer);
+      await stretch.takeUp({ ...held, bearer });
+      return { ok: true };
+    },
+    drop: async () => {
+      await stretch.drop();
+      return { ok: true };
+    },
+    askOnce: async (ask) => {
+      if (onceOf?.call !== ask.call) {
+        // Each question has an object of its own in the worker.
+        for (const kept of await stretch.keys()) if (kept.startsWith("once:")) await state.storage.delete(kept);
+        onceOf = {
+          call: ask.call,
+          once: new Once({
+            ...{ storage: stretch.storage, sender: stretch.sending, adapters: ADAPTERS, now: () => stretch.clock.ms },
+            draw: () => crypto.randomUUID(),
+            pause: async () => undefined,
+            schedule: (also) => stretch.stretch.schedule(also),
+          }),
+        };
+      }
+      now.step = ask.call;
+      return onceOf.once.ask(ask);
+    },
+  };
+  const d = driver(state, env, {
+    agent,
+    accounts: (w) => {
+      const real = accountsIn(w, signed, keys);
+      seam = {
+        ...real,
+        count: (made) => {
+          counted.push(made);
+          return real.count(made);
+        },
+      };
+      return seam;
+    },
+  });
+  const { w } = d;
+  stretch.clock.ms = w.clock.now();
+  deskNow = assistantDesk(w.assistant);
+  // The kernel of the tests lets everything of a run's by. The assistant's own gate takes that one's place.
+  Kernel.of(w.ops).gate = assistantGate(w.assistant);
+
+  /** Another account of the member's own, on, with the key said to be stored. */
+  async function account(called: string): Promise<AiAccountId> {
+    const { account: begun } = await w.done("ann", connectAccount, {
+      ...{ owner: { kind: "own" }, plan: API, name: called, given: { way: "key" }, told: [OPENAI] },
+      limitsTold: keyholderLimits,
     });
-    agent.clock.ms = w.now();
-    await agent.takeUp({ ...HELD, run: `RUN-${runs}`, segment: `SEG-${runs}` });
-    const going = agent.run();
+    const { account, keyDue } = begun;
+    keys.add(keyDue ?? assert.fail("no key is waited for"));
+    await w.done("ann", confirmKeyEntered, { account });
+    await w.done("ann", switchAccount, { account, on: true });
+    return account;
+  }
+  const first = await account("The first");
+  const pageOf = async (of = first) => {
+    const { accounts } = await w.done("ann", myAi, { project: null });
+    return accounts.find((one) => one.account === of) ?? assert.fail("the account is gone");
+  };
+
+  /** A run of the member's, from its asking to its end, or to a wait that doesn't end by itself. `stops` has its member stop
+   *  it once its first call for the work is out. */
+  async function run({ bounds = null as AssistantAsked["bounds"], stops = false } = {}) {
+    const asked: AssistantAsked = {
+      ...{ over: { kind: "record", item: null }, bounds, remakes: null, agreed: [] },
+      asked: { is: "ask", words: "The library has seven chairs. How many chairs has it?", before: [] },
+    };
+    const { shown } = await w.done("ann", quoteRun, asked);
+    const isOut = new Promise<void>((resolve) => {
+      now.out = (query) => ("text" in query ? resolve() : undefined);
+    });
+    const before = counted.length;
+    const begun = await w.ask("ann", startRun, { ...asked, shown });
+    if (!begun.ok) return { ended: begun.code, waits: [] as readonly string[], calls: 0, run: null, spent: null };
+    const { run } = begun.value;
+    const going = stretch.run();
     if (stops) {
       await isOut;
-      await agent.drop();
-      ended = "stopped";
+      await w.done("ann", stopRun, { run });
     }
     await going;
-    if (faults.length > 0) assert.fail(faults[0]);
-    await agent.settled();
-    if (stops) await agent.run();
-    return { ended, answer, letWrite, made, calls: made.length };
+    await stretch.settled();
+    const waits: string[] = [];
+    // One that waits for room asks again each minute, and one whose provider is down every five.
+    while (d.kept(run).work?.state === "waiting" && waits.length < 5) {
+      waits.push(d.kept(run).work?.wait?.for ?? "");
+      await w.pass(5 * MINUTE);
+      await stretch.run();
+    }
+    await stretch.run(5);
+    assert.deepEqual(faults, []);
+    const { end, work } = d.kept(run);
+    const why = end?.end;
+    const ended =
+      why === undefined
+        ? `waits: ${JSON.stringify(work?.wait)}`
+        : why.why === "refused"
+          ? why.code
+          : why.why === "bound"
+            ? `bound: ${why.bound}`
+            : why.why;
+    return { ended, waits, calls: counted.length - before, run, spent: d.spent(run) };
   }
 
-  /** What the account's first limit says was used of it: what was stated, and what counts for what wasn't. */
-  async function used() {
-    const { accounts } = await w.look(w.fay, myAi, { project: null });
-    const { used: stated, unstated } = accounts[0]?.limits[0] ?? assert.fail("no limit stands");
-    const plain = (one: typeof stated) => (one.in === "money" ? Number(one.most.amount) : one.most);
-    return { stated: plain(stated), unstated: unstated === null ? 0 : plain(unstated.counted) };
-  }
   return {
     w,
-    account,
+    first,
     counted,
     run,
-    used,
-    limits: (...limits: readonly AccountLimit[]) => w.done(w.fay, setLimits, { account, limits: [...limits] }),
+    account,
+    /** The test of a connection: one short question, by the assistant's own act. */
+    tested: () => w.done("ann", testConnection, { account: first }),
+    /** What an account's first limit says was used of it: what was stated, and what counts for what wasn't. */
+    async used(of = first) {
+      const { used: stated, unstated } = (await pageOf(of)).limits[0] ?? assert.fail("no limit stands");
+      const plain = (one: typeof stated) => (one.in === "money" ? Number(one.most.amount) : one.most);
+      return { stated: plain(stated), unstated: unstated === null ? 0 : plain(unstated.counted) };
+    },
+    limits: (limits: readonly AccountLimit[], account = first) =>
+      w.done("ann", setLimits, { account, limits: [...limits] }),
     /** Whether a step more would be served now, or the code of why none is. */
-    async serves(ask: object = {}) {
-      const choice = await w.choose(w.fay, w.asked("fay", ask));
-      if (choice.ok) w.seam.end(choice.value.hold);
+    async serves(ask: Partial<UseAsked> = {}): Promise<string> {
+      const choice = await (seam ?? assert.fail("no accounts")).choose(await w.as("ann"), {
+        ...{ for: actor("ann"), act: crypto.randomUUID(), part: "ask", use: "ask", project: null, present: true },
+        ...{ agreed: [], instead: null, room: { tokens: 40_000, calls: 20 }, reads: 0, ...ask },
+      } as UseAsked);
+      if (choice.ok) seam.end(choice.value.hold);
       return choice.ok ? "serves" : choice.code;
     },
   };

@@ -9,7 +9,7 @@ const asksMore = [{ type: "function_call", call_id: "one", name: "find", argumen
 const read = (asked: Asked): number => Math.ceil(JSON.stringify(asked.input).length / 4);
 const refuses = (status: number, code: string) => Response.json({ error: { code, message: code } }, { status });
 /** The words said before the first call of a connection are a call of their own, which asks for no form. */
-const isStatement = (asked: Asked): boolean => asked.text === undefined;
+const isStatement = (asked: Asked): boolean => asked.text === undefined && !JSON.stringify(asked.input).includes("one word");
 
 export type StandIn = (asked: Asked, press: () => void) => Response | Promise<Response>;
 const afterStatement =
