@@ -310,7 +310,7 @@ export function wordsOf({ text }: Content): View {
  *  why its document can't be used now. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
-// canon:p454x5 — Limits on the use of a register's data are shown with every row, for information, and nothing is left out of a case because of them
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 const beside = (content: Content, leg: Pick<Leg, "readInPart" | "wordsWider">): readonly View[] => {
   const stretches = "stretches" in content.text ? content.text.stretches : [];
   return [

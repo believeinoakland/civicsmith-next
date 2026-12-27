@@ -42,7 +42,7 @@ type Bears = NonNullable<NonNullable<Answer<"statementsBearing">>["legs"][number
 // ---- removing, and putting back ----
 
 /** The button at a row's end that takes a thing off the answer. Another team's finding is taken back the same way. */
-// canon:bc7et1 — Any member with contribute may withdraw any leg, whoever cited it
+// canon:bc7et1 — A member opens a question, and cites and withdraws its legs
 export function removing(view: QuestionView, question: Question, shown: Shown, leg: Leg): View | null {
   if (!isLive(shown) || !isWorked(question)) return null;
   return act(OPS.withdrawLeg, {
