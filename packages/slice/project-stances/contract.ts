@@ -817,7 +817,7 @@ export type StanceAside = "stance_aside";
 /** Takes a project and a question the member may see, and has the project draw on it, or draw again on one it left. One
  *  it draws on already is answered as it stands. It copies nothing, asks nobody's leave and is told to no other project
  *  but as `drawingsOf` of `slice/question-reading` has it. A question asked within a project is drawn on by this act
- *  too, which the screen makes with the asking. Rung: reversible. */
+ *  alone: asking it doesn't, so a screen offers this beside the question once it is asked. Rung: reversible. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:gs4p67 — A project does not own a line of inquiry
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy

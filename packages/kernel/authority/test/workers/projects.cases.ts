@@ -63,7 +63,7 @@ export const Cases = casesObject({
       active: true,
     });
     assert.deepEqual(await w.look("session:ann", participants, { project }), [
-      { member: "ann", owner: true, joined: true, leaving: null },
+      { member: "ann", owner: true, joined: true, leaving: null, ownership: null },
     ]);
     assert.deepEqual(await w.look("session:ann", projectHistory, { project }), [], "no setting given, no act recorded");
     const open = await w.project("ann", "Open data", "discoverable");
@@ -114,7 +114,7 @@ export const Cases = casesObject({
       sight: null,
     });
     assert.deepEqual(await w.look("session:ann", participants, { project: clone }), [
-      { member: "ann", owner: true, joined: true, leaving: null },
+      { member: "ann", owner: true, joined: true, leaving: null, ownership: null },
     ]);
     assert.equal((await w.look("session:ann", projectStanding, { project: clone })).sight, "hidden");
     refusedWith(
@@ -236,7 +236,7 @@ export const Cases = casesObject({
       refusedWith(await w.act("session:cy", projectHistory, { project: open }), "not_a_participant");
       assert.equal((await w.look("session:fay", participants, { project: open })).length, 2);
       assert.deepEqual(await w.look("session:fay", participants, { project: hidden }), [
-        { member: "ann", owner: true, joined: true, leaving: null },
+        { member: "ann", owner: true, joined: true, leaving: null, ownership: null },
       ]);
       const standing = await w.look("session:fay", projectStanding, { project: hidden });
       assert.deepEqual(
