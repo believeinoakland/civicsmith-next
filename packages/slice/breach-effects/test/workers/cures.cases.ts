@@ -30,20 +30,28 @@ export const Cases = casesObject({
   "a cure is a later act of the same office that complied with the norm, and no other": async (state, env) => {
     const w = world(state, env);
     const { id, its, of, office, complies, act } = await broken(w);
-    const why = async (by: string, breach = id) => {
-      const answer = await w.ask("ann", linkCure, linking(its, breach, by));
+    const why = async (by: string, breach = id, norm: { readonly norm: string } = its) => {
+      const answer = await w.ask("ann", linkCure, linking(norm, breach, by));
       return answer.ok ? "linked" : [answer.code, answer.facts?.map((one) => ("code" in one ? one.code : null))];
     };
-    const other = await ruleOf(w, "contracts", office);
+    // The later act complied with one rule, which cures no breach of another.
+    const other = await ruleOf(w, "replies", office);
+    const brokeOther = await judged(w, { ...of, rule: other }, "noncompliant");
+    const elsewhere = await judged(w, complies, "compliant");
     const board = await officeOf(w);
-    const elsewhere = await judged(w, { ...complies, rule: other }, "compliant");
     const another = await judged(w, { ...complies, office: board }, "compliant");
     const early = await judged(w, { ...complies, event: await event(w, day("2024-05-01")) }, "compliant");
     const same = await judged(w, { ...complies, event: act }, "compliant");
     const vague = await event(w, { value: "2024", precision: "edtf", zone: "America/Halifax" });
     const untold = await judged(w, { ...complies, event: vague }, "compliant");
     assert.deepEqual(
-      [await why(elsewhere), await why(another), await why(early), await why(same), await why(untold)],
+      [
+        await why(elsewhere, brokeOther, other),
+        await why(another),
+        await why(early),
+        await why(same),
+        await why(untold),
+      ],
       ["not_compliant", "another_office", "not_after", "not_after", "order_untold"].map((one) => ["not_a_cure", [one]]),
     );
     assert.deepEqual(await why("DETR-nothing"), ["determination_unknown", undefined]);

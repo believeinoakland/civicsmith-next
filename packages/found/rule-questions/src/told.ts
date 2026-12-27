@@ -17,6 +17,7 @@ const CODES: readonly NotReadCode[] = [
   "unit_differs",
   "figure_unsettled",
   "held_unread",
+  "sum_unanswered",
   "evidence_removed",
   "day_missing",
   "day_unsettled",

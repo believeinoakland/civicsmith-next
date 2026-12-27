@@ -31,6 +31,7 @@ export const ruleQuestions = vocabulary<Met>()({
   read_in_part: "because not every page of the document has been read, and another page may say otherwise",
   not_that_document: "because this isn't the kind of document that answers the question",
   not_from_body: "because only a copy that came from the public body itself counts here",
+  sum_unanswered: "because its document names another sum of money, and nobody has said what that is",
   says_nothing: "because the passage doesn't say what is asked",
   says_several: "because the passage gives several answers that differ",
   says_both: "because the document says both yes and no",

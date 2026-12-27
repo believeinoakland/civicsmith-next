@@ -15,7 +15,8 @@ const MARKS: ReadonlyMap<string, string> = new Map([
 /** A hyphen at the end of a line either breaks a word or is the word's own, and nothing tells which: `joined` takes it
  *  for the first and `kept` for the second, and whoever looks for a phrase looks in both. */
 function fold(text: string, breaks: "joined" | "kept"): Folded {
-  let out = "";
+  // Kept in pieces: a long text put together letter by letter, and looked at between, would be copied whole each time.
+  const out: string[] = [];
   const from: number[] = [];
   const to: number[] = [];
   const put = (s: string, a: number, b: number) => {
@@ -23,19 +24,20 @@ function fold(text: string, breaks: "joined" | "kept"): Folded {
       from.push(a);
       to.push(b);
     }
-    out += s;
+    if (s !== "") out.push(s);
   };
   for (let i = 0; i < text.length; ) {
     const c = String.fromCodePoint(text.codePointAt(i) as number);
     const next = i + c.length;
     if (/\s/u.test(c)) {
-      if (out !== "" && out.at(-1) !== " " && out.at(-1) !== "-") put(" ", i, next);
+      const last = out.at(-1)?.at(-1);
+      if (last !== undefined && last !== " " && last !== "-") put(" ", i, next);
       i = next;
       continue;
     }
     if (DASH.test(c)) {
       const broken = /^[^\S\n\r]*(?:\r\n|\r|\n)\s*/u.exec(text.slice(next, next + 200));
-      if (broken && breaks === "joined" && WORD.test(out.slice(-1))) {
+      if (broken && breaks === "joined" && WORD.test(out.at(-1)?.slice(-1) ?? "")) {
         i = next + broken[0].length;
         continue;
       }
@@ -43,8 +45,8 @@ function fold(text: string, breaks: "joined" | "kept"): Folded {
         i = next;
         continue;
       }
-      if (out.endsWith(" ")) {
-        out = out.slice(0, -1);
+      if (out.at(-1) === " ") {
+        out.pop();
         from.pop();
         to.pop();
       }
@@ -52,7 +54,7 @@ function fold(text: string, breaks: "joined" | "kept"): Folded {
     } else if (!UNSEEN.test(c)) put(MARKS.get(c) ?? c.normalize("NFKD").toLowerCase().normalize("NFKD"), i, next);
     i = next;
   }
-  return { text: out, from, to };
+  return { text: out.join(""), from, to };
 }
 
 /** A text as one phrase is held against another whole: whether one lies in the other. */
