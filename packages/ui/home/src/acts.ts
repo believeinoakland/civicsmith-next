@@ -129,12 +129,15 @@ const PRESSED: readonly Row[] = [
     ),
   },
   {
+    // Of somebody not yet a member the last one's word answers their link, once, which Members shows (`ELSEWHERE`).
     op: OPS.endorseAdministrator,
     draw: (view, { subject: { kind, id } }) =>
-      act(OPS.endorseAdministrator, {
-        args: () => ({ candidate: kind === "invitee" ? { cover: id } : { member: id } }),
-        ...toldOf(view, OPS.endorseAdministrator),
-      }),
+      kind === "invitee"
+        ? null
+        : act(OPS.endorseAdministrator, {
+            args: () => ({ candidate: { member: id } }),
+            ...toldOf(view, OPS.endorseAdministrator),
+          }),
   },
   {
     op: OPS.voteAdministratorRemoval,
@@ -340,6 +343,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   disclose_tie: at("ties"),
   docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
+  endorse_administrator: ({ subject }) => (subject.kind === "invitee" ? page("members") : null),
   export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),

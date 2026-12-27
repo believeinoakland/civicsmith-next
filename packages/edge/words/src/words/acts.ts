@@ -239,15 +239,15 @@ export const ACTS = {
   ],
   step_down: [
     "Step down as administrator",
-    "You stay a member. Another administrator would have to support you to become one again.",
+    "You stay a member. To become one again, you would need the support of every administrator there is then.",
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",
-    "They stop being one once more than half of all administrators have voted for it.",
+    "Whoever it is about stops being an administrator, and stays a member, once more than half of all administrators have voted for it. Every administrator, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. The record keeps who voted and every reason given, and a copy of it can hold them.",
   ],
   vote_owner_removal: [
     "Vote to remove this owner",
-    "They stop being an owner once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
+    "Whoever it is about stops being an owner, and stays in the project, once more than half of all owners have voted for it. Every owner, the one concerned too, sees at once who has voted, and the reason of the first vote that still counts: yours, if those before it fall away. Once it is decided, everybody who joined the project can read who decided and the reason.",
   ],
   withdraw_confirmation: ["Take back my confirmation", "It stays readable that you confirmed it and took it back."],
   withdraw_invitation: ["Withdraw this invitation", "Its link no longer works."],

@@ -120,9 +120,11 @@ test("each next step is the act itself, for this project alone, and photos to vo
     held: yes(page([photo("INFO-1", "ana"), photo("INFO-2", "dev")])),
   });
   assert.deepEqual(acts, ["release_documents", "answer_request", "answer_request"]);
-  // A vote to remove an owner stands with the reason given.
+  // A vote to remove an owner stands with who has voted, who must still act, and the reason given.
   const values = { who: "ana", by: "dev", project: "x", acted: 1, needed: 2, reason: "Absent." };
-  const vote = at({ feed: feed([item("ballot_open", "owner_removal", values, ["vote_owner_removal"])]) });
+  const detail = { code: "standing", values: { acted: 1, needed: 2, eligible: 2, voted: "dev", awaited: "ana" } };
+  const vote = at({ feed: feed([item("ballot_open", "owner_removal", values, ["vote_owner_removal"], { detail })]) });
+  assert.ok(vote.says("item.ballot_open.says.standing"));
   assert.deepEqual([vote.acts, vote.says("screen.project.owner-why")], [["vote_owner_removal"], true]);
   // One that may go with no other is refused until it was looked at, so it is seen to on its own page.
   const crucial = at({ held: yes(page([{ ...photo("INFO-3", "ana"), notInABatch: ["crucial"] }])) });
