@@ -136,7 +136,8 @@ export const action = vocabulary<Met | Told>()({
   not_live: "The determination doesn't stand now.",
   not_stated: "Civicsmith states no outcome of this rule.",
   withheld: "Something it rests on is withheld from you.",
-  not_publishable: "It rests on something that can't be told outside your team.",
+  not_publishable:
+    "It rests on something that can't be told outside your team: a document that is limited to a project, or one of which nobody said who gave it, or whose giver may not be told.",
   another_project: "The determination is of another project than this action.",
 
   name: "Name of the action",

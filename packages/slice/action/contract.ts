@@ -578,9 +578,9 @@ export type StatementRefused = StatementUnknown | NoStatement;
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 export type BreachUngrounded = "breach_ungrounded";
 
-/** An action that claims a breach, or carries a statement that a norm was not followed, is addressed to an office. So is
- *  one to an office of which anything is withheld from the member, whatever it is: that it may be such a statement is
- *  theirs to be told by nobody, and somebody who sees all of it names another addressee. */
+/** An action that claims a breach, or carries a statement that a norm was not followed, is addressed to an office. One to an
+ *  office stays with an office too where what a statement on it gave is withheld from the member, whatever that was, so
+ *  that this never tells them that a norm was not followed: somebody who sees all of it names another addressee. */
 // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
 export type BreachNeedsOffice = "breach_needs_office";
 

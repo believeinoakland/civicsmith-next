@@ -71,8 +71,9 @@ const mayStand = (rests: readonly C.BasisShown[]): boolean =>
 const untold = ({ on, as }: C.BasisShown): C.BasisShown =>
   "determination" in on ? { on: { ...on, breach: null, removed: [] }, as } : { on, as };
 /** Why an action that claims a breach may not stand so, as it would be with what is given in place of what stands, judged by
- *  what the member is told; nor be to anyone but an office, once it carries Civicsmith's statement of one. Where anything of
- *  one to an office is withheld from the member it stays with an office, whatever that is, so that nothing tells them. */
+ *  what the member is told; nor be to anyone but an office, once it carries Civicsmith's statement of one. Where what a
+ *  statement gave is withheld from the member an action to an office stays with one, whatever that gave, so that a refusal
+ *  never tells them. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 function unclaimable(
   at: Standing,
@@ -85,7 +86,8 @@ function unclaimable(
   ground = at.whole.override !== null,
 ): Refusal<C.BreachUngrounded | C.BreachNeedsOffice> | null {
   const { seen, whole } = at;
-  const isKept = whole.to.is === "office" && seen.withheld;
+  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < whole.states.length;
+  const isKept = whole.to.is === "office" && isUntold;
   const rests = [...seen.rests, ...unseen(at, (held) => held.rests, basisKey).map(untold)];
   const [first] = claimRefused({
     claims: now.claims ?? whole.claimsBreach,
