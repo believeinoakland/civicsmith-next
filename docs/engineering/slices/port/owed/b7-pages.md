@@ -8,14 +8,16 @@ Stands on [`fl25-j.md`](fl25-j.md), [`b5-two.md`](b5-two.md), [`b5-s3.md`](b5-s3
 - `ui/document`: two documents in tension, and how settled a side is. What went from a passage's marks was said already.
 - `ui/projects`: Themes and each theme; a need, its instances and the work list; what was noticed; the story on Project dashboard.
 - `ui/find`: Explore connections. A search says nothing of what went, as [`b7-gone.md`](b7-gone.md) was designed, and its themes said it already.
-- `ui/question`: a cause to look again. `ui/home`: the next stage of an escalation. Both small, and found beside the six.
+- `ui/question`: a cause to look again, one looked at already too; a strength, of the reading shown, of each that is listed and of two compared; and each thing cited (`LegShown.removed`, `StrengthShown.removed`), which [`b5-s3.md`](b5-s3.md) had asked of `ui/projects` alone.
+- `ui/case`: the notice that something rests on what is left, which now says what that is and which letter; and a contradiction in the record that a draft has to disclose (`CandidateShown.removed`).
+- `ui/home`: the next stage of an escalation.
 - `ui/settings`, `ui/entry`: nothing more was owed. Who holds an office is all that they show of this kind, and it was said.
 
 ## Owed by none, since no page shows the thing
 
 - `ui/subjects`: how often a power was used, and the list of its uses (`usesRemoved` and `removed` of `substrate/obligations`).
 - `ui/projects`: a leg, and a strength as the team reads it (`LegShown`, `StrengthShown` of `slice/question-reading`): it shows the strength as the project reads it (below), and what a need on evidence lacks, which says it.
-- `ui/case`: the timeline is asked there only to offer its events to cite, and a list to choose from says nothing of what went. For the same reason nothing is said on the Timeline where events are chosen; the lanes above say it.
+- `ui/case`: who holds an office that was asked for comment, since the office alone is named (`Addressee.holderRemoved` of `slice/action-keeping`). The timeline is asked there only to offer its events to cite, and a list to choose from says nothing of what went. For the same reason nothing is said on the Timeline where events are chosen; the lanes above say it.
 - No page asks whose meetings a document names, or a policy's versions (`meetingsNamed` of `slice/watches`, `policyVersions` of `slice/following`).
 
 ## Owed by others

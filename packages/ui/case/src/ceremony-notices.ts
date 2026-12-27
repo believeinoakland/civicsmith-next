@@ -66,10 +66,7 @@ const editionOf = (at: { readonly case: string; readonly edition: number }): Vie
 /** What it is that rests on what is left. */
 function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice: "rests_on_what_is_left" }>["what"]) {
   if ("leg" in what)
-    return line(
-      findingHere(view, what.finding),
-      said({ key: "screen.published.leg-of", values: { n: what.leg + 1 } }),
-    );
+    return line(findingHere(view, what.finding), said({ key: "screen.published.leg-of", values: { n: what.leg + 1 } }));
   if ("conflictsOn" in what) return findingHere(view, what.conflictsOn);
   if ("calculation" in what) return calculationNamed(what.calculation);
   if ("timelineOf" in what) {
