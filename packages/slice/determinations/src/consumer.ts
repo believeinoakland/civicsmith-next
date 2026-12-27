@@ -217,6 +217,7 @@ function lookAt(
   );
   keepCompared(state, tx, kept, found);
   takeAddresses(state, tx, determination);
+  state.effects?.takeAddresses(tx, kept.determination);
   harm?.keep(tx);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);

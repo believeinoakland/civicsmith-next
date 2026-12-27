@@ -273,9 +273,10 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   if (!cure.ok) return null;
   // What cured a breach may have been found in another project. Where a later judgment finds otherwise the cure stands no
   // more, and what shows the outcome is still what the last to find it showed.
+  const { by } = cure.value;
   return together([
     removedOf(cure.value),
     determinationRests(state, project, cure.value.breach),
-    determinationRests(state, null, cure.value.by),
+    "undone" in by ? papers(by.undone) : determinationRests(state, null, by.followed),
   ]);
 }

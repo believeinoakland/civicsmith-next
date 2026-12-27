@@ -5,7 +5,7 @@ import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { Wording } from "@civicsmith/slice-action";
-import { consequencesOf } from "@civicsmith/slice-breach-effects";
+import { type ConsequenceShown, consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
   breachStands,
   type DeterminationHeld,
@@ -107,7 +107,9 @@ async function openingFacts(state: State, { reader, held, first, line }: Breach)
     .map(({ cure: { cure, norm, portion, by } }) => ({ cure, norm, portion, by }));
   const pressed = actionsOn(state, reader, breaches);
   const harm = await call(state.given.ops, reader.ctx, consequencesOf, { determination: held.determination });
-  const parts = harm.ok ? harm.value.parts.filter(({ replacedBy }) => replacedBy === null) : [];
+  // What was recorded of a breach that the evidence doesn't show any more is no harm of one.
+  const stands = (one: ConsequenceShown) => one.replacedBy === null && one.breachReads === "not_followed";
+  const parts = harm.ok ? harm.value.parts.filter(stands) : [];
   return {
     draft: newDraftId(state.given.randomness),
     act: { event: held.act.event, office: officeReadAs(state.given.organisations, held.act.office) },

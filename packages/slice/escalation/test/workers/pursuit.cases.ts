@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { endCure } from "@civicsmith/slice-breach-effects";
+import { endCure, linkCure } from "@civicsmith/slice-breach-effects";
 import { readDetermination } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, type World } from "@civicsmith/world";
 import { limit } from "@civicsmith/world/intake-capture";
+import { canceled } from "@civicsmith/world-determinations/cases";
 import {
   beforeEscalating,
   changePursuit,
@@ -151,7 +152,10 @@ export const Cases = casesObject({
     const one = await breach(w);
     const { determination } = one;
     const later = await laterAct(w, one, MINE);
-    const cures = [await cured(w, determination, one.norm, later), await cured(w, determination, one.vote, later)];
+    const { document, piece: undone } = await canceled(w, { on: "2026-08-04", by: one.office });
+    await limit(w, document, [DUES]);
+    const undoing = { breach: determination, norm: one.vote, portion: null, cure: { undone }, why: null };
+    const cures = [await cured(w, determination, one.norm, later), (await w.done("ann", linkCure, undoing)).cure.cure];
     const facts = async (who: "ann" | "bo") => (await w.done(who, beforeEscalating, { determination })).facts;
     assert.deepEqual((await facts("ann"))?.cures.map(({ cure }) => cure).sort(), [...cures].sort());
     const outside = await facts("bo");
@@ -169,8 +173,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", endEscalation, ending(theirs, "restored")), "compliance_not_restored");
     assert.equal(await w.refused("ann", endEscalation, ending(theirs, "no_breach")), "breach_not_cleared");
     const over = await ended(w, theirs, "restored");
-    assert.deepEqual(new Set(over.exit?.norms.map(({ restoredBy }) => restoredBy?.determination)), new Set([later]));
-    // Whoever may not see the act that cured it is shown nothing as restoring it, and isn't told that anything is withheld.
+    assert.deepEqual(
+      new Set(over.exit?.norms.map(({ restoredBy }) => restoredBy?.determination)),
+      new Set([later, null]),
+    );
+    // Whoever may not see what cured it, the later act or the office's paper, is shown nothing as restoring it, and isn't told that anything is withheld.
     const read = (await w.done("bo", readEscalation, { escalation })).escalation;
     assert.deepEqual(
       [read.exit?.norms.map(({ restoredBy }) => restoredBy), read.withheld, read.ended],
