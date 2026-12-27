@@ -192,7 +192,7 @@ test("a page whose content makes far more than its bytes is read as far as it is
   const shown = async (content: string, extra = ""): Promise<any> =>
     readPdf(doc([{ content: { dict: "/Filter /FlateDecode", data: flate(content) }, extra }]));
   // Marks that weigh more than the page may, then glyphs more than are placed.
-  const marked = await shown("(a)Tj ".repeat(9_000_000));
+  const marked = await shown("(a)Tj ".repeat(3_500_000));
   assert.deepEqual(
     marked.text.undetermined.map(({ reason }: any) => reason),
     ["page-over-bound"],
