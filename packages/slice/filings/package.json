@@ -98,6 +98,7 @@
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world": "workspace:*",
     "@civicsmith/world-actions": "workspace:*",
+    "@civicsmith/world-determinations": "workspace:*",
     "@civicsmith/world-drafts": "workspace:*",
     "@civicsmith/world-imported": "workspace:*",
     "@civicsmith/world-stances": "workspace:*",
