@@ -965,7 +965,7 @@ export const ITEMS = {
       owner_proposed: "{by} proposed {who} as an owner of {project}. {acted} of {needed} have agreed.",
       owner_removal: "{by} voted that {who} no longer be an owner of {project}. {acted} of {needed} have voted for it.",
       standing:
-        "{acted} of {needed} have acted, and {eligible} can. Still to act: {awaited}. It takes effect as soon as {needed} have.",
+        "{acted} of {needed} have acted, and {eligible} can. Agreed: {voted}. Still to act: {awaited}. It takes effect as soon as {needed} have.",
     },
   },
   expertise_declared: {

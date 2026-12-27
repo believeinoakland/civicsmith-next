@@ -177,7 +177,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(proposed?.detail, {
       code: "standing",
-      values: { acted: 1, needed: 3, eligible: 3, awaited: "ann, bo" },
+      values: { acted: 1, needed: 3, eligible: 3, voted: "cy", awaited: "ann, bo" },
     });
     // The one concerned is asked like the other owners, and each sees the reason; of an addition none is told.
     for (const who of ["ann", "bo"]) {
