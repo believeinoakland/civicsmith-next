@@ -30,7 +30,7 @@ import { daysSaid, type Of } from "./answer-shown.ts";
 import { askingForm, askingPress } from "./asking.ts";
 import { dateShown } from "./dates.ts";
 import { figureText } from "./figures.ts";
-import { missingPlace } from "./laying-seen.ts";
+import { missingPlace, questionPlace } from "./laying-seen.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
 import {
   asText,
@@ -274,6 +274,13 @@ function formLeft(view: MatterView, known: Known, one: Rule, missing: readonly M
   const isOfOne = open.place === missingPlace(one, needs) && !missing.some((each) => isSame(each.needs, needs));
   return isOfOne ? mended(view, known, one, needs).form : null;
 }
+/** The form that is open for a rule, wherever on it the member opened it. */
+const formOpen = (view: MatterView, known: Known, one: Rule): View | null =>
+  formLeft(view, known, one, []) ??
+  one.answers
+    .map((question) => questionForm({ view, known, rule: one, question, mayAct: true }, questionPlace(one, question)))
+    .find((form) => form !== null) ??
+  null;
 /** Each thing that is missing: what, why, for which days, and what would tell; the team's question for it; and what a
  *  member may do about it. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
@@ -426,6 +433,9 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
   const { judged, things } = known;
   const { shows, inForce, binds, answers, withheld, removedSince } = one;
   const none = "none" in shows ? shows.none : null;
+  // While a finding fell what the documents show folds: a form that is open stands beneath that layer, and not in it.
+  const isLayered = judged.standing.is === "undetermined" && none !== "withheld";
+  const within = isLayered ? { ...view, memory: { ...view.memory, open: null } } : view;
   const evidence = layout(
     "stack",
     none === null
@@ -434,9 +444,9 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
         ? null
         : noneStated(known, one, none, mayAct ? layout("acts", besideDone(view, known)) : null),
     withheld && none !== "withheld" ? small(said("screen.matter.more-withheld")) : null,
-    missingShown(view, known, one, mayAct),
+    missingShown(within, known, one, mayAct),
     answers.length === 0 ? null : strong(said("screen.matter.questions")),
-    ...answers.map((question) => questionShown({ view, known, rule: one, question, mayAct })),
+    ...answers.map((question) => questionShown({ view: within, known, rule: one, question, mayAct })),
     workedOutBy(one),
   );
   const words = itsWords(things, {
@@ -450,8 +460,11 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
       one.list === null ? null : small(called(one.list.title)),
       facts([["screen.matter.outcome-is", outcomeOf(judged, one)]]),
       hasMoved(view, judged, one) ? small(changed("screen.matter.changed-while-open")) : null,
-      judged.standing.is === "undetermined" && none !== "withheld"
-        ? fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence)
+      isLayered
+        ? together(
+            fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence),
+            mayAct ? formOpen(view, known, one) : null,
+          )
         : evidence,
       one.list === null
         ? together(strong(said("screen.matter.its-words")), words)

@@ -89,7 +89,8 @@ function lookedFor({ known: { judged }, rule, question }: Of, { what, why, docum
     const shownBy = judged.act.shownBy.map(({ document }) => String(document));
     return documents.some((one) => shownBy.includes(one)) ? small(said("screen.matter.leave-shows-act")) : null;
   }
-  const looks = small(said("screen.matter.leave-looks"));
+  const isLook = laid?.lays === "look";
+  const looks = small(said(isLook ? "screen.matter.leave-looks-each" : "screen.matter.leave-looks"));
   if (why === "other_kind") {
     const ofRecord = [record?.listed, record?.each, record?.keeper].flatMap((one) => one ?? []);
     const as = laid?.documents.map((one) => one.as);
@@ -110,6 +111,8 @@ function lookedFor({ known: { judged }, rule, question }: Of, { what, why, docum
           ),
         );
   }
+  // Of a search it is what the search itself found.
+  if (isLook) return small(said("screen.matter.leave-looks-search"));
   const read = isWithheld(rule) || laid === undefined ? null : laid.reads;
   const found = [
     answers.length === 0 ? null : said({ key: "screen.matter.answered-by", values: { words: answers.join("; ") } }),

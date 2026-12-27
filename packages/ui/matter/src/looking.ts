@@ -25,6 +25,7 @@ import {
   type LookingMade,
   laysOf,
   lookBegun,
+  lookNamed,
   mayLay,
   openForm,
   type Paper,
@@ -53,7 +54,10 @@ export function lookingPress(of: Of, place: string): View | null {
         key: `look ${place}`,
         label: { key: "screen.matter.look-through", values: { record: record.calls } },
         means: "screen.matter.opens-form-means",
-        does: () => openForm(of.view, lookBegun(of, { of: pair, place }, standing(of))),
+        does: () => {
+          const from = standing(of);
+          openForm(of.view, lookBegun(of, { of: pair, place }, from), { from });
+        },
       });
 }
 /** The search that stands before a question, the last one where several do. */
@@ -68,7 +72,8 @@ export function carryingOn(of: Of, laid: Laid): View | null {
     label: "screen.matter.look-on",
     means: "screen.matter.look-on-means",
     tone: "quiet",
-    does: () => openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid)),
+    does: () =>
+      openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid), { from: laid }),
   });
 }
 
@@ -86,6 +91,7 @@ export function beginningFrom(of: Of, laid: Laid): View | null {
       openForm(
         of.view,
         lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid, { isKept: false }),
+        { from: laid },
       ),
   });
 }
@@ -357,8 +363,9 @@ function itsTerms(
 }
 
 /** The form for a search of a record. */
-export function lookingForm(of: Of, made: LookingMade): View | null {
+export function lookingForm(of: Of, open: LookingMade): View | null {
   const { view } = of;
+  const made = lookNamed(of.known.things, open);
   const { record } = made.form;
   if (record === null) return null;
   const remake = remakeOf(view, made);

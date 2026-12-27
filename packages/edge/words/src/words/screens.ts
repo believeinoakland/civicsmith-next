@@ -13092,7 +13092,9 @@ export const SCREEN_WORDS = {
   "screen.matter.why-it-happened": { en: "Why it happened" },
   "screen.matter.say-cause": { en: "Say why it happened" },
   "screen.matter.say-other-cause": { en: "Say it otherwise" },
-  "screen.matter.say-cause-means": { en: "Opens a form. Nothing is recorded until you finish it." },
+  "screen.matter.say-cause-means": {
+    en: "Opens a form, in the place of any that is open. Nothing is recorded until you finish it.",
+  },
   "screen.matter.take-cause-back": { en: "Take back what was said" },
   "screen.matter.cause-needed": { en: "Write why it happened." },
   "screen.matter.cause-said-before": { en: "What was once said of why it happened, number {nth}" },
@@ -13199,6 +13201,12 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-as": { en: "Why doesn't it belong here?" },
   "screen.matter.leave-looks": {
     en: "Civicsmith looks for this in the document. If it is there, the document can't be left out for this reason.",
+  },
+  "screen.matter.leave-looks-each": {
+    en: "Civicsmith looks for this in each paper of the search. Only where every paper holds the words of its kind can the search not be left out for this reason.",
+  },
+  "screen.matter.leave-looks-search": {
+    en: "Where a paper of the search holds the words that were looked for, the search can't be left out for this reason.",
   },
   "screen.matter.leave-shows-act": {
     en: "This document is one of those that show the act. If it records another event, split that off first.",

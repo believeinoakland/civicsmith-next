@@ -303,6 +303,11 @@ export function pieceShown(things: Things, piece: Piece): View {
     ? together(from, called(" · "), untold(read))
     : layout("stack", wordsIn(read.value), small(line(from, placeOf(read.value), ...besideWords(read.value))));
 }
+/** The name of a document, or the words of a passage, as they are read now, or while they aren't as they were `shown`. */
+export const documentNow = (things: Things, document: string, shown: View): View =>
+  things.read("document", document).is === "read" ? documentNamed(things, document) : shown;
+export const pieceNow = <T extends Piece & { readonly shown: View }>(things: Things, piece: T): T =>
+  things.read("piece", keyOf(piece)).is === "read" ? { ...piece, shown: pieceShown(things, piece) } : piece;
 /** The same in one line, for a list to choose from. */
 export function pieceInLine(read: Reading<Content>): View {
   if (read.is !== "read") return untold(read);

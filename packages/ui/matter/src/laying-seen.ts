@@ -10,8 +10,8 @@ import { alsoKnown, type Judged, judgedOn, type MatterView } from "./matter-seen
 import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { valueIn } from "./parts.ts";
-import { type Laid, lookLaid, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
-import { documentNamed, type Piece, pieceShown, plain, type Things } from "./things.ts";
+import { type Laid, lookLaid, papersKey, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
+import { documentNamed, documentNow, type Piece, pieceNow, pieceShown, plain, type Things } from "./things.ts";
 
 export type LaidAsked = Taken<"lay">["lays"];
 type PassageAsked = Exclude<LaidAsked, { readonly lays: "look" }>;
@@ -82,9 +82,15 @@ export type Open = LayingMade | LookingMade | LeavingMade | SumsMade | AskingMad
 // ---- opening and closing one ----
 
 type Begin<One> = One extends unknown ? Omit<One, "nth" | "looking"> : never;
-/** Opens a form, in the place of any other. */
-export const openForm = (view: MatterView, open: Begin<Open>, looking: Looking = null): void =>
+/** Opens a form, in the place of any other. `from`, what was laid that it begins with: a search is then asked for whole, so
+ *  that each of its papers has its name. */
+export const openForm = (
+  view: MatterView,
+  open: Begin<Open>,
+  { looking = null, from = null }: { readonly looking?: Looking; readonly from?: Laid | null } = {},
+): void =>
   view.remember({
+    ...(from !== null && { whole: [...new Set([...view.memory.whole, papersKey(from)])] }),
     open: { ...open, nth: view.memory.count, looking } as Open,
     count: view.memory.count + 1,
     causing: null,
@@ -189,6 +195,22 @@ export function lookBegun(
     held: (stands?.held ?? []).map(({ day, of }) => ({ day, paper: paper(of) })),
     terms: Object.fromEntries((stands?.terms ?? []).map(({ term, piece }) => [term, pickedAs(things, piece)])),
     keptTerms: isKept ? (stands?.terms ?? []).map(({ term }) => term) : [],
+  };
+}
+/** A search with each paper by its name and each passage by its words as they are read now: of a long one they come only
+ *  once the form is open. */
+export function lookNamed(things: Things, made: LookingMade): LookingMade {
+  const named = (paper: Paper): Paper => ({
+    ...paper,
+    shown: documentNow(things, paper.document, paper.shown),
+    marks: paper.marks.map((one) => pieceNow(things, one)),
+    dated: paper.dated === null ? null : pieceNow(things, paper.dated),
+  });
+  return {
+    ...made,
+    listed: made.listed.map(named),
+    held: made.held.map((one) => ({ ...one, paper: named(one.paper) })),
+    terms: Object.fromEntries(Object.entries(made.terms).map(([term, piece]) => [term, pieceNow(things, piece)])),
   };
 }
 /** The form by which a passage that stands is brought anew, with its kind, its day, its count or its marks set right. It

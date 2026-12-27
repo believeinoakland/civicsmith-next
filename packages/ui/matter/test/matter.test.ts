@@ -395,6 +395,12 @@ test("a search of a record begins from the one that stands, with all that it hol
   const tried = yes({ reads: null, sums: [], question: read("not_known", { missing: ["2024-03-19"] }) });
   const { says, text } = matterOn(change, OWN, { open }, HARM, { tried });
   assert.ok(says("screen.matter.not-held") && text.includes("2024-03-19") && text.includes("2024-03-05"));
+  // Of a long one the names are read once the form is open, and stand there then.
+  assert.ok(kept.some(({ whole }) => whole?.includes("papers K-1")));
+  assert.ok(open.does === "look");
+  const unread = open.held.map(({ day, paper }) => ({ day, paper: { ...paper, shown: words("NOT READ YET").shown } }));
+  const unnamed = { ...open, held: unread } as unknown as Open;
+  assert.ok(!matterOn(change, OWN, { open: unnamed }).text.includes("NOT READ YET"));
   // One that was left out for a wrong paper gives another search all it held, of which that paper can be taken out.
   const why = { act: "a1", words: "One paper is of another body.", gone: null, drafted: null };
   const left = {
@@ -432,6 +438,13 @@ test("a form stays where it was opened though what it was opened for is missing 
   ]);
   // Of a question that folds it stands beneath it, and not in what folds.
   const { text } = matterOn({ norms: [norm("followed")] }, OWN, { open: passage({}) });
+  // Nor in the layer of a rule whose finding fell meanwhile.
+  const fell = { norms: [norm("undetermined")], standing: { is: "undetermined", because: [] } };
+  for (const open of [passage({}), passage({}, { place }), asking]) {
+    const { text, keys } = matterOn(fell, OWN, { open });
+    assert.equal(keys.filter((key) => key === "screen.matter.close-form").length, 1);
+    assert.ok(!foldedUnder(text, "screen.matter.meanwhile").some((one) => one.includes("screen.matter.close-form")));
+  }
   assert.ok(!foldedUnder(text, "screen.matter.question-reads").some((one) => one.includes("screen.matter.close-form")));
 });
 
@@ -481,6 +494,16 @@ test("a reason to leave something out tells what is looked for, and nothing read
   assert.ok(as("says_nothing", norm("followed", { answers })).text.includes("adopted"));
   assert.ok(!as("says_nothing", none("withheld", { withheld: true, answers })).text.includes("adopted"));
   assert.ok(as("another_act", norm("followed", { answers })).says("screen.matter.leave-shows-act"));
+  // Of a search one wrong paper is enough, so it isn't said that finding the words in one keeps it.
+  const minutes = [{ ...FORM.kinds[0], holds: ["adjourned"] }];
+  const searched = norm("followed", {
+    answers: [question("yes", { form: { ...FORM, kinds: minutes, record: RECORD }, laid: [look("L-1")] })],
+  });
+  const { says } = as("other_kind", searched);
+  assert.deepEqual(
+    ["", "-each"].map((one) => says(`screen.matter.leave-looks${one}`)),
+    [false, true],
+  );
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

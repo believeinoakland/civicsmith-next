@@ -91,7 +91,7 @@ export function layThis(of: Of, document: string): View | null {
           ...passageBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, "passage"),
           paper: paperOf(document, name, null),
         },
-        { slot: "shows", words: "", document, name },
+        { looking: { slot: "shows", words: "", document, name } },
       );
     },
   });
@@ -378,7 +378,7 @@ export function layingForm(of: Of, made: LayingMade): View {
         : together(
             strong(said("screen.matter.the-document")),
             isMended
-              ? layout("sheet", row({ key: "paper", words: paper.shown }))
+              ? layout("sheet", row({ key: "paper", words: paper.shown, beneath: foundFor(of).says(paper.document) }))
               : chosenRow(
                   "paper",
                   paper.shown,

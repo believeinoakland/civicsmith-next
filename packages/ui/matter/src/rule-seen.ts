@@ -64,13 +64,18 @@ function namedByLaid(laid: Laid, whole: Whole): Named {
       pieces: [shows, ...some(day), ...counts, ...of.marks, ...some(of.dated)].map(plain),
     };
   }
-  if (look !== null)
+  if (look !== null) {
+    const papers = [...look.listed, ...firstOf(look.held, papersKey(laid), whole).map(({ of }) => of)];
+    // Those by which each paper is what it is are drawn in a form alone, which asks for the whole search.
+    const marked = whole.includes(papersKey(laid)) ? papers : [];
     return {
-      documents: [...look.listed, ...firstOf(look.held, papersKey(laid), whole).map(({ of }) => of)].map(
-        ({ document }) => String(document),
-      ),
-      pieces: look.terms.map(({ piece }) => plain(piece)),
+      documents: papers.map(({ document }) => String(document)),
+      pieces: [
+        ...look.terms.map(({ piece }) => piece),
+        ...marked.flatMap(({ marks, dated }) => [...marks, ...some(dated)]),
+      ].map(plain),
     };
+  }
   return {
     documents: firstOf(laid.documents, papersKey(laid), whole).flatMap(({ document }) => some(document).map(String)),
     pieces: laid.pieces.map(plain),
