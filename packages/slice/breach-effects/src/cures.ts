@@ -21,7 +21,7 @@ import {
 } from "./line.ts";
 import { runIn, type State } from "./state.ts";
 import { CURE_TOLD } from "./tables.ts";
-import { dateSeen, dayOf, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
+import { dateSeen, dayOf, isDatedAfter, isDayBefore, orderSeen, undoneNot } from "./undoing.ts";
 import { actKept, reasonedBy, writtenIn } from "./words.ts";
 
 const keptAt = (state: State, determination: string): InLine => {
@@ -63,14 +63,19 @@ function standsNot(state: State, cure: CureKept): Because {
   const act = keptAt(state, breach);
   return "followed" in by ? followedNot(state, cure, by.followed, act) : undoneNot(state, by, act);
 }
-/** Whether a cure whose order the dates don't tell any more reads so by a date that the call may not see. */
+/** Whether the days that the call sees say of a cure's order otherwise than all that are held: that it doesn't come after
+ *  the breach where it does, or that it does where they no longer tell. */
 // canon:m3nb22 — A count is a disclosure
 function isDateWithheld({ state, ctx }: Eyes, { breach, by }: CureKept): boolean {
   const act = keptAt(state, breach);
-  if ("undone" in by) return orderSeen(state, ctx, by.undone.document, act) === "later";
+  if ("undone" in by) {
+    const { document } = by.undone;
+    return (orderSeen(state, ctx, document, act) === "later") !== isDatedAfter(state, document, act);
+  }
   const newest = lineOf(state, by.followed).at(-1);
   if (newest === undefined || eventNow(state, newest.event) === eventNow(state, act.event)) return false;
-  return !isDayBefore(dateSeen(state, ctx, newest.event), dateSeen(state, ctx, act.event));
+  const isSeenBefore = isDayBefore(dateSeen(state, ctx, newest.event), dateSeen(state, ctx, act.event));
+  return isSeenBefore !== isBefore(state, newest.event, act.event);
 }
 /** Whether a cure stands, for whoever asks: nobody ended it, and it still is one. */
 export const cureStands = (state: State, cure: CureKept): boolean =>
@@ -126,7 +131,8 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
   const norm = showing.thing(cure.norm);
   const { breach, by } = readUnder(state, cure);
   const because = cure.ended === null ? standsNot(state, cure) : null;
-  if (because === "order_untold" && isDateWithheld(eyes, cure)) showing.leaveOut();
+  const turnsOnOrder = cure.ended === null && (because === null || because === "order_untold");
+  if (turnsOnOrder && isDateWithheld(eyes, cure)) showing.leaveOut();
   return {
     cure: cure.cure,
     breach,

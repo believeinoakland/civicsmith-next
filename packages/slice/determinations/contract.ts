@@ -771,8 +771,8 @@ export type Standing =
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
  *  it doesn't read `followed` of the later act; `document_gone`, the passage can't be read now; `not_the_office`, the
  *  record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
- *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether the norm is withheld, with its portion,
- *  or a date by which the order is told no more.
+ *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
+ *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
  *
  *  A cure is as none to a call that may not see what cured it: the determination of the later act, or the document. One is
  *  left out whole too where something of how the norm of either act reads, or once read, is withheld from the call
