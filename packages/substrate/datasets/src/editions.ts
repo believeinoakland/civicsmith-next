@@ -68,7 +68,7 @@ export const areMarked = (state: DatasetsState, declarations: readonly number[])
 
 /** What the call is told went of the editions of these vintage keys, whichever days they were of: each declaration that it
  *  would see but for its letter's file, found by its key or by its mark, so that it is told alike before what was read
- *  there is taken and after. */
+ *  there is taken and after. Only those of a letter whose file gave way are read, since the others tell nothing. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function editionsRemoved(
@@ -76,13 +76,15 @@ export function editionsRemoved(
   ctx: CallContext,
   vintages: readonly string[],
 ): readonly RemovedNote[] {
-  if (vintages.length === 0 || bundlesGaveWay(state.record, ctx).size === 0) return [];
+  if (vintages.length === 0) return [];
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
   const secret = secretHeld(state);
   const keys = canonicalJson(vintages);
   const marks = canonicalJson(secret === null ? [] : vintages.map((vintage) => markOf(secret, vintage)));
   const rests = state
     .rows(
-      sql`SELECT document, focus, made_at FROM ${DATA_TABLE} WHERE document IS NOT NULL AND (vintage_key IN (SELECT value FROM json_each(${keys})) OR seq IN (SELECT declaration FROM ${EDITION_MARK} WHERE mark IN (SELECT value FROM json_each(${marks})))) ORDER BY seq`,
+      sql`SELECT document, focus, made_at FROM ${DATA_TABLE} WHERE document IN (SELECT value FROM json_each(${canonicalJson([...gaveWay])})) AND (vintage_key IN (SELECT value FROM json_each(${keys})) OR seq IN (SELECT declaration FROM ${EDITION_MARK} WHERE mark IN (SELECT value FROM json_each(${marks})))) ORDER BY seq`,
     )
     .filter(({ focus = null }) => state.open(ctx, focus))
     .map(

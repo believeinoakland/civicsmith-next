@@ -1,4 +1,4 @@
-# `b5-lastnotes`: the last answers of the substrate that counted again in silence
+# `b5-lastnotes`: answers of the substrate that counted again in silence
 
 Stands on [`flb2-join.md`](flb2-join.md). Mends `nghpmpx7h`, `nb5m4bbkk` and `n0rwsrgd4`, for which the call of `registerSentLetters` waits. The slices and pages under "Must act" are joined on `claude/sm-b5-slices`.
 
@@ -8,6 +8,10 @@ Stands on [`flb2-join.md`](flb2-join.md). Mends `nghpmpx7h`, `nb5m4bbkk` and `n0
 - `substrate/obligations`: an occurrence that a payment read in a letter met, or that was dated by an event of one, says that it went; not only in `occurrencesOf`, but on the occurrence itself, whoever answers it. What is set against a cap says it of the facts of whom the cap reaches.
 - `substrate/datasets`: an older edition that answers for a day, or none, says that one read in a letter went, and so does a table that such an edition may have superseded.
 - `substrate/analysis`: a calculation on such a table says it with what went of its figures.
+
+## Raised beside it
+
+`ncxgxxaj9` (`substrate/analysis`: an occurrence met by a calculation that went) and `neg6msza3` (`substrate/organisations`: a roster missing from `staffingAt`): the same mistake, for which the call of `registerSentLetters` waits too.
 
 ## Must act
 

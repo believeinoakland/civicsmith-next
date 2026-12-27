@@ -802,8 +802,8 @@ export const tablesRemoved: Op<
 > = tablesRemovedImpl;
 
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
- *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. `removed` tells whoever may see a
- *  letter that a version was read in it before a passage of it was removed, and the day (`removedNotes` of
+ *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default.
+ *  `removed` tells whoever may see a letter that a version was read in it before a passage of it was removed, and the day (`removedNotes` of
  *  `kernel/passages`), so that an older one may answer, or none: whatever date is asked, since the dates it was valid on
  *  went with it, and whatever is declared from the letter's copy since. It is empty for a caller that any of the
  *  letter's words are kept from, and wherever nothing went.
