@@ -1,0 +1,59 @@
+(node:20870) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:20902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:20902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shown.cases.ts
+    # Subtest: how an address stands follows from what showed it before the run sent it, in every order, to the run and to the scheduler alike
+    ok 1 - how an address stands follows from what showed it before the run sent it, in every order, to the run and to the scheduler alike
+      ---
+      duration_ms: 3817.16642
+      type: 'test'
+      ...
+    # Subtest: a document counts as confidential as it stands at each asking, and where its source may not be told
+    ok 2 - a document counts as confidential as it stands at each asking, and where its source may not be told
+      ---
+      duration_ms: 2931.791462
+      type: 'test'
+      ...
+    # Subtest: an answer tries few addresses made from one it found, each counted once, and none from another's
+    ok 3 - an answer tries few addresses made from one it found, each counted once, and none from another's
+      ---
+      duration_ms: 2600.654071
+      type: 'test'
+      ...
+    # Subtest: a page that a search found is read, and what it links to and writes is found by it, but what the run had sent
+    ok 4 - a page that a search found is read, and what it links to and writes is found by it, but what the run had sent
+      ---
+      duration_ms: 3111.102307
+      type: 'test'
+      ...
+    # Subtest: a page is refused by why, with all that was told of it, and nothing is asked that may not be
+    ok 5 - a page is refused by why, with all that was told of it, and nothing is asked that may not be
+      ---
+      duration_ms: 2632.398489
+      type: 'test'
+      ...
+    # Subtest: a place to look is one a document showed and the run tried, told to whoever sees the document, and outlasts the run
+    ok 6 - a place to look is one a document showed and the run tried, told to whoever sees the document, and outlasts the run
+      ---
+      duration_ms: 3442.442318
+      type: 'test'
+      ...
+    1..6
+ok 1 - shown.cases.ts
+  ---
+  duration_ms: 23504.020805
+  type: 'test'
+  ...
+1..1
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24421.629061

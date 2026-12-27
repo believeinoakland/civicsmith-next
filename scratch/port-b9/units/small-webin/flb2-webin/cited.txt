@@ -1,0 +1,213 @@
+07z5wt  rule · provisional   Site furniture is a classification on a link, never a deletion
+  in: The work › Intake and capture › A captured page: its links and its display › Outbound links (dxvfy8): How each outbound link of a captured page is classified, kept and resolved.
+  | Navigation and other site furniture is a classification on a link, recorded with its basis and date. It is never a deletion, and always reclassifiable.
+
+0pfc1w  design · provisional   Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
+  in: The work › Content and extraction › Document profile and extraction › Formats › Tables and images (2qxcps): Which tables and images can be addressed as content, what a table on a PDF page is until an engine is measured, and what a crop shown to a member is. An image cited as itself is under Content › Identity and lifetime.
+  | Office tables and sheet ranges, and images in office files and on PDF pages, can be addressed as content. A table on a PDF page cannot: the one recognition step that could run was measured, recovered an unruled table and missed a ruled one, and was not adopted.
+
+1vxe1w  rule · settled   An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+  in: The work › Content and extraction › Document profile and extraction › Formats › Format entries (xv5ggx): The one place a format is known, how a format is detected, what every entry answers, how its pieces are addressed, and what happens to a document too large or unreadable. A sheet's bound is under Content › Extent.
+  | An image addressed by part is a member of an office container's own bytes. A part reference on a capture of any other format is refused by name; an image served beside a web page is its own document, captured and cited whole.
+
+2c79mb  rule · provisional   Every link is put in one of four partitions
+  in: Outbound links
+  | Every link is put in one of four partitions: inside this document; another file captured alongside; deferred (resolved against the store when read); refused.
+
+2j973e  rule · settled   A container's extents have three states, and are never zero
+  in: The work › Content and extraction › Document profile and extraction › What a reading records, and how it is persisted (da01nk): What a reading records about how its text was produced, how the current reading is persisted, and the states an extent count can take. That every distinct reading is kept, that a different re-read is attributed, and that provenance never recorded is never inferred are under Content › Readings, and reading every document whole.
+  | A container's extents (sheet list, paragraph count, slide list) have three states: present and null when the reader ran and itemized nothing, absent when nothing tried, and never zero. A level a container has no notion of is not an empty level in it.
+
+3jttbw  rule · settled   A deck's speaker notes are never merged into the slide's unit
+  in: The work › Finding › Full-text search › Indexed units (0r6ytc): What one searchable unit of a capture's text is, what is not one, and what a capture says when its units were cut or are missing.
+  | A deck's speaker notes are never merged into the slide's unit; they stay distinguishable from slide text wherever shown, cited or indexed.
+
+3tzrdt  rule · settled   A file's name is not evidence of a document's kind
+  in: The work › Content and extraction › Document profile and extraction › Content types and readings (m1s26h): A failed reader reported as an emptied page is one of the ways the record claims more than it holds. What a content type is, what an entity in a reading carries, when an absence is a delisting, how a document's kind is judged, and the content types the sources leave open. A failed reader is never an emptied document: see Content › Readings, and reading every document whole.
+  | A file's name is not evidence of a document's kind.
+
+4paph4  rule · settled   A format is detected by its leading bytes first and its declared type second
+  in: Format entries
+  why: A declared type is often wrong.
+  | A format is detected by its leading bytes first and its declared type second, because a declared type is often wrong.
+
+5fyehr  rule · settled   An extent outside its document is refused by name, with the figure in the refusal
+  in: The work › Content and extraction › Content: the unit the record points at › Extent › Whether an extent lies inside its document (1eepkt): What is refused, accepted or admitted as undetermined when an extent is tested against the document it names.
+  | An extent outside its document is refused by name, with the figure in the refusal: a page past the last page, a slide past the deck, a paragraph past the count, an unknown sheet.
+
+63h1kb  rule · settled   Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  in: The work › Content and extraction › Document profile and extraction › Formats › Which files are read, and the size limits a member is told (zq8r64): A member must know, before adding a file, whether it will be read whole. Which kinds of file a team's copy reads, which it holds whole and names until a reader for them is added, and the size limits a member is told before adding a file and what happens to a file over them.
+  why: Reading is never silent or failing: a member knows before adding a file whether it will be read whole.
+  | Before a member adds a file, the add screen states, for each kind, the largest file read whole: documents and text, JSON and XML among them, 100 MB or 5,000 pages; spreadsheets 50 MB or about 1 million rows; images 50 MB; archives 500 MB uploaded. A file within its kind's limit is never refused for its size. A file over it is refused in plain words, with its size and the limit, and is never half-read. A large file within its limit is read in the background, and the member is told when it is done. How much one part of a file may hold has a protective limit, past what ordinary programs produce: one paragraph, note or slide; one part of a deck; a text's headers and footers together; the charts, headers and tables of one sheet of an .xls; and the workbook part of an .xlsx, which lists its defined names. A document over one of these is held whole and named, its reading is refused, and the limit is stated with its figure.
+
+66ax1y  design · settled   What an OpenDocument reader does not open, stated
+  in: The work › Content and extraction › Document profile and extraction › Formats › The office envelope (jkqy0s): What an office file carries beyond its body, why it is evidence, how it is kept apart from the body, what a reader does not open, and which formats are not read.
+  | An OpenDocument file's properties and its embedded files are read: each embedded file is known by its hash, and an embedded chart's words are read. Any other object inside it is not opened, and that is stated, as is a list or a set of properties that could not be read: a count of zero is never given for what was not looked at.
+
+6w1c8a  package · settled   `found/formats`: readers of office and CSV formats, and the one place a format is known
+  in: Architecture › Packages and their contracts › Foundation packages › Formats, recognizers and readers (2scgy0): Pure readers over bytes: containers, office and PDF formats, captured pages, recognizers, civic document kinds and images.
+  | Readers of CSV, of DOCX, PPTX and XLSX, and of ODT, ODS and ODP; and the format registry, the one place a format is known.
+  properties: tier=foundations (from kr4e3c)
+
+6zw72x  rule · settled   A document has three kinds of region: evidentiary, presentational and mechanical
+  in: The work › Content and extraction › Document profile and extraction › Regions and digests (f40kxj): A byte difference reported as a change of substance is one of the ways the record claims more than it holds. The three kinds of region a document has, how a stack recognizer declares them, and the three digests that let the record tell a change of substance from a change of machinery or furniture. The volatile-region families that comparison normalizes are under Intake and capture › One capture, one home.
+  | A document has three kinds of region. Evidentiary is the substance a member would quote. Presentational is furniture: really on the page, not the document's claim about its subject. Mechanical is per-render machinery such as page state, tokens and session ids. In a captured web page the text read is the page's main content, or its article where it marks none, or else the whole page. Set aside as furniture are its navigation; its headers, footers and side panels where it marks no main content; dialogs, a government's banner, consent notices and share bars; and blocks that hold only links that are no list, only controls, or only a notice that leads past something. A page of more tags than can be judged is read whole, its furniture with it, and the reading says so.
+
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record (wyat7e): The product is the trustworthiness of the record. What the record admits, keeps and says.
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+
+8gthb9  design · settled   A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  in: Format entries
+  why: A file within its published limit was refused where its structure, not its size, was too large to hold at once.
+  | The reader of a format gives a document's structure a piece at a time, so that no more than a piece is held in memory. A file within its kind's limit is read whole however many tracked changes, links, boxes, tables or shared strings it holds.
+
+9rdt90  rule · settled   A source that cannot be read to its end is refused, and a short table is never made
+  in: The dimensions › Analysis › Tables (480316): The known failures of spreadsheet analysis, such as a range that stops short of its data and silent type conversion, are what these rules answer. How a member declares a captured dataset as a table, how it is held in canonical form, and how reading it guards against the usual failures of spreadsheet data: values coerced, columns shifted, a table cut short, the latest version read by default.
+  | A source that cannot be read to its end is refused. A short table is never made.
+
+b29evm  rule · settled   In a CSV, row 1 is row 1, and a header is a reading, never assumed
+  in: The work › Content and extraction › Document profile and extraction › Formats › CSV and decoding choices (3ed1py): A format with no identifying bytes, and the decoding choices made before any text exists.
+  | In a CSV, row 1 is row 1. A header is a reading and is never assumed.
+
+c25vbg  group · settled   Formats
+  in: The work › Content and extraction › Document profile and extraction (ewcafk): Nothing can be cited, searched or connected until a document has text and a reading. Everything from content upward rests on this construct. The document profile is the record's dated opinion of what a captured document is: how it was built, what kind of thing it is, and what format its bytes are in. Extraction is how those bytes become readable text and a reading of what the document contains, with a stated account of how each piece of text was produced and how far it can be trusted. Every judgment here is derived, revisable and attributed to the rule that made it. None rewrites the captured bytes.  This is where the record is most easily made to claim more than it holds: a scan read as if it were the publisher's text, a failed reader reported as an emptied page, a byte difference reported as a change of substance. The domain is not finished revealing itself: "The measure of this framework is not coverage. It is the cost of absorbing the next surprise." The construct exists to keep that cost small.  Here: the invariants; recognizers and the profile; regions, digests and fidelity; change between captures; content types and monitoring contracts; formats; the tiers that produce text; and reading provenance. The text chain, its cap and calibration are under Content: the unit the record points at › The text chain.
+  | How the record knows what a document's bytes are and gets their parts, structure and text: the format entry, the office envelope, CSV and decoding choices, Google Drive documents, and tables and images as addressable content.
+    xv5ggx  group       settled     Format entries  (15)
+    jkqy0s  group       settled     The office envelope  (8)
+    3ed1py  group       settled     CSV and decoding choices  (5)
+    jge0rf  group       settled     Google Drive documents  (3)
+    2qxcps  group       settled     Tables and images  (4)
+    zq8r64  group       settled     Which files are read, and the size limits a member is told  (4)
+
+cbrvsx  design · settled   Office and OpenDocument containers
+  in: Format entries
+  | DOCX, XLSX and PPTX are one container (a ZIP of XML parts) and three maps of its parts. ODT, ODS and ODP are the same shape with different part names. The container is read in the main program with no outside dependency. Office text is XML text, so it needs no second tier.
+
+cf3tg4  rule · settled   An empty cell keeps its column, and each row keeps the row number its sheet gave it
+  in: Tables
+  | An empty cell keeps its column. A blank row or an empty leading column shifts no value. Each row keeps the row number its sheet gave it.
+
+ctbwte  rule · settled   A paragraph of a captured web page is an indexed unit and can be cited
+  in: The work › Content and extraction › Content: the unit the record points at › Extent (zk136v): Which part of a document a piece of content is: one grammar for every kind of extent, the form a person reads, what is refused, and how a bound is checked.
+  | A captured web page's visible text, less its menus, banners and other furniture, is read in paragraphs. Each paragraph is an indexed unit with a place of its own, so a passage of a web page is found and cited as one.
+
+dnts7c  rule · settled   The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
+  in: The office envelope
+  | The envelope is extracted and kept apart from the body. A formula is held beside its cached value, and the record says which is which.
+
+ggpyge  rule · settled   Every format entry answers the same questions
+  in: Format entries
+  | Each entry answers the same questions: is this my format, what are its parts, what structure and links does it hold, what is its text and what could not be decoded.
+
+hwqetm  rule · settled   A file's kind is decided from its structure, whatever its size and name
+  in: The work › Intake and capture › File safety › The threat grade (1am40g): How a file is graded low or high for the risk of opening it, from its source and contents.
+  | The file's kind is decided from its structure, whatever its size and whatever it is called.
+
+jmb1aw  convention · settled   Format entry
+  in: Format entries
+  | The one place a document format is known: how to detect it and how to get its parts, structure and text.
+
+k0f1cb  rule · settled   An office document a public body published is a public record, and its envelope is surfaced, not redacted
+  in: The office envelope
+  why: Who edited one and when is evidence.
+  | Office documents a public body published are public records. Who edited one and when is evidence. The envelope is to be surfaced, not redacted.
+
+k7fhyb  rule · settled   A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
+  in: CSV and decoding choices
+  why: Prose wears CSV's shape.
+  | A format with no identifying bytes is claimed from its declared type alone. CSV is the case: prose wears its shape, so its bytes are never sniffed. A CSV captured with no declared type is undetermined, and the reader does not run.
+
+kgrsqt  rule · settled   "We will not carry this address" is recorded apart from "the record holds nothing at this address"
+  in: Outbound links
+  | "We will not carry this address" is recorded apart from "the record holds nothing at this address".
+
+ksyp4z  rule · settled   A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  in: The work › Content and extraction › Content: the unit the record points at › Readings, and reading every document whole (qer7m9): Every document is read whole and searchable, while interpretation is selective. A reading is one of the forms content takes; how the forms are reached, and how readings are kept and attributed.
+  | A reader that is absent, cannot run, or finds nothing yields a failed reading, recorded as such with its reason. It claims no change. A document is never emptied, and a failed reading is never backfilled with invented entities.
+
+m378h9  rule · settled   No macro in a workbook is run, and no external link is followed
+  in: The dimensions › Analysis › Workbooks › Recomputing a workbook (0t2wv5): The system recomputes a workbook's formulas with its own pinned engine, only at a member's act, and compares each result with the value the file cached. What agreement means, what is listed apart, what is never run or followed, and the disclosure every statement of a recompute carries.
+  | No macro is run. No external link is followed.
+
+m7p351  rule · settled   A spreadsheet's date cells are read as dates, with the stored number kept beside
+  in: Format entries
+  why: A date stored as a serial number means nothing to a reader; keeping the number beside it keeps the reading faithful to the file.
+  | A spreadsheet's date cells are typed as dates when the file is read, and the original stored number is kept beside each.
+
+mnhdeq  rule · settled   Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined
+  in: CSV and decoding choices
+  | Where an encoding is undetermined, the grid is kept and only the cells that hold an undecodable byte are undetermined, each named by its address with no text.
+
+pkj8qz  rule · settled   Embedded files are recorded by their hash and never run; a macro project is read for its names only
+  in: Format entries
+  | Embedded files are recorded by their hash and never run. An office file's macro project is read as data for its names only: its macros, those that run on opening, and risky calls such as downloading a file or starting a program. Nothing in it is run, and the reading is bounded like every other parser's.
+
+pzyr5w  rule · provisional   Text from the envelope is never presented as the document's own text
+  in: The office envelope
+  | Text from the envelope is never presented as the document's own text.
+
+qna2sa  rule · settled   A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  in: CSV and decoding choices
+  | A decoding choice made before any text exists, such as a CSV's delimiter and encoding, is found by signature and recorded on the reading as a fact of its own. Where a text carries no mark and no declaration of its encoding, the encoding is read from the bytes themselves: valid UTF-8, or UTF-8 with few stray bytes, is read as UTF-8, and other 8-bit text as windows-1252. The reading records that encoding as assumed, with its evidence (the count and share of replacement characters, and the parts whose own reading disagrees), so whoever relies on it can see it and a person can correct it. Any other choice that cannot be determined is stated undetermined, and nothing is guessed.
+
+qxcxec  rule · settled   The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
+  in: Which files are read, and the size limits a member is told
+  why: Civicsmith reads every type of file a public body publishes or a member likely holds; rarer types wait until a real file shows the need.
+  | The beta reads every type of the file standard, which covers every type a public body publishes or a member likely holds, read whole, searchable and citable. It also reads: macro-enabled and template office files (.xlsm, .docm, .pptm, .xltx, .dotx, .potx), whose macros never run and whose presence is stated; calendar (.ics) and contact (.vcf) files; MBOX mailboxes; web archives (.mht, MHTML); SVG, BMP, AVIF and HEIF, and JPEG 2000 images; JSON Lines, GeoJSON, KML and KMZ; subtitle files (.srt, .vtt); text recognized by its content (.log, .md, .yaml and the like); delimited data under other names; and single-file .gz, .bz2, .xz and .zst.
+  | 
+  | Outlook archives (PST, OST), Access databases and the other rarer types (SQLite, .xlsb, Shapefile and GeoPackage, Parquet, WordPerfect, iWork, Visio, Publisher, OneNote, Project, CAD, EPUB, statistical data) are held whole and named until the acceptance corpus or a team shows a real file; each is then added by its own decision.
+
+rvqh7x  rule · settled   A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+  in: Format entries
+  | The bound on a document is its kind's published limit. A file over it is refused before it is added, with its size and the limit. A protective limit inside the standard is set at or beyond what ordinary programs produce, and a file over one is stated with its figure. Nothing is silently truncated.
+
+t4242x  rule · settled   Extracted text is indexed as one unit per addressable part, whose address is an extent
+  in: Indexed units
+  | Extracted text is indexed as one unit per addressable part: a page of a PDF, a paragraph of a word-processing document, a slide of a deck. The unit's address is an extent.
+
+t6wzfm  rule · settled   A word-processing document is addressed by paragraph, never by page
+  in: Extent
+  why: Its bytes hold no pages, so a page reference "would claim something the captured bytes do not say".
+  | A word-processing document (DOCX, ODT, or Word's older DOC) is addressed by paragraph, never by page.
+
+vf3zdg  rule · settled   Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+  in: Format entries
+  | Every piece an entry emits carries a reference in the format's own terms: a page and rectangle, a sheet and cell or range, a paragraph, a table, a slide and shape, an image. An address outside the container's own extent is refused by name.
+
+vkfdk1  design · settled   What the envelope adds
+  in: The office envelope
+  | The envelope is where these formats add evidence that a PDF or a print removes: how a total was reached, who changed what, what a reviewer said, what was hidden. What was hidden is a hidden sheet, row, column, slide or shape, a slide the deck's order leaves out, and text formatted as hidden: each is read, and is said to be hidden.
+
+x48v7a  rule · settled   Every document is held whole and its text read whole, every part searchable and citable
+  in: Readings, and reading every document whole
+  | Every document a member supplies or captures is held whole and its text read whole, every part of it searchable and citable, each result marked with its kind. The rows of a public register brought in are held as tables: each can be searched for where the registers are searched, and cited, and enters no other search unless asked. A reading that is not yet whole says how far it was searched, and its passages can be cited once the first reading has ended. A limit that keeps a document from being read whole is stated to members with the file's size and the limit, and the document is never shown as read. A document that shows a picture whose words were not read, a picture beside text on a PDF page included, is said to be read in part, and says where. A picture served beside a web page is a document of its own: the page lists it, and its own reading says whether its words were read.
+
+xjdx5a  rule · settled   A format the system cannot read is still captured, and the record says its content could not be inspected
+  in: Format entries
+  | A format the system cannot read is still captured, kept whole and given a file safety verdict. The record says its content could not be inspected and names its type in the member's words (for example, a drawing file not read yet). It is findable by its name and details, and is read once a reader for its type is added. It is never refused for its type alone, never guessed as text, and never described as non-textual or too large.
+
+xycnc7  design · settled   The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
+  in: The office envelope
+  | The beta reads the legacy binary office formats .doc and .xls, which a member is likely to hold even where a public body publishes few: a measured census of one body's published files found them to be 0.32% of its assets. That includes the older and quite different formats that Word and Excel saved under the same two endings before about 1993. Until a version's reader is built, such a file is held whole, named by its format and shown as not read.
+
+y8r3mz  rule · settled   A format is known in one place, its registry entry
+  in: Format entries
+  | A format is known in one place, its registry entry. No other code names a format.
+
+zxxqde  rule · settled   Undetermined is never a default and never zero, and it is counted apart
+  in: Common ground › The record › Undetermined (gje7x7): How a record says that something is not yet known.
+  why: An answer the record cannot give must never pass as a value it could have given.
+  | "Undetermined" is given with its reason. It is never a default and never zero, and it is counted apart.
+
+86xy7f  rule · settled   An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  in: The work › Publication and import › After publication › The docket (2enhfn): Each case has a docket of dated entries kept beside it, which grows while the signed editions never change: its shelves, who has standing, and what may be submitted.
+  why: A whole standard that is sold can't be taken back once it is published, and somebody accused must be free to quote the rule they are accused of breaking.
+  | Where what somebody outside the team sends to a case's docket has a whole standard that is sold in it, or attached, it is listed as received, without its text and with the reason, and the sender is asked to send it again without the standard. A reply that only quotes such a standard goes as they sent it. Where Civicsmith can't tell what a file holds, a member looks at it and decides. Senders are told so before they send.
+
+z2ae71  rule · settled   A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  in: The dimensions › Norms › Standards › Access, copyright and sight (mrx7vt): How a standard's text may be had and shown: its access recorded, its text taken only by a member's own act and kept inside the team, and only relied-on passages published.
+  | A publication quotes no more of a copyrighted standard than the passages a finding relies on. This is a product policy, not legal advice.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record; p3t6zb Shared rules

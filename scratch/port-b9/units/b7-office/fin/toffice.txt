@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: a name goes from its paragraph in Word and OpenDocument texts, however many runs it is written in, and the rest stays
+ok 1 - a name goes from its paragraph in Word and OpenDocument texts, however many runs it is written in, and the rest stays
+  ---
+  duration_ms: 1217.796648
+  type: 'test'
+  ...
+# Subtest: a whole paragraph and a table's cell are marked in place, and every paragraph keeps its number
+ok 2 - a whole paragraph and a table's cell are marked in place, and every paragraph keeps its number
+  ---
+  duration_ms: 617.93299
+  type: 'test'
+  ...
+# Subtest: the thumbnail and stored data of a Word file never stay, and the copy says so
+ok 3 - the thumbnail and stored data of a Word file never stay, and the copy says so
+  ---
+  duration_ms: 517.400904
+  type: 'test'
+  ...
+# Subtest: a passage still shown elsewhere refuses the copy and says where; allowed, it is given with those places
+ok 4 - a passage still shown elsewhere refuses the copy and says where; allowed, it is given with those places
+  ---
+  duration_ms: 1455.759421
+  type: 'test'
+  ...
+# Subtest: words deleted with changes tracked and where a link leads go with the paragraph they are in
+ok 5 - words deleted with changes tracked and where a link leads go with the paragraph they are in
+  ---
+  duration_ms: 540.384914
+  type: 'test'
+  ...
+# Subtest: one tracked change goes by its place in the envelope, and those beside it stay
+ok 6 - one tracked change goes by its place in the envelope, and those beside it stay
+  ---
+  duration_ms: 557.971068
+  type: 'test'
+  ...
+# Subtest: a removed passage in a part no reader is shown is emptied: a property, a bookmark, a variable
+ok 7 - a removed passage in a part no reader is shown is emptied: a property, a bookmark, a variable
+  ---
+  duration_ms: 510.472027
+  type: 'test'
+  ...
+# Subtest: the same words written a second time for older programs go with a text box's
+ok 8 - the same words written a second time for older programs go with a text box's
+  ---
+  duration_ms: 459.537569
+  type: 'test'
+  ...
+# Subtest: a property goes by the name the file gives it, and its words are not looked for on the page
+ok 9 - a property goes by the name the file gives it, and its words are not looked for on the page
+  ---
+  duration_ms: 612.038665
+  type: 'test'
+  ...
+# Subtest: macros go, and the file is then one without them
+ok 10 - macros go, and the file is then one without them
+  ---
+  duration_ms: 529.226787
+  type: 'test'
+  ...
+# Subtest: a file with an embedded object, which cannot be judged, is refused
+ok 11 - a file with an embedded object, which cannot be judged, is refused
+  ---
+  duration_ms: 111.258292
+  type: 'test'
+  ...
+# Subtest: a picture in a file goes black by its own hash
+ok 12 - a picture in a file goes black by its own hash
+  ---
+  duration_ms: 470.235979
+  type: 'test'
+  ...
+# Subtest: a slide's words go with its notes, and the next slide stays
+ok 13 - a slide's words go with its notes, and the next slide stays
+  ---
+  duration_ms: 819.65479
+  type: 'test'
+  ...
+# Subtest: a field's code that repeats a name goes, though the paragraph it stands in is shown; so does a coded address
+ok 14 - a field's code that repeats a name goes, though the paragraph it stands in is shown; so does a coded address
+  ---
+  duration_ms: 545.170233
+  type: 'test'
+  ...
+# Subtest: a paragraph marked whole leaves nothing beside its words: a field's code, a drawing's name, a hidden text's words
+ok 15 - a paragraph marked whole leaves nothing beside its words: a field's code, a drawing's name, a hidden text's words
+  ---
+  duration_ms: 1161.563394
+  type: 'test'
+  ...
+# Subtest: words deleted with changes tracked go from an OpenDocument text's declaration and a workbook's log
+ok 16 - words deleted with changes tracked go from an OpenDocument text's declaration and a workbook's log
+  ---
+  duration_ms: 210.016512
+  type: 'test'
+  ...
+# Subtest: a shared workbook's log of changes never stays, nor how a removed name is said aloud beside another cell
+ok 17 - a shared workbook's log of changes never stays, nor how a removed name is said aloud beside another cell
+  ---
+  duration_ms: 79.675496
+  type: 'test'
+  ...
+# Subtest: an OpenDocument file's signatures, versions and pictures of its objects never stay
+ok 18 - an OpenDocument file's signatures, versions and pictures of its objects never stay
+  ---
+  duration_ms: 76.511297
+  type: 'test'
+  ...
+# Subtest: a figure removed is not taken out of the format's own figures, and is out of a field that states it
+ok 19 - a figure removed is not taken out of the format's own figures, and is out of a field that states it
+  ---
+  duration_ms: 1105.798451
+  type: 'test'
+  ...
+# Subtest: a picture whose details or whose file's name repeat a removed name loses them, and a picture nobody marked is told of
+ok 20 - a picture whose details or whose file's name repeat a removed name loses them, and a picture nobody marked is told of
+  ---
+  duration_ms: 584.535214
+  type: 'test'
+  ...
+# Subtest: a picture goes black in every form the file keeps of it
+ok 21 - a picture goes black in every form the file keeps of it
+  ---
+  duration_ms: 671.994425
+  type: 'test'
+  ...
+# Subtest: cells go with their stored strings and what a chart kept of them, and every other cell reads as it did
+ok 22 - cells go with their stored strings and what a chart kept of them, and every other cell reads as it did
+  ---
+  duration_ms: 287.671455
+  type: 'test'
+  ...
+# Subtest: a number that stands in another sheet is still shown there, by its sheet
+ok 23 - a number that stands in another sheet is still shown there, by its sheet
+  ---
+  duration_ms: 515.194876
+  type: 'test'
+  ...
+# Subtest: a table's heading takes a name of its own, in its cell and in the table alike
+ok 24 - a table's heading takes a name of its own, in its cell and in the table alike
+  ---
+  duration_ms: 139.567859
+  type: 'test'
+  ...
+# Subtest: a formula a removed cell shared is written out in the cells that keep it
+ok 25 - a formula a removed cell shared is written out in the cells that keep it
+  ---
+  duration_ms: 49.536794
+  type: 'test'
+  ...
+# Subtest: a string no cell shows any longer is not left in the store of strings
+ok 26 - a string no cell shows any longer is not left in the store of strings
+  ---
+  duration_ms: 49.614142
+  type: 'test'
+  ...
+# Subtest: one of a run of like cells and rows of an OpenDocument sheet goes, and the rest keep their places
+ok 27 - one of a run of like cells and rows of an OpenDocument sheet goes, and the rest keep their places
+  ---
+  duration_ms: 71.848997
+  type: 'test'
+  ...
+# Subtest: a formula and a defined name that hold a removed cell's words go; a sheet named by them refuses the copy
+ok 28 - a formula and a defined name that hold a removed cell's words go; a sheet named by them refuses the copy
+  ---
+  duration_ms: 74.08568
+  type: 'test'
+  ...
+# Subtest: a workbook with a pivot table's own copy of its data is refused
+ok 29 - a workbook with a pivot table's own copy of its data is refused
+  ---
+  duration_ms: 15.007425
+  type: 'test'
+  ...
+# Subtest: a place an office file does not have, or has nothing in, is refused by its index
+ok 30 - a place an office file does not have, or has nothing in, is refused by its index
+  ---
+  duration_ms: 1035.413905
+  type: 'test'
+  ...
+# Subtest: a damaged package and an encrypted one are refused as unreadable
+ok 31 - a damaged package and an encrypted one are refused as unreadable
+  ---
+  duration_ms: 14.58883
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16036.579888

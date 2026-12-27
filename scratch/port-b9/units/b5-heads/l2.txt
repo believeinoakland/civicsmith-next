@@ -1,0 +1,162 @@
+Work Order No. Address Status                      []
+Work Order Number Address Date                     []
+Work Order Address Status                          []
+Permit No. Address Work Type Status                []
+Call Number Date Address                           []
+Call No. Date Time Address Type                    []
+Call No. Name Date                                 []
+Call Number Date                                   []
+Call Number                                        []
+Name Contact Type Date                             []
+Title Text                                         ["– Text: "]
+Title Text Date                                    []
+Item No. Title Text                                ["– Text: "]
+Section Title Text                                 ["– Text: "]
+Work Location Address                              []
+Applicant Name Address Work Type                   []
+Parcel No. Owner Name Address Home Type            []
+Contact Person Name                                []
+Contact                                            ["– Contact: "]
+Work                                               ["– Work: "]
+Home                                               ["– Home: "]
+Office                                             ["– Office: "]
+Text                                               ["– Text: "]
+Mobile                                             ["– Mobile: "]
+Cell                                               ["– Cell: "]
+Direct                                             ["– Direct: "]
+Main                                               []
+Office Address                                     []
+Mailing Address Office                             ["– Office: "]
+Office Title Name                                  []
+Home Page Title                                    []
+Home Unit Address                                  []
+Address Home Unit                                  []
+Unit Cell Block                                    []
+Cell No.                                           ["– Cell: ","– Cell No: "]
+Cell Number Name                                   ["– Cell: ","– Cell Number: "]
+Mobile Unit                                        []
+Mobile Units                                       []
+Mobile Unit Location Address                       []
+Staff Mobile Unit                                  []
+City Mobile                                        ["– Mobile: "]
+Fax                                                ["– Fax: "]
+Officer Cell                                       ["– Cell: "]
+Name Phone Email                                   ["– Phone: "]
+Name Title Phone E-mail                            ["– Phone: "]
+Name Home Phone Email                              ["– Home: ","– Phone: "]
+Member Cell Email                                  ["– Cell: "]
+Name Phone Address                                 ["– Phone: "]
+Name Phone Email Address                           ["– Phone: "]
+Phone Number                                       ["– Phone: ","– Phone Number: "]
+Telephone Number                                   ["– Telephone: ","– Telephone Number: "]
+Home Phone Number                                  ["– Phone: ","– Phone Number: "]
+Cell Phone Number                                  ["– Cell: ","– Phone: ","– Phone Number: "]
+Phone No.                                          ["– Phone: ","– Phone No: "]
+Phone Numbers                                      ["– Phone: ","– Phone Numbers: "]
+Name and Phone                                     ["– Phone: "]
+Phone and Email                                    ["– Phone: "]
+Name of Commissioner Phone                         ["– Phone: "]
+Name Phone Date of Appointment                     ["– Phone: "]
+Name Phone Term of Office                          ["– Phone: "]
+Commissioner District Phone Term Expires           ["– Phone: "]
+Name District Appointed By Phone                   []
+Commissioner's Name Phone                          ["– Phone: "]
+Name/Title Phone/Email                             ["– Phone: "]
+Name & Phone                                       ["– Phone: "]
+Name Phone # Email                                 ["– Phone: "]
+Name Phone Email Address Term                      ["– Phone: "]
+Name Phone (Home) Phone (Work)                     ["– Phone: ","– Home: ","– Phone: ","– Work: "]
+Contact Information                                []
+Contact Info                                       []
+Contact Us                                         []
+Contact Name Contact Phone                         ["– Contact: ","– Phone: "]
+Vendor Name Office Supplies                        []
+Vendor Name Phone Amount                           ["– Phone: "]
+Vendor Name Contact Contract No. Amount            []
+Vendor No. Vendor Name Contact Amount              []
+Vendor Contact Amount                              []
+Contract No. Vendor Name Contact                   ["– Contact: "]
+Grant No. Title Contact                            ["– Contact: "]
+Project No. Title Contact Status                   []
+Name Work Permit No.                               []
+Name Home Loan No.                                 []
+Name Work Order No.                                []
+Date Name Office Amount                            []
+Name Office District                               []
+Name Office Term                                   []
+Candidate Name Office                              ["– Office: "]
+Candidate Name Office Party Amount                 []
+Committee Name Office Amount                       []
+Name of Candidate Office                           ["– Office: "]
+Telephone                                          ["– Telephone: "]
+Department Telephone                               ["– Telephone: "]
+Department Phone Amount                            []
+Fund Phone                                         ["– Phone: "]
+Business Phone                                     ["– Phone: "]
+Phone Amount                                       []
+Tel                                                ["– Tel: "]
+Ph                                                 ["– Ph: "]
+Program Text Amendment                             []
+Call to Order                                      []
+another
+Permit               true false
+PERMIT NO.           true false
+Ann Lee, Permit #    true false
+Account              true false
+File                 true false
+Purchase Order       true false
+PO                   false false
+P.O.                 false false
+PO Box               false false
+Invoice              true false
+Parcel               true false
+APN                  true false
+Permits              true false
+Fund                 false false
+Requisition          false false
+Report               true false
+BPD Report           false false
+Police Report        false false
+Incident             true false
+Record ID            true false
+Project              true false
+Badge                true false
+Employee ID          true false
+Ordinance            true false
+Contract             true false
+Lee Contract         false false
+License              true false
+Lic                  true false
+Case Number:         true false
+Member               true false
+member               true false
+Vendor               true false
+Check                true false
+Ann Check            false false
+Ticket               true false
+No.                  false false
+number               false false
+phone number         false false
+Office               false false
+Lee, member          true false
+Jimmy Page           false false
+Joe Bond, bond       true false
+Bill                 true false
+plan member          true false
+contact number       false false
+customer             true false
+facility             true false
+call the facility    true false
+== 951c and b5
+Name Work Phone                               ["– Work: ","– Phone: "]
+Name Home Work Cell                           ["– Home: ","– Work: ","– Cell: "]
+Home / Work / Cell                            ["– Cell: "]
+Name Home / Work / Cell                       ["– Home: ","– Work: ","– Cell: "]
+Home Work Cell                                ["– Cell: "]
+Name	Home	Work	Cell                           ["– Home: ","– Work: ","– Cell: "]
+Name Contact Ext                              ["– Contact: "]
+Permit No. Address Work Type Status           []
+Name Work Order No.                           []
+Name Home Loan No.                            []
+Contact Person Name                           []
+Name Office of Appointment                    []

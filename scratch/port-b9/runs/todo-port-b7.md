@@ -1,0 +1,51 @@
+# Port B #7: what happened, newest last (27 December 2026)
+- taken over; scripts, later.md set
+- 07:40 1030 on main; asked Arch who does the breach slices (I recommend: action, action-dates, escalation mine; action-keeping the main chain's)
+- days STARTED (nnnrew9xp, the County's part waits for nothing; sm-b7-days) while 1029 is waited for
+- 07:41 Arch: action, action-dates, escalation + nf1nezz68, n4fh9ga3g, ncg7qyzzt are MINE, right after nedtcxjvg, to land before the main chain's 8a (action-answers.md on claude/br-8); if a change in action-keeping is needed first, tell Port #27 once and Arch in a line. slice/docket: whoever next opens it for a repair shortens comments below ~97,000 first. Next item 1016
+- days ENDED without a PR: the County's list left out (the profile's only county office is the Civil Grand Jury, whose own days are unread); nnnrew9xp stays open; question qanphsb1e (rctqk2: allow www.calhr.ca.gov, grandjury.acgov.org). nwxac6e0a asks nothing of found/jurisdictions: close with the next landing
+- 1032, 1029, 1028 on main. main taken into sm-b5-gone. U2 STARTED (sm-b5-gone), U3 STARTED (sm-b7-gone-u3, merged back after), breach STARTED (sm-b7-breach: action, action-dates, escalation, 3 notices)
+- 08:02 once handed over (1042), tree sm-b6-once, main taken in; once-read STARTED -> p19/b6-once/read.md. 1031 on main
+- U2 DONE 0d6f5020d (p19/b5-gone/u2.md). U4 + join start when U3 is in (merge sm-b7-gone-u3 into sm-b5-gone)
+- 08:09 images handed over (1045, closes nka772ee5,n2vyfnx2y); images-read STARTED -> p19/b6-images/read.md. NEW njx2k57rv (redactFile of Word/Excel/ODF out of memory): tell Arch with the next landing, own unit
+- cutting handed over (1038): mends' diff read by me, READY, land6.sh runs (ntxpxn199). Port B #6 has STOPPED: write to Arch. question qvd0sm1xw on xr88q9. To raise: flaw on intake/text passageText (legibility per machine-read page)
+- 08:11 Arch: order 1042, 1045, 1038 as each is read; then breach; then njx2k57rv (MINE: second way of its notice: scan a part when it is come to, hold only what changes, as the PDF side since 1031, with a bound that refuses only what still can't fit; NO measuring of real files); gone beside it; closed days last. Next item 1024. njx2k57rv is built off sm-b6-images once read
+- once-read DONE 6319bc1d7, mends' diff read by me: READY; 1042 lands first (main chain waits; ids nfrv3a7h8,nevy1cf1f), then 1038 by after6.sh. After 1042 is on main: tell Port #27 (session_018Bhced4gYCXcEAFj7r1ePD) with p19/b6-once/for-port-27.md (key must name whose sight)
+- U3 DONE c005b6368, merged into sm-b5-gone; U4 + join STARTED (ends with draft PR; closes nedtcxjvg, n07cr9b1j)
+- office STARTED (njx2k57rv, sm-b7-office off sm-b6-images)
+- 1050 opened
+- breach DONE 1050 (escalation, case-checks; closes nnpqf7m1q,nf1nezz68; negv8yfwd,nr1zc9ssx,na4sck5pp looked met). action (n58w9e95y) + action-dates (nv6r4x9fw) go with the main chain's 8a: Port #27 TOLD, also of 1042. breach-read STARTED -> p19/b7-breach/read.md. Tell Arch in the next landing's message
+- breach-read DONE e77cb7bdc: 1050 READY, queued behind 1038 (ids nnpqf7m1q,nf1nezz68,n3bgzmqxz). Closed negv8yfwd,nr1zc9ssx (1030), na4sck5pp (1001)
+- 1042 MERGED; Port #26 and Arch told
+- images-read DONE 9f2ab6e1c (large mends: hidden objects, hostile JPX/JBIG2); a second reader of that commit + the 1,337 PDF comparison again STARTED; then land 1045 (nka772ee5,n2vyfnx2y, perhaps nbjgke0xc). sm-b7-office must take 9f2ab6e1c in at its end
+- 1038 MERGED; tell Arch with 1050
+- 1045: second reader DONE d3154b82e (comparison same), I read its diff: READY, queued behind 1050 (nka772ee5,n2vyfnx2y,nbjgke0xc)
+- 1050 MERGED, Arch told of 1038+1050
+- gone DONE 1053 (20ef57d77 + main merged locally). gone-read STARTED in halves (A mends on sm-b5-gone; B on sm-b7-gone-b)
+- 1045 ci failed: case-checks' test ran one storage operation past 30 s on ci's runner; mended (apart in its world), main taken in, pushed; land6.sh again
+- gone-read A DONE 36a08d9ca (read-a.md). DECIDED: ruling 18 is a fault, mended here (contradiction worker STARTED on sm-b5-gone). B1-B3 (removed_from word, rests_on_what_is_left word, escalation model-uses) go to half B's end/after merge. 1045 landing again (first try: old ci read)
+- office DONE 1054 (closes njx2k57rv; stands on 1045); office-read STARTED -> p19/b7-office/read.md; lands after 1045
+- 1045 MERGED, Arch told
+- 09:20 Arch gives: (1) six page packages that hand on the note (ui/subjects, document, projects, find, settings, entry), base on sm-b5-gone (removedSaid is in ui/shell there); (2) nd0ykg5xg (slice/renditions + end of archiveWaits' own walk in slice/case-evidence; after 1052 if it touches it); (3) nf5h9r8w4 (intake/text legibility per page; land alone, tell Arch; use in filings is main chain's 9b). NOT mine: n7jbxzpjs, nw7g5vgd9, n33c4cax9, n72a0thfv. nnnrew9xp waits for Bob
+- legible (sm-b7-legible) and renditions (sm-b7-renditions) STARTED
+- gone-read B DONE 3fe169bcd (sm-b7-gone-b); contradiction worker told to merge it into sm-b5-gone and finish the description. Then: read mends' diffs, land 1053
+- 09:28 Arch: push each step, land 1053+1054 before new jobs, keep docs/harvest/PORT-B-HANDOVER.md up to date at each merge (1058 lands; text in runs/HANDOVER-PORT-B8.md; tree sm-b7-handover)
+- 1058, 1059 MERGED (handover). RULE: the repository is public: nothing on the account's allowance or accounts in any file, commit or PR
+- legible DONE 1062 (nf5h9r8w4): small, read by me, READY, land6.sh runs. nzhbn7xxj closed (935), n2nvn0j3k (956). intake/text contract at 99,973 bytes. After: tell Arch
+- office-read DONE 610346867 (HIGH: words left in unnamed sheets, DDE copies, ODF values; mended). Second reader of its mends + old/new comparison again STARTED. New flaw nh1ktdvhv (found/formats openDocument quadratic on nested text boxes): tell Arch
+- contradiction mend DONE a03e22746 (1053 whole, half B + main in). Reader of 495e173a7, 32e7deff0, 3e217b581 STARTED; then land 1053
+- renditions DONE 1063 (nd0ykg5xg); renditions-read STARTED -> p19/b7-renditions/read.md
+- 1062 MERGED, Arch told (also nh1ktdvhv: after the pages)
+- 09:47 Arch: 1054 lands FIRST; look for its cause in the other formats' redaction (like STARTED, read only -> p19/b7-like/report.md); nh1ktdvhv mine after the pages
+- like DONE (p19/b7-like/report.md, notices n/1..n/5 JOINED into njx2k57rv by the canon: so 1054 lands WITHOUT closing it; it is closed when the units below are in). Also nqse7dp1s, n0gnfpsww (found/images). STARTED: b7-redact-pdf (n/1-3), b7-redact-text (n/4, n/5, nqse7dp1s, n0gnfpsww), off sm-b7-office; before the six pages
+- gone-read C DONE 2ad09e859: 1053 READY; waits behind 1054 (Arch: 1054 first): after6.sh 1054 1053 nedtcxjvg,n07cr9b1j
+- 09:54 Arch: both redaction units ahead of the pages; BY CONSTRUCTION: a copy holds only what was reached and judged, else left out or refused; if it needs a new design, refuse for now and tell Arch. nqse7dp1s,n0gnfpsww right after (or with them), before nh1ktdvhv. Both workers told
+- renditions-read DONE 06c616448: 1063 READY, behind 1053 (nd0ykg5xg,nkfp3k8n8)
+- office second reader DONE 1d6f05726: 1054 READY, land6.sh runs WITHOUT ids (njx2k57rv stays open). Then 1053, 1063 by after6.sh. Then merge main into sm-b7-redact-pdf/-text
+- 1054 MERGED (njx2k57rv left open)
+- 1053 MERGED; pages STARTED (sm-b7-pages, p19/b7-pages)
+- redact-text DONE 1070 (889c6bf6b; n/4, n/5, nqse7dp1s, n0gnfpsww); its blind reading STARTED -> p19/b7-redact-text/read.md. pages, redact-pdf run
+- 1063 MERGED (tell Arch with the next). 1072 = redact-pdf draft
+- redact-pdf DONE 1072 (n/1-3); blind reading STARTED -> p19/b7-redact-pdf/read.md. No new units from here: at ~412K; finish 1070, 1072, pages, then start Port B #8 (nh1ktdvhv, registerSentLetters, nnnrew9xp)
+- pages DONE 1073 (closes 19+4 notices listed in its description; n676jnt0t raised on slice/project-stances ProjectReading: to be mended before registerSentLetters; ui/action has n5w88mr6x,nv120jh7x,nkwt7qdap,nnz21vspy, main chain). pages-read STARTED -> p19/b7-pages/read.md + close.txt
+- pages-read DONE 9101a06ff: 1073 READY, land6.sh runs (close.txt). n676jnt0t for Port B #8: question-reading offers what went beside chainOf, then project-stances, ui/projects; before registerSentLetters

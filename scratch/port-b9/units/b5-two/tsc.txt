@@ -1,0 +1,14 @@
+(node:14035) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:14046) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+packages/substrate/analysis/test/workers/fence.cases.ts(98,11): error TS2339: Property 'map' does not exist on type 'EvidenceRead'.
+packages/substrate/analysis/test/workers/fence.cases.ts(98,16): error TS7006: Parameter 'one' implicitly has an 'any' type.
+packages/substrate/analysis/test/workers/fence.cases.ts(211,9): error TS2339: Property 'map' does not exist on type 'EvidenceRead'.
+packages/substrate/analysis/test/workers/fence.cases.ts(211,14): error TS7006: Parameter 'one' implicitly has an 'any' type.
+packages/substrate/analysis/test/workers/slots.cases.ts(69,37): error TS2339: Property 'map' does not exist on type 'EvidenceRead'.
+packages/substrate/analysis/test/workers/slots.cases.ts(69,42): error TS7006: Parameter 'one' implicitly has an 'any' type.
+packages/substrate/datasets/test/workers/fence.cases.ts(281,11): error TS2339: Property 'flatMap' does not exist on type 'RostersRead'.
+packages/substrate/datasets/test/workers/fence.cases.ts(281,20): error TS7006: Parameter 'one' implicitly has an 'any' type.
+packages/substrate/datasets/test/workers/fence.cases.ts(281,45): error TS7006: Parameter 'entry' implicitly has an 'any' type.
+exit 2

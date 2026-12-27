@@ -1,0 +1,312 @@
+[
+  {
+    "id": "nr1zc9ssx",
+    "package": "k4c3mz",
+    "kind": "requirement",
+    "subject": "k4c3mz",
+    "since": "c22md84g2",
+    "sources": [
+      "c22md84g2"
+    ],
+    "detail": "Newly cited by merge a23526523eba at packages/slice/case-check-forms/CLAUDE.md (package); the entry changed after the branch left main (2026-12-27T07:00:31.000Z).",
+    "state": "open",
+    "at": "2026-12-27T07:40:06.740Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "c22md84g2",
+    "diff": {
+      "before": null,
+      "after": {
+        "key": "k4c3mz",
+        "parent": "z5e3v3",
+        "pos": 0,
+        "kind": "package",
+        "standing": "settled",
+        "title": "`slice/case-check-forms`: the checks a case is held to, and the words of what they find",
+        "why": "Together with `slice/case-checks` it passes the size that a contract is held to.",
+        "body": "The one table of the checks made before a signature, each with what it wants, what makes it void and what tells of that; and the faults, wants, causes and notices in which what they find is told. It judges nothing and keeps nothing: whether a check holds is `slice/case-checks`' alone, which stands above it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "c22md84g2",
+          "reason": "Harvest map §6 items 528 (Bob: the packages over 100 KB are split) and 995: slice/case-checks is cut in two before what a case is held to changes there (docs/engineering/slices/port/owed/civicsmith-states-breach.md, job 5; pull request 1030). Technical, decided by the session under Bob's delegation (items 208 and 243): nothing a member meets changes."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-check-forms/CLAUDE.md",
+          "line": 11,
+          "declaration": "package"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nxybmh8nq",
+    "package": "k4c3mz",
+    "kind": "requirement",
+    "subject": "c4q48b",
+    "since": "csy192gka",
+    "sources": [
+      "csy192gka"
+    ],
+    "detail": "Newly cited by merge a23526523eba at packages/slice/case-check-forms/contract.ts (CaseNotice); the entry changed after the branch left main (2026-12-27T07:00:31.000Z).",
+    "state": "open",
+    "at": "2026-12-27T07:40:06.740Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "csy192gka",
+    "diff": {
+      "before": {
+        "key": "c4q48b",
+        "parent": "py2pjh",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome",
+        "why": "",
+        "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.",
+        "status": "current"
+      },
+      "after": {
+        "key": "c4q48b",
+        "parent": "py2pjh",
+        "pos": 11,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome",
+        "why": "",
+        "body": "A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome. A harm addressed or a cure names a breach that the case states. A breach that was cured can still be stated, with its cure, told as what it was: the norm followed by a later act, or the act undone by the office, never one as the other. Where the evidence comes to show that there was no breach, the case states none, and neither a harm addressed nor a cure is told of it.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "csy192gka",
+          "reason": "Harvest map §6 item 1014 (27 December 2026, the discussion session, while Bob is away; question qxq2d4wdk stays open): an act that the office itself undid, shown by its own document in the record, is a cure too, told as \"undone\" and never as \"followed\"."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 696,
+          "declaration": "CaseNotice"
+        }
+      ]
+    }
+  },
+  {
+    "id": "n4zt0dybz",
+    "package": "k4c3mz",
+    "kind": "requirement",
+    "subject": "fp4kz9",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "after": {
+        "key": "fp4kz9",
+        "parent": "0htb0r",
+        "pos": 8,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "What the case file holds",
+        "why": "",
+        "body": "The case file holds the complete edition; every document and observation a conclusion rests on; the findings' chains (questions, supports, passages); the attestations, and every signature, those over documents, observations and the chain's questions included; what each calculation needs to be made again (its inputs, its results, the settings it was computed under, and for a workbook its file and what its cells are tied to); for each outcome that Civicsmith states of a rule, the published list of questions and the profile of its place, with its calendar and language, that the outcome was worked out by; and the versions of the grading method and the publication checks.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 239,
+          "declaration": "Wanted"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nkshxv155",
+    "package": "k4c3mz",
+    "kind": "requirement",
+    "subject": "4v8k5m",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "after": {
+        "key": "4v8k5m",
+        "parent": "fe3qs2",
+        "pos": 4,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "A held check is void as soon as anything it covered changes",
+        "why": "",
+        "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So it is by a change to anything that an outcome it states was worked out from, a release's correction of its list of questions or of its place's profile among them. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-check-forms/CLAUDE.md",
+          "line": 12,
+          "declaration": "package"
+        },
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 275,
+          "declaration": "MovedCause"
+        },
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 347,
+          "declaration": "MoveTold"
+        },
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 396,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 472,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 504,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/src/checked.ts",
+          "line": 13,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/src/checked.ts",
+          "line": 71,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/src/checked.ts",
+          "line": 127,
+          "declaration": "(file)"
+        },
+        {
+          "path": "packages/slice/case-check-forms/test/contract-types.ts",
+          "line": 37,
+          "declaration": "(file)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "nms3ax66j",
+    "package": "k4c3mz",
+    "kind": "requirement",
+    "subject": "vby91z",
+    "since": "cs767dc29",
+    "sources": [
+      "cs767dc29"
+    ],
+    "detail": "",
+    "state": "open",
+    "at": "2026-12-27T07:43:32.347Z",
+    "taken_by": null,
+    "taken_at": null,
+    "pr": null,
+    "done_at": null,
+    "sender": "cs767dc29",
+    "diff": {
+      "before": {
+        "key": "vby91z",
+        "parent": "kabevt",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Other material crosses only as evidence a finding of a signed case rests on",
+        "why": "",
+        "body": "Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is.",
+        "status": "current"
+      },
+      "after": {
+        "key": "vby91z",
+        "parent": "kabevt",
+        "pos": 2,
+        "kind": "rule",
+        "standing": "settled",
+        "title": "Other material crosses only as evidence a finding of a signed case rests on",
+        "why": "",
+        "body": "Any other material (a document, an observation, a question cited as evidence) is never published by itself. It crosses only as evidence that a finding of a signed case rests on, signed and delivered as that finding is. What an outcome stated on that finding was worked out from is such evidence too, whether or not the finding cites it; so is what shows a breach or a cure that the case names as an outcome. Nothing of it that may not stand outside the team crosses, and the case states no outcome that needs it or that it would change.",
+        "status": "current"
+      },
+      "changes": [
+        {
+          "id": "cs767dc29",
+          "reason": "Harvest map §6 item 1017 (27 December 2026, the discussion session, under Bob's delegation of technical questions, item 243; none of it his words): what a case carries for the outcomes it states of rules, what voids it while it is held, and what recognition may start from. Asked for by Port #27 from docs/engineering/slices/contracts/case-held-answers.md."
+        }
+      ],
+      "sites": [
+        {
+          "path": "packages/slice/case-check-forms/contract.ts",
+          "line": 724,
+          "declaration": "CaseNotice"
+        }
+      ]
+    }
+  }
+]

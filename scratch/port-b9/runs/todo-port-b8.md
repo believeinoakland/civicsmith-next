@@ -1,0 +1,75 @@
+# Port B #8, newest last
+- 27 Dec: taken over from Port B #7; runs set up
+- strength (sm-b8-strength, n676jnt0t) and boxes (sm-b8-boxes, nh1ktdvhv) STARTED; reports in p19/b8-*/
+- Arch: after n676jnt0t, nh1ktdvhv: slice/counsel-packets, plans, plan-replies are ours (p18/runs/b8-plans-common.md). nh1ktdvhv holds a second flaw (stray quote in a tag), given to the boxes worker
+- plans-join (main into the three branches, stacked), packets-paper, plans-paper STARTED -> p19/b8-packets|plans|replies: join.md, paper.md
+- packets-paper DONE (p19/b8-packets/paper.md): units A (now), B (after 3b-3, 8a), C (after 9b). Question qg10p41t7 on 84v8v9 raised; flaw on slice/determinations raised; folds asked of Arch; packets-build A STARTED on sm-b8-packets
+- 11:02 Arch: counsel-packets A may land BEFORE 3b-3 and 8a, if: built, read blind, green; no open flaw of its own; what follows after 3b-3/8a (B) and 9b (C) stands as notices on it naming the units; a ready main-chain PR goes first. Folds a, b = item 1046, being made. c waits for qg10p41t7
+- plans-paper DONE (p19/b8-plans/paper.md, contract.diff; p19/b8-replies/paper.md): job A (plans) + C1 (plan-replies) buildable once plans-join is done; job B (plans, one worker) after 3b-3, 3b-4, 8a, 8b, then C2 and landing. Neither compiles over main without `effects: BreachEffects` in its start. Asked of Arch: 8b's EscalationListed.pursues; fold e49y3a
+- 11:06 Port B #7 STOPPED: 1070, 1072 on main, njx2k57rv closed. At the next handover update take out "What Port B #7 still ends". found/redaction is free: boxes worker told
+- Arch: fold e49y3a in item 1046; Port #28 has `pursues` for 8b
+- 1079 opened by a worker; unsubscribed
+- strength DONE 1079 (n676jnt0t); raised nnnbq0p3c (slice/import-lens Paired); strength-read STARTED: blind reading + mends that notice in 1079 -> p19/b8-strength/read.md
+- plans-join DONE (p19/b8-join/join.md): packets 974be1ffe, plans 15528df69, replies 2037d0dab, over main d75919f00. plans-build STARTED: job A on sm-b8-plans, then C1 on sm-b8-replies
+- strength-read DONE e4e95a361: 1079 READY, land6.sh runs (n676jnt0t,nnnbq0p3c)
+- item 1046 on main (1080): packets and plans workers told; 'overridden' goes from slice/plans
+- 1081 opened by a worker; unsubscribed
+- packets A DONE 1081 (2596927ca): closes nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w; stay open nzeddt6dh (B, after 3b-3+8a), n78cx7s93 (C, after 9b). ui/action must pass on a theory's proposal, take removed and words_accuse. packets-read STARTED -> p19/b8-packets/read.md
+- 1079 MERGED; handover updated by its own PR
+- 1082 MERGED (handover)
+- plans-build DONE: A on sm-b8-plans 4b7724ce6, C1 on sm-b8-replies 0f4651b54. WAIT for 3b-3, 3b-4, 8a, 8b, then job B (left.md, contract.B.diff), blind check in halves of A+B, C2. Before B: merge sm-b8-packets (or main once 1081 is in) into both: counsel-packets' tests there don't type-check until then
+- Arch 11:37: PAPER ONLY (contracts, no code; nothing lands before the seven main-chain packages): (1) like-cases unit 1 (substrate/office-acts) + unit 2 (obligation-forms, obligations); (2) unit 4 (substrate/like-cases) + unit 3 (datasets); (3) held-to: 7, 8, and 9, 10 redrawn as Civicsmith's own statements. Each written, then read blind once against 954-961, 973, 976, 984 and main. New packages: send Arch key title, text, why. One or two workers at a time; 1081, nh1ktdvhv and what 3b-3, 3b-4, 8a, 8b set free go first
+- like-1 (sm-b8-like, p19/b8-like) and held (sm-b8-held, p19/b8-held) STARTED
+- packets-read DONE 17c90c245 (mends 3b0ce009c, 95 lines in src); second reader of the mends STARTED -> p19/b8-packets/read2.md; then ready + land6.sh with nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w
+- second reader DONE 7a8cce4cf: 1081 READY; land6.sh, main chain's ready PRs first
+- like-1 DONE f327eb6db (paper-1.md); like-1-read STARTED -> p19/b8-like/read-1.md; then: folds/key to Arch, like-2 (units 3, 4). 1081 lands by yield6.sh after 1060. Fault: question-reading/test/workers/world.ts:436 passes 3 args to registerEntitiesExpunged (takes 4): mend in the next PR
+- held DONE b2d08bfd4 (p19/b8-held/paper.md); held-read STARTED -> read.md, arch.md, question.md (xq8p37, uneven use of an allowed discretion) not raised yet
+- like-1-read DONE 25267ad9f; arch-1.md sent to Arch; like-2 (units 3, 4) STARTED on sm-b8-like -> paper-2.md
+- FLAW raised on substrate/obligations Occurrence (in force asked at the day of reading, not of the act); force STARTED sm-b8-force -> p19/b8-force
+- Arch 11:58: all folds of like cases + held-to at once, when units 3, 4 and held-to are read: ONE page (p19/b8-like/arch-all.md) with every ask; say which new rule contradicts a settled entry
+- boxes DONE 1085 (nh1ktdvhv; raised n2tx4f6wq on found/images cleanDocument); boxes-read STARTED: blind reading + mends n2tx4f6wq -> p19/b8-boxes/read.md; then land with nh1ktdvhv,n2tx4f6wq
+- held-read DONE a3797bbbc; arch.md final (p19/b8-held/arch.md), not Bob's; joins arch-all when units 3, 4 are read. In a merge of the two branches keep sm-b8-held's owed/held-to.md. Flaw againstOfficeStated to raise (arch.md s8)
+- flaw raised on slice/case-document againstOfficeStated (tell Arch with arch-all: goes with 6b-2 or 10a). TO DO for the reader of units 3, 4: two projects each publishing figures by race over the same days: check against PUBLISHED counts of the team, which tells nothing hidden
+- 1081 MERGED
+- 1086 MERGED. like-2 DONE 81bad8f29 (paper-2.md); like-2-read STARTED: blind reading of units 3, 4, joins sm-b8-held into sm-b8-like, closes the two-projects gap, writes p19/b8-like/arch-all.md
+- Arch 12:13: HOLD all PRs with code until 1060 is on main, then 1087, then ours (yield6.sh 1087 ...). If 1060 isn't in by 12:50 UTC, write to Arch before merging. NB yield6.sh lets ours through where the first's ci failed: check by hand that 1060 is merged
+- 1060 on main; 1087 next, then ours: use after6.sh 1087 <pr> <ids> (waits until it is really merged or closed); yield6.sh deleted
+- boxes-read DONE e3f1389f3 (1085; +n2tx4f6wq; mends +153): second reader of the mends STARTED -> read2.md; then ready, after6.sh 1087 1085 nh1ktdvhv,n2tx4f6wq
+- like-2-read DONE fd34b39ee; arch-all.md FINAL, sent to Arch. Paper work done
+- Arch 12:23: arch-all.md is folded (B9 with unit 13). NEXT: the assistant (claude/six-assistant -> ours claude/sm-b8-assistant), then ui/ai; p18/runs/b8-assistant-common.md. Begin 12:33 UTC unless Arch says Port #28 has it open. Take main in, read unread heads, settle on paper, then code. Tell Arch what waits for the rebuild, and when thntxt can be folded. 1085, nqj22ch0p first. At 50% start Port B #9
+- second reader DONE eae68d7ce: three more leaks in twinsOf mended. NOT landing yet: boxes-construct STARTED (pictures judged by construction, not case by case) -> p19/b8-boxes/construct.md; then after6.sh 1087 1085 nh1ktdvhv,n2tx4f6wq
+- 1089 = force, draft; unsubscribed
+- force DONE 1089 but too wide: unknown force must NOT stop 'overdue' (question on ssvp3f raised). force-mend STARTED: changes that + blind reading -> read.md; then a second reader
+- Arch 12:31: like cases + held-to FOLDED (1090, items 1057, 1058). Keys mkze59 office-acts, s94rp3 like-cases, 9fvt29 policy-use, 9qrh54 use-counts. Rules B1 0qkhff, B2 xp48ts, B3 gswtca, B4 af60xm, B5 5bxtm2, B6 75fk2q, B7 xw0xb7, B8 g8fs3a, B10 bze10j, B11 8g2s0y (asked of Bob: mark open). B9 with unit 13. TO DO (small): cite the canon's titles in the contracts on sm-b8-like; tell Arch which package implements which rule when the units begin
+- 12:34 assistant STARTED: assistant-join (main -> plans -> replies -> assistant; join.md), assistant-paper (paper.md); like-cites (canon titles on sm-b8-like). Five workers with boxes-construct and force-mend
+- like-cites DONE d842f8e02; gap: B8 (g8fs3a) no refusal for a policy without a published list
+- that gap closed by me on sm-b8-like; the paper work is done
+- assistant-paper DONE (p19/b8-assistant/paper.md, contract.diff, new/): the assistant CAN land before plan-replies and the rebuild, without the plan tools. Jobs J1 (contracts), J2 (tools), J3 (theories), J4 (read, land), J5 (analysis cut, needs Arch's fold), J6 (after 3b-3). Rule 14 question raised on mhtmea; 2 flaws on slice/counsel-packets raised -> J3 STARTED sm-b8-theories, own PR
+- force-mend DONE 1089 55571141d (mends +329): second reader STARTED -> p19/b8-force/read2.md. When landed: slice/plans' `limitsOf` must count Rests.force (by, events); like cases unit 2 rule 8 + Derivation comment, unit 3's covered: see p19/b8-force/read.md, pr.md
+- Arch 12:44: YES, assistant lands first without plan tools, same three conditions as counsel-packets; folds a, b within the hour (key of substrate/analysis-proposals comes); c when I write; d after Bob
+- boxes-construct DONE 36c37b4de; pictures-read STARTED (office-drawings.ts) -> read3.md; notice raised on found/redaction redactFile, closed by 1085 too
+- assistant-join DONE: sm-b8-plans 986167730, sm-b8-replies 347977f77, sm-b8-assistant 7feb300b0 over main 4f28fe84f (join.md). J1 STARTED on NEW branch sm-b8-aide (from main: the assistant without the plan tools; that one lands first; sm-b8-assistant keeps the plan parts for plan-replies' lander) -> p19/b8-aide
+- force second reader DONE 74c5a2dfb (+142: ForceRests.apart); force-read3 STARTED -> read3.md; then ready + land6.sh 1089 nqj22ch0p (after 1085)
+- pictures-read DONE 7a87c1e32: 1085 READY, land6.sh runs (nh1ktdvhv,n2tx4f6wq,ncmextbkq); same worker tries VML, ActiveX, OLE shapes; a leak found then goes into a follow-up PR (branch sm-b8-shapes)
+- 1085 waits behind the main chain's 1088 (after6.sh)
+- 1088's ci has FAILED, so it isn't ready: 1085 lands by land6.sh now
+- key 6gwj7y substrate/analysis-proposals folded; main chain is Port #29's. J5 STARTED on sm-b8-analysis (from main) -> p19/b8-analysis: contract + move; the tool in app/plane waits for the assistant
+- force-read3 DONE 16c7222ad: mechanism replaced by two lines (ForceRests.to; table in read3.md), +269; force-read4 STARTED: code against the table only -> read4.md; then land 1089 nqj22ch0p
+- 1094 opened by a worker; unsubscribed
+- 1085 MERGED (3 notices closed)
+- 1095 (handover) lands. 1094 sent back: an unmatched VML shape must not stand apart; then ready + land6.sh 1094 (no ids). Arch told of 1085
+- 1095 MERGED; 1096 opened by a worker; unsubscribed
+- J3 DONE 1096 (nqnbs4njf,nyvshhzwr; nine packages); raised n9j6hn2zq (action-dates), nj55g00nr (filings) main chain; n914btns7 (ties), nwd92j0qk (analysis, with J5). theories-read STARTED (+ n914btns7) -> p19/b8-theories/read.md. J2: note in its report on proposeToNorms after a stop
+- 1094 READY 70b23dc66; land6.sh runs
+- behind6.sh <first> <pr> <ids>: the way to wait behind the main chain. 1094 waits behind 1088
+- 1088 failed ci again (13:1x): 1094 lands by land6.sh
+- force-read4 DONE; sent back once: whoever sees part of the hidden documents gets everybody's line whole. Then ready + land6.sh 1089 nqj22ch0p
+- 1094 MERGED (tell Arch; handover with 1089)
+- J1 DONE sm-b8-aide 9754c44b5 (closes on landing nxv1js2ms,nfmjy3d3j,nz953m7qb,nwf3867d3,ne4qycd8t); MUST NOT land before J2. J2 STARTED on the same branch (left.md of p19/b8-aide)
+- 1089 READY 5ea140e0f; landing with nqj22ch0p
+- Arch 13:19: n9j6hn2zq, nj55g00nr are OURS, own PR right after 1096, before 8c, 9b and the assistant. runs STARTED on sm-b8-runs (cut from sm-b8-theories) -> p19/b8-runs. 1088, then 1089
+- Port #29 rewrites slice/action-dates (br-8c); our mend there small, own commit; worker told. 9b waits for our slice/filings mend
+- 1097 opened by a worker; unsubscribed
+- J5 DONE 1097 d91c13892 (n58czv8kk,nwd92j0qk); analysis-read STARTED -> p19/b8-analysis/read.md. After landing tell Arch: vq7txc, fahg3b off substrate/analysis; mm1ddk stays
+- theories-read DONE 1096 72dd9e2b7 (+n914btns7, ten packages); second reader of ties + obligations' held.ts STARTED -> read2.md; then land 1096 nqnbs4njf,nyvshhzwr,n914btns7. REFRESH begins: Port B #9
+- 27 Dec 13:4x: handover 1098 lands; PROMPT-PORT-B9.md written; then create_session Port B #9

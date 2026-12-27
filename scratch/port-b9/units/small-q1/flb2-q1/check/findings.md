@@ -1,0 +1,16 @@
+V1 defect packages/substrate/organisations/src/above.ts:95 linesAboveMark moves a second time as the hidden rows go (probe: digest before the run != after). Contract: "the same while none was [changed]"; 4v8k5m.
+V2 defect packages/substrate/organisations/src/lines.ts:531, src/removed.ts:24; people/src/removed.ts:60, src/sight.ts:36: nak4cnqct and n3svbmjgc only half mended: copy taken after the purge and before the run, put back, tells Bo of a line of a document limited to a project, with ground, member, day (probe).
+V3 defect packages/substrate/money/src/removed.ts:98 factAbout looks at payer/payee alone; a fact that CONCERNS a person or an organisation gives standingRemoved and removed as "other". Told to whoever could not see the confidential document (its own test: council is a body, bo gets day1). arch.md limit, 3d7khy.
+V4 defect packages/substrate/ties/src/connections.ts:255 mentionGone: old derived row comes back once the same reference is read in the copy; deriveEntity then deletes it with no mark; the note vanishes, while it stays where the run came first (probe 1 note vs 0). tnxf4b, removedNotes contract, tells of a hold.
+V5 defect packages/substrate/people/src/identity.ts:259, src/expunged.ts:72: claims held with stated_in NULL are no longer filled (statedNow removed); statedStill answers {} and isStated({}) is true: such a claim stands with its identifier after all that stated it went. h6t7f0, 2fvj3r, xr88q9.
+V6 gap packages/substrate/entities/src/removed.ts:72 documentsRemoved reads resolutions alone; a document named by an alias, unresolved, goes from namingDocuments with no note (probe 1 named,0 -> 0 named,0).
+V7 gap packages/substrate/entities/src/identifiers.ts:215 withdrawIdentifier also withdraws the old row a hold keeps; its note vanishes; with no hold the mark stays (probe hold 0, no hold 1).
+V8 gap packages/substrate/ties/src/connections.ts:148 a member's chosen mention goes untold: lapsed null, no note; contract of chooseMention and EndMentions.lapsed; q-design says it lapses and says so.
+V9 gap packages/substrate/organisations/contract.ts sectorsOf, sectorsFor: earlier sector counts again with nothing in the answer; the note only in sectorRemoved, unmentioned. arch ASK 2.
+V10 gap packages/substrate/people/src/notes.ts:82 a claim that only a line read in the letter corroborated is hidden for good, told to nobody on either record.
+V11 gap packages/substrate/money/src/removed.ts:80 letterFactsRemoved: facts written from the letter's table are left out until datasets lets go; factSight "unseen" where the binding isn't answered: FactsGiven.unseen true for gone facts.
+V12 standard packages/substrate/entities/src/declare.ts:432 referencesRemoved put between resolutionsFor and its canon line.
+From the account and the page (read after the above):
+A1 gap packages/substrate/money/src/removed.ts:106 besideRemoved: another state of a figure, read in the letter, goes from FactRead.states and StatesHeld with nothing said on the fact that stays. tnxf4b.
+A2 gap packages/substrate/organisations/src/notes.ts:39 a line bounded by an event read in the same file is told to nobody at either end. tnxf4b, arch.md ASK 1.
+V10 stands in the account as not built; V9 is borne out by the page (interest-checks has no read to ask).

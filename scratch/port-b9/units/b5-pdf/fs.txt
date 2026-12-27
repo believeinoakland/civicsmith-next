@@ -1,0 +1,755 @@
+(node:6286) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: use.cases.ts
+    # Subtest: a file is out of use from its arrival, saying since when, and in use once it is scanned clean
+    ok 1 - a file is out of use from its arrival, saying since when, and in use once it is scanned clean
+      ---
+      duration_ms: 517.652088
+      type: 'test'
+      ...
+    # Subtest: a document nobody may see, a file it does not hold and a digest that is none are told apart only where they may be
+    ok 2 - a document nobody may see, a file it does not hold and a digest that is none are told apart only where they may be
+      ---
+      duration_ms: 376.332868
+      type: 'test'
+      ...
+    # Subtest: a call for a member who is away may ask whether a file is in use, and read one that is
+    ok 3 - a call for a member who is away may ask whether a file is in use, and read one that is
+      ---
+      duration_ms: 379.638205
+      type: 'test'
+      ...
+    # Subtest: the reader the record asks holds for the first cause of any file asked about, and for no file at all
+    ok 4 - the reader the record asks holds for the first cause of any file asked about, and for no file at all
+      ---
+      duration_ms: 380.801714
+      type: 'test'
+      ...
+    # Subtest: each way a scan can end but clean keeps a file out, naming the cause, its limit and what to try
+    ok 5 - each way a scan can end but clean keeps a file out, naming the cause, its limit and what to try
+      ---
+      duration_ms: 539.83221
+      type: 'test'
+      ...
+    # Subtest: with no scanner, or one that does not answer, a file waits saying so, is noted once, and is scanned once it can be
+    ok 6 - with no scanner, or one that does not answer, a file waits saying so, is noted once, and is scanned once it can be
+      ---
+      duration_ms: 399.295475
+      type: 'test'
+      ...
+    # Subtest: a file is scanned again each week, and one in use stays so while a scan is late or cannot decide
+    ok 7 - a file is scanned again each week, and one in use stays so while a scan is late or cannot decide
+      ---
+      duration_ms: 462.916457
+      type: 'test'
+      ...
+    # Subtest: a later finding takes a file out of use, flags what cites it, and is told to those who follow, in order
+    ok 8 - a later finding takes a file out of use, flags what cites it, and is told to those who follow, in order
+      ---
+      duration_ms: 411.858421
+      type: 'test'
+      ...
+    # Subtest: bytes that are no longer those captured are withdrawn whatever was said of them, and return once they are again
+    ok 9 - bytes that are no longer those captured are withdrawn whatever was said of them, and return once they are again
+      ---
+      duration_ms: 454.338393
+      type: 'test'
+      ...
+    # Subtest: encryption found by anyone outweighs any clean word, until its finder has looked inside
+    ok 10 - encryption found by anyone outweighs any clean word, until its finder has looked inside
+      ---
+      duration_ms: 356.997899
+      type: 'test'
+      ...
+    # Subtest: a file the built-in scanner could not look at whole is cleared by another scanner that did
+    ok 11 - a file the built-in scanner could not look at whole is cleared by another scanner that did
+      ---
+      duration_ms: 339.838343
+      type: 'test'
+      ...
+    # Subtest: a warning holds a file as a finding does, whatever else is clean
+    ok 12 - a warning holds a file as a finding does, whatever else is clean
+      ---
+      duration_ms: 325.089258
+      type: 'test'
+      ...
+    # Subtest: a capture is read by its digest from the earliest document of it that is in use and seen
+    ok 13 - a capture is read by its digest from the earliest document of it that is in use and seen
+      ---
+      duration_ms: 446.662824
+      type: 'test'
+      ...
+    # Subtest: a scan that outlasts its wait holds up nothing, is not asked for twice, and lands when it ends
+    ok 14 - a scan that outlasts its wait holds up nothing, is not asked for twice, and lands when it ends
+      ---
+      duration_ms: 409.879675
+      type: 'test'
+      ...
+    # Subtest: a scan whose run was stopped is taken up again once its claim has expired
+    ok 15 - a scan whose run was stopped is taken up again once its claim has expired
+      ---
+      duration_ms: 384.93175
+      type: 'test'
+      ...
+    # Subtest: a file never scanned goes before one scanned again
+    ok 16 - a file never scanned goes before one scanned again
+      ---
+      duration_ms: 380.137432
+      type: 'test'
+      ...
+    # Subtest: a weekly scan four weeks late has a share of a batch that new files would fill, though a scan of it failed since
+    ok 17 - a weekly scan four weeks late has a share of a batch that new files would fill, though a scan of it failed since
+      ---
+      duration_ms: 5052.108768
+      type: 'test'
+      ...
+    # Subtest: a file whose first scan gave no answer has the same share, once its scan again is four weeks late
+    ok 18 - a file whose first scan gave no answer has the same share, once its scan again is four weeks late
+      ---
+      duration_ms: 4184.107858
+      type: 'test'
+      ...
+    # Subtest: the late scans take a quarter of a batch at most, by files and by bytes, and the new files have the rest
+    ok 19 - the late scans take a quarter of a batch at most, by files and by bytes, and the new files have the rest
+      ---
+      duration_ms: 7136.294294
+      type: 'test'
+      ...
+    # Subtest: late files that are large take no more than a quarter of what a batch holds
+    ok 20 - late files that are large take no more than a quarter of what a batch holds
+      ---
+      duration_ms: 6169.136982
+      type: 'test'
+      ...
+    # Subtest: a part of a page is judged by itself: held for its own finding, while the page it came with is in use
+    ok 21 - a part of a page is judged by itself: held for its own finding, while the page it came with is in use
+      ---
+      duration_ms: 517.543681
+      type: 'test'
+      ...
+    # Subtest: a file withdrawn while the storage answers is handed to nobody
+    ok 22 - a file withdrawn while the storage answers is handed to nobody
+      ---
+      duration_ms: 467.895421
+      type: 'test'
+      ...
+    # Subtest: a file the storage lost is said to be absent, and one of another size is altered
+    ok 23 - a file the storage lost is said to be absent, and one of another size is altered
+      ---
+      duration_ms: 467.177378
+      type: 'test'
+      ...
+    # Subtest: a file given as not sound stays out whatever a scan begun before then says, until it is given again
+    ok 24 - a file given as not sound stays out whatever a scan begun before then says, until it is given again
+      ---
+      duration_ms: 462.127385
+      type: 'test'
+      ...
+    # Subtest: work that ends after its document was expunged writes nothing of it, and sends it nowhere
+    ok 25 - work that ends after its document was expunged writes nothing of it, and sends it nowhere
+      ---
+      duration_ms: 829.362669
+      type: 'test'
+      ...
+    # Subtest: what a scan that outlasted its wait leaves owing wakes the alarm as it ends
+    ok 26 - what a scan that outlasted its wait leaves owing wakes the alarm as it ends
+      ---
+      duration_ms: 404.161769
+      type: 'test'
+      ...
+    # Subtest: a file says since when it is held for a cause, however often a scan has said the same since
+    ok 27 - a file says since when it is held for a cause, however often a scan has said the same since
+      ---
+      duration_ms: 2403.956391
+      type: 'test'
+      ...
+    # Subtest: a file whose structure could not be read yet is not scanned clean before it is
+    ok 28 - a file whose structure could not be read yet is not scanned clean before it is
+      ---
+      duration_ms: 394.207843
+      type: 'test'
+      ...
+    # Subtest: it is not started where an op of its is provided already
+    ok 29 - it is not started where an op of its is provided already
+      ---
+      duration_ms: 355.530292
+      type: 'test'
+      ...
+    1..29
+ok 1 - use.cases.ts
+  ---
+  duration_ms: 37078.331958
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bytes.cases.ts
+    # Subtest: bytes are the captured ones where a reading begun since they were doubted found them whole, and two who ask cost one
+    ok 1 - bytes are the captured ones where a reading begun since they were doubted found them whole, and two who ask cost one
+      ---
+      duration_ms: 562.724103
+      type: 'test'
+      ...
+    # Subtest: bytes found to be others withdraw the file at once, and what cites its document is flagged
+    ok 2 - bytes found to be others withdraw the file at once, and what cites its document is flagged
+      ---
+      duration_ms: 428.41079
+      type: 'test'
+      ...
+    # Subtest: a file cut short in the store gives no range that the cut touches, and is held as altered by whoever asks for one
+    ok 3 - a file cut short in the store gives no range that the cut touches, and is held as altered by whoever asks for one
+      ---
+      duration_ms: 509.670078
+      type: 'test'
+      ...
+    # Subtest: a capture of several documents that was cut short is refused at the first ask, held as altered in each
+    ok 4 - a capture of several documents that was cut short is refused at the first ask, held as altered in each
+      ---
+      duration_ms: 388.804156
+      type: 'test'
+      ...
+    # Subtest: a look at the structure of a file cut short notes that it was altered, in a scan and in a deeper check
+    ok 5 - a look at the structure of a file cut short notes that it was altered, in a scan and in a deeper check
+      ---
+      duration_ms: 433.833949
+      type: 'test'
+      ...
+    # Subtest: a doubt from an instant still to come is answered once that has come, by a reading begun since
+    ok 6 - a doubt from an instant still to come is answered once that has come, by a reading begun since
+      ---
+      duration_ms: 1232.913542
+      type: 'test'
+      ...
+    # Subtest: a document taken from the caller's sight while the storage was asked answers as one that is not held
+    ok 7 - a document taken from the caller's sight while the storage was asked answers as one that is not held
+      ---
+      duration_ms: 549.232995
+      type: 'test'
+      ...
+    # Subtest: what was read of other bytes counts no more once a look begun since has found the file whole
+    ok 8 - what was read of other bytes counts no more once a look begun since has found the file whole
+      ---
+      duration_ms: 1421.734515
+      type: 'test'
+      ...
+    # Subtest: the word of a scan begun while bytes were others doesn't withdraw the file once it was found whole since
+    ok 9 - the word of a scan begun while bytes were others doesn't withdraw the file once it was found whole since
+      ---
+      duration_ms: 447.236991
+      type: 'test'
+      ...
+    # Subtest: a file too large for a call is still being read, and the scan ends that
+    ok 10 - a file too large for a call is still being read, and the scan ends that
+      ---
+      duration_ms: 1245.478526
+      type: 'test'
+      ...
+    # Subtest: a reading goes on where one cut short left it, and a file found altered is read each day until it is its own again
+    ok 11 - a reading goes on where one cut short left it, and a file found altered is read each day until it is its own again
+      ---
+      duration_ms: 1737.233104
+      type: 'test'
+      ...
+    # Subtest: a file altered and mended is sound since it was found whole again, and one never altered since no instant
+    ok 12 - a file altered and mended is sound since it was found whole again, and one never altered since no instant
+      ---
+      duration_ms: 402.71473
+      type: 'test'
+      ...
+    # Subtest: a file held as altered before its bytes had a table of their own is held on, and read when it was due
+    ok 13 - a file held as altered before its bytes had a table of their own is held on, and read when it was due
+      ---
+      duration_ms: 315.864412
+      type: 'test'
+      ...
+    1..13
+ok 2 - bytes.cases.ts
+  ---
+  duration_ms: 11411.705454
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: holds.cases.ts
+    # Subtest: a finding places a hold that two members release, each with a reason, and the release is shown with the file
+    ok 1 - a finding places a hold that two members release, each with a reason, and the release is shown with the file
+      ---
+      duration_ms: 581.690399
+      type: 'test'
+      ...
+    # Subtest: a release covers its own findings by its own engine, and any other places a new hold
+    ok 2 - a release covers its own findings by its own engine, and any other places a new hold
+      ---
+      duration_ms: 458.931006
+      type: 'test'
+      ...
+    # Subtest: a threat named where the engine had only warned is a new hold
+    ok 3 - a threat named where the engine had only warned is a new hold
+      ---
+      duration_ms: 445.079634
+      type: 'test'
+      ...
+    # Subtest: a word lapses once its member has left, and the next is then the first
+    ok 4 - a word lapses once its member has left, and the next is then the first
+      ---
+      duration_ms: 377.975799
+      type: 'test'
+      ...
+    # Subtest: a release is refused without a session, the capability, a hold the caller sees or a reason
+    ok 5 - a release is refused without a session, the capability, a hold the caller sees or a reason
+      ---
+      duration_ms: 448.000233
+      type: 'test'
+      ...
+    # Subtest: either of the two who released a hold takes that back, and an older clean look then ends nothing
+    ok 6 - either of the two who released a hold takes that back, and an older clean look then ends nothing
+      ---
+      duration_ms: 405.644168
+      type: 'test'
+      ...
+    # Subtest: a second engine releases what the built-in scanner alone found, and nothing another tool found
+    ok 7 - a second engine releases what the built-in scanner alone found, and nothing another tool found
+      ---
+      duration_ms: 424.60651
+      type: 'test'
+      ...
+    # Subtest: a hold for a warning says so, and ends once the engine that warned looks again and finds the file clean
+    ok 8 - a hold for a warning says so, and ends once the engine that warned looks again and finds the file clean
+      ---
+      duration_ms: 397.459979
+      type: 'test'
+      ...
+    # Subtest: releasing a hold lifts its findings and no more: a file no scanner looked at whole stays out
+    ok 9 - releasing a hold lifts its findings and no more: a file no scanner looked at whole stays out
+      ---
+      duration_ms: 393.334946
+      type: 'test'
+      ...
+    # Subtest: the standing holds are listed longest placed first, with nothing said of those the caller may not see
+    ok 10 - the standing holds are listed longest placed first, with nothing said of those the caller may not see
+      ---
+      duration_ms: 459.83986
+      type: 'test'
+      ...
+    # Subtest: a finding is carried to another document of the same bytes only where its every reader may see the first
+    ok 11 - a finding is carried to another document of the same bytes only where its every reader may see the first
+      ---
+      duration_ms: 436.073179
+      type: 'test'
+      ...
+    # Subtest: one that arrives after a finding is told of it at once, and names the first only to who may see that
+    ok 12 - one that arrives after a finding is told of it at once, and names the first only to who may see that
+      ---
+      duration_ms: 427.285164
+      type: 'test'
+      ...
+    1..12
+ok 3 - holds.cases.ts
+  ---
+  duration_ms: 6875.256613
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: grade.cases.ts
+    # Subtest: a file the team fetched is low where nothing in it could act, whatever its kind
+    ok 1 - a file the team fetched is low where nothing in it could act, whatever its kind
+      ---
+      duration_ms: 1090.932535
+      type: 'test'
+      ...
+    # Subtest: what in a file could act makes it high, each kind named, whatever the file is called
+    not ok 2 - what in a file could act makes it high, each kind named, whatever the file is called
+      ---
+      duration_ms: 2743.452528
+      type: 'test'
+      location: '/home/user/sm-b5-pdfjoin/tools/workers-test/suite.ts:124:17'
+      failureType: 'testCodeFailure'
+      error: 'joined.txt'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      stack: |-
+        test/workers/grade.cases.ts:165:14
+        ../../../tools/workers-test/cases.ts:36:9
+      ...
+    # Subtest: what in a web page could act is a reason where the team did not fetch it, and is shown where it did
+    ok 3 - what in a web page could act is a reason where the team did not fetch it, and is shown where it did
+      ---
+      duration_ms: 986.241654
+      type: 'test'
+      ...
+    # Subtest: a rich text file is low only where its control words name nothing that could act, and all of it was read
+    ok 4 - a rich text file is low only where its control words name nothing that could act, and all of it was read
+      ---
+      duration_ms: 1943.363778
+      type: 'test'
+      ...
+    # Subtest: a mail message is low only where it carries nothing but its words, whatever its boundary is said to be
+    ok 5 - a mail message is low only where it carries nothing but its words, whatever its boundary is said to be
+      ---
+      duration_ms: 1674.559283
+      type: 'test'
+      ...
+    # Subtest: an upload is high, and one the team fetched as well is graded by the fetch, and only for who may see it
+    ok 6 - an upload is high, and one the team fetched as well is graded by the fetch, and only for who may see it
+      ---
+      duration_ms: 385.519842
+      type: 'test'
+      ...
+    # Subtest: a file is high until its structure has been looked at
+    ok 7 - a file is high until its structure has been looked at
+      ---
+      duration_ms: 327.573092
+      type: 'test'
+      ...
+    # Subtest: an archive with a locked file in it is encrypted though the scanner called it clean, and its original stays shut
+    ok 8 - an archive with a locked file in it is encrypted though the scanner called it clean, and its original stays shut
+      ---
+      duration_ms: 385.447342
+      type: 'test'
+      ...
+    # Subtest: an archive rests on its files: low where each is, high for a link, a file not cut or a file that is high
+    ok 9 - an archive rests on its files: low where each is, high for a link, a file not cut or a file that is high
+      ---
+      duration_ms: 770.180779
+      type: 'test'
+      ...
+    # Subtest: the address counts by what every reputation tool last said: waiting, unlisted, listed, or not to be told
+    ok 10 - the address counts by what every reputation tool last said: waiting, unlisted, listed, or not to be told
+      ---
+      duration_ms: 446.03445
+      type: 'test'
+      ...
+    # Subtest: a reputation tool turned on while an address is being looked up is asked of it from the next firing
+    ok 11 - a reputation tool turned on while an address is being looked up is asked of it from the next firing
+      ---
+      duration_ms: 353.532762
+      type: 'test'
+      ...
+    # Subtest: a low file opens in one step; a high one once both warnings are confirmed; a held one never
+    ok 12 - a low file opens in one step; a high one once both warnings are confirmed; a held one never
+      ---
+      duration_ms: 464.397242
+      type: 'test'
+      ...
+    # Subtest: an original is refused outside a member's own session, unseen, unknown, or asked for with what is no warning
+    ok 13 - an original is refused outside a member's own session, unseen, unknown, or asked for with what is no warning
+      ---
+      duration_ms: 362.952028
+      type: 'test'
+      ...
+    # Subtest: where no clean scan of the week stands the file is scanned first, by the built-in scanner alone
+    ok 14 - where no clean scan of the week stands the file is scanned first, by the built-in scanner alone
+      ---
+      duration_ms: 438.207752
+      type: 'test'
+      ...
+    # Subtest: a scan that cannot be made keeps an original shut while the file stays in use, and one not ended says so
+    ok 15 - a scan that cannot be made keeps an original shut while the file stays in use, and one not ended says so
+      ---
+      duration_ms: 394.194778
+      type: 'test'
+      ...
+    # Subtest: an original asked for while its weekly scan goes on waits for that scan, and asks for no other
+    ok 16 - an original asked for while its weekly scan goes on waits for that scan, and asks for no other
+      ---
+      duration_ms: 400.105411
+      type: 'test'
+      ...
+    # Subtest: a high file whose deeper check ended clean within the day opens in one step
+    ok 17 - a high file whose deeper check ended clean within the day opens in one step
+      ---
+      duration_ms: 373.415201
+      type: 'test'
+      ...
+    # Subtest: nothing kept says that a file was opened, looked at or asked about, or by whom
+    ok 18 - nothing kept says that a file was opened, looked at or asked about, or by whom
+      ---
+      duration_ms: 391.057173
+      type: 'test'
+      ...
+    1..18
+not ok 4 - grade.cases.ts
+  ---
+  duration_ms: 15615.423931
+  type: 'test'
+  location: '/home/user/sm-b5-pdfjoin/tools/workers-test/suite.ts:100:3'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: deeper.cases.ts
+    # Subtest: a check runs the structure check, the built-in scanner and each tool shown, and ends clean once another engine agrees
+    ok 1 - a check runs the structure check, the built-in scanner and each tool shown, and ends clean once another engine agrees
+      ---
+      duration_ms: 527.932338
+      type: 'test'
+      ...
+    # Subtest: a check is flagged by a finding, a warning or the structure, and incomplete where a part could not run
+    ok 2 - a check is flagged by a finding, a warning or the structure, and incomplete where a part could not run
+      ---
+      duration_ms: 806.016309
+      type: 'test'
+      ...
+    # Subtest: a check is refused with no tool, a spent budget, too large a file, or other tools than were shown
+    ok 3 - a check is refused with no tool, a spent budget, too large a file, or other tools than were shown
+      ---
+      duration_ms: 374.402467
+      type: 'test'
+      ...
+    # Subtest: a tool that is sent nothing after the ask is passed over, and the check says why, as of one passed over at once
+    ok 4 - a tool that is sent nothing after the ask is passed over, and the check says why, as of one passed over at once
+      ---
+      duration_ms: 587.174768
+      type: 'test'
+      ...
+    # Subtest: a tool that answers in another mode gives no verdict, and the note says so
+    ok 5 - a tool that answers in another mode gives no verdict, and the note says so
+      ---
+      duration_ms: 401.128449
+      type: 'test'
+      ...
+    # Subtest: limited material goes to an outside company only as the member who holds it asks, and others are told whom to ask
+    ok 6 - limited material goes to an outside company only as the member who holds it asks, and others are told whom to ask
+      ---
+      duration_ms: 448.310583
+      type: 'test'
+      ...
+    # Subtest: the weekly scan gives a tool of every file each file, but no outside company's tool limited material
+    ok 7 - the weekly scan gives a tool of every file each file, but no outside company's tool limited material
+      ---
+      duration_ms: 513.566665
+      type: 'test'
+      ...
+    # Subtest: a sandbox is asked no sooner than it says, and one that answers nothing leaves the check incomplete
+    ok 8 - a sandbox is asked no sooner than it says, and one that answers nothing leaves the check incomplete
+      ---
+      duration_ms: 406.349706
+      type: 'test'
+      ...
+    # Subtest: a check cut short goes on from the parts it has, and sends no file twice to a sandbox that holds it
+    ok 9 - a check cut short goes on from the parts it has, and sends no file twice to a sandbox that holds it
+      ---
+      duration_ms: 426.382675
+      type: 'test'
+      ...
+    # Subtest: a file that any part of a check finds to be other bytes goes out of use, until a scan reads its own again
+    ok 10 - a file that any part of a check finds to be other bytes goes out of use, until a scan reads its own again
+      ---
+      duration_ms: 550.966264
+      type: 'test'
+      ...
+    # Subtest: a second engine asked in the check that found something releases the hold where it finds the file clean
+    ok 11 - a second engine asked in the check that found something releases the hold where it finds the file clean
+      ---
+      duration_ms: 393.858882
+      type: 'test'
+      ...
+    # Subtest: a file that a tool could not be called for is noted as not scanned by it, in a check and at the weekly scan
+    ok 12 - a file that a tool could not be called for is noted as not scanned by it, in a check and at the weekly scan
+      ---
+      duration_ms: 403.988026
+      type: 'test'
+      ...
+    # Subtest: a tool of every file is given each file once a week, however often the built-in scan is tried or a file opened
+    ok 13 - a tool of every file is given each file once a week, however often the built-in scan is tried or a file opened
+      ---
+      duration_ms: 560.690937
+      type: 'test'
+      ...
+    1..13
+ok 5 - deeper.cases.ts
+  ---
+  duration_ms: 7805.040626
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: copies.cases.ts
+    # Subtest: a copy is rebuilt by the tool shown, scanned as its own file, and handed over with what was taken out
+    ok 1 - a copy is rebuilt by the tool shown, scanned as its own file, and handed over with what was taken out
+      ---
+      duration_ms: 511.113952
+      type: 'test'
+      ...
+    # Subtest: a file under a scan hold may have a copy, and one with no verdict may not
+    ok 2 - a file under a scan hold may have a copy, and one with no verdict may not
+      ---
+      duration_ms: 436.406027
+      type: 'test'
+      ...
+    # Subtest: a copy not found clean at first is kept back, one found bad later too, and it may be made anew
+    ok 3 - a copy not found clean at first is kept back, one found bad later too, and it may be made anew
+      ---
+      duration_ms: 468.646552
+      type: 'test'
+      ...
+    # Subtest: a copy with no clean scan of the week is scanned before it opens, and stays shut where that cannot be
+    ok 4 - a copy with no clean scan of the week is scanned before it opens, and stays shut where that cannot be
+      ---
+      duration_ms: 468.17757
+      type: 'test'
+      ...
+    # Subtest: why a copy could not be made is said, and one that may go well later is tried again by itself
+    ok 5 - why a copy could not be made is said, and one that may go well later is tried again by itself
+      ---
+      duration_ms: 632.804248
+      type: 'test'
+      ...
+    # Subtest: a copy of limited material is its receiver's to ask for, and none is made of material limited since
+    ok 6 - a copy of limited material is its receiver's to ask for, and none is made of material limited since
+      ---
+      duration_ms: 433.167907
+      type: 'test'
+      ...
+    # Subtest: a copy is refused for want of a tool, a session, a document or a file
+    ok 7 - a copy is refused for want of a tool, a session, a document or a file
+      ---
+      duration_ms: 415.059436
+      type: 'test'
+      ...
+    # Subtest: a rebuilder of the organization's own that works on every file makes each its copy
+    ok 8 - a rebuilder of the organization's own that works on every file makes each its copy
+      ---
+      duration_ms: 364.206529
+      type: 'test'
+      ...
+    # Subtest: what is held of an expunged document goes with it, its copy too, and another of the same bytes keeps its own
+    ok 9 - what is held of an expunged document goes with it, its copy too, and another of the same bytes keeps its own
+      ---
+      duration_ms: 650.00776
+      type: 'test'
+      ...
+    # Subtest: a purge of a document takes what is held of it, and its derived files go at the next runs
+    ok 10 - a purge of a document takes what is held of it, and its derived files go at the next runs
+      ---
+      duration_ms: 418.388498
+      type: 'test'
+      ...
+    # Subtest: a file that its rebuilder was given as other bytes goes out of use
+    ok 11 - a file that its rebuilder was given as other bytes goes out of use
+      ---
+      duration_ms: 367.259366
+      type: 'test'
+      ...
+    # Subtest: a copy not scanned again for the same reason adds no note
+    ok 12 - a copy not scanned again for the same reason adds no note
+      ---
+      duration_ms: 1111.441475
+      type: 'test'
+      ...
+    1..12
+ok 6 - copies.cases.ts
+  ---
+  duration_ms: 7734.551022
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: administrators.cases.ts
+    # Subtest: what the scanner is and asking it for signatures are an administrator's, in their own session
+    ok 1 - what the scanner is and asking it for signatures are an administrator's, in their own session
+      ---
+      duration_ms: 433.975268
+      type: 'test'
+      ...
+    # Subtest: the scanner's figures count only the files the administrator may see
+    ok 2 - the scanner's figures count only the files the administrator may see
+      ---
+      duration_ms: 561.058989
+      type: 'test'
+      ...
+    # Subtest: new signatures are asked for now, but not twice in a quarter of an hour or while a look is under way
+    ok 3 - new signatures are asked for now, but not twice in a quarter of an hour or while a look is under way
+      ---
+      duration_ms: 313.934199
+      type: 'test'
+      ...
+    # Subtest: while the scanner has no signatures they are asked for every six hours, and no longer once it has
+    ok 4 - while the scanner has no signatures they are asked for every six hours, and no longer once it has
+      ---
+      duration_ms: 519.898761
+      type: 'test'
+      ...
+    # Subtest: with nothing to do file safety wants no wake, and it is started once over one capture
+    ok 5 - with nothing to do file safety wants no wake, and it is started once over one capture
+      ---
+      duration_ms: 340.139442
+      type: 'test'
+      ...
+    # Subtest: while no outside tool is registered nothing is sent, every ask is refused, and the grade counts no list
+    ok 6 - while no outside tool is registered nothing is sent, every ask is refused, and the grade counts no list
+      ---
+      duration_ms: 372.328002
+      type: 'test'
+      ...
+    1..6
+ok 7 - administrators.cases.ts
+  ---
+  duration_ms: 3850.29561
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: telling.cases.ts
+    # Subtest: a hold placed is told once to all who see the file, naming nobody, and says how it stands
+    ok 1 - a hold placed is told once to all who see the file, naming nobody, and says how it stands
+      ---
+      duration_ms: 656.88282
+      type: 'test'
+      ...
+    # Subtest: a hold with one word asks the others who see it for a second, until it is given, taken back or has lapsed
+    ok 2 - a hold with one word asks the others who see it for a second, until it is given, taken back or has lapsed
+      ---
+      duration_ms: 393.167493
+      type: 'test'
+      ...
+    # Subtest: the member a file was captured for, alone, is told once that its every address is listed
+    ok 3 - the member a file was captured for, alone, is told once that its every address is listed
+      ---
+      duration_ms: 428.997478
+      type: 'test'
+      ...
+    # Subtest: a page of items is read on from though its last item has gone since
+    ok 4 - a page of items is read on from though its last item has gone since
+      ---
+      duration_ms: 502.076911
+      type: 'test'
+      ...
+    1..4
+ok 8 - telling.cases.ts
+  ---
+  duration_ms: 3089.501849
+  type: 'test'
+  ...
+# (node:6292) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rebuilt.cases.ts
+    # Subtest: in a copy put back every file is scanned, and pages, parts and files are in use and read as they did
+    ok 1 - in a copy put back every file is scanned, and pages, parts and files are in use and read as they did
+      ---
+      duration_ms: 1501.187471
+      type: 'test'
+      ...
+    1..1
+ok 9 - rebuilt.cases.ts
+  ---
+  duration_ms: 2816.875683
+  type: 'test'
+  ...
+1..9
+# tests 117
+# suites 0
+# pass 115
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96863.420308

@@ -1,0 +1,37 @@
+# slice/plans: what is left (27 December 2026, after job A). Read this, then paper.md; old/left.md is history
+**Branch** claude/sm-b8-plans, pushed, no pull request; main 10dfaf009 is in it. Job A is done (account.md). `pnpm check packages/slice/plans` passed on 4b7724ce6. Not run: tests of app/plane, edge/words, ui/find, substrate/obligations (unchanged by A; app/plane type-checks).
+**First:** merge claude/sm-b8-packets again. On this branch the tests of slice/counsel-packets don't type-check since main's filings ask for `effects` (test/workers/family.ts:182); that is mended on claude/sm-b8-packets (d70cbdb19), not here.
+**No other thing waits here.** `overridden` is out (item 1046).
+
+## Job B: waits for 3b-3, 3b-4, 8a, 8b. One worker
+**Contract:** contract.B.diff is what is left of the paper's text, against A's. Take each hunk but two, where A's text is the newer: the comment of `WhereItStands` (the same words, laid out better), and in `startOption` keep "it claims of no norm that it was broken" only if the paper's sentence isn't put in its place. contract.diff and edit.py are history: they no longer apply. With all of B in it comes to some 96,100 bytes, under 100,000; look again before adding a word.
+
+By item, with what each waits for:
+| Item | Change | Waits for |
+|---|---|---|
+| head: no act takes an outcome; how a norm reads being withheld | paper, decisions 1, 6 | 3b-3 (`NormShown.reads`, `withheld`, `shows`) |
+| head: a cure by `cureOf`; what was done, "of either kind" | decisions 8, 9 | 3b-4 (`CureShown.by`) |
+| head: the matter's escalation by `pursues` | decision 11 | 8b (`EscalationListed.pursues`, to be asked for: paper, 6) |
+| `MatterSupport`, `MatterShown` (`outcome` out, `reads` and `withheld` in), `OutcomeSays` | decisions 1, 2, 5, 6 | 3b-3 |
+| `MatterStands`, `StandingOffer.cured` | decision 8 | 3b-4 |
+| `beforeStartingOption` gives `states` too | decision 12 | 8a (`ActionAsked.states`, `mayStandOutside`), 3b-3 (`statementOf`) |
+| `startOption`: comment and `7tkt9r`; its `states` come by themselves with `ActionAsked` | decision 12 | 8a |
+
+**Code**
+- F3: src/matters.ts:81, 92, 176; src/done.ts:22, 47; src/compared.ts:49: by what the evidence shows, never `determined` or `outcome`. `NormOutcome` goes out of the contract's imports.
+- F4: `pursued` and `alone` of src/done.ts go, for `EscalationListed.pursues`. If 8b lands without it, `pursued` is written again by `NormShown.had`.
+- F5: src/matters.ts:122 and `StandingOffer`: recognition by a cure that stands alone, told as `followed` or `undone`.
+- F8: a kind `answers` in rows.ts `Named`, judged in sight.ts, told.ts (`limitsOn`: the determination's project), matters.ts, stands.ts (the copy's matters keep it), marks.ts, compared.ts. `cure` is known by its own id: `seesCure`, `without` and `turnsOnHiddenCure` of sight.ts, the `cure` arm of `limitsOn`, done.ts.
+- src/declare.ts `actionAsked`: takes `states` once `ActionAsked` has it. src/starting.ts: `beforeRun` proposes the statements; `CLAIMING` goes when 12a takes `claimsBreach` and `override` out of `createFor`.
+- src/removed.ts, `holderNow` and `waitedOf` need nothing from B.
+- edge/words: `established`, `short`, the words of `cured`, `outcome_says`, `matter_not_live` (paper, 5).
+- Tests: deeds.ts is over `judged` of tools/world-determinations already, since main's #1076 left no other way; what 3b changes in that helper comes by itself. To write: the five cases at the end of the paper.
+- docs/engineering/slices/port/owed/six-plans.md: F10, and "Must act" for `MatterShown`, `StandingOffer`, `beforeStartingOption`.
+
+## Notices
+- **Closed with B, not before:** `np8r8egk5` (F8 is its like), `n04cyysz6` (`kcwkwe`: F5), `nj7xbd4jr` (`j4zh0b`: F3).
+- **Met by what stands, closed as this lands:** nemag8xpe, n4tscx3jk, nxm14zc0f, n2t9pdhcp, ntyfccyqs, nvj42kkrp, nkg5p4ppm, n8r7adkta, n4nvaf0kp, n6xnwyvs1, nh31m80ag, nkfhxjmnn. `n81m164bb` with slice/plan-replies; `n4y7ew6m4` is that one's.
+- **Ask nothing more:** nw6a22vsj, njqw705nb. **Stays open, no part of this:** n9s40my49.
+
+## Landing
+After 3b-3, 3b-4, 8a, 8b and B. Then `canon merged --dry-run`, `notices --below`, and pr.md's brackets.
