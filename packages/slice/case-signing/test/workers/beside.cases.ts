@@ -437,11 +437,16 @@ export const Cases = casesObject({
       assert.deepEqual(await judges(w, its, { "st-1": false, "st-2": true }), ["tells_of_none", "tells"]);
       await signed(w, its);
       assert.equal(isKept(w, "st-1"), false);
+      // Each step ends what it stored: starting twice and putting back would else be one write, too long for a slow machine.
+      await pause();
       const taken = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
       await state.storage.deleteAll();
+      await pause();
       const again = world(state, env);
       await again.ready();
+      await pause();
       putBack(store as never, again.store, C.CASE_SIGNING_PACKAGE.name, taken);
+      await pause();
       rebuilt(casePreparationRebuild(preparationOf(again)));
       rebuilt(C.caseSigningRebuild(signingOf(again)));
       const stands = await told(again, "ann", its, ["st-1", "st-2"]);
