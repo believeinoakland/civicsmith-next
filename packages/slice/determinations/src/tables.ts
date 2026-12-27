@@ -264,8 +264,8 @@ export const MOVED = table(
   null,
   "never",
 );
-/** How far each feed was read, the last position given in one here, and the secret that positions and
- *  `DeterminationSeen` are made under. */
+/** How far each feed was read, the last position given in one here, and the secret that positions,
+ *  `DeterminationSeen` and what a figure's pin holds of its standing are made under. */
 export const KEPT = table(
   "kept",
   (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`],

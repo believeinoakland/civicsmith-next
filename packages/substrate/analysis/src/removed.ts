@@ -62,7 +62,8 @@ export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
 }
 
 /** What the call is told went of how settled the figures are that the inputs name, and of their states, by which it is
- *  judged which of them count: of money facts, of a table's data, and of those of a calculation that is an input. */
+ *  judged which of them count: of money facts, of a table's data and the editions of its dataset, one of
+ *  which may have superseded it, and of those of a calculation that is an input. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function figuresRemoved(
   state: AnalysisState,
@@ -77,7 +78,10 @@ export function figuresRemoved(
     one === null ? [] : [...one.removed, ...one.states.flatMap(({ standingRemoved }) => standingRemoved)],
   );
   const ofOthers = inputs.flatMap(({ ref }): readonly RemovedNote[] => {
-    if ("table" in ref) return tableTold(state, ctx, ref.table)?.standingRemoved ?? [];
+    if ("table" in ref) {
+      const table = tableTold(state, ctx, ref.table);
+      return table === null ? [] : [...table.standingRemoved, ...table.editionsRemoved];
+    }
     if (!("calculation" in ref) || calculationRow(state, ctx, ref.calculation) === null) return [];
     return figuresRemoved(state, ctx, inputsHeld(state, ref.calculation)).figuresRemoved ?? [];
   });

@@ -24,6 +24,7 @@ import { dutiesOutside, OBLIGATION_ID, obligationRests } from "@civicsmith/subst
 import type { BindingKey, Column, ColumnRole, Datasets, DatasetsUnderHold, TableKey } from "../contract.ts";
 import { declarationsOf, isRead, isReadSeen, usesOf } from "./datasets.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { areMarked, keepEditionMarks } from "./editions.ts";
 import { crosswalksOf, type Roles } from "./ingest.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
@@ -131,7 +132,9 @@ function heldOf(state: DatasetsState, tx: Transaction, ctx: CallContext, asked: 
     const uses = read.filter((row) => row.document === null).map((row) => Number(row.seq));
     const list = listOf.went(went.document, went.went === "file" ? went.until : null);
     if (heldList(state, list).length === 0) holdList(tx, list, uses);
-    return read.some(isWhole) || isLeft(state, ctx, went);
+    // What only a file's going left goes with the letter itself.
+    const marked = went.went === "document" && areMarked(state, [...numbersOf(read)]);
+    return marked || read.some(isWhole) || isLeft(state, ctx, went);
   });
 }
 
@@ -393,7 +396,8 @@ function takeApart(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
 function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone: ExpungedDocument): void {
   const { document } = gone;
   takeFacts(state, tx, ctx, gone);
-  const own = canonicalJson(readOf(state, ctx, [gone]).map((row) => Number(row.seq)) as JsonValue);
+  const declarations = readOf(state, ctx, [gone]).map((row) => Number(row.seq));
+  const own = canonicalJson(declarations as JsonValue);
   runIn(
     tx,
     sql`UPDATE ${INGEST} SET done = 1 WHERE adopted IN (SELECT value FROM json_each(${own})) OR declaration IN (SELECT value FROM json_each(${own}))`,
@@ -406,6 +410,7 @@ function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
     took(tx, MONEY_BINDING, { document, declaration }, gone);
   for (const { write_order: _, ...row } of adopted)
     must(append(tx, MONEY_BINDING, { ...row, roles: "{}" } as Row), "an adoption without its roles");
+  keepEditionMarks(state, tx, gone.went, declarations);
   runIn(
     tx,
     sql`UPDATE ${DATA_TABLE} SET capture = '', extent = '{"whole":"file"}', columns = '[]', header = '[]', rows = 0, bytes = 0, undetermined_count = 0, undetermined = '[]', left_out = NULL, vintage_key = NULL, vintage = NULL WHERE seq IN (SELECT value FROM json_each(${own}))`,

@@ -3,17 +3,125 @@
 import assert from "node:assert/strict";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { passage } from "@civicsmith/world/slice-content";
-import { determine, type FigureFrom, type FigurePin, figureNow } from "../../contract.ts";
-import { day, entity, event, finding, norm, paid, stating, ZONE } from "./support.ts";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import {
+  consequencesOf,
+  DETERMINATIONS_PACKAGE,
+  determinationsOnFindings,
+  determine,
+  type FigureFrom,
+  type FigurePin,
+  figureNow,
+} from "../../contract.ts";
+import {
+  adopts,
+  day,
+  determined,
+  entity,
+  event,
+  finding,
+  norm,
+  paid,
+  partOf,
+  recorded,
+  seenBy,
+  stating,
+  ZONE,
+} from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 const now = async (w: World, from: FigureFrom, stood: FigurePin | null = null, who: Who = "ann") =>
   figureNow(determinationsOf(w), await w.as(who), TIPS, from, stood);
 
+/** A calculation of one fact by another. */
+const computed = (kind: "ratio" | "difference", facts: readonly [string, string]) =>
+  ({
+    question: "How do the two compare?",
+    terms: { counts: "dollars", population: null, definition: null, measuresOn: null },
+    period: { value: "2026", precision: "edtf", zone: ZONE },
+    kind,
+    inputs: facts.map((fact, n) => ({ name: n === 0 ? "a" : "b", ref: { moneyFacts: [fact] } })),
+    recipe: null,
+    threshold: null,
+    methodNote: null,
+    evidenceOf: [],
+    focus: null,
+  }) as never;
+
 export const Cases = casesObject({
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "what went with a letter's old file is told beside a norm of an act with no exact day and beside a figure, and moves no case's check":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const { document: letter } = await bring(
+        w,
+        "To the league: your circular says that the rule stands, and is final.",
+      );
+      const cites = { document: letter, extent: paragraph(0) };
+      const office = await entity(w, "office", "Port Ellery Board");
+      const its = await norm(w, "LP 101");
+      await adopts(w, its, office);
+      // Neither bears on the act's day, so that nothing but the note comes of their going.
+      const known = { through: "2024-12-31", source: cites, reason: "The circular says so." };
+      await w.done("ann", recordKnownThrough, { norm: its.norm, ...known });
+      const from = { date: "2027-01-01" };
+      const by = await norm(w, "Resolution 8", undefined, office, null, "policy", [letter]);
+      const more = { body: null, act: { norm: by.norm }, cites, from, detail: null, reason: "It was adopted again." };
+      await w.done("ann", recordAdoption, { norm: its.norm, ...more } as never);
+      const found = await finding(w);
+      const findings = [{ from: "published", ...(await found.publish()), finding: found.question } as const];
+      const act = await event(w, { value: "2024-06", precision: "edtf", zone: ZONE });
+      const fact = await paid(w, "$4,100", { payer: office, payee: office }, "preliminary");
+      const { id: calculation } = await w.done("ann", createCalculation, computed("ratio", [fact, fact]));
+      const requires = await passage(w, its.document, 0);
+      const rows = [
+        { requires, did: { calculation: calculation as string }, reading: "diverges", note: null },
+      ] as const;
+      const norms = [{ ...its, outcome: "noncompliant", rows }] as const;
+      const id = await determined(w, { event: act, office, findings, norms });
+      const mark = () => determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never])[0]?.mark;
+      const before = mark();
+      assert.ok(before);
+      // Once this goes, the calculation reads as it was made, and the determination as before.
+      const said = { standing: "final", words: "is final", passage: cites } as const;
+      await w.done("ann", stateStanding, { fact, standing: said } as never);
+      await recorded(w, id, partOf(its, { extent: { state: "computed", from: { fact } } }));
+
+      const read = async () => {
+        const { norms, standing } = await seenBy(w, id);
+        const { parts } = await w.done("ann", consequencesOf, { determination: id });
+        const [{ extent } = assert.fail("no part")] = parts;
+        assert.ok(extent.state === "computed" && extent.from !== null && "fact" in extent.from);
+        const [one] = norms;
+        const answers = [one?.inForce?.answer, one?.binds?.answer, standing.is, extent.from.standing];
+        const { figure } = value(await now(w, { calculation }));
+        const told = [one?.inForce, one?.binds, extent, one?.rows[0], figure];
+        return { answers, removed: told.map((each) => each?.removed) };
+      };
+      assert.deepEqual(await read(), {
+        answers: ["in_force", "binds", "live", "final"],
+        removed: [undefined, [], [], [], []],
+      });
+
+      const note = [await passageGone(w, letter)];
+      const after = { answers: ["in_force", "binds", "live", "preliminary"], removed: [note, note, note, note, note] };
+      assert.deepEqual(await read(), after);
+      assert.equal(mark(), before);
+      await w.settle();
+      assert.deepEqual([await read(), mark()], [after, before]);
+      // What the letter said of the figure's standing is in no pin.
+      assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, "final"), []);
+    },
+
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
   // canon:rq3rct — Measuring conduct against a norm
   // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
@@ -25,21 +133,7 @@ export const Cases = casesObject({
     };
     const first = await paid(w, "$4,100", sides, "preliminary");
     const other = await paid(w, "$100", sides, "final");
-    const { id } = await w.done("ann", createCalculation, {
-      question: "How much more was paid at first?",
-      terms: { counts: "dollars", population: null, definition: null, measuresOn: null },
-      period: { value: "2026", precision: "edtf", zone: ZONE },
-      kind: "difference",
-      inputs: [
-        { name: "a", ref: { moneyFacts: [first] } },
-        { name: "b", ref: { moneyFacts: [other] } },
-      ],
-      recipe: null,
-      threshold: null,
-      methodNote: null,
-      evidenceOf: [],
-      focus: null,
-    } as never);
+    const { id } = await w.done("ann", createCalculation, computed("difference", [first, other]));
 
     const named = value(await now(w, { fact: first }));
     const from = { fact: first, standing: "preliminary", why: null, otherStates: "none_said" };

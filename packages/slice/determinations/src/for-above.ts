@@ -43,7 +43,11 @@ export const figureNow: typeof C.figureNow = (handle, ctx, project, from, stood)
   const eyes = eyesOn(state, ctx, project);
   if (eyes !== null) return figureOf(eyes, from, stood);
   if (stood === null) return refuse("calculation" in from ? "calculation_unknown" : "fact_unknown");
-  return accept({ figure: { from: null, value: null, grade: null }, moved: false, pin: figurePin(state, from) });
+  return accept({
+    figure: { from: null, value: null, grade: null, removed: [] },
+    moved: false,
+    pin: figurePin(state, from),
+  });
 };
 export const breachStands: typeof C.breachStands = (handle, determination: Id<string>) => {
   const state = State.of(handle);

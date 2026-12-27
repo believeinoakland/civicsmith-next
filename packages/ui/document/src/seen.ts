@@ -81,6 +81,12 @@ export type Reads = {
   /** Whom its words name, with what each is called; and the documents that name one of them too. */
   readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
   readonly naming: With<Answer<"documentsNaming">, HeldDocument>;
+  /** That something read of it went with a passage: of whom it names; and of the figures, the tables and the dates read
+   *  from it. */
+  readonly namesWent: Answer<"referencesRemoved">;
+  readonly figuresWent: Answer<"datesRemoved">;
+  readonly tablesWent: Answer<"datesRemoved">;
+  readonly datesWent: Answer<"datesRemoved">;
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;

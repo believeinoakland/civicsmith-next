@@ -3,6 +3,7 @@
 import { localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import {
   dueAmong,
@@ -82,11 +83,25 @@ export async function watchesRun(
 const DAY = 24 * 60 * 60 * 1000;
 const dayBefore = (day: string): string => new Date(Date.parse(day) - DAY).toISOString().slice(0, 10);
 
+/** What one page is told went of what it asked, by letter: one note each, with the last day. */
+class Went {
+  readonly #last = new Map<string, RemovedNote>();
+  add(removed: readonly RemovedNote[] = []): void {
+    for (const note of removed) {
+      const held = this.#last.get(note.document);
+      if (held === undefined || held.on < note.on) this.#last.set(note.document, note);
+    }
+  }
+  all(): readonly RemovedNote[] {
+    return [...this.#last.values()].sort((one, other) => (one.document < other.document ? -1 : 1));
+  }
+}
 /** Whether a version had begun by a day: `null` where what that rests on isn't stated. */
-function hasBegun(state: State, ctx: CallContext, norm: NormId, date: string): boolean | null {
+function hasBegun(state: State, ctx: CallContext, went: Went, norm: NormId, date: string): boolean | null {
   const asked = versionInForce(state.given.norms, ctx, { norm, date });
   if (!asked.ok) return false;
-  const { answer, reason } = asked.value.answer;
+  const { answer, reason, removed } = asked.value.answer;
+  went.add(removed);
   if (answer === "in_force") return true;
   if ("excludedBy" in reason) return reason.excludedBy === "end";
   if ("boundNotStated" in reason) return reason.boundNotStated === "end" ? true : null;
@@ -94,9 +109,17 @@ function hasBegun(state: State, ctx: CallContext, norm: NormId, date: string): b
 }
 /** Whether a portion of the policy was overridden on a day: `null` where that can't be told of it though it can of the
  *  whole. */
-function isOverridden(state: State, ctx: CallContext, norm: NormId, path: Portion, date: string): boolean | null {
+function isOverridden(
+  state: State,
+  ctx: CallContext,
+  went: Went,
+  norm: NormId,
+  path: Portion,
+  date: string,
+): boolean | null {
   const { norms } = state.given;
   const asked = inForce(norms, ctx, { norm, path, date });
+  if (asked.ok) went.add(asked.value.removed);
   if (!asked.ok || asked.value.answer !== "undetermined") return asked.ok && asked.value.answer === "overridden";
   const whole = inForce(norms, ctx, { norm, path: null, date });
   return whole.ok && whole.value.answer === "undetermined" ? false : null;
@@ -163,18 +186,22 @@ export async function versionsRun(
     if (typeof day !== "string") throw new TypeError(`following: a day was refused (${day.refused})`);
     return day;
   };
-  const heldChange = ({ before, now }: VersionServed): boolean | null => {
+  const changeHeld = ({ before, now }: VersionServed): Pick<C.PolicyVersion, "heldChange" | "removed"> => {
+    const went = new Went();
+    // A portion, a later version or what took the policy's place may itself have gone, and is asked nothing then.
+    went.add(policy.removed);
     const already = dayBefore(dayOf(before.at));
     const by = dayOf(now.at);
-    return any([
-      ...others.map((id) => beganBetween(hasBegun(state, ctx, id, by), hasBegun(state, ctx, id, already))),
-      ...paths.map((path) =>
-        beganBetween(isOverridden(state, ctx, policy.id, path, by), isOverridden(state, ctx, policy.id, path, already)),
-      ),
+    const begun = (id: NormId, date: string) => hasBegun(state, ctx, went, id, date);
+    const over = (path: Portion, date: string) => isOverridden(state, ctx, went, policy.id, path, date);
+    const heldChange = any([
+      ...others.map((id) => beganBetween(begun(id, by), begun(id, already))),
+      ...paths.map((path) => beganBetween(over(path, by), over(path, already))),
     ]);
+    return { heldChange, removed: went.all() };
   };
   const items = served.value.items.map(
-    (one): C.PolicyVersion => ({ before: one.before, now: one.now, judged: one.judged, heldChange: heldChange(one) }),
+    (one): C.PolicyVersion => ({ before: one.before, now: one.now, judged: one.judged, ...changeHeld(one) }),
   );
   return accept({ ...served.value, items });
 }

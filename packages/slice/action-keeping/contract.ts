@@ -62,7 +62,8 @@ import type {
   PositionCode,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { PlaceBasis } from "@civicsmith/kernel-instance";
 import type {
   CallContext,
   DryRunMismatch,
@@ -73,6 +74,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
@@ -216,8 +218,9 @@ export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;
 
 /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
  *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
- *  tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; the active
- *  profiles read as one; the context of the scheduler's own calls, which sees every project, for what is so and is
+ *  tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; what says, for a call that sees
+ *  a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as
+ *  one; the context of the scheduler's own calls, which sees every project, for what is so and is
  *  shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ActionKeepingStart = {
@@ -235,6 +238,7 @@ export type ActionKeepingStart = {
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly counselMatter: CounselMatterReader;
+  readonly passagesRemoved: (ctx: CallContext, document: InformationId) => EntryShown["passageRemoved"];
   readonly profiles: JurisdictionReader;
   readonly whole: () => CallContext;
   readonly clock: Clock;
@@ -332,12 +336,20 @@ export type AsWritten<T> = T extends Written
 // ---- what an action says ----
 
 /** The same as it is read, with whoever holds the office on the day asked, `null` where the record names nobody or the
- *  call may not see it. */
+ *  call may not see it; and as `holderRemoved` what the call is told went of who held it, with a passage of a letter
+ *  removed since, and the day (`HolderAt` of `substrate/organisations`), so that whoever is named holds it by what is
+ *  left. It is empty for anybody else, and no action keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
 // canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
 // canon:6rk4cv — A reporter's name is kept inside the team as the role's holder and never published by the system
 export type Addressee =
-  | { readonly is: "office"; readonly office: EntityId; readonly heldBy: EntityId | null }
+  | {
+      readonly is: "office";
+      readonly office: EntityId;
+      readonly heldBy: EntityId | null;
+      readonly holderRemoved: readonly RemovedNote[];
+    }
   | { readonly is: "press"; readonly role: Written; readonly outlet: EntityId; readonly name: Written | null }
   | { readonly is: "organization" | "civic_team"; readonly role: Written; readonly of: EntityId }
   | { readonly is: "audience"; readonly described: Written }
@@ -348,16 +360,19 @@ export type Addressee =
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type ActionKind = Branded<string, "ActionKind">;
 
-/** A kind a member can start: its key; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it seeks evidence, as the product's two requests do, and any kind a profile gives as a
- *  records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
- *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
- *  nothing. What of it is for one office is `kindForOffice`'s to say. */
+/** A kind a member can start: its key; what the active profiles call it (`label`), as the first that gives the kind
+ *  has it, `null` where they call it differently or none names it, as one of the product's own may be; its risk, as
+ *  the profile has it, `undetermined` where it is silent or the profiles disagree; whether it seeks evidence, as the
+ *  product's two requests do, and any kind a profile gives as a records request; whether the profile says that it
+ *  thanks; the name of its venue, whosever body that is for, or `null` where none is named; and whether a guide is
+ *  held for it. It is a fact about the place, and recommends nothing. What of it is for one office is
+ *  `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 export type KindShown = {
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly tier: RiskTier;
   readonly evidenceSeeking: boolean;
   readonly recognition: boolean;
@@ -435,7 +450,10 @@ export type VenueForOffice =
 
 /** A records law that a kind goes under, as the profile states it: its name, level and citation; whom it binds, in
  *  words, or `null`; and `null` where it binds the body that the kind is judged by, else why that can't be told
- *  (`untold`), when it is not offered as one that does. */
+ *  (`untold`), when it is not offered as one that does; and as `bases` what its entry rests on in each profile that
+ *  gives it so, such as where and on what day the law was read. What the profile says of whom it binds has a basis of its
+ *  own, which is not among them. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawForOffice = {
   readonly name: string;
@@ -443,6 +461,7 @@ export type LawForOffice = {
   readonly citation: string;
   readonly binds: string | null;
   readonly untold: ForOfficeUntold | null;
+  readonly bases: readonly PlaceBasis[];
 };
 
 /** Takes the hold, the call's context, a kind's key and whom an action of it speaks to, and returns what the active
@@ -590,11 +609,11 @@ export type PromiseShown = {
 // canon:9egx2d — The Action dashboard
 export type WhoseMove = "ours" | "theirs" | "nobody";
 
-/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind and name; whom
- *  it speaks to; how it stands and whose move it is; how it was resolved, or `null`; its risk; whether it is
- *  confidential; whether something it rests on, that the call may see, is undetermined, superseded or no longer
- *  finds a breach the action claims, of anything else `withheld` alone being said; whether any part is withheld; and
- *  who started it, and when. */
+/** An action as a list has it, but for its dates and holds: its id; its project, or `null`; its kind, with what the
+ *  profiles call that (`label` of `KindShown`), and its name; whom it speaks to; how it stands and whose move it is;
+ *  how it was resolved, or `null`; its risk; whether it is confidential; whether something it rests on, that the call
+ *  may see, is undetermined, superseded or no longer finds a breach the action claims, of anything else `withheld`
+ *  alone being said; whether any part is withheld; and who started it, and when. */
 // canon:mydh7q — Action
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:9egx2d — The Action dashboard
@@ -602,6 +621,7 @@ export type ActionBrief = {
   readonly action: ActionId;
   readonly project: Id<string> | null;
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly name: Written;
   readonly to: Addressee;
   readonly state: ActionState;
@@ -722,7 +742,12 @@ export type EntryIs = "sent" | "received" | "no_response";
  *  one taken back, and it is then pressure no more. `expunged` says that some of its words or names were removed for
  *  good, those of a receipt or a mark stated since among them: each that was reads `null`, and any other as it is.
  *  `withheld` says that something of it is kept from the call: a claim or what arose from it is then left out, and
- *  words or a thing read `null`. */
+ *  words or a thing read `null`. `passageRemoved` says, of a sending held by a document out of which a passage was taken
+ *  for good, that being of another document since expunged, on which days one was, by UTC, and the digest of the file as
+ *  it was sent, by which that is told again, `null` once the entry was taken back, since nothing was sent; else `null`, as where the call may not see the document, which keeps its
+ *  id. */
+// canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
@@ -767,6 +792,7 @@ export type EntryShown = {
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly expunged: boolean;
+  readonly passageRemoved: { readonly came: Sha256Hex | null; readonly removedOn: readonly string[] } | null;
   readonly withheld: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;
@@ -872,13 +898,15 @@ export const actionsHeld: (
   limit: number,
 ) => Outcome<ActionPage<ActionBrief>, PositionMalformed> = actionsHeldImpl;
 
-/** An action as a member who is invited to its project, and has not joined, sees it: its kind; the office, outlet or
- *  organization it speaks to, with no word a member wrote; and how it stands. */
+/** An action as a member who is invited to its project, and has not joined, sees it: its kind, with
+ *  what the profiles call that (`label` of `KindShown`); the office, outlet or organization it speaks to, with no word a
+ *  member wrote; and how it stands. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
 export type ActionOutline = {
   readonly action: ActionId;
   readonly kind: ActionKind;
+  readonly label: string | null;
   readonly to:
     | Extract<Addressee, { readonly is: "office" }>
     | { readonly is: "press" | "organization" | "civic_team"; readonly of: EntityId }
@@ -1370,7 +1398,7 @@ export const actionTimeline: (held: HeldActions) => TimelineSource = actionTimel
  *  day while no receipt is recorded, never the day it was sent in its place. What was asked is the first thing sent
  *  under the action that stands, and each whose stage is `request`: a reminder, or a later request to waive the fee or
  *  to reconsider, starts no such duty. A duty due by the rule on the decision of an appeal is started by each that asks
- *  to reconsider, and by nothing else. Asked for one item it answers that one, whatever its day. */
+ *  to reconsider, and by nothing else. A day that a document's receipt gives names that document. Asked for one item it answers that one, whatever its day. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request

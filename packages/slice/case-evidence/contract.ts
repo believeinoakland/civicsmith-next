@@ -71,6 +71,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -411,14 +412,24 @@ export const materialBehind: (evidencing: Evidencing, material: Id<string>) => r
  *  the member who says so now, and which of the two stands, in whole or in part, in no document (`undocumented`): on
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
- *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. */
+ *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. `removed`, of
+ *  two that name one thing: at either end the mention that a member chose went with a passage removed from a letter since,
+ *  and the machine's stands in its place: which letter, and the day (`EndMentions` of `substrate/ties`). It is this call's
+ *  alone: whoever keeps, publishes, digests or compares the rest leaves it out. What went of a duty or an event its own
+ *  package tells. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export type ConnectionBehind = {
   readonly target: Extract<LegTarget, { readonly kind: "derived_connection" }>;
   readonly documents: readonly Id<string>[];
   readonly withheld: boolean;
 } & (
-  | { readonly is: "named_alike"; readonly through: Id<string>; readonly rule: number }
+  | {
+      readonly is: "named_alike";
+      readonly through: Id<string>;
+      readonly rule: number;
+      readonly removed: readonly RemovedNote[];
+    }
   | {
       readonly is: "duty_met" | "power_used";
       readonly obligation: Id<string>;

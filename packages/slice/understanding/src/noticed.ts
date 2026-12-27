@@ -256,16 +256,22 @@ export function pageAfter<T>(
   const { at, key } = dated(last);
   return accept({ items, next: state.positionAt(list, JSON.stringify({ at, key })) });
 }
-const instanceShown = ({ at, rests, subject }: Instance): C.NoticedInstance => ({ subject, rests, at });
-/** What a finding says, as it is told now and kept with a decision. */
-const saidBy = (found: Found, instances = found.instances) => ({
-  instances: instances.slice(0, SHOWN).map(instanceShown),
+const instanceShown = ({ at, rests, removed, subject }: Instance): C.NoticedInstance => ({
+  ...{ subject, rests, at, removed },
+});
+/** What a finding says, as it is told now and kept with a decision; but for its instances. */
+const saidBy = (found: Found) => ({
   more: found.instances.length > SHOWN,
   derivation: found.derivation,
   denominator: found.denominator,
   falseAlarms: found.falseAlarms,
   grade: found.grade,
   level: found.level,
+});
+/** What is kept of it with a decision: nothing of what went since, which each call is told anew. */
+const saidKept = (found: Found, instances: readonly Instance[]): NonNullable<C.NoticedDecided["said"]> => ({
+  instances: instances.slice(0, SHOWN).map(({ at, rests, subject }) => ({ subject, rests, at })),
+  ...saidBy(found),
 });
 const identified = ({ check, key, project, source, version }: Named) => ({
   finding: key as C.NoticedKey,
@@ -276,7 +282,8 @@ const identified = ({ check, key, project, source, version }: Named) => ({
 });
 function findingShown(look: Look, found: Found, last: Decided | null): C.NoticedFinding {
   const decision = last === null ? null : decisionShown(look, last, found);
-  return { ...identified(found), ...saidBy(found), decision };
+  const instances = found.instances.slice(0, SHOWN).map(instanceShown);
+  return { ...identified(found), instances, ...saidBy(found), decision };
 }
 
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
@@ -469,7 +476,7 @@ function writeDecision(
   );
   runIn(
     tx,
-    sql`INSERT INTO ${SAID} (act, said, project) VALUES (${act}, ${JSON.stringify(saidBy(found, kept))}, ${project})`,
+    sql`INSERT INTO ${SAID} (act, said, project) VALUES (${act}, ${JSON.stringify(saidKept(found, kept))}, ${project})`,
   );
   for (const key of new Set(found.instances.map((one) => one.key)))
     runIn(tx, sql`INSERT INTO ${HAD} (act, instance, project) VALUES (${act}, ${key}, ${project})`);

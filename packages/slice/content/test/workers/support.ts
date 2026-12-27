@@ -774,6 +774,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     aboveName: ABOVE.name,
     aboveStore,
     aboveRecord,
+    recordKernel: record,
     clock,
     here,
     start,

@@ -792,10 +792,12 @@ export type SourceUnread = {
  *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
  *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
  *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
- *  that set them running, one of which may start none any more, or of those matched to them, without which one is met no
- *  more. It is empty for anybody else, and where nothing went. What went from the event that set an occurrence running,
- *  whose day may now be an older one, that occurrence says itself (`Occurrence.triggerRemoved`), wherever it is
- *  answered. */
+ *  that set them running, one of which may start none any more, or of the events and payments matched to them, without
+ *  which one is met no more. It is empty for anybody else, and where nothing went. What went from the event that set an
+ *  occurrence running, whose day may now be an older one, or from what it was matched to, that occurrence says itself
+ *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
+ *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
+ *  can't see each of its facts. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
@@ -1138,6 +1140,7 @@ export type Arising = {
     readonly key: OccurrenceKey;
     readonly trigger: OccurrenceTrigger;
     readonly triggerRemoved: Occurrence["triggerRemoved"];
+    readonly matchRemoved: Occurrence["matchRemoved"];
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
@@ -1197,10 +1200,17 @@ export type SetAgainst = {
 export type NotSetAgainst = "not_set_against";
 
 /** Takes an obligation and an accounting period (or `null`), and answers the money facts of what it reaches in that
- *  period, each set against each term it cites, with the entities whose facts could not all be read. */
+ *  period, each set against each term it cites, with the entities whose facts could not all be read; and as `removed`,
+ *  whatever period is asked for, what the call is told went of the facts of those it reaches (`factsWent` of
+ *  `substrate/money`), so that fewer are set against a term, or none. */
+// canon:tnxf4b — The removal of cited material is never silent
 export const setAgainst: Op<
   { readonly obligation: string; readonly period: unknown },
-  { readonly items: readonly SetAgainst[]; readonly unread: readonly EntityId[] },
+  {
+    readonly items: readonly SetAgainst[];
+    readonly unread: readonly EntityId[];
+    readonly removed: readonly RemovedNote[];
+  },
   ArgumentsMalformed | ObligationUnknown | NotSetAgainst | DateMalformed,
   "look"
 > = setAgainstImpl;

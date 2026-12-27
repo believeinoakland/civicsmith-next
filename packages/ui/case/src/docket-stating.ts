@@ -20,7 +20,17 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { type Chosen, type DocketView, editionSaid, editionsIn, isFiling, pickedIn, statedIn } from "./docket-seen.ts";
+import {
+  type Begins,
+  type Chosen,
+  type DocketView,
+  editionSaid,
+  editionsIn,
+  type Filing,
+  isFiling,
+  pickedIn,
+  statedIn,
+} from "./docket-seen.ts";
 import { findingDocument } from "./finding-document.ts";
 import type { Answer } from "./ops.ts";
 import { asked, choicesOf, formOf, line, missing, orNull, small, unreadSaid, valueIn } from "./parts.ts";
@@ -43,7 +53,7 @@ export type Preset = {
   readonly edition?: number;
   readonly picks: boolean;
   readonly chosen?: Chosen;
-  readonly starts?: Partial<Record<"name" | "received" | "origin" | "summary" | "says" | "on" | "note", string>>;
+  readonly starts?: Begins["starts"];
   /** Whether something the filing rests on is a document, where none is chosen here. */
   readonly rests?: boolean;
   /** Whether whoever files it has read already what its giver has to know. */
@@ -218,9 +228,10 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
   const named = subjects(view);
   const where = chosenAt(view, preset).where;
   const must = mustBeListed(kind, who);
-  const received = (valueIn(asked(view.readings.filed))?.given.items ?? []).filter(
-    ({ stands }) => stands.is === "received",
-  );
+  const shelf = isFiling(view.address.subject)
+    ? valueIn(valueIn(asked(view.readings.filingReceived))?.each[0])
+    : valueIn(asked(view.readings.filed))?.given;
+  const received = (shelf?.items ?? []).filter(({ stands }) => stands.is === "received");
   return [
     kind === "response" && preset.told !== true ? tellThem(view) : null,
     all.length === 1
@@ -440,12 +451,18 @@ export function stated(view: DocketView, preset: Preset, given: Given): FilingSt
   ) as FilingStated;
 }
 
+const yes = (is: boolean): string => (is ? "yes" : "no");
+/** What is kept of a filing whose words are gone, as what its form begins with: all else is stated anew. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const beginsKept = ({ kept }: Pick<Filing, "kept">): Begins =>
+  kept === null
+    ? { chosen: {}, starts: {} }
+    : {
+        chosen: { who: kept.who, contests: yes(kept.contests), where: kept.goes },
+        starts: { received: kept.received },
+      };
 /** What a filing states now, as the choices and the words that its form begins with. */
-export function beginsAs(states: FilingStated): {
-  readonly chosen: Chosen;
-  readonly starts: NonNullable<Preset["starts"]>;
-} {
-  const yes = (is: boolean): string => (is ? "yes" : "no");
+export function beginsAs(states: FilingStated): Begins {
   if (states.kind === "outcome" || states.kind === "disclosure")
     return {
       chosen: {
