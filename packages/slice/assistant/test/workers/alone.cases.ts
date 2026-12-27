@@ -486,7 +486,7 @@ export const Cases = casesObject({
     const back = await paused();
     await w.done("ann", attendRun, { run: back });
     await desk.next(held(back), null);
-    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [], movesAt: null });
+    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [], movesAt: null, payer: null });
     // The others are offered as they are now, in the same wait.
     const since = kept(back).work?.since;
     const other = {
@@ -497,7 +497,7 @@ export const Cases = casesObject({
     w.clock.advance(6 * MINUTE);
     await w.done("ann", attendRun, { run: back });
     await w.settle();
-    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [other], movesAt: null });
+    assert.deepEqual(kept(back).work?.wait, { for: "provider_down", others: [other], movesAt: null, payer: null });
     assert.equal(kept(back).work?.since, since);
   },
 
