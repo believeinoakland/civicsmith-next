@@ -59,7 +59,7 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
   );
   return [
     ...stated.norms.map((one) => {
-      const then = normThenWhole(state, stated, one);
+      const then = normThenWhole(state, eyes.ctx, stated, one);
       const named = then === null ? null : namingOf(then);
       const forces = [one.norm, ...versionsIn(one, named === null ? [] : [named]).others].map((version) =>
         forceOf(state, version, one.portion, day),

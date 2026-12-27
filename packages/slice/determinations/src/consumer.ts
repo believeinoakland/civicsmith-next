@@ -34,7 +34,7 @@ import { mayBeKept } from "./norms.ts";
 import { normKey, sameAct } from "./spelling.ts";
 import { standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
-import { DETERMINATION, JUDGED, KEPT, RESTATED, RESTS } from "./tables.ts";
+import { COMPARISON_WORDS, DETERMINATION, JUDGED, KEPT, RESTATED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
 import { takeAddresses, takeFromComparisons } from "./went.ts";
 
@@ -334,10 +334,12 @@ async function goRound(state: State, round: Round): Promise<void> {
   });
 }
 
-const hasAny = (state: State): boolean => state.row(sql`SELECT 1 AS one FROM ${DETERMINATION} LIMIT 1`) !== null;
+/** Whether anything is held that a round looks at: a determination, or a comparison, which names passages too. */
+const hasAny = (state: State): boolean =>
+  [DETERMINATION, COMPARISON_WORDS].some((table) => state.row(sql`SELECT 1 AS one FROM ${table} LIMIT 1`) !== null);
 /** When there is something to do: at once while a round is under way or owed, or a feed has more; else as the next
- *  round that looks at everything is due, which costs a team that determined anything one wake a day; and never where
- *  nothing was determined. */
+ *  round that looks at everything is due, which costs a team that determined or compared anything one wake a day; and never
+ *  where nothing was. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:aqe6nw — What a consumer costs a team
 function wanted(state: State, now: Instant): Instant | null {

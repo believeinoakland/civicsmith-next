@@ -64,9 +64,14 @@
 // Rule: the day of the act is `slice/norm-answers`', and so are for whom an answer counts, what was laid and what is
 // withheld of it. No rule of these is worked out here.
 //
-// Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call and handed on, by
-// `slice/norm-answers`, and again only if anything was written since. `within` is the context of the call in which
-// something without sight is asked, `null` or absent for none, by which that is found again.
+// Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call and handed on, however many
+// parts of an answer ask it, and again only if anything was written since. What a call may see and what is so are two
+// answers, kept apart. `within` is the context of the call in which something without sight is asked, `null` or absent for
+// none, by which that is found again.
+//
+// Rule: what a search finds of a cause. Its words only while the page would tell them to whoever sees the project: a norm
+// of a determination that isn't undetermined reads that it wasn't followed, and nothing it turns on is kept from any of
+// them. The consumer sees to it, so what a member lays moves it at the next firing.
 //
 // Rule: a line. Determinations that took one another's place are one line. What a breach of one did, and its cures, are
 // told on the pages here and go by its looks: `slice/breach-effects` keeps them, and answers what is asked of it through
@@ -586,7 +591,7 @@ export type CauseAsked = { readonly says: Wording; readonly shownBy: readonly Ev
 /** A cause is stated and nothing shows it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseUnshown = "cause_unshown";
-/** A cause is stated, and no norm reads `not_followed`: nothing fell short for it to explain. A cause stated while one did
+/** A cause is stated, and no norm reads `not_followed` to the call, as while the determination is undetermined: nothing fell short for it to explain. A cause stated while one did
  *  stays in the record, and is told as no cause while none does. No case could state one (`slice/case-judging`). */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type CauseOfNoBreach = "cause_of_no_breach";
@@ -798,7 +803,9 @@ export type FoundToLay = {
   readonly lays: LaidAsked;
 };
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
- *  `withheld` telling where one may that is withheld from it;
+ *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
+ *  the oldest first, whose words are held still, by which these can be removed for good (`expungeFromDeterminations`) though
+ *  no page gives them, and none while anything of a norm's answers is withheld from the call;
  *  `comparison`, the one it drew on, whether the machine prepared it, and what of it can still be laid; `supersedes` is the
  *  one it took the place of; `lookedAgain` each time a member looked again, and `fell` each time it read undetermined, by
  *  which causes, but for one about a thing the call may not see, `until` being `null` while it does; both the oldest
@@ -811,6 +818,7 @@ export type DeterminationHeld = Omit<DeterminationListed, "act" | "norms" | "sti
   readonly rests: readonly RestsOnHeld[];
   readonly norms: readonly NormShown[];
   readonly cause: { readonly says: Written; readonly shownBy: readonly Evidence[] } | null;
+  readonly causesSaid: readonly DeterminationActId[];
   readonly comparison: {
     readonly proposal: WorkProposalId;
     readonly machine: boolean;

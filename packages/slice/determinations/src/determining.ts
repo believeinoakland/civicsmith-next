@@ -47,7 +47,7 @@ import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
 import { copiesTakenOver, settledFrom } from "./shown.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
-import { pinIn, pinOf, stoodNow } from "./standing.ts";
+import { pinIn, pinOf, standingOf, stoodNow } from "./standing.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
 import { CAUSE } from "./tables.ts";
@@ -290,7 +290,9 @@ export const runStateCause: RunOf<typeof C.stateCause> = async (state, ctx, { de
     (tx, { kept, eyes }, pieces) => {
       const why = reasonOf(state, reason);
       if (!why.ok) return why;
-      const judged = cause === null ? accept(null) : judgeCause(eyes, pieces, cause, kept, kept.norms);
+      // While it is undetermined every norm of it reads so, and nothing is stated for a cause to explain.
+      const isLive = standingOf(state, kept).is === "live";
+      const judged = cause === null ? accept(null) : judgeCause(eyes, pieces, cause, kept, isLive ? kept.norms : []);
       if (!judged.ok) return judged;
       const texts: Texts = new Map([
         ["reason", why.value] as const,
