@@ -15,9 +15,13 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addAlias,
   addIdentifier,
+  concerns,
   declareRelation,
   ENTITIES_PACKAGE,
+  entitiesExpungedUnderHold,
   entitiesNamed,
+  entitiesResting,
+  entityByIdentifier,
   entityKinds,
   entityOf,
   entitySeen,
@@ -26,6 +30,9 @@ import {
   markReferencesStale,
   mentionAt,
   mentionsOf,
+  namingDocuments,
+  referencesIn,
+  referencesRemoved,
   registerEntityRows,
   relationsOf,
   reportWrongResolution,
@@ -34,6 +41,7 @@ import {
   startEntities,
   strongestByDocument,
   testify,
+  withdrawAlias,
   withdrawIdentifier,
 } from "../../contract.ts";
 import {
@@ -462,6 +470,209 @@ export const Cases = casesObject({
       assert.deepEqual([relationNow?.id, relationNow?.cites], [written.relation, null]);
       const left = tombstones(w.store, 0, 100).tombstones.filter(({ owner }) => owner === ENTITIES_PACKAGE.name);
       assert.ok(left.length > 0 && left.every(({ key }) => JSON.stringify(key) === JSON.stringify({ document: gone })));
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew": async (
+    s,
+  ) => {
+    const w = await world(s, { following: true });
+    assert.ok(w.following !== null);
+    const { document, expunge, givesWay, fire, holds } = w.following;
+    const DAY = 86_400_000;
+    const [letter, confidence, court] = [document(), document(), document()];
+    const pat = await entity(w, "person", "Pat Lee");
+    const firm = await entity(w, "body", "Harbor Supply");
+    /** What a reading of the letter gives, a member's word on it, and what a member takes from it. */
+    const reads = async (number: string) => {
+      const named = ref(letter, "Pat Lee");
+      value(await act(w, resolve, { document: letter, references: [named, ref(letter, `Mx Nobody ${number}`)] }));
+      const report = { document: letter, reference: named, entity: pat, reason: `Not her ${number}.` };
+      value(await act(w, reportWrongResolution, report));
+      const basis = onPage(letter, 6);
+      value(await act(w, addIdentifier, { entity: firm, space: "vendor", value: number, valid: null, basis }));
+      const ends = { from: pat, to: firm, kind: "member_of", justification: "She said so.", cites: onPage(letter, 8) };
+      return value(await act(w, declareRelation, ends)).written.relation;
+    };
+    /** All that the reads answer of the letter: its references, who it names, the numbers it gives, and what cites it. */
+    const shown = async () => {
+      const relations = value(await act(w, relationsOf, { entity: firm }));
+      const concerned = value(await act(w, concerns, { entity: pat, after: null, limit: 10 })).items;
+      const naming = value(await act(w, namingDocuments, { entity: pat, after: null, limit: 10 })).items;
+      const walked = value(
+        neighbours(w.reader, w.ctx.ann, ENTITIES_PACKAGE.name, {
+          node: letter,
+          kinds: null,
+          at: AT,
+          after: null,
+          limit: 10,
+        }),
+      );
+      const numbers = identifiersHeld(w.entities, firm)?.map((one) => one.value) ?? [];
+      const byNumber = { space: "vendor", value: "V-12", at: "2026-06-01" };
+      const read = {
+        held: referencesIn(w.entities, w.ctx.ann, letter).map((one) => one.reference.text),
+        numbers: numbers.concat(value(entityOf(w.entities, w.ctx.ann, firm)).identifiers.map((one) => one.value)),
+        cited: relations.filter((one) => one.cites !== null).map((one) => one.id),
+        seen: [entitySeen(w.entities, w.ctx.ann, pat), entitySeen(w.entities, w.ctx.ann, firm)],
+      };
+      const [mention] = value(mentionsOf(w.entities, w.ctx.ann, letter, pat, 10)).mentions;
+      const isNamed = [concerned.length, naming.length, walked.items.length, mention === undefined ? 0 : 1];
+      const found = value(await act(w, entityByIdentifier, byNumber)).found;
+      return {
+        ...read,
+        isNamed,
+        found,
+        since: concerned[0]?.since ?? null,
+        resting: entitiesResting(w.entities)([letter]),
+      };
+    };
+    const NOTHING = {
+      ...{ held: [], numbers: [], cited: [], seen: [false, false], isNamed: [0, 0, 0, 0], found: "none" },
+      ...{ since: null, resting: [] },
+    };
+    const feed = (after: ReturnType<typeof resolutionsChangedAfter>["next"]) =>
+      resolutionsChangedAfter(w.entities, after, 10);
+    /** The days on which a call is told that something went: of the firm's numbers, of the documents that concern Pat, of
+     *  what each relation cites, and of the letter's references. */
+    const notes = async (ctx: CallContext) => {
+      const relations = value(await act(w, relationsOf, { entity: firm }, ctx));
+      const page = { entity: pat, after: null, limit: 10 };
+      const letters = await act(w, referencesRemoved, { document: letter }, ctx);
+      const told = [
+        value(entityOf(w.entities, ctx, firm)).removed,
+        value(await act(w, concerns, page, ctx)).removed,
+        value(await act(w, namingDocuments, page, ctx)).removed,
+        ...relations.map((one) => one.removed),
+        letters.ok ? letters.value.removed : [],
+      ];
+      return told.map((of) =>
+        of.map((one) => (one.went === "passage" && one.document === letter ? one.on : "another")).join(),
+      );
+    };
+    const UNTOLD = ["", "", "", "", ""];
+
+    // Read, and the file gives way on a confidence that a hold stops: hidden before any run, and told once by one.
+    const old = await reads("V-000012");
+    const before = await shown();
+    assert.deepEqual(before.held, ["Pat Lee", "Mx Nobody V-000012"]);
+    assert.deepEqual([before.numbers, before.cited, before.found], [["V-12", "V-12"], [old], "entity"]);
+    assert.deepEqual([before.seen, before.isNamed, before.resting.length], [[true, true], [1, 1, 1, 1], 2]);
+    assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
+    await expunge(confidence, { ground: "confidential" });
+    await expunge(court, { ground: "court_order", order: "Order 14" });
+    w.clock.advance(DAY);
+    const from = feed(null).next;
+    await givesWay(letter, confidence);
+    assert.deepEqual(await shown(), NOTHING);
+    // Whoever could not see the document removed is told of the letter alone, and on nobody's page.
+    const [first, second] = ["2026-12-22", "2026-12-23"];
+    const FIRST = [first, first, first, first, first];
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [FIRST, ["", "", "", "", first]]);
+    // Every text counts as kept inside the team here, so whoever is no member is told on what members state alone.
+    assert.deepEqual(await notes(w.ctx.assistant), [first, "", "", first, ""]);
+    holds.add(letter);
+    await fire();
+    assert.deepEqual(await notes(w.ctx.ann), FIRST);
+    const told = feed(from);
+    assert.deepEqual(told.entities, [pat, firm].sort());
+    assert.ok(heldIn(s, "Not her V-000012.").length > 0, "a hold keeps the rows");
+
+    // The same is read in the copy, in the very millisecond in which the file gave way: a row of its own for each.
+    const again = await reads("V-000012");
+    const now = await shown();
+    assert.deepEqual({ ...now, since: null }, { ...before, cited: [again], resting: [firm, again], since: null });
+    assert.notEqual(now.since, before.since);
+    assert.deepEqual(
+      await notes(w.ctx.ann),
+      [first, first, first, first, "", first],
+      "a list read again keeps its note",
+    );
+
+    // No hold stops a court's order: what was read in both files goes with the second, and neither is told again.
+    const told2 = feed(told.next);
+    w.clock.advance(DAY / 2);
+    w.clock.advance(DAY / 2);
+    await givesWay(letter, court);
+    assert.deepEqual(await shown(), NOTHING);
+    const LAST = [second, second, second, first, second, second];
+    const OPEN = [second, second, second, "", second, second];
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [LAST, OPEN]);
+    const third = await reads("V-000013");
+    const last = feed(told2.next).next;
+    await fire();
+    assert.deepEqual(feed(last).entities, [pat, firm].sort(), "told of what the second file alone gave");
+    assert.deepEqual(
+      ["V-000012", "Not her V-000012."].flatMap((text) => heldIn(s, text)),
+      [],
+    );
+    // What is told is the same once the rows are gone.
+    assert.deepEqual(
+      [await notes(w.ctx.ann), await notes(w.ctx.bo)],
+      [LAST, OPEN].map((told) => [...told.slice(0, 5), "", second]),
+    );
+    const left = await shown();
+    assert.deepEqual([left.numbers, left.cited, left.isNamed], [["V-13", "V-13"], [third], [1, 1, 1, 1]]);
+    assert.equal(value(await act(w, relationsOf, { entity: firm })).length, 3, "what a member declared stays");
+    const over = entitiesExpungedUnderHold(w.entities, null, 10).expunged.map((one) => [
+      one.over,
+      one.ground,
+      one.hold,
+    ]);
+    assert.deepEqual(over, [
+      [letter, "court_order", "in_place"],
+      [letter, "court_order", "in_place"],
+    ]);
+
+    // The letter is deleted: nothing of it is answered though no run has taken it yet, and then it goes.
+    holds.clear();
+    await expunge(letter, { ground: "unlawful_to_hold" });
+    assert.deepEqual([identifiersHeld(w.entities, firm), (await shown()).found], [[], "none"]);
+    await fire();
+    assert.deepEqual(await notes(w.ctx.ann), [...UNTOLD, "", ""]);
+    assert.deepEqual(
+      ["V-000013", "Not her V-000013."].flatMap((text) => heldIn(s, text)),
+      [],
+    );
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "that a document named an entity by an alias given later, and that an identifier went, is told alike under a hold and without one, whatever a member withdraws after":
+    async (s) => {
+      for (const isKept of [false, true]) {
+        const w = await world(s, { following: true });
+        assert.ok(w.following !== null);
+        const { document, expunge, givesWay, fire, holds } = w.following;
+        const [letter, gone] = [document(), document()];
+        const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Harbor Supply")];
+        const number = { entity: firm, space: "vendor", value: "V-000012" };
+        const states = async () =>
+          value(await act(w, addIdentifier, { ...number, valid: null, basis: onPage(letter, 6) }));
+        const told = async () => {
+          const naming = value(await act(w, namingDocuments, { entity: pat, after: null, limit: 10 }));
+          const { identifiers, removed } = value(entityOf(w.entities, w.ctx.ann, firm));
+          return [naming.items.length, naming.removed.length, identifiers.length, removed.length];
+        };
+        value(await act(w, resolve, { document: letter, references: [ref(letter, "P. Lee")] }));
+        value(await act(w, addAlias, { entity: pat, alias: "P. Lee" }));
+        await states();
+        assert.deepEqual(await told(), [1, 0, 1, 0]);
+        await expunge(gone, { ground: "confidential" });
+        w.clock.advance(86_400_000);
+        await givesWay(letter, gone);
+        assert.deepEqual(await told(), [0, 1, 0, 1]);
+        if (isKept) holds.add(letter);
+        await fire();
+        w.clock.advance(1000);
+        await states();
+        value(await act(w, withdrawIdentifier, { ...number, reason: "Not theirs." }));
+        value(await act(w, withdrawAlias, { entity: pat, alias: "P. Lee", reason: "Not hers." }));
+        assert.deepEqual(await told(), [0, 1, 0, 1]);
+        await s.storage.deleteAll();
+      }
     },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it

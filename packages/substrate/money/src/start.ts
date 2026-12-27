@@ -26,7 +26,7 @@ import {
   proposeToMoneyRun,
   setAsideMoneyProposalRun,
 } from "./proposals.ts";
-import { factLabelsOfRun, factsFromPassageRun, moneyOfRun, readFactRun } from "./reads.ts";
+import { factLabelsOfRun, factsFromPassageRun, factsRemovedRun, moneyOfRun, readFactRun } from "./reads.ts";
 import { attestFigureRun, recordFactRun, withdrawFactRun, writeFactsFromTableRun } from "./record.ts";
 import { actInSetRun, createSetRun, readSetRun, setsOfRun } from "./sets.ts";
 import { stateStandingRun } from "./standing.ts";
@@ -82,6 +82,7 @@ export function startMoney(
     provide(D.readFact, readFactRun),
     provide(D.moneyOf, moneyOfRun),
     provide(D.factsFromPassage, factsFromPassageRun),
+    provide(D.factsRemoved, factsRemovedRun),
     provide(D.factLabelsOf, factLabelsOfRun),
     provide(D.createSet, createSetRun),
     provide(D.actInSet, actInSetRun),

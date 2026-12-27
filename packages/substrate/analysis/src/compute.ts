@@ -30,12 +30,14 @@ import {
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds } from "@civicsmith/substrate-norm-binding";
 import { inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
+  Calculation,
   CalculationKind,
   FiguresChosen,
   GradeFacts,
@@ -75,6 +77,7 @@ import {
   stepNamed,
   textRefused,
 } from "./refusals.ts";
+import { oneEach } from "./removed.ts";
 import { type EvaluationRead, identifierReader, type Kept, noting, settingsOf } from "./settings.ts";
 import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -575,6 +578,24 @@ function targetReading(
   const why =
     answer !== null && answer.ok && answer.value.answer === "undetermined" ? answer.value.why : "date_undetermined";
   return read({ binds: "undetermined", comparison, why });
+}
+
+/** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
+ *  body it was read for, as each is answered now: a result and a reading are kept as they were made, alike for every
+ *  reader. Nothing where no norm is the threshold. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function targetRemoved(
+  state: AnalysisState,
+  ctx: CallContext,
+  { target, threshold, period }: Pick<Calculation, "target" | "threshold" | "period">,
+): Pick<Calculation, "targetRemoved"> {
+  const date = threshold !== null && "norm" in threshold ? lastDay(period) : null;
+  if (threshold === null || !("norm" in threshold) || date === null) return {};
+  if (bundlesGaveWay(state.record, ctx).size === 0) return { targetRemoved: [] };
+  const force = inForce(state.norms, ctx, { ...threshold, date });
+  const bound = target === null ? null : binds(state.bindings, ctx, { norm: target.norm, body: target.body, date });
+  const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
+  return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
 }
 
 // ---- the passages ----

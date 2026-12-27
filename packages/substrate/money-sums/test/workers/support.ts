@@ -35,15 +35,18 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -51,6 +54,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -99,6 +103,7 @@ import {
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
+  type DatedFactId,
   type Event,
   holdEvent,
   recordDatedFacts,
@@ -256,6 +261,10 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether a litigation hold stands, whatever is asked of. */
   readonly holds: { stands: boolean };
+  /** What is done once, while the record next answers whether a document holds a passage. */
+  readonly meanwhile: { run: (() => Promise<void>) | null };
+  /** The operation by which the package that owns documents puts another file in the place of one's. */
+  readonly replaces: MechanicalOperation;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
   /** The documents whose text is kept inside the team. */
@@ -294,7 +303,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   value(registerUseReader(record, () => ({ use: "released" })));
-  value(registerPassageReader(record, () => ({ ok: true, within: "inside" })));
+  const meanwhile: World["meanwhile"] = { run: null };
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(record, (who) => who.caller === actor("ann")));
+  value(
+    registerPassageReader(record, async () => {
+      const { run } = meanwhile;
+      meanwhile.run = null;
+      await run?.();
+      return { ok: true, within: "inside" };
+    }),
+  );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -317,6 +336,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replaces = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const inquiries = {
     store: value(bindPackage(store, INQUIRIES)),
     hold: value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE])),
@@ -474,6 +494,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiries,
     ctx,
     holds,
+    meanwhile,
+    replaces,
     hypotheses,
     keptTexts,
     contributors,
@@ -609,15 +631,38 @@ export async function expunged(w: World, document: string, ground: ExpungeGround
   );
 }
 
+/** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const bundle = document as Id<string>;
+  const file = { held: "large", path: "copy.txt", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        const asked = { bundle, follows: follows as Id<string>, file, operation: w.replaces, hold };
+        value(replaceOriginal(docs, tx, w.ctx.admin, asked));
+        return cascade(docs, tx, w.ctx.admin, { cause: "source_status", source: bundle });
+      }),
+    ),
+  );
+}
+
 /** A document that states the day it was issued on. */
 export async function issued(w: World, day: string): Promise<string> {
   const doc = document(w);
-  await wrote(w, recordDatedFacts, {
+  await dated(w, doc, day);
+  return doc;
+}
+
+/** Holds a day that a document states as its own, drawn for an inquiry that cites it; answers the dated fact's id. */
+export async function dated(w: World, doc: string, day: string): Promise<DatedFactId> {
+  const [fact] = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: bundle(w.inquiries, w, "inquiry", true, [doc]),
     facts: [{ passage: onPage(doc), kind: "issued", value: day, method: "a member's reading", grade: "B" }],
   });
-  return doc;
+  return fact?.id ?? assert.fail("a day is held");
 }
 
 /** Says of facts that they state one figure, or each a figure of its own. */

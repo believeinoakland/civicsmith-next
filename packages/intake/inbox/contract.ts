@@ -74,6 +74,7 @@ import type {
   Capturing,
   HeldOpenly,
   InformationId,
+  LetterAsSent,
   LetterMalformed,
   LimitRefused,
   PositionMalformed,
@@ -541,7 +542,8 @@ export type FileItemCode =
   | PurposeUnknown
   | OverLimit
   | LimitRefused
-  | HeldOpenly;
+  | HeldOpenly
+  | LetterAsSent;
 
 /** The document an item's file became; the name of the arrival by which it came, the same however often it is asked;
  *  and whether the record held the document already. The name is for the item's owner to keep, and `withdrawnOf` of

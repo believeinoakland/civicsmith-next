@@ -1362,15 +1362,20 @@ export const fitLinks: (
 ) => void = fitLinksImpl;
 
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
- *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its digests, the
+ *  it is, what the litigation hold's check answered of it, and whether the document goes or its file alone, the document
+ *  staying under its id. Of a document it removes what is held of it here: its digests, the
  *  page as it looked, its links with their verdicts, its folder, its set-asides, declarations, reasons for which it was
  *  brought in, accounts and suggestions, and, where it is the one in hand, who recorded or withdrew a match of it. Of a
  *  match with another in hand, the edge and its acts are that one's and stay with it, and are told to nobody
  *  (`matchesRecorded`). So does a verdict on another page's link that rests on it: it stays that page's, keeps the bare id
  *  alone of the document removed, and is told to nobody (`linksOf`, `linkVerdicts`); the page's links are judged anew.
  *  What repeated it is judged anew too. The file of the page as it looked goes from the
- *  store at the consumer's next run (`startReview`), since nothing is awaited here. It is a part of `expungeDocument`
- *  of `intake/withholding`, which alone calls it and has judged the ground and the hold. A throw undoes the whole
+ *  store at the consumer's next run (`startReview`), since nothing is awaited here. Of a file it removes what was read
+ *  or made of that: the digests, the page as it looked, the links with their verdicts and what a member said of one,
+ *  and the suggestions, whose reasons a machine drew from it. All else stays, its set-asides, declarations, reasons and
+ *  accounts among it, and the digests are made anew as another file takes the place. It is a part of
+ *  `expungeDocument` and `removePassage` of `intake/withholding`, which alone calls it and has judged the ground and the
+ *  hold. A throw undoes the whole
  *  removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1381,6 +1386,7 @@ export const forgetReviewed: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes: "document" | "file",
 ) => void = forgetReviewedImpl;
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and

@@ -14,7 +14,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
-import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
+import type { AsJson, EntityId, Removed } from "@civicsmith/substrate-entities";
 import type { CitationRefused, ContactInText } from "@civicsmith/substrate-organisations";
 import type { PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
@@ -32,10 +32,11 @@ import {
   ROW_ID,
 } from "./declare.ts";
 import { type Fingerprint, type Pair, readyPair, type Sealed, testerOf, unseal } from "./fingerprint.ts";
+import { factsGone } from "./notes.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberReason, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { personOf } from "./sight.ts";
-import { type PeopleState, runIn } from "./state.ts";
+import { type PeopleState, runIn, type Standing } from "./state.ts";
 import {
   CONTACT,
   PERSON_FACT,
@@ -53,10 +54,20 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 const SINGLE_READING: Grade = { scale: "capture", letter: "C" };
 
-/** A person fact as the call reads it, or `null` where the call may not see its cited document. */
+/** Whether what a person fact was read from still stands, whoever may see it. */
+export const factStands = (row: Row, stands: Standing): boolean =>
+  stands(text(row.document), text(row.made_at) as Instant);
+
+/** A person fact as the call reads it, or `null` where what it was read from stands no more, or the call may not see its
+ *  cited document. A read of many facts gives all of them one `stands`. */
 // canon:b9k6ym — Person fact
-export function factView(state: PeopleState, ctx: CallContext, row: Row): PersonFact | null {
-  if (!state.sees(ctx, text(row.document))) return null;
+export function factView(
+  state: PeopleState,
+  ctx: CallContext,
+  row: Row,
+  stands: Standing = state.standing(),
+): PersonFact | null {
+  if (!state.sees(ctx, text(row.document)) || !factStands(row, stands)) return null;
   return {
     id: text(row.id) as PersonFactId,
     person: text(row.person) as EntityId,
@@ -99,8 +110,9 @@ export function factRow(
 /** A person's facts as the call sees them, withdrawn ones included, in the order recorded; of two tables' recorded at
  *  one instant, a contact comes last. */
 export function factsOfPerson(state: PeopleState, ctx: CallContext, person: string): readonly PersonFact[] {
+  const stands = state.standing();
   return PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT * FROM ${table} WHERE person = ${person} ORDER BY seq`))
-    .map((row) => factView(state, ctx, row))
+    .map((row) => factView(state, ctx, row, stands))
     .filter((fact): fact is PersonFact => fact !== null)
     .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
@@ -140,9 +152,10 @@ export async function recordPersonFactRun(
   if (contact !== null) return refuse(contact, aboutField("value"));
   const valid = judgeValidity(state, args.value.valid);
   if (valid === null) return refuse("validity_malformed");
-  const cited = await citePassage(state.record, ctx, stated);
+  const cited = await citePassage(state, ctx, stated);
   if (!cited.ok) return cited;
-  const cites = cited.value;
+  if (!cited.value.isOfNow()) return recordPersonFactRun(state, ctx, given);
+  const cites = cited.value.passage;
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
   const kind = args.value.kind;
@@ -152,7 +165,7 @@ export async function recordPersonFactRun(
     const id = must(allocate(tx, PERSON_FACT_ID, state.year(), null), "a person fact's id") as PersonFactId;
     runIn(
       tx,
-      sql`INSERT INTO ${tableOf(kind)} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${tableOf(kind)} (id, person, kind, value, valid, cites, document, author, made_at) VALUES (${id}, ${person.id}, ${kind}, ${value}, ${JSON.stringify(valid)}, ${JSON.stringify(cites)}, ${cites.document}, ${ctx.caller}, ${state.readAt(cites.document)})`,
     );
     return accept({ fact: id });
   });
@@ -192,6 +205,20 @@ export async function personFactsOfRun(
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
   return accept(factsOfPerson(state, ctx, person.id));
+}
+
+/** What the call is told went from a person's facts, for whatever shows them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export async function personFactsRemovedRun(
+  state: PeopleState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Removed, "arguments_malformed" | "entity_refused"> {
+  const args = parsePersonArgs(given);
+  if (!args.ok) return args;
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
+  return accept({ removed: factsGone(state, ctx, person.id) });
 }
 
 /** Moves a governing link among those replaced, as it stood; what it is replaced by is the caller's to say. */

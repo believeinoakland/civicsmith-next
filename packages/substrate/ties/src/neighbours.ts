@@ -18,7 +18,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import { rederivePair } from "./derive.ts";
 import { toldTo } from "./kept.ts";
 import { refuse } from "./outcome.ts";
-import { type TiesState, text } from "./state.ts";
+import { placedAt, type TiesState, text } from "./state.ts";
 import { PLACEMENT } from "./tables.ts";
 
 /** Ties dates none of its connections: a connection holds over no stated period, so at any moment asked it is
@@ -79,11 +79,12 @@ function placements(
   at: boolean,
   memo: Map<string, boolean>,
 ): Relationship[] {
+  const stands = state.standing();
   return state
     .rows(
-      sql`SELECT theme, target_key, document, placed_by FROM ${PLACEMENT} WHERE (document = ${node} OR theme = ${node}) AND standing = 'member' AND ended IS NULL ORDER BY seq`,
+      sql`SELECT theme, target_key, document, placed_by, placed_at FROM ${PLACEMENT} WHERE (document = ${node} OR theme = ${node}) AND standing = 'member' AND ended IS NULL ORDER BY seq`,
     )
-    .filter((row) => state.sees(ctx, text(row.document), memo))
+    .filter((row) => state.sees(ctx, text(row.document), memo) && stands(text(row.document), placedAt(row)))
     .map((row) => ({
       id: `${text(row.theme)}:${text(row.target_key)}` as RelationshipId,
       from: text(row.document) as Id<string>,

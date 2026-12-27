@@ -1,11 +1,13 @@
-// Who may see a proposal: only a viewer who may fully see its project and see every passage, norm and event it names. By
+// Who may see a proposal: only a viewer who may fully see its project and see every passage, norm and event it names,
+// and nobody once a passage it names stands no more. By
 // it the reads of proposals answer one, and whatever a proposal was taken up as names it.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { DetailPart } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { json, textOrNull } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { type BindingState, fullySees } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 
@@ -41,6 +43,16 @@ export function named(
   return { norms: [i.norm, i.by.norm], passages: [i.cites], events: [] };
 }
 
+/** What a proposal's row names, or `null` once a passage of it says no more what was read there as it was proposed. */
+export function namedStanding(state: BindingState, row: Row): ReturnType<typeof named> | null {
+  // What it proposed cited a document that is expunged, or a file that gave way.
+  if (row.proposal === "null") return null;
+  const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
+  const names = named(json<C.NormsProposal>(row.proposal), parts);
+  const at = text(row.made_at) as Instant;
+  return names.passages.every((one) => state.stands(one, at)) ? names : null;
+}
+
 /** Whether the viewer may see the proposal's row: its project fully, and every passage, norm and event it names, its
  *  detail's included. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
@@ -48,11 +60,9 @@ export function named(
 export function proposalSeen(state: BindingState, ctx: CallContext, row: Row): boolean {
   const project = textOrNull(row.project);
   if (project !== null && !fullySees(ctx, project)) return false;
-  // What it proposed cited a document that is expunged.
-  if (row.proposal === "null") return false;
-  const parts = row.names === null ? [] : json<readonly DetailPart[]>(row.names);
-  const names = named(json<C.NormsProposal>(row.proposal), parts);
+  const names = namedStanding(state, row);
   return (
+    names !== null &&
     names.norms.every((norm) => state.sees(ctx, norm)) &&
     names.passages.every((one) => state.sees(ctx, one.document)) &&
     names.events.every((one) => state.seesEvent(ctx, one))

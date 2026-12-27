@@ -1,6 +1,7 @@
 // What a refusal tells beyond its code, for whoever has to put right what was refused: which field, which limit, why the
 // one named can't owe it. A field and a reason are codes, whose words stand at the edge with this package's others.
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type PackageName, parsePackageName } from "@civicsmith/kernel-store";
 import { type amountNamed, TEXT_MAX } from "@civicsmith/substrate-obligation-forms";
 import { must } from "./outcome.ts";
@@ -33,6 +34,13 @@ export type ObligorFault =
 export const tells = (...facts: readonly RefusalFact[]): OffendingItems => ({ facts });
 
 export const field = (code: Field): RefusalFact => ({ name: "field", code });
+/** What the call is told went of what was judged, each letter with the day. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const wentFrom = (removed: readonly RemovedNote[]): readonly RefusalFact[] =>
+  removed.flatMap(({ document, on }) => [
+    { name: "removed_from", value: document },
+    { name: "removed_on", value: on },
+  ]);
 export const fault = (code: ObligorFault): RefusalFact => ({ name: "reason", code });
 export const timeFault = (code: string): RefusalFact => ({ name: "reason", code, owner: CIVIL_TIME });
 

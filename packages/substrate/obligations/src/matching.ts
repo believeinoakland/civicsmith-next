@@ -63,6 +63,9 @@ export async function matchRun(
   const found = await triggerNamed(state, ctx, held, a.occurrence as OccurrenceKey, state.now());
   // canon:8ghvb1 — Undetermined is a first-class answer
   if (found.trigger === null) return refuse(found.unread.length > 0 ? "occurrence_unread" : "occurrence_unknown");
+  // What the occurrence's key was made of may have gone while it was looked for.
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  if (seenHeld(state, ctx, id) === null) return refuse("obligation_unknown");
   if (a.event !== null && !eventOf(state.time, ctx, a.event).ok) return refuse("event_unknown");
   if (a.exception !== null && (a.exception < 0 || a.exception >= fields.exceptions.length))
     return refuse("exception_unknown");

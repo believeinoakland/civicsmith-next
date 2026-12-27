@@ -20,7 +20,9 @@ import {
   document,
   entity,
   event,
+  expungeDocument,
   finding,
+  givesWay,
   PROJECT_A,
   testimony,
   type World,
@@ -150,4 +152,21 @@ export const Cases = casesObject({
     assert.deepEqual(of(goes.id, absorbed.id, "ACT-2024-0007", part.id), ["goes", "goes", "goes", "goes"]);
     assert.deepEqual(of(naming.id, apart.id, unseen.id, "EVT-2026-9999"), ["loses", "apart", "hidden", "apart"]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a letter's old file is told still to rest on the letter once that is expunged, and is hidden as it is limited":
+    async (s) => {
+      const w = await world(s);
+      const [letter, other] = [document(w), document(w)];
+      const [goes, both] = [await eventIn(w, letter), await eventIn(w, other)];
+      const fact = await datedFact(w, letter, "2026-11-03");
+      await wrote(w, attest, { event: both.id, attestation: { datedFact: fact.id, passage: null } });
+      await givesWay(w, letter, { ground: "unlawful_to_hold" });
+      const of = (within = limited(letter).within) =>
+        [goes.id, both.id].map(eventsOutside(w.time, { ...limited(letter), within }));
+      assert.deepEqual(of(), ["hidden", "apart"]);
+      for (const one of [letter, other]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      assert.deepEqual(of([]), ["goes", "loses"]);
+    },
 });

@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
-import { purgedBundle } from "@civicsmith/kernel-record";
+import { purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { countedThrough } from "@civicsmith/substrate-datasets";
 import { type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
@@ -121,7 +121,8 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
 
 /** Whether the call may be told that a calculation went: one that could see all that stood behind it, each table by any
  *  of its declarations, and each project that anything of it was made in. A document deleted since is judged by whom it
- *  was limited to, and an id that went with one by the documents that were deleted as it did. */
+ *  was limited to, one that stays, though its file gave way, by who sees it, and an id that went with either by those
+ *  that it went with. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:m3nb22 — A count is a disclosure
@@ -155,7 +156,11 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
     if (own !== undefined)
       return own.limited_to !== null && seenOrGone(state.time, ctx, id as Id<string>, json<LimitedTo>(own.limited_to));
     const names = kept.map(({ ref }) => text(ref)).filter((ref) => ref !== LOOKED);
-    return names.length > 0 && names.every(could);
+    if (names.length > 0) return names.every(could);
+    // One deleted that the consumer hasn't come to yet is judged as it will be noted.
+    const document = id as Id<string>;
+    if (purgedBundle(state.record, document) || wholeExpunging(state.record, document) === null) return false;
+    return seenOrGone(state.time, ctx, document, limitedTo(state.time, document));
   };
   return ctx.class === "scheduler" || could(calculation);
 }

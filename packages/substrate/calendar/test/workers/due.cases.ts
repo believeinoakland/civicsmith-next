@@ -772,8 +772,10 @@ export const Cases = casesObject({
       });
       const told = async (ask: unknown) => {
         const answer = value(await act(w, proposeDeadline, { ask })) as unknown as Record<string, unknown>;
+        const { removed, ...rest } = answer;
         const { runtime: _, ...trace } = answer.trace as Record<string, unknown>;
-        return { ...answer, trace };
+        assert.deepEqual(removed, [], "counted from no event");
+        return { ...rest, trace };
       };
       // Christmas Day is closed on this calendar, and the day stated stands all the same.
       const law = { basisKind: "rule", statedBy: "law" };

@@ -51,6 +51,7 @@ export const DATASETS_READINGS: OwnerReadings = Object.freeze({
     [VISIT.name]: SAYS_NOTHING,
     [HELD_LIST.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

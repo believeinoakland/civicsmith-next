@@ -4,7 +4,7 @@
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { readPassage } from "@civicsmith/kernel-passages";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { heldAndVisible, type VersionKey } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import { isMember } from "./events.ts";
@@ -12,6 +12,12 @@ import { accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text, uncheckedBound } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT } from "./tables.ts";
+
+/** Passages judged: for each the bound the record could not check, or `null`; and whether each was judged by the version
+ *  its document has now, which an act asks in the turn in which it writes. A file may give way while a passage is read, and
+ *  what is made of the old one after that would be taken for what the new one says. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly bounds: readonly (UncheckedBound | null)[]; readonly isOfNow: () => boolean };
 
 type Answer<T> = Promise<Outcome<T, CitationRefused, OffendingItems>>;
 
@@ -45,7 +51,7 @@ export async function mayCite(
   ctx: CallContext,
   cited: readonly (CitedPassage | null)[],
   documents: readonly string[] = [],
-): Answer<readonly (UncheckedBound | null)[]> {
+): Answer<Judged> {
   const seen = cited.map((one) => (one !== null && state.sees(ctx, one.document) ? one : null));
   const keys = seen.map((one) => (one === null ? null : canonicalJson(one as unknown as JsonValue)));
   const distinct = new Map(seen.flatMap((one, i) => (one === null ? [] : [[keys[i], one] as const])));
@@ -65,33 +71,40 @@ export async function mayCite(
     })),
   );
   const unchecked = new Map<string | null | undefined, UncheckedBound>();
+  const judgedBy: (readonly [Id<string>, VersionKey])[] = [];
   for (const { key, document, answer } of read) {
     const items = [document];
     if (!answer.ok) {
       if (answer.code === "passage_unknown") continue;
       return refuse(answer.code, answer.heldFor === undefined ? { items } : { items, heldFor: answer.heldFor });
     }
-    const { bounds } = answer.value;
+    const { bounds, version } = answer.value;
+    judgedBy.push([document, version]);
     if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
     if (bounds.within === "undetermined") unchecked.set(key, uncheckedBound(bounds));
   }
-  return notInUse(state, ctx, named) ?? accept(keys.map((key) => (key === null ? null : (unchecked.get(key) ?? null))));
+  return (
+    notInUse(state, ctx, named) ??
+    accept({
+      bounds: keys.map((key) => (key === null ? null : (unchecked.get(key) ?? null))),
+      isOfNow: () => judgedBy.every(([document, version]) => state.versionOf(ctx, document) === version),
+    })
+  );
 }
 
 /** Judges what an attestation cites, given from outside or named by the id of one held, which the act then rests on
- *  anew: its dated fact's document, where the call may see it, and the passage stating the happening; answers the bound
- *  that passage went unchecked at, or `null`.
+ *  anew: its dated fact's document, where the call may see it, and the passage stating the happening.
  *  A caller who is no member, whose act is refused, has nothing judged. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<UncheckedBound | null> {
+export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<Judged> {
   const value = typeof given === "string" ? held(state, given) : given;
-  if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string") return accept(null);
+  if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string")
+    return accept({ bounds: [], isOfNow: () => true });
   const documents = state
     .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${value.datedFact}`)
     .map((row) => text(row.document))
     .filter((document) => state.sees(ctx, document));
-  const judged = await mayCite(state, ctx, [passage(value.passage)], documents);
-  return judged.ok ? accept(judged.value[0] ?? null) : judged;
+  return mayCite(state, ctx, [passage(value.passage)], documents);
 }
 
 /** What the attestation of that id cites, as it would be given from outside; `null` where none is held. */

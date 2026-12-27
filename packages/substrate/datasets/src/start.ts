@@ -16,6 +16,7 @@ import * as D from "./declare.ts";
 import { datasetsExpunged } from "./expunged.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
+import { tablesRemovedRun } from "./removed.ts";
 import {
   drawsFromRun,
   drawsHeldRun,
@@ -66,6 +67,7 @@ export function startDatasets(
     provide(D.stateTableData, stateTableDataRun),
     provide(D.readTable, readTableRun),
     provide(D.tablesHeld, tablesHeldRun),
+    provide(D.tablesRemoved, tablesRemovedRun),
     provide(D.tableValidOn, tableValidOnRun),
     provide(D.adoptBinding, adoptBindingRun),
     provide(D.writeMoneyFromTable, writeMoneyRun),

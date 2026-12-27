@@ -94,7 +94,8 @@ type EventTold = Event & { readonly cascade: CascadeReach };
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** Judges what the attestation an act was given or named cites, and then runs the act, which waits on nothing. */
+/** Judges what the attestation an act was given or named cites, again where a document has another version by then, and
+ *  then runs the act, which waits on nothing. */
 async function attested<T, C extends string>(
   state: TimeState,
   ctx: CallContext,
@@ -102,7 +103,8 @@ async function attested<T, C extends string>(
   act: (unchecked: UncheckedBound | null) => Outcome<T, C, OffendingItems>,
 ): Answer<T, C | CitationRefused> {
   const judged = await mayAttest(state, ctx, isObject(given) ? given.attestation : null);
-  return judged.ok ? act(judged.value) : judged;
+  if (!judged.ok) return judged;
+  return judged.value.isOfNow() ? act(judged.value.bounds[0] ?? null) : attested(state, ctx, given, act);
 }
 
 /** Runs the work as one transaction in time's scope, attributed to the caller. */
@@ -334,7 +336,7 @@ function attestOnce(
   given: GivenAttestation,
   unchecked: UncheckedBound | null,
 ): AttestationId {
-  const same = sameAttestation(tx, event, given);
+  const same = sameAttestation(state, tx, event, given);
   if (same !== null) return same;
   const id = holdAttestation(state, tx, ctx, event, given, unchecked);
   rebuildWhen(state, tx, event);
@@ -880,7 +882,7 @@ export function relateEventsNow(
       if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
       return accept(relationOf(state, ctx, tx, id));
     };
-    const held = sameRelation(tx, { kind, from, to }, attestation);
+    const held = sameRelation(state, tx, { kind, from, to }, attestation);
     if (held !== null) return answer(held);
     const att = holdAttestation(state, tx, ctx, null, attestation, unchecked);
     const seq = nextSeq(tx, RELATION);
