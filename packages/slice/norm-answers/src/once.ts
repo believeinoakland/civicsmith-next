@@ -1,8 +1,8 @@
-// What a call works out once and hands on. Until `kernel/ops` keeps it for a call, the work is done each time: this file
-// alone changes then (docs/engineering/slices/contracts/determinations-answers.md, section 4).
-import type { CallContext } from "@civicsmith/kernel-ops";
+// What a call works out once and hands on, found again until anything is written: the work of `kernel/ops`.
+import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import type { State } from "./state.ts";
 
-/** The answer of `work`, found again under `key` within the call. What is so goes under a key that says `held`, and what
- *  the call may see under one that says `seen`. */
-export const onceIn = <T>(_state: State, _within: CallContext | null, _key: string, work: () => T): T => work();
+/** The answer of `work`, which is plain data, found again under `key` within the call: the one named, or the one the state
+ *  is of. What is so goes under a key that says `held`, and nothing here says what the call may see. */
+export const onceIn = <T>(state: State, within: CallContext | null, key: string, work: () => T): T =>
+  onceInCall(state.given.ops, within ?? state.within, key, work);

@@ -259,7 +259,7 @@ export async function runReadBeforeLaying(
   });
 }
 export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {
-  const now = await judgedFor(State.of(handle), ctx, { ...of, lays });
+  const now = await judgedFor(State.of(handle).during(ctx), ctx, { ...of, lays });
   if (now.ok || now.code === "too_many") return accept(true);
   return now as Extract<Awaited<ReturnType<typeof C.mayBeLaid>>, { readonly ok: false }>;
 };

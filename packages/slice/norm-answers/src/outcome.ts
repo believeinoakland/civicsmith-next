@@ -22,7 +22,6 @@ import { searchedIn } from "./found.ts";
 import { lookLaid, passageLaid, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
-import { onceIn } from "./once.ts";
 import { holds, type Lost, lostOf } from "./removed.ts";
 import type { Pair } from "./spelling.ts";
 import { isTerm, type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
@@ -172,8 +171,7 @@ export type Trial = (rows: Rows) => Rows;
 /** What the evidence shows now, by what counts in the project. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
-  const work = () => workedNow(state, within, pair, trial ?? ((rows) => rows));
-  return trial === undefined ? onceIn(state, within, `held working ${pair.pair}`, work) : work();
+  return workedNow(state, within, pair, trial ?? ((rows) => rows));
 }
 function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
   const rows = trial(rowsOf(state, pair));

@@ -54,7 +54,7 @@ Rules a change must keep.
 
 - **An act notes twice:** before it writes, so that what went is judged by what was left, and after.
 - **The consumer goes round all that is held,** a batch at a firing: owed by what the feeds beneath tell, and once a day whatever they told, since none tells of a line between bodies, an attestation added, an office corrected, a text checked or a correction of the calendar.
-- **`once.ts`** does the work each time until `kernel/ops` keeps it for a call: that file alone changes then.
+- **`once.ts`** finds again within a call what counts and how a text reads, by `onceInCall` of `kernel/ops`: plain data alone, and never what a call may see. A `State` carries the call it answers (`during`).
 - **An instant is cut to whole seconds before a day is asked of it** (`dayOfInstant`): `localDay` refuses a fraction, and a refusal read as "no day" hides a whole record.
 
 ## Dependencies

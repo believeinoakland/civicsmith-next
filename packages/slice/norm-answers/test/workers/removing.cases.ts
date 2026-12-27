@@ -212,12 +212,11 @@ export const Cases = casesObject({
     for (const { name } of never) state.storage.sql.exec(`DELETE FROM ${tableIn(state, name)}`);
     assert.equal(normAnswersRebuild(answers).rebuild(null), null);
     assert.deepEqual(await read(w, of), before);
-    await w.pass(DAY);
-    assert.deepEqual(await read(w, of), before);
-    // The act came to be of two days: each of them all is told.
+    // The first round notes each anew; and once the act came to be of two days the next tells each of them all.
     const { document: note } = await bring(w, "Countersigned on 5 March 2026.");
+    assert.deepEqual(await read(w, of), before);
     await eventAlso(w, of.event, note, "2026-03-05");
-    await w.pass(2 * DAY);
+    await w.pass(DAY + 60_000);
     const { changes } = normAnswersChangedAfter(answers, last, 500);
     assert.equal(new Set(changes.map((one) => one.of.project)).size, 24);
   },

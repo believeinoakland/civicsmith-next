@@ -13,10 +13,11 @@ import { idOf, type State } from "./state.ts";
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
+  state.mayGo?.(idOf(document)) !== false &&
   onceIn(state, within, `held counts ${project} ${document}`, () => {
     const { record, stances, text, whole } = state.given;
     const id = idOf(document);
-    if (state.mayGo?.(id) === false || !heldAndVisible(record, whole(), id).ok) return false;
+    if (!heldAndVisible(record, whole(), id).ok) return false;
     if (textsHeld(text, whole(), [id])[0] === "held") return false;
     return openToAll(stances, id) || wholeRestriction(record, id)?.includes(idOf(project)) === true;
   });

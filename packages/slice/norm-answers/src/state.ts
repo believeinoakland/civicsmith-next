@@ -24,17 +24,24 @@ export class State {
   readonly given: C.NormAnswersStart;
   /** Which documents may be drawn on besides, `null` for no such bound (`counts.ts`). */
   readonly mayGo: ((document: Id<string>) => boolean) | null;
-  private constructor(given: C.NormAnswersStart, mayGo: State["mayGo"]) {
+  /** The call it answers now, `null` for none, by which what was worked out is found again (`once.ts`). */
+  readonly within: CallContext | null;
+  private constructor(given: C.NormAnswersStart, mayGo: State["mayGo"], within: CallContext | null) {
     this.given = given;
     this.mayGo = mayGo;
+    this.within = within;
   }
   static begin(given: C.NormAnswersStart): State {
-    return new State(given, null);
+    return new State(given, null, null);
   }
-  /** The same, by which only the documents that may go count: what a statement outside the team is worked out by. What
-   *  is worked out once in a call is kept by the state it was worked out by, so the two never meet. */
+  /** The same, while it answers a call. */
+  during(within: CallContext | null): State {
+    return new State(this.given, this.mayGo, within);
+  }
+  /** The same, by which only the documents that may go count: what a statement outside the team is worked out by.
+   *  What is kept for a call is what is so for both, and never which may go. */
   narrowed(mayGo: (document: Id<string>) => boolean): State {
-    return new State(this.given, mayGo);
+    return new State(this.given, mayGo, this.within);
   }
   static of(handle: C.NormAnswers | State): State {
     if (!(handle instanceof State)) throw new TypeError("norm-answers: not a handle of startNormAnswers");

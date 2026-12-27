@@ -137,9 +137,9 @@
 // binds. Another law of the list is found among the norms held by its words, as the norm itself is; not found, it isn't
 // known.
 //
-// Rule: asked once. In one call each of these is worked out once and handed on, and again only if anything was written
-// since: how the norm stood; what counts; how each question reads; the outcome. What this call may see and what is so
-// are two answers, kept apart. What turns on the time of day is not kept, and nothing is kept past its call.
+// Rule: asked once. In one call these are worked out once and handed on, and again only if anything was written since
+// (`onceInCall` of `kernel/ops`): which documents count, the text of each, and which laws are held. What this call may see
+// is asked each time, and so is what turns on the time of day; nothing is kept past its call.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds.

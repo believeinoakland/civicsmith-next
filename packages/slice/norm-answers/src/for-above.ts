@@ -23,7 +23,7 @@ import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, refuse } from "./values.ts";
 
 export const normsRead: typeof C.normsRead = (handle, ctx, of) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(ctx);
   return of.map((one): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
     const read = named(state, ctx, one);
     return read.ok ? accept(normShown(state, read.value.eyes, read.value.pair)) : read;
@@ -62,7 +62,7 @@ function dayNamed(state: State, pair: Pair): ActDay {
 }
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export const normNamed: typeof C.normNamed = (handle, ctx, of) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(ctx);
   const read = named(state, ctx, of);
   if (!read.ok) return read;
   const { pair } = read.value;
@@ -90,7 +90,7 @@ const wasBroken = (state: State, pair: Pair): boolean =>
     (one) => state.row(sql`SELECT 1 AS one FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN} LIMIT 1`) !== null,
   );
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(within);
   const { time, entities, norms, whole } = state.given;
   return of.map((one) => {
     const isHeld =

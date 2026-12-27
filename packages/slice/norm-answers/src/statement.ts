@@ -199,7 +199,7 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(ctx);
   const read = named(state, ctx, of);
   if (!read.ok) return read;
   const { eyes, pair } = read.value;
