@@ -355,6 +355,9 @@ importers:
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
+      '@civicsmith/slice-wizard-scripts':
+        specifier: workspace:*
+        version: link:../../slice/wizard-scripts
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
@@ -428,6 +431,9 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document
@@ -1153,6 +1159,9 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/slice-wizard-scripts':
+        specifier: workspace:*
+        version: link:../../slice/wizard-scripts
       '@civicsmith/substrate-patterns':
         specifier: workspace:*
         version: link:../../substrate/patterns

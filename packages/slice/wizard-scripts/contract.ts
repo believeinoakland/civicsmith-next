@@ -47,6 +47,7 @@ import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
   DryRunMismatch,
+  ForeignCode,
   Op,
   OpDescription,
   OpNameTaken,
@@ -76,6 +77,7 @@ import type {
   OpenProposalsAsked,
   ProposalSetAside,
   Proposed,
+  RouteAbsent,
   SettingAside,
   Uptake,
   WorkHold,
@@ -627,16 +629,21 @@ export type ScriptProposal = { readonly script: string | null; readonly body: Sc
  *  proposal up vouches for nothing. */
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
 export const SCRIPT_WORK: readonly [WorkKind<ScriptAsked, ScriptProposal>] = SCRIPT_WORKImpl;
-/** The request was not taken: the fact `because` is the code of whoever refused it. */
-export type RequestRefused = "request_refused";
 /** Takes what the member wishes for and a version to start from, or `null`, and asks for a script through
  *  `kernel/work`: what comes back is a proposal. Another team's script is no start until it is approved. Whoever takes
- *  the request keeps what it says, the text it starts from included. Admitted to a member's session. */
+ *  the request keeps what it says, the text it starts from included, and a refusal of theirs is passed on. Admitted to a member's session. */
 // canon:37g14z — A member authors a script by recording a walk-through or by asking the assistant
 export const askForScript: Op<
   { readonly wish: string; readonly from: { readonly script: string; readonly version: number } | null },
   { readonly request: WorkRequestId },
-  ActRefused | TextMalformed | ScriptUnknown | ScriptNotApproved | VersionUnknown | ScriptWordsGone | RequestRefused,
+  | ActRefused
+  | TextMalformed
+  | ScriptUnknown
+  | ScriptNotApproved
+  | VersionUnknown
+  | ScriptWordsGone
+  | RouteAbsent
+  | ForeignCode,
   "authored"
 > = askForScriptImpl;
 /** Receives a proposed script, and holds it apart under an id of its own, labeled, until a member's act decides. It
@@ -736,24 +743,24 @@ export const expungeScriptWords: Op<
   | HoldUnknown,
   "authored"
 > = expungeScriptWordsImpl;
-/** Takes the handle, a position to read after (0 for the start) and a limit, of which at most 200 count, and returns
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 200 count, and returns
  *  the acts that removed words here for good while a litigation hold stood, or could not be asked, in order, each once
  *  however many texts it took: the ground, by whom and when, and never of which script. `next` is the position to read
  *  after, the one given where nothing followed. For the package that keeps the holds. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const scriptWordsExpungedUnderHold: (
   scripts: WizardScripts,
-  after: number,
+  after: number | null,
   limit: number,
 ) => {
-  readonly acts: readonly {
+  readonly expunged: readonly {
     readonly position: number;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
   }[];
-  readonly next: number;
+  readonly next: number | null;
 } = scriptWordsExpungedUnderHoldImpl;
 
 // ---- what members are told ----

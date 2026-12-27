@@ -140,14 +140,16 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
 }
 
 export const scriptWordsExpungedUnderHold: typeof C.scriptWordsExpungedUnderHold = (handle, after, limit) => {
-  const acts = State.of(handle)
-    .rows(sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after} ORDER BY position LIMIT ${limitOf(limit, 200)}`)
+  const expunged = State.of(handle)
+    .rows(
+      sql`SELECT * FROM ${UNDER_HOLD} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, 200)}`,
+    )
     .map((row) => ({
       position: Number(row.position),
       ground: String(row.ground) as ExpungeGround["ground"],
       by: String(row.by_actor) as Actor,
-      at: String(row.at) as ReturnType<typeof C.scriptWordsExpungedUnderHold>["acts"][number]["at"],
+      at: String(row.at) as ReturnType<typeof C.scriptWordsExpungedUnderHold>["expunged"][number]["at"],
       hold: String(row.hold) as "in_place" | "unknown",
     }));
-  return { acts, next: acts.at(-1)?.position ?? after };
+  return { expunged, next: expunged.at(-1)?.position ?? after };
 };

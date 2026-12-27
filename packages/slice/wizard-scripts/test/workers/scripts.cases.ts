@@ -481,14 +481,14 @@ export const Cases = casesObject({
     w.here.hold = null;
     assert.equal(await remove({ ground: "unlawful_to_hold" }, { script, act: 4 }), "accepted");
     assert.deepEqual(w.keeps(WIZARD_SCRIPTS_PACKAGE, "neighbor"), []);
-    const { acts, next } = scriptWordsExpungedUnderHold(scriptsOf(w), 0, 10);
+    const { expunged, next } = scriptWordsExpungedUnderHold(scriptsOf(w), null, 10);
     assert.deepEqual(
-      acts.map(({ ground, by, hold }) => [ground, by, hold]),
+      expunged.map(({ ground, by, hold }) => [ground, by, hold]),
       [
         ["unlawful_to_hold", "bo", "in_place"],
         ["unlawful_to_hold", "bo", "unknown"],
       ],
     );
-    assert.deepEqual(scriptWordsExpungedUnderHold(scriptsOf(w), next, 10), { acts: [], next });
+    assert.deepEqual(scriptWordsExpungedUnderHold(scriptsOf(w), next, 10), { expunged: [], next });
   },
 });

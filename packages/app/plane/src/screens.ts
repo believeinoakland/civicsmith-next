@@ -1,0 +1,76 @@
+// The ids of the interface's screens, for whoever keeps something that names one. The screens run in a browser and can't be
+// imported here, and their words would bring over a megabyte into this program; so the ids stand here, and the types of
+// `edge/words`, where every screen has its title, hold them: a screen added or taken away there doesn't compile until it
+// is here too.
+import type { ScreenWordKey } from "@civicsmith/edge-words";
+
+type Titled = ScreenWordKey extends infer K ? (K extends `screen.${infer S}.title` ? S : never) : never;
+/** The list of published cases is a title of the screen `published` when it is opened on no case; and an edition, a
+ *  screen of its own, has the title of its case. */
+type ScreenId = Exclude<Titled, "cases"> | "published-edition";
+
+// canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
+export const SCREENS: readonly string[] = Object.keys({
+  about: true,
+  account: true,
+  add: true,
+  "ai-connected": true,
+  "ai-providers": true,
+  "ai-results": true,
+  archive: true,
+  ask: true,
+  bias: true,
+  calculation: true,
+  "connect-ai": true,
+  contradiction: true,
+  "docket-public": true,
+  document: true,
+  doorbell: true,
+  "due-date": true,
+  explore: true,
+  file: true,
+  find: true,
+  "find-in": true,
+  forgot: true,
+  front: true,
+  give: true,
+  held: true,
+  identity: true,
+  inbox: true,
+  join: true,
+  leads: true,
+  members: true,
+  money: true,
+  "new-password": true,
+  notes: true,
+  objective: true,
+  people: true,
+  person: true,
+  places: true,
+  proceeding: true,
+  project: true,
+  "project-ai": true,
+  "project-dashboard": true,
+  projects: true,
+  published: true,
+  "published-edition": true,
+  question: true,
+  recovery: true,
+  registers: true,
+  "review-outside": true,
+  security: true,
+  settings: true,
+  setup: true,
+  source: true,
+  standard: true,
+  team: true,
+  "test-ai": true,
+  themes: true,
+  ties: true,
+  timeline: true,
+  tour: true,
+  translations: true,
+  updates: true,
+  watched: true,
+  "your-ai": true,
+} satisfies Readonly<Record<ScreenId, true>>);

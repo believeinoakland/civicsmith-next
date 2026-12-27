@@ -24,11 +24,13 @@ import { accept, must, refuse, refuseStep, SCRIPT_LIMITS, textOf } from "./value
 // ---- asking ----
 
 type AskCode = CodesOf<typeof C.askForScript>;
+/** What this package itself refuses an asking for. */
+type AskRefused = NonNullable<ReturnType<typeof notApproved>> | C.TextMalformed | C.VersionUnknown | C.ScriptWordsGone;
 function judgeAsk(
   state: State,
   ctx: CallContext,
   { wish, from }: ArgsOf<typeof C.askForScript>,
-): Outcome<C.ScriptAsked, Exclude<AskCode, C.RequestRefused>> {
+): Outcome<C.ScriptAsked, AskRefused> {
   const refused = from === null ? actRefused(state, ctx) : notApproved(state, ctx, from.script);
   if (refused !== null) return refuse(refused);
   const said = textOf(wish, SCRIPT_LIMITS.wish, true);
@@ -50,7 +52,10 @@ export async function askRun(
   const asked = judgeAsk(state, ctx, args);
   if (!asked.ok) return asked;
   const taken = await askForWork(state.given.work, ctx, SCRIPT_WORK[0], asked.value, null);
-  return taken.ok ? taken : refuse("request_refused", { facts: [{ name: "because", value: taken.code }] });
+  if (taken.ok) return taken;
+  const { code } = taken;
+  if (code === "kind_not_asked") throw new TypeError("wizard-scripts: its own kind of work isn't bound");
+  return refuse(code);
 }
 export const foreseeAsk = async (state: State, ctx: CallContext, args: ArgsOf<typeof C.askForScript>) => {
   const asked = judgeAsk(state, ctx, args);

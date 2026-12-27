@@ -1535,6 +1535,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["FalseAlarmsRegistered", "RegistrationRefused", "SourceTaken"],
     between_packages: ["UnderstandingChanged"],
   },
+  "slice/wizard-scripts": {
+    starting: ["RegistrationRefused"],
+  },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],

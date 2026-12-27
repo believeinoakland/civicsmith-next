@@ -179,6 +179,7 @@ import { itemReader } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   type CallContext,
+  offered,
   registerClassResolver,
   registerPasswordCheck,
   registerSightProducer,
@@ -567,6 +568,12 @@ import {
 } from "@civicsmith/slice-watches";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
+  SCRIPT_ITEMS,
+  SCRIPT_WORK,
+  startWizardScripts,
+  WIZARD_SCRIPTS_PACKAGE,
+} from "@civicsmith/slice-wizard-scripts";
+import {
   ANALYSIS_PACKAGE,
   ANALYSIS_WORK_KINDS,
   analysesResting,
@@ -753,6 +760,7 @@ import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf 
 import { heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
+import { SCREENS } from "./screens.ts";
 import { Strangers } from "./strangers.ts";
 import { watchedByAny } from "./watched.ts";
 
@@ -2379,6 +2387,20 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
+  const scripts = kept(
+    startWizardScripts({
+      ...holds(WIZARD_SCRIPTS_PACKAGE),
+      ...common,
+      work: workOf(WIZARD_SCRIPTS_PACKAGE, SCRIPT_WORK),
+      items: itemsOf(WIZARD_SCRIPTS_PACKAGE, SCRIPT_ITEMS),
+      screens: () => SCREENS,
+      acts: (ctx) => offered(ops, ctx),
+      // Civicsmith's own scripts come with the interface, which has none yet.
+      library: () => [],
+      team,
+      demandKind: profiles.demandKnown,
+    }),
+  );
 
   // ---- what a litigation hold covers, asked of each purge and expunging, and what was removed all the same ----
 
@@ -2410,7 +2432,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, actions, dates, escalations },
+    ...{ guides, scripts, actions, dates, escalations },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2688,6 +2710,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     citing,
     reviewCopies,
     guides,
+    scripts,
     understanding,
     aspiring,
     acts,
