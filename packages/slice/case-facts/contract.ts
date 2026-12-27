@@ -326,14 +326,16 @@ export type CaseFalsifier =
 /** One part of a finding against an office, in words, and the legs of that finding it is taken from, by place. */
 export type OfficePart = { readonly says: string; readonly legs: readonly number[] };
 
-/** The published form of a finding against an office: the office; what it was to do and what it did, each as its side
- *  states it, or for the first that the finding cites no rule or duty the office had to meet; why, or that the cause is
- *  not established; what came of it, or `null` where that is not stated; and what the team recommends, which is an action
- *  and never a policy, or `null` for nothing. */
+/** The published form of a finding against an office: the office; what it was to do, by a rule or a duty that the team
+ *  says applied to what it did, and what it did, each as its side states it; why, or that the cause is not established;
+ *  what came of it, or `null` where that is not stated; and what the team recommends, which is an action and never a
+ *  policy, or `null` for nothing. A finding with no such rule or duty has no such form: it states what happened, against
+ *  nobody. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:wbsmnh — A finding against an office names what the office is measured against
 export type AgainstOffice = {
   readonly office: string;
-  readonly criteria: OfficePart | "none_cited";
+  readonly criteria: OfficePart;
   readonly condition: OfficePart;
   readonly cause: OfficePart | "not_established";
   readonly effect: OfficePart | null;
