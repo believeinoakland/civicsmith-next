@@ -69,3 +69,6 @@
 - 07:37 Port B #7 STARTED: session_018BhcediBXqcp8mCLnGqNv5. Handover PR 1039 (land6). I finish: queue 1030->1032->1029->1031; once, cutting-read, images: hand each over by one message when its worker ends
 - 1039, 1030 MERGED
 - 1032 MERGED
+- 1029 MERGED
+- 1031 MERGED; 1042 opened
+- once DONE b6aebcaf5 (1042 draft); HANDED OVER to Port B #7
