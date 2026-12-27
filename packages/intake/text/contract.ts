@@ -270,7 +270,8 @@ export type NoChain = "never_read" | "no_text" | "not_transcribed";
  *  a delimited file, split; how it compares with the reading before it, `null` for a first and until it has ended; and
  *  who asked for it, when and why, `null` for one the system made. A reading of some pages in place is told so from its
  *  first words on, over the document as it then stands. Its chain, cap and tier are those of the document's own text:
- *  what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts it. */
+ *  what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts it, and what a copy
+ *  without a passage says that a machine read (`MACHINE_BEGINS` of `intake/withholding`). */
 // canon:wwq7da — Reading
 // canon:h12s7h — The cap is computed; a caller never declares it
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined

@@ -3,9 +3,10 @@
 // who is told and says it. Each passage keeps its document, and each row its instant, once the words are taken out, so
 // the rows themselves are handed over; and of a period's bound that a member sets anew a row is kept that says what had
 // stated it, since nothing then holds the reference to that clause.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type { Clause, ClauseRef, Period, PeriodBound, TermsVersion } from "../contract.ts";
@@ -85,6 +86,7 @@ export function boundRemoved(
   name: BoundName,
   ref: ClauseRef | null,
 ): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const cited = ref === null ? null : clauseStating(versions, ref);
   if (cited !== null && state.sees(ctx, cited.passage.document))
     return told(state, ctx, contract, name, { holds: "one", rests: [readIn(cited.at, cited.passage)] });
@@ -130,8 +132,10 @@ export function keepReplacedBounds(
 /** What the call is told went from the standing joins of a contract, at either end. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function joinsRemoved(state: ContractsState, ctx: CallContext, contract: EntityId): readonly RemovedNote[] {
+  const gaveWay = bundlesGaveWay(state.record, ctx);
+  if (gaveWay.size === 0) return [];
   const joins = state.rows(
-    sql`SELECT cites, made_at FROM ${SUBCONTRACT} WHERE (subcontract = ${contract} OR contract = ${contract}) AND withdrawn_by IS NULL`,
+    sql`SELECT cites, made_at FROM ${SUBCONTRACT} WHERE (subcontract = ${contract} OR contract = ${contract}) AND withdrawn_by IS NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${canonicalJson([...gaveWay])}))`,
   );
   const rests = joins.map((row) => readIn(joinMade(row), JSON.parse(text(row.cites)) as CitedPassage));
   return told(state, ctx, contract, "joins", { holds: "several", rests });

@@ -810,9 +810,12 @@ export const FEED_ITEMS: {
   readonly projectInvited: ItemKind<"invited" | "from_invitation">;
   /** Somebody is proposed as administrator or as a project's owner, or an administrator's or owner's removal is proposed:
    *  to each who must still act, whom its tally names. It says how many of how many. Its values are `who`, a member or
-   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of `standing`, `acted`,
-   *  `needed`, `eligible` and `awaited`, the members' names in one line. */
+   *  the cover of somebody to be invited, `by`, `acted` and `needed`, and for an owner `project`; of
+   *  `owner_removal`, which the one concerned is told of like the other owners, also `reason`, the reason given with the
+   *  first vote that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible` and `awaited`, the
+   *  members' names in one line. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
   readonly ballotOpen: ItemKind<
     "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing"
   >;

@@ -13,13 +13,13 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { originalsOf } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Event } from "@civicsmith/substrate-time";
+import { type Event, eventsRemoved } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
 import { PROCEEDING_LINKS } from "./declare.ts";
-import { lineStands, tookToSee } from "./lines.ts";
-import { seesEvent } from "./removed.ts";
+import { lineStands, seenBy, tookToSee } from "./lines.ts";
+import { sawEvent } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import { EXPUNGED, LINE, LINE_WITHDRAWAL, SECTOR } from "./tables.ts";
@@ -28,12 +28,12 @@ import { EXPUNGED, LINE, LINE_WITHDRAWAL, SECTOR } from "./tables.ts";
 type Noted = "lines" | "links" | "holder" | "sector";
 const noted = (of: unknown, field: Noted): NotePlace => ({ of: text(of) as Id<string>, field });
 
-/** Besides its document, what a line is seen by is the events that bound it. */
+/** Besides its document, what a line is seen by is the events that bound it, one gone since by what attested it. */
 const keeps = (state: OrgState): KeepsNotes => ({
   store: state.store,
   record: state.record,
   tables: EXPUNGED,
-  sees: (ctx, event) => seesEvent(state, ctx, event),
+  sees: (ctx, event) => sawEvent(state, ctx, event),
 });
 
 /** What a line that went was read in, by its row, and when; nothing for one that cites no document. */
@@ -44,53 +44,86 @@ function lineRead(row: Row): readonly ReadThen[] {
 
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-const toldOf = (state: OrgState, ctx: CallContext, of: string, field: Noted, rests: readonly ReadThen[]) => {
-  const about: NotedField["about"] = field === "links" ? "other" : "party";
-  return removedNotes(keeps(state), ctx, noted(of, field), { holds: "several", rests, about });
-};
+const toldOf = (state: OrgState, ctx: CallContext, of: string, field: Noted, rests: readonly ReadThen[]) =>
+  removedNotes(keeps(state), ctx, noted(of, field), { holds: "several", rests, about: aboutOf(field) });
+const aboutOf = (field: Noted): NotedField["about"] => (field === "links" ? "other" : "party");
 
-/** The rows of an entity's lines, withdrawn ones apart, that no longer stand. The rest of a list tells nothing. */
-function gone(state: OrgState, entity: string): readonly Row[] {
-  const stands = state.standing();
-  return state
-    .rows(
-      sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND document IS NOT NULL AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL})`,
-    )
-    .filter((row) => !lineStands(row, stands));
+/** What the call is told went of the events that bound a line which itself stands, where nothing else keeps the line from
+ *  it: with an event that nobody is answered any more the line is shown to nobody, and one that lost its day may leave an
+ *  older one to count. */
+function boundsGone(state: OrgState, ctx: CallContext, row: Row, about: NotedField["about"]): readonly RemovedNote[] {
+  const { documents, events } = seenBy(row);
+  if (events.length === 0 || !documents.every((one) => state.sees(ctx, one))) return [];
+  if (!events.every((one) => sawEvent(state, ctx, one))) return [];
+  return [...new Set(events)].flatMap((event) => eventsRemoved(state.time, ctx, { event }, about));
 }
+
+/** What the call is told went of an entity's lines, withdrawn ones apart, of those that the place tells of. The rest of a
+ *  list tells nothing. */
+function goneAt(
+  state: OrgState,
+  ctx: CallContext,
+  entity: string,
+  field: Noted,
+  isOf: (row: Row) => boolean = () => true,
+): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
+  const stands = state.standing();
+  const rows = state
+    .rows(
+      sql`SELECT * FROM ${LINE} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND coalesce(document, from_event, to_event) IS NOT NULL AND id NOT IN (SELECT line FROM ${LINE_WITHDRAWAL})`,
+    )
+    .filter(isOf);
+  const [standing, gone] = [
+    rows.filter((row) => lineStands(row, stands)),
+    rows.filter((row) => !lineStands(row, stands)),
+  ];
+  return oneEach([
+    ...toldOf(state, ctx, entity, field, gone.flatMap(lineRead)),
+    ...standing.flatMap((row) => boundsGone(state, ctx, row, aboutOf(field))),
+  ]);
+}
+
+/** Whether no file ever gave way: then nothing went by that, and no list is looked through for it. */
+const noneGaveWay = (state: OrgState, ctx: CallContext): boolean => bundlesGaveWay(state.record, ctx).size === 0;
 
 /** What the call is told went from the lines at an entity, whatever their kind. */
 export const linesGone = (state: OrgState, ctx: CallContext, entity: string): readonly RemovedNote[] =>
-  toldOf(state, ctx, entity, "lines", gone(state, entity).flatMap(lineRead));
+  goneAt(state, ctx, entity, "lines");
 
-/** Each letter once, with the last day told of it. */
+/** Each letter once, by its id, with the last day told of it. */
 function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   const told = new Map<string, RemovedNote>();
   for (const one of notes) {
     const held = told.get(one.document);
     if (held === undefined || held.on < one.on) told.set(one.document, one);
   }
-  return [...told.values()];
+  return [...told.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
 }
 
 /** The same of several entities together. */
 export const linesGoneAt = (state: OrgState, ctx: CallContext, entities: readonly string[]): readonly RemovedNote[] =>
   oneEach(entities.flatMap((entity) => linesGone(state, ctx, entity)));
 
-/** What the call is told went of who the parties of a contract are: its lines, and who took part in its signings. */
+/** What the call is told went of who the parties of a contract are: its lines, its signings, and who took part in those
+ *  that are left. */
 export const partiesGone = (
   state: OrgState,
   ctx: CallContext,
   contract: string,
   signings: readonly Pick<Event, "participantsRemoved">[],
 ): readonly RemovedNote[] =>
-  oneEach([...linesGone(state, ctx, contract), ...signings.flatMap(({ participantsRemoved }) => participantsRemoved)]);
+  oneEach([
+    ...linesGone(state, ctx, contract),
+    ...eventsRemoved(state.time, ctx, { concerning: contract as Id<string>, kind: "signing" }, "party"),
+    ...signings.flatMap(({ participantsRemoved }) => participantsRemoved),
+  ]);
 
 const isLink = (row: Row): boolean => PROCEEDING_LINKS.some((kind) => kind === row.kind);
 
 /** What the call is told went from a proceeding's links to others. */
 export const linksGone = (state: OrgState, ctx: CallContext, proceeding: string): readonly RemovedNote[] =>
-  toldOf(state, ctx, proceeding, "links", gone(state, proceeding).filter(isLink).flatMap(lineRead));
+  goneAt(state, ctx, proceeding, "links", isLink);
 
 /** What the call is told went from what an office's holder is told by, given the lines that now cover the date asked: until
  *  one of them was recorded after what went. Which date a line that went covered is known to nobody any more. */
@@ -100,13 +133,12 @@ export function holderGone(
   office: string,
   covering: readonly Line[],
 ): readonly RemovedNote[] {
-  const lines = gone(state, office).filter((row) => row.kind === "holds" && row.to_entity === office);
-  const told = toldOf(state, ctx, office, "holder", lines.flatMap(lineRead));
+  const told = goneAt(state, ctx, office, "holder", (row) => row.kind === "holds" && row.to_entity === office);
   // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
   const last = Math.max(
     ...told.flatMap(({ document, on }) =>
-      originalsOf(state.record, document)
-        .gone.filter((one) => one.at.slice(0, 10) <= on)
+      originalsGone(state.record, document)
+        .filter((one) => one.at.slice(0, 10) <= on)
         .map((one) => Date.parse(one.at)),
     ),
   );
@@ -127,6 +159,7 @@ export function keepLineNotes(state: OrgState, tx: Transaction, row: Row, withdr
 /** What the call is told went from an organisation's sector: of the acts later than the one that governs now for the call.
  *  An act stays with its document and its time, so no mark is left of it. */
 export function sectorGone(state: OrgState, ctx: CallContext, organisation: string): readonly RemovedNote[] {
+  if (noneGaveWay(state, ctx)) return [];
   const stands = state.standing();
   const rests: ReadThen[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${organisation} ORDER BY seq DESC`)) {

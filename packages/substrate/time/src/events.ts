@@ -658,10 +658,17 @@ export function datedBy(state: TimeState, attestation: AttestationId, tx: Transa
 /** Whether an attestation was made of a file that has given way since, its dated fact's document's or its passage's. One
  *  instant tells it of both, since no act rests on a dated fact read in a file that was gone by then. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export function isOutdated(state: TimeState, row: Readonly<Record<string, unknown>>): boolean {
-  if (row.form !== "dated_fact") return false;
+export const isOutdated = (state: TimeState, row: Readonly<Record<string, unknown>>): boolean =>
+  outdatedBy(state, row).length > 0;
+
+/** The documents by which an attestation is so, each once. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function outdatedBy(state: TimeState, row: Readonly<Record<string, unknown>>): readonly string[] {
+  if (row.form !== "dated_fact") return [];
   const documents = [row.fact_document ?? row.fact_from, row.passage && json<CitedPassage>(row.passage).document];
-  return [...new Set(documents)].some((one) => typeof one === "string" && state.wentBefore(one, row.made_at));
+  return [...new Set(documents)].filter(
+    (one): one is string => typeof one === "string" && state.wentBefore(one, row.made_at),
+  );
 }
 
 /** What the call may see of an attestation: a testimony and a source's row always; a dated fact where it sees the

@@ -2,7 +2,7 @@
 // on the entity it runs through, a mention that a member chose at an end, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
 // and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
 // it is told of as on a party; a theme is neither.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type KeepsNotes,
@@ -12,12 +12,19 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { mentionGone } from "./connections.ts";
 import { isGivenAll } from "./kept.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
 import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
+
+/** The letters of which a file ever gave way, as JSON, by which only what rests on them is read; `null` for none. */
+function gaveWayIn({ record }: TiesState, ctx: CallContext): string | null {
+  const gaveWay = bundlesGaveWay(record, ctx);
+  return gaveWay.size === 0 ? null : canonicalJson([...gaveWay]);
+}
 
 /** An end may be anything the record or the registry holds, so ties' own sight judges it. */
 const keeps = (state: TiesState): KeepsNotes => ({
@@ -54,9 +61,10 @@ function connectionRead(state: TiesState): (row: Row) => readonly ReadThen[] {
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function connectionsRemoved(state: TiesState, ctx: CallContext, node: string): readonly RemovedNote[] {
-  if (!isGivenAll(ctx)) return [];
+  const letters = isGivenAll(ctx) ? gaveWayIn(state, ctx) : null;
+  if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node})`,
+    sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node}) AND EXISTS (SELECT 1 FROM json_each(${letters}) g WHERE g.value IN (from_id, to_id) OR g.value IN (SELECT json_extract(c.value, '$.document') FROM json_each(cites) c))`,
   );
   const rests = rows.flatMap(connectionRead(state));
   return removedNotes(keeps(state), ctx, connectionsNoted(node), { holds: "several", rests, about: "party" });
@@ -80,7 +88,7 @@ export function choiceRemoved(
   row: Row,
   end: "from" | "to",
 ): readonly RemovedNote[] {
-  if (!isGivenAll(ctx) || row.pair_key === null) return [];
+  if (!isGivenAll(ctx) || row.pair_key === null || gaveWayIn(state, ctx) === null) return [];
   const [here, there] = [row[`${end}_id`], end === "from" ? row.to_id : row.from_id].map(text) as [
     Id<string>,
     Id<string>,
@@ -105,8 +113,10 @@ const placementRead = (row: Row): ReadThen => ({
  *  that nobody took up or rejected goes untold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function membersRemoved(state: TiesState, ctx: CallContext, theme: string): readonly RemovedNote[] {
+  const letters = gaveWayIn(state, ctx);
+  if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT document, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND (standing = 'member' OR ended = 'rejected')`,
+    sql`SELECT document, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected')`,
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });

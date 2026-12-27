@@ -4,7 +4,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Entity, entityOf } from "@civicsmith/substrate-entities";
 import { lineSeenBy } from "@civicsmith/substrate-organisations";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
 import type { PeopleState } from "./state.ts";
 
 /** The entity an id from outside names, as the call reads it, or `null`. */
@@ -24,6 +24,14 @@ const eventSeen = (state: PeopleState, ctx: CallContext, id: string): boolean =>
   const event = eventOf(state.time, ctx, id);
   return event.ok || event.code === "when_stale";
 };
+
+/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+ *  attestation of it still. */
+export const eventSaw = (state: PeopleState, ctx: CallContext, id: string): boolean =>
+  eventSeen(state, ctx, id) ||
+  eventAttestedOnce(state.time, id as Id<string>).some(
+    (on) => on.length > 0 && on.every((one) => state.sees(ctx, one)),
+  );
 
 /** Whether the call may see a document by which something since removed was seen: one held, as the record judges it; one
  *  removed itself, as it was limited when it went; and one purged, never. */

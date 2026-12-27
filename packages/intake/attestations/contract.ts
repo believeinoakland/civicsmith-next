@@ -35,6 +35,7 @@ import type {
 import {
   armAttestations as armAttestationsImpl,
   attestationsOf as attestationsOfImpl,
+  forgetAttested as forgetAttestedImpl,
   forgetDocument as forgetDocumentImpl,
   keepArrivalPlace as keepArrivalPlaceImpl,
   oweAttestations as oweAttestationsImpl,
@@ -407,6 +408,13 @@ export const armAttestations: (attesting: Attesting) => Promise<Instant | null> 
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetDocument: (attesting: Attesting, tx: Transaction, document: Id<string>) => void = forgetDocumentImpl;
+
+/** Takes the handle, the open transaction, which it joins, and a document that stays, and removes everything that is
+ *  attested or owed of its captures, as `forgetDocument` does; but what is remembered for a member at the places it came
+ *  through stays. For a document whose first file gave way and whose fingerprint may be kept no more (`coverCame` of
+ *  `intake/capture`): a token is made over that fingerprint, and states it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const forgetAttested: (attesting: Attesting, tx: Transaction, document: Id<string>) => void = forgetAttestedImpl;
 
 /** Takes the handle, the caller's open transaction, which it joins, an address and the shorter one it is kept as from
  *  now on, and drops the longer, in that transaction, from everything held here and in the two packages this one rests

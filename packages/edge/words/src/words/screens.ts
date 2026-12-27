@@ -7070,13 +7070,14 @@ export const SCREEN_WORDS = {
   },
   "screen.project.owner-since": { en: "Owner since" },
   "screen.project.owner-voted": { en: "Voted for it:" },
+  "screen.project.owner-why": { en: "The reason given:" },
   "screen.project.ownerless-says": {
     en: "Everybody who owns this project is inactive, so nobody can invite, remove or close. An administrator can give it one more owner. Nothing else about it changes.",
   },
   "screen.project.owners-done": { en: "Done: who owns the project has changed, for {member}." },
   "screen.project.owners-reopen": { en: "Its owners can open it again." },
   "screen.project.owners-rule": {
-    en: "One owner alone can add a second. After that, every owner has to agree before a member becomes one, and more than half of them before one stops being one. Where there are two, both have to. Each does so here, and finds it in their queue.",
+    en: "One owner alone can add a second. After that, every owner has to agree before a member becomes one, and more than half of them, the one concerned included, before one stops being one. Where there are two, both have to. While that vote is open, every owner sees who began it, the reason given and who has voted. Each does so here, and finds it in their queue.",
   },
   "screen.project.proceedings": { en: "Proceedings" },
   "screen.project.progress-untold": { en: "because part of what it needs couldn't be read" },
@@ -7303,7 +7304,7 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
   "screen.project.votes-words-says": {
-    en: "Nobody is shown why owners voted on a member until the vote is decided. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
   },
   "screen.project.watch": { en: "Watch its sources" },
   "screen.project.watch-needs-condition": {

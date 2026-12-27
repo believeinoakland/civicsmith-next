@@ -445,6 +445,10 @@ export const REFUSALS = {
     "Your team already holds this same material open to everyone, so limiting it would protect nothing.",
     "Talk to the member who brought in the open copy.",
   ],
+  letter_as_sent: [
+    "This is a letter your team sent, as it was before a passage was removed from the team's copy, so the file isn't kept again.",
+    "Open the team's copy of the letter instead.",
+  ],
   limited_already: ["This document is already limited to certain projects.", "Open it to see which."],
   not_a_page: ["This document is not a web page.", "Use what this kind of document offers instead."],
   not_an_archive: [

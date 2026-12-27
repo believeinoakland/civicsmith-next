@@ -50,7 +50,7 @@ import {
 } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
-import { forgetFile as forgetFileImpl } from "./src/forget-file.ts";
+import { coverFile as coverFileImpl, forgetFile as forgetFileImpl } from "./src/forget-file.ts";
 import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
@@ -1228,6 +1228,25 @@ export const forgetFile: (
   capture: Sha256Hex,
   hold: HoldAnswer,
 ) => void = forgetFileImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
+ *  file gave way before (`replaceOriginal` of `kernel/record`), the capture it came as with what is to stand in its place,
+ *  and what the litigation hold's check answered of the document; and puts the stand-in, which is the digest of no file,
+ *  wherever that capture is kept: in the document's register row, its receipts and what was determined of it. The
+ *  receipts of what was cut or made from it are those documents' own, and state it until they go. So the document stays a
+ *  home by the stand-in alone, every receipt says all else that it said, and the bytes themselves are known here no more.
+ *  The list of that file's parts goes. It is on the ground and by the member of the act the last change followed, leaving
+ *  tombstones, none of which states the capture. What was told of its removal to another home stays while that one holds
+ *  the bytes. A capture that the document holds, or didn't come as, is a defect and throws. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const coverFile: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  covered: { readonly capture: Sha256Hex; readonly standIn: Sha256Hex },
+  hold: HoldAnswer,
+) => void = coverFileImpl;
 
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
  *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that

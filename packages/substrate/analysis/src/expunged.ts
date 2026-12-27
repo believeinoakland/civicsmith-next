@@ -6,7 +6,7 @@
 // others. What rests on a document is noted without a time, so of a file only what was made up to when it gave way is
 // taken: a calculation, with its workbook's bindings and what it measures, by when it was made; a proposal by when it
 // was proposed, and what a member put in its place by when they took it up.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
@@ -127,7 +127,9 @@ const proposalsUnseen = (state: AnalysisState, ctx: CallContext) =>
       { holder: heldAs.uptake(id), at: row.taken_at, uptake, content: uptake?.content ?? null },
     ];
     return parts.flatMap(({ content, ...part }) =>
-      content !== null && !isNamedSeen(state, ctx, part.holder, content) ? [{ ...part, row }] : [],
+      content !== null && !isNamedSeen(state, ctx, { ...part, at: text(part.at) as Instant }, content)
+        ? [{ ...part, row }]
+        : [],
     );
   });
 

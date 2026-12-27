@@ -475,7 +475,7 @@ export type StageUndetermined =
  *  a stage skipped with one the call may see.
  *
  *  `removed` tells whoever may see a letter that something read there was removed, and the day, by which the stage might
- *  read otherwise: of an event that stands in it or that it is timed from (`Event.removed` of `substrate/time`), as a
+ *  read otherwise: of an event that stands in it, or stood till it went, or that it is timed from (`Event.removed` of `substrate/time`), as a
  *  later day, or that it was canceled; or of whether the norm that the definition's basis names was in force, where that
  *  was asked. The stage reads by what is left, an older day among it. It is empty for anybody else and wherever nothing
  *  went; of an event that the letter alone attested, only the letter's own dates tell. */

@@ -7,6 +7,7 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { InformationId } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type MeetingClock, meetingsChanged } from "@civicsmith/slice-operations";
@@ -243,6 +244,7 @@ const shownNamed = (
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:m3nb22 — A count is a disclosure
 async function removedFor(state: State, ctx: CallContext, { body }: Pair): Promise<C.MeetingsNamed["removed"]> {
+  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
   const { day } = state.today();
   const read = await call(state.given.ops, ctx, expectedMeetings, { body, from: day, to: day, sight: "own" });
   return read.ok ? read.value.removed : [];
@@ -296,8 +298,9 @@ export async function namedRun(state: State, ctx: CallContext, { document }: { r
   if (!documentSeen(state, ctx, document)) return refuse("document_unknown");
   const named = namedOf(state, document);
   if (named === null) return accept(null);
-  // Not those kept, which go on for the day though what they were read in is gone.
-  const coming = await workOut(state, ctx, named);
+  // Those kept go on for the day though what they were read in is gone, as it may be once a file ever gave way.
+  const held = bundlesGaveWay(state.given.record, ctx).size === 0 ? comingHeld(state, named) : [];
+  const coming = held.length > 0 ? held : await workOut(state, ctx, named);
   return accept(shownNamed(state, document, named, coming, await removedFor(state, ctx, named)));
 }
 

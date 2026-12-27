@@ -51,11 +51,16 @@
 // 6. A passage of an expunged document in a letter that was sent, which stays, in `PASSAGE` (`passages.ts`).
 //      none               -> gone       `removePassage`: the file of the letter gives way to a copy
 //      gone               -> gone       it is asked for again: nothing changes, and the day stays
+//      gone               -> gone       more of the same document goes (`again`), where the words aren't the copy's: one row
+//                                       more, and each place keeps its own day
 //      gone               -> none       the letter is expunged or purged
 //
 // 7. A letter's file, and what is kept of one that went. The first is known on by its digest, in `intake/capture`, the
 //    register, its receipts and the head of each copy, until the letter goes; a copy, in `COPY_WENT` (`remains.ts`).
 //      as it came         -> a copy     a passage goes: the digest and the size of what came stay
+//      a copy             -> covered    nothing was sent after all (`forgetAsItCame`): the copy is made anew without the digest,
+//                                       of which `intake/capture` keeps a mark alone; noted as below while something holds it
+//      covered            -> covered    another goes: a mark stays a mark, also once a sending is recorded anew
 //      a copy             -> a copy     another goes, and nothing else holds the copy that gives way: nothing of it stays
 //      a copy             -> a copy     another goes, and something else holds it: noted
 //      noted              -> none       `withholding-clear` finds that nothing holds it; or the letter is expunged or purged,

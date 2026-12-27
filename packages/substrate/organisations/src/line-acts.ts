@@ -38,7 +38,7 @@ import {
 } from "./lines.ts";
 import { linesGone } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
-import { seesEvent } from "./removed.ts";
+import { sawEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { LINE, LINE_GIVEN } from "./tables.ts";
@@ -243,7 +243,7 @@ export async function importSourceLinesRun(
     const removed = removedFrom(state, keyOf(row));
     if (removed.length > 0) {
       const isSeen = removed.every((one) =>
-        seenByRemoved(state, one).events.every((event) => seesEvent(state, ctx, event)),
+        seenByRemoved(state, one).events.every((event) => sawEvent(state, ctx, event)),
       );
       out.push({ key, refused: isSeen ? "line_expunged" : "event_unknown", detail: null });
       continue;
