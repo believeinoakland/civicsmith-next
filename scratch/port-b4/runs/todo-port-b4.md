@@ -103,3 +103,8 @@
 - 951 third mend a96a844ae; FOURTH reading (short; criterion: worse than main) when a place is free after the slices' first unit; njmnczmqp raised (PrintedDetails: no screen shows unheaded)
 - NOTICES raised for 14 slices + app/plane mainProgram (ids: p19/small-join/notices.txt). Slice units by p19/small-join/slices-brief.md: s2 (contradiction with files:true, contradiction-acts) STARTED; s1 (determinations, following, success-records) after h1 is pushed; s3 (projects, escalation, action, action-keeping, question-reading); s4 (content, case-evidence, reevaluation, case-checks) after 965 lands
 - 01:45 Bob asked for a prompt to refresh me (58%): HANDOVER-PORT-B5.md written; I finish 965, 971, h1, h2, s2 and take nothing new
+- Port B #5 = session_018BhcegAvAg2q1kWY5tmMPT, started 01:47; copy.py now saves every .md/.txt of units
+- 965 mended 939749dcc (967 in); FOURTH reading of the diff started -> read965d.md; then 971's two lines, land
+- 971 second reading: 5 musts (read971b.md; an outsider's 1 KB page hangs the reader); its reader mends; then a last reading of the diff, land, then 965's two lines
+- 965 CAN LAND (read965d.md); its reader mends small points a-i meanwhile; then 971's two lines, land
+- h1 DONE 0c4f5aa53 (Port B #5 told)
