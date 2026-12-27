@@ -419,8 +419,10 @@ export const officeTexts: (against: AgainstOffice | null) => readonly string[] =
 // that copy, `COVERED_MARK` in the place of what is covered; an item of a record's minutes, which stands here whole, may
 // hold a speaker's home address. The outcome is worked out from the words so covered.
 
-/** Why Civicsmith states no outcome: it has published no list for the rule; its list is tied to another wording; another
- *  rule overrode this one and the list doesn't name that; or `not_stated`, that it states none here. A case says no more
+/** Why Civicsmith states no outcome: it has published no list for the rule; its list is tied to another wording; it has
+ *  one for these very words, and none that names the records of this office, or the record doesn't tell that it does
+ *  (`other_body`), or the citation given leads to none of them (`other_citation`); another rule overrode this one and
+ *  the list doesn't name that; or `not_stated`, that it states none here. A case says no more
  *  of the last, and nothing else in it, in the page or in a checker's answer may: its causes are that the rule's words
  *  couldn't be read, that a document tied to the act is unread, that something was removed for good, and that something
  *  can't be published, and which it was could point to a source. That a rule's own `words` are `null` tells something of
@@ -428,7 +430,7 @@ export const officeTexts: (against: AgainstOffice | null) => readonly string[] =
  *  say so. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-export type WhyNoneStated = "no_list" | "other_wording" | "overridden" | "not_stated";
+export type WhyNoneStated = "no_list" | "other_wording" | "other_body" | "other_citation" | "overridden" | "not_stated";
 
 /** A rule as a case names it: by its id in the team's record, its title and how it is cited; the portion at issue, `null`
  *  for the whole; its words, `null` where they can't be read, may not be published or are more than

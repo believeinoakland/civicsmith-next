@@ -77,6 +77,8 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     not_in_force: "Not in force",
     no_list: "Civicsmith has published no list of questions for this rule.",
     other_wording: "The list of questions is for another wording of this rule.",
+    other_body: "The list of questions for this rule isn't known to be for this office.",
+    other_citation: "The citation given doesn't lead to the list of questions for these words.",
     overridden: "Another rule took the place of this one that day.",
     another_act: "About another act",
     other_kind: "Of no kind that the question takes",

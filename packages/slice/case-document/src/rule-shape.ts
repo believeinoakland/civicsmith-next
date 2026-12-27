@@ -301,6 +301,8 @@ export function ruleShape(
   const none: Readonly<Record<WhyNoneStated, Shape<unknown>>> = {
     no_list: object({ ...named, none: word("no_list"), rows }),
     other_wording: object({ ...named, none: word("other_wording"), rows }),
+    other_body: object({ ...named, none: word("other_body"), rows }),
+    other_citation: object({ ...named, none: word("other_citation"), rows }),
     overridden: object({ ...named, none: word("overridden"), overriddenBy: list(text), rows }),
     not_stated: object({ ...named, none: word("not_stated"), rows: nothing }),
   };
