@@ -951,10 +951,13 @@ export const Cases = casesObject({
       const all = { from: null, to: null, after: null, limit: 10 };
       const uses = await looked(w, usesOfPower, { obligation: power, ...all });
       const read = await looked(w, readObligation, { obligation: power, at: "2026-06-01" });
-      const { powers } = await looked(w, powersOf, { office, at: "2026-06-01" });
+      const { powers, undetermined } = await looked(w, powersOf, { office, at: "2026-06-01" });
       return [
         [uses.items.length, uses.removed.map(({ document }) => document as string)],
-        ...[read, powers[0]].map((one) => [one?.uses, one?.usesRemoved.map(({ document }) => document as string)]),
+        ...[read, [...powers, ...undetermined][0]].map((one) => [
+          one?.uses,
+          one?.usesRemoved.map(({ document }) => document as string),
+        ]),
       ];
     };
     const alike = (n: number, went: readonly string[]) => [n, n, n].map((uses) => [uses, went]);
