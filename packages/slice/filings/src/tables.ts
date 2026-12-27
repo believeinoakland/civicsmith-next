@@ -197,7 +197,8 @@ export const SIGNATURE = table(
 
 // ---- what was removed ----
 
-/** Each time a member removed words from a text or a template, `null` for a review of a starter one: the ground, whole,
+/** Each time a member removed words from a text or a template, `null` for a review of a starter one, or, for what went
+ *  under a hold because a file gave way, that file's document: the ground, whole,
  *  and why, empty where that is said elsewhere, as of a document that was expunged; and what a litigation hold answered,
  *  `null` where none stood. It is of no bundle, so that no purge takes what somebody is still to be told of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

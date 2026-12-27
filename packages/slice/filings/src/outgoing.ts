@@ -358,7 +358,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     signatories: signaturesHeld(state, text.text).map((one) => signatoryShown(eyes, one)),
     latest: latestOf(state, text).version.version,
     asApproved: asApproved(eyes, of),
-    passageElsewhere: passageElsewhere(state, eyes.ctx, text.text),
+    passageElsewhere: passageElsewhere(eyes, text.text),
     basisMoved: basisMoved(eyes, upon(eyes, of), version.basis),
     seen: seenNow(eyes, of),
   };

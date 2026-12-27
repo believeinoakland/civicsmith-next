@@ -34,6 +34,7 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
+import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
 import { EMPTIED, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
 import { accept, jsonOf, must, partsFilled } from "./values.ts";
@@ -51,25 +52,30 @@ const takenFrom = (state: State, document: Id<string>) =>
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 export const sentLetters: typeof C.sentLetters = (handle) => (document) => {
   const state = State.of(handle);
-  const { actions, whole } = state.given;
-  return (
-    takenFrom(state, document).length > 0 ||
-    sentBy(state, document).some(({ entry }) => {
-      const held = entryOf(actions, whole(), entry);
-      return held.ok && held.value.stands;
-    })
-  );
+  return takenFrom(state, document).length > 0 || sendingsStanding(state, document).length > 0;
 };
+const sendingsStanding = (state: State, document: Id<string>) =>
+  sentBy(state, document).filter(({ entry }) => {
+    const held = entryOf(state.given.actions, state.given.whole(), entry);
+    return held.ok && held.value.stands;
+  });
+/** The versions that a document holds as they were sent, each once: by the sendings that stand, or, where none does any
+ *  more, by those that were recorded. */
+function lettersIn(state: State, document: Id<string>): readonly VersionHeld[] {
+  const standing = sendingsStanding(state, document);
+  const sent = standing.length > 0 ? standing : sentBy(state, document);
+  return [...new Map(sent.map(({ version }) => [version.act, version] as const)).values()];
+}
 /** The other documents that might hold a passage still that went from a letter sent, those a call sees alone: that
  *  there is another is told of none of the rest, which is nothing the letter draws on. */
-export const passageElsewhere = (state: State, ctx: CallContext, text: string): readonly InformationId[] => [
+export const passageElsewhere = (eyes: Eyes, text: string): readonly InformationId[] => [
   ...new Set(
-    state
+    eyes.state
       .rows(
         sql`SELECT DISTINCT k.elsewhere FROM ${TAKEN} k JOIN ${SENDING} s ON s.document = k.document WHERE s.outgoing = ${text}`,
       )
       .flatMap((row) => jsonOf<InformationId[]>(row.elsewhere))
-      .filter((one) => heldAndVisible(state.given.record, ctx, one).ok),
+      .filter((one) => heldAndVisible(eyes.state.given.record, eyes.ctx, one).ok && !eyes.tells(one)),
   ),
 ];
 
@@ -149,14 +155,15 @@ export function whoseWords(
   words: string,
 ): readonly PassageKept[] | "undetermined" | "expunged" {
   const mine = bareWords(words);
-  const blanks = sentBy(state, document).flatMap(({ version }) =>
-    blanksOf(state, version, wentFrom(state, document, [])),
-  );
-  if (blanks.length === 0) return [{ of: [document], bare: mine }];
+  const went = wentFrom(state, document, []);
+  const blanks = lettersIn(state, document).flatMap((version) => blanksOf(state, version, went));
+  const own = [{ of: [document], bare: mine }];
+  if (blanks.length === 0) return own;
   const read = textOfDocument(state, document);
   if (read === null || read === "waiting" || mine === "") return "undetermined";
   const found = located(read.text, blanks, read.days);
-  if (found === null) return "undetermined";
+  // One recorded as sent and taken back may have been recorded by the wrong document.
+  if (found === null) return sendingsStanding(state, document).length > 0 ? "undetermined" : own;
   const partedAt = (from: number) => {
     const to = from + mine.length;
     const parts: { readonly of: readonly Id<string>[] | null; readonly bare: string }[] = [];
@@ -272,7 +279,7 @@ function wordsWithout(
   going: readonly Id<string>[],
 ): PassageGoing["words"] {
   const went = wentFrom(state, document, going);
-  const versions = [...new Map(sentBy(state, document).map(({ version }) => [version.act, version])).values()];
+  const versions = lettersIn(state, document);
   if (read !== null && read !== "waiting") {
     const blanks = versions
       .flatMap((version) => blanksOf(state, version, went))
@@ -280,7 +287,11 @@ function wordsWithout(
     const found = located(read.text, blanks, read.days);
     if (found !== null) return cutOut(read.text, found);
   }
-  return versions.flatMap((version, one) => [...(one === 0 ? [] : ["\n\n"]), ...wordsLeft(state, version, went)]);
+  const left = versions.flatMap((version, one) => [...(one === 0 ? [] : ["\n\n"]), ...wordsLeft(state, version, went)]);
+  // What went by a letter whose sending was taken back since is named all the same.
+  const named = new Set(left.flatMap((part) => (typeof part === "string" ? [] : [part.of])));
+  const others = takenFrom(state, document).filter(({ source }) => !named.has(source));
+  return [...left, ...others.map(({ source }) => ({ of: source }))];
 }
 function wordsLeft(state: State, version: VersionHeld, went: Went): PassageGoing["words"] {
   const fills = new Map<string, ReturnType<typeof fillsKept>[number]>(
@@ -342,7 +353,7 @@ async function takeOut(
     return false;
   }
   const went = wentFrom(state, document, sources);
-  const passages = sentBy(state, document).flatMap(({ version }) => [...passagesHeld(state, version).values()].flat());
+  const passages = lettersIn(state, document).flatMap((version) => [...passagesHeld(state, version).values()].flat());
   // One whose words all went with another's, as in a value a member changed, has nothing there any more.
   const named = new Set(
     passages.flatMap((one) => went(one) ?? []).flatMap(({ is, of }) => (is === "goes" ? [of] : [])),
