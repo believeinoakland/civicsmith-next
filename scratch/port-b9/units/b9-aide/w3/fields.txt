@@ -1,0 +1,188 @@
+(node:1555) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ask looks 29960 props 4 19264 3/4 30000 all usual 1200000
+draft looks 29519 props 0 2 3/4 37500 all usual 750000
+transcribe looks 2 props 0 2 3/4 45000 all usual 180000
+check looks 36724 props 8 20207 3/4 37500 all usual 3000000
+interview looks 2 props 0 2 3/4 22500 all usual 180000
+case_account looks 41917 props 1 12724 3/4 45000 all usual 1800000
+explain_rule looks 20068 props 0 2 3/4 28125 all usual 450000
+investigate looks 42545 props 9 27235 3/4 46875 all usual 7500000
+extract looks 36790 props 5 10811 3/4 37500 all usual 3000000
+explore looks 32065 props 6 12087 3/4 37500 all usual 3000000
+## propose_citable quotes [ 'quote' ] | Marks a place in a document as a passage worth citing. It is a proposal: nothing rests on it until a member cites it. The passage's exact words are required wherever the place has text. A text that on
+   .quote: The words found at the place, letter for letter; null only where the place has no text.
+## propose_for_theme quotes [] | Propose that a passage belongs to a theme. It is held as a hunch until a member places it.
+   .proposal.note: Why it belongs there, in words before any web address.
+## suggest_held_capture quotes [] | Suggests to the members who work a question that a captured document nobody has released yet may bear on it. It links nothing and notifies nobody.
+   .reason: Why it may bear on the question.
+   .connects: One thing that connects them, such as a name or a number both hold.
+## suggest_response quotes [] | Suggests that a document the record holds is a response, a statement or a reaction to an edition of a published case. It files nothing: a member decides.
+   .proposal.from.name: The name, exactly as the edition names them.
+   .proposal.from.name: The name, as the grant of standing has it.
+   .proposal.from.name: The name they give, or what they are known by.
+   .proposal.why: Why you take it to be one, in at most 2000 characters.
+   .proposal.summary: A summary you drafted, in at most 600 characters, or null.
+## propose_reading quotes [] | Proposes what a document says beyond what its readers found, or parts of it to interpret. It is held apart, labeled as machine work, until a member takes it up. No grade is offered: what each name ear
+   .proposal.machine.function: Its name, such as the model's.
+   .proposal.machine.version: Its version.
+   .proposal.proposes.names.kind: What it is, such as person, organization, place or contract.
+   .proposal.proposes.names.key: The identifier the quote gives for it, letter for letter, or null for none.
+   .proposal.proposes.names.label: Its name, or null. A key or a label is needed.
+   .proposal.proposes.names.quote: The words there, letter for letter as the document has them.
+   .proposal.proposes.data.measures.what: What is counted, in a few words, such as votes cast. Use the same words for the same thing.
+   .proposal.proposes.data.measures.of.name: A name it goes by in the registry.
+   .proposal.proposes.data.measures.quote: The words there, letter for letter as the document has them.
+   .proposal.proposes.data.period.quote: The words there, letter for letter as the document has them.
+   .proposal.proposes.data.standing.quote: The words there, letter for letter as the document has them.
+   .proposal.proposes.cells.text: Its words, letter for letter as the page has them.
+   .proposal.proposes.text: The cleaned text, of at most 20000 characters.
+   .proposal.proposes.parts.quote: The words there that bear on it, letter for letter as the document has them.
+## propose_statements quotes [] | Proposes statements read from an outside policy, held apart until a member decides.
+   .proposal.title: A title for the set.
+   .proposal.project: The project the set would be for, or null for the team, as it was asked.
+   .proposal.source.name: The organization or the policy's title.
+   .proposal.source.address: Its address, or null.
+   .proposal.source.sha256: The digest of what was read, or null.
+   .proposal.statements.text: The statement, in one sentence.
+   .proposal.bars: A sentence.
+   .proposal.doesNotEnforce: What in the policy these statements would not enforce, or null.
+## propose_to_money quotes [ 'words' ] | Propose a money fact read from a passage, or a fact's place in a money trail. It is held apart until a member takes it up.
+   .proposal.fact.figure: The figure exactly as the passage prints it.
+   .proposal.fact.period.period.zone: The IANA zone it is read in.
+   .proposal.fact.period.fiscal.label: Its label, as written.
+   .proposal.fact.standing.words: The source's own words for it, exactly as written.
+   .proposal.inclusion.reason: Why it belongs in the trail.
+## propose_to_norms quotes [] | Propose a norm, a portion's force, a relation between norms, an adoption or an imposition. It is held apart until a member adopts it.
+   .proposal.norm.citation: How it is cited.
+   .proposal.norm.kind: Its kind, such as statute or policy; null where unsure.
+   .proposal.norm.issuer.name: The name as written.
+   .proposal.norm.why: Why it is proposed.
+   .proposal.norm.project: The project it is made for; null for none.
+   .proposal.force.path: The portion's path.
+   .proposal.force.why: Why it is proposed.
+   .proposal.relation.write.kind: The relation's kind, such as law_amends.
+   .proposal.relation.write.from.path: The portion's path; null for the whole norm.
+   .proposal.relation.write.to.path: The portion's path; null for the whole norm.
+   .proposal.relation.write.reason: Why the relation holds.
+   .proposal.relation.why: Why it is proposed.
+   .proposal.adoption.why: Why it is proposed.
+   .proposal.imposition.by.path: The portion's path; null for the whole norm.
+   .proposal.imposition.why: Why it is proposed.
+## propose_to_obligations quotes [ 'clause' ] | Propose an obligation or a power read from a charter, code, contract, order or budget. It is held apart until a member adopts it.
+   .proposal.fields.performance.act: The act, in words. Never an amount.
+   .proposal.fields.source.path: The portion's path; null for the whole norm.
+   .proposal.fields.source.statement: The practice, in words.
+   .proposal.fields.source.why: Why one thing must precede another.
+   .proposal.fields.trigger.eventKind: The event's kind.
+   .proposal.fields.trigger.rrule: An RFC 5545 recurrence rule.
+   .proposal.fields.trigger.start.zone: The IANA zone it is read in.
+   .proposal.fields.trigger.zone: The IANA zone it is read in.
+   .proposal.fields.trigger.date.zone: The IANA zone it is read in.
+   .proposal.fields.trigger.source: Its name.
+   .proposal.fields.due.rule: The rule's key in the jurisdiction's deadlines.
+   .proposal.fields.due.date.zone: The IANA zone it is read in.
+   .proposal.fields.due.why: Why it must come first.
+   .proposal.fields.exceptions.words: Its words.
+   .proposal.fields.reported.status: A code of the jurisdiction's response vocabulary.
+   .proposal.fields.delegation.path: The portion's path; null for the whole norm.
+   .proposal.clause: The clause that states it, in its own words.
+   .proposal.why: Why it is proposed.
+## propose_to_organisations quotes [] | Propose a person, a line or a possible identity match that a member asked for. It is held apart until a member takes it up.
+   .proposal.person.label: The person's name, as the document gives it.
+   .proposal.line.role: The role, for a kind that has one; null otherwise.
+## propose_to_time quotes [] | Propose a dated fact, an event, a participant, a relation between events or a deadline read from a document. It is held apart until a member takes it up.
+   .proposal.datedFact.value.zone: The IANA zone it is read in.
+   .proposal.deadline.rule: The rule's key in the jurisdiction's deadlines.
+## surface_question quotes [] | Raises a question for members to judge, from things found alike in this run. Raise one question for all that one check found alike, never one for each.
+   .question: The question, as one sentence of at most 500 characters.
+   .from.why: Why it is worth asking, in at most 2,000 characters.
+## surface_noticed quotes [] | Raises one question from something the system's checks noticed, for all its instances together. It stands as surfaced until a member asks it, and decides nothing of the finding.
+   .finding: The finding's key, as `noticed_findings` answers it.
+   .words: The question, in one line of plain words.
+## suggest_version quotes [] | Suggests an alternative account of a question's support, which a member then takes up or sets aside. It groups no legs and states no grade.
+   .proposal.derivedFrom: The name of the account it is derived from, or null for none.
+   .proposal.name: A name no other account of the question has: up to 64 letters, digits, spaces, `.`, `-` or `_`.
+   .proposal.description: What this account is and why it differs, on one line of up to 500 characters.
+   .proposal.claim: What it claims, on one line of up to 2,000 characters, or null for no claim.
+   .proposal.legs.note: How it bears on the claim, on one line of up to 500 characters, or null.
+## propose_hypothesis quotes [] | Proposes a hypothesis that might explain what a question holds. It is kept apart, marked as machine work, and is nobody's until a member takes it up. Say how it was worked out and what each thing cont
+   .proposal.project: Always null: the run says which project it is over.
+   .proposal.statement: What is supposed, in plain words, at most 4,000 characters.
+   .proposal.joins.from.piece.address: The passage's address, as a read of the document gave it.
+   .proposal.joins.to.piece.address: The passage's address, as a read of the document gave it.
+   .proposal.about.piece.address: The passage's address, as a read of the document gave it.
+   .proposal.how: How it was worked out, at most 4,000 characters.
+   .proposal.from.matter.piece.address: The passage's address, as a read of the document gave it.
+   .proposal.from.contributes: What it contributes to the hypothesis, at most 2,000 characters.
+## propose_step quotes [] | Proposes a step toward an answer, or that a question refer to a step that does the work already.
+   .proposal.work: What is to be done, on one line, at most 500 characters.
+   .proposal.why: Why, in your words, at most 2,000 characters.
+## propose_comparison quotes [] | Sets what norms require beside what an office did, row by row, for a member who will judge it. It says how the two sit in each row, and never whether the act complied: it has no place for an outcome.
+   .proposal.project: The project it is for.
+   .proposal.event: The event that is the act compared.
+   .proposal.office: The office whose duty it is.
+   .proposal.norms.portion: The portion's path, as the norm holds it, or null for the whole norm.
+   .proposal.norms.rows.requires.address: The passage's address in that document.
+   .proposal.norms.rows.did.piece.address: The passage's address in that document.
+   .proposal.norms.rows.note.words: Up to 500 characters.
+   .proposal.unanswered: One question, up to 500 characters.
+## propose_drafting quotes [] | Proposes the account of a case, or what changed since its last edition, or flags sentences that their cites do not support. Nothing of the draft changes until a member acts.
+   .proposal.sentences.text: Its words, at most 2,000 characters.
+   .proposal.sentences.cites.leg: The leg's key, as a read of the question gave it.
+   .proposal.sentences.cites.capture: The digest of the capture read, or null for whichever the case comes to cite.
+   .proposal.sentences.cites.carried: The act that carried it, as a read gave it.
+   .proposal.sentences.cites.key: Its key, as the draft gave it.
+   .proposal.over: The account's stamp, as the read of the draft gave it.
+   .proposal.flags.why: What it says that its cites do not show, at most 2,000 characters.
+## propose_for_action quotes [] | Proposes something for one action: the laws that govern it, its risk, what a records request seeks, a date with its basis, or how a reply bears on each claim. It is held apart, and changes nothing unt
+   .proposal.laws.law: Its key on the list.
+   .proposal.laws.level: The level it is made at, as its place's profile names it.
+   .proposal.laws.citation: Its citation.
+   .proposal.why: Why, in a sentence or two.
+   .proposal.seeks.progression: The key of the flow.
+   .proposal.seeks.stage: The key of its stage.
+   .proposal.says: What is due.
+   .proposal.law: The key of a law on the action's list that sets it, or null.
+   .proposal.claims.note: A short note, or null.
+## propose_for_filings quotes [] | Proposes sentences of a text prepared to be sent that a member should look at again, since each reads as asserting a breach, stating a policy position, asking something for the team, or naming staff.
+   .proposal.sentences.sentence: Its words, exactly as the text has them.
+   .proposal.sentences.why: Why it reads so, in a sentence.
+## propose_theory quotes [] | Proposes one theory that a lawyer might weigh about some matters. A member decides whether to use it.
+   .proposal.says: The theory, in plain words, as something to weigh ("whether ..."), never saying that a rule was broken or followed.
+   .proposal.remedy: The remedy it would seek, or null.
+   .proposal.why: Why it might fit what these matters say, without saying that a rule was broken or followed.
+## propose_standing quotes [] | Propose that an address be watched, that one document be fetched and kept up to date, or that listing pages be swept. It is held apart and fetches nothing until a member takes it up.
+   .proposal.project: The project it is for, or null for the team at large.
+   .proposal.why: Why it is proposed, for the member who decides; at most 2000 characters.
+   .proposal.fields.title: The document's title, one line of at most 200 characters.
+   .proposal.fields.description: What the document is, at most 2000 characters, or null.
+   .proposal.fields.addresses: A public web address.
+   .proposal.fields.title: One line of at most 200 characters.
+   .proposal.fields.scope: A public web address.
+   .proposal.fields.pages: A public web address.
+   .proposal.fields.terms: One line of at most 200 characters.
+   .proposal.fields.paths: A public web address.
+   .proposal.project: The project it is for.
+## propose_follow quotes [] | Proposes that the team follow a public body, a register, a register's answer for one identifier, a dataset or a policy portal. Nothing is fetched, and nothing is followed until a member takes it up.
+   .proposal.subject.address: Its public address.
+   .proposal.subject.address: The address at which the register gives that answer, with the identifier in it.
+   .proposal.subject.identifier: The identifier, as the register writes it.
+   .proposal.subject.address: The address of its rows.
+   .proposal.subject.key: The field that tells one row from another.
+   .proposal.subject.listings: An address.
+   .proposal.subject.under: A prefix.
+   .proposal.why: Why it is worth following, in at most 2000 characters.
+## propose_guide quotes [] | Propose a guide: what to look for in one kind of document, or the sourced routes of one kind of action. It is held apart until a member takes it up or sets it aside.
+   .proposal.body.document.name: The kind's name, at most 80 characters.
+   .proposal.body.label: A short label. One line, at most 80 characters.
+   .proposal.body.lookFor: What to look for in the document. One line, at most 500 characters.
+   .proposal.body.action: The kind of action, one the team can start.
+   .proposal.body.route: The route. One line, at most 500 characters.
+   .proposal.body.citation: The source that gives the route. One line, at most 200 characters.
+   .proposal.body.after: An outcome: a letter a to z, then letters, digits or underscores, at most 40.
+   .proposal.basedOn.action: The kind of action.
+   .proposal.basedOn.digest: The digest of the guide's text.
+## flag_for_redaction quotes [] | Marks places in a document that may need to be covered before a copy of it leaves the team, for a member to look at. Nothing is covered or removed by it.
+   .removals.place.field: The field's name.
+   .removals.reason: Why it may need to be covered. It never repeats what stands there.

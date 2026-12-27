@@ -22,3 +22,5 @@
 - Arch: sm-b9-marks lands AFTER assistant and ui/ai, unless the assistant itself writes such reasons in them (then before). Arch #20 from ~15:15
 - 14:28 1097 on main; B8 has STOPPED; all its branches are mine. notices/analysis.md of b8-aide can be raised (aide-pr). Counsel-packets' tests keep `apart`. After the assistant's PR opens: tool of analysis-proposals (units/b8-analysis/left.md)
 - 1103 MERGED
+- mends-second DONE 97c7c261f (7 mended; judging held back by ofJudging). aide-pr STARTED -> pr.md, fold.md (thntxt). Then: write Arch fold, ready, land6. For panel: a pair or candidate can't be handed over yet (request_absent)
+- 14:47 Arch: HOLD. 3b-3 is 1104, 8a right after, nobody merges code until Arch writes. Assistant's PR ready to go next.

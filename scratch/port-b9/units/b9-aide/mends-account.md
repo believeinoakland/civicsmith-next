@@ -28,3 +28,19 @@ Texts: `notices/`.
 
 ## Tests
 Added or widened only where nothing else proves it: a move whose instant comes with a payer to agree to; the search's address after the member left; the quote of a guide asked for; the project a request is asked of; what a pair concerns, and a conflict between two projects' conclusions handed to no run; a comparison's other parts; a member's passage. `pnpm check` of slice/ai-use, slice/assistant, slice/contradiction-acts, intake/interpretation and app/plane passed on the merged tree (.turbo/check-1798380900584.log); slice/restore, edge/words, ui/document, ui/home and e2e/journeys type-checked only.
+
+# After the blind reading of the mends (Port B #9; faults in read-mends.md, all mended)
+
+These hold over 1, 8 and the tests above where they differ.
+
+13. **The agreement to a move set for later goes with the pick** (fault 1). It is kept as `picked_payer`, counts only while that account is asked for, and goes when the pick does: where the provider is back at the instant, or later, a change of payer is asked anew. A pick by hand agrees to nobody.
+14. **A request that no run over its project, or over the record, could read is `request_absent`** (2). `slice/assistant` judges it for every kind of work by the judge that a member's own asking already meets (`runMayRead`), after what is kept from AI and before anything is opened.
+15. **What keeps its material from AI counts as a request is handed over** (3): `app/plane` gives `keptAway` with the sight, and `mayHandOver` of `slice/contradiction-acts` goes by it.
+16. **Of several projects that would do, one the member has joined is taken** (4), for pairs and for a question limited to several.
+17. **A reading whose question and document are both limited concerns a project of the asker's in both** (5). The contract of intake/interpretation stands at 99,507 bytes, as before.
+18. **The assistant takes no judging of pairs nor naming of respects until a test measures them** (6), as with the registers: every such proposal is refused `judge_untested` today, after its run was paid for. One switch, `ofJudging` of `app/plane`, with the owed page's row on `found/ai-gate`. `askForJudgments` and `askForRespects` stay offered, since a member does that work.
+19. **A run is answered `null` where a member recommended the same respects, or has decided on them** (7).
+
+The other tradeoffs of 1 to 12 were judged by the contracts and stand.
+
+Tests: added for 13 (alone), 14 (asking), 15 (pairing). Untested: 16, since the tests' world gives an administrator no project they haven't joined; 17; and 19, which no run can reach while no AI passes: it was run once with `RESPECTS_NAMED_MIN` set, and passed. `pnpm check` of slice/assistant, slice/contradiction-acts, intake/interpretation, app/plane and edge/words: in the first run three tests ended by a storage timeout with the machine out of memory; those three passed as run again (.turbo/check-1798382468623.log).
