@@ -110,7 +110,7 @@ export const Cases = casesObject({
   "what a contract read from an expunged document goes once no hold keeps it, with each version that said it, and every reader is answered as before":
     async (s) => {
       const w = await world(s);
-      const [doc, other] = [captured(w), captured(w)];
+      const [doc, other] = [captured(w, true), captured(w)];
       w.inside.set(doc, null);
       const made = await contract(w);
       const base = { contract: made, citation: "Port Ellery Contract No. 2026-001" };
@@ -146,6 +146,14 @@ export const Cases = casesObject({
       await expunged(w, doc, { ground: "confidential" });
       const before = await reads();
       const history = kept();
+      // canon:tnxf4b — The removal of cited material is never silent
+      const toldTo = async (ctx: World["ctx"]["bo"]) => {
+        const { terms, period, joinsRemoved } = value(await act(w, readContract, { contract: made }, ctx));
+        return [terms?.versions.map(({ removed }) => removed), period.longestExtension, joinsRemoved];
+      };
+      const told = [{ went: "document", document: doc, on: "2026-12-21" }];
+      assert.deepEqual(await toldTo(w.ctx.ann), [[[], told], { stated: "withheld", removed: told }, told]);
+      assert.deepEqual(await toldTo(w.ctx.bo), [[[], []], { stated: "withheld", removed: [] }, []]);
       w.holds.stands = true;
       await fireOnce(w);
       for (const text of words) assert.notDeepEqual(standing(text), [], text);
@@ -385,5 +393,19 @@ export const Cases = casesObject({
       assert.deepEqual((await read())[1], told);
       await ends(null);
       assert.deepEqual(await read(), [{ stated: false }, told]);
+
+      // Of a document gone itself it is told as well once the bound is set anew, while a hold keeps the words and after.
+      const last = captured(w, true);
+      await states(3, last);
+      await ends(day("2033-01-01", { version: 3, path: "1" }));
+      w.holds.stands = true;
+      await expunged(w, last, { ground: "confidential" });
+      const gone = { stated: "withheld", removed: [{ went: "document", document: last, on: "2026-12-21" }] };
+      assert.deepEqual(await read(), [gone, told]);
+      await ends(null);
+      assert.deepEqual(await read(), [gone, told]);
+      w.holds.stands = false;
+      await fireOnce(w);
+      assert.deepEqual(await read(), [gone, told]);
     },
 });

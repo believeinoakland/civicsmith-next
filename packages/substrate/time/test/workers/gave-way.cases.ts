@@ -244,11 +244,19 @@ export const Cases = casesObject({
       );
       assert.deepEqual(timeExpungedUnderHold(w.time, next, 100).expunged, []);
 
-      // Expunged itself, the letter is seen by nobody, and nothing is told.
+      // Expunged itself, the letter is seen by nobody, and whoever could see it is told so, before a run and after.
       await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
-      await fireOnce(w);
-      const end = value(await act(w, readEvent, { event: kept.id }));
-      assert.deepEqual([end.removed, end.participantsRemoved, end.when?.value], [[], [], "2026-11-09"]);
+      const whole = [{ went: "document", document: letter, on: "2026-12-22" }];
+      for (const run of [null, fireOnce]) {
+        await run?.(w);
+        const end = await reads();
+        assert.deepEqual(
+          [end.kept.removed, end.kept.participantsRemoved, end.kept.when?.value],
+          [whole, whole, "2026-11-09"],
+        );
+        assert.deepEqual([end.sent.removed, end.gaps], [whole, gone.gaps.map((of) => (of.length === 0 ? [] : whole))]);
+        assert.deepEqual((await reads(w.ctx.bo)).gaps, hidden.gaps);
+      }
       refusedWith(await act(w, datesRemoved, { document: letter }), "passage_unknown");
     },
 

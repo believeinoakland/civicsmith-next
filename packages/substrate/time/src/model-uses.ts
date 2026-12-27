@@ -27,12 +27,12 @@ const days = {
   to: orNull(day("The last day read, in local days; null for no end")),
 };
 
-/** What a model is told of what went from an event with a letter's old file. */
+/** What a model is told of what went from an event with a document, or a letter's old file. */
 const REMOVED =
-  "`removed` names a letter from which something of the event was removed, and `participantsRemoved` one from which who took part was, each with the day: say so.";
+  "`removed` names a document from which something of the event was removed, and `participantsRemoved` one from which who took part was, each with the day: say so.";
 
 const LISTED =
-  "The answer's own `removed` names a letter from which something was removed that said what happened, so that something may be missing here, and the day: say so.";
+  "The answer's own `removed` names a document from which something was removed that said what happened, so that something may be missing here, and the day: say so.";
 
 /** The closed lists what a model is told names. */
 export type Lists = {
@@ -50,7 +50,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   dates_removed: {
     purpose:
-      "Read whether something read in a letter for its dates, or for what happened, was removed since, and the day.",
+      "Read whether something read in a document for its dates, or for what happened, was removed since, and the day.",
     args: record("The document.", { document: text("The document's id.") }),
   },
   read_event: {
@@ -69,7 +69,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   who_was_sent: {
     purpose:
-      "Read who the documents say was sent, copied on or present at an event. It never says who knew. `removed` names a letter from which one of them was removed, and the day: say so.",
+      "Read who the documents say was sent, copied on or present at an event. It never says who knew. `removed` names a document from which one of them was removed, and the day: say so.",
     args: oneEvent,
   },
   event_sequence: {

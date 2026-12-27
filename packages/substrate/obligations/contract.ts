@@ -298,7 +298,7 @@ export type EvidenceAsk = {
 };
 
 /** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
- *  in a letter that stays, a passage of which was removed. */
+ *  in a letter that stays, a passage of which was removed, or in a document since gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type EvidenceRead = {
   readonly evidence: readonly MeasuredEvidence[];
@@ -462,7 +462,8 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
  *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
- *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
+ *  letter is told that it went, and the day, and of what was read in a document since gone, whoever could see that
+ *  (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
  *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
  *  proposed; by `usesRemoved`, an event linked to a power as its use; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -574,9 +575,9 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  why), its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
  *  (`ObligationVersion.passagesUndetermined`). The answer's `removed`, on a revision and an acceptance too, tells what
- *  the call is told went, with a passage of a letter removed since, of what the obligor was judged by: a later sector
+ *  the call is told went, with a passage of a letter, or a document, removed since, of what the obligor was judged by: a later sector
  *  act of theirs or of the public body's, a line of theirs where none ties them to it, or what bore on whether the law
- *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each letter as the facts `removed_from`, its
+ *  binds them; `obligor_refused` and `enforcer_missing` tell the same, for each of these as the facts `removed_from`, its
  *  id, and `removed_on`, the day. It is of parties, so of what went as confidential only whoever could see the document
  *  removed is told; it is empty for anybody else, and nothing keeps it. Written at one site, checked at the record's gate. Rung: reversible, by
  *  `withdrawObligation`. */
@@ -707,7 +708,7 @@ export type Place = "obligor" | "obligee" | "enforcer";
  *  a position and a limit (at most 500), and answers a page of obligations as read on that date; and as `removed`, on
  *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations
  *  in that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed
- *  since, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
+ *  since, or in a document that is gone, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
  *  whoever could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -799,8 +800,8 @@ export type SourceUnread = {
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
  *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
- *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
- *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
+ *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, or whoever
+ *  could see a document that one went with that, and the day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
  *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
  *  that set them running, one of which may start none any more, or of the events and payments matched to them, without
  *  which one is met no more. It is empty for anybody else, and where nothing went. What went from the event that set an

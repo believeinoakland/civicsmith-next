@@ -337,7 +337,11 @@ export const Cases = casesObject({
         (await looked(w, fundTypeOf, { fund }, ctx)).removed,
         letters.ok ? letters.value.removed : [],
       ];
-      return told.map((of) => of.map((one) => (one.document === letter ? one.on : "another")).join());
+      return told.map((of) =>
+        of
+          .map((one) => (one.document !== letter ? "another" : one.went === "document" ? `gone ${one.on}` : one.on))
+          .join(),
+      );
     };
     const UNTOLD = Array(8).fill("");
     const held = (word: string) => ["settled", "Paid", "So"].filter((of) => heldIn(s, `${of} ${word}`).length > 0);
@@ -428,9 +432,22 @@ export const Cases = casesObject({
     refusedWith(await act(w, factsFromPassage, { passage: onPage(letter), limit: 1 }), "passage_unknown");
     const on = standingFactsOn(w.money, w.ctx.ann, { concerning: [council], phase: null, stage: null });
     assert.deepEqual([on.facts.map(({ id }) => id), on.unseen], [[other], false]);
+    const ends = async () => [
+      await notes(w.ctx.ann, third.set),
+      await notes(w.ctx.bo, third.set),
+      await notes(w.ctx.bo, first.set),
+    ];
+    const end = await ends();
+    const ended = `gone ${day2}`;
+    // What was read in the first file went on a confidence, and stays untold to whoever wasn't told of it then.
+    const [all, less] = [
+      [...Array(7).fill(ended), ""],
+      [...Array(5).fill(ended), "", ended, ""],
+    ];
+    assert.deepEqual(end, [all, all, less]);
     await fire(w.scheduler);
     assert.deepEqual(held("gamma"), []);
-    assert.deepEqual(await notes(w.ctx.ann, second.set), UNTOLD);
+    assert.deepEqual(await ends(), end);
   },
 
   // canon:tnxf4b — The removal of cited material is never silent
@@ -685,6 +702,11 @@ export const Cases = casesObject({
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone);
       await fire(w.scheduler);
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone, "told alike once it is taken");
+      // Deleted themselves they are told of to the same: what went with the second's file is kept from Bo still.
+      for (const one of [letter, close]) await expungeDocument(w, one, { ground: "unlawful_to_hold" });
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone);
+      await fire(w.scheduler);
+      assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone);
     },
 
   // canon:tnxf4b — The removal of cited material is never silent
