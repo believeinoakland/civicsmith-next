@@ -95,6 +95,10 @@ export const Cases = casesObject({
         "text/plain",
       ],
       ["filled.txt", bytes("the minutes ".repeat(6_000), new Uint8Array(300)), "text/plain"],
+      // A cell that a program filled up with NULs, far into a table; and what a site or a transfer adds to a file.
+      ["cells.csv", bytes("a,b\n".repeat(20_000), "a,\0\0\n1,2\n"), "text/csv"],
+      ["added.docx", bytes(docx(), "\r\n"), "application/zip"],
+      ["added.pdf", bytes(new Uint8Array([0xef, 0xbb, 0xbf]), pdf()), "application/pdf"],
       ["f.html", "<!doctype html><html><body><p>The minutes</p></body></html>", "text/html"],
       [
         "g.html",
@@ -162,6 +166,7 @@ export const Cases = casesObject({
       ["between.docx", hollow(docx()), ["structure_unread"], []],
       ["joined.xml", bytes("<?xml version='1.0'?><a/>", zip({ name: "a.txt", body: "x" })), ["structure_unread"], []],
       ["joined.txt", bytes("the minutes ".repeat(6_000), zip({ name: "a.txt", body: "x" })), ["structure_unread"], []],
+      ["joined.docx", bytes(docx(), "\nMZ a program"), ["structure_unread"], []],
       ["noise", new Uint8Array([1, 2, 3, 0, 255, 254, 9]), ["format_unchecked"], []],
     ] as const;
     // Bytes that are no text are not taken for a table because a server said so.

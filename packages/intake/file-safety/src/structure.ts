@@ -107,8 +107,9 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
       return undeclared.ok ? words(source) : found("unchecked", undetermined(undeclared));
     }
     case "text":
-    case "json":
       return words(source);
+    case "json":
+      return words(source, false);
     default:
       return document(source, kind.format, mediaType);
   }
@@ -220,12 +221,12 @@ async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
 
 // ---- markup ----
 
-/** What a text is told as that holds what none does: after it another file may stand. */
+/** What a text is told as that holds a NUL where none belongs, and another file, or in JSON and XML what may be one. */
 const NUL_IN_TEXT = "nul-in-text";
 
 async function markup(source: RangeSource, state: "page" | "checked"): Promise<Structure> {
   const reader = markupReader();
-  const nul = nulFinder();
+  const nul = nulFinder(false);
   await inWindows(source, 0, (text) => {
     reader.take(text);
     nul.take(text);
@@ -244,10 +245,10 @@ async function markup(source: RangeSource, state: "page" | "checked"): Promise<S
 const MAILBOX = /^(?:\xef\xbb\xbf|\xff\xfe|\xfe\xff)?\s*From [^\s:][^\r\n]*[\r\n]+>?[!-9;-~]+[ :]/;
 
 /** Looks at a text, in which nothing acts but in a mailbox, whose messages may carry files. */
-async function words(source: RangeSource): Promise<Structure> {
+async function words(source: RangeSource, isPlain = true): Promise<Structure> {
   const head = latin1((await source.read(0, Math.min(1024, source.size))) as Uint8Array).replaceAll("\0", "");
-  if (MAILBOX.test(head)) return mail(source);
-  const nul = nulFinder();
+  if (isPlain && MAILBOX.test(head)) return mail(source);
+  const nul = nulFinder(isPlain);
   const isFound = await inWindows(source, 0, (text) => {
     nul.take(text);
     return nul.found();
@@ -255,7 +256,7 @@ async function words(source: RangeSource): Promise<Structure> {
   return isFound ? found("unread", NUL_IN_TEXT) : found("checked");
 }
 
-const mail = (source: RangeSource): Promise<Structure> => inPieces(source, mailReader(), nulFinder());
+const mail = (source: RangeSource): Promise<Structure> => inPieces(source, mailReader(), nulFinder(true));
 
 /** Reads a file piece by piece, and looks for a NUL in it where its own reader doesn't. */
 async function inPieces(

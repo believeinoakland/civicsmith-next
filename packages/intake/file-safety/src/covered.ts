@@ -1,6 +1,8 @@
 // Whether a file's own format accounts for its bytes: what is joined to one may be a second file that another program
 // opens, and a file is said to be checked only where nothing of it was passed over. What such bytes are isn't looked at.
 import { type ArchiveRow, listArchive, type RangeSource } from "@civicsmith/found-formats-container";
+import { isFilling } from "@civicsmith/found-formats-pdf";
+import { latin1 } from "./platform.ts";
 
 /** What a file is told as where bytes that are no part of it are joined to it, or stand between its parts. */
 export const JOINED = "joined-bytes";
@@ -10,6 +12,14 @@ const read = async (source: RangeSource, from: number, length: number): Promise<
   return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 };
 const isIn = (view: DataView, marks: readonly number[]): boolean => marks.every((mark, i) => view.getUint8(i) === mark);
+
+/** How the files begin that another program opens or runs where they are joined to one: a ZIP, a program of Windows or
+ *  Linux, a compound file, a 7z or RAR archive, one of gzip, and a PDF. As `latin1` gives them, which reads 8B as
+ *  U+2039. */
+const FILE_IN =
+  /PK\x03\x04|MZ[^\0]\0[^\0]\0\0\0|\x7fELF|\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1|7z\xbc\xaf\x27\x1c|Rar!\x1a\x07|\x1f\u2039\x08|%PDF-\d\.\d[\r\n]/;
+const FILE_START = new RegExp(`^(?:${FILE_IN.source})`);
+const LONGEST_START = 10;
 
 /** The same file, read a stretch at a time: the headers of a ZIP's entries are many small ranges, one after another, and
  *  each range is a call of the storage. */
@@ -74,6 +84,21 @@ export async function isZipCovered(source: RangeSource, entries: readonly Archiv
   return meets(await directoryPlace(source));
 }
 
+/** The file without the filling after its one end record; null where it has none, or more than one that may be it. */
+async function unfilled(source: RangeSource): Promise<RangeSource | null> {
+  const from = Math.max(0, source.size - END_LENGTH - 0xffff);
+  const tail = (await source.read(from, source.size - from)) as Uint8Array;
+  const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+  const ends: number[] = [];
+  for (let at = tail.length - END_LENGTH; at >= 0; at -= 1) {
+    if (view.getUint32(at, true) !== END) continue;
+    const end = at + END_LENGTH + view.getUint16(at + 20, true);
+    if (end <= tail.length && isFilling(tail.subarray(end))) ends.push(from + end);
+  }
+  const [size] = ends;
+  return size === undefined || ends.length > 1 ? null : { size, read: (at, length) => source.read(at, length) };
+}
+
 // ---- compound files ----
 
 const COMPOUND = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -83,9 +108,11 @@ const FREE = 0xffffffff;
 /** How many sectors of the table the header places itself; the others are placed by a chain of lists. */
 const IN_HEADER = 109;
 
-/** Whether nothing but zeros stands after the last sector of a compound file that its table says is in use; true, too,
- *  where the table can't be followed, which its reader has then said. What a program left in a sector that it uses no
- *  more, among the others, is told by nothing: Word leaves such. */
+/** Whether a compound file has nothing but filling where its own table places no sector; true, too, where the table
+ *  can't be followed, which its reader has then said. A sector that the table marks free may hold what a program left in
+ *  it, wherever it stands, and isn't told: Word leaves such, among the others and as the last. But where one after the
+ *  last in use begins as another file does, that is one; and a program writes whole sectors, so where a file breaks off
+ *  within a free one, all that follows the last in use is looked at. */
 async function isCompoundCovered(source: RangeSource, header: DataView): Promise<boolean> {
   const sector = 2 ** header.getUint16(30, true);
   if (sector !== 512 && sector !== 4096) return true;
@@ -95,26 +122,33 @@ async function isCompoundCovered(source: RangeSource, header: DataView): Promise
   const placeOf = (one: number): number => (one + 1) * sector;
   const isThere = (one: number): boolean => placeOf(one) + sector <= source.size;
   const table: number[] = [];
+  // The table's own sectors are the file's, though some programs mark them free in it.
+  let used = -1;
   for (let i = 0; i < Math.min(most, IN_HEADER); i += 1) table.push(header.getUint32(76 + i * 4, true));
   for (let list = header.getUint32(68, true); table.length < most; ) {
     if (!isThere(list)) return true;
+    used = Math.max(used, list);
     const held = await read(source, placeOf(list), sector);
     for (let i = 0; i < perSector - 1 && table.length < most; i += 1) table.push(held.getUint32(i * 4, true));
     list = held.getUint32(sector - 4, true);
   }
+  for (const one of table) if (isThere(one)) used = Math.max(used, one);
   // Its last sectors are in the table's last, so few of it are read.
-  let used = -1;
-  for (let at = table.length - 1; at >= 0 && used === -1; at -= 1) {
+  for (let at = table.length - 1; at >= 0 && (at + 1) * perSector - 1 > used; at -= 1) {
     const place = table[at] ?? FREE;
     if (!isThere(place)) return true;
     const held = await read(source, placeOf(place), sector);
-    for (let i = perSector - 1; i >= 0 && used === -1; i -= 1)
+    for (let i = perSector - 1; i >= 0 && at * perSector + i > used; i -= 1)
       if (held.getUint32(i * 4, true) !== FREE && at * perSector + i < sectors) used = at * perSector + i;
   }
   const WINDOW = 1_048_576;
+  const placed = source.size % sector === 0 ? placeOf(table.length * perSector) : 0;
   for (let from = placeOf(used + 1); from < source.size; from += WINDOW) {
     const bytes = (await source.read(from, Math.min(WINDOW, source.size - from))) as Uint8Array;
-    if (bytes.some((byte) => byte !== 0)) return false;
+    const free = Math.min(bytes.length, Math.max(0, placed - from));
+    for (let at = 0; at < free; at += sector)
+      if (FILE_START.test(latin1(bytes.subarray(at, at + LONGEST_START)))) return false;
+    if (!isFilling(bytes.subarray(free))) return false;
   }
   return true;
 }
@@ -125,22 +159,33 @@ export async function unaccountedIn(source: RangeSource): Promise<string | null>
   const header = await read(source, 0, HEADER_LENGTH);
   if (isIn(header, COMPOUND)) return (await isCompoundCovered(source, header)) ? null : JOINED;
   if (!isIn(header, LOCAL_FILE)) return null;
-  const inPart = inStretches(source);
-  const listed = await listArchive(inPart);
+  let inPart = inStretches(source);
+  let listed = await listArchive(inPart);
+  if (!listed.ok && listed.code === "eocd-not-found") {
+    inPart = (await unfilled(source)) ?? inPart;
+    listed = await listArchive(inPart);
+  }
   if (!listed.ok) return listed.code === "over-limit" ? listed.key : listed.code;
   return (await isZipCovered(inPart, listed.entries)) ? null : JOINED;
 }
 
 // ---- text ----
 
-/** Looks for a NUL that a text's encoding doesn't explain and that anything but NULs follows, which no text holds:
- *  `take` is given the file's characters, one for each byte, in order, and all but the last an even number of them. In
- *  UTF-16 every other byte of plain letters is one, but no whole character. */
-export function nulFinder(): { take(text: string): void; found(): boolean } {
+/** Looks for a NUL that a text's encoding doesn't explain, and that more than filling follows: `take` is given the file's
+ *  characters, one for each byte, in order, and all but the last an even number of them. In UTF-16 every other byte of
+ *  plain letters is one, but no whole character. Of a text that anyone writes (`isPlain`) such a NUL alone says nothing,
+ *  since programs leave them in tables and mailboxes: only one with the start of a file in the text does. */
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+export function nulFinder(isPlain: boolean): { take(text: string): void; found(): boolean } {
   let isWide: boolean | null = null;
-  let [hasNul, found] = [false, false];
+  let [hasNul, hasMore, hasFile] = [false, false, !isPlain];
+  let before = "";
   return {
     take(text) {
+      if (!hasFile) {
+        hasFile = FILE_IN.test(before + text.slice(0, LONGEST_START)) || FILE_IN.test(text);
+        before = text.slice(-LONGEST_START);
+      }
       // What the first characters are was told by the file's kind: a text that has a NUL there is one of UTF-16.
       isWide ??= /^(?:\xff\xfe|\xfe\xff)/.test(text) || text.slice(0, 1024).includes("\0");
       let at = hasNul ? 0 : text.indexOf("\0");
@@ -148,8 +193,8 @@ export function nulFinder(): { take(text: string): void; found(): boolean } {
         while (at !== -1 && (at % 2 === 1 || text[at + 1] !== "\0")) at = text.indexOf("\0", at + 1);
       if (at === -1) return;
       hasNul = true;
-      found ||= /[^\0]/.test(text.slice(at));
+      hasMore ||= /[^\0\t\n\f\r\x1a ]/.test(text.slice(at));
     },
-    found: () => found,
+    found: () => hasMore && hasFile,
   };
 }

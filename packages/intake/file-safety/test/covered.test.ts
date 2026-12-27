@@ -20,9 +20,26 @@ function compound(used: number, sectors: number, after: Uint8Array = new Uint8Ar
 const program = new Uint8Array(600).fill(0x4d);
 
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
-test("bytes after the last sector that a compound file uses are no part of it, but for zeros", async () => {
+test("bytes that a compound file's table places nowhere are no part of it, but for filling", async () => {
   assert.equal(await unaccountedIn(compound(3, 3)), null);
   assert.equal(await unaccountedIn(compound(1, 3)), null);
   assert.equal(await unaccountedIn(compound(3, 3, program)), "joined-bytes");
   assert.equal(await unaccountedIn(compound(1, 3, program)), "joined-bytes");
+  // Past the 128 sectors of its table, in whole sectors.
+  assert.equal(await unaccountedIn(compound(3, 200, new Uint8Array(1024).fill(0x4d))), "joined-bytes");
+  // What a program left in a free sector, the last too.
+  assert.equal(await unaccountedIn(compound(1, 3, new Uint8Array(512).fill(0x4d))), null);
+  // A program there, filled up to whole sectors.
+  const started = new Uint8Array(512).fill(0x4d);
+  started.set([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0]);
+  assert.equal(await unaccountedIn(compound(1, 3, started)), "joined-bytes");
+  // What a site or an old transfer adds.
+  for (const end of ["\n", "\r\n", "\x1a"])
+    assert.equal(await unaccountedIn(compound(3, 3, new TextEncoder().encode(end))), null);
+  // Its table's own sector, the last, which some programs mark free.
+  const last = compound(1, 2);
+  const bytes = await last.read(0, last.size);
+  bytes.copyWithin(3 * SECTOR, SECTOR, 2 * SECTOR);
+  new DataView(bytes.buffer).setUint32(76, 2, true);
+  assert.equal(await unaccountedIn({ size: last.size, read: async (at, n) => bytes.subarray(at, at + n) }), null);
 });

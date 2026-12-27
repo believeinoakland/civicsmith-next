@@ -15,6 +15,7 @@ import {
   startsAscii,
 } from "./bytes.ts";
 import { type FilesWithin, joinedIn } from "./files.ts";
+import { startOf } from "./filling.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { Marks, marksIn } from "./marks.ts";
@@ -280,7 +281,7 @@ export class PdfDoc implements PdfDocument {
     // Where the object last read ends; what stands from there to the next is no object's.
     const signature = signatureIn(b);
     let done = signature?.index ?? 0;
-    this.joined.before = skipWsBytes(b, 0) < done;
+    this.joined.before = startOf(b) < done;
     done += signature?.[0].length ?? 0;
     // Whether the object last read was left open, so that what follows may be its own.
     let isOpen = false;
