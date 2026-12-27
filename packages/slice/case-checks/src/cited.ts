@@ -287,8 +287,8 @@ export async function occurrenceStated(
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
-  const { due, triggerRemoved, derivation } = read.value.occurrence;
-  legLeft(making, at, [...triggerRemoved, ...forceLeft(derivation.sourceInForce)]);
+  const { due, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
+  legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
   const heldIn = statedAll(
     making,
     [...source.passages, ...(trigger?.passages ?? [])].map(({ document }) => document),

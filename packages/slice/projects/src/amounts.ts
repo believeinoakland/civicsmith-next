@@ -4,7 +4,14 @@ import { addDecimals, compareDecimals, type Decimal, decimalText, parseDecimal }
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Instance } from "@civicsmith/substrate-calendar";
-import { factOf, factsConcerning, type MoneyFact, type MoneyFactId, moneyOf } from "@civicsmith/substrate-money";
+import {
+  factOf,
+  factsConcerning,
+  factsWent,
+  type MoneyFact,
+  type MoneyFactId,
+  moneyOf,
+} from "@civicsmith/substrate-money";
 import { summable } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
@@ -14,8 +21,8 @@ type AmountRead = NonNullable<C.InstanceRead["amount"]>;
 /** What an instance comes to; whether that lies within the bounds, `null` where it can't be told; and every fact that
  *  this was read from, those among it that count for nothing or left it untold. */
 export type AmountJudged = {
-  /** What the call is told went of what it is judged by: a fact of whose instance it is, how settled a source says one is,
-   *  and which state one figure. */
+  /** What the call is told went of what it is judged by: a fact of whose instance it is, or of an item placed in it, how
+   *  settled a source says one is, and which state one figure. */
   readonly removed: readonly RemovedNote[];
   readonly amount: AmountRead;
   readonly fits: boolean | null;
@@ -60,7 +67,9 @@ export async function amountRead(
   // What went is told of all the facts whatever is asked for, so none is asked for: none is then judged or put in order.
   const asked = { entity: instance.entity, period: null, kinds: [], phases: null, withdrawn: false, after: null };
   const held = await state.ask(ctx, moneyOf, { ...asked, limit: 1 });
-  return { ...judged, removed: oneEach([...told, ...(held.ok ? held.value.removed : [])]) };
+  const concerning = instance.stages.flatMap(({ placed }) => placed);
+  const placed = factsWent(state.given.money, ctx, { concerning });
+  return { ...judged, removed: oneEach([...told, ...(held.ok ? held.value.removed : []), ...placed]) };
 }
 /** Each letter once, with the last day told of it. */
 export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {

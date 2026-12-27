@@ -366,16 +366,15 @@ export const acknowledgeForCase: Op<
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
- *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. A fault
- *  is stated by its codes and what the case itself holds, and never says who a source or an unnamed member is. Of a
+ *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. Of a
  *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
  *
  *  `not_publishable` is that the published record would refuse the case as it stands (`foreseeEdition` of
  *  `slice/publication`), by its own reason `why`, and, where a docket entry stands in the way, which: a document that
- *  was deleted as unlawful to hold and that no owner let in again. Each is told whichever edition it is, since a next
- *  edition is judged by its documents and never by what an earlier one was allowed. Where the reason lies behind a
- *  document, in the archive it was cut from or the file its row came from, the document is named and not what is behind
- *  it. It is told to owners alone. The finding does without the document, or an owner acts on the entry in the docket.
+ *  was deleted as unlawful to hold and that no owner let in again. Each is told of a next edition too, whatever an
+ *  earlier one was allowed. Where the reason lies behind a document, in the archive it was cut from or the file its row
+ *  came from, the document is named and not what is behind it. It is told to owners alone. The finding does without the
+ *  document, or an owner acts on the entry in the docket.
  *
  *  What is to be done of each thing that tells the hour (`HourToldBy`):
  *  - `timestamp`, `archived_copy`: it is left out (`leaveOutOfCase` of `slice/case-evidence`), or the finding does
@@ -387,18 +386,18 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  - `draft_words`: they are written again;
  *  - `record_words`: whoever keeps them changes them, or the case does without;
  *  - `instant`, `order`: nothing by a member. Preparing states each such moment by its day and lists the material in
- *    the order of the digests, so one of these is a fault of ours.
+ *    the order of the digests, so one of these is our fault.
  *
  *  `unmade` says that the check could not be made and found nothing: then it has no place, and whether the case would pass
  *  it is undetermined; and `not_publishable` has no `why`.
  *
- *  A person is named by any name the record holds of them, in every place where the team's own words stand, what it says
- *  of a document among them, compared as the record compares names: without case, spacing and punctuation, but with its
- *  accents, so "Jose" isn't found where the record holds "José" alone. It counts where it is written as the record writes
- *  it: each word that begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In
- *  a script that has capitals, words with none among them never count, though the record writes the name so. One of two
- *  to twelve words that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which
- *  may be any word, in none. A name that may mean several people is borne out where the case has a basis for one.
+ *  A person is named by any name the record holds of them, wherever the team's own words stand, what it
+ *  says of a document among them, compared without case, spacing and punctuation, but with its accents, so "Jose" isn't
+ *  found where the record holds "José" alone. It counts where it is written as the record writes it: each word that
+ *  begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In a script that has
+ *  capitals, words with none among them never count, though the record writes the name so. One of two to twelve words
+ *  that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which may be any
+ *  word, in none. A name that may mean several people is borne out where the case has a basis for one.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
@@ -471,7 +470,7 @@ export type Wanted =
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | { readonly want: "copy"; readonly document: Id<string> }
   /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
-   *  finding rests on, and why. A photo never travels as its fingerprint for want of a copy: it holds the case back. */
+   *  finding rests on, and why. A photo never travels as its fingerprint for want of a copy. */
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
@@ -535,8 +534,8 @@ export type Wanted =
    *  nobody said either, or what was said was removed for good. */
   | { readonly want: "falsifier_stated"; readonly finding: QuestionId }
   /** Whether a finding is against an office was never answered of the version stated though it is due, words of the
-   *  answer were removed for good, or a yes wouldn't be taken now (`judgeOfficeAnswer` of `slice/citing`): whoever
-   *  concluded it concludes it again, and answers. */
+   *  answer were removed for good, or a yes wouldn't be taken now (`judgeOfficeAnswer` of `slice/citing`): who concluded
+   *  it does so again, and answers. */
   // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
   | { readonly want: "office_answered"; readonly finding: QuestionId }
   /** A leg can't stand in the case as it cites its thing: what it quotes can't be shown beside what is covered in its
@@ -1192,10 +1191,10 @@ export type CaseJudged = {
  *
  *  It asks the published record what it would refuse (`foreseeEdition` of `slice/publication`) and gives each as
  *  `not_publishable`; but for a new case that it has no id yet. That takes a text; a deletion waits for none:
- *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, and each is told once. A check that throws, or whose thing can't be read, is that
- *  check's fault or want, never passed over. Of a case composed that something wanted leaves without a document, it
- *  judges the parts that could be stated. It writes no more than `composeCase` does, and waits, so `slice/case-preparation` asks
- *  `judgeCaseNow` in the turn that writes. */
+ *  `unlawfulOver` of `slice/public-docket` is asked of all that a case reaches, and each is told once. A check that
+ *  throws, or whose thing can't be read, is that check's fault or want. Of a case composed that something wanted leaves
+ *  without a document, it judges the parts that could be stated. It writes no more than `composeCase` does, and waits,
+ *  so `judgeCaseNow` is asked in the turn that writes. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1232,12 +1231,12 @@ export type CaseMoved = {
  *  - *Who gave a document may be told otherwise* (`sources`), after the position of the mark: a cause where the case
  *    shows or withholds its source; of any other document it is `untold`.
  *  - *A conflict changed:* a cause where the case states it, or where it is a duty not resolved or held irreconcilable
- *    and one of its sides is one that a finding of the case holds; `untold` where a side stands in a document that a
- *    leg cites, at another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over
- *    a hidden project has judged is in no feed, and signing refuses no case for it.
- *  - *A standard, a law or a policy that the case doesn't name changed, or its binding did:* `untold` where the case
- *    states a finding against an office and one of its documents holds that norm's words, or cites it, since a passage
- *    there may be named as what the office had to do. A duty read there is in no feed asked here.
+ *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
+ *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
+ *    project has judged is in no feed, and signing refuses no case for it.
+ *  - *A norm that the case doesn't name changed, or its binding did:* `untold` where the case states a finding against
+ *    an office and one of its documents holds that norm's words, or cites it, since a passage there may be named as what
+ *    the office had to do. A duty read there is in no feed asked here.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
@@ -1254,11 +1253,10 @@ export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | nu
  *  the turn in which one becomes public.
  *
  *  It asks the published record as `judgeCase` does, `whatMoved`, and, last, `evidenceStill` of `slice/case-evidence`
- *  with that context, in one turn (rule: withheld first, consent last). A withdrawal is told by its check alone, and
- *  never at which document. Of a text that fails the document's own checks, of which the published record is asked
- *  nothing, each of those is a fault; and of a case without a text it is `untold` that the record would take it. That
- *  whoever prepared it declared or withdrew a tie to anybody it concerns is told here and by `judgeCase` alone
- *  (`tie_undisclosed`), since only their own session may ask. */
+ *  with that context, in one turn (rule: withheld first, consent last). Of a text that fails the document's own checks,
+ *  of which the published record is asked nothing, each of those is a fault; and of a case without a text it is
+ *  `untold` that the record would take it. That whoever prepared it declared or withdrew a tie to anybody it concerns
+ *  is told here and by `judgeCase` alone (`tie_undisclosed`), since only their own session may ask. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -1466,9 +1464,9 @@ export type StatedInCase = {
  *    and those stated. A cause is given only where a norm was found noncompliant. A determination that rests on any
  *    finding checked and held but not yet published waits: on this case's, since preparing this edition voids that
  *    check; on another's, since nothing of a held case is public. So does an outcome whose breach or cure is such a
- *    determination. Neither is stated, nor is it a fault to leave it out: `waiting` gives each that the call may see,
- *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
- *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
+ *    determination. Neither is stated, which is no fault: `waiting` gives each that the call may see, and it stays
+ *    carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen` whether it left
+ *    out any that the call may not see, which is wanted of the owner as any part out of their sight is.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
  *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be

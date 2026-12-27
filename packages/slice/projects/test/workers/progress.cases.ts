@@ -3,6 +3,7 @@ import { drawOn } from "@civicsmith/slice-project-stances";
 import { dischargeStage } from "@civicsmith/substrate-calendar";
 import { declareRelation, testify } from "@civicsmith/substrate-entities";
 import { deriveThrough } from "@civicsmith/substrate-ties";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
@@ -30,6 +31,7 @@ async function instances(w: World, who: Who = "ann", state: C.InstanceRead["stat
   return (await w.done(who, C.instancesOf, { project: TIPS, need: need.key, state, ...FIRST })).items;
 }
 
+const MET = { value: "2026-02-01", precision: "day", zone: "America/Los_Angeles" };
 export const Cases = casesObject({
   // canon:f4mp44 — An objective with no condition shows that its progress cannot be computed, never that it is met
   // canon:erj0js — Gap
@@ -240,6 +242,16 @@ export const Cases = casesObject({
     await placed(w, board, "award", open);
     await paid(w, board, open, "$60", "2026-03-01");
     await paid(w, board, letter, "$50", "2026-04-01");
+    // One names the item placed alone, and not whose instance it is.
+    const bill = await paper(w, "Paid 7 dollars.", DUES);
+    const passage = { document: open, extent: paragraph(0) };
+    const event = await w.done("ann", holdEventFound, {
+      ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+      date: { passage, kind: "meeting", value: MET, method: "read" },
+      concerns: [board],
+    } as never);
+    await placed(w, board, "invoice", event.id);
+    await paid(w, event.id, bill, "$7", "2026-05-01");
     const year = { currency: "USD", kind: "payment", phase: null, from: "2026-01-01", to: "2026-12-31" };
     const set = async (min: string, was: string | null) => {
       const needs = [flow(board, { stages: ["award"], amount: { ...year, min, max: null } })];
@@ -251,16 +263,19 @@ export const Cases = casesObject({
       return [ofNeed, (await instances(w, who)).map(({ amount, removed }) => [amount?.total, removed])];
     };
     const act = await set("40", null);
-    assert.deepEqual(await told("ann"), [[], [["110", []]]]);
+    assert.deepEqual(await told("ann"), [[], [["117", []]]]);
+    const ofItem = await passageGone(w, bill);
+    assert.deepEqual(await told("ann"), [[ofItem], [["110", [ofItem]]]]);
     const note = await passageGone(w, letter);
-    assert.deepEqual(await told("ann"), [[note], [["60", [note]]]]);
+    const both = [ofItem, note].sort((a, b) => (a.document < b.document ? -1 : 1));
+    assert.deepEqual(await told("ann"), [both, [["60", both]]]);
     assert.deepEqual(await told("bo"), [[], [["60", []]]]);
     // By what is left it is none of the need's, which the need alone can say then.
     await set("100", act);
     assert.deepEqual(
       [await told("ann"), await told("bo")],
       [
-        [[note], []],
+        [both, []],
         [[], []],
       ],
     );

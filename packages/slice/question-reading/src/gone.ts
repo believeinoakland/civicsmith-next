@@ -89,9 +89,13 @@ export class Gone {
         const asOf = this.#state.second();
         const read = orNull(await occurrenceAt(given.obligations, ctx, { obligation, occurrence, asOf }));
         if (read === null) return [];
-        const { triggerRemoved, derivation } = read.occurrence;
+        const { triggerRemoved, matchRemoved, derivation } = read.occurrence;
         const source = derivation.sourceInForce;
-        return oneEach([...triggerRemoved, ...("answer" in source ? (source.answer.removed ?? []) : [])]);
+        return oneEach([
+          ...triggerRemoved,
+          ...matchRemoved,
+          ...("answer" in source ? (source.answer.removed ?? []) : []),
+        ]);
       }
       case "calculation":
         return calculationRemoved(given.analysis, ctx, target.calculation);

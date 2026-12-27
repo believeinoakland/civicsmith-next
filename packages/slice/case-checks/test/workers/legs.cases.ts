@@ -518,6 +518,9 @@ export const Cases = casesObject({
       const { id: datedFact } = await w.done("ann", askForDate, dated as never);
       const attestation = { datedFact, passage: null };
       await w.done("ann", setStatus, { event: visit, status: "canceled", attestation } as never);
+      const asked = { kind: "dependency", why: "The audit needs it." };
+      const obligation = await dutyOf(w, port, norm, { source: asked });
+      await matched(w, obligation, visit);
 
       const note = await passageGone(w, letter);
       await w.settle();
@@ -527,6 +530,7 @@ export const Cases = casesObject({
       slots.determined = { ...NOTHING_DETERMINED, undetermined: ["DTM-1" as Id<string>] };
       slots.removed = [note];
       const targets = [{ kind: "standard", norm, portion: null }, connection, { kind: "calculation", calculation }];
+      targets.push({ kind: "occurrence", obligation, occurrence: await occurrenceOf(w, obligation) } as never);
       const about = [{ entity: port }] as never;
       const question = await finding(
         w,
@@ -548,7 +552,8 @@ export const Cases = casesObject({
         return { what: left.map(({ what }) => what), text: made.text, marks: derived.map(({ mark }) => mark) };
       };
       const told = await read();
-      const rest = [{ finding: question, leg: 0 }, { calculation }, { event: visit }, { determination: "DTM-1" }];
+      const met = { finding: question, leg: 3 };
+      const rest = [{ finding: question, leg: 0 }, met, { calculation }, { event: visit }, { determination: "DTM-1" }];
       assert.deepEqual(told.what, [rest[0], { finding: question, leg: 1 }, ...rest.slice(1)]);
       // Once a member chose again nothing is told of the connection, and what the case says and seals of it is the same.
       await chosen(connection, 0);

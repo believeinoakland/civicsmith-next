@@ -10,7 +10,7 @@ import { createCalculation } from "@civicsmith/substrate-analysis";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { declareObligation, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import { declareObligation, matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEventFound } from "@civicsmith/substrate-time";
@@ -546,4 +546,30 @@ export const Cases = casesObject({
       await t.done("ann", withdrawLine, { line, reason: "Misread." });
       assert.ok(before !== null && ofLaw() !== before, "a line come and gone since is told of");
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a leg on a duty says that what met it went with a letter's old file": async (state, env) => {
+    const t = await begin(state, env);
+    const port = await t.entity("office", "Port Clerk");
+    const asked = duty("", port, { kind: "date", date: day("2026-01-05") });
+    const source = { kind: "dependency", why: "The audit needs it." };
+    const { obligation } = await t.done("ann", declareObligation, { ...asked, fields: { ...asked.fields, source } });
+    const letter = await t.read("The lease was posted on January 4, 2026.\n", "https://port.example.org/letter");
+    const passage = { document: letter, extent: para(0) };
+    const event = await t.done("ann", holdEventFound, {
+      ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+      date: { passage, kind: "meeting", value: day("2026-01-04"), method: "read" },
+      concerns: [port],
+    } as never);
+    const target = await occurrenceOf(t, obligation);
+    const { occurrence } = target as Extract<LegTarget, { readonly kind: "occurrence" }>;
+    const met = { obligation, occurrence, event: event.id, exception: null, payment: null };
+    await t.done("ann", matchOccurrence, { ...met, reason: "It is that posting." });
+    const { id } = await t.asked("Was the lease posted?");
+    const leg = await t.cited(id, t.cites(target));
+    const told = async () => (await t.shown(id, leg)).removed;
+    assert.deepEqual(await told(), []);
+    const note = await t.passageGone(letter);
+    assert.deepEqual(await told(), [note]);
+  },
 });
