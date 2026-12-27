@@ -425,6 +425,8 @@ export type World = {
   /** The later captures of a document's address, newest first, by the document; one not named here has none, and
    *  `null` where the address's history cannot be read. */
   readonly recaptures: Map<string, readonly Id<string>[] | null>;
+  /** The office read in the place of each that was corrected. */
+  readonly corrected: Map<string, EntityId>;
   /** What this package was started with. */
   readonly start: NormBindingStart;
   /** Replaces the jurisdiction the reader gives. */
@@ -577,6 +579,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       clock,
     }),
   );
+  const corrected = new Map<string, EntityId>();
   const start: NormBindingStart = {
     store: value(bindPackage(store, NORM_BINDING_PACKAGE)),
     ops: value(bindOpsPackage(ops, NORM_BINDING_PACKAGE)),
@@ -585,6 +588,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     entities,
     time,
+    readAs: (body) => corrected.get(body) ?? body,
     clock,
   };
   const bindings = value(startNormBinding(start));
@@ -635,6 +639,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     replaces,
     withdrawn,
     recaptures,
+    corrected,
     start,
     setJurisdiction(j) {
       current = j;

@@ -179,7 +179,7 @@ function adoptionJudged(
       return refuse("adopting_act_refused");
     const { issuer } = adopting;
     if (!("entity" in issuer) || state.body(ctx, issuer.entity) === null) return refuse("entity_unknown");
-    if (a.body !== null && a.body !== issuer.entity) return refuse("adopting_act_refused");
+    if (a.body !== null && !state.isBody(a.body)(issuer.entity)) return refuse("adopting_act_refused");
     body = issuer.entity;
     judgedAct = { norm: adopting.id, kind: adopting.kind };
   } else {
