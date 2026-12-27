@@ -529,6 +529,7 @@ In comments alone: `NotABreach`, "The norm doesn't read `not_followed` there now
 - **A cure by undoing is worked out anew at each read,** whose document it is and its day too, and not only whether the passage can be read, as a later act's is: a paper that turns out to be somebody else's shows nothing undone. It is told of (`cure_moved`) at the next round, within a day, since no feed tells it.
 - `CureShown` has `on` and `because` (`screens-answers.md` §7, 5), with one code more, `not_the_office`; `on` is `null` where the day can't be told now. `NotACure` has one reason more, `passage_unread`.
 - `breachEnded` takes the norms it is asked about, and settles one that the newest determination leaves out by how it reads for the act (`action-answers.md` §7).
+- `wasBroken` went from `DeterminationInLine` with `determined`: who asks `breachEnded` gives the norms, so nothing read it.
 - `determinationSight` gives `mayTell`, by which this package asks it, and `EffectsOfBreach` takes `takeAddresses`: after a document is removed for good, no address of a piece of it stays here either, of a harm or a cure (`qx9bnd`).
 
 ## 4. The tables
