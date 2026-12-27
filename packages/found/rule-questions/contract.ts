@@ -86,6 +86,14 @@
 // - a day alone is read in a few forms of a longer sentence too, whatever else that speaks of: "your request, received by
 //   this office on 2 March 2026", "On 2 March 2026 the City received your request", and "Received: 2 March 2026" on a line
 //   of its own; with no other day in it, nor a word that denies, takes back or puts off;
+// - known words that say something else together give nothing: "approved the request for a meeting on it", "approved for
+//   the agenda", "approved by the county" where the question doesn't speak of it, "carried to the meeting of 10 March", a
+//   price of one item, or one for goods beside another for services. An end told after a further motion, or of another
+//   item's number, isn't that of the first;
+// - a count of the vote that denies the words beside it leaves both unread (`says_both`): "approved" with no more ayes than
+//   noes, or "failed" with no noes. "Failed, ayes 4, noes 3" is a no, since a rule may ask for more than most;
+// - the day of a thing done isn't that of a meeting which an agenda calls, the date that a paper received or approved
+//   bears, nor the day of another word of filing ("the notice received on 1 March 2026 was posted");
 // - a vote reads as lost by fewer words than as carried, since what was taken off a consent calendar may have been decided
 //   by itself.
 //
@@ -109,16 +117,19 @@
 // from the first looked at to the last, is held and was read whole; its lists of days, joined, begin by the first and
 // reach the last with no gap (a calendar for this year tells of no meeting in the last one). It begins with the first
 // day it lists; but where the list says that such a calendar is of a calendar year (`yearly`) and it names one year, it
-// runs from 1 January to 31 December of that year, never past the day it was made, and two years that follow join; of a day on which one list
-// has two meetings, two documents are held whole; every term needed is there; and each item that names the act is
-// accounted for. An item can be a whole page, each matter on it beginning with a number of its own. It is accounted for
-// where it holds no word by which the thing was done, nor for a vote any by which one is told to have carried, wherever
-// that stands; and where every sentence of the matter that names the act is made of known words (rule: known words), it
-// has no number of another act or item, no other matter takes it up again by its number, and each sentence that names the act, or the one right after it, says that the
-// thing wasn't done there (`elsewise`, and for a vote the words of a lost one, or those of a passage laid that shows it
-// undone). "24-118 with Acme Paving was withdrawn" does. A sentence that can't be read is no silence. Any other item that
-// names the act leaves the question not known (`named_unread`): a contract adopted with a whole consent calendar is named
-// in an item that says nothing of a vote. A record that is one file, such as a request's or the clerk's file of
+// runs from 1 January to 31 December of that year, never past the day it was made, nor, where it gives none, past what
+// it `reaches`, and two years that follow join (one that names a fiscal year, some months or a draft names no such
+// year); of a day on which one list has two meetings, two documents are held whole; every term needed is there; and
+// each item that names the act is accounted for. An item can be a whole page, each matter on it beginning with a number
+// of its own. It is accounted for where it holds no word by which the thing was done, nor for a vote any by which one
+// is told to have carried, wherever that stands; and where every sentence of the matter that names the act is made of
+// known words (rule: known words), it has no number of another act or item, no other matter takes it up again by its
+// number, and each sentence that names the act, or the one right after it, says that the thing wasn't done there
+// (`elsewise`, and for a vote the words of a lost one, or those of a passage laid that shows it undone). "24-118 with
+// Acme Paving was withdrawn" does; "continued to this meeting", or to the record's own day or an earlier one, doesn't,
+// nor a lost motion after which another was made. A sentence that can't be read is no silence. Any other item that
+// names the act leaves the question not known (`named_unread`): a contract adopted with a whole consent calendar is
+// named in an item that says nothing of a vote. A record that is one file, such as a request's or the clerk's file of
 // postings, has no list of days: the file itself is held and read whole, and must reach from the first day to the last.
 //
 // What a record is searched by is the list's own phrases, or words that a member took from a document of the act, such as
@@ -129,11 +140,11 @@
 // Several looks are taken together: a day that any of them lists must be held in each, and an item that any of them
 // found, by whatever term, must be accounted for. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
-// one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day and
-// is none (`other_day`). A yes by a kind that counts as much undoes the silence, and stands against the keeper's no both
-// ways; one that counts more outranks them, and they outrank one that counts less. An item found that isn't accounted
-// for, with a word in the paragraph that names the act by which the thing is undone or lost, keeps a yes from being
-// known too.
+// one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
+// and is none (`other_day`), and so is one that says what was not done "on" a day, whichever. A yes by a kind that
+// counts as much undoes the silence, and stands against the keeper's no both ways; one that counts more outranks them,
+// and they outrank one that counts less. An item found that isn't accounted for, with a word in the paragraph that
+// names the act by which the thing is undone or lost, keeps a yes from being known too.
 //
 // Rule: what counts as evidence. The same for everybody, whatever bias a team declared and whatever bar it set:
 //

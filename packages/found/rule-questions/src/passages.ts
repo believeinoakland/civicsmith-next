@@ -15,7 +15,7 @@ import type {
   ValueRead,
   WordsRead,
 } from "../contract.ts";
-import { type Own, ownOf, type Purpose, telling } from "./known.ts";
+import { countDenies, type Own, ownOf, type Purpose, partOf, telling } from "./known.ts";
 import { hits, termStands } from "./phrases.ts";
 import { figureKey, type Reader, type Value } from "./reader.ts";
 
@@ -100,13 +100,17 @@ function valued<T>(
   const sentences = read.flatMap((r) => unknown(r.t));
   return { values, unsettled: unsettled || sentences.length > 0, sentences };
 }
-const figuresIn = (texts: readonly string[], own: Own, reader: Reader) =>
-  valued(
+function figuresIn(texts: readonly string[], own: Own, reader: Reader) {
+  const read = valued(
     texts,
     (t) => reader.figures(t, own),
     (t) => unknownIn(t, "paid", own, reader),
     figureKey,
   );
+  // One price for goods and another for services are parts of what is asked, and neither is the whole.
+  const parts = new Set(texts.flatMap((t) => reader.figures(t, own).map((v) => partOf(t.slice(v.start, v.end)))));
+  return { ...read, unsettled: read.unsettled || (parts.has("goods") && parts.has("services")) };
+}
 const daysIn = (texts: readonly string[], own: Own, reader: Reader) =>
   valued(
     texts,
@@ -138,6 +142,7 @@ function byWords(
   const [way] = here.ways;
   if (!way) return not("says_nothing");
   if (told.some((x) => (way.did && x.loose) || x.ways.some((w) => w.did !== way.did))) return not("says_both");
+  if (takes.kind === "vote" && told.some((x) => countDenies(x.t, way.did))) return not("says_both");
   return { did: way.did, value: { words: way.phrase } };
 }
 
@@ -178,6 +183,8 @@ function byCounts(
   const did = share.stands === "more_than" ? inFavor * whole > part * outOf : inFavor * whole >= part * outOf;
   // The counts carry what the passage says was lost: they are of another vote.
   if (did && ways.some((w) => !w.did)) return not("says_both");
+  // Nor was a thing carried by no more than were against it, whatever share is asked for.
+  if (ways.some((w) => (w.did && inFavor <= against) || countDenies(shows.words, w.did))) return not("says_both");
   return { did, value: { votes: { inFavor, against, outOf } } };
 }
 
