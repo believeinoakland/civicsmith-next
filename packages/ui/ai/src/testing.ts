@@ -16,6 +16,7 @@ import {
   fold,
   form,
   heading,
+  identifier,
   layout,
   link,
   look,
@@ -52,7 +53,9 @@ import {
   connectAt,
   done,
   estimateShown,
+  fieldsOf,
   isOwn,
+  isUnderWay,
   KEYHOLDER_LIMITS,
   type Known,
   keyGiven,
@@ -60,6 +63,7 @@ import {
   listing,
   memberNamed,
   moneyOf,
+  type Saved,
   sentences,
   space,
   totalsSaid,
@@ -83,6 +87,7 @@ type Memory = {
   /** The test looked at, where it isn't the newest. */
   readonly looked: AiTestId | null;
   readonly removed: RemovedAi | null;
+  readonly saved: Saved;
 };
 type Testing = ScreenView<Reads, Memory>;
 
@@ -112,7 +117,6 @@ const shownOf = (all: readonly AiTest[], ai: string | null, looked: AiTestId | n
   const its = ai === null ? [] : testsOf(all, ai);
   return its.find(({ test }) => test === looked) ?? its[0] ?? null;
 };
-const isUnderWay = ({ state }: AiTest): boolean => state === "running" || state === "stopping";
 /** Whether it is still to be settled whether a test's results are sent. */
 const isToSettle = ({ parts, unsealed, sent }: AiTest): boolean => parts !== null && unsealed === null && sent === null;
 
@@ -292,14 +296,16 @@ const begunBy = ({ by, at }: AiTest): View =>
   layout("small", said("screen.test-ai.begun-by"), space, memberNamed(by), called(", "), moment(at));
 
 /** How far a test is, part by part, what it spent, and stopping it. Which parts were asked for isn't told until it
- *  ends, so only those that are done are named. */
+ *  ends, so only those that are done are named. `isGone` says that its AI was removed, which nothing else on the page
+ *  then tells. */
 // canon:jg6v82 — Test an AI that isn't listed
-function underWay(test: AiTest, { memory, liking }: Testing): View {
+function underWay(test: AiTest, { memory, liking }: Testing, isGone: boolean): View {
   const give = memory.give?.test === test.test ? memory.give.form : null;
   return section(
     "screen.test-ai.under-way",
     layout(
       "stack",
+      isGone ? layout("note", said("screen.test-ai.of-gone"), space, identifier(test.ai)) : null,
       give === null || test.state === "stopping" ? null : keyGiven(give, "screen.test-ai.key"),
       test.state === "stopping"
         ? turnedAway(strong(said("screen.test-ai.stopping")), space, said("screen.test-ai.stopping-says"))
@@ -323,7 +329,7 @@ function underWay(test: AiTest, { memory, liking }: Testing): View {
         : null,
       test.state === "stopping"
         ? null
-        : layout("acts", act(OPS.stopTest, { reason: "none", args: () => ({ test: test.test }) })),
+        : layout("acts", act(OPS.stopTest, { key: test.test, reason: "none", args: () => ({ test: test.test }) })),
       layout("note", said("screen.test-ai.leave")),
     ),
   );
@@ -535,6 +541,7 @@ const otherTests = (its: readonly AiTest[], shown: AiTest, view: Testing): View 
       );
 
 const savesOf = ({ memory, remember, go, now }: Testing) => ({
+  fields: fieldsOf({ memory, remember }),
   chosen: memory.stated,
   choose: (some: Partial<Stated>) => remember({ stated: { ...memory.stated, ...some } }),
   saved: ({ ai }: OwnAi) => {
@@ -564,7 +571,7 @@ function one(view: Testing, own: OwnAi, tests: Reads["tests"], known: Known): Vi
       "screen.test-ai.what",
       ownShown(own, savesOf(view), (removed) => remember({ removed }), known),
     ),
-    test === undefined ? null : underWay(test, view),
+    test === undefined ? null : underWay(test, view, false),
     shown === null || isUnderWay(shown)
       ? null
       : together(foundShown(shown, own, liking.language), sending(shown, tests.each)),
@@ -603,7 +610,7 @@ function all(view: Testing, catalog: Catalog, tests: readonly AiTest[], known: K
             }),
           ),
     ),
-    ...gone.map((test) => underWay(test, view)),
+    ...gone.map((test) => underWay(test, view, true)),
     section("screen.test-ai.add", statingForm(null, savesOf(view), known)),
   );
 }
@@ -635,7 +642,7 @@ export const testing: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.test-ai.title",
   place: "settings",
-  memory: { stated: NOTHING_STATED, parts: [], give: null, looked: null, removed: null },
+  memory: { stated: NOTHING_STATED, parts: [], give: null, looked: null, removed: null, saved: {} },
   asks: ({ subject }, { parts, looked }, me) =>
     ({
       // Another member is refused these.
@@ -656,7 +663,7 @@ export const testing: Screen<Reads, Memory> = {
       me?.administrator === true
         ? state(readings.catalog, (catalog) => state(readings.tests, (tests) => body(view, catalog, tests)))
         : layout("note", said("screen.test-ai.administrators")),
-      layout("links", link(screenAddress(AT.results), withIcon("document", said("screen.ai.results")))),
+      layout("links", link(screenAddress(AT.results), withIcon("document", said("screen.ai-results.title")))),
     );
   },
 };

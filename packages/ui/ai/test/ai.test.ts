@@ -93,15 +93,15 @@ test("an administrator orders, switches, sets and removes the team's accounts; a
     OPS.setExploring,
   ])
     assert.ok(sets.acts.includes(name), name);
-  assert.ok(sets.says("screen.ai.connect") && sets.says("screen.ai.test-unlisted"));
+  assert.ok(sets.says("screen.ai.connect") && sets.says("screen.test-ai.title"));
   // What work nobody is there for may rest on stands beside the switches of it.
   assert.ok(sets.says("screen.ai.unattended-unclear"));
 
   const reads = team(false, teamsAi(all.map(lineOf), { removed: null, federated: null }));
   assert.deepEqual(reads.acts, []);
   assert.ok(reads.says("screen.ai-providers.on") && reads.says("screen.ai.goes-to"));
-  assert.ok(!reads.says("screen.ai.connect") && !reads.says("screen.ai.test-unlisted"));
-  assert.ok(reads.says("screen.ai.results"));
+  assert.ok(!reads.says("screen.ai.connect") && !reads.says("screen.test-ai.title"));
+  assert.ok(reads.says("screen.ai-results.title"));
 });
 
 // canon:a77h97 — AI providers
@@ -119,6 +119,16 @@ test("how an account stands is said with what to do about it", () => {
     const { says, acts } = team(true, teamsAi([account(over)]));
     assert.ok(says(key), key);
     if (act !== null) assert.ok(acts.includes(act) && !usual.acts.includes(act), act);
+  }
+  // Only while nothing keeps an account that is on from its work are all of them said to answer.
+  assert.ok(usual.says("screen.ai-providers.all-answer"));
+  for (const over of [
+    { connection: "awaited" },
+    { connection: "refused" },
+    { stopped: { since: AT, charged: null } },
+  ]) {
+    const { says } = team(true, teamsAi([account(over)]));
+    assert.ok(says("screen.ai-providers.troubled") && !says("screen.ai-providers.all-answer"), JSON.stringify(over));
   }
 });
 
@@ -146,6 +156,16 @@ test("what waits has its own act or way, and what is of an account that isn't th
   assert.ok(
     waiting({ about: "no_credit", account: "AIACCT-9", since: AT }).says("screen.ai-providers.waits-elsewhere"),
   );
+  // An AI that no account of the team's has is the reader's own matter, or a project's.
+  const ending = (ai: string) => ({
+    about: "ai_ending",
+    item: "one",
+    ai,
+    standing: { standing: "lapsed", from: AT, because: null },
+    on: null,
+  });
+  assert.ok(!waiting(ending("north-1")).says("screen.ai-providers.waits-elsewhere"));
+  assert.ok(waiting(ending("south-1")).says("screen.ai-providers.waits-elsewhere"));
 });
 
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
@@ -369,6 +389,9 @@ test("an account goes from its key to its warning to being switched on, a step a
     );
   };
   const free = { plan: "south-free", ais: ["south-1"] };
+  // One connected again is told in the open step who receives what is sent, as well as in the first, which is closed.
+  const { says: again } = stands({ keyDue: "place-2" });
+  assert.ok(again("screen.connect-ai.key-due") && again("screen.ai.goes-to"));
   assert.ok(stands({ connection: "awaited", keyDue: "place-2" }).acts.includes(OPS.confirmKeyEntered.name));
   assert.ok(!stands({ connection: "awaited", keyDue: "place-2" }).acts.includes(OPS.switchAccount.name));
   // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
@@ -417,7 +440,10 @@ test("what came back is finished by whoever began it: a key by the account that 
     OPS.finishSearchKey.name,
   ]);
   assert.deepEqual(cameBack("signIn=s-1&given=true").acts, [OPS.finishSignIn.name]);
-  assert.ok(cameBack("test=t-1&given=true").says("screen.ai-connected.test-goes-on"));
+  const ofOne = { administrator: true, readings: { tests: yes([ofTest({ test: "t-1" })]) } };
+  assert.ok(cameBack("test=t-1&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
+  // Anybody may have written the address.
+  assert.ok(!cameBack("test=t-9&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
   assert.ok(cameBack(null).says("screen.ai-connected.nothing-came"));
 });
 
@@ -429,9 +455,9 @@ test("what came to nothing says why, with the way to begin again, and finishes n
       "keyholder.key-returned.refused.store-refused",
       "screen.connect-ai.begin-again",
     ],
-    ["connection=c-1&refused=declined", "keyholder.declined", "screen.ai-connected.yours"],
-    ["refused=ticket-unknown", "keyholder.ticket-unknown", "screen.ai-connected.yours"],
-    ["refused=anything-at-all", "screen.ai-connected.nothing-done", "screen.ai-connected.yours"],
+    ["connection=c-1&refused=declined", "keyholder.declined", "screen.your-ai.title"],
+    ["refused=ticket-unknown", "keyholder.ticket-unknown", "screen.your-ai.title"],
+    ["refused=anything-at-all", "screen.ai-connected.nothing-done", "screen.your-ai.title"],
   ] as const;
   for (const [secret, why, way] of cases) {
     const { acts, says } = cameBack(secret);
@@ -515,6 +541,9 @@ test("where no account reaches a member one line says so, and nothing of the ass
   const inProject = yes({ given: [joined], each: [yes(teamsAi([account()]))] });
   const there = myAi(NOBODY, { readings: { projects: inProject } });
   assert.ok(there.says("screen.your-ai.projects-alone") && !there.says("screen.your-ai.not-connected"));
+  // While a project's AI can't be read, it isn't known that none serves them.
+  const unread = yes({ given: [joined], each: [WAITING] });
+  assert.ok(!myAi(NOBODY, { readings: { projects: unread } }).says("screen.your-ai.not-connected"));
 });
 
 // canon:mpg6yx — A member can rank the AI accounts available to them
@@ -631,7 +660,7 @@ test("only an administrator adds an AI or tests one", () => {
   assert.deepEqual(tested({}, [], { subject: null }).acts, [OPS.saveOwnAi.name]);
   const theirs = tested({}, [], { administrator: false });
   assert.deepEqual(theirs.acts, []);
-  assert.ok(theirs.says("screen.test-ai.administrators") && theirs.says("screen.ai.results"));
+  assert.ok(theirs.says("screen.test-ai.administrators") && theirs.says("screen.ai-results.title"));
 });
 
 // canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
@@ -691,6 +720,9 @@ test("a test says how far it is, what came of it, and what its results hold befo
   const running = tested({}, [ofTest()], chosen);
   assert.deepEqual(has(running), [stop]);
   assert.ok(running.says("screen.test-ai.part-done") && running.says("screen.ai.no-money"));
+  // One whose AI was removed is stopped on the page of them all, which says so.
+  const gone = tested({}, [ofTest({ ai: "own-9" })], { subject: null });
+  assert.ok(has(gone).includes(stop) && gone.says("screen.test-ai.of-gone"));
   const stopping = tested({}, [ofTest({ state: "stopping" })], chosen);
   assert.deepEqual(has(stopping), []);
   assert.ok(stopping.says("screen.test-ai.stopping-says"));

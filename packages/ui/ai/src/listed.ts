@@ -63,6 +63,7 @@ import {
   space,
   told,
   type Whose,
+  wayNamed,
 } from "./parts.ts";
 
 type Parts = { readonly [P in AiPart]: PartResult };
@@ -423,9 +424,7 @@ function planShown(plan: ListedPlan, whose: Whose | null, known: Known): View {
   const unattended = plan.unattended.map((given) =>
     layout(
       "stack",
-      plan.unattended.length === 1
-        ? null
-        : layout("small", listing(...given.ways.map((way) => said(codeWord("ai-catalog", way))))),
+      plan.unattended.length === 1 ? null : layout("small", listing(...given.ways.map((way) => wayNamed(way, plan)))),
       unattendedShown(given, known.language),
     ),
   );
@@ -443,7 +442,7 @@ function planShown(plan: ListedPlan, whose: Whose | null, known: Known): View {
       standingLine(plan.standing),
       trainingWarning(plan, known.language),
       facts([
-        ["screen.ai.ways", listing(...plan.ways.map((way) => said(codeWord("ai-catalog", way))))],
+        ["screen.ai.ways", listing(...plan.ways.map((way) => wayNamed(way, plan)))],
         ["screen.ai.cost", said(codeWord("ai-catalog.listed-plan.money", plan.money))],
         ...(plan.freeEachDay === null
           ? []
@@ -529,6 +528,6 @@ export function catalogShown(catalog: Catalog, whose: Whose | null, known: Known
 export const beyondList = (mayTest: boolean): View =>
   layout(
     "links",
-    mayTest ? link(screenAddress(AT.test), withIcon("machine", said("screen.ai.test-unlisted"))) : null,
-    link(screenAddress(AT.results), withIcon("document", said("screen.ai.results"))),
+    mayTest ? link(screenAddress(AT.test), withIcon("machine", said("screen.test-ai.title"))) : null,
+    link(screenAddress(AT.results), withIcon("document", said("screen.ai-results.title"))),
   );

@@ -8,8 +8,11 @@ import type { AccountLimit, AccountOwner, Amount, LimitStanding, LimitUsed, Loan
 import type {
   AiId,
   AiPlanId,
+  AiTest,
+  ConnectWay,
   Estimate,
   Fact,
+  ListedPlan,
   ListedWords,
   Money,
   Recipient,
@@ -129,6 +132,18 @@ export function planNamed(known: Known, id: AiPlanId): string {
   const plan = planOf(known, id);
   return plan === null ? id : `${providerNamed(known, plan.provider)} · ${inLanguage(plan.name, known.language)}`;
 }
+
+/** A way of connecting, by its name. `built_in` is the way of any AI that asks for no key, one of the team's own at an
+ *  address outside among them, so only the built-in AI's plan is called built in. */
+export const wayNamed = (way: ConnectWay, plan: ListedPlan | null): View =>
+  said(
+    way === "built_in" && plan?.kind !== "built_in"
+      ? codeWord("ai-accounts", "not_needed")
+      : codeWord("ai-catalog", way),
+  );
+
+/** Whether a test of an AI still goes on. */
+export const isUnderWay = ({ state }: AiTest): boolean => state === "running" || state === "stopping";
 
 /** Something stated of a provider, a plan or an AI, or that it isn't known: never as nothing, none or no. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -407,6 +422,33 @@ export const callsBetween = ({ low, high }: Span): View =>
       ? { key: "screen.ai.amount-calls", values: { amount: low } }
       : { key: "screen.ai.calls-between", values: { low, high } },
   );
+
+// ---- fields that begin with what is recorded ----
+
+/** How often each form of a page was saved, by its name. */
+export type Saved = Readonly<Record<string, number>>;
+/** Names the fields of a form by what is recorded and by how often its reader saved it there. */
+export type Fields = {
+  /** What to add to a field's name, so that it begins anew once what it begins with was changed, by anybody, or its
+   *  words were taken. A field keeps what it began with for as long as its name stands. */
+  readonly mark: (form: string, held?: JsonValue) => string;
+  /** That a form was saved. */
+  readonly saved: (form: string) => void;
+};
+export const fieldsOf = ({
+  memory: { saved },
+  remember,
+}: {
+  readonly memory: { readonly saved: Saved };
+  readonly remember: (some: { readonly saved: Saved }) => void;
+}): Fields => {
+  const times = (form: string): number => saved[form] ?? 0;
+  return {
+    // A field's name is part of an element's id, in which no space may stand.
+    mark: (form, held = null) => `${times(form)}-${JSON.stringify(held).replaceAll(" ", "\\u0020")}`,
+    saved: (form) => remember({ saved: { ...saved, [form]: times(form) + 1 } }),
+  };
+};
 
 // ---- days ----
 

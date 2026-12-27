@@ -47,8 +47,10 @@ export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
 export const connectAi: AnyScreen = defineScreen(connectImpl);
 
 /** Where the browser comes back to from the program that keeps keys and sign-ins, at `/app/ai-connected`, by the shell
- *  alone (`Screen.takesBrought` of `ui/shell`): it finishes what its reader began, by their press, or says why nothing
- *  came of it, with the way to begin again. What somebody else began is refused, and connects nothing. */
+ *  alone (`Screen.takesBrought` of `ui/shell`): it finishes what was begun, by its reader's press, or says why nothing
+ *  came of it, with the way to begin again. A sign-in, or a key or token that the keyholder keeps, is finished by
+ *  whoever began it, and refused to anybody else; a key in the gateway's store by anybody who sets the account that
+ *  waits for it. */
 // canon:7gsw18 — Connect an AI
 export const aiConnected: AnyScreen = defineScreen(backImpl);
 

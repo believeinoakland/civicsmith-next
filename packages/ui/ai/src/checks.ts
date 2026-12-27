@@ -13,8 +13,10 @@ import {
   type Missing,
   moment,
   type Phrase,
+  type Reading,
   row,
   said,
+  state,
   strong,
   subsection,
   table,
@@ -27,7 +29,7 @@ import {
 import type { PageOf } from "./limits.ts";
 import { answerShown, checkNamed } from "./listed.ts";
 import { OPS } from "./ops.ts";
-import { type Known, memberNamed, sentences } from "./parts.ts";
+import { type Catalog, type Fields, type Known, memberNamed, sentences } from "./parts.ts";
 
 /** Whose checks are set here: the team's, a project's, or the member's own. */
 export type Sets = PageOf | { readonly kind: "own" };
@@ -82,16 +84,11 @@ function setting(check: string, stands: Omit<CheckStanding, "check">, level: Lev
 
 /** How each AI answers a check the team wrote, and recording an answer. */
 // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
-function answersOf({ check, answers }: TeamCheck, administers: boolean, known: Known): View {
+function answersOf({ check, answers }: TeamCheck, administers: boolean, fields: Fields, known: Known): View {
   const all = known.catalog?.entries ?? [];
-  // What was typed for an answer goes once that answer is recorded.
-  const at = (part: string): string =>
-    `answer-${part}-${check}-${
-      answers
-        .map(({ at: when }) => when)
-        .sort()
-        .at(-1) ?? ""
-    }`;
+  const of = `answer-${check}`;
+  // What was typed for an answer goes once its writer recorded it, and not where somebody else recorded one meanwhile.
+  const at = (part: string): string => `${of}-${part}-${fields.mark(of)}`;
   const args = (given: Given) => {
     const [ai, met] = [given.chosen(at("ai")), given.chosen(at("met")) as CheckAnswer["met"] | null];
     const basis = given.typed(at("basis")).trim();
@@ -166,7 +163,7 @@ function answersOf({ check, answers }: TeamCheck, administers: boolean, known: K
               most: WORDS,
               ownWords: true,
             }),
-            layout("acts", act(OPS.answerCheck, { key: check, reason: "none", args })),
+            layout("acts", act(OPS.answerCheck, { key: check, reason: "none", args, then: () => fields.saved(of) })),
           )
         : null,
     ),
@@ -181,12 +178,17 @@ type ChecksShown = {
   readonly sets: boolean;
   /** Whether they may write a check of the team's, answer one and remove one, which is done on the team's page alone. */
   readonly writes: boolean;
+  readonly fields: Fields;
+  /** The list as it was asked for, which holds the checks the team wrote. */
+  readonly list: Reading<Catalog>;
 };
+const WRITTEN = "check-words";
 
-/** Every check there is, the seven that are suggested and those the team wrote, each with who requires it here. */
+/** Every check there is, the seven that are suggested and those the team wrote, each with who requires it here. While
+ *  those the team wrote can't be read, that is said where they would stand. */
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
 // canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
-export function checksPart({ checks, owner, level, sets, writes }: ChecksShown, known: Known): View {
+export function checksPart({ checks, owner, level, sets, writes, fields, list }: ChecksShown, known: Known): View {
   const { catalog } = known;
   const checkRow = (check: string, own: TeamCheck | null): View => {
     const stands = checks.find((one) => String(one.check) === check) ?? NOBODY;
@@ -221,22 +223,19 @@ export function checksPart({ checks, owner, level, sets, writes }: ChecksShown, 
               ),
             ),
         sets ? setting(check, { ...stands, by }, level, owner) : null,
-        own === null ? null : answersOf(own, writes, known),
+        own === null ? null : answersOf(own, writes, fields, known),
         own === null || !writes
           ? null
           : layout("acts", act(OPS.removeCheck, { key: check, reason: "none", args: () => ({ check: own.check }) })),
       ),
     });
   };
-  const teams = catalog?.teamChecks ?? [];
-  // A check written leaves the field empty for the next.
-  const name = `check-words-${teams.length}`;
+  const name = `${WRITTEN}-${fields.mark(WRITTEN)}`;
   return layout(
     "stack",
-    layout(
-      "sheet",
-      ...Object.keys(SUGGESTED).map((check) => checkRow(check, null)),
-      ...teams.map((one) => checkRow(one.check, one)),
+    layout("sheet", ...Object.keys(SUGGESTED).map((check) => checkRow(check, null))),
+    state(list, ({ teamChecks }) =>
+      teamChecks.length === 0 ? null : layout("sheet", ...teamChecks.map((one) => checkRow(one.check, one))),
     ),
     writes
       ? subsection(
@@ -258,6 +257,7 @@ export function checksPart({ checks, owner, level, sets, writes }: ChecksShown, 
                   const words = given.typed(name).trim();
                   return words === "" ? missing("screen.ai.check-words-needed") : { words };
                 },
+                then: () => fields.saved(WRITTEN),
               }),
             ),
           ),

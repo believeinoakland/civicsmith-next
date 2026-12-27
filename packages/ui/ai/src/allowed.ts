@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { PageOf } from "./limits.ts";
 import { OPS } from "./ops.ts";
-import { aiNamed, byAndWhen, entryOf, isOwn, type Known, line, planNamed, space } from "./parts.ts";
+import { aiNamed, byAndWhen, entryOf, type Fields, isOwn, type Known, line, planNamed, space } from "./parts.ts";
 
 /** An AI with who provides it, since two providers may have the same one. */
 function withProvider(known: Known, id: AiId): View {
@@ -36,7 +36,13 @@ function withProvider(known: Known, id: AiId): View {
 /** Which AIs may be used: what is allowed now, and for whoever sets it a box for each that could be. A project's are
  *  among those the team allows, and the team's among all that are listed. */
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-export function allowedPart(allowed: readonly AiId[] | null, of: PageOf, sets: boolean, known: Known): View {
+export function allowedPart(
+  allowed: readonly AiId[] | null,
+  of: PageOf,
+  sets: boolean,
+  fields: Fields,
+  known: Known,
+): View {
   const open = (known.catalog?.entries ?? [])
     .filter(
       ({ notOffered }) =>
@@ -48,7 +54,7 @@ export function allowedPart(allowed: readonly AiId[] | null, of: PageOf, sets: b
   const all = [...new Set([...open, ...(allowed ?? [])])].sort((one, other) =>
     aiNamed(known, one).localeCompare(aiNamed(known, other), known.language),
   );
-  const name = `allowed-${allowed?.join(" ") ?? "all"}`;
+  const name = `allowed-${fields.mark("allowed", allowed)}`;
   const isTeams = of.kind === "team";
   const now = said(
     allowed !== null
@@ -88,6 +94,7 @@ export function allowedPart(allowed: readonly AiId[] | null, of: PageOf, sets: b
               ? { missing: "screen.ai.nothing-changed" }
               : { for: of, ais: ticked };
           },
+          then: () => fields.saved("allowed"),
         }),
         allowed === null
           ? null
@@ -121,6 +128,7 @@ export function keptShown({ on, by, at, reason }: KeptAway, whose: PageOf["kind"
           "small",
           said(whose === "team" ? "screen.ai.kept-team-says" : "screen.ai.kept-project-says"),
           space,
+          whose === "team" ? null : [said("screen.ai.keep-shared"), space],
           said(whose === "team" ? "screen.ai.kept-team-ask" : "screen.ai.kept-project-ask"),
         ),
       ),
@@ -145,6 +153,7 @@ export const keepingAway = ({ on }: KeptAway, of: PageOf): View =>
             ? "screen.ai.kept-project"
             : "screen.ai.keep-project-says",
       ),
+      of.kind === "team" || on ? null : [space, said("screen.ai.keep-shared")],
     ),
     layout("small", said(of.kind === "team" ? "screen.ai.kept-reason-team" : "screen.ai.kept-reason-project")),
     layout(

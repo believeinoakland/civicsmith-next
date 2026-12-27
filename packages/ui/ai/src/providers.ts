@@ -22,15 +22,15 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { accountList, inOrder, isWhole, nameIn, onOff, type Removal } from "./accounts.ts";
+import { accountList, inOrder, isTroubled, isWhole, nameIn, onOff, type Removal } from "./accounts.ts";
 import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
-import { accountOf, askWaits, attentionShown, standingsOf, type Waits } from "./attention.ts";
+import { askWaits, attentionShown, isTeams, standingsOf, type Waits } from "./attention.ts";
 import { askChanges, type Changes, changesPart, type Turned } from "./changes.ts";
 import { checksPart } from "./checks.ts";
 import { askUsed, LOOKED, type Looked, limitsPart, type Used } from "./limits.ts";
 import { beyondList, catalogShown, listStands } from "./listed.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, type Catalog, type Known } from "./parts.ts";
+import { AT, type Catalog, fieldsOf, type Known, type Saved, space } from "./parts.ts";
 import { type KeyMemory, NO_KEY, searchPart, switchesPart } from "./searching.ts";
 
 type Reads = {
@@ -48,6 +48,7 @@ type Memory = {
   readonly looked: Looked;
   readonly key: KeyMemory;
   readonly turned: Turned;
+  readonly saved: Saved;
 };
 type Providers = ScreenView<Reads, Memory>;
 type TeamsAi = Reads["ai"];
@@ -64,11 +65,11 @@ const knownOf = ({ readings: { catalog, waits }, liking }: Providers): Known => 
 
 // ---- how things stand ----
 
-/** Which accounts are on, in order, and which of their providers doesn't answer as it should. */
+/** Which accounts are on, in order, and which of them something keeps from working as it should. */
 function stands(ai: TeamsAi): View {
   const accounts = inOrder(ai);
   const on = accounts.filter((one) => one.on);
-  const troubled = on.filter((one) => isWhole(one) && one.health.state !== "answering");
+  const troubled = on.filter((one) => isWhole(one) && isTroubled(one));
   const known = on.length > 0 && on.every(isWhole);
   return layout(
     "sheet",
@@ -95,13 +96,12 @@ function stands(ai: TeamsAi): View {
   );
 }
 
-/** What waits for the reader of the team's AI. What is of an account that isn't the team's is met on Your AI. */
+/** What waits for an administrator of the team's AI. The rest, and all that waits for another member, is met on Your
+ *  AI. */
 function waiting(view: Providers, ai: TeamsAi): View {
   return state(view.readings.waits, (waits) => {
     const accounts = [...ai.accounts, ...(ai.removed ?? [])];
-    const isHere = (id: string | null): boolean => id === null || accounts.some(({ account }) => account === id);
-    // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
-    const here = waits.given.filter((one) => isHere(accountOf(one)) || (one.about === "stopped" && administers(view)));
+    const here = administers(view) ? waits.given.filter((one) => isTeams(one, ai)) : [];
     const elsewhere = waits.given.length > here.length;
     if (here.length === 0 && !elsewhere) return null;
     return section(
@@ -126,6 +126,7 @@ const accounts = (view: Providers, ai: TeamsAi): View =>
   section(
     "screen.ai-providers.in-order",
     accountList(ai, knownOf(view), {
+      fields: fieldsOf(view),
       sets: administers(view),
       administers: administers(view),
       moves: true,
@@ -143,7 +144,7 @@ const adding = (view: Providers): View =>
     administers(view) ? "screen.ai-providers.add" : "screen.ai-providers.every",
     layout(
       "stack",
-      layout("note", said("screen.ai-providers.add-says")),
+      layout("note", said("screen.ai.none-recommended"), space, said("screen.ai-providers.add-says")),
       state(view.readings.catalog, (catalog) =>
         layout(
           "stack",
@@ -163,6 +164,7 @@ function binding(view: Providers, ai: TeamsAi): View {
   const sets = administers(view);
   const { readings, memory, remember, now } = view;
   const known = knownOf(view);
+  const fields = fieldsOf(view);
   const every: readonly (readonly [title: Phrase, why: Phrase, body: ViewPart] | null)[] = [
     sets
       ? [
@@ -187,14 +189,17 @@ function binding(view: Providers, ai: TeamsAi): View {
       "screen.ai.checks-why",
       layout(
         "stack",
-        checksPart({ checks: ai.checks, owner: TEAM, level: "team", sets, writes: sets }, known),
+        checksPart(
+          { checks: ai.checks, owner: TEAM, level: "team", sets, writes: sets, fields, list: readings.catalog },
+          known,
+        ),
         layout("note", said("screen.ai.checks-says")),
       ),
     ],
     [
       "screen.ai.allowed-part",
       sets ? "screen.ai.allowed-why" : "screen.ai.allowed-why-member",
-      state(readings.catalog, () => allowedPart(ai.allowed, TEAM, sets, known)),
+      state(readings.catalog, () => allowedPart(ai.allowed, TEAM, sets, fields, known)),
     ],
     sets ? ["screen.ai.keep-part", "screen.ai.keep-why", keepingAway(ai.keptAway, TEAM)] : null,
     [
@@ -233,7 +238,7 @@ export const providers: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ai-providers.title",
   place: "settings",
-  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [] },
+  memory: { removed: null, looked: LOOKED, key: NO_KEY, turned: [], saved: {} },
   asks: (_address, memory, me, _beside, now) =>
     ({
       ai: look(OPS.ownersAi, { of: TEAM }),

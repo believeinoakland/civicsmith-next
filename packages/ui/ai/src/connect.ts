@@ -2,7 +2,7 @@
 // connected again, from what it is sent to its place among the accounts that pay.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AiAccount } from "@civicsmith/slice-ai-accounts";
+import type { AccountLine, AiAccount } from "@civicsmith/slice-ai-accounts";
 import type { ListedPlan, OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import {
   type Ask,
@@ -35,7 +35,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type AnyAccount, isWhole, warningDue } from "./accounts.ts";
+import { type AnyAccount, isWhole, presents, warningDue } from "./accounts.ts";
 import { type Connected, type Giving, givingShown, keyAwaited, NOT_BEGUN, reachedBy } from "./giving.ts";
 import {
   checksShown,
@@ -55,6 +55,7 @@ import {
   factShown,
   inLanguage,
   isAccount,
+  isOwn,
   type Known,
   listing,
   memberNamed,
@@ -67,12 +68,13 @@ import {
   setAt,
   space,
   type Whose,
+  wayNamed,
 } from "./parts.ts";
 
 /** Whose accounts these are: in what order they are used; which federated accounts there are for that owner; and who
  *  decides, `null` where they are the reader's own. */
 type Owned = {
-  readonly accounts: readonly AnyAccount[];
+  readonly accounts: readonly (AnyAccount | AccountLine)[];
   readonly order: readonly string[];
   readonly federated: Answer<"ownersAi">["federated"];
   readonly decide: readonly string[] | null;
@@ -101,8 +103,9 @@ const ownerOf = (whose: Whose) =>
 const askOwned = (whose: Whose): Ask<Owned> => {
   const owner = ownerOf(whose);
   return owner.kind === "own"
-    ? taken(look(OPS.myAi, { project: null }), ({ accounts, order }) => ({
-        accounts,
+    ? taken(look(OPS.myAi, { project: null }), ({ accounts, order, paying }) => ({
+        // Those of others on the reader's list have their places there too.
+        accounts: [...accounts, ...paying.filter((one) => !accounts.some(({ account }) => account === one.account))],
         order: order.accounts,
         federated: null,
         decide: null,
@@ -169,7 +172,7 @@ function whatItIs(plan: ListedPlan, whose: Whose, known: Known): View {
           "stack",
           plan.unattended.length === 1
             ? null
-            : layout("small", listing(...given.ways.map((way) => said(codeWord("ai-catalog", way))))),
+            : layout("small", listing(...given.ways.map((way) => wayNamed(way, plan)))),
           unattendedShown(given, language),
         ),
       ),
@@ -206,7 +209,9 @@ const PLACE = "place";
 function turningOn({ account, on }: AiAccount, { accounts, order }: Owned, whose: Whose): View {
   const others = order.filter((one) => one !== account);
   const at = order.indexOf(account);
-  const nameOf = (id: string): string => accounts.find((one) => one.account === id)?.name ?? id;
+  // An account of others' that is off is on the list and isn't told of.
+  const nameOf = (id: string) =>
+    accounts.find((one) => one.account === id)?.name ?? ({ key: "screen.connect-ai.place-another" } as const);
   const placeOf = (place: number): Phrase =>
     place === 0
       ? "screen.connect-ai.place-first"
@@ -260,9 +265,16 @@ function turningOn({ account, on }: AiAccount, { accounts, order }: Owned, whose
 
 // ---- the steps ----
 
-const presents = ({ connection }: AiAccount): boolean => connection === "held" || connection === "not_needed";
-
 type Step = readonly [title: Phrase, why: Phrase, state: PartState, body: ViewPart, open: boolean];
+/** The provider as the gateway knows it: an AI of the team's own goes there by the name it was told by. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+const atGatewayNamed = ({ plan, provider }: ListedPlan, known: Known): string => {
+  const own = known.catalog?.entries.map(({ ai }) => ai).find((ai) => isOwn(ai) && ai.plan === plan);
+  return own !== undefined && isOwn(own) && "gateway" in own.atGateway
+    ? own.atGateway.gateway
+    : providerNamed(known, provider);
+};
+
 /** The steps that stand for this plan, numbered in their order: signing up only where the list guides through it, and
  *  the warning only where the provider may train on what is sent. */
 // canon:ex0thw — Long tasks are drawn in numbered parts that open and close
@@ -281,7 +293,7 @@ function stepsOf(view: Connect, plan: ListedPlan, account: AiAccount | null, own
   };
   const warning = account === null ? null : warningDue(account, known);
   const warns = plan.trainsOnContent !== null;
-  const isUnderWay = giving.key !== null || giving.signIn !== null;
+  const isUnderWay = giving.key !== null || giving.signIn !== null || (account !== null && account.keyDue !== null);
   const every: readonly (Step | null)[] = [
     [
       "screen.connect-ai.what",
@@ -313,12 +325,12 @@ function stepsOf(view: Connect, plan: ListedPlan, account: AiAccount | null, own
               space,
               strong(said(codeWord("ai-accounts", account.connection))),
             ),
-        account === null ? null : keyAwaited(account, connected, providerNamed(known, plan.provider)),
+        account === null ? null : keyAwaited(account, connected, atGatewayNamed(plan, known)),
         account !== null || connectable(plan)
           ? givingShown(connected, known, planNamed(known, plan.plan))
           : layout("note", said("screen.connect-ai.plan-gone")),
       ),
-      !isConnected || giving.before !== null,
+      !isConnected || isUnderWay || giving.before !== null,
     ],
     // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
     warns

@@ -122,7 +122,7 @@ export function payingShown(
         });
       }),
     ),
-    layout("note", said("screen.your-ai.in-order")),
+    layout("note", said("screen.connect-ai.place-help"), space, said("screen.your-ai.in-order")),
     paying.length > 1 ? layout("small", said("screen.your-ai.order-says")) : null,
     ranking === null
       ? null

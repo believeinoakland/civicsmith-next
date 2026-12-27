@@ -8542,6 +8542,9 @@ export const SCREEN_WORDS = {
   "screen.ai-connected.finish": { en: "Finish connecting" },
   "screen.ai-connected.finish-says": { en: "One more press connects it. Only the member who began can finish it." },
   "screen.ai-connected.go-on": { en: "Go on, and switch it on" },
+  "screen.ai-connected.no-test": {
+    en: "There is no test at this address that you can see. You can begin on one of these pages.",
+  },
   "screen.ai-connected.none-waits": {
     en: "No account that you set is waiting for this key. It may be connected already, or somebody else may have begun it.",
   },
@@ -8552,15 +8555,12 @@ export const SCREEN_WORDS = {
   "screen.ai-connected.purpose": { en: "Finishes what you began: a key you gave, or a sign-in at a provider" },
   "screen.ai-connected.says": { en: "After you give a key, or sign in at a provider, you come here to finish." },
   "screen.ai-connected.search-done": { en: "The search engine's key is in use." },
-  "screen.ai-connected.test-goes-on": { en: "The key was sent. The test goes on by itself." },
+  "screen.ai-connected.test-goes-on": { en: "The test goes on by itself once its key has arrived." },
   "screen.ai-connected.title": { en: "Finish connecting" },
   "screen.ai-connected.was-account": { en: "If you were connecting an AI account" },
   "screen.ai-connected.was-search": { en: "If you were giving a search engine's key" },
-  "screen.ai-connected.yours": { en: "Your AI" },
   "screen.ai-providers.add": { en: "Add an AI" },
-  "screen.ai-providers.add-says": {
-    en: "Providers are listed by name, and so are their plans. Civicsmith recommends none of them. Pick the one your team pays for.",
-  },
+  "screen.ai-providers.add-says": { en: "Pick the one your team pays for." },
   "screen.ai-providers.all-answer": { en: "The providers of all these accounts are answering." },
   "screen.ai-providers.every": { en: "Every AI there is" },
   "screen.ai-providers.in-order": { en: "In use, in order" },
@@ -8695,7 +8695,7 @@ export const SCREEN_WORDS = {
   "screen.ai.federated-name": { en: "Its name in your hosting account" },
   "screen.ai.free": { en: "Free each day" },
   "screen.ai.free-agree-says": {
-    en: "Once this is used up, the account stops until the next day. To go on, set a limit in money on this account, then agree to pay. Your hosting account is charged for what goes beyond the free amount.",
+    en: "To go on, set a limit in money on this account, then agree to pay. Your hosting account is charged for what goes beyond the free amount.",
   },
   "screen.ai.free-goes-past": {
     en: "Beyond the free amount your hosting account is charged, up to this account's limit.",
@@ -8721,9 +8721,8 @@ export const SCREEN_WORDS = {
   "screen.ai.its-plan": { en: "Its plan" },
   "screen.ai.keep-no-more": { en: "Let AI read it again" },
   "screen.ai.keep-part": { en: "Keep material away from AI" },
-  "screen.ai.keep-project-says": {
-    en: "You can keep what belongs to this project away from every AI. What it shares with other projects follows your team's setting.",
-  },
+  "screen.ai.keep-project-says": { en: "You can keep what belongs to this project away from every AI." },
+  "screen.ai.keep-shared": { en: "What the project shares with others follows your team's setting." },
   "screen.ai.keep-team-says": {
     en: "You can keep all of your team's material away from every AI. Nobody can then use the assistant, whoever pays for it.",
   },
@@ -8731,9 +8730,7 @@ export const SCREEN_WORDS = {
   "screen.ai.kept-at": { en: "Where its key is kept" },
   "screen.ai.kept-project": { en: "This project's material is kept away from AI." },
   "screen.ai.kept-project-ask": { en: "If you think this should change, ask an owner of the project." },
-  "screen.ai.kept-project-says": {
-    en: "This covers what belongs to the project. What it shares with other projects follows your team's setting.",
-  },
+  "screen.ai.kept-project-says": { en: "This covers what belongs to the project." },
   "screen.ai.kept-reason-project": {
     en: "You are asked for a reason. Everyone who has joined the project reads it, with your name and the date.",
     protected: true,
@@ -8796,7 +8793,7 @@ export const SCREEN_WORDS = {
   },
   "screen.ai.list-none": { en: "There is no list of AIs here." },
   "screen.ai.list-none-says": {
-    en: "Civicsmith looks for it again by itself. Until it has one, no AI can be connected, except one your team brings itself.",
+    en: "Civicsmith looks for it again by itself. Until it has one, no AI can be connected but those your team has already added itself.",
   },
   "screen.ai.list-of": { en: "This list of AIs is from" },
   "screen.ai.list-old": { en: "This list of AIs is old." },
@@ -8812,6 +8809,9 @@ export const SCREEN_WORDS = {
   "screen.ai.move-down": { en: "Move down" },
   "screen.ai.move-up": { en: "Move up" },
   "screen.ai.never-tested": { en: "Your team has not tested it yet. It can be used once it has passed a test." },
+  "screen.ai.new-key-awaited": {
+    en: "It is waiting for a new key. Until that is entered and found, it goes on with what it used before.",
+  },
   "screen.ai.no-credit-do": {
     en: "Add credit on the provider's own page. The account goes on as soon as the provider answers it again.",
   },
@@ -8820,6 +8820,9 @@ export const SCREEN_WORDS = {
   "screen.ai.no-money": { en: "not measurable in money" },
   "screen.ai.no-tests": { en: "Nobody has tested it the way this plan reaches it." },
   "screen.ai.no-use": { en: "not used" },
+  "screen.ai.none-recommended": {
+    en: "Providers are listed by name, and so are their plans. Civicsmith recommends none of them.",
+  },
   "screen.ai.not-in-list": {
     en: "because the list of AIs doesn't have it, so nobody can say who receives what is sent",
   },
@@ -8887,7 +8890,6 @@ export const SCREEN_WORDS = {
     en: "What Civicsmith kept for it couldn't be reached just now. It is destroyed as soon as it can be.",
   },
   "screen.ai.removed-with-ai": { en: "{name} was removed, because the AI it used was removed: {ai}." },
-  "screen.ai.results": { en: "Results other teams sent" },
   "screen.ai.retests": { en: "Testing AIs again" },
   "screen.ai.retests-are-off": {
     en: "The AIs your team uses are not tested again. Nobody is told by a test that one has become worse.",
@@ -8919,7 +8921,6 @@ export const SCREEN_WORDS = {
   "screen.ai.terms": { en: "The provider's terms, if you want to read them" },
   "screen.ai.test-done-says": { en: "A test of an AI your team brought has finished." },
   "screen.ai.test-failed": { en: "It didn't answer" },
-  "screen.ai.test-unlisted": { en: "Test an AI that isn't listed" },
   "screen.ai.test-worked": { en: "It answered" },
   "screen.ai.tested": { en: "Tested" },
   "screen.ai.tested-by-team": { en: "Your team tested it on" },
@@ -8963,12 +8964,16 @@ export const SCREEN_WORDS = {
   "screen.ai.use-type": { en: "Work" },
   "screen.ai.used-by": { en: "Used by" },
   "screen.ai.used-most": { en: "the most by one member: {used} of {limit}" },
+  "screen.ai.used-most-of-one": { en: "{used}, the most by one member" },
   "screen.ai.used-of": { en: "{used} of {limit}" },
   "screen.ai.used-unstated": {
     en: "Calls whose cost the provider hasn't told yet: {calls}. Until it does, {counted} is set aside for them.",
   },
   "screen.ai.waits": { en: "What needs you" },
   "screen.ai.warning-accepted": { en: "Warning accepted by" },
+  "screen.ai.warning-unread": {
+    en: "because the list of AIs can't be read, so nobody can say whether a warning has to be accepted first",
+  },
   "screen.ai.ways": { en: "Ways to connect it" },
   "screen.ai.would-take": { en: "What it would take:" },
   "screen.connect-ai.before": { en: "What was used before:" },
@@ -8991,6 +8996,9 @@ export const SCREEN_WORDS = {
   "screen.connect-ai.dashboard-provider": { en: "Choose {provider} from the list of providers." },
   "screen.connect-ai.dashboard-save": { en: "Save it. Then come back to this page and say that the key is entered." },
   "screen.connect-ai.decide": { en: "Only these members can connect an account here:" },
+  "screen.connect-ai.doubt-unread": {
+    en: "The provider's own words may leave a doubt whether this plan can be used here. This page can't tell you, so read the provider's terms before you go on.",
+  },
   "screen.connect-ai.federated-needed": { en: "Choose one of the accounts first." },
   "screen.connect-ai.federated-none": {
     en: "No such account has been set up for this provider yet. Whoever installed your team's Civicsmith can set one up.",
@@ -9025,6 +9033,7 @@ export const SCREEN_WORDS = {
   },
   "screen.connect-ai.place": { en: "Where it goes in the order" },
   "screen.connect-ai.place-after": { en: "After {name}" },
+  "screen.connect-ai.place-another": { en: "an account of somebody else's" },
   "screen.connect-ai.place-first": { en: "First" },
   "screen.connect-ai.place-help": { en: "The first account that can do the work pays for it." },
   "screen.connect-ai.place-needed": { en: "Choose a place first." },
@@ -9068,19 +9077,16 @@ export const SCREEN_WORDS = {
   "screen.connect-ai.way-key-at-gateway": {
     en: "You enter the key yourself at Cloudflare, so that it never passes through Civicsmith.",
   },
-  "screen.connect-ai.way-program-key": {
-    en: "You enter a key the provider made for its own program. Your browser sends it straight to the part of Civicsmith that keeps keys.",
-    protected: true,
+  "screen.connect-ai.way-no-key": {
+    en: "There is nothing to enter, since this AI asks for no key. What is sent goes to its own address.",
   },
+  "screen.connect-ai.way-program-key": { en: "You enter a key the provider made for its own program." },
   "screen.connect-ai.way-reference": { en: "The key stays where it is. You only say where to find it." },
   "screen.connect-ai.way-sign-in": {
     en: "You sign in on the provider's own page. Civicsmith never sees your password there.",
     protected: true,
   },
-  "screen.connect-ai.way-token": {
-    en: "You enter a key the provider made for your subscription. Your browser sends it straight to the part of Civicsmith that keeps keys.",
-    protected: true,
-  },
+  "screen.connect-ai.way-token": { en: "You enter a key the provider made for your subscription." },
   "screen.connect-ai.what": { en: "What you are connecting" },
   "screen.connect-ai.what-why": {
     en: "Who receives what is sent, what it costs, and the provider's terms if you want them.",
@@ -9090,15 +9096,15 @@ export const SCREEN_WORDS = {
   "screen.project-ai.add-says": {
     en: "Anyone who has joined this project can add an account that your team has opened to projects. Your team then pays for work done here with it.",
   },
+  "screen.project-ai.add-untold": {
+    en: "This page can't tell which of these your team has opened to projects. One that it hasn't can't be added.",
+  },
   "screen.project-ai.ask-them": { en: "You can ask them to change it." },
   "screen.project-ai.checks": { en: "Checks for this project" },
   "screen.project-ai.checks-says": {
     en: "These hold for all work done directly in this project, whoever pays. They don't hold for work in the record, or in areas that belong to no project.",
   },
   "screen.project-ai.connect": { en: "Connect an account of the project's own" },
-  "screen.project-ai.connect-says": {
-    en: "Providers are listed by name, and so are their plans. Civicsmith recommends none of them.",
-  },
   "screen.project-ai.decide": { en: "This is decided by:" },
   "screen.project-ai.keep": { en: "Keep this project's material away from AI" },
   "screen.project-ai.lend": { en: "Lend an account of your own to this project" },
@@ -9139,9 +9145,7 @@ export const SCREEN_WORDS = {
   "screen.your-ai.engine-back": { en: "Use your team's search engine" },
   "screen.your-ai.engine-serves": { en: "Searches for you now" },
   "screen.your-ai.engine-yours": { en: "Your choice" },
-  "screen.your-ai.in-order": {
-    en: "The first account that can do the work pays for it. You are asked before somebody else pays.",
-  },
+  "screen.your-ai.in-order": { en: "You are asked before somebody else pays." },
   "screen.your-ai.left": { en: "{left} left" },
   "screen.your-ai.lend": { en: "Lend it to a project" },
   "screen.your-ai.lend-pays": { en: "I pay for my teammates' work on this account" },
@@ -9154,6 +9158,7 @@ export const SCREEN_WORDS = {
   "screen.your-ai.lend-told": { en: "Who pays" },
   "screen.your-ai.lend-told-needed": { en: "Tick that you pay for your teammates' work first." },
   "screen.your-ai.limits": { en: "What your own accounts may spend" },
+  "screen.your-ai.none-in": { en: "No account serves your work in" },
   "screen.your-ai.none-own": { en: "You have no account of your own here." },
   "screen.your-ai.not-connected": { en: "The assistant is not connected." },
   "screen.your-ai.opened": { en: "Accounts others opened to you" },
@@ -9279,6 +9284,9 @@ export const SCREEN_WORDS = {
   },
   "screen.test-ai.form-is": { en: "How it is asked" },
   "screen.test-ai.form-needed": { en: "Choose how it has to be asked first." },
+  "screen.test-ai.form-none": {
+    en: "No AI can be added now. How an AI can be asked is read from the list of AIs, and that isn't here or names none that is asked this way.",
+  },
   "screen.test-ai.form-used-by": { en: "used by" },
   "screen.test-ai.gateway-add": { en: "Choose to add a provider, and give it any name you like." },
   "screen.test-ai.gateway-base": { en: "In the box named “Base URL”, enter exactly this, with nothing after it:" },
@@ -9333,6 +9341,7 @@ export const SCREEN_WORDS = {
   "screen.test-ai.none": { en: "Your team hasn't added an AI of its own yet." },
   "screen.test-ai.not-usable": { en: "It passed for no kind of work, so it can't be used yet." },
   "screen.test-ai.nothing-found": { en: "The test found nothing." },
+  "screen.test-ai.of-gone": { en: "This test is of an AI your team has removed since:" },
   "screen.test-ai.other-tests": { en: "Other tests of this AI" },
   "screen.test-ai.part-done": { en: "Done" },
   "screen.test-ai.parts": { en: "What to test" },

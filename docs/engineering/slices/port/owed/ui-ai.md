@@ -11,9 +11,9 @@
 ## Owed by others
 
 - `app/plane`: its page's policy says `form-action 'none'`, so no browser sends a key to the keyholder (flaw notice on `PATHS`). It blocks every key, token and pasted code given in `ui/ai`, a test's key among them; the forms are drawn as they are to be.
-- `slice/ai-accounts`: nothing tells a member who is no administrator which of the team's accounts are opened to projects (flaw notice on `addTeamAccount`). AI for this project offers them all of the team's, and the op refuses one that isn't opened.
-- `slice/ai-catalog`: no op answers `doubtfulWords`, and a screen can't call it (flaw notice on `doubtfulWords`). Connect an AI and AI providers offer such a plan without its provider's words.
-- `slice/ai-catalog`: no op answers in which forms an AI of the team's own can be asked (flaw notice on `saveOwnAi`). Test an AI that isn't listed offers those the list's AIs are asked in at an address with a key; a form that no listed AI has can't be chosen, and with no list held no AI can be added.
+- `slice/ai-accounts`: nothing tells a member who is no administrator which of the team's accounts are opened to projects (flaw notice on `addTeamAccount`). AI for this project offers them all of the team's and says that it can't tell which are opened, and the op refuses one that isn't. Once an op tells it, `screen.project-ai.add-untold` goes.
+- `slice/ai-catalog`: no op answers `doubtfulWords`, and a screen can't call it (flaw notice on `doubtfulWords`). AI providers offers such a plan without its provider's words, and Connect an AI says, before a plan is signed in to, that there may be such words and that it can't tell. Once an op answers them, they stand there in place of `screen.connect-ai.doubt-unread`, and with the plan on AI providers.
+- `slice/ai-catalog`: no op answers in which forms an AI of the team's own can be asked (flaw notice on `saveOwnAi`). Test an AI that isn't listed offers those the list's AIs are asked in at an address with a key; a form that no listed AI has can't be chosen, and with no list held no AI can be added, which the page says in place of its form.
 
 ## Owes
 

@@ -24,6 +24,7 @@ import {
   strong,
   subsection,
   table,
+  together,
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
@@ -39,7 +40,9 @@ import {
   memberNamed,
   planOf,
   sizeOf,
+  space,
   totalsSaid,
+  unstatedOf,
   useByDay,
 } from "./parts.ts";
 
@@ -120,6 +123,18 @@ type Row = { readonly account: AiAccount; readonly limit: LimitStanding };
 const keyOf = ({ covers, counts, per, amount, does }: AccountLimit): string =>
   [covers, counts, per, unitOf(amount), does].join(" ");
 
+/** What is used of a limit, where the limit itself stands beside it: whose use that is, where each member's counts
+ *  apart, and what it leaves out. */
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+function usedOf(limit: LimitStanding, language: string): View {
+  const used = amountOf(limit.used, language);
+  const unstated = unstatedOf(limit, language);
+  return together(
+    said(limit.counts === "each_member" ? { key: "screen.ai.used-most-of-one", values: { used } } : used),
+    unstated === null ? null : [space, layout("small", unstated)],
+  );
+}
+
 /** Every limit there is on these accounts, a row each, with what each member has used beneath it. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 function limitTable(accounts: readonly AiAccount[], { language }: Known): View {
@@ -133,7 +148,7 @@ function limitTable(accounts: readonly AiAccount[], { language }: Known): View {
       { heading: "screen.ai.account", cell: ({ account }) => called(account.name) },
       { heading: "screen.ai.limit-on", cell: ({ limit }) => limitNamed(limit) },
       { heading: "screen.ai.limit-most", cell: ({ limit }) => said(amountOf(limit.amount, language)), figures: true },
-      { heading: "screen.ai.limit-used", cell: ({ limit }) => said(amountOf(limit.used, language)), figures: true },
+      { heading: "screen.ai.limit-used", cell: ({ limit }) => usedOf(limit, language), figures: true },
     ],
     panel: ({ account, limit }) =>
       layout(

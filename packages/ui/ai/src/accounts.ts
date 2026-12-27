@@ -35,6 +35,7 @@ import {
   tag,
   together,
   turnedAway,
+  undetermined,
   type View,
   type ViewPart,
   withIcon,
@@ -49,6 +50,7 @@ import {
   connectAt,
   done,
   entryOf,
+  type Fields,
   isOwn,
   type Known,
   limitNamed,
@@ -65,6 +67,7 @@ import {
   sizeOf,
   space,
   told,
+  wayNamed,
   whoseOf,
 } from "./parts.ts";
 
@@ -95,7 +98,11 @@ export const onOff = (on: boolean): View =>
   on ? tag("screen.ai.on", { as: "good" }) : tag("screen.ai.off", { as: "plain" });
 
 /** Whether it can be presented to its provider at all, without which there is nothing to say of how that answers. */
-const presents = ({ connection }: AiAccount): boolean => connection === "held" || connection === "not_needed";
+export const presents = ({ connection }: AiAccount): boolean => connection === "held" || connection === "not_needed";
+/** Whether anything keeps an account from doing its work as it should: it can't be presented to its provider, it was
+ *  stopped, or its provider doesn't answer as it should. */
+export const isTroubled = (account: AiAccount): boolean =>
+  !presents(account) || account.stopped !== null || account.health.state !== "answering";
 /** How its provider stands for it now. */
 const healthOf = ({ health }: AiAccount): View =>
   tag(codeWord("ai-accounts", health.state), health.state === "answering" ? {} : { as: "attention" });
@@ -122,12 +129,21 @@ export const againAt = ({ account, owner }: AccountLine, words: Phrase = "screen
 /** What keeps it from serving, or soon will, each with what to do about it. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 function troubleOf(account: AiAccount, administers: boolean, known: Known): readonly View[] {
-  const { connection, health, stopped, endsAt } = account;
+  const { connection, health, stopped, endsAt, keyDue } = account;
   const trouble: View[] = [];
-  if (connection === "awaited")
-    trouble.push(told("clock", said("screen.ai.key-awaited"), layout("acts", againAt(account, "screen.ai.enter-key"))));
   if (connection === "refused")
-    trouble.push(turnedAway(said("screen.ai.connection-refused"), layout("acts", againAt(account))));
+    trouble.push(
+      turnedAway(said("screen.ai.connection-refused"), keyDue === null ? layout("acts", againAt(account)) : null),
+    );
+  // An account connected again goes on with what it presented before until its new key is found.
+  if (connection === "awaited" || keyDue !== null)
+    trouble.push(
+      told(
+        "clock",
+        said(presents(account) ? "screen.ai.new-key-awaited" : "screen.ai.key-awaited"),
+        layout("acts", againAt(account, "screen.ai.enter-key")),
+      ),
+    );
   if (stopped !== null) {
     trouble.push(
       turnedAway(
@@ -164,9 +180,11 @@ export const clearing = (account: string): View =>
   act(OPS.clearStop, { key: `clear-${account}`, reason: "none", args: () => ({ account }) });
 
 /** The warning of a plan whose provider may read what is sent and train on it, and accepting it, where it was not
- *  accepted as it now stands; the account can't be switched on until it is. `null` where there is nothing to accept. */
+ *  accepted as it now stands; the account can't be switched on until it is. `null` where there is nothing to accept.
+ *  While the list can't be read, that is said in its place. */
 // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
 export function warningDue({ account, plan, warningAccepted }: AiAccount, known: Known): View | null {
+  if (known.catalog === null) return layout("small", undetermined(said("screen.ai.warning-unread")));
   const held = planOf(known, plan);
   const warns = held?.trainsOnContent ?? null;
   if (held === null || warns === null || warns.version === warningAccepted?.version) return null;
@@ -188,13 +206,13 @@ export function warningDue({ account, plan, warningAccepted }: AiAccount, known:
 
 /** How it is connected, when and by whom, whether that was tested, and what its AI was told of it. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-function connectionOf(account: AiAccount): View {
+function connectionOf(account: AiAccount, plan: ListedPlan | null): View {
   const { opening, tested, warningAccepted, reference, federated } = account;
   return layout(
     "stack",
     facts([
       ["screen.ai.connection", said(codeWord("ai-accounts", account.connection))],
-      ["screen.ai.connected-by-way", said(codeWord("ai-catalog", account.way))],
+      ["screen.ai.connected-by-way", wayNamed(account.way, plan)],
       ["screen.ai.connected-on", byAndWhen(account.connectedBy, account.connected)],
       ...(reference === null
         ? []
@@ -252,7 +270,7 @@ function freeOf({ account, owner }: AiAccount, free: FreeAmount, language: strin
           layout(
             "small",
             free.agreed === null
-              ? said("screen.ai.free-agree-says")
+              ? sentences(said("screen.ai.free-stops"), said("screen.ai.free-agree-says"))
               : sentences(
                   said(free.goesPast ? "screen.ai.free-goes-past" : "screen.ai.free-no-limit"),
                   together(said("screen.ai.agreed-by"), space, byAndWhen(free.agreed.by, free.agreed.at), called(".")),
@@ -309,20 +327,23 @@ const EXPLORING = {
 /** Which work it pays for, standing questions and what a reply starts among it, and whether it pays for exploring; with
  *  what its plan's provider says of work nobody is there for. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-function usesOf({ account, uses, exploring, unattended }: AiAccount, language: string): View {
+function usesOf({ account, uses, exploring, unattended }: AiAccount, fields: Fields, language: string): View {
   const all = Object.keys(uses) as (keyof AccountUses)[];
-  const ticked = (given: Given): readonly string[] => given.ticked(`uses-${account}`);
+  const held = all.filter((use) => uses[use]);
+  const of = `uses-${account}`;
+  const name = `${of}-${fields.mark(of, held)}`;
+  const ticked = (given: Given): readonly string[] => given.ticked(name);
   return subsection(
     "screen.ai.pays-for",
     layout("small", said("screen.ai.pays-for-says")),
     subsection("screen.ai.unattended", unattendedShown(unattended, language)),
     form(
       field({
-        name: `uses-${account}`,
+        name,
         label: "screen.ai.pays-for-work",
         takes: { any: all.map((use) => ({ value: use, words: said(codeWord("ai-accounts", use)) })) },
         choices: "plain",
-        held: all.filter((use) => uses[use]),
+        held,
       }),
       layout(
         "acts",
@@ -336,6 +357,7 @@ function usesOf({ account, uses, exploring, unattended }: AiAccount, language: s
             );
             return { account, uses: chosen as Record<keyof AccountUses, boolean | null> };
           },
+          then: () => fields.saved(of),
         }),
       ),
     ),
@@ -418,18 +440,21 @@ function aisOf({ account, plan, ais }: AiAccount, known: Known): View {
 
 /** Who besides its owner may put it on a list of their own. */
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
-function openedOf({ account, openedTo }: AiAccount): View {
+function openedOf({ account, openedTo }: AiAccount, fields: Fields): View {
   const all = Object.keys(OPENED) as (keyof OpenedTo)[];
+  const held = all.filter((one) => openedTo[one]);
+  const of = `opened-${account}`;
+  const name = `${of}-${fields.mark(of, held)}`;
   return subsection(
     "screen.ai.opened-to",
     form(
       field({
-        name: `opened-${account}`,
+        name,
         label: "screen.ai.opened-label",
         help: "screen.ai.opened-help",
         takes: { any: all.map((value) => ({ value, words: said(OPENED[value]) })) },
         choices: "plain",
-        held: all.filter((one) => openedTo[one]),
+        held,
       }),
       layout(
         "acts",
@@ -437,10 +462,11 @@ function openedOf({ account, openedTo }: AiAccount): View {
           label: "screen.ai.opened-save",
           reason: "none",
           args: (given) => {
-            const now = given.ticked(`opened-${account}`);
+            const now = given.ticked(name);
             if (all.every((one) => openedTo[one] === now.includes(one))) return missing("screen.ai.nothing-changed");
             return { account, to: { projects: now.includes("projects"), members: now.includes("members") } };
           },
+          then: () => fields.saved(of),
         }),
       ),
     ),
@@ -481,6 +507,7 @@ type RowOptions = {
   readonly administers: boolean;
   /** Whether its place in the list is moved here. Where it isn't, no number is shown either. */
   readonly moves: boolean;
+  readonly fields: Fields;
   /** Lending it, for whoever's own it is. */
   readonly lending?: (account: AiAccount) => View | null;
   /** What the screen does once it was removed. */
@@ -493,7 +520,7 @@ type RowOptions = {
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
 function accountRow(account: AnyAccount | AccountLine, known: Known, options: RowOptions): View {
   const { account: id, name, plan, ais, on, owner } = account;
-  const { place, sets, moves, administers, lending } = options;
+  const { place, sets, moves, administers } = options;
   const held = planOf(known, plan);
   const whole = isWhole(account) ? account : null;
   return row({
@@ -504,7 +531,7 @@ function accountRow(account: AnyAccount | AccountLine, known: Known, options: Ro
     beneath: line(
       called(planNamed(known, plan)),
       held === null ? null : said(codeWord("ai-catalog.listed-plan.kind", held.kind)),
-      place !== null && owner.kind === place.owner.kind ? null : ownerNamed(known, owner),
+      place !== null && isSame(owner, place.owner) ? null : ownerNamed(known, owner),
     ),
     says: layout(
       "stack",
@@ -514,10 +541,14 @@ function accountRow(account: AnyAccount | AccountLine, known: Known, options: Ro
       sets ? acting(account, whole, options) : null,
       whole === null
         ? asOthersSee(account, known)
-        : fold(`account-${id}`, "screen.ai.details", settingsOf(whole, held, known, lending)),
+        : fold(`account-${id}`, "screen.ai.details", settingsOf(whole, held, known, options)),
     ),
   });
 }
+
+/** Whether two owners are one. */
+const isSame = (one: AccountOwner, other: AccountOwner): boolean =>
+  one.kind === other.kind && (one.kind !== "project" || other.kind !== "project" || one.project === other.project);
 
 /** Moving it in the list, switching it on or off, and removing it. */
 function acting(
@@ -539,8 +570,9 @@ function acting(
     "acts",
     move("screen.ai.move-up", -1),
     move("screen.ai.move-down", 1),
+    // An account of its own stays on an owner's list. Any other's is taken off it, a teammate's that was lent too.
     // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
-    place === null || owner.kind === "member" || owner.kind === place.owner.kind
+    place === null || isSame(owner, place.owner)
       ? null
       : act(OPS.orderAccounts, {
           key: `off-${account}`,
@@ -593,17 +625,19 @@ const settingsOf = (
   account: AiAccount,
   plan: ListedPlan | null,
   known: Known,
-  lending: RowOptions["lending"],
+  { fields, lending }: RowOptions,
 ): ViewPart =>
   layout(
     "box",
     plan === null || warningDue(account, known) !== null ? null : trainingWarning(plan, known.language),
-    subsection("screen.ai.how-connected", connectionOf(account)),
+    subsection("screen.ai.how-connected", connectionOf(account, plan)),
     subsection("screen.ai.limits", limitsOf(account.limits, known.language)),
     account.free === null ? null : freeOf(account, account.free, known.language),
-    usesOf(account, known.language),
+    usesOf(account, fields, known.language),
     aisOf(account, known),
-    ...(account.owner.kind === "member" ? [lentOf(account, known), lending?.(account) ?? null] : [openedOf(account)]),
+    ...(account.owner.kind === "member"
+      ? [lentOf(account, known), lending?.(account) ?? null]
+      : [openedOf(account, fields)]),
   );
 
 /** What became of an account's key or sign-in once it was removed, here and with its provider. */
@@ -625,7 +659,7 @@ export const inOrder = ({ accounts, order }: Pick<OwnersList, "accounts" | "orde
 
 /** What a page remembers of the account removed last. */
 export type Removal = { readonly name: string; readonly answer: Answer<"removeAccount"> };
-type ListOptions = Pick<RowOptions, "sets" | "administers" | "moves" | "lending"> & {
+type ListOptions = Pick<RowOptions, "sets" | "administers" | "moves" | "fields" | "lending"> & {
   readonly removed: Removal | null;
   readonly remember: (removed: Removal) => void;
   /** What is said where there is no account, `null` where nothing is. */

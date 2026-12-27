@@ -33,12 +33,14 @@ import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
   type Catalog,
+  fieldsOf,
   type Known,
   listing,
   memberNamed,
   planNamed,
   projectNamed,
   receiversOf,
+  type Saved,
   space,
 } from "./parts.ts";
 
@@ -52,7 +54,12 @@ type Reads = {
   readonly used: Used;
   readonly changes: Changes;
 };
-type Memory = { readonly removed: Removal | null; readonly looked: Looked; readonly turned: Turned };
+type Memory = {
+  readonly removed: Removal | null;
+  readonly looked: Looked;
+  readonly turned: Turned;
+  readonly saved: Saved;
+};
 type ForProject = ScreenView<Reads, Memory>;
 type ItsAi = Reads["ai"];
 
@@ -72,7 +79,7 @@ const knownOf = ({ readings: { catalog, standing }, liking }: ForProject): Known
 // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
 function adding(view: ForProject, ai: ItsAi, project: string): View {
   const known = knownOf(view);
-  const opened = (one: AccountLine | AiAccount): boolean => !("openedTo" in one) || one.openedTo.projects;
+  const opened = (one: AccountLine | AiAccount): boolean => !isWhole(one) || one.openedTo.projects;
   const accounts = state(view.readings.team, ({ accounts: all }) => {
     const others = all.filter((one) => !ai.order.accounts.includes(one.account) && opened(one));
     return layout(
@@ -82,6 +89,10 @@ function adding(view: ForProject, ai: ItsAi, project: string): View {
         ? layout("note", said("screen.project-ai.add-none"))
         : layout(
             "sheet",
+            // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+            others.every(isWhole)
+              ? null
+              : row({ mark: withIcon("undetermined"), words: said("screen.project-ai.add-untold") }),
             ...others.map(({ account, name, plan, ais }) =>
               row({
                 key: account,
@@ -107,7 +118,7 @@ function adding(view: ForProject, ai: ItsAi, project: string): View {
           state(view.readings.catalog, (catalog) =>
             layout(
               "stack",
-              layout("note", said("screen.project-ai.connect-says")),
+              layout("note", said("screen.ai.none-recommended")),
               listStands(catalog, view.liking.language),
               catalogShown(catalog, project, known),
             ),
@@ -123,9 +134,11 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
   const known = knownOf(view);
   const of: PageOf = { kind: "project", project };
   const sets = decides(view, ai);
+  const fields = fieldsOf(view);
   const own = inOrder(ai).filter(isWhole);
   return together(
-    readings.team.is === "read" ? keptShown(readings.team.value.keptAway, "team") : null,
+    // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
+    state(readings.team, ({ keptAway }) => keptShown(keptAway, "team")),
     keptShown(ai.keptAway, "project"),
     sets
       ? null
@@ -141,7 +154,7 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
       "screen.project-ai.uses",
       layout(
         "stack",
-        state(readings.catalog, () => allowedPart(ai.allowed, of, sets, known)),
+        state(readings.catalog, () => allowedPart(ai.allowed, of, sets, fields, known)),
         layout("note", said("screen.project-ai.never-more")),
       ),
     ),
@@ -174,6 +187,7 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
         "stack",
         accountList(ai, known, {
           sets,
+          fields,
           administers: view.me?.administrator === true,
           moves: true,
           removed: memory.removed,
@@ -187,7 +201,10 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
       "screen.project-ai.checks",
       layout(
         "stack",
-        checksPart({ checks: ai.checks, owner: of, level: "project", sets, writes: false }, known),
+        checksPart(
+          { checks: ai.checks, owner: of, level: "project", sets, writes: false, fields, list: readings.catalog },
+          known,
+        ),
         layout("note", said("screen.project-ai.checks-says")),
       ),
     ),
@@ -210,7 +227,7 @@ export const forProject: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.project-ai.title",
   place: "projects",
-  memory: { removed: null, looked: LOOKED, turned: [] },
+  memory: { removed: null, looked: LOOKED, turned: [], saved: {} },
   asks: ({ subject }, memory, _me, _beside, now) => {
     const project = subject ?? "";
     const of: PageOf = { kind: "project", project };

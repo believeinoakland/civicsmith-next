@@ -1,7 +1,7 @@
 // What waits for whoever owns an account, and what they are told once: each with its own act, or the way to it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { RemovedAccount } from "@civicsmith/slice-ai-accounts";
+import type { AccountLine, RemovedAccount } from "@civicsmith/slice-ai-accounts";
 import type { AiAttention } from "@civicsmith/slice-ai-use";
 import {
   type Ask,
@@ -95,7 +95,48 @@ export const standingsOf = ({ each }: Waits): Standings =>
   );
 
 /** Whether something that waits is of an account, and of which. */
-export const accountOf = (one: AiAttention): string | null => ("account" in one ? one.account : null);
+const accountOf = (one: AiAttention): string | null => ("account" in one ? one.account : null);
+
+/** Accounts of one owner, and those removed of them. */
+type Theirs = {
+  readonly accounts: readonly (AnyAccount | AccountLine)[];
+  readonly removed: readonly RemovedAccount[] | null;
+};
+/** Whether something that waits is of one of these accounts: of itself, or of an AI or a plan that one of them has. */
+export function isOfOne(one: AiAttention, { accounts, removed }: Theirs): boolean {
+  const all = [...accounts, ...(removed ?? [])].map(({ account }) => String(account));
+  switch (one.about) {
+    case "ai_ending":
+    case "another_model":
+      return accounts.some(({ ais }) => ais.includes(one.ai));
+    case "plan_ending":
+    case "term":
+      return accounts.some(({ plan }) => plan === one.plan);
+    case "account_removed":
+      return all.includes(one.removed.account);
+    default: {
+      const account = accountOf(one);
+      return account !== null && all.includes(account);
+    }
+  }
+}
+/** What is of the team's AI and of no account. */
+const OF_THE_TEAM: ReadonlySet<AiAttention["about"]> = new Set([
+  "gateway_name",
+  "left_at_gateway",
+  "list_old",
+  "no_list",
+  "test_done",
+  "retests_off",
+]);
+/** Whether something that waits is of the team's AI, given the team's accounts. An account that was stopped is, whoever's
+ *  it is, since an administrator alone lets it go on. */
+// canon:a77h97 — AI providers
+// canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+export const isTeams = (one: AiAttention, team: Theirs): boolean =>
+  one.about === "stopped" ||
+  OF_THE_TEAM.has(one.about) ||
+  (one.about === "left_list" ? one.list.kind === "team" : isOfOne(one, team));
 
 /** What tells one that waits from another. */
 const keyOf = (one: AiAttention): string =>

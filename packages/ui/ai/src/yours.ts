@@ -30,11 +30,12 @@ import {
   tag,
   together,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type AnyAccount, accountList, isWhole, type OwnersList, onOff, type Removal } from "./accounts.ts";
 import { keptShown } from "./allowed.ts";
-import { accountOf, askWaits, attentionShown, standingsOf, type Waits } from "./attention.ts";
+import { askWaits, attentionShown, isOfOne, isTeams, standingsOf, type Waits } from "./attention.ts";
 import { checksPart } from "./checks.ts";
 import {
   amountAsked,
@@ -53,6 +54,7 @@ import {
   AT,
   type Catalog,
   entryOf,
+  fieldsOf,
   type Known,
   line,
   ownerNamed,
@@ -63,6 +65,7 @@ import {
   recipientKey,
   recipientSaid,
   recipientsIn,
+  type Saved,
   space,
 } from "./parts.ts";
 import { engineStands, engineTerms } from "./searching.ts";
@@ -92,6 +95,7 @@ type Memory = {
   readonly removed: Removal | null;
   readonly looked: Looked;
   readonly lookedByMe: Looked;
+  readonly saved: Saved;
 };
 type Yours = ScreenView<Reads, Memory>;
 
@@ -114,18 +118,19 @@ function knownOf(view: Yours): Known {
   };
 }
 
-/** Every account that the page is told of, by its id. */
+/** Every account that the page is told of, by its id; whole wherever anything tells it whole. */
 function accountsKnown(view: Yours, mine: MyAi): ReadonlyMap<string, AnyAccount | AccountLine> {
   const { team } = view.readings;
-  return new Map(
-    [
-      ...(team.is === "read" ? team.value.accounts : []),
-      ...(projectsOf(view)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.accounts : [])),
-      ...mine.canAdd,
-      ...mine.paying,
-      ...mine.accounts,
-    ].map((one) => [String(one.account), one]),
-  );
+  const all = new Map<string, AnyAccount | AccountLine>();
+  for (const one of [
+    ...(team.is === "read" ? team.value.accounts : []),
+    ...(projectsOf(view)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.accounts : [])),
+    ...mine.canAdd,
+    ...mine.paying,
+    ...mine.accounts,
+  ])
+    if (isWhole(one) || !all.has(one.account)) all.set(one.account, one);
+  return all;
 }
 
 // ---- what serves them ----
@@ -151,20 +156,23 @@ function workOf(view: Yours): View | null {
   });
 }
 
-/** That no account reaches the reader, in one line; or, where one serves them in a project alone, that. */
+/** That no account reaches the reader, in one line; or, where they chose a project whose work is shown, that none does in
+ *  it; or, where one serves them in a project alone, that. While a project's AI can't be read and none that was read
+ *  has an account on, that stands in its place, for its accounts may serve them. */
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
-const unreached = (view: Yours): View =>
-  state(view.readings.projects, ({ each: all }) => {
-    const inProject = all.some((one) => one.is === "read" && one.value.accounts.some(({ on }) => on));
-    return layout(
-      "sheet",
-      row({
-        mark: withIcon("machine"),
-        words: said(inProject ? "screen.your-ai.projects-alone" : "screen.your-ai.not-connected"),
-        end: onOff(false),
-      }),
-    );
+function unreached(view: Yours): View {
+  const { project } = view.memory;
+  const none = (...words: readonly ViewPart[]): View =>
+    layout("sheet", row({ mark: withIcon("machine"), words, end: onOff(false) }));
+  if (project !== null)
+    return none(said("screen.your-ai.none-in"), space, projectNamed(project, knownOf(view).projects), called("."));
+  return state(view.readings.projects, ({ each: all }) => {
+    if (all.some((one) => one.is === "read" && one.value.accounts.some(({ on }) => on)))
+      return none(said("screen.your-ai.projects-alone"));
+    const unread = all.find((one) => one.is !== "read");
+    return unread === undefined ? none(said("screen.your-ai.not-connected")) : state(unread, () => null);
   });
+}
 
 function serving(view: Yours, mine: MyAi, me: string): View {
   const known = knownOf(view);
@@ -204,19 +212,9 @@ const accountNamed = (id: string, { removed }: MyAi, accounts: ReadonlyMap<strin
 function waiting(view: Yours, mine: MyAi): View | null {
   const { team } = view.readings;
   const administers = view.me?.administrator === true;
-  const own = new Set([...mine.accounts, ...mine.removed].map(({ account }) => String(account)));
   return state(view.readings.waits, (waits) =>
     state(team, (teams) => {
-      const theirs = new Set([...teams.accounts, ...(teams.removed ?? [])].map(({ account }) => String(account)));
-      const isHere = (one: Waits["given"][number]): boolean => {
-        const account = accountOf(one);
-        if (!administers || (account !== null && own.has(account))) return true;
-        if (one.about === "stopped") return false;
-        if (one.about === "left_list") return one.list.kind !== "team";
-        if (one.about === "account_removed") return own.has(one.removed.account);
-        return account !== null && !theirs.has(account);
-      };
-      const here = waits.given.filter(isHere);
+      const here = waits.given.filter((one) => !administers || isOfOne(one, mine) || !isTeams(one, teams));
       if (here.length === 0 && here.length === waits.given.length) return null;
       const named = [...accountsKnown(view, mine).values(), ...mine.removed];
       return section(
@@ -341,6 +339,7 @@ function ownAccounts(view: Yours, mine: MyAi, me: string): View {
       "stack",
       accountList(listed, known, {
         sets: true,
+        fields: fieldsOf(view),
         // They are put in order where they are shown with all that pay.
         moves: false,
         administers: view.me?.administrator === true,
@@ -357,7 +356,7 @@ function ownAccounts(view: Yours, mine: MyAi, me: string): View {
         state(readings.catalog, (catalog) =>
           layout(
             "stack",
-            layout("note", said("screen.project-ai.connect-says"), space, said("screen.your-ai.subscription")),
+            layout("note", said("screen.ai.none-recommended"), space, said("screen.your-ai.subscription")),
             listStands(catalog, liking.language),
             catalogShown(catalog, "mine", known),
           ),
@@ -410,6 +409,10 @@ const suggesting = ({ suggestions }: MyAi): View =>
     ),
   );
 
+type Standing = Answer<"searchSettings">["engines"][number]["standing"];
+/** How an engine that can be chosen stands. One that said that it has no credit, or isn't set up as it must be, may have
+ *  been mended since; any other is refused. */
+const CHOSEN_SO: ReadonlySet<Standing> = new Set(["ready", "no_credit", "set_up_refused"]);
 /** Which engine searches the web for the reader, what each keeps of a search, and choosing one of their own. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 const searching = (view: Yours): View =>
@@ -440,8 +443,7 @@ const searching = (view: Yours): View =>
               says: layout(
                 "stack",
                 engineTerms(one),
-                // One that isn't set up is refused.
-                one.engine === own || one.standing !== "ready"
+                one.engine === own || !CHOSEN_SO.has(one.standing)
                   ? null
                   : layout("acts", act(OPS.chooseSearch, { reason: "none", args: () => ({ engine: one.engine }) })),
               ),
@@ -496,35 +498,38 @@ function ownUse(view: Yours, mine: MyAi): View | null {
 function recipients(view: Yours, { told, paying }: MyAi): View {
   const known = knownOf(view);
   const have = new Set(told.map(recipientKey));
-  const ais = paying.flatMap((one) => one.ais).flatMap((id) => entryOf(known, id)?.ai ?? []);
-  const untold = recipientsIn(ais).filter((one) => !have.has(recipientKey(one)));
+  const untold = (): View | null => {
+    const ais = paying.flatMap((one) => one.ais).flatMap((id) => entryOf(known, id)?.ai ?? []);
+    const all = recipientsIn(ais).filter((one) => !have.has(recipientKey(one)));
+    return all.length === 0
+      ? null
+      : layout(
+          "sheet",
+          ...all.map((one) =>
+            row({
+              key: `told-${recipientKey(one)}`,
+              mark: withIcon("noticed"),
+              words: strong(recipientSaid(known, one)),
+              beneath: said("screen.your-ai.told-goes"),
+              says: layout(
+                "acts",
+                act(OPS.agreeToRecipient, {
+                  key: recipientKey(one),
+                  label: "screen.your-ai.told-agree",
+                  reason: "none",
+                  args: () => ({ provider: one.provider, host: one.host }),
+                }),
+              ),
+            }),
+          ),
+        );
+  };
   return section(
     "screen.your-ai.told",
     layout(
       "stack",
       layout("note", said("screen.your-ai.told-says")),
-      untold.length === 0
-        ? null
-        : layout(
-            "sheet",
-            ...untold.map((one) =>
-              row({
-                key: `told-${recipientKey(one)}`,
-                mark: withIcon("noticed"),
-                words: strong(recipientSaid(known, one)),
-                beneath: said("screen.your-ai.told-goes"),
-                says: layout(
-                  "acts",
-                  act(OPS.agreeToRecipient, {
-                    key: recipientKey(one),
-                    label: "screen.your-ai.told-agree",
-                    reason: "none",
-                    args: () => ({ provider: one.provider, host: one.host }),
-                  }),
-                ),
-              }),
-            ),
-          ),
+      state(view.readings.catalog, untold),
       told.length === 0
         ? layout("small", said("screen.your-ai.told-none"))
         : subsection("screen.your-ai.told-of", list(told.map((one) => recipientSaid(known, one)))),
@@ -557,7 +562,18 @@ function sections(view: Yours, mine: MyAi): View {
           "screen.your-ai.checks",
           layout(
             "stack",
-            checksPart({ checks: mine.checks, owner: OWN, level: "member", sets: true, writes: false }, known),
+            checksPart(
+              {
+                checks: mine.checks,
+                owner: OWN,
+                level: "member",
+                sets: true,
+                writes: false,
+                fields: fieldsOf(view),
+                list: view.readings.catalog,
+              },
+              known,
+            ),
             layout(
               "note",
               project === null
@@ -581,7 +597,7 @@ export const yours: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.your-ai.title",
   place: "settings",
-  memory: { project: null, removed: null, looked: LOOKED, lookedByMe: LOOKED },
+  memory: { project: null, removed: null, looked: LOOKED, lookedByMe: LOOKED, saved: {} },
   asks: (_address, { project, looked, lookedByMe }, _me, _beside, now) => {
     const mine: Ask<MyAi> = look(OPS.myAi, { project });
     return {

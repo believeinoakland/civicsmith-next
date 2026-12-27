@@ -35,7 +35,18 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { isOwn, KEYHOLDER_LIMITS, type Known, keyGiven, limitsTold, recipientsIn, space, told } from "./parts.ts";
+import {
+  isOwn,
+  KEYHOLDER_LIMITS,
+  type Known,
+  keyGiven,
+  limitsTold,
+  receiversOf,
+  recipientsIn,
+  space,
+  told,
+  wayNamed,
+} from "./parts.ts";
 
 /** What each way of connecting asks of whoever connects, and whether what is given passes through the keyholder, whose
  *  limits are then told first. */
@@ -50,6 +61,10 @@ const WAYS = {
   reference: { means: "screen.connect-ai.way-reference", limits: false },
   built_in: { means: "screen.connect-ai.way-built-in", limits: false },
 } as const satisfies Record<ConnectWay, { readonly means: Phrase; readonly limits: boolean }>;
+/** What a way of connecting is. An AI of the team's own that asks for no key is connected with nothing given either, and
+ *  answers at an address outside. */
+const meansOf = (way: ConnectWay, { kind }: ListedPlan): Phrase =>
+  way === "built_in" && kind !== "built_in" ? "screen.connect-ai.way-no-key" : WAYS[way].means;
 /** What is told before connecting in a way, as `wayLimits` of `slice/ai-catalog` names it. */
 export const limitsFor = (way: ConnectWay) => (WAYS[way].limits ? KEYHOLDER_LIMITS : []);
 
@@ -153,6 +168,14 @@ function beginning({ plan, owner, again, remember }: Connected, way: SignInWay, 
     then: ({ written: signIn }) => remember({ signIn, before: null }),
   });
 }
+
+const SIGN_IN_WAYS = {
+  program: true,
+  program_key: true,
+  keyholder: true,
+  keyholder_token: true,
+} as const satisfies Record<SignInWay, true>;
+const isSignInWay = (way: ConnectWay): way is SignInWay => Object.hasOwn(SIGN_IN_WAYS, way);
 
 const FEDERATED = "federated";
 const STORE = "reference-store";
@@ -382,15 +405,15 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
     ways.length === 0
       ? layout("note", said("screen.connect-ai.no-way"))
       : ways.length === 1 && first !== undefined
-        ? layout("note", strong(said(codeWord("ai-catalog", first))), called(". "), said(WAYS[first].means))
+        ? layout("note", strong(wayNamed(first, plan)), called(". "), said(meansOf(first, plan)))
         : field({
             name: "way",
             label: "screen.connect-ai.way",
             takes: {
               one: ways.map((value) => ({
                 value,
-                words: said(codeWord("ai-catalog", value)),
-                means: WAYS[value].means,
+                words: wayNamed(value, plan),
+                means: meansOf(value, plan),
               })),
             },
             atOnce: { stands: way ?? "", choose: (chosen) => remember({ way: chosen }) },
@@ -399,6 +422,21 @@ export function givingShown(connected: Connected, known: Known, suggested: strin
     limits.length === 0
       ? null
       : layout("stack", layout("small", said("screen.connect-ai.told-first")), limitsTold(limits)),
+    // For a new account the first step says it, open; for one connected again that step is closed.
+    // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
+    again === null
+      ? null
+      : layout(
+          "small",
+          receiversOf(
+            known,
+            reachedBy(plan.plan, known).map(({ ai }) => ai.ai),
+          ),
+        ),
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    way === undefined || plan.signIn === null || !isSignInWay(way)
+      ? null
+      : layout("note", said("screen.connect-ai.doubt-unread")),
     way === undefined ? null : byWay(way, connected, known),
   );
 }

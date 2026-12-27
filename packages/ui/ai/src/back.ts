@@ -31,7 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type AnyAccount, isWhole } from "./accounts.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, connectAt, done, whoseOf } from "./parts.ts";
+import { AT, connectAt, done, isUnderWay, told, whoseOf } from "./parts.ts";
 
 /** What the keyholder says came, by what it is of. */
 type Brought =
@@ -118,7 +118,7 @@ const elsewhere = (view: Back): View =>
     view.me?.administrator === true
       ? link(screenAddress(AT.providers), withIcon("machine", said("screen.ai-providers.title")))
       : null,
-    link(screenAddress(AT.yours), withIcon("machine", said("screen.ai-connected.yours"))),
+    link(screenAddress(AT.yours), withIcon("machine", said("screen.your-ai.title"))),
   );
 const beginAgain = (account: AnyAccount): View =>
   layout(
@@ -229,6 +229,22 @@ const testAt = ({ readings: { tests } }: Back, id: string): View => {
   );
 };
 
+/** What is said once a key was to be given for a test, which goes on by itself: that it does, where there is such a
+ *  test. Whether its key came, the address can't prove, so it isn't said. */
+function testOf(view: Back, id: string): View {
+  const none = together(layout("note", said("screen.ai-connected.no-test")), elsewhere(view));
+  // Another member is refused the tests.
+  if (view.me?.administrator !== true) return none;
+  return state(view.readings.tests, (tests) => {
+    const test = tests.find((one) => String(one.test) === id);
+    if (test === undefined) return none;
+    return together(
+      isUnderWay(test) ? told("clock", said("screen.ai-connected.test-goes-on")) : null,
+      testAt(view, id),
+    );
+  });
+}
+
 const finishedShown = (finished: Finished): View =>
   finished.is === "search"
     ? together(
@@ -271,7 +287,7 @@ function came(view: Back): View {
     case "place":
       return byPlace(view, brought.id);
     case "test":
-      return together(done("screen.ai-connected.test-goes-on"), testAt(view, brought.id));
+      return testOf(view, brought.id);
   }
 }
 
