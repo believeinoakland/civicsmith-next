@@ -109,6 +109,8 @@ export function opensMail({ text }: Head): boolean {
 // The line that begins each letter of a mailbox: who sent it, and the day it came, as programs write a day.
 const POSTMARK =
   /^From [^\r\n]*\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),? [^\r\n]*\d{4}[^\r\n]*(?:\r\n|\r|\n)>?[!-9;-~]+[ \t]*:/;
+/** The same without a weekday, where it says an address and a time. */
+const SENT = /^From \S*@\S*[ \t][^\r\n]*(?:\d{4}|\d{1,2}:\d{2})[^\r\n]*(?:\r\n|\r|\n)>?[!-9;-~]+[ \t]*:/;
 /** The marks of two older kinds of mailbox. */
 const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
 
@@ -117,17 +119,16 @@ const MAILBOX = /^(?:\*mbx\*\r?\n|\u0001{4}\r?\n)/;
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 export function lettersIn(text: string): "mbox" | "emlx" | null {
   const opens = text.trimStart();
-  if (POSTMARK.test(opens) || MAILBOX.test(opens)) return "mbox";
-  const count = /^\d{1,12}[ \t]*(?:\r\n|\r|\n)/.exec(opens)?.[0];
-  if (count === undefined) return null;
-  const letter = opens.slice(count.length);
-  return /^\S/.test(letter) && opensMail({ bytes: new Uint8Array(0), characters: letter, text: letter })
-    ? "emlx"
-    : null;
+  if (POSTMARK.test(opens) || SENT.test(opens) || MAILBOX.test(opens)) return "mbox";
+  const first = /^(?:\d{1,12}[ \t]*|From [^\r\n]*)(?:\r\n|\r|\n)/.exec(opens)?.[0];
+  if (first === undefined) return null;
+  const letter = opens.slice(first.length);
+  if (!/^\S/.test(letter) || !opensMail({ bytes: new Uint8Array(0), characters: letter, text: letter })) return null;
+  return first.startsWith("From ") ? "mbox" : "emlx";
 }
 
-/** Whether a text is the body of a letter in parts, whose head is gone. */
+/** Whether a text is the body of a letter in parts, whose head is gone, by its first lines: a part's head follows a line
+ * that begins with two dashes, as most programs' own marks do again, after whatever words are meant for a program that
+ * knows no parts. */
 export const opensParts = (text: string): boolean =>
-  /^(?:This is a multi-?part message[^\r\n]*[\s\S]{0,1000}?(?:\r\n|\r|\n))?--[^\s-][^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.test(
-    text.trimStart(),
-  );
+  /(?:^|[\r\n])--\S[^\r\n]*(?:\r\n|\r|\n)Content-[a-z-]+[ \t]*:/i.test(text);

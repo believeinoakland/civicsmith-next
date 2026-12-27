@@ -19,6 +19,12 @@ export function png(width: number, height: number, length: number): string {
   new DataView(bytes.buffer).setUint32(20, height);
   return base64(bytes);
 }
+/** A JPEG of these sides, whose frame stands after a colour profile of so many bytes, as a camera's and an editor's do. */
+export function jpeg(width: number, height: number, profile: number): string {
+  const bytes = after([0xff, 0xd8, 0xff, 0xe2, profile >> 8, profile & 255], profile + 9000);
+  bytes.set([0xff, 0xc0, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255], 4 + profile);
+  return base64(bytes);
+}
 /** Bytes of no kind known. */
 export const untold = (length: number): string => base64(new Uint8Array(length).fill(0xf3));
 /** Text as lines of so many characters. */

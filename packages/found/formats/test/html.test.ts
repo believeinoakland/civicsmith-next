@@ -6,7 +6,7 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, spent, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
-import { activeIn, base64, PDF, png } from "./support/within.ts";
+import { activeIn, base64, jpeg, lines, PDF, png } from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const WINDOW = readBounds.reading.window_bytes.standard;
@@ -847,7 +847,14 @@ test("a file that a page holds in its own markup is told where it stands, whatev
     [`<iframe srcdoc="<p>A page of its own</p>"></iframe>`, "iframe"],
     [`<iframe srcdoc="&lt;embed src=&quot;${address}&quot;>"></iframe>`, "iframe"],
     [`<img src="data:image/png;base64,${png(1240, 1754, 20_000)}">`, "img"],
+    // A page of one bit a point is small, and a camera's sides stand after what it wrote of itself.
+    [`<img src="data:image/png;base64,${png(850, 1100, 2858)}">`, "img"],
+    [`<img src="data:image/jpeg;base64,${jpeg(1240, 1754, 60_000)}">`, "img"],
+    [`<img src="data:image/tiff;base64,${base64(`II*\0${"\0".repeat(400)}`)}">`, "img"],
     [`<img src="data:image/png;base64,${PDF}">`, "img"],
+    // A browser drops an address's empty lines.
+    [`<embed src="data:application/pdf;base64,${lines(PDF, 60).replaceAll("\n", "\n\n")}">`, "embed"],
+    [`<img src="data:image/png;base64,${lines(png(1240, 1754, 6000)).replaceAll("\n", "\n\n")}">`, "img"],
     // One within another that is told is told with it.
     [`<iframe src="data:text/html,<embed src='${address}'>"></iframe>`, "iframe"],
     [`<img src="data:image/svg+xml,%3Csvg%3E${"%20".repeat(6000)}">`, "img"],
@@ -868,9 +875,22 @@ test("a file that a page holds in its own markup is told where it stands, whatev
   assert.deepEqual(await activeIn(head, "html"), ["embedded-file link"]);
 });
 
+test("a page is said to have a script however one is written at an event or at an address", async () => {
+  for (const held of [
+    "<a onclick=go()>x</a>",
+    "<a ONCLICK = 'go()'>x</a>",
+    "<a href=javascript:go()>x</a>",
+    '<a href="java\nscript:go()">x</a>',
+    '<a href=" &#106;avascript&colon;go()">x</a>',
+  ])
+    assert.deepEqual(await activeIn(`<p>One</p>${held}`, "html"), ["script-event ¶2 (a)"], held);
+  assert.deepEqual(await activeIn('<p>It is on time = "9" only = "5"</p>', "html"), []);
+});
+
 test("what an ordinary page is dressed with is no file within it", async () => {
   const dressing = [
     `<img src="data:image/png;base64,${png(48, 48, 9000)}"><img src="data:image/png;base64,${png(1200, 900, 900)}">`,
+    `<img src="data:image/jpeg;base64,${jpeg(200, 200, 3144)}"><img src="data:image/jpeg;base64,${jpeg(80, 80, 60_000)}">`,
     "<img src=\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><path d='M0 0'/></svg>\">",
     `<style>@font-face{src:url(data:font/woff2;base64,${base64(`wOF2${"q".repeat(30_000)}`)})}</style>`,
     `<link rel="stylesheet" href="data:text/css,p%7B%7D">`,

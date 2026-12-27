@@ -276,10 +276,14 @@ test("a mailbox and a letter of Apple's Mail are texts, and are said to be what 
     "application/mbox",
     known("text", "declared-type", "same", "mbox"),
   );
+  await is(`From a@a.example 2026-01-05 10:00:00\n${letter}`, null, box);
+  await is(`From a@a.example  5 Jan 2026 10:00:00\nStatus: RO\n${letter}`, null, box);
+  await is(`From a, on the fifth\n${letter}`, null, box);
   await is(`*mbx*\r\n00000000\r\n${letter}`, null, box);
   await is(`312       \n${letter}<?xml version="1.0"?>\n<plist/>`, null, known("text", "content", "none", "emlx"));
   // Words that only quote a letter, or begin as one does.
   await is(`From the clerk, Monday 5 January 2026\n\n${letter}`, null, known("text", "content"));
+  await is("From 2026 on, the board meets here:\nRoom: 5\n", null, known("text", "content"));
   await is(`312\n\n${letter}`, null, known("text", "content"));
 });
 

@@ -743,7 +743,8 @@ export type UnreadCode =
    * `count` where it holds several, and those in none by `count` alone; one of a single pixel shows nothing. Not stated
    * either: a picture that is a list's mark; a picture repeated as a hatching; and the likeness of another program's
    * object the file holds, which is itself stated as `part-not-opened` or read, but in an `xls` of Excel 5 or 95, which
-   * does not tell it from a picture. */
+   * does not tell it from a picture. Of a plain text, a JSON, an XML and a delimited file each picture is stated whose
+   * bytes stand in it, at its paragraph or row, and large ones are listed as files too (`ActivePart`). */
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
   | "picture-unread"
@@ -1101,19 +1102,27 @@ export type EnvelopeRead = {
  * or the body of a letter as each part that is no words, is named as a file, or is encoded. `part` is the paragraph it
  * stands in or beside, or a delimited file's row, and in brackets the element or the JSON name it is in
  * (`¶12 (embed)`, `csv!4:4`). In XML a document within the document is an `object`, and its macros are `macros`, not
- * read. What stands within a file that is told is told with it. That a page or an XML file has a script, or one written
- * at an event, is told once, as a `script-event`; what it fetches from elsewhere is not.
+ * read. What stands within a file that is told is told with it.
+ *
+ * That a page or an XML file has a script is told once, as a `script-event`: an element `script`, whatever its schema is
+ * called for short; an attribute named for an event of HTML's or SVG's; an address that is a script (`javascript:`); or
+ * what OpenDocument binds to an event. What it fetches from elsewhere is not told.
  *
  * Told by its first bytes and then by its declared type, what a page is dressed with is not listed: a font; a style, a
- * script or a manifest; a picture under 4,096 bytes or with a side under 500 points, on which no page can be read; and a
- * drawing by lines (SVG), a sound or a film under 16,384 bytes. Any larger picture is. Of a chart or a formula in an XML
- * file the words are among its text, and it is not listed.
+ * script or a manifest; a picture with a side under 500 points or of fewer than 1,024 bytes, or under 4,096 where its
+ * first bytes don't give its sides; and a drawing by lines (SVG), a sound or a film under 16,384 bytes. Any larger one
+ * is, and a TIFF of any size, which pages are scanned and faxed as. A small picture may have words too, as a strip cut
+ * from a page has: each is stated among what was not read (`picture-unread`), but one of a single point, and in a web
+ * page one in a style, a script or a comment. Of a chart or a formula in an XML file the words are among its text, and it
+ * is not listed.
  *
  * Digits that nothing declares and whose first bytes are of no kind known are an `embedded-file` from 1,024 of them on if
- * they give a text, and an `unread` from 16,384 bytes on if nothing tells what they give. In a web page, whose program
- * keeps its state so, both are passed over, and so are, in every text, shorter ones, what a program puts
- * together or decrypts as it runs, an address whose letters a style writes by number, a file inside a picture, a style or
- * a file that is itself encoded, and digits written in lines of fewer than 40.
+ * they give a text, and an `unread` from 16,384 bytes on if nothing tells what they give; lines of hexadecimal digits, or
+ * of letters of one case, are then a list, and each is judged by itself. In a web page, whose program keeps its state so,
+ * both are passed over, and so are, in every text, shorter ones, what a program puts together or decrypts as it runs, an
+ * address whose letters a style writes by number, a file inside a picture, a style or a file that is itself encoded,
+ * digits written in lines of fewer than 40 with no address, and a file of no kind known whose lines go on, as long as
+ * they, from the last line of another's.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
@@ -1133,9 +1142,9 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * `links` are listed in the page's order, each with the paragraph it stands in; what became of each address in a
- * capture, its images and its active content are `found/html-capture`'s, so its lists of images and tables are `null`
+ * capture, its images and the scripts it loads are `found/html-capture`'s, so its lists of images and tables are `null`
  * here, and its `active` holds the files within it and that it has a script (`ActivePart`); a text's lists are empty but
- * for `active`, which is looked for in every one.
+ * for `active`, which is looked for in every one, and `unread`.
  * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
  * among others that show, and that hidden words or styles cannot be told, are of the text alone and are stated with the units.
  */

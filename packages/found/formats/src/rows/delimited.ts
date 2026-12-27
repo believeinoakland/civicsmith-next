@@ -36,7 +36,7 @@ import {
   sniffUtf16,
   WINDOW_BYTES,
 } from "../delimited.ts";
-import { Files, partsFound } from "../files/scan.ts";
+import { APART, Files, partsFound, picturesFound } from "../files/scan.ts";
 import type { Decoder } from "../platform.ts";
 import type { TextFile, TextOpened, TextPiece } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
@@ -462,6 +462,7 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
     if (!isCount(given)) return refused("cursor-differs");
     // The files that stand in its cells, each at its row.
     const files = new Files<number>("delimited", given);
+    let last = 0;
     for await (const step of body.walk(START, null)) {
       if ("ok" in step) return step;
       if ("end" in step) {
@@ -470,13 +471,16 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
       } else {
         const { text, lineRows } = step.block.element;
         text.split("\n").forEach((line, k) => {
-          files.take(`${line}\n`, lineRows?.[k] ?? 0);
+          const row = lineRows?.[k] ?? 0;
+          files.take(`${row === last ? "\n" : APART}${line}`, row);
+          last = row;
         });
       }
       if (files.full) break;
     }
     const active = partsFound(files, (row) => `${SHEET}!${row}:${row}`);
-    if (files.full) return { ok: true, lists: { active }, next: given + active.length };
+    const pictures = picturesFound(files, (row) => rowsPlace(SHEET, `${row}:${row}`));
+    if (files.full) return { ok: true, lists: { active, unread: pictures }, next: given + files.found.length };
     return {
       ok: true,
       facts: {
@@ -499,7 +503,7 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
       properties: null,
       envelope: [],
       active,
-      unread: [],
+      unread: pictures,
     };
   };
 

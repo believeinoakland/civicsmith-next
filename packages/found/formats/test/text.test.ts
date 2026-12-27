@@ -433,6 +433,24 @@ test("an object within an office document written as one XML file is told, and a
       ["embedded-file ¶2 (image)", "script-event ¶2 (script)"],
     ],
     ["a drawing that acts when it is opened", '<svg onload="go()"/>', ["script-event ¶2 (svg)"]],
+    ["one that acts at a key", '<g onkeydown="go()" only="1"/>', ["script-event ¶2 (g)"]],
+    ["another schema's attribute", '<g only="1" once="2"/>', []],
+    ["a page's script under another name", "<h:script>go()</h:script>", ["script-event ¶2 (h:script)"]],
+    [
+      "a macro bound to an event",
+      '<script:event-listener script:event-name="dom:load" xlink:href="vnd.sun.star.script:S.M.Main"/>',
+      ["script-event ¶2 (script:event-listener)"],
+    ],
+    [
+      "OpenDocument's own script",
+      '<office:script script:language="JavaScript">go()</office:script>',
+      ["script-event ¶2 (office:script)"],
+    ],
+    [
+      "the holder of macros that every program writes",
+      '<office:script script:language="ooo:Basic">\n<ooo:libraries xmlns:ooo="o"/></office:script>',
+      [],
+    ],
     ["a signature", `<ds:SignatureValue>${untold(256)}</ds:SignatureValue>`, []],
     ["what nothing tells", bytes("Data", untold(17_000)), ["unread ¶2 (Data)"]],
   ];
@@ -467,7 +485,38 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
       [],
     ],
   ];
+  // Two that follow each other are two; a list of sums is no file, however long.
+  const whole = PDF.slice(0, PDF.length - (PDF.length % 4) - 4);
+  cases.push(
+    [`One\n\n${png(9, 9, 99)}\n${whole}\n${whole}\n`, "text", ["embedded-file ¶2", "embedded-file ¶2"]],
+    [`${"0123456789abcdef".repeat(4)}\n`.repeat(500), "text", []],
+    [`${"ACGT".repeat(20)}\n`.repeat(500), "text", []],
+  );
   for (const [text, format, want] of cases) assert.deepEqual(await activeIn(text, format), want, text.slice(0, 60));
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a picture whose bytes stand in a text is said to be unread where it stands, however small", async () => {
+  const strip = png(1700, 480, 60_000);
+  const at = { kind: "doc-para", ref: "¶2", para: 1 } as const;
+  for (const [text, format, more] of [
+    [`<?xml version="1.0"?><svg>\n<image href="data:image/png;base64,${strip}"/></svg>`, "xml", { at }],
+    [`<?xml version="1.0"?><o>\n<office:binary-data>${lines(strip)}</office:binary-data></o>`, "xml", { at }],
+    [
+      `# Logos\n\n![](data:image/png;base64,${png(9, 9, 90)}) ![](data:image/gif;base64,R0lGODlhCQAJAAAA)`,
+      "text",
+      { at, count: 2 },
+    ],
+    [`# Seen\n\n![](data:image/gif;base64,R0lGODlhAQABAAAA)`, "text", null],
+  ] as const) {
+    const structure = await (await open(text, format)).structure();
+    assert.ok(structure.ok);
+    assert.deepEqual(
+      [structure.active, structure.unread],
+      [[], more === null ? [] : [statedOf("picture-unread", more)]],
+      text.slice(0, 60),
+    );
+  }
 });
 
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
@@ -484,6 +533,18 @@ test("a mailbox's attachments are told, and Apple's letters' and those of a lett
     [body + coded("application/octet-stream", untold(200_000)), ["embedded-file ¶4"]],
     [body + coded("text/plain; charset=utf-8", base64("Words nobody can read here")), ["embedded-file ¶4"]],
     [body + coded("image/png", png(80, 20, 600)), []],
+    // A page in a letter is written quoted, and its lines end in the middle of an address.
+    [
+      body +
+        part(
+          "Content-Type: text/html\nContent-Transfer-Encoding: quoted-printable",
+          lines(`<img src=3D"data:image/png;base64,${png(1240, 1754, 30_000).replaceAll("=", "=3D")}">`, 74).replaceAll(
+            "\n",
+            "=\n",
+          ),
+        ),
+      ["embedded-file ¶4"],
+    ],
     [body + coded("application/pkcs7-signature; name=smime.p7s", untold(300)), []],
     [
       body +
@@ -503,4 +564,10 @@ test("a mailbox's attachments are told, and Apple's letters' and those of a lett
       const got = await activeIn(text, "text");
       assert.deepEqual(got, at, `${opening}${parts.slice(0, 200)}`);
     }
+  // The marks that most programs write between parts begin with dashes themselves, and words may stand before them.
+  const sent = body + coded('application/pdf; name="a.pdf"', PDF);
+  for (const mark of ["----=_NextPart_000_0000_01D9", "------------0604030201"])
+    assert.deepEqual(await activeIn(sent.replaceAll("--B", `--${mark}`), "text"), ["embedded-file ¶3"], mark);
+  for (const said of ["This is a message in MIME format.", "This is a MIME-encapsulated message"])
+    assert.deepEqual(await activeIn(`${said}\n\n${sent}`, "text"), ["embedded-file ¶4"], said);
 });

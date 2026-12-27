@@ -1,7 +1,7 @@
 // Plain text, JSON and XML, by paragraphs between blank lines, or by lines where the file has no blank line. A piece
 // begins at the paragraph the one before it ended at, and reads its own windows.
 
-import type { DocumentFacts } from "@civicsmith/found-passages";
+import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import type {
   ActivePart,
   DocumentFormat,
@@ -14,7 +14,7 @@ import type {
 } from "../../contract.ts";
 import { type CursorState, isCount } from "../cursor.ts";
 import { Letters } from "../files/letters.ts";
-import { Files, partsFound } from "../files/scan.ts";
+import { Files, partsFound, picturesFound } from "../files/scan.ts";
 import { lettersIn, opensParts } from "../openings.ts";
 import type { TextOpened, TextPiece, TextReader } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
@@ -256,7 +256,7 @@ class TextDocument implements TextOpened {
     const given = stretch ?? 0;
     if (!isCount(given)) return refused("cursor-differs");
     const { format, view } = this;
-    const files = new Files<string>(format, given);
+    const files = new Files<Extent>(format, given);
     const isMail = format === "text" && (lettersIn(view.head) !== null || opensParts(view.head));
     const letters = isMail ? new Letters(files) : null;
     let last = "";
@@ -265,14 +265,19 @@ class TextDocument implements TextOpened {
       const piece: TextPiece | DocumentRefusal = await this.units(state, undefined);
       if (!piece.ok) return piece;
       for (const { text, place } of piece.units) {
-        if (letters?.take(text, place.ref) === true) continue;
-        files.take(place.ref === last || last === "" ? text : `${this.between}${text}`, place.ref);
+        const words = letters === null ? text : letters.take(text, place);
+        if (words === null) continue;
+        files.take(place.ref === last || last === "" ? words : `${this.between}${words}`, place);
         last = place.ref;
       }
       if (piece.totals !== null) files.end();
-      const active = partsFound(files, (ref) => ref);
-      if (files.full) return { ok: true, lists: { active }, next: given + active.length };
-      if (piece.totals !== null) return structure(piece.totals.paragraphs ?? 0, active, piece.unread);
+      if (files.full || piece.totals !== null) {
+        const active = partsFound(files, ({ ref }) => ref);
+        const pictures = picturesFound(files, (place) => place);
+        if (piece.totals !== null && !files.full)
+          return structure(piece.totals.paragraphs ?? 0, active, [...piece.unread, ...pictures]);
+        return { ok: true, lists: { active, unread: pictures }, next: given + files.found.length };
+      }
       state = piece.next;
     }
   }
