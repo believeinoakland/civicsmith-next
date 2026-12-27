@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import { type OfficeFinder, registerOfficeFinder } from "@civicsmith/slice-citing";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
 import { conclude, expungeStanceWords, readStance } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
@@ -15,6 +16,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { citingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { joiningOf } from "@civicsmith/world-stances";
@@ -81,7 +83,7 @@ async function findingOn(w: World) {
     await pause();
     return composed(w, draft, { as }, "ann", worded(question));
   };
-  return { port, question, did, duty, made };
+  return { port, question, did, duty, made, code };
 }
 
 export const Cases = casesObject({
@@ -93,7 +95,7 @@ export const Cases = casesObject({
   "a finding against an office states both sides from the legs named and the member's words, tells what no leg shows, and is held back once an answer is gone":
     async (state, env) => {
       const w = world(state, env);
-      const { port, question, did, duty, made } = await findingOn(w);
+      const { port, question, did, duty, made, code } = await findingOn(w);
       const against = async () => (await made()).evidence.facts.chain?.[0]?.againstOffice;
       const told = async (of: C.CaseComposed) =>
         (await judged(w, of)).notices.flatMap((one) =>
@@ -101,7 +103,7 @@ export const Cases = casesObject({
         );
       assert.equal(await against(), null, "the member said no");
 
-      const yes = { against: true, office: port, duty: [duty], did: [did], action: "Inspect the pier." };
+      const yes = { against: true, office: port, duty: [duty], applied: true, did: [did], action: "Inspect the pier." };
       await answered(w, question, {
         ...yes,
         cause: { says: "Nobody was sent.", legs: [] },
@@ -132,14 +134,13 @@ export const Cases = casesObject({
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
-        ...{ ...yes, duty: [] },
+        ...yes,
         cause: { says: "Nobody was sent.", legs: [did] },
         effect: { says: "It rotted.", legs: [] },
       });
       const second = await made();
       assert.deepEqual(second.evidence.facts.chain?.[0]?.againstOffice, {
         ...form,
-        criteria: "none_cited",
         cause: { says: "Nobody was sent.", legs: [0] },
         effect: null,
       });
@@ -150,7 +151,11 @@ export const Cases = casesObject({
 
       const right = await office(w, "Harbor Office");
       const was = kept(second);
-      assert.deepEqual(C.whatMoved(checksOf(w), was, null).causes, []);
+      const { causes, untold } = C.whatMoved(checksOf(w), was, null);
+      assert.deepEqual([causes, untold], [[], false]);
+      // A policy recorded in what the case brings may be what a passage of it cites as the office's duty.
+      await normIn(w, code, { kind: "policy", issuer: { entity: right }, citation: "Harbor Policy 2" });
+      assert.equal(C.whatMoved(checksOf(w), was, null).untold, true);
       await w.done("ann", correctOffice, { office: port, to: right });
       assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
       const corrected = await made();
@@ -162,6 +167,16 @@ export const Cases = casesObject({
         [right],
       );
 
+      // What binds the office is asked again as the case is composed.
+      let binds = false;
+      const finder = { isOffice: () => true, bearsThere: () => null, mayBind: () => binds } as unknown as OfficeFinder;
+      value(registerOfficeFinder(citingOf(w), finder));
+      const isOwed = ({ wants: all }: C.CaseComposed) =>
+        all.some((one) => one.want === "office_answered" && one.finding === question);
+      assert.ok(isOwed(await made()));
+      binds = true;
+      assert.ok(!isOwed(await made()));
+
       const act = stance.conclusion?.act ?? assert.fail("not concluded");
       const ground = { ground: "unlawful_to_hold" } as const;
       value(
@@ -170,7 +185,7 @@ export const Cases = casesObject({
       await w.settle();
       const gone = await made();
       assert.equal(gone.text, null);
-      assert.ok(gone.wants.some((one) => one.want === "office_answered" && one.finding === question));
+      assert.ok(isOwed(gone));
     },
 
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -196,7 +211,7 @@ export const Cases = casesObject({
       ]);
       const { basis } = await w.done("ann", readQuestion, { question });
       const did = basis.legs.map(({ leg }) => leg as string);
-      const no = { duty: [], cause: null, effect: null, action: "Inspect the pier." };
+      const no = { duty: did.slice(0, 1), applied: true, cause: null, effect: null, action: "Inspect the pier." };
       await answered(w, question, { against: true, office: await office(w, "Port Office"), did, ...no });
       const made = await composed(w, await drafted(w, [question], [document, paid.document]));
       const against = made.evidence.facts.chain?.[0]?.againstOffice ?? assert.fail(wants(made).join());
@@ -218,7 +233,7 @@ export const Cases = casesObject({
     const { port, question, did, duty, made } = await findingOn(w);
     await w.done("ann", createEntity, { kind: "person", label: "Lena Ortiz", aliases: [] });
     const none = { cause: null, effect: null, action: "Inspect the pier." };
-    await answered(w, question, { against: true, office: port, duty: [duty], did: [did], ...none });
+    await answered(w, question, { against: true, office: port, duty: [duty], applied: true, did: [did], ...none });
     const { document } = await made();
     const [one] = document?.chain ?? [];
     if (document === null || one?.againstOffice == null) assert.fail("it is not stated");

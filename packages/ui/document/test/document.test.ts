@@ -946,9 +946,13 @@ test("whoever concludes says whether it is a finding against an office, where th
   for (const asked of [true, null]) assert.equal(pressed(asked, null), "screen.contradiction.office-needed");
   assert.deepEqual(pressed(true, "no"), { against: false });
   assert.equal(pressed(true, "yes"), "screen.contradiction.office-which-needed", "the office found is not chosen");
-  const said = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
+  const found = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
+  const unnamed = "screen.contradiction.office-duty-needed";
+  assert.equal(pressed(true, "yes", found), unnamed);
+  assert.equal(pressed(true, "yes", { ...found, "office-duty": ["l1"] }), unnamed, "it isn't said to have applied");
+  const said = { ...found, "office-duty": ["l1"], "office-applied": ["applied"] };
   assert.deepEqual(pressed(true, "yes", said), {
-    ...{ against: true, office: "ENT-9", duty: [], did: ["l1"], cause: null, effect: null },
+    ...{ against: true, office: "ENT-9", duty: ["l1"], applied: true, did: ["l1"], cause: null, effect: null },
     action: "Ask for the money back.",
   });
 });

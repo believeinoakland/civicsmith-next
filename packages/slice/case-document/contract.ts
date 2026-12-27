@@ -1184,7 +1184,6 @@ export type FixedWordKey =
   | `binding.${StandardBinding["answer"]}`
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | `office.${keyof AgainstOffice}`
-  | "office.criteria_none_cited"
   | "office.cause_not_established"
   // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
   | `risk.${RiskTier}`
