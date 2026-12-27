@@ -20,6 +20,9 @@
       "path": "../../kernel/authority"
     },
     {
+      "path": "../../kernel/credentials"
+    },
+    {
       "path": "../../kernel/instance"
     },
     {
@@ -35,6 +38,9 @@
       "path": "../../slice/action-dates"
     },
     {
+      "path": "../../slice/ai-accounts"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -45,6 +51,9 @@
     },
     {
       "path": "../../slice/escalation"
+    },
+    {
+      "path": "../../slice/find"
     },
     {
       "path": "../../slice/follow-readings"
@@ -63,6 +72,12 @@
     },
     {
       "path": "../../slice/project-journal"
+    },
+    {
+      "path": "../../slice/projects"
+    },
+    {
+      "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/question-reading"

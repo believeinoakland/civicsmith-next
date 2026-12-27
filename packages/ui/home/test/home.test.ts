@@ -5,20 +5,25 @@ import { codeWord } from "@civicsmith/edge-words";
 import * as gathering from "@civicsmith/intake-gathering";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
+import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
 import * as provenance from "@civicsmith/kernel-provenance";
 import * as actionDates from "@civicsmith/slice-action-dates";
+import * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import * as escalation from "@civicsmith/slice-escalation";
+import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
 import * as importArrivals from "@civicsmith/slice-import-arrivals";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as projectJournal from "@civicsmith/slice-project-journal";
+import * as projects from "@civicsmith/slice-projects";
+import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as registerImports from "@civicsmith/slice-register-imports";
 import * as reviewCopies from "@civicsmith/slice-review-copies";
@@ -28,6 +33,7 @@ import * as understanding from "@civicsmith/slice-understanding";
 import * as watches from "@civicsmith/slice-watches";
 import * as feed from "@civicsmith/ui-feed";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView, together } from "@civicsmith/ui-shell";
+import { home } from "../src/home.ts";
 import type { Item } from "../src/item.ts";
 import { OPS } from "../src/ops.ts";
 import { queue } from "../src/queue.ts";
@@ -47,18 +53,23 @@ const AT = "2026-10-04T16:12:00.000Z";
 const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
 const WAITING: Reading<never> = { is: "waiting" };
 
-type Given = { readonly memory?: object; readonly readings?: Readonly<Record<string, Reading<never>>> };
+type Given = {
+  readonly me?: object;
+  readonly mayStart?: boolean;
+  readonly memory?: object;
+  readonly readings?: Readonly<Record<string, Reading<never>>>;
+};
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
-function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {} }: Given = {}) {
+function drawn<R, M>(screen: Screen<R, M>, { me, mayStart = true, memory, readings = {} }: Given = {}) {
   const view = screen.draw({
     address: { subject: null, within: null, secret: null },
     beside: null,
-    me: MEMBER,
+    me: { ...MEMBER, ...me },
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
     remember: () => {},
-    offers: () => true,
+    offers: ({ name }: { name: string }) => mayStart || name !== "create_project",
     go: () => {},
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     now: () => Date.parse(AT),
@@ -74,20 +85,25 @@ test("each op is asked for by its own name", () => {
       ...gathering,
       ...review,
       ...authority,
+      ...credentials,
       ...instance,
       ...members,
       ...provenance,
       ...actionDates,
+      ...aiAccounts,
       ...citing,
       ...content,
       ...contradictionActs,
       ...escalation,
+      ...find,
       ...followReadings,
       ...following,
       ...importArrivals,
       ...inquiry,
       ...operations,
       ...projectJournal,
+      ...projects,
+      ...publicRead,
       ...questionReading,
       ...registerImports,
       ...reviewCopies,
@@ -270,4 +286,114 @@ test("several that are chosen are set aside or muted together, and tasks alone a
   };
   assert.deepEqual(chosen("x-1:a"), ["put_task_aside", "forward_task"]);
   assert.deepEqual([...new Set(chosen("x-1:a", "x-2:a"))], ["mute_item", "set_items_aside"]);
+});
+
+// ---- the home ----
+
+const own = (position: string, project = "PROJ-1") => ({
+  project,
+  name: "Lease",
+  position,
+  administrator: false,
+  sight: "hidden",
+  active: true,
+});
+const owns = (...given: readonly object[]) => yes({ given, each: [] });
+const directory = (...entries: readonly object[]) => yes({ entries, limit: 5, more: false, after: null });
+const HOME = {
+  feed: page(),
+  identity: yes({ shown: { team: { slug: "lake", displayName: "Lakeshore" } } }),
+  description: yes({ description: null }),
+  own: owns(own("joined")),
+  takingPart: owns(own("joined")),
+  listed: directory(),
+  documents: yes({ total: 12, awaitingReview: 0 }),
+  cases: yes({ cases: [] }),
+  actions: yes({ ours: 0, theirs: 0, replied: 0 }),
+  ai: yes({ decide: ["rosa"], accounts: [] }),
+};
+const atHome = ({ readings, ...given }: Given = {}) => drawn(home, { ...given, readings: { ...HOME, ...readings } });
+
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+test("a member with nothing waiting sees no reading at zero and no empty part of the home", () => {
+  const { says } = atHome();
+  assert.ok(says("screen.home.documents") && says("screen.projects.title") && says("screen.home.happened"));
+  for (const key of [
+    "screen.home.needs-you",
+    "screen.home.needs-team",
+    "screen.home.news",
+    "screen.home.documents-unlooked",
+    "screen.home.area-action",
+    "screen.home.area-members",
+    "screen.home.area-administration",
+    "screen.home.welcome",
+    "screen.projects.listed",
+  ])
+    assert.ok(!says(key), key);
+});
+
+// canon:8mank3 — Your team's home
+test("what waits stands in one place each, with its act, and what can't wait above it", () => {
+  const items = [item({ deadline: { day: "2026-10-05" } }), NOTICED, { ...STATUS, new: true }];
+  const { says, acts } = atHome({
+    readings: { feed: page({ items }), own: owns(own("joined"), own("invited", "PROJ-2")) },
+  });
+  for (const key of [
+    "screen.home.due-soon",
+    "screen.home.needs-you",
+    "screen.home.needs-team",
+    "screen.home.news",
+    "screen.home.need-you",
+  ])
+    assert.ok(says(key), key);
+  assert.deepEqual(
+    ["join_project", "take_check", "take_up_question"].map((name) => acts.filter((one) => one === name).length),
+    [1, 1, 1],
+  );
+});
+
+// canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
+test("where a source failed or a read was refused, the home says so, and never that nothing needs the member", () => {
+  const { says } = atHome({
+    readings: {
+      feed: page({ sources: [source("item_producer_threw")], classes: { ...READ, to_do: "failed" } }),
+      actions: { is: "unreached" },
+    },
+  });
+  assert.ok(says("screen.queue.not-whole") && says("screen.project-dashboard.glance-unread"));
+  assert.ok(!says("screen.shell.block-quiet"));
+});
+
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+test("a member in no project is welcomed and shown the ways into one, or who can help where there is none", () => {
+  const readings = {
+    own: owns(own("invited")),
+    listed: directory(
+      { project: "PROJ-2", name: "Trees", request: null },
+      { project: "PROJ-3", name: "Bus", request: "open" },
+    ),
+  };
+  const first = atHome({ readings });
+  assert.ok(first.says("screen.home.welcome") && first.says("screen.home.getting-in"));
+  assert.deepEqual(first.acts, ["join_project", "request_to_join", "withdraw_request", "create_project"]);
+  const none = atHome({ mayStart: false, readings: { own: owns() } });
+  assert.ok(none.says("screen.home.none-open") && none.says("screen.home.administrators"));
+  assert.ok(none.says("screen.home.happened") && none.acts.length === 0);
+});
+
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+test("a new team's home shows only that it is ready, its first steps and what happened", () => {
+  const { says } = atHome({
+    me: { administrator: true },
+    readings: { own: owns(), documents: yes({ total: 0, awaitingReview: 0 }) },
+  });
+  assert.ok(says("screen.home.ready") && says("screen.home.step-who") && says("screen.home.happened"));
+  assert.ok(!says("screen.home.areas") && !says("screen.home.getting-in") && !says("screen.home.step-name"));
+});
+
+// canon:p7434p — One door, "What happened?", leads a first message to one of six places, and the member decides
+test("what happened opens the places it may lead to, and starts nothing by itself", () => {
+  assert.ok(!atHome().says("screen.home.you-decide"));
+  const { says } = atHome({ memory: { happened: "person" } });
+  assert.ok(says("screen.home.way-person") && says("screen.home.way-lead") && says("screen.home.own-situation"));
 });

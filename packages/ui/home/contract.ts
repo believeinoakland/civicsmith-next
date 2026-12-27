@@ -7,7 +7,18 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { home as homeImpl } from "./src/home.ts";
 import { queue as queueImpl } from "./src/queue.ts";
+
+// ---- where a member begins ----
+
+/** The team's home, at `/app/home`, where the rail's entry leads and `/` opens for a member: what can't wait; what needs
+ *  the member, each with its act; what needs the team and whose move it is; each area at a glance; the projects; what is
+ *  new since they last looked; and "What happened?", the door to a first step. A reading stands only where a package gives
+ *  it, none at zero, and no block with nothing in it; one that could not be read says so. A new member's first visit, one
+ *  who may start no project, one to whom none is open, and a new team are states of it. */
+// canon:8mank3 — Your team's home
+export const home: AnyScreen = defineScreen(homeImpl);
 
 // ---- what waits ----
 

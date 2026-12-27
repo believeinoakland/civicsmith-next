@@ -15283,6 +15283,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
@@ -15298,6 +15301,9 @@ importers:
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../../slice/action-dates
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -15310,6 +15316,9 @@ importers:
       '@civicsmith/slice-escalation':
         specifier: workspace:*
         version: link:../../slice/escalation
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
       '@civicsmith/slice-follow-readings':
         specifier: workspace:*
         version: link:../../slice/follow-readings
@@ -15328,6 +15337,12 @@ importers:
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../../slice/project-journal
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../../slice/projects
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading

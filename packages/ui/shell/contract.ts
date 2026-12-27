@@ -52,6 +52,7 @@ import {
   article as articleImpl,
   checked as checkedImpl,
   docked as dockedImpl,
+  door as doorImpl,
   facts as factsImpl,
   fold as foldImpl,
   heading as headingImpl,
@@ -354,6 +355,18 @@ export const link: (
   words: ViewPart,
   options?: { readonly as?: "button" | "primary" | "door" },
 ) => View = linkImpl;
+
+/** One of several ways to start that opens where it stands: what it is called, what it is for, whether it is open now,
+ *  and what a press does, which the screen's memory holds. One that leads to an address is a `link` drawn as a door, and
+ *  what changes anything is an `act`. */
+export type DoorShown = {
+  readonly name: Phrase;
+  readonly says: Phrase;
+  readonly open: boolean;
+  readonly does: () => void;
+};
+/** One, for the layout `doors`. */
+export const door: (given: DoorShown) => View = doorImpl;
 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */

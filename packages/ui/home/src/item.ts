@@ -132,16 +132,19 @@ const MOVES: Readonly<Record<string, "ours" | "theirs">> = {
   "action_date_passed.no_reply_by": "theirs",
   "action_date_passed.ours_not_done": "ours",
 };
+/** Whose move an item with a day is, the team's or the other side's; `null` where its sentence says neither. */
+export const moveOf = ({ kind, summary }: Item): "ours" | "theirs" | null => MOVES[`${kind}.${summary.code}`] ?? null;
 /** The kinds whose day the team or the member set, and no law. */
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 const OWN_DAY = ["milestone_overdue", "milestone_reminder", "step_overdue", "step_reminder"];
 
 /** Whose an item is: of a to-do, the member's, several members' or nobody's; else whose move its date waits for. */
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
-function whose({ kind, whose: held, summary, addressed }: Item): ViewPart {
-  const move = MOVES[`${kind}.${summary.code}`];
+function whose(item: Item): ViewPart {
+  const { whose: held, addressed } = item;
+  const move = moveOf(item);
   if (held === null)
-    return move === undefined
+    return move === null
       ? null
       : tag(move === "ours" ? "screen.queue.our-move" : "screen.queue.their-move", {
           as: move === "ours" ? "strong" : "faint",
@@ -160,14 +163,18 @@ function whose({ kind, whose: held, summary, addressed }: Item): ViewPart {
 }
 
 const SOON = 3 * 86_400_000;
+const timeOf = (deadline: NonNullable<Item["deadline"]>): number =>
+  Date.parse("day" in deadline ? deadline.day : deadline.at);
+/** Whether an item has a day that is near or passed. */
+export const isNear = ({ now }: Pick<Reader, "now">, { deadline }: Item): boolean =>
+  deadline !== null && timeOf(deadline) - now() <= SOON;
 /** When what an item asks is due. As the day comes near its look changes and nothing else: that a day has passed is said
  *  by an item of its own, and never here. */
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
 export function dueOf(reader: Reader, item: Item): View | null {
   const { deadline } = item;
   if (deadline === null) return null;
-  const at = Date.parse("day" in deadline ? deadline.day : deadline.at);
-  return due(deadline, at - reader.now() <= SOON ? "near" : "ahead", derived(reader, item));
+  return due(deadline, isNear(reader, item) ? "near" : "ahead", derived(reader, item));
 }
 
 // ---- the row ----

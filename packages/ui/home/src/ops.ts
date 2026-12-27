@@ -3,20 +3,25 @@
 import type * as gathering from "@civicsmith/intake-gathering";
 import type * as review from "@civicsmith/intake-review";
 import type * as authority from "@civicsmith/kernel-authority";
+import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as members from "@civicsmith/kernel-members";
 import type * as provenance from "@civicsmith/kernel-provenance";
 import type * as actionDates from "@civicsmith/slice-action-dates";
+import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
 import type * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import type * as escalation from "@civicsmith/slice-escalation";
+import type * as find from "@civicsmith/slice-find";
 import type * as followReadings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
 import type * as importArrivals from "@civicsmith/slice-import-arrivals";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
 import type * as projectJournal from "@civicsmith/slice-project-journal";
+import type * as projects from "@civicsmith/slice-projects";
+import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as registerImports from "@civicsmith/slice-register-imports";
 import type * as reviewCopies from "@civicsmith/slice-review-copies";
@@ -27,13 +32,29 @@ import type * as watches from "@civicsmith/slice-watches";
 import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
-type Owned = Pick<typeof authority, "agreeOwner" | "answerRequest" | "ownProjects" | "voteOwnerRemoval"> &
-  Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
-  Pick<typeof members, "confirmExpertise" | "endorseAdministrator" | "membersByHandle" | "voteAdministratorRemoval"> &
+type Owned = Pick<
+  typeof authority,
+  | "agreeOwner"
+  | "answerRequest"
+  | "createProject"
+  | "directory"
+  | "joinProject"
+  | "ownProjects"
+  | "participants"
+  | "requestToJoin"
+  | "roster"
+  | "voteOwnerRemoval"
+  | "withdrawRequest"
+> &
+  Pick<typeof instance, "courtNotice" | "instanceReport" | "teamDescription" | "toldOfCourt"> &
+  Pick<
+    typeof members,
+    "confirmExpertise" | "endorseAdministrator" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"
+  > &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
   Pick<typeof review, "heldDocument"> &
-  Pick<typeof actionDates, "remindMe" | "settleClock"> &
+  Pick<typeof actionDates, "actionsAtAGlance" | "remindMe" | "settleClock"> &
   Pick<typeof citing, "adoptNewerCopy" | "keepCited" | "newerCopiesNoticed"> &
   Pick<typeof content, "readContent"> &
   Pick<typeof contradictionActs, "dismissLead"> &
@@ -51,6 +72,11 @@ type Owned = Pick<typeof authority, "agreeOwner" | "answerRequest" | "ownProject
   Pick<typeof steps, "endStep" | "remindMeOfStep" | "setStepAside" | "writeToSharers"> &
   Pick<typeof understanding, "askOfNoticed" | "decideNoticed"> &
   Pick<typeof watches, "answerWatchQuestion" | "markWatched"> &
+  Pick<typeof credentials, "securityPeriod"> &
+  Pick<typeof aiAccounts, "ownersAi"> &
+  Pick<typeof find, "browse"> &
+  Pick<typeof publicRead, "identitySettings" | "listCases"> &
+  Pick<typeof projects, "readProject"> &
   Pick<
     typeof feed,
     | "endMute"
@@ -74,6 +100,7 @@ type Owned = Pick<typeof authority, "agreeOwner" | "answerRequest" | "ownProject
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  actionsAtAGlance: opRef("actions_at_a_glance"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
   agreeOwner: opRef("agree_owner"),
   answerRequest: opRef("answer_request"),
@@ -81,12 +108,15 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   answerWait: opRef("answer_wait"),
   answerWatchQuestion: opRef("answer_watch_question"),
   askOfNoticed: opRef("ask_of_noticed"),
+  browse: opRef("browse"),
   checkNow: opRef("check_now"),
   confirmExpertise: opRef("confirm_expertise"),
   courtNotice: opRef("court_notice"),
+  createProject: opRef("create_project"),
   decideNoticed: opRef("decide_noticed"),
   declineWatch: opRef("decline_watch"),
   determineAuthority: opRef("determine_authority"),
+  directory: opRef("directory"),
   dismissLead: opRef("dismiss_lead"),
   drawCopy: opRef("draw_review_copy"),
   endMute: opRef("end_mute"),
@@ -95,7 +125,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endorseAdministrator: opRef("endorse_administrator"),
   forwardTask: opRef("forward_task"),
   heldDocument: opRef("held_document"),
+  identitySettings: opRef("identity_settings"),
+  instanceReport: opRef("instance_report"),
+  invitations: opRef("invitations"),
+  joinProject: opRef("join_project"),
   keepCited: opRef("keep_cited"),
+  listCases: opRef("list_cases"),
   lookedAtCase: opRef("looked_at_case"),
   markWatched: opRef("mark_watched"),
   membersByHandle: opRef("members_by_handle"),
@@ -104,6 +139,8 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   openItems: opRef("open_items"),
   ownProjects: opRef("own_projects"),
+  ownersAi: opRef("owners_ai"),
+  participants: opRef("participants"),
   personsNamed: opRef("persons_named"),
   putTaskAside: opRef("put_task_aside"),
   readContent: opRef("read_content"),
@@ -111,6 +148,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readEscalation: opRef("read_escalation"),
   readFeed: opRef("read_feed"),
   readFollowNow: opRef("read_follow_now"),
+  readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),
   recentlyResolved: opRef("recently_resolved"),
   recordCheck: opRef("record_check"),
@@ -119,7 +157,10 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   remindMeOfMilestone: opRef("remind_me_of_milestone"),
   remindMeOfStep: opRef("remind_me_of_step"),
   remindMeOfWait: opRef("remind_me_of_wait"),
+  requestToJoin: opRef("request_to_join"),
   retryCaptureRequest: opRef("retry_capture_request"),
+  roster: opRef("roster"),
+  securityPeriod: opRef("security_period"),
   setItemsAside: opRef("set_items_aside"),
   setStepAside: opRef("set_step_aside"),
   setWatched: opRef("set_register_import_watched"),
@@ -140,12 +181,14 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   takeUpEscalation: opRef("take_up_escalation"),
   takeUpQuestion: opRef("take_up_question"),
   takeVersion: opRef("take_version"),
+  teamDescription: opRef("team_description"),
   toldOfCourt: opRef("told_of_court"),
   voteAdministratorRemoval: opRef("vote_administrator_removal"),
   voteOwnerRemoval: opRef("vote_owner_removal"),
   watchDocket: opRef("watch_docket"),
   whatIAnswered: opRef("what_i_answered"),
   whatIQuieted: opRef("what_i_quieted"),
+  withdrawRequest: opRef("withdraw_request"),
   writeToSharers: opRef("write_to_sharers"),
 };
 

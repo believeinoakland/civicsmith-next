@@ -1,0 +1,146 @@
+// What waits, on the home: what can't wait, what is the member's to do, what the team has to see to, and what came since
+// they last looked. Each item and its acts are the queue's own.
+
+import {
+  act,
+  called,
+  cannotWait,
+  layout,
+  link,
+  type Phrase,
+  row,
+  said,
+  section,
+  strong,
+  thing,
+  type View,
+  type ViewPart,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { courtBefore } from "./acting.ts";
+import { actsOf, wordedOf } from "./acts.ts";
+import { type HomeView, invitedTo, isWhole, isYours, type Waiting, waiting } from "./home-seen.ts";
+import { type Item, isNear, itemRow, moveOf } from "./item.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { AT, space } from "./parts.ts";
+import { unanswered } from "./queue-sources.ts";
+
+const QUEUE = `/${AT.queue.join("/")}`;
+/** The most rows of one list here; the queue has them all. */
+const ROWS = 8;
+
+type Page = Answer<"readFeed">;
+
+// ---- what can't wait ----
+
+/** The kinds of status that say that a day the team set itself passed. */
+const OWN_PASSED = ["milestone_overdue", "step_overdue"];
+/** The kinds of to-do by which somebody else waits for the member's answer. */
+const ASKED = ["ballot_open", "check_asked", "join_asked"];
+
+/** Which of the four things that can't wait an item is, `null` for one that can. */
+function pressing(view: HomeView, item: Item): Phrase | null {
+  const move = moveOf(item);
+  if (move === "ours" || OWN_PASSED.includes(item.kind)) return "screen.project-dashboard.days-passed";
+  if (move === "theirs") return "screen.home.no-reply";
+  if (!isYours(item)) return null;
+  if (isNear(view, item)) return "screen.home.due-soon";
+  return ASKED.includes(item.kind) ? "screen.home.waits-for-answer" : null;
+}
+const PRESSING = [
+  "screen.project-dashboard.days-passed",
+  "screen.home.due-soon",
+  "screen.home.no-reply",
+  "screen.home.waits-for-answer",
+] as const satisfies readonly Phrase[];
+
+/** What can't wait: days of the team's own that passed, what is due, replies that never came, and who waits for the
+ *  member's answer. Each leads to the queue. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+export function urgent(view: HomeView): ViewPart {
+  const { feed } = view.readings;
+  if (feed.is !== "read") return null;
+  const words = feed.value.items.filter(({ snoozed }) => snoozed === null).map((item) => pressing(view, item));
+  const counted = PRESSING.map((one) => ({
+    count: words.filter((word) => word === one).length,
+    words: said(one),
+    to: QUEUE,
+  }));
+  return [
+    cannotWait(counted, QUEUE),
+    !isWhole(feed.value) && counted.some(({ count }) => count > 0)
+      ? layout("small", said("screen.home.more-may-press"))
+      : null,
+  ];
+}
+
+// ---- the lists ----
+
+const rowOf = (view: HomeView, item: Item): View =>
+  row(itemRow(view, item, { within: null, acts: actsOf(view, item) }));
+
+/** One list, with the way to the rest where it holds more than is shown here; nothing where it holds none. */
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+const listed = (view: HomeView, title: Phrase, means: Phrase, items: readonly Item[], before: readonly View[] = []) =>
+  items.length + before.length === 0
+    ? null
+    : section(
+        title,
+        [
+          layout("sheet", ...before, ...items.slice(0, ROWS).map((item) => rowOf(view, item))),
+          items.length > ROWS
+            ? layout("links", link(QUEUE, withIcon("next", said("screen.home.rest-in-queue"))))
+            : null,
+        ],
+        { means },
+      );
+
+/** The projects a member was invited to, each to be joined. No item of the feed tells of one. */
+export const invitations = (view: HomeView): readonly View[] => {
+  const { own } = view.readings;
+  if (own.is !== "read") return [];
+  return invitedTo(own.value.given).map(({ project, name }) =>
+    row({
+      key: `invited-${project}`,
+      mark: withIcon("group"),
+      words: [
+        said("screen.home.invited-to"),
+        space,
+        strong(thing({ kind: "project", id: project, name: called(name), card: [said("screen.held.a-project")] })),
+      ],
+      beneath: said("screen.home.invited-says"),
+      end: act(OPS.joinProject, {
+        on: project,
+        label: "screen.projects.join",
+        args: () => ({ project }),
+      }),
+    }),
+  );
+};
+
+/** What is the member's to do, soonest first. An invitation stands first where they are in a project already; where they
+ *  are in none, it stands with the ways into one. */
+export const needsYou = (view: HomeView, page: Page, isInOne: boolean): ViewPart => {
+  const { you } = waiting(page);
+  return listed(view, "screen.home.needs-you", "screen.home.needs-you-means", you, isInOne ? invitations(view) : []);
+};
+
+export const needsTeam = (view: HomeView, page: Page): ViewPart =>
+  listed(view, "screen.home.needs-team", "screen.home.needs-team-means", waiting(page).team);
+
+/** What came since the member last looked, as far as the feed says: what members did is in no read. */
+export const news = (view: HomeView, page: Page): ViewPart =>
+  listed(view, "screen.home.news", "screen.home.news-means", waiting(page).news);
+
+/** What stands once above every list: what didn't answer, that more waits than was read, and what a court can reach. */
+export function before(view: HomeView, page: Page): ViewPart {
+  const { you, team, news: came }: Waiting = waiting(page);
+  const shown = [you, team, came].flatMap((items) => items.slice(0, ROWS));
+  return [
+    unanswered(page),
+    page.next === null
+      ? null
+      : layout("note", said("screen.home.more-waits"), space, link(QUEUE, said("screen.home.rest-in-queue"))),
+    courtBefore(view, wordedOf(shown)),
+  ];
+}
