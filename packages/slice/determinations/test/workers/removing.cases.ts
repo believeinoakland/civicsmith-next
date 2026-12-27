@@ -1,4 +1,4 @@
-// Removing for good what may not be held: the words of every act, a person named as harmed, and what a comparison says;
+// Removing for good what may not be held: what a comparison says;
 // what stays in its place; who may; and what a litigation hold does.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";

@@ -1,13 +1,14 @@
 // Judging a case, composed just now or prepared before: every check of the one table, what the published record would
 // refuse, and all an owner is shown. What must be waited for is asked first; whether each source may still be shown so
 // is asked last, in the turn that answers (rule: withheld first, consent last).
+
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type CaseFault, type CaseWant, CHECKED, WANTED_AS } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { CHECKS, checkCaseDocument, type DocumentCheck, type RecordCheck } from "@civicsmith/slice-case-judging";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
-import { CHECKED, WANTED_AS } from "./checked.ts";
 import { type Found, JUDGED, type Judging } from "./checks.ts";
 import { type Composition, composedAgain, compositionOf } from "./compose.ts";
 import { coveredTold } from "./covered.ts";
@@ -56,7 +57,7 @@ export const faultOf = (
     name,
     hour: null,
     ...(check === "not_publishable" ? { why: why ?? null, by: by ?? null } : {}),
-  }) as C.CaseFault;
+  }) as CaseFault;
 
 // ---- the checks of the document ----
 
@@ -127,21 +128,21 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
 export function documentFaults(
   document: CaseDocument,
   undrawn: ReadonlySet<EvidencePart>,
-  wants: readonly C.CaseWant[],
-): readonly C.CaseFault[] {
+  wants: readonly CaseWant[],
+): readonly CaseFault[] {
   const wanted = wants.flatMap((one) =>
     one.want === "readable"
       ? []
       : [{ check: WANTED_AS[one.want] as Check, document: "document" in one ? one.document : null, one }],
   );
   const digestOf = (id: string | null) => document.materials.find((one) => one.document === id)?.sha256 ?? null;
-  return checkCaseDocument(document).flatMap(({ check, ...at }): C.CaseFault[] => {
+  return checkCaseDocument(document).flatMap(({ check, ...at }): CaseFault[] => {
     if (GOES_BY[check].some((part) => undrawn.has(part))) return [];
     const isWanted = wanted.some(({ check: as, document: id, one }) => {
       const material = "material" in one ? one.material : id;
       return as === check && as !== "metadata_missing" && (material === null || digestOf(material) === at.material);
     });
-    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as C.CaseFault];
+    return isWanted ? [] : [{ ...at, check, told: toldTo(check), unmade: false, name: null } as CaseFault];
   });
 }
 
@@ -260,9 +261,9 @@ export async function judgeCase(
   ];
   const { wants: made } = now.making;
   const isWanted = (part: EvidencePart) => made.some((one) => one.want === "readable" && one.part === part);
-  const wants: readonly C.CaseWant[] = [
+  const wants: readonly CaseWant[] = [
     ...made,
-    ...[...new Set(parts)].flatMap((part): C.CaseWant[] =>
+    ...[...new Set(parts)].flatMap((part): CaseWant[] =>
       isWanted(part) ? [] : [{ want: "readable", part, told: TOLD_WANT.readable }],
     ),
   ];
@@ -289,7 +290,7 @@ export async function judgeCase(
 /** What one check finds, each fault once. One that throws is that check's fault, never passed over; one that is judged
  *  of the moment a case is prepared alone has nothing to find in one prepared before. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly C.CaseFault[] {
+export function recordFaults(check: keyof typeof JUDGED, judging: Judging): readonly CaseFault[] {
   if (judging.kept !== null && CHECKED[check].voids.length === 0) return [];
   let found: readonly Found[];
   try {

@@ -18,7 +18,7 @@ import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { consequencesOf } from "../../contract.ts";
+import { BREACH_EFFECTS_PACKAGE, consequencesOf } from "../../contract.ts";
 import {
   adopts,
   day,
@@ -119,7 +119,7 @@ export const Cases = casesObject({
       await w.settle();
       assert.deepEqual([await read(), mark()], [after, before]);
       // What the letter said of the figure's standing is in no pin.
-      assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, "final"), []);
+      for (const of of [DETERMINATIONS_PACKAGE, BREACH_EFFECTS_PACKAGE]) assert.deepEqual(w.keeps(of, "final"), []);
     },
 
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing

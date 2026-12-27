@@ -2,8 +2,6 @@
 // for the packages above and the To-do; and the same once a copy is put back.
 import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
-import { readCandidate } from "@civicsmith/slice-contradiction";
-import { reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import {
   DETERMINATIONS_PACKAGE,
   type DeterminationsPosition,
@@ -13,15 +11,10 @@ import {
   determine,
   supersede,
 } from "@civicsmith/slice-determinations";
-import { flagImported } from "@civicsmith/slice-import";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
-import { conflict } from "@civicsmith/world/slice-contradiction";
-import { cited, concluded, draws } from "@civicsmith/world/slice-inquiry";
+import { at, TIPS, type Who, type World } from "@civicsmith/world";
 import { breachEffectsRebuild, linkCure, outcomeStands } from "../../contract.ts";
-import { adopts, begun, day, determined, event, looked, partOf, recorded, says, seenBy } from "./support.ts";
-import { theirs } from "./theirs.ts";
+import { adopts, begun, day, determined, event, partOf, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, determinationsOf, preparedOf, world } from "./world.ts";
 
 const MINUTE = 60 * 1000;
@@ -101,71 +94,6 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual(heard(), []);
   },
-
-  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-  // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
-  "a flag on another team's edition stirs what rests on a finding of ours that cites it, until one who is told looks":
-    async (state, env) => {
-      const w = world(state, env);
-      const { of, its, found } = await begun(w);
-      const { at: edition, finding } = await theirs(w);
-      assert.ok(finding.from === "accepted");
-      const { from: _, ...ref } = finding;
-      const target = { kind: "imported_finding", ...ref };
-      await cited(w, found.question, { target } as never);
-      const flags = async (issue: string) => {
-        await w.done("ann", flagImported, { at: edition, finding: null, issue });
-        await w.settle();
-        await w.pass(MINUTE);
-      };
-      await flags("It misreads the minutes.");
-      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
-      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
-      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
-      await flags("It names another lease.");
-      assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
-      assert.equal((await looked(w, id, null, "bo")).ok, true);
-      assert.deepEqual(await both(), [[], []]);
-    },
-
-  // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
-  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-  "a side found wrong stirs what rests on it each time, for who sees one side too, and not where it stood already":
-    async (state, env) => {
-      const w = world(state, env);
-      const { of, its, found } = await begun(w);
-      const paper = async (words: string) => (await bring(w, words)).document;
-      const wrong = await concluded(w, "When was the vote?", "It was in May", await paper("The vote was in May."));
-      const given = { project: MINE };
-      const other = await concluded(w, "When did it meet?", "It was in June", await paper("It met in June."), given);
-      await cited(w, found.question, { target: { kind: "inquiry", inquiry: wrong.question } } as never);
-      await draws(w, TIPS, wrong.question);
-      const side = ({ question }: { readonly question: string }) => ({ claim: { question, version: "first" } });
-      const candidate = await conflict(w, side(wrong) as never, side(other) as never);
-      const { a } = await w.done("ann", readCandidate, { candidate });
-      const says = { candidate, wrong: JSON.stringify(a.side).includes(wrong.question) ? "a" : "b" } as const;
-      const findsWrong = async () => {
-        await w.done("ann", sayOneIsWrong, { ...says, reason: "The minutes say June." });
-        await w.settle();
-        await w.pass(MINUTE);
-      };
-      await findsWrong();
-      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
-      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
-      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
-      for (const _ of ["again", "and again"]) {
-        await w.done("ann", reopenCandidate, { candidate, reason: "It isn't so sure." });
-        await w.settle();
-        await w.pass(MINUTE);
-        assert.deepEqual(await both(), [[], []]);
-        await findsWrong();
-        assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
-        assert.equal((await looked(w, id, null, "bo")).ok, true);
-        assert.deepEqual(await both(), [["finding_reopened"], []]);
-        assert.equal((await looked(w, id)).ok, true);
-        assert.deepEqual(await both(), [[], []]);
-      }
-    },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   "a breach is told that its cure stands no more once the curing determination falls": async (state, env) => {

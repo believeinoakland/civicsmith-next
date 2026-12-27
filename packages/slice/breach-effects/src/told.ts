@@ -170,6 +170,8 @@ export const effectsOf = (state: State): EffectsOfBreach => {
       ]);
     },
     moved: (ctx, determination) => {
+      // A look asks this again after it waited: whoever sees the determination no more is refused by its transaction.
+      if (determinationSeen(state, ctx, determination) === null) return [];
       const { eyes, parts } = harmOf(state, ctx, determination);
       return parts.flatMap((part) => partNow(eyes, part)).map((one) => canonicalJson(one as JsonValue));
     },
