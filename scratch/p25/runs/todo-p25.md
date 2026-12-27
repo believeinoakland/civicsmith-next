@@ -42,3 +42,9 @@
 - 03:35 991 (slice/case-signing) MERGED.
 - 03:36 ui-action: seven of eight screens on 50b676804; Brief counsel waits for packets. NEXT for it: after six-assistant is joined on the whole chain, SAY="merge claude/six-assistant in; only Brief counsel is left" pieces-on.py screens-action ui-action build 5 (its check follows).
 - STARTED: plan-replies joined onto plans, then six-assistant onto it (with main).
+- 03:46 plan-replies at 8e462ccce, assistant at 0bf4cf1e7: joined onto the whole chain and main (991). A READER still reads: substrate/norms contract.ts and src/kept.ts (in replies), and in the assistant app/plane questionOfStep, proposeTheory/THEORIES_WORK/askForTheories: at their landings. STARTED ui-action part 5 again (Brief counsel), then its check.
+- 03:52 ui-ai-panel WRITTEN and checked, 902a0b450, WAITS for the assistant on main; ddeffac20 (the mends) unread: its lander reads it first. Raised for Bob: qjkha8p9e (how long a device keeps what was said to the assistant; 30 days built).
+- STARTED sm-25-d: nkw8ahdeq, n90cjhnrm, nppyv3ydv (nb9gm35mw after 935). RUNNING: sm-25-e, sm-25-d, ui-case (fixing), ui-action (Brief counsel).
+- 03:56 sm-25-e WRITTEN at 849fb0140; its reader and lander STARTED. Ids: nd714y6ks,n2t4060ah,n10jhcbnm,n8ktbs4rk,n91r8aqhn,nejg6d53w,nqq5m0skj,n9jefnqcn,n5mayh94h,ntw0mneq2,n61qk3w8z,nz9rx56r7. The assistant needs `applied` where it handles a yes.
+- 04:02 935 ON MAIN: filings FIRST. letter_as_sent (item 930; qbravbxk2 with Bob: build as it stands). sm-25-j (six page packages hand on the note, handon.md) is free. nch41e74t (slice/registers RowVersion) goes with sm-25-d.
+- 04:02 STARTED filings' join with 935 and its pull request; then a reader, then merged.sh. Then packets, plans, replies, assistant, each: main merged in, its unread commits read, pull request.

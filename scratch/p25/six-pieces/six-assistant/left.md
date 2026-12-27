@@ -1,3 +1,21 @@
+# NOW (27 Dec 2026, 03:50 UTC, for Port #25): read this first; what stands below is older
+**Branch** claude/six-assistant at 0bf4cf1e7, pushed, no pull request. It holds claude/six-plan-replies 8e462ccce (so plans, counsel-packets, filings, 935 as of 40016e4f8) and origin/main at c894f4be1 (991).
+**Passed on it:** type-check; `pnpm check` of slice/assistant, slice/ai-use, app/plane, edge/words (191 tasks, `.turbo/check-1798342972063.log`) and slice/restore; e2e/journeys' type-check; Biome; package-keys.
+**3352952ea is read now, by another than its writer: sound.** The hold is judged again with nothing waited for before its room is prolonged, so none that was ended or lapsed comes back; a step begun anew with less to send is chosen for with `reads` 0. Mended only: one comment of slice/ai-use's contract (`Chosen`) set in lines again, no word changed.
+**fl24-g was done before** (pictures, `explorers`). **fl25-a is done here.**
+## Conflicts, and how they were settled: for whoever reads them
+- app/plane src/program.ts, contract.ts, test/workers/program.cases.ts: main's `formsOf` stands, this branch's `formsGo` and its test go; all three files are byte for byte claude/ui-action's at 50b676804.
+- src/compose.ts: the feeds hold both sides; `DRAFTED` of ./drafted.ts is `WIZARD_DRAFTED`, as in claude/ui-action. CLAUDE.md: rows of both. edge/words acts.ts, items.ts, outside/refusals.ts, test/say.test.ts, and the lock file: both.
+## My own additions, read by nobody else
+- src/tools.ts: `openSuggestedVersions` is asked by the proposal's `question`; `openStepProposals` by the step's one question, `null` for several or none (`questionOfStep`; asserted in tools.test.ts).
+- counsel-packets, as the owed pages asked: `proposeTheory` a tool (`propose_for_filing`, found by `openTheories`), `THEORIES_WORK` taken as `check`, `brief` of `assemblePacket` a field for drafts; and, not asked by a page, `askForTheories` among `OFFERED`, beside `askForFilings`. 144 tools, 127 at most in one part. `readPacket` and `packets` are no tools.
+- the owed pages six-assistant.md and six-counsel-packets.md, and pr.md, say so; `n7wwzdh0k` and `KEYHOLDER_ADDRESS` are taken out of them, since main met that.
+## Left for the landing
+1. Once 935, filings, counsel-packets, plans and plan-replies are on main: merge origin/main, look at app/plane again, `pnpm check` only what that changed; package-keys.
+2. pr.md, both lists of notices: many landed past were closed since (n8rfyvhqh, naym66txk, nbh710tqp, nvz918v73, nsrcm8z9f, nm9665gwp, nrqgnx3d7, nnp66pceb, nteejx6fw, nawfrsjzb and more), and some sixty new ones stand `--below`, read by nobody (nzjcd9bs3 and ntw0mneq2 on app/plane, of item 976). n1vd9gvfh and ns4q2n2nb are met and open, to close as it lands.
+3. The coordinator still says whether n5wy82mdp (item 959, on this package) is landed past.
+4. If claude/ui-action lands first, its app/plane is this one's older state: take this branch's assisting.ts and tools.ts.
+---
 # six-assistant: ready to land, 27 December 2026
 Branch claude/six-assistant, pushed, head: `git log -1` (see "Added" below), over origin/main 3d75da316 and origin/claude/six-plan-replies f84bc35e4. Everything but the pull request is ready. No pull request is open.
 
