@@ -459,14 +459,15 @@ function wordsWithout(
   };
   const letters = versions.map((version) => ({ version, blanks: blanksOf(state, version, went) }));
   const blanks = [...letters.flatMap((one) => one.blanks), ...blanksOfOthers(state, sources, versions, went)];
-  const lookedThrough = (text: Bared) => located(text, blanks, ownWords(state, versions), read?.days ?? []);
+  const lookedThrough = (text: Bared, isRead = false) =>
+    located(text, blanks, ownWords(state, versions), read?.days ?? [], isRead);
   const all = read === null ? null : wordsIn(read, "all");
   const found = all === null ? null : lookedThrough(all);
   const isUntold = found?.missing.some((one) => one.is === "goes" && one.secret === null) === true;
   if (read === null || all === null || found === null || isUntold)
     return naming(wordsOfLetters(state, versions, went, false));
   const typed = wordsIn(read, "own");
-  const scanned = lookedThrough(wordsIn(read, "machine"));
+  const scanned = lookedThrough(wordsIn(read, "machine"), true);
   // The passage may stand typed elsewhere, as in an exhibit, and be misread in the letter.
   const isLost = ({ version, blanks: mine }: (typeof letters)[number]) =>
     !isTyped(state, version, typed) &&
