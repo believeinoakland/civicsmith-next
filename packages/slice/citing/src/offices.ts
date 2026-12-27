@@ -108,11 +108,30 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   if (!isOffice(state, ctx, office)) return refuse("not_an_office");
   // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
   const benchmark = legs.find(
-    ({ leg, target }) => duty.includes(leg) && state.offices?.mayBind(ctx, target, office) === false,
+    ({ leg, target }) => duty.includes(leg) && !mayBind(state, ctx, target, office),
   );
   if (benchmark !== undefined) return refuseLeg(state, ctx, "office_duty_benchmark", benchmark);
   if (duty.length === 0 || !applied) return refuse("office_duty_unnamed");
   return accept({ answer, restsOn });
+}
+/** Whether what a leg rests on may be what an office had to do: by the finder, and of a question by the legs that it was
+ *  concluded on, so that what doesn't bind the office isn't taken by way of a question. What can't be told is never a no. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+function mayBind(
+  state: State,
+  ctx: CallContext,
+  target: LegTarget,
+  office: EntityId,
+  told: Set<string> = new Set(),
+): boolean {
+  if (state.offices === null) return true;
+  if (target.kind !== "inquiry") return state.offices.mayBind(ctx, target, office);
+  if (told.has(target.inquiry)) return false;
+  if (told.size >= BENEATH_MAX) return true;
+  told.add(target.inquiry);
+  const legs = legsBeneath(state, ctx, target.inquiry);
+  if (legs === null || seenIn(state, ctx, legs).length < legs.length) return true;
+  return legs.some((leg) => mayBind(state, ctx, leg.target, office, told));
 }
 /** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one

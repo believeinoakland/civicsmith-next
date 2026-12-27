@@ -318,6 +318,13 @@ export const Cases = casesObject({
     });
     did = false;
     assert.deepEqual(await above(), { asked: false, offices: [], legs: [], whole: true });
+    // What binds the office by no leg beneath a question isn't what it had to do by way of that question.
+    // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+    mayBind = false;
+    const byWay = { ...yes, duty: [beneath], did: [beneath], effect: null } as never;
+    const upon = { ...(await concluding(w, top, "Top")), againstOffice: byWay };
+    assert.equal(await w.refused("ann", concludeQuestion, upon), `office_duty_benchmark, leg ${beneath}`);
+    mayBind = true;
 
     // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept
     // from them whole.

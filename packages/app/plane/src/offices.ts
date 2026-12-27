@@ -289,7 +289,7 @@ class Look {
       case "calculation":
       case "derived_connection":
         return false;
-      // What another question or a published finding says of a rule is its own to show.
+      // What a published finding says of a rule is its own to show.
       default:
         return true;
     }

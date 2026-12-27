@@ -1155,7 +1155,7 @@ export type OfficeFound = {
  *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
  *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
  *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
- *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once, whether what a leg rests on may be
+ *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once and never of a question, whether what a leg rests on may be
  *  what the office named had to do: a rule that binds it on the day of the call, or of which that is undetermined, or
  *  that the record puts in force for it on another day, since the day of the act isn't told; or an occurrence of a duty
  *  that it owes, itself or by who acts for it. It is `false` only where the record shows otherwise: of a benchmark, of
@@ -1209,8 +1209,9 @@ export type NotAnOffice = "not_an_office";
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export type OfficeDutyUnnamed = "office_duty_unnamed";
 /** A yes names, for what the office had to do, a leg, which a fact tells, on what doesn't bind that office by what the
- *  record holds (`OfficeFinder.mayBind`), such as a policy or a standard that is a benchmark for it. The member takes it
- *  out and names what does, answers no, or first records what makes it bind, as that the office adopted it. */
+ *  record holds (`OfficeFinder.mayBind`), such as a policy or a standard that is a benchmark for it, or on a question
+ *  concluded on such things alone. The member takes it out and names what does, answers no, or first records what makes
+ *  it bind, as that the office adopted it. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 export type OfficeDutyBenchmark = "office_duty_benchmark";
