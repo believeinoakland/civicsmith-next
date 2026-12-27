@@ -58,3 +58,9 @@
 - 1094 opened by a worker; unsubscribed
 - 1085 MERGED (3 notices closed)
 - 1095 (handover) lands. 1094 sent back: an unmatched VML shape must not stand apart; then ready + land6.sh 1094 (no ids). Arch told of 1085
+- 1095 MERGED; 1096 opened by a worker; unsubscribed
+- J3 DONE 1096 (nqnbs4njf,nyvshhzwr; nine packages); raised n9j6hn2zq (action-dates), nj55g00nr (filings) main chain; n914btns7 (ties), nwd92j0qk (analysis, with J5). theories-read STARTED (+ n914btns7) -> p19/b8-theories/read.md. J2: note in its report on proposeToNorms after a stop
+- 1094 READY 70b23dc66; land6.sh runs
+- behind6.sh <first> <pr> <ids>: the way to wait behind the main chain. 1094 waits behind 1088
+- 1088 failed ci again (13:1x): 1094 lands by land6.sh
+- force-read4 DONE; sent back once: whoever sees part of the hidden documents gets everybody's line whole. Then ready + land6.sh 1089 nqj22ch0p
