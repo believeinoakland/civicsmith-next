@@ -31,6 +31,7 @@ const STOPPED_BY: Readonly<Record<C.StoppedBy, true>> = {
   case_page_differs: true,
   team_differs: true,
   case_checks_failed: true,
+  rule_files_outdated: true,
   thinking_judged_since: true,
   finding_unsigned: true,
   evidence_unsigned: true,
