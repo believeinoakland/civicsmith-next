@@ -7,3 +7,6 @@ Read: the diff of the half, contracts, 3d7khy tnxf4b d5kpaf arfayn 2fvj3r, nedtc
 5. MEDIUM edge/words: notice rests_on_what_is_left says "read in a letter the team sent, and went with a passage removed from it"; refusal.fact.removed_from "Letter from which": untrue of a gone document.
 6. LOW contracts still telling only of letters where the answer now tells of documents gone: time (removed, participantsRemoved, datesRemoved, TimelineSource), norm-binding (CommitmentsRead, BindsAt, WhomItBinds), obligations (EvidenceRead, declareObligation), ties (chooseMention, EndMentions), slices.
 Looked at and sound: sight in all eight packages goes by expungedSeen; ground, member, count nowhere; withdrawn rows; purge; notes kept out of seals (determinations unnoted, case-checks left); removedSaid.
+7. LOW obligations/removed.ts seesNamed: a recorded change paid by a fact that went later was told to nobody any more, so an earlier going fell silent. Mended by factsWent; no case of its own, the package's cases pass.
+All of 1 to 6 mended on claude/sm-b7-gone-b (1 and 2 each with a case). For kernel/passages (half A): "gone after an instant" is worked out again in organisations' holderGone, entities' namedThen, money's readsOf; not a fault.
+Description: ruling 21 stands (list and line both on a person's page); see report for what changes.

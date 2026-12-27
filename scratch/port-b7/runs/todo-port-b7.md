@@ -26,3 +26,6 @@
 - gone-read A DONE 36a08d9ca (read-a.md). DECIDED: ruling 18 is a fault, mended here (contradiction worker STARTED on sm-b5-gone). B1-B3 (removed_from word, rests_on_what_is_left word, escalation model-uses) go to half B's end/after merge. 1045 landing again (first try: old ci read)
 - office DONE 1054 (closes njx2k57rv; stands on 1045); office-read STARTED -> p19/b7-office/read.md; lands after 1045
 - 1045 MERGED, Arch told
+- 09:20 Arch gives: (1) six page packages that hand on the note (ui/subjects, document, projects, find, settings, entry), base on sm-b5-gone (removedSaid is in ui/shell there); (2) nd0ykg5xg (slice/renditions + end of archiveWaits' own walk in slice/case-evidence; after 1052 if it touches it); (3) nf5h9r8w4 (intake/text legibility per page; land alone, tell Arch; use in filings is main chain's 9b). NOT mine: n7jbxzpjs, nw7g5vgd9, n33c4cax9, n72a0thfv. nnnrew9xp waits for Bob
+- legible (sm-b7-legible) and renditions (sm-b7-renditions) STARTED
+- gone-read B DONE 3fe169bcd (sm-b7-gone-b); contradiction worker told to merge it into sm-b5-gone and finish the description. Then: read mends' diffs, land 1053
