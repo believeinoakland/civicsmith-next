@@ -124,13 +124,16 @@ export const Cases = casesObject({
       const { of, contract: paper } = await begun(w, contract("£48,000"));
       await laid(w, of, "over_limit", await price(w, paper));
       await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+      // One of another project, which attests the same act, is asked after by nobody: that would tell that there is one.
+      const { document: theirs } = await bring(w, "Signed on 3 March 2026, as we were told.", { limitedTo: [DUES] });
+      await eventAlso(w, of.event, theirs, "2026-03-03");
       const ann = await w.as("ann");
       const kept = async (sum: string) => {
         const { document } = await bring(w, `Signed anew.\n\nThe total price is ${sum}.`, { limitedTo: [TIPS] });
         await laid(w, of, "over_limit", await price(w, document));
         const asked = new Set<string>();
         const out = normStatement(answersOf(w), ann, of, (one) => asked.add(one).size > 0 && one !== document);
-        assert.equal(asked.has(document), true, "it is asked after");
+        assert.deepEqual([asked.has(document), asked.has(theirs)], [true, false], "it is asked after");
         if (!out.ok) return out.code;
         assert.equal(JSON.stringify(out.value.states).includes(document), false);
         return out.value.states.worked.states.is;

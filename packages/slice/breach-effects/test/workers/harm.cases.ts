@@ -398,7 +398,7 @@ export const Cases = casesObject({
     assert.deepEqual([old?.replacedBy, old?.addressed.length], [known.consequence, 1]);
   },
 
-  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   "harm stays with the last determination of a line that finds its breach, and is acted on there": async (
     state,
@@ -420,10 +420,12 @@ export const Cases = casesObject({
     const restored = { norm: its.norm, portion: null, by: null };
     assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "undetermined" });
 
-    // While the evidence shows that the act kept the rule there is no breach, whichever determination is asked.
+    // While the evidence shows that the act kept the rule there is no breach, whichever determination is asked, and that
+    // is what is told of the one there was.
+    const cleared = [{ ...restored, by: "determination" }];
     const second = await judged(w, { ...of, inPlaceOf: id }, "compliant");
     for (const one of [id, second]) {
-      assert.deepEqual([await under(one), (await ended(w, one))?.restored], [[], []]);
+      assert.deepEqual([await under(one), (await ended(w, one))?.restored], [[], cleared]);
       assert.equal(await w.refused("ann", recordConsequence, { determination: one, states }), "not_a_breach");
     }
 

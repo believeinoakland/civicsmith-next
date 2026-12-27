@@ -27,7 +27,12 @@ export type Finds = { readonly publish?: Outcome; readonly vote?: Outcome };
 
 type Piece = Awaited<ReturnType<typeof passage>>;
 /** A breach: one of each thing, a second rule, and the determination that finds both broken. */
-export type Breach = OneOfEach & { readonly second: Rule; readonly vote: string; readonly did: Piece };
+export type Breach = OneOfEach & {
+  readonly project: Id<string>;
+  readonly second: Rule;
+  readonly vote: string;
+  readonly did: Piece;
+};
 const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
 /** Has a member judge an act of the office's by the rules that something is found of. */
 async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>, who: Who): Promise<DeterminationId> {
@@ -36,15 +41,23 @@ async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>,
     { rule: one.second, outcome: finds.vote },
   ].flatMap(({ rule, outcome }) => (outcome === undefined ? [] : [{ rule, outcome }]));
   if (first === undefined) throw new TypeError("neither rule is judged by");
-  const { event, office, did } = one;
-  const of = { event, office, shownBy: [did], findings: [heldIn(one)], asks: "When was the lease due?", beside };
+  const { project, event, office, did } = one;
+  const of = {
+    project,
+    event,
+    office,
+    shownBy: [did],
+    findings: [heldIn(one)],
+    asks: "When was the lease due?",
+    beside,
+  };
   return judged(w, { ...of, rule: first.rule, ...more }, first.outcome, who);
 }
 export async function breach(w: World, project: Id<string> = TIPS, who: Who = "ann"): Promise<Breach> {
   const one = await oneOfEach(w, { project, who });
   // Another board asks the same of the act, so one can be kept and the other broken.
   const second = await ruleOf(w, "board", one.office);
-  const both = { ...one, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
+  const both = { ...one, project, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
 /** The platform ends a storage operation that never yields, as acts one after the other in a case are. */

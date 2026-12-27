@@ -68,7 +68,7 @@ export const Cases = casesObject({
   },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
-  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   "a cure goes on with its breach, stands only while its act is found compliant, and ends for good": async (
     state,
     env,

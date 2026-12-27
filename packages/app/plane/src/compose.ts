@@ -212,6 +212,7 @@ import {
   nameRestorer,
   type PackageDeclaration,
   registerHoldCheck,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
@@ -2167,6 +2168,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         shipped: profiles.shipped,
         corrected: (place, from, to) => correctedDays(calendar, place, from, to),
       },
+      writes: () => writesSoFar(bound.store),
     }),
   );
   const determining = kept(

@@ -4,6 +4,7 @@
 
 import { combine, get } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -81,6 +82,7 @@ export const answersOf = starter("slice-norm-answers", (w) => {
       },
       place: { shipped, corrected: () => [] },
       whole: w.whole,
+      writes: () => writesSoFar(w.store),
       clock: w.clock,
       randomness: w.randomness,
     }),

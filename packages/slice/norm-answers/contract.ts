@@ -158,7 +158,8 @@
 // Rule: asked once. In one call these are worked out once and handed on, and again only if anything was written since
 // (`onceInCall` of `kernel/ops`): which documents count, the text of each, the words of each piece, and which laws are
 // held. What this call may see is asked each time, and so is what turns on the time of day; nothing is kept past its
-// call. Where no call is named, that is so of each norm that is worked out, by itself.
+// call. What a norm comes to for the project is the same for whoever asks, so it is worked out once while they go on without
+// waiting, and until anything is written, whether a call is named or none.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds.
@@ -268,8 +269,9 @@ export type PlaceGiven = {
   readonly corrected: (place: string, from: string, to: string) => readonly string[];
 };
 
-/** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; and `whole`, the
- *  scheduler's own call, which sees all, for what is shown to nobody. */
+/** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; `whole`, the
+ *  scheduler's own call, which sees all, for what is shown to nobody; and `writes`, a number that has grown wherever
+ *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NormAnswersStart = {
   readonly store: PackageStore;
@@ -294,6 +296,7 @@ export type NormAnswersStart = {
   readonly view: () => View;
   readonly place: PlaceGiven;
   readonly whole: () => CallContext;
+  readonly writes: () => number;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -822,7 +825,7 @@ export const normsHeld: (
  *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
   readonly event: EventId;

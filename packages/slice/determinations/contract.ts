@@ -1176,7 +1176,7 @@ export const determinationsOnFindings: (
 export type StatementMark = Branded<string, "StatementMark">;
 /** Civicsmith's own statement of one norm of a determination, to be placed whole: what `slice/norm-answers` gives, of which
  *  determination, when, and its mark. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export type Statement = NormStatement & {
   readonly determination: DeterminationId;
   readonly at: Instant;
@@ -1215,7 +1215,7 @@ export type BreachStands =
 /** Takes the handle and a determination, and returns whether it states now that the office didn't follow a norm, or
  *  `null` for none such; `within` is the call in which it is asked (rule: asked once). Internal: it applies no sight, for a
  *  package whose own record rests on it. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 export const breachStands: (
   determinations: Determinations,
