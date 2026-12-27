@@ -112,7 +112,7 @@ import type {
   HowTheyKnow,
   Material,
 } from "@civicsmith/slice-case-facts";
-import type { Contents, ObservationId } from "@civicsmith/slice-content";
+import type { Contents, ObservationId, PieceNamed } from "@civicsmith/slice-content";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
@@ -141,6 +141,7 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
+import { cannotCarry as cannotCarryImpl } from "./src/cannot-carry.ts";
 import {
   askForCredits as askForCreditsImpl,
   CASE_EVIDENCE_PACKAGE as CASE_EVIDENCE_PACKAGEImpl,
@@ -177,6 +178,7 @@ import {
   materialOf as materialOfImpl,
   momentOf as momentOfImpl,
   reachOf as reachOfImpl,
+  registerRuleEvidence as registerRuleEvidenceImpl,
   startCaseEvidence as startCaseEvidenceImpl,
 } from "./src/start.ts";
 
@@ -312,16 +314,61 @@ export type ProjectUnknown = "project_unknown";
 // documents in, so these are read beside it: a calculation, the documents its inputs were read from
 // (`gradeFactsOf` of `substrate/analysis`); a standard and an occurrence, those that hold their text, their rule
 // or their starting date (`substrate/norms`, `substrate/obligations`); a derived connection, those that hold it
-// (`substrate/ties`). A register's row brings in no document but the kept file its leg names. What a determination, an
-// outcome or an event of the timeline is shown by brings in none: what the case doesn't carry is said there not to be
-// carried.
+// (`substrate/ties`). A register's row brings in no document but the kept file its leg names.
+//
+// A determination brings in what the outcomes it states are worked out from (`RuleEvidence`), as evidence of the
+// findings it rests on, whether or not one of them cites it; and so does one that an outcome carried to the case names
+// as the breach, or as what cured it. Which documents these are, and which outcomes can be stated by them,
+// `slice/case-checks` settles as it composes. Until it has, everything that may come so is reached. What a harm, a
+// cause, a row beside a rule without a list or an event of the timeline is shown by brings in none: what the case
+// doesn't carry is said there not to be carried.
 
 /** A draft whose case is asked about: its project, which it is, and which edition it would be. */
 export type DraftHere = Pick<DraftWhole, "project" | "draft" | "stands">;
 
+/** One document that a determination brings in: with the findings of the case that the determination rests on, none for
+ *  one that an outcome carried to the case names alone; and, of a register's file, the passages whose rows are read, none
+ *  of any other, for whoever states those rows. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+export type RuleEvidence = {
+  readonly document: Id<string>;
+  readonly findings: readonly QuestionId[];
+  readonly rows: readonly PieceNamed[];
+};
+/** Answers at once, in the sight of the context given, of a project, a case and the findings its draft names, every
+ *  document that an outcome could be worked out from in it, before anything is asked of whether it may go, each document
+ *  once: of each live determination that rests on one of those findings, or that an outcome carried to the case names as
+ *  the breach or as what cured it. For each rule that has a list these are what was laid or looked through and counts,
+ *  what was left out on a member's word alone, what gives a day of the act or of a document, and what holds the rule's
+ *  words; for a rule without a list, none. And `unseen`, whether that context may not see some of it. `null` where it
+ *  can't be told.
+ *
+ *  `reachOf` asks it twice, as it reads every leg twice: with the call's own context, and with the record's
+ *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. */
+export type RuleEvidenceReader = (
+  ctx: CallContext,
+  project: Id<string>,
+  of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+) => { readonly documents: readonly RuleEvidence[]; readonly unseen: boolean } | null;
+/** A reader is already registered. */
+export type RuleEvidenceRegistered = "rule_evidence_registered";
+/** Takes the handle and the reader, and registers it; there is one. `slice/case-checks` hands on what
+ *  `slice/success-records` gives it (`registerDeterminations`). While none is registered, determinations bring nothing in
+ *  and nothing is said to be unread, since no case states an outcome yet. Where the reader answers `null`, the part
+ *  `determinations` of what a case reaches is unread; and where it says `unseen`, `CaseReach.withheld` is so. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const registerRuleEvidence: (
+  evidencing: Evidencing,
+  reader: RuleEvidenceReader,
+) => Outcome<true, RuleEvidenceRegistered> = registerRuleEvidenceImpl;
+
 /** What a case is reached from: the draft, and its findings, each with its entry in the draft, its role and its
  *  version: `null` for the one the project stands on, as a draft's own are asked, or the one a prepared case pins,
- *  whatever the draft says by now. */
+ *  whatever the draft says by now. `rules`, what its determinations bring: `these`, as whoever composes the case found it;
+ *  or all that they could bring, read here, `allBut` the documents held back from every rule. A document held back that
+ *  nothing else brings is then in no part of the answer, and no day is kept for it. Left out, all is read, as every act
+ *  of this package does. */
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 export type ReachAsked = DraftHere & {
   readonly findings: readonly {
@@ -330,6 +377,7 @@ export type ReachAsked = DraftHere & {
     readonly role: FindingRole;
     readonly version: string | null;
   }[];
+  readonly rules?: { readonly these: readonly RuleEvidence[] } | { readonly allBut: readonly Id<string>[] };
 };
 
 /** One thing a member is credited for, as the packages above name it: as `CreditedFor`, with whose it is where that
@@ -351,14 +399,18 @@ export type FindingReached = {
   readonly seen: boolean;
 };
 
-/** One document or observation a case reaches: by what; whether a relied-on finding rests on it; whether the call may
- *  see it; and what stands behind it, however far: the archive it was cut from, the original of a redacted copy, the
+/** One document or observation a case reaches: by what; whether a relied-on finding rests on it, or a determination that
+ *  rests on such a finding; whether the call may see it; and what stands behind it, however far: the archive it was cut from, the original of a redacted copy, the
  *  file a register's rows were taken from (`Arrived.from` of `intake/capture`). What stands behind is neither stated
- *  nor told, but deletions, withdrawals and expungings are asked of it too. */
+ *  nor told, but deletions, withdrawals and expungings are asked of it too.
+ *
+ *  What a determination brings travels as what a relied-on finding rests on does, or is wanted, whatever the role of the
+ *  finding: an outcome is never stated beside a fingerprint. `reliedOn` still says only what it says, since the case
+ *  marks by it what is self-attested. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type MaterialReached = {
   readonly material: Id<string>;
-  readonly by: readonly ("leg" | "calculation" | "standard" | "occurrence" | "connection")[];
+  readonly by: readonly ("leg" | "calculation" | "standard" | "occurrence" | "connection" | "determination")[];
   readonly reliedOn: boolean;
   readonly seen: boolean;
   readonly behind: readonly Id<string>[];
@@ -370,7 +422,8 @@ export type MaterialReached = {
  *  the call may not see some of it; and `unread`, the parts of a case
  *  that something here belongs to and that could not be read, so that what is missing is never taken for none.
  *  Everything reached is in it, each part saying whether the call may see it: whoever answers a caller by it leaves out
- *  what is not `seen`, but for `withheld`. */
+ *  what is not `seen`, but for `withheld`. A document that a determination alone brings may be looked through, credited
+ *  and left out like any other, though the case may come to state nothing by it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CaseReach = {
@@ -394,7 +447,8 @@ export type CaseReach = {
  *  `not_in_the_case` all go by it. It is judged in the sight of the call, and of what the call may not see it says only
  *  that; of one removed since, nothing. It waits for the project's stances and each chain, and for no outside service.
  *  A finding that the project concludes no longer is in it, without a version. A leg on a connection, or an occurrence,
- *  that the record gives no more brings no document in, and isn't unread: whoever states the leg says so. */
+ *  that the record gives no more brings no document in, and isn't unread: whoever states the leg says so. What
+ *  determinations bring is asked of the findings that still have a version, and of the case. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
@@ -625,6 +679,21 @@ export const materialOf: (
   readonly pins: EvidencePins;
 }> = materialOfImpl;
 
+/** Why nothing that a rule's outcome rests on may go into a case by a document: it is out of use (`not_in_use`); no copy
+ *  that may leave can be made of it (`no_copy`); its source is withheld and nothing shows it genuine
+ *  (`source_unconfirmed`); or it is gone, or out of the call's sight (`not_told`). It is for the team alone: a case that
+ *  states no outcome never says why. */
+export type CannotCarry = "not_in_use" | "no_copy" | "source_unconfirmed" | "not_told";
+/** Takes a document as a case may tell it and returns why an outcome can't be stated by it, or `null` where it can, or
+ *  could once what is wanted of it is done, or what is passing has passed: one whose copy is being made, that nobody
+ *  looked through yet, in which a place to cover is to be marked anew, whose archive holds a file nobody looked through,
+ *  or of which something couldn't be read just now, can. What is wanted or passes never hides that nothing shows a
+ *  withheld source's document genuine. It is the one place that says so, for an outcome alone: a leg's document is judged
+ *  by the checks of a case. Pure. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+export const cannotCarry: (one: MaterialHere) => CannotCarry | null = cannotCarryImpl;
+
 /** Takes the days a case may not tell the hours of and an instant, and returns it as the case states it: its day alone,
  *  by UTC, where it falls on one of them. Every instant a case states goes through it. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
@@ -737,7 +806,8 @@ export type CreditAskId = Branded<string, "CreditAskId">;
  *  answers how many of these it asked for now, and in `withheld` whether the case reaches some the caller may not see,
  *  for which nobody is asked: an owner who sees them asks. One already asked for is not asked again. A member whose
  *  word for a document of a withheld source it would carry, and who is in `unsaid` of `SourceHere`, is asked for that
- *  too, whatever level stands. It counts contributions and never members. One whose author has left the team counts and
+ *  too, whatever level stands. Of a document that only a determination brings, nobody is asked while `cannotCarry` says
+ *  why not. It counts contributions and never members. One whose author has left the team counts and
  *  stands as asked like any other, so that no answer tells it; an owner to whom no answer comes does without that
  *  evidence.
  *
