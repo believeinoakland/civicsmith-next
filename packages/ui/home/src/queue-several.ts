@@ -24,6 +24,14 @@ export function actsOn(view: QueueView, items: readonly Item[], picked: readonly
   });
   const isTasks = tasks.length > 0 && tasks.length === chosen.length;
   return [
+    chosen.some(({ door }) => door === "general_resolve")
+      ? act(OPS.markItemsDone, {
+          key: "several",
+          label: "screen.queue.done-several",
+          names,
+          args: () => ({ items: picked }),
+        })
+      : null,
     isTasks
       ? act(OPS.putTaskAside, {
           key: "several",

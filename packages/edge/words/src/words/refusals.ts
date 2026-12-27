@@ -3659,6 +3659,12 @@ export const REFUSALS = {
     "Choose another member.",
   ],
   task_anothers: ["This is not yours to do. It is with the member named here.", "Ask them, or an administrator."],
+  item_anothers: ["This is not yours to end. It is with whoever is named here.", "Ask them, or an administrator."],
+  not_marked_done: [
+    "This isn't marked done by itself: it leaves the list by an act of its own.",
+    "Open it, and take the act it leads with.",
+  ],
+  item_done: ["This was marked done already.", "What was lately done shows who marked it and when."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
   class_not_set_aside: [

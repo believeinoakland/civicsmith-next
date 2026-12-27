@@ -8,7 +8,6 @@ import {
   judgeUptake,
   newDraftId,
   newProposalId,
-  type OpenProposalsAsked,
   type Proposed,
   type SettingAside,
   type Uptake,
@@ -178,9 +177,13 @@ export async function suggestRun(
   });
 }
 
-export async function openRun(state: State, ctx: CallContext, args: OpenProposalsAsked) {
+export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openSuggestedVersions>) {
+  if (args.question !== null) {
+    const question = heldQuestion(state.given.held, ctx, args.question);
+    if (!question.ok) return question;
+  }
   const open = [];
-  for (const one of openAfter(state, ctx, args.request, args.after)) {
+  for (const one of openAfter(state, ctx, args)) {
     const { proposal: id, request, sent: proposal, by, machine, at } = one;
     open.push({ id, request, proposal, by, machine, at });
     if (open.length === args.limit) break;
