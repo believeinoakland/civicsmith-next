@@ -48,3 +48,18 @@
 - 03:45 935 WHOLE again at 6f3ccb3da pushed (mb+main in); last short reading STARTED -> read935c.md; ci watched. Description still to be written (small-join, h1, h2, b5-wh, b5-join, b5-mend-a, b5-930, b5-mend-b pr.md). New flaw n0rwsrgd4 (datasets tableValidOn): mine, before registerSentLetters
 - 935 description written and set (p19/b5-935/mk.py makes it). Close list stands under Notices there
 - 03:58 last reading of 935: ONE must-mend (C1, obligations occurrencesRemoved: event match), its reader mends it on sm-23-g; payment match -> notice, goes with nghpmpx7h in my money unit. Then: ci green -> ready_for_review, merged.sh 935 <close list in b5-935/body.md>, tell Arch
+- s4 DONE 09ec0ae3b; blind reading STARTED -> read-s4.md. THEN a join "slices" on claude/sm-b5-slices: main after 935 + s1 + s3 + s4 + claude/sm-b4-s2, with: PortionEarns.removed in question-reading/src/gone.ts; targetRemoved/figuresRemoved in determinations; Disclosures.removed in case-checks; `#spells` mend in docket-signing/src/conflicts.ts (readS2b.md) + case; case-checks contract 99,851 bytes (988 on main changes it too). ONE pull request or two (max 5 packages a unit is the rule: but they were read apart)
+- 992 read (read992.md): five musts; its reader mends. then I read the diff, land
+- ci of 935 at 6f3ccb3da: intake/text's case brought a limited letter's bytes by a seeing member (now refused): mended by me, committed on sm-23-g (goes with C1's push)
+- s1 cbe4c06e3, s3 a84a4e8bb mended (read-s1-s3.md): ready for the slices join
+- pdftime (nv0f7djw4) STARTED on sm-b5-pdftime
+- 04:1x 935 READY at c12052c92; merged.sh 935 runs. Payment match: nb5m4bbkk (obligations+money): goes with nghpmpx7h, n0rwsrgd4 in ONE unit 'last-notes' after 935
+- slices JOIN STARTED on claude/sm-b5-slices (c12052c92+s1+s3+s4, s2 conflict); s4 read: M1 staleSince in it. Then: one reading of the seams, PR, land
+- lastnotes (nghpmpx7h, n0rwsrgd4, nb5m4bbkk) STARTED on claude/sm-b5-lastnotes off c12052c92
+- 935 MERGED. Arch told. NEXT besides running: digest join (nzxggwxxq) + blind reading; nedtcxjvg
+- 994 DRAFT (votes) opened; needs a blind reading. Arch #18: slices as one PR agreed, next of mine; nch41e74t -> Port #25
+- votes DONE 562c5883f (994); blind reading STARTED -> read994.md; closes ncaq60bhb,n7wcn40w6,n8dgbjncf,nby27f0ym,n12mmfhm8. next free place: digest join
+- 994 read: 2 small musts, its reader mends; then I look and land
+- digest: main merged in; next: blind reading (+ remove restateReceipts & the reading of old rows: nothing installed), PR, closes nzxggwxxq,nhdgkdkcr
+- 994 READY 60123ee0a, merged.sh runs. digest: one agent reads blind, mends, opens the PR -> read-digest.md; then I read the diff and land (closes nzxggwxxq,nhdgkdkcr)
+- 992 READY 519ef7901, diff read, merged.sh runs
