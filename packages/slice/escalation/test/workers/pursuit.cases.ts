@@ -341,4 +341,23 @@ export const Cases = casesObject({
     const stopped = await changed(w, first.read, "stop", "bo");
     assert.equal(await w.refused("bo", changePursuit, change(stopped, "reopen")), "breach_withheld");
   },
+
+  // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+  "a norm that can't be told any more is pursued before that is noted": async (state, env) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const { escalation } = await open(w, one.determination);
+    const { norms } = (await w.done("ann", readDetermination, { determination: one.determination })).determination;
+    const over = norms[0]?.answers.find(({ question }) => question === "over_limit");
+    // The contract counts here no more, and nothing noted it yet.
+    await limit(w, String(over?.laid[0]?.documents[0]?.document), [DUES]);
+    const now = (await w.done("ann", readEscalation, { escalation })).escalation;
+    assert.deepEqual(
+      [now.pursues.length, now.exit.norms.map((norm) => norm.now)],
+      [2, ["undetermined", "undetermined"]],
+    );
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "no_breach")), "breach_not_cleared");
+    assert.equal(await w.refused("ann", endEscalation, ending(now, "restored")), "compliance_not_restored");
+  },
 });

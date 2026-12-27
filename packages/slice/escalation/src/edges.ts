@@ -208,7 +208,7 @@ function goneBeneath({ state, one, attached }: Ground, by: readonly Fact[]): C.E
 export function edgesOf(ground: Ground): readonly EdgeRead[] {
   const { state, one } = ground;
   const { stage, state: stands } = one.stands;
-  const none = !isPressed(one) || !toldOf(state, one).isWhole;
+  const none = !isPressed(state, one) || !toldOf(state, one).isWhole;
   const conditions = CONDITIONS[stage] as Readonly<Partial<Record<C.Stage, Condition>>>;
   return STAGE_EDGES[stage].map((to): EdgeRead => {
     const condition = conditions[to] as Condition;

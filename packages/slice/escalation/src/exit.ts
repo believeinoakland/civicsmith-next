@@ -37,10 +37,11 @@ export function curesSeen(
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 function noBreachOf({ reads, had }: Norm): C.ShownNoBreach | null {
   const [latest] = had;
-  if ((reads !== "followed" && reads !== "asked_nothing") || latest === undefined) return null;
   const last = had.findIndex(({ outcome }) => outcome === "not_followed");
+  // Until the change is noted it can't be said since when there was none, nor by what.
+  if ((reads !== "followed" && reads !== "asked_nothing") || last < 0 || latest?.outcome === reads) return null;
   const changes = had.slice(0, last + 1).map(({ outcome, until, moved, by }) => ({ outcome, until, moved, by }));
-  return { reads, since: latest.until, changes };
+  return { reads, since: (latest as Norm["had"][number]).until, changes };
 }
 
 /** Which ending the evidence and the cures allow, or none: never a choice of two, since the one asks for a cure and the
@@ -62,7 +63,7 @@ const harmTold = (harm: AllAddressed, { isWhole }: Told): AllAddressed =>
 export function exitNow(state: State, one: Seen): ExitNow {
   const { line, shown, reader } = one;
   const told = toldOf(state, one);
-  const pursued = pursuedTold(one, told);
+  const pursued = pursuedTold(state, one, told);
   const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination, [...pursued.values()]);
   const settledBy = new Map(ended?.restored.map((each) => [keyOf(each), each.by]));
   const cures = curesSeen(line, shown);

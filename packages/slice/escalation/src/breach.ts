@@ -26,18 +26,18 @@ export function toldOf(state: State, { reader, line, shown }: Pick<Seen, "reader
 }
 
 /** The norms an escalation pursues, whoever asks; of one that ended, those that it did. */
-export const pursuedBy = ({ stands, line }: Pick<Held, "stands" | "line">): ReadonlyMap<string, Named> =>
-  stands.ended?.norms ?? normsPursued(line, stands.opened);
+export const pursuedBy = (state: State, { stands, line }: Held): ReadonlyMap<string, Named> =>
+  stands.ended?.norms ?? normsPursued(state, line, stands.opened);
 /** Those of them that the call is told of. */
-export const pursuedTold = (one: Held, { norms }: Told): ReadonlyMap<string, Named> =>
-  new Map([...pursuedBy(one)].filter(([key]) => norms.has(key)));
+export const pursuedTold = (state: State, one: Held, { norms }: Told): ReadonlyMap<string, Named> =>
+  new Map([...pursuedBy(state, one)].filter(([key]) => norms.has(key)));
 
 /** Whether the evidence shows of a norm pursued that it was not followed, so that there is something to press. */
-export function isPressed({ stands, line }: Pick<Held, "stands" | "line">): boolean {
-  const norms = normsOf(line);
-  return [...pursuedBy({ stands, line }).keys()].some((key) => {
-    const one = norms.get(key);
-    return one !== undefined && showsOf(one) === "not_followed";
+export function isPressed(state: State, one: Held): boolean {
+  const norms = normsOf(one.line);
+  return [...pursuedBy(state, one).keys()].some((key) => {
+    const its = norms.get(key);
+    return its !== undefined && showsOf(its) === "not_followed";
   });
 }
 const findsBreach = (norms: Iterable<Norm>): boolean => [...norms].some((one) => showsOf(one) === "not_followed");

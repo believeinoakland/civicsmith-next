@@ -126,7 +126,7 @@ function cureNow({ given }: State, cured: NormEnded["cured"]): CureShown | null 
  *  a breach would tell of a document that a case leaves unsaid. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 const isShownOutside = (state: State, one: Held): boolean =>
-  [...pursuedBy(one).values()].some((norm) => isStated(state, one.openedOn, norm)) &&
+  [...pursuedBy(state, one).values()].some((norm) => isStated(state, one.openedOn, norm)) &&
   [...(one.stands.ended?.norms.values() ?? [])].every((norm) => isSettledOutside(state, one, norm));
 /** Whether anything of an escalation is public: its determination, the last of its line or the one it ended on, rests on
  *  nothing that is not published yet, and what the evidence shows of it can be given outside. */

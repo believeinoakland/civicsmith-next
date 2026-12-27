@@ -46,7 +46,7 @@ export function listed(state: State, one: Seen): C.EscalationListed {
     project,
     determination,
     breach: told.isWhole ? breachOf(line) : null,
-    pursues: [...pursuedTold(one, told).values()].map(({ norm, portion }) => ({ norm, portion })),
+    pursues: [...pursuedTold(state, one, told).values()].map(({ norm, portion }) => ({ norm, portion })),
     stage: stands.stage,
     state: stands.state,
     reached: stands.reached,
@@ -78,7 +78,7 @@ export async function whole(state: State, one: Seen): Promise<C.EscalationShown>
     ...stages,
     attached: stages.attached.map((of, at) => ({ ...of, office: offices[at]?.office ?? null })),
     exit,
-    removed: breachRemoved(one.shown, pursuedTold(one, toldOf(state, one))),
+    removed: breachRemoved(one.shown, pursuedTold(state, one, toldOf(state, one))),
     withheld: stages.withheld || !isWhole || offices.some((one) => one.withheld),
     seen,
   };

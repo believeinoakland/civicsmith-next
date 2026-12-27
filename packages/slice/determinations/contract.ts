@@ -1379,12 +1379,12 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line, with how each norm reads now for the project, whatever the determination stands
- *  (`normsHeld`). */
+/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
+ *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly Pick<NormShown, "norm" | "portion" | "reads">[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */

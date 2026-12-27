@@ -197,6 +197,7 @@ import {
 import { PUBLICATION_PACKAGE } from "@civicsmith/slice-publication";
 import { RUN_WEB_PACKAGE, RUN_WEB_READINGS } from "@civicsmith/slice-run-web";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS } from "@civicsmith/substrate-analysis-proposals";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
 import { createEntity, ENTITIES_PACKAGE, ENTITIES_READINGS, startEntities } from "@civicsmith/substrate-entities";
@@ -256,6 +257,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS],
   ...ACQUISITION_FAMILY.map((one, n) => [one, ACQUISITION_FAMILY_READINGS[n] as OwnerReadings] as const),
   [ANALYSIS_PACKAGE, ANALYSIS_READINGS],
+  [ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS],
   [DATASETS_PACKAGE, DATASETS_READINGS],
   [PATTERNS_PACKAGE, PATTERNS_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],

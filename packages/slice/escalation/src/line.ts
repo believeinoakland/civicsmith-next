@@ -1,7 +1,7 @@
 // The line of a breach: the determinations that took one another's place, and the norms pursued along it. Both are read
 // whole, as the record has them, since they decide what may be done; what a call is shown of them is `eyes.ts`'.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { DeterminationHeld, DeterminationId } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
 import { heldWhole } from "./once.ts";
 import type { State } from "./state.ts";
 
@@ -48,14 +48,25 @@ export const showsOf = ({ shows }: Norm): Norm["reads"] => ("by" in shows ? show
  *  all of them. */
 export const normsOf = (line: readonly (DeterminationHeld | null)[]): ReadonlyMap<string, Norm> =>
   new Map(line.flatMap((one) => one?.norms.map((norm) => [keyOf(norm), norm] as const) ?? []));
+/** Whether a norm's history doesn't tell yet of the last change of what it reads, which waits to be noted (`had` of
+ *  `slice/norm-answers`): it had read as not followed and no entry says so, or the newest entry is what it reads now. */
+export const isUnnoted = (one: Norm, wasBroken: boolean): boolean =>
+  wasBroken && (!one.had.some(({ outcome }) => outcome === "not_followed") || one.had[0]?.outcome === showsOf(one));
 /** The norms pursued along a line since an escalation of it was opened (rule: the norms pursued), by their key. One that
- *  had read as not followed only before that is none. */
-export function normsPursued(line: Line, opened: Instant): ReadonlyMap<string, Named> {
+ *  had read as not followed only before that is none. That one had read so is known before its history tells it
+ *  (`wasBroken`), and then it is pursued. */
+export function normsPursued(state: State, line: Line, opened: Instant): ReadonlyMap<string, Named> {
   const from = Date.parse(opened);
+  const broken = new Set(
+    determinationLine(state.given.determinations, line[0].determination, state.within ?? undefined).flatMap(
+      ({ norms }) => norms.filter(({ wasBroken }) => wasBroken).map(keyOf),
+    ),
+  );
   return keyed(
     [...normsOf(line).values()].filter(
       (one) =>
         showsOf(one) === "not_followed" ||
+        isUnnoted(one, broken.has(keyOf(one))) ||
         one.had.some(({ outcome, until }) => outcome === "not_followed" && Date.parse(until) >= from),
     ),
   );
