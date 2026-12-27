@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import {
   DETERMINATIONS_PACKAGE,
   determinationsOnFindings,
-  determine,
   type FigureFrom,
   type FigurePin,
   figureNow,
@@ -17,23 +16,10 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { judged, notJudged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { BREACH_EFFECTS_PACKAGE, consequencesOf } from "../../contract.ts";
-import {
-  adopts,
-  day,
-  determined,
-  entity,
-  event,
-  finding,
-  norm,
-  paid,
-  partOf,
-  recorded,
-  seenBy,
-  stating,
-  ZONE,
-} from "./support.ts";
+import { day, entity, event, finding, norm, paid, partOf, recorded, seenBy, ZONE } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
 const now = async (w: World, from: FigureFrom, stood: FigurePin | null = null, who: Who = "ann") =>
@@ -67,14 +53,13 @@ export const Cases = casesObject({
         "To the league: your circular says that the rule stands, and is final.",
       );
       const cites = { document: letter, extent: paragraph(0) };
-      const office = await entity(w, "office", "Port Ellery Board");
-      const its = await norm(w, "LP 101");
-      await adopts(w, its, office);
+      const office = await officeOf(w);
+      const its = await ruleOf(w, "contracts", office);
       // Neither bears on the act's day, so that nothing but the note comes of their going.
       const known = { through: "2024-12-31", source: cites, reason: "The circular says so." };
       await w.done("ann", recordKnownThrough, { norm: its.norm, ...known });
       const from = { date: "2027-01-01" };
-      const by = await norm(w, "Resolution 8", undefined, office, null, "policy", [letter]);
+      const by = await norm(w, "Resolution 8", office, [letter]);
       const more = { body: null, act: { norm: by.norm }, cites, from, detail: null, reason: "It was adopted again." };
       await w.done("ann", recordAdoption, { norm: its.norm, ...more } as never);
       const found = await finding(w);
@@ -82,12 +67,8 @@ export const Cases = casesObject({
       const act = await event(w, { value: "2024-06", precision: "edtf", zone: ZONE });
       const fact = await paid(w, "$4,100", { payer: office, payee: office }, "preliminary");
       const { id: calculation } = await w.done("ann", createCalculation, computed("ratio", [fact, fact]));
-      const requires = await passage(w, its.document, 0);
-      const rows = [
-        { requires, did: { calculation: calculation as string }, reading: "diverges", note: null },
-      ] as const;
-      const norms = [{ ...its, outcome: "noncompliant", rows }] as const;
-      const id = await determined(w, { event: act, office, findings, norms });
+      const did = { calculation: calculation as string };
+      const id = await judged(w, { event: act, office, findings, rule: its, did }, "noncompliant");
       const mark = () => determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never])[0]?.mark;
       const before = mark();
       assert.ok(before);
@@ -128,7 +109,7 @@ export const Cases = casesObject({
   "a figure says what stands behind it, and that it moved to whoever sees what did": async (state, env) => {
     const w = world(state, env);
     const sides = {
-      payer: await entity(w, "office", "Port Board"),
+      payer: await officeOf(w),
       payee: await entity(w, "institution", "Harbour Works"),
     };
     const first = await paid(w, "$4,100", sides, "preliminary");
@@ -147,14 +128,12 @@ export const Cases = casesObject({
       assert.equal((await now(w, unheld)).ok, false);
 
     // What a calculation is out of has to be told for it to measure conduct.
-    const its = await norm(w, "LP 101");
+    const its = await ruleOf(w, "contracts", sides.payer);
     const found = await finding(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
-    const did = { did: { calculation: id as string }, reading: "aligns", note: null } as const;
-    const rows = [{ requires: await passage(w, its.document, 0), ...did }];
     const act = { event: await event(w, day("2024-06-03")), office: sides.payer, findings: [asked] };
-    const states = await stating(w, { ...act, norms: [{ ...its, outcome: "compliant", rows }] });
-    assert.equal(await w.refused("ann", determine, { project: TIPS, ...states }), "denominator_missing");
+    const by = { rule: its, did: { calculation: id as string } };
+    assert.equal(await notJudged(w, { ...act, ...by }, "compliant"), "denominator_missing");
 
     // Another state of it, from a document that bo may not see, is told to ann alone.
     const later = await paid(w, "$4,250", sides, "final", DUES);

@@ -1,32 +1,20 @@
 // What a later act cured: what may be linked as a cure, whether it stands, to whom it shows, and what it restores.
 import assert from "node:assert/strict";
-import { DETERMINATIONS_PACKAGE, determine } from "@civicsmith/slice-determinations";
+import { DETERMINATIONS_PACKAGE } from "@civicsmith/slice-determinations";
 import { relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { adopts, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { breachEnded, endCure, linkCure, recordConsequence } from "../../contract.ts";
-import {
-  adopts,
-  begun,
-  day,
-  determined,
-  entity,
-  event,
-  norm,
-  partOf,
-  placed,
-  says,
-  seenBy,
-  stating,
-} from "./support.ts";
+import { begun, day, event, partOf, placed, says, seenBy } from "./support.ts";
 import { breachEffectsOf, world } from "./world.ts";
 
 /** A breach, and what a later act of the same office is determined by. */
 async function broken(w: World) {
   const all = await begun(w);
-  const id = await determined(w, { ...all.of, norms: [{ ...all.its, outcome: "noncompliant" }] });
+  const id = await judged(w, all.of, "noncompliant");
   const later = await event(w, day("2024-09-10"));
-  const complies = { ...all.of, event: later, norms: [{ ...all.its, outcome: "compliant" as const }] };
+  const complies = { ...all.of, event: later };
   return { ...all, id, later, complies };
 }
 const linking = (its: { readonly norm: string }, breach: string, by: string) =>
@@ -42,20 +30,28 @@ export const Cases = casesObject({
   "a cure is a later act of the same office that complied with the norm, and no other": async (state, env) => {
     const w = world(state, env);
     const { id, its, of, office, complies, act } = await broken(w);
-    const why = async (by: string, breach = id) => {
-      const answer = await w.ask("ann", linkCure, linking(its, breach, by));
+    const why = async (by: string, breach = id, norm: { readonly norm: string } = its) => {
+      const answer = await w.ask("ann", linkCure, linking(norm, breach, by));
       return answer.ok ? "linked" : [answer.code, answer.facts?.map((one) => ("code" in one ? one.code : null))];
     };
-    const other = await norm(w, "LP 202");
-    const board = await entity(w, "office", "Port Quay Board");
-    const elsewhere = await determined(w, { ...complies, norms: [{ ...other, outcome: "compliant" }] });
-    const another = await determined(w, { ...complies, office: board });
-    const early = await determined(w, { ...complies, event: await event(w, day("2024-05-01")) });
-    const same = await determined(w, { ...complies, event: act });
+    // The later act complied with one rule, which cures no breach of another.
+    const other = await ruleOf(w, "replies", office);
+    const brokeOther = await judged(w, { ...of, rule: other }, "noncompliant");
+    const elsewhere = await judged(w, complies, "compliant");
+    const board = await officeOf(w);
+    const another = await judged(w, { ...complies, office: board }, "compliant");
+    const early = await judged(w, { ...complies, event: await event(w, day("2024-05-01")) }, "compliant");
+    const same = await judged(w, { ...complies, event: act }, "compliant");
     const vague = await event(w, { value: "2024", precision: "edtf", zone: "America/Halifax" });
-    const untold = await determined(w, { ...complies, event: vague });
+    const untold = await judged(w, { ...complies, event: vague }, "compliant");
     assert.deepEqual(
-      [await why(elsewhere), await why(another), await why(early), await why(same), await why(untold)],
+      [
+        await why(elsewhere, brokeOther, other),
+        await why(another),
+        await why(early),
+        await why(same),
+        await why(untold),
+      ],
       ["not_compliant", "another_office", "not_after", "not_after", "order_untold"].map((one) => ["not_a_cure", [one]]),
     );
     assert.deepEqual(await why("DETR-nothing"), ["determination_unknown", undefined]);
@@ -84,18 +80,17 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { id, its, of, office, complies, later, withdraw } = await broken(w);
-    const first = await determined(w, complies);
+    const first = await judged(w, complies, "compliant");
     const { cure } = await w.done("ann", linkCure, linking(its, id, first));
     assert.deepEqual([cure.breach, cure.by, cure.stands], [id, first, true]);
     const moved = () => w.keeps(DETERMINATIONS_PACKAGE, "cure_moved").length > 0;
 
     // Another determination of the later act, which finds no compliance, takes the cure down.
-    const denied = { ...complies, norms: [{ ...its, outcome: "noncompliant" as const }], inPlaceOf: first };
     assert.equal(moved(), false);
-    const second = await determined(w, denied);
+    const second = await judged(w, { ...complies, inPlaceOf: first }, "noncompliant");
     assert.equal(moved(), true);
     assert.deepEqual([await cures(w, id), await restoredBy(w, id)], [[[cure.cure, false]], [null]]);
-    const third = await determined(w, { ...complies, inPlaceOf: second });
+    const third = await judged(w, { ...complies, inPlaceOf: second }, "compliant");
     assert.deepEqual([await cures(w, id), await restoredBy(w, id)], [[[cure.cure, true]], ["cure"]]);
     assert.deepEqual(
       (await seenBy(w, third)).cures.map((one) => one.cure),
@@ -103,10 +98,9 @@ export const Cases = casesObject({
     );
 
     // The breach goes on to the last determination that finds it, and its cure with it.
-    const found = { ...of, norms: [{ ...its, outcome: "noncompliant" as const }] };
-    const kept = await determined(w, { ...complies, event: of.event, inPlaceOf: id });
+    const kept = await judged(w, { ...of, inPlaceOf: id }, "compliant");
     assert.deepEqual([await cures(w, id), await cures(w, kept)], [[[cure.cure, true]], []]);
-    const again = await determined(w, { ...found, inPlaceOf: kept });
+    const again = await judged(w, { ...of, inPlaceOf: kept }, "noncompliant");
     assert.deepEqual([await cures(w, id), await cures(w, again)], [[], [[cure.cure, true]]]);
 
     // Once the dates say that it came first, it stands no more.
@@ -133,8 +127,8 @@ export const Cases = casesObject({
   "a cure by a determination the caller can't see is as none to them": async (state, env) => {
     const w = world(state, env);
     const { id, its, complies } = await broken(w);
-    const hidden = (await w.done("ann", determine, { project: MINE, ...(await stating(w, complies)) })).determination;
-    const own = await determined(w, complies);
+    const hidden = await judged(w, { ...complies, project: MINE }, "compliant");
+    const own = await judged(w, complies, "compliant");
     assert.equal(await w.refused("bo", linkCure, linking(its, id, hidden)), "determination_unknown");
     const { cure } = await w.done("ann", linkCure, linking(its, id, hidden));
     assert.deepEqual([await cures(w, id), await cures(w, id, "bo")], [[[cure.cure, true]], []]);

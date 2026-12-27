@@ -12,6 +12,7 @@ import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import {
   breachEnded,
@@ -21,26 +22,13 @@ import {
   reviseConsequence,
   stateAddressed,
 } from "../../contract.ts";
-import {
-  begun,
-  determined,
-  entity,
-  finding,
-  looked,
-  norm,
-  paid,
-  partOf,
-  recorded,
-  revised,
-  says,
-  seenBy,
-} from "./support.ts";
+import { begun, entity, finding, looked, paid, partOf, recorded, revised, says, seenBy } from "./support.ts";
 import { breachEffectsOf, world } from "./world.ts";
 
 /** A breach a member determined, with what its harm is stated of. */
 async function broken(w: World) {
   const all = await begun(w);
-  const id = await determined(w, { ...all.of, norms: [{ ...all.its, outcome: "noncompliant" }] });
+  const id = await judged(w, all.of, "noncompliant");
   return { ...all, id };
 }
 const harm = async (w: World, determination: string, who: Who = "ann") =>
@@ -127,7 +115,7 @@ export const Cases = casesObject({
     );
     const states = partOf(its);
     assert.equal(await w.refused("dee", recordConsequence, { determination: id, states }), "determination_unknown");
-    const kept = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+    const kept = await judged(w, of, "compliant");
     assert.equal(await w.refused("ann", recordConsequence, { determination: kept, states }), "not_a_breach");
   },
 
@@ -281,8 +269,7 @@ export const Cases = casesObject({
       assert.deepEqual(told, [["finding_reopened", "figure_moved"], ["figure_moved"]]);
       assert.ok((await looked(w, first, null, "bo")).ok);
       assert.deepEqual(await read(first, sum.consequence), [told, nothing]);
-      const norms = [{ ...its, outcome: "noncompliant" as const }];
-      const second = await determined(w, { ...of, norms, inPlaceOf: first }, "bo");
+      const second = await judged(w, { ...of, inPlaceOf: first }, "noncompliant", "bo");
       assert.deepEqual(await read(second, sum.consequence), [told, nothing]);
       assert.ok((await looked(w, second)).ok);
       assert.deepEqual(await read(second, sum.consequence), [nothing, nothing]);
@@ -419,13 +406,13 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const { id, its, of, office, found } = await broken(w);
-    const other = await norm(w, "LP 202");
+    const other = await ruleOf(w, "replies", office);
     const shown = [{ question: found.question }];
     const part = await recorded(w, id, partOf(its, zero));
     const states = partOf(its);
     const under = async (one: string) => (await harm(w, one)).parts.map(({ consequence }) => consequence);
 
-    const second = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }], inPlaceOf: id });
+    const second = await judged(w, { ...of, inPlaceOf: id }, "compliant");
     assert.deepEqual([await under(id), await under(second)], [[part.consequence], []]);
     assert.equal(await w.refused("ann", recordConsequence, { determination: second, states }), "not_a_breach");
     const added = await recorded(w, id, states);
@@ -436,11 +423,8 @@ export const Cases = casesObject({
     assert.deepEqual(await ended(w, second), { restored: [], addressed: "none_recorded" });
     await stated(w, anew.consequence, true, shown);
 
-    const norms = [
-      { ...its, outcome: "noncompliant" as const },
-      { ...other, outcome: "compliant" as const },
-    ];
-    const third = await determined(w, { ...of, norms, inPlaceOf: second });
+    const beside = [{ rule: other, outcome: "unclear" }] as const;
+    const third = await judged(w, { ...of, beside, inPlaceOf: second }, "noncompliant");
     assert.deepEqual(
       [await under(id), await under(second), await under(third)],
       [[], [], [part.consequence, added.consequence, anew.consequence]],
