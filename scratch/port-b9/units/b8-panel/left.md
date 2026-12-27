@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+History: the panel is pull request 1110 (../b9-panel).
+
+---
 **LANDING, first worker, 27 December 2026 (newest; governs what is below). WAITS TO LAND: slice/assistant.** origin/main (959180d10) has only its contract, no src; no pull request of claude/six-assistant exists yet. No pull request opened; main not merged in, so that it is merged once, when slice/assistant's code is there. Nothing was run but reads.
 Once `git ls-tree origin/main packages/slice/assistant/src` answers:
 1. Merge origin/main (it then holds six-assistant, 0bf4cf1e7 or newer, and slice/filings' mend of test/workers/cited.ts). Where app/plane or slice/* conflict, main's side holds unless ui-ai-panel's own change is there (24e6de05d: openSuggestedVersions/openStepProposals with question, compose.ts).

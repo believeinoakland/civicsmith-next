@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+On main as 1106; its five notices are closed. slice/plans' n35xa0x9b goes with plans' job B; the main chain's are in HANDOFF.md.
+
+---
 # Left of claude/sm-b9-marks
 
 - Merging closes nbybnb9w6, nb87acfzv, np3apf9n9, nr4ttbx68 and nh214thsc; none is closed yet.

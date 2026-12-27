@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+Waits for slice/plans still. Main conflicts as there, and in slice/restore's test/workers/whole.ts and its tsconfig.json. The assistant is on main (1108), so its plan parts go in the same pull request (nst23x94x; ../b8-aide/plan-parts.md, with what its left.md says they must now fit).
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9)
 **Paused; C2 is not begun.** claude/sm-b8-replies at 347977f77, which holds claude/sm-b8-plans at 986167730 (main 4f28fe84f). It conflicts with main as slice/plans does, and in nothing else: main comes in by that branch. Read: the code before C1 by one blind reader (check, mended); C1, a small thing, by nobody but its writer. New since: n1241vmgm (`e49y3a`, no overrides): neither contract.ts nor CLAUDE.md on this branch speaks of overrides, so it is met and closed as this lands.
 

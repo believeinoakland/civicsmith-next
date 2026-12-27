@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+On main as 1108; nothing of it is left. What it doesn't do yet: docs/engineering/slices/port/owed/six-assistant.md, "Owed by others". What each kind of field is held to: the table in packages/slice/answer-check/CLAUDE.md.
+
+---
 # claude/sm-b9-aide, first half of J4 (for whoever goes on)
 Done: origin/main merged at 269aa87c3 (53e4bb3dc); nmm56qwgc mended with its like; read-j1 number 3. account.md says how, and what it cost.
 

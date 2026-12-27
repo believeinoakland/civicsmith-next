@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+The assistant is on main (1108): **the tool can begin** (n1jr9mq6e). What tools have now: `ToolGiven` of slice/run-kinds. Give `quotes` as `standing.words`, a field named with the one it stands within, and not `words`: the `words` of a finding of lint are the AI's own. `trialEvaluation` tells 11,700 bytes at every call: only with that work, or not at all.
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9)
 **Not begun.** The package is on main (1097). What is left is the tool below, in app/plane alone, on a new branch from main once the assistant (claude/sm-b9-aide) is there. Give it `parts` and `ofProject` as every tool has them there, and `quotes: ["words"]`, since `words` are the source's own, as written.
 

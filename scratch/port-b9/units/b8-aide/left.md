@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+On main as 1108. In use still: plan-parts.md, for slice/plan-replies' lander. Those parts are older than 1108 and must now fit `parts`, `ofProject`, `quotes`, `named`, `cells`, `repeats`, `byAi` and `worded` of `ToolGiven` (slice/run-kinds); `ask` and `investigate` have no room for more.
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9)
 **History.** This branch goes on as claude/sm-b9-aide: its notes are ../b9-aide. Still in use here: plan-parts.md (for slice/plan-replies' lander), notices/ and pr.md (for the pull request).
 

@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+On main as 1110; its three notices are closed. Nothing of it is left but what docs/engineering/slices/port/owed/ui-ai-panel.md says comes later ("Owed by others", "Owes", "What no screen gives"). Looked at on the bench alone, never in the running app.
+
+---
 Landed-ready: draft opened, HEAD 51224d9c5; after 1108 is on main: merge main in, ready, merge.
 # NOW (27 December 2026, 14:55 UTC, Port B #9): the landing, after the assistant
 claude/sm-b9-panel at 6b09c7ecb; read blind (../b9-panel/read-new.md) and by a second pair of eyes (read-second.md), all mended. Its reading is over. In this order:

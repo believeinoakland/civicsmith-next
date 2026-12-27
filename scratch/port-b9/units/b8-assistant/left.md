@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+**Job J6 is done**, with 1108: `readNormAnswers` is a tool, `askForMissing` may be offered (n6rbhx4wc), and a comparison is found again as 3b-3 has it. This branch stays only as the place the plan parts are taken from (../b8-aide/plan-parts.md; notice nst23x94x).
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9): this governs; all below is history
 **Paused.** claude/sm-b8-assistant at 7feb300b0 (join.md): the first assistant with its tools for plans, over slice/plan-replies. **The assistant that lands is claude/sm-b9-aide, without them.** This branch is never landed: it is kept as the place from which whoever lands slice/plan-replies takes the plan parts, by the list ../b8-aide/plan-parts.md (`git show 7feb300b0:<file>`), into claude/sm-b8-replies once the assistant is on main. The tool then needs `parts` and `ofProject` as every tool of sm-b9-aide has them. claude/six-assistant is older still.
 **Job J6** (paper.md, section 8), in app/plane alone, not begun: `readNormAnswers` and `askForMissing` among the assistant's tools, and what 3b-3 changed in a comparison. It waits for the assistant and 3b-3 (pull request 1104) on main. No real AI call, in no test.

@@ -45,3 +45,4 @@
 - 1106: see land-1106.log
 - 1110 at 7337bdc31 READ by me, ready, lands behind 1108 (land-1110.log). Flaw ng9bjrcz0 (actCalled's UTC day) told to Arch
 - 1108: see land-1108.log
+- 1110 MERGED. Only the handover (sm-b9-paper3) is left; then tell Arch and stop

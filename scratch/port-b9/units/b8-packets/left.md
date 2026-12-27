@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+claude/sm-b9-marks is on main (1106), and 3b-3 (1104) and 8a (1109) too: **unit B (nzeddt6dh) can begin**. nb9920f73, raised by 1109, asks with it that an action's `states` count in how it stood. Unit C (n78cx7s93, with ns50yvt8f) waits for 9b, not begun.
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9): this governs; all below is history
 slice/counsel-packets is **on main** (1081), its branch with it. Left are two units, **not begun**, each on a new branch from main:
 - **Unit B, nzeddt6dh** (n-b.md, some 20 lines), once 3b-3 (pull request 1104) and 8a are on main; before slice/plans if it can be.

@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+Unchanged: paused at f632a8ccf, not begun.
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9)
 **Paused:** claude/sm-b9-like at f632a8ccf, contracts and pages alone, no pull request, folded (items 1057, 1058). No code before the main chain's packages are in (item 954). Main 3f155b066 is in it, and today's main merges without a conflict.
 

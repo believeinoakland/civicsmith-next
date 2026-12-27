@@ -1,3 +1,7 @@
+# NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
+Of what job B waits for, 3b-3 (1104) and 8a (1109) are on main; 3b-4 is pull request 1111, open; 8b is on claude/br-8b, without one. Main now conflicts in app/plane (CLAUDE.md, src/compose.ts, src/holds.ts, tsconfig.json) and edge/words (acts.ts, refusals.ts, test/read.ts, test/say.test.ts) too, where both sides stay. New: nfxc2pq10 (`states` of an action started from an option). contract.B.diff is lost, unless the machine of Port B #8 saved it.
+
+---
 # NOW (27 December 2026, 14:55 UTC, Port B #9): this governs over what stands below
 **Paused; job B is not begun.** claude/sm-b8-plans at 986167730 (main 4f28fe84f is in it), pushed, no pull request.
 - "First: merge claude/sm-b8-packets again" is **done**: that branch is on main (1081) and in this one.
