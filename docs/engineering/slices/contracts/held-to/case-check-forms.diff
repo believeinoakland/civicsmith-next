@@ -1,5 +1,5 @@
 diff --git a/packages/slice/case-check-forms/contract.ts b/packages/slice/case-check-forms/contract.ts
-index 21726254d..c9ba94455 100644
+index 21726254d..39cb24baa 100644
 --- a/packages/slice/case-check-forms/contract.ts
 +++ b/packages/slice/case-check-forms/contract.ts
 @@ -263,7 +263,19 @@ export type Wanted =
@@ -23,16 +23,17 @@ index 21726254d..c9ba94455 100644
  
  /** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told
   *  that it is wanted. To the owners alone: a word for a document, which tells that it came off the record; how a source
-@@ -326,7 +338,7 @@ export type MovedCause =
+@@ -326,7 +338,8 @@ export type MovedCause =
    /** The team's outward acts, or the risk class a member stated, changed. */
    | "actions_changed"
    /** A determination on a finding of the case was made or replaced, or came to read undetermined or live; or an outcome
 -   *  was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be published
-+   *  was carried to the case, withdrawn, or came to hold or not to; or a count of how often a policy was followed reads otherwise. One that waits for a held case to be published
++   *  was carried to the case, withdrawn, or came to hold or not to; or a count of how often a policy was followed reads otherwise, or a published edition told of its acts by a column of
++   *  people. One that waits for a held case to be published
     *  changes nothing until it waits no more. */
    // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
    | "determination_changed"
-@@ -445,7 +457,7 @@ export const CHECKED: EachOnce<{
+@@ -445,7 +458,7 @@ export const CHECKED: EachOnce<{
    readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
    readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
    readonly actions_misstated: CheckedLine<[], ["actions_changed"], ["outward_acts"]>;
@@ -41,7 +42,7 @@ index 21726254d..c9ba94455 100644
    readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
    readonly lens_misstated: CheckedLine<[], ["lens_changed"], ["lens"]>;
    readonly searched_misstated: CheckedLine<[], [], [], "prepared", false>;
-@@ -554,6 +566,15 @@ export type RestsOnLeft =
+@@ -554,6 +567,20 @@ export type RestsOnLeft =
  
  /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
  export type CaseNotice =
@@ -50,10 +51,15 @@ index 21726254d..c9ba94455 100644
 +   *  yet. The next edition states it. */
 +  // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +  | { readonly notice: "use_waits"; readonly use: Id<"USE">; readonly finding: QuestionId }
-+  /** Of this count a column of people's race or the like isn't given: an edition before gave it, and fewer than ten
-+   *  acts came, went or count otherwise since. The page leads to that edition. */
++  /** Of this count a column of people's race or the like isn't given, since that published edition, of this case or another
++   *  of the team, told of one of its acts by such a column. The page leads there. */
 +  // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
-+  | { readonly notice: "use_group_not_given"; readonly use: Id<"USE">; readonly column: string }
++  | {
++      readonly notice: "use_group_not_given";
++      readonly use: Id<"USE">;
++      readonly column: string;
++      readonly givenIn: { readonly case: Id<"CASE">; readonly edition: number };
++    }
    /** The case republishes these documents in full; whether it may, copyright included, is the team's to judge. */
    // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
    | { readonly notice: "republishes"; readonly documents: readonly Id<string>[] }

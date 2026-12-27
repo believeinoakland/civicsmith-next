@@ -1,7 +1,7 @@
 // The contract of `substrate/like-cases`: the measures over what offices did, as recipes. It holds nothing: no row, no
 // number and no reading. From what a member asks of a frozen table of acts (`substrate/datasets`) it makes a recipe in
-// the one closed grammar (`found/calc`); `createCalculation` of `substrate/analysis` runs it, stores what comes of it and
-// lets a member accept it; and here the groups behind that result are read again out of the same table, by the same
+// the one closed grammar (`found/calc`); `createCalculation` of `substrate/analysis` runs it, stores what comes of it
+// and lets a member accept it; and here the groups behind that result are read again out of the same table, by the same
 // evaluator. It freezes no table and creates no calculation, so nobody measures by it but the member who does.
 //
 // It is about acts and says nothing of a person or an organization: a measure is told of the acts, is stored on nobody,
@@ -12,16 +12,16 @@
 // canon:y0yphv — A signal attaches to a pattern or a transaction, never to a person
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
 //
-// Rule: how an act ended. Of a table of uses it is what the office decided, the column `decision`; of a table of a duty's
-// acts, how the occurrence stands, the column `state`. They are never put together. A `state` is no word on whether a rule
-// was followed, since a match is a member's: that is counted by `slice/use-counts` alone, from what the evidence shows
-// of each act. So a measure over states is for the team's own eyes, by which it sees where to look, and no case, letter
-// or filing gives one (`tellsStates`).
+// Rule: how an act ended. Of a table of uses it is what the office decided, the column `decision`; of a table of a
+// duty's acts, how the occurrence stands, the column `state`. They are never put together. A `state` is no word on
+// whether a rule was followed, since a match is a member's: that is counted by `slice/use-counts` alone, from what the
+// evidence shows of each act. So a measure over states is for the team's own eyes, by which it sees where to look, and
+// no case, letter or filing gives one (`whatItTells`).
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 //
-// Rule: which acts are counted, and which apart. Each act of the table that has the values asked for (`within`) stands in
-// one line, the first that holds, and the numbers add up to all of them. An act in which it can't be told whether it has
-// such a value, or of which something else asked for can't be told, is never counted as if it had not.
+// Rule: which acts are counted, and which apart. Each act of the table that has the values asked for (`within`) stands
+// in one line, the first that holds, and the numbers add up to all of them. An act in which it can't be told whether it
+// has such a value, or of which something else asked for can't be told, is never counted as if it had not.
 //
 // | The act | It is | For which measures |
 // |---|---|---|
@@ -41,10 +41,11 @@
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 // canon:8ghvb1 — Undetermined is a first-class answer
 //
-// Rule: the recipes. Each has one input, the table, named `acts`; its first step, `counted`, selects what is counted, by
-// every condition at once, so that an act which can't be told is set aside once; and its output is a share or a ratio,
-// so that it carries out of how many. K is the endings that are told: of uses every code of `substrate/office-acts`'
-// `DECISIONS`, but `other` for `consistency`; of a duty's acts `met`, `met_late` and `overdue`. E is the column of the ending, and V the endings asked for.
+// Rule: the recipes. Each has one input, the table, named `acts`; its first step, `counted`, selects what is counted,
+// by every condition at once, so that an act which can't be told is set aside once; and its output is a share or a
+// ratio, so that it carries out of how many. K is the endings that are told: of uses every code of
+// `substrate/office-acts`' `DECISIONS`, but `other` for `consistency`; of a duty's acts `met`, `met_late` and
+// `overdue`. E is the column of the ending, and V the endings asked for.
 //
 // | Measure | `counted` selects, beside `covered` = `yes` and `within` | Then | It gives |
 // |---|---|---|---|
@@ -55,22 +56,38 @@
 // | `reasons_repeated` | `reason_said` is `stated` | `wordings`: group by `reason`, count. `repeated`: select where `count` ≥ 2. `repeated_acts`: sum of its `count`. `stated_acts`: count of `counted` | ratio of `repeated_acts` to `stated_acts` |
 // | `waiver_share` | nothing more | `part`: select where `act` is `waiver` | share of `part` in `counted` |
 //
-// `consistency` is in `bio-calc/2`, which alone takes a highest; the others in `bio-calc/1`. A group of one counts once in
-// `most_acts` and once in `alone_acts`, so it leaves the ratio on both sides. Where no two acts are alike, or nothing is
-// counted, the result is undetermined (`division_by_zero`), never 0 or 100%.
+// `consistency` is in `bio-calc/2`, which alone takes a highest; the others in `bio-calc/1`. A group of one counts once
+// in `most_acts` and once in `alone_acts`, so it leaves the ratio on both sides. Where no two acts are alike, or
+// nothing is counted, the result is undetermined (`division_by_zero`), never 0 or 100%.
 // canon:0fw818 — The grammar is closed, and any other step is refused by name
 // canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 //
-// Rule: those that ended otherwise. Of one group of like cases at a time: `consistency` tells each group's endings, and an
-// `outcome_share` `within` that group, over every ending but its commonest, tells those that ended otherwise, by any
+// Rule: what the share of `consistency` doesn't say. Two alike cases that ended in two ways give one half, though
+// neither was treated as the other: no group of two or more can give nothing. So whoever shows it shows beside it how
+// many groups have no commonest ending and how many acts these hold (`tied`), and calls it the share that ended in the
+// commonest way of its like cases, never how alike or how fair an office was.
+// canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
+//
+// Rule: what a table's acts are. Of a duty they are all that the member who froze it saw in those days; of uses, those
+// that a member linked. So a measure over uses is shown with how many such acts nobody linked (`ActsCounted.beside`),
+// and none is said to be of all that an office did.
+//
+// Rule: before and after. The day is any that the member gives. Nothing here says that a norm changed on it: whoever
+// shows the two shares names the day, shows both with their totals, and says that a norm changed only by that norm's
+// own days, cited.
+// canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+//
+// Rule: those that ended otherwise. Of one group of like cases at a time: `consistency` tells each group's endings, and
+// an `outcome_share` `within` that group, over every ending but its commonest, tells those that ended otherwise, by any
 // column, each beside all acts of the group that have the value. Where two endings are equally common no act ended
-// otherwise than its like, and none is told so. Over all groups at once the grammar can't say it: no step sets beside an
-// act what its group mostly came to. So nothing here adds such groups up.
+// otherwise than its like, and none is told so. Over all groups at once the grammar can't say it: no step sets beside
+// an act what its group mostly came to. So nothing here adds such groups up.
 //
 // Rule: people by race, ethnicity, sex, age or the like. Every number here is whole, for the team; `ofPeople` marks a
-// column that gives one of these. What goes outside gives fewer than ten as that, by the rule of `slice/use-counts`, which
-// whoever prints a case applies to these numbers too.
+// column that gives one of these, and `whatItTells` a calculation that goes by one. Outside the team such numbers are
+// told by `groupsOutside` of `slice/use-counts` alone, which whoever prints a case puts them through; nothing here says
+// how.
 // canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
 
@@ -94,8 +111,8 @@ export type LikeCasesStart = { readonly ops: PackageOps; readonly datasets: Data
 /** Like-cases' handle, for the slices that print a measure. */
 export type LikeCases = Branded<object, "LikeCases">;
 /** Takes what like-cases is given, provides the three ops below, and returns the handle, or refuses. Called once, at
- *  startup, after `startAnalysis`. Each op looks, for a member and for the assistant, which may propose a recipe made here as any
- *  other (`proposeToAnalysis`). */
+ *  startup, after `startAnalysis`. Each op looks, for a member and for the assistant, which may propose a recipe made
+ *  here as any other (`proposeToAnalysis`). */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export declare const startLikeCases: (
   start: LikeCasesStart,
@@ -110,20 +127,21 @@ export type MeasureKind = Extract<
   "outcome_share" | "consistency" | "before_after" | "reasons_missing" | "reasons_repeated" | "waiver_share"
 >;
 
-/** What is measured (rule: the recipes): how often acts ended in one of `ended`; how often like cases ended alike, those
- *  being alike that have the same values in all of `alike`; how often acts ended in one of `ended` from a day on, beside
- *  before it, the day being the first on which the changed norm held; how often no reason is stated, of the acts in whose
- *  documents somebody looked; how often a stated reason is another act's too, word for word, whether one document says it
- *  or several; or how many of all acts are waivers, which only a table of uses can tell. */
+/** What is measured (rule: the recipes): how often acts ended in one of `ended`; how often like cases ended alike,
+ *  those being alike that have the same values in all of `alike`; how often acts ended in one of `ended` from a day on,
+ *  beside before it, the day being the first on which the changed norm held; how often no reason is stated, of the acts
+ *  in whose documents somebody looked, which says nothing of other documents; how often all that is stated as an act's
+ *  reason is another act's too, word for word as copied, whether one document says it or several, as one decision on
+ *  forty permits; or how many of all acts are waivers, which only a table of uses can tell. */
 export type MeasureOf =
   | { readonly kind: "outcome_share"; readonly ended: readonly string[] }
   | { readonly kind: "consistency"; readonly alike: readonly string[] }
   | { readonly kind: "before_after"; readonly ended: readonly string[]; readonly day: string }
   | { readonly kind: "reasons_missing" | "reasons_repeated" | "waiver_share" };
 
-/** A measure of one table: what is measured, and the values that an act must have to be among those asked for, each in a
- *  column of its own, none for every act. A column is one that `actsOfTable` of `substrate/datasets` names, or `reason`
- *  (`measureColumns`). */
+/** A measure of one table: what is measured, and the values that an act must have to be among those asked for, each in
+ *  a column of its own, none for every act. A cell of several values is one value. A column is one that `actsOfTable`
+ *  of `substrate/datasets` names, or `reason` (`measureColumns`). */
 export type MeasureAsked = {
   readonly table: TableKey;
   readonly measures: MeasureOf;
@@ -136,26 +154,30 @@ export type Measure = Omit<MeasureAsked, "table"> & { readonly by: "decision" | 
 
 /** An argument is missing or not of its type. */
 export type ArgumentsMalformed = "arguments_malformed";
-/** What is asked can't be measured over that table; the detail says why (`reason`), with the `column` or the `value`: it is no frozen table of acts; it
- *  has no such column, or none by which acts can be alike, or one is named twice; no column is named for like cases; an ending is none that is told, or
- *  none is given, or all of them are; the day is none of the calendar; or waivers are asked of a duty's acts. */
+/** What is asked can't be measured over that table; the detail says why (`reason`), with the `column` or the `value`:
+ *  it is no frozen table of acts; it has no such column, or none by which acts can be alike, or one is named twice; no
+ *  column is named for like cases; an ending is none that is told, or none is given, or all of them are; the day is
+ *  none of the calendar; or waivers are asked of a duty's acts. */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type MeasureRefused = "measure_refused";
 
 /** Takes what is measured, by what the table's acts ended, and `within`, and returns the one recipe for it, or `null`
- *  where that can't be asked. The same measure gives the same recipe, whatever the order its columns, values and endings
- *  were given in. Pure. */
+ *  where that can't be asked. The same measure gives the same recipe, whatever the order its columns, values and
+ *  endings were given in. Pure. */
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 // canon:fynbp4 — A recipe is data only: no code is evaluated and there is no general expression language
-export declare const recipeOf: (asked: Pick<Measure, "measures" | "within" | "by">) => Recipe | null;
+export declare const recipeOf: (asked: Measure) => Recipe | null;
 /** Takes a recipe and the kind its calculation names, and returns the measure it is, or `null` where it isn't, to the
  *  letter, one that `recipeOf` gives for that kind: a member may give `createCalculation` a recipe of their own under
  *  the same kind, and nothing is told of that here. Pure. */
 export declare const measureIn: (recipe: Recipe, kind: CalculationKind) => Measure | null;
 
 /** What `createCalculation` of `substrate/analysis` is to be given for a measure, beside a question, the terms and a
- *  project: the kind, the one input, the recipe, and the days that the table was frozen for, as its period. The terms say in words the
- *  population and what the measure is, and are the member's, whom the interface helps with words for each kind. */
+ *  project: the kind, the one input, the recipe, and the days that the table was frozen for, as its period; where an
+ *  end was left open, the first or the last day that a row of the table has stands there, and for want of one the day
+ *  it was frozen. The terms say in words the population and what the measure is, and are the member's, whom the
+ *  interface helps with words for each kind. What a measure is, is therefore told outside by the recipe (`measureIn`),
+ *  and never by the terms alone. */
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 export type MeasureGiven = {
   readonly kind: MeasureKind;
@@ -190,33 +212,41 @@ export type ApartWhy =
   | "no_like";
 
 /** The acts of a measure: how many the table has with the values asked for or that may have them; how many are counted;
- *  and each number apart but none, in the order of the rule's table. `counted` and these add up to `all`. Beside them, of
- *  a duty's acts, what the table itself leaves out: how many events lie outside the duty's condition, have no known day,
- *  or were canceled (`FrozenOf` of `substrate/datasets`), `null` for a table of uses. This is shown before any result.
+ *  and each number apart but none, in the order of the rule's table. `counted` and these add up to `all`. Beside them,
+ *  what the table itself leaves out, as `FrozenOf` of `substrate/datasets` has it: how many have no known day, or were
+ *  canceled; and how many lie outside the duty's condition, `null` for uses, or were linked to no power, `null` for a
+ *  duty. This is shown before any result.
  *  The number that a calculation tells as undetermined is of its steps, and has an act twice whose day isn't told. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type ActsCounted = {
   readonly all: number;
   readonly counted: number;
   readonly apart: readonly { readonly why: ApartWhy; readonly acts: number }[];
-  readonly beside: { readonly outside: number; readonly undated: number; readonly canceled: number } | null;
+  readonly beside: {
+    readonly undated: number;
+    readonly canceled: number;
+    readonly outside: number | null;
+    readonly unlinked: number | null;
+  };
 };
 
 /** A group of like cases: its values, in the order of the columns; how many acts it has, always two or more; how many
- *  ended in each way, by the order of the endings' own list; and the commonest ending, `null` where two are equally common. */
+ *  ended in each way, by the order of the endings' own list; and the commonest ending, `null` where two are equally
+ *  common. */
 export type LikeGroup = {
   readonly values: readonly string[];
   readonly acts: number;
   readonly endings: readonly { readonly ended: string; readonly acts: number }[];
   readonly commonest: string | null;
 };
-/** One value of a column: how many acts with it are in the part measured, out of how many counted that have it. No share
- *  is given: whoever wants one asks for it `within` that value. */
+/** One value of a column: how many acts with it are in the part measured, out of how many counted that have it. No
+ *  share is given: whoever wants one asks for it `within` that value. */
 // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
 export type ValueCounted = { readonly value: string; readonly part: number; readonly of: number };
 
 /** What is behind a measure, one of these:
- *  - `like`: the groups of like cases, of `consistency`;
+ *  - `like`: the groups of like cases, of `consistency`, and of them all, how many have no commonest ending, with how
+ *    many acts (`tied`);
  *  - `wordings`: each reason that several acts state, with how many, of `reasons_repeated`;
  *  - `by`: each value of the column asked for, of any other; how many counted acts have no value there that can be told
  *    (`untold`); and `ofPeople`, as `actsOfTable` has it. Of `before_after` it is of the acts since the day, and
@@ -225,7 +255,11 @@ export type ValueCounted = { readonly value: string; readonly part: number; read
  *  Every list stands in the order of the values' text, so that no order says which matters, and has the first 500, with
  *  how many `more`. */
 export type Behind =
-  | { readonly like: readonly LikeGroup[]; readonly more: number }
+  | {
+      readonly like: readonly LikeGroup[];
+      readonly tied: { readonly groups: number; readonly acts: number };
+      readonly more: number;
+    }
   | { readonly wordings: readonly { readonly reason: string; readonly acts: number }[]; readonly more: number }
   | {
       readonly by: readonly ValueCounted[];
@@ -243,11 +277,11 @@ export type MeasureRead = { readonly measure: Measure; readonly acts: ActsCounte
 export type MeasureNamed = { readonly asked: unknown } | { readonly calculation: string };
 /** The calculation isn't, to the letter, one of the recipes made here (`measureIn`). */
 export type NotAMeasure = "not_a_measure";
-/** Takes a measure and the column to tell it by (`null` for none, and for `consistency` and `reasons_repeated`, which tell
- *  their own; a column given for these is `measure_refused`), and answers what is behind it. Everything is counted by the
- *  evaluator over the table, whose rows never change, by recipes that begin with the measure's own `counted`: so it adds
- *  up to the calculation's result, whenever it is read, and nothing of it is kept. A table whose words are kept from the
- *  call is refused as `not_a_session`. */
+/** Takes a measure and the column to tell it by (`null` for none, and for `consistency` and `reasons_repeated`, which
+ *  tell their own; a column given for these is `measure_refused`), and answers what is behind it. Everything is counted
+ *  by the evaluator over the table, whose rows never change, by recipes that begin with the measure's own `counted`: so
+ *  it adds up to the calculation's result, whenever it is read, and nothing of it is kept. A table whose words are kept
+ *  from the call is refused as `not_a_session`. */
 // canon:ryy53v — Only the evaluator computes, and no stored number comes from a caller or a model
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export declare const readMeasure: Op<
@@ -258,8 +292,8 @@ export declare const readMeasure: Op<
 >;
 
 /** Takes the handle, the call's context, a calculation and a column or `null`, and returns the same for a package that
- *  prints one. It gives everything whatever the call: whoever answers a call with values or words from it asks first what
- *  is kept from that (`TableWhole.membersOnly` of `substrate/datasets`). */
+ *  prints one. It gives everything whatever the call: whoever answers a call with values or words from it asks first
+ *  what is kept from that (`TableWhole.membersOnly` of `substrate/datasets`). */
 export declare const measureFor: (
   likeCases: LikeCases,
   ctx: CallContext,
@@ -267,16 +301,21 @@ export declare const measureFor: (
   by: string | null,
 ) => Outcome<MeasureRead, CalculationUnknown | NotAMeasure | MeasureRefused>;
 
-/** Takes the handle, the call's context and a calculation, and returns whether its result tells how a duty's occurrences
- *  stand: any of its steps, or of those of a calculation it takes in, reads the column `state` of a frozen table of a
- *  duty's acts, by a recipe made here or a member's own. It is the one test by which whoever puts a figure into a
- *  case, a letter, a filing or a review copy leaves such a one out, saying so to the member (rule: how an act ended). */
+/** What a calculation goes by that bears on whether, and how, it may leave the team: `states`, how a duty's occurrences
+ *  stand; `people`, what a table of acts says of people's race, ethnicity, sex, age or the like. */
+export type ToldBy = { readonly states: boolean; readonly people: boolean };
+/** Takes the handle, the call's context and a calculation, and returns what it goes by: any of its steps, or of those
+ *  of a calculation it takes in, reads the column `state` of a frozen table of a duty's acts, or a column of one that
+ *  is `ofPeople`, by a recipe made here or a member's own. It is the one test by which whoever puts a figure into a
+ *  case, a letter, a filing or a review copy leaves out one of states, saying so to the member (rule: how an act
+ *  ended), and gives one of people only as the rule on them has it. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-export declare const tellsStates: (
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+export declare const whatItTells: (
   likeCases: LikeCases,
   ctx: CallContext,
   calculation: CalculationId,
-) => Outcome<boolean, CalculationUnknown>;
+) => Outcome<ToldBy, CalculationUnknown>;
 
 /** A column by which a measure may be asked: its name; the heading that a class has in the declared table it was read
  *  from, `null` for any other; and whether it gives people's race, ethnicity, sex, age or the like. */

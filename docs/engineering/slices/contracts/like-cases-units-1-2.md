@@ -4,7 +4,7 @@ Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (
 
 | Contract | Bytes |
 |---|---|
-| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 35,783 |
+| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 34,044 |
 | `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 33,120, then 40,446 |
 | `substrate/obligations`, by the same | 88,633, then 91,216; with what `claude/sm-b8-plans` adds, 93,481 (the diff applies there too) |
 
@@ -24,7 +24,7 @@ A second reader has read both without the reasons below; what that changed is in
 9. **A statement is no row kind of the record, and is not searched for.** A finding cites the passage. *Tradeoff:* a statement has no page of its own.
 10. **Nothing tells that a statement was left out for want of sight,** not to a package that asks either. *Turned down:* a mark (`unseen`) by which whoever prints a figure leaves it out: the figure left out would tell of the document, and what a hidden project holds counts for nothing elsewhere, and nothing says so (1023 (3)). *Tradeoff:* a figure on reasons may be printed though somebody in the team holds one more; it says in which documents it looked.
 11. **Words kept inside the team are marked for a member too** (`membersOnly`), so a table made of them is kept as they are; to anybody else the statement names its document alone.
-12. **It gives a feed** (`statementsChangedAfter`). *Why:* a frozen table stays as it was, and may say "none stated" of an act whose reason was found since.
+12. **It gives no feed.** *Why:* a frozen table that says "none stated" of an act whose reason was found since is told of by `frozenStands` of `substrate/datasets`, which hears of new acts and classes too; nobody else would read one.
 
 ## Unit 2: rulings
 
@@ -69,7 +69,7 @@ Within `substrate/obligations`, five places read `performance.moneyFacts` for wh
 - **Counted apart:** those on whose day the source wasn't in force (`obligationOf`, once for each day); `outside` (the rule asked nothing), `CONDITION_UNDETERMINED` (not known whether it asked), the other undetermined ones, `pending`, `discharged`.
 - **Sight:** each cell rests on `cites.document` of its statements, or `document` of a "none stated". Where one says `membersOnly`, the table is kept inside the team.
 - **The provision** is the power's or duty's own source (`obligationOf`), at its version.
-- **A stale table** is told by `statementsChangedAfter`; unit 3 decides who reads it.
+- **A stale table** is told by `frozenStands` (unit 3).
 - **An act taken back** still reads as decided: the event that reverses it (`substrate/time`) is told beside it, and is an act of its own.
 - **Unit 4** asks nothing of these packages: it reads tables.
 - **Decided, by the rebuild:** the table carries a duty's `state` under its own name, never as "followed", and never in one column with `decision`. The page says so now.

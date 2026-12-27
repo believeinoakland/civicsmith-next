@@ -1,5 +1,5 @@
 diff --git a/packages/slice/case-checks/contract.ts b/packages/slice/case-checks/contract.ts
-index 4d39f3821..256a28750 100644
+index 4d39f3821..7eb4b509a 100644
 --- a/packages/slice/case-checks/contract.ts
 +++ b/packages/slice/case-checks/contract.ts
 @@ -134,16 +134,17 @@ import type { QuestionReading } from "@civicsmith/slice-question-reading";
@@ -30,26 +30,37 @@ index 4d39f3821..256a28750 100644
  } from "./src/state.ts";
  
  // ---- starting ----
-@@ -815,6 +817,75 @@ export const registerDeterminations: (
+@@ -815,6 +817,87 @@ export const registerDeterminations: (
    given: DeterminationsForCases,
  ) => Outcome<true, DeterminationsRegistered> = registerDeterminationsImpl;
  
 +// ---- how often a policy was followed ----
 +
-+/** What `slice/policy-use` gives: `read`, every count that stands on one of these questions, as the context sees it, and
-+ *  those that can't be told whole (`usesForCase` there); and `stands`, whether nothing since could make one another
-+ *  (`useStands`), where `untold` makes a held case one that only `judgeCase` can tell of, as for a feed that names what it
-+ *  can't be compared with.
++/** What `slice/policy-use` gives: `read`, every count that stands on one of these questions, as the context sees it,
++ *  and those that can't be told whole (`usesForCase` there); `eventsOf`, the event of each determination, whichever
++ *  project's (`eventsDetermined`); and `stands`, whether nothing since could make one another (`useStands`), where
++ *  `untold` makes a held case one that only `judgeCase` can tell of, as for a feed that names what it can't be compared
++ *  with.
 + *
-+ *  A case states each count with its finding, over the determinations it states itself: of each act the one that rests on
-+ *  that finding, else the first of them by its id. So an outcome that may not leave the team is one that can't be told in
-+ *  the case's count too, and nothing says why. An event, counted or left out, that no document which may leave the team
-+ *  attests makes the whole count one that can't be told (`untold`), since its number would tell of it. Where no edition
-+ *  before states the finding, or an act's determination waits, the count waits too (`use_waits`). A value in a column is stated from the row that the case carries; where the table
-+ *  isn't carried, no count is made by its columns but one of people's race or the like, which is given as numbers, and the
-+ *  others are named among those by which nobody counted. Where an edition before gave such a one, and fewer than ten acts came, went
-+ *  or count otherwise since, the column isn't given, since the difference would tell of single persons, and the page leads to that edition. A document
-+ *  that a determination of an act rests on crosses as it does without a count. */
++ *  A case states each count with its finding, over the determinations it states itself: of each act the one that rests
++ *  on that finding, else the first of them by its id. So an outcome that may not leave the team is one that can't be
++ *  told in the case's count too, and nothing says why. An event, counted or left out, that no document which may leave
++ *  the team attests makes the whole count one that can't be told (`untold`), since its number would tell of it. Where
++ *  no edition before states the finding, or an act's determination waits, the count waits too (`use_waits`). A value in
++ *  a column is stated from the row that the case carries, of a table written for it (`UseStated.table` of
++ *  `slice/use-counts`); where that can't be carried, no count is made by its columns but one of people's race or the
++ *  like, which is given as numbers, and the others are named among those by which nobody counted. A document that a
++ *  determination of an act rests on crosses as it does without a count.
++ *
++ *  A column of people is told once in public (that package's rule), whichever project tells it. A case, one shown as a
++ *  review copy too, is composed and judged against every edition that `slice/publication` names as having told by such
++ *  a column (`editionsTellingOfPeople`): `eventsOf` gives the event of each determination that the edition states its
++ *  count over, and where one of them is an act of this case's count, the column isn't given, unless the acts and the
++ *  numbers would be the very same. One whose event can't be told any more is taken for one of these acts where that
++ *  count was of the same office's acts and the two periods meet. `judgeCaseNow` asks it again in the turn in which the
++ *  case becomes public, so of two prepared at once the second is void as the first comes out. It goes by what is public
++ *  alone. Of a case, a draft or a copy of another project that isn't public nothing is said to anybody, nor that a
++ *  figure was left out for it: that would tell of a project they may not see. */
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +// canon:8ghvb1 — Undetermined is a first-class answer
 +export type UsesForCases = {
@@ -94,11 +105,12 @@ index 4d39f3821..256a28750 100644
 +    readonly untold: readonly Id<"USE">[];
 +  }>;
 +  readonly stands: (mark: string) => "same" | "untold";
++  readonly eventsOf: (determinations: readonly Id<string>[]) => readonly (Id<string> | null)[];
 +};
 +/** What counts are given is already registered. */
 +export type UsesRegistered = "uses_registered";
-+/** Takes the handle and what `slice/policy-use` gives, and registers it; there is one. Until it is, no case is prepared,
-+ *  since a count might be left out in silence. */
++/** Takes the handle and what `slice/policy-use` gives, and registers it; there is one. Until it is, no case is
++ *  prepared, since a count might be left out in silence. */
 +// canon:8ghvb1 — Undetermined is a first-class answer
 +export const registerUses: (checking: Checking, given: UsesForCases) => Outcome<true, UsesRegistered> =
 +  registerUsesImpl;

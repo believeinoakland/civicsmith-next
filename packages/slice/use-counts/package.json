@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@civicsmith/found-rule-questions": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },

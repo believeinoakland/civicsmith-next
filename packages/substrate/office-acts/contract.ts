@@ -165,7 +165,7 @@ export declare const startOfficeActs: (
  *  expunged, or a file of it gave way, what was read there, which nobody is shown by then: of a statement its words, the
  *  passage, the decision and the day, and why it was withdrawn; of a member's word that a document states none, the
  *  document; and a proposal that cites it, whole. What stays says of which act and part it was, who made it and when, and
- *  is answered to nobody. `statementsChangedAfter` tells once of each that stood as withdrawn. What was read in the copy
+ *  is answered to nobody. What was read in the copy
  *  stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -535,34 +535,3 @@ export declare const setAsideOfficeActsProposal: Op<
   ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown,
   "authored"
 >;
-
-// ---- what changed ----
-
-/** A position in the feed below. Positions only increase, and follow the clock, so that a team's copy put back goes on
- *  past every position read before; none is shown to anybody. */
-export type StatementPosition = Branded<number, "StatementPosition">;
-
-/** What was done to a statement, or to a member's word that a document states none (`none`), of which act and part, and
- *  when. One is told as withdrawn too once the document it was read in is expunged or purged, or the file it was read in
- *  gave way. */
-export type StatementChanged = {
-  readonly position: StatementPosition;
-  readonly at: Instant;
-  readonly statement: StatementId;
-  readonly act: ActHeld;
-  readonly part: ActPart;
-  readonly none: boolean;
-  readonly did: "recorded" | "withdrawn";
-};
-
-/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
- *  in order what was stated and withdrawn; and `next`, the position to read after: the one given where nothing followed.
- *  What was only proposed is not told. A table frozen before stays as it was frozen, and may say "none stated" of an act
- *  whose reason was found since: by this whoever keeps one learns so. Internal: it applies no sight, so whoever reads it
- *  asks `saidOfActs` before anything is shown or counted. */
-// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
-export declare const statementsChangedAfter: (
-  acts: OfficeActs,
-  after: StatementPosition | null,
-  limit: number,
-) => { readonly changes: readonly StatementChanged[]; readonly next: StatementPosition | null };

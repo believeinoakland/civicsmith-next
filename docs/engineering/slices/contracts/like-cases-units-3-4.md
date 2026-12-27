@@ -1,12 +1,12 @@
 # Like cases, units 3 and 4: the contracts on paper
 
-Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md), after [units 1 and 2](like-cases-units-1-2.md). Nothing is built. Read on `main` at `35262cf58`, and against `claude/sm-b8-held` at `a3797bbbc`.
+Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md), after [units 1 and 2](like-cases-units-1-2.md). Nothing is built. Read on `main` at `35262cf58`. A second reader read both without the reasons below, and joined them with [what a government is held to](../port/owed/held-to.md); what that changed is in them.
 
 | Contract | Bytes |
 |---|---|
-| `substrate/datasets`, by [`like-cases-unit-3.diff`](like-cases-unit-3.diff) | 88,643, then 98,963 |
+| `substrate/datasets`, by [`like-cases-unit-3.diff`](like-cases-unit-3.diff) | 88,643, then 99,230 |
 | `substrate/people`, by the same (one read, `localitiesFor`) | 38,942, then 39,585 |
-| `substrate/like-cases`, new: [`contract.ts`](../../../../packages/substrate/like-cases/contract.ts) | 20,790 |
+| `substrate/like-cases`, new: [`contract.ts`](../../../../packages/substrate/like-cases/contract.ts) | 23,280 |
 
 The new contract type-checks. So does the diff; of the code of `substrate/datasets`, only the making of a `Table` (`src/datasets.ts`) then lacks `frozen`.
 
@@ -17,32 +17,34 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 1. **Two tables, the same columns, but for one:** `decision` for uses, `state` for a duty's acts, in no table together. *Why:* the first is what an office did, the second what the team matched; and whether a rule was followed is neither (990, 995).
 2. **`state` is `substrate/obligations`' own word.** The page's "met", "overdue" and the rest, never "followed". The table says for how many acts one that meets the duty is held.
 3. **`covered` stands in a column of its own** (`yes`, `no`, `not_told`): whether the source was in force on the act's day, by `obligationOf` at that day, and whether it is known that the duty takes the act in. *Why:* the occurrence doesn't say it, and the act must stay in the table, since `slice/policy-use` counts the very same acts. It is no outcome: "it asked nothing of this act" is the evidence's to say.
-4. **The table of a duty holds every dated event that sets it running, and nobody picks.** Those outside its condition, undated or canceled are numbers beside it, each as many as the call sees. *Why:* the acts are then those of `slice/policy-use`, and `actsOfTable` can be held against its own. A canceled event is no act there either.
+4. **The table of a duty holds every dated event that sets it running, and nobody picks.** Those outside its condition, undated or canceled are numbers beside it, and the table is seen only by who may see each of them. *Why:* the acts are then those of `slice/policy-use`, and `actsOfTable` can be held against its own. A canceled event is no act there either. **So it is with uses:** one with no known day, or canceled, is no row.
 5. **A duty that no event sets running is refused** (`duty_without_acts`). *Why:* that a yearly report never came is no act; nobody decided, on nobody. *Tradeoff:* yearly duties can't be compared so.
 6. **Three answers on the reason, in a column that is never empty** (`reason_said`), beside the words. *Why:* the grammar can't ask whether a cell is empty; an empty one is only set aside.
 7. **`month` and `year` are columns.** *Why:* "by period" is then a plain grouping; combining over a period, as for money, would ask the member for a resolution. *Tradeoff:* no fiscal year; whoever wants one freezes for its days.
 8. **The column `kind` is called `act`.** *Why:* `found/calc` takes a column named `kind`, `phase`, `stage`, `basis`, `currency` or `period` for an axis of money, and refuses to add counts over rows that differ in it (`sum_mixed_kind`). Consistency by kind of act would be refused with today's name.
 9. **The class is one the member picks for the table:** kind of entity, sector, locality, or a column of a declared table joined by an identifier or a crosswalk. So race, ethnicity, sex, age or the like come only from a captured document (`7cyfr6`), "not stated" for the rest (`7xt021`). *Tradeoffs:* a sector has no days, so it is that of the day of freezing; a table's row says of no day; an age worked out from a birth date isn't offered.
-10. **The member says whether that column gives race or the like** (`ofPeople`), and it is kept with the column. *Why:* a heading can't be trusted to tell, and what leaves the team hangs on it. *Tradeoff:* a wrong "no" goes unmarked until somebody freezes anew; unit 6's look must show the column.
+10. **A column of a table that classes persons counts as one of race or the like** (`ofPeople`), whatever the member says; of bodies, the member says it. *Why:* a heading can't be trusted to tell, and by a wrong "no" a published case would tell each applicant's race. *Tradeoff:* a harmless class of persons, such as their council district from a list, is told outside by joined numbers too; a locality, a kind or a sector isn't one of these.
 11. **The relationship is the kinds of line held that day** between a subject and a decider or the office; undetermined where only a line of uncertain days is held; never a declared tie, nor who a source is.
-12. **What a table is seen by:** besides the acts and powers, each document that states a reason, a decision, that none is stated, an amount behind the condition, a line or a class. "Not looked for", "none held" and "not stated" rest on nothing: they are so as the member who froze it saw the record. *Why:* else a table's being hidden would tell that a line exists.
+12. **What a table is seen by:** besides the acts and powers, each document that states a reason, a decision, that none is stated, how the source stood that day, an amount behind the condition, a match and what else a `state` rests on, a line or a class; and each act told beside the rows, since its number would tell of it. "Not looked for", "none held" and "not stated" rest on nothing: they are so as the member who froze it saw the record. *Why:* else a table's being hidden would tell that a line exists.
 13. **A table with a kept reason or class is kept whole.**
 14. **Nothing is left out of these cells,** unlike a declared table's: a reason is a quotation, and one with a mark in it would match no other. Unit 6 covers them.
-15. **A frozen table stays, and `frozenStands` works it out anew when asked.** *Turned down:* a reader of `statementsChangedAfter`, which would hear of reasons alone, and not of new acts, lines or classes. So that feed has no reader now: whoever codes unit 1 leaves it out, unless unit 6 asks for it.
+15. **A frozen table stays, and `frozenStands` works it out anew when asked.** *Turned down:* a feed of `substrate/office-acts`, which would tell of reasons alone, and not of new acts, lines or classes; so it has none.
 16. **The grade doesn't move** by a reason, a class or a line (`4x1he7` as it stands). Each stands with its own source.
+17. **How many such acts nobody linked to a power is told beside a table of uses** (`unlinked`). *Why:* a use is linked by a member, so whoever links only the denials would have an office that always denies. *Tradeoff:* one more look through the office's events as it is frozen, and an act may be no use of any power held.
+18. **A decider and a subject stand by their ids,** and two in one cell are one value. *Why:* two people may have one name. *Tradeoff:* what two decided together isn't among what either did.
 
-**`actsOfTable`, asked by held-to: taken in,** with three differences. It says besides which table it is and of which powers or duty, since `slice/policy-use` must refuse another duty's (`table_not_of_acts`). `called` is `null` but for a class read from a document's column: the names of the others are the interface's words, so `slice/policy-use` fills its `SharedColumn.called` from its own. And the day, the reason and `covered` aren't among the columns.
+**`actsOfTable`, asked by held-to: taken in,** with `namesPersons`, and with three differences, which `slice/policy-use` has taken over. It says besides which table it is and of which powers or duty, since `slice/policy-use` must refuse another duty's (`table_not_of_acts`). `called` is `null` but for a class read from a document's column: the names of the others are the interface's words, which `columnCalled` of `slice/use-counts` gives. And the day, the reason and `covered` aren't among the columns.
 
 ## Unit 4: rulings
 
 1. **It holds nothing.** `composeMeasure` makes the recipe, the member gives it to `createCalculation`, and `readMeasure` counts the groups again out of the same table, whose rows never change. *Why:* one engine, one holder of results (`fwyep3`). A calculation is known for one of these by its recipe, to the letter (`measureIn`); one of a member's own is a calculation like any other.
 2. **Every act stands in one line:** counted, or apart, with why, and the lines add up to all. Shown before any result. *Why:* "12 of 20" says little where of 300 nobody looked.
-3. **Consistency:** of the acts that have at least one like, how many ended in their group's commonest way. An act with no like is counted apart. The decision `other` is left out of it, since two such may mean different things. *Tradeoff:* it says nothing of whether the common way was right.
-4. **Before and after are two shares, side by side, and no word on whether they differ.** *Why:* a comparison of rounded shares says "can't be told" of two equal thirds, and the reading is the member's.
-5. **Reasons missing are counted among the acts in whose documents somebody looked.** Repeated reasons are counted whether one document says it or thirty: the wordings are shown with their numbers.
+3. **Consistency:** of the acts that have at least one like, how many ended in their group's commonest way. An act with no like is counted apart. The decision `other` is left out of it, since two such may mean different things. *Tradeoffs:* it says nothing of whether the common way was right. And two like cases that ended in two ways give one half, though neither was treated as the other: so how many groups have no commonest ending, with their acts, stands beside the share (`tied`), and it is never called how evenly an office acts. The grammar can't leave such groups out.
+4. **Before and after are two shares, side by side, and no word on whether they differ.** *Why:* a comparison of rounded shares says "can't be told" of two equal thirds, and the reading is the member's. The day is the member's too, so nothing here says that a norm changed on it; a case says that by the norm's own days.
+5. **Reasons missing are counted among the acts in whose documents somebody looked.** Repeated reasons are counted whether one document says it or thirty: the wordings are shown with their numbers. It goes by all that is stated of an act together, as it was copied.
 6. **Those that ended otherwise are told of one group at a time,** by any column, each beside all acts of the group. *Why:* the grammar can't say it for all groups at once (below). *Tradeoff:* a member with many small groups goes through them one by one, or asks for the share of an ending over all acts. Adding a step to the grammar for it isn't worth what it costs now: a new method version, in the evaluator, the spreadsheet and the checker that strangers run.
 7. **No list is ordered by a share, and no group has a percentage.** They stand in the order of the values' text. *Why:* a list of deciders by how often they deny is a ranking of people (`0wghqb`, `y0yphv`).
-8. **A measure over a duty's states stays inside the team** (`tellsStates`), whoever made the recipe. *Why:* see below.
+8. **A measure over a duty's states stays inside the team** (`whatItTells`), whoever made the recipe. The same read says whether a figure goes by a column of race or the like. *Why:* see below.
 
 ### Beside `slice/use-counts` and `slice/policy-use`
 
@@ -52,9 +54,8 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 | What an office decided: shares, consistency, reasons, waivers | `substrate/like-cases` | what documents state of each use |
 | For how many acts of a duty one that meets it is held | `substrate/like-cases`, inside alone | matches, which are members' |
 | Which acts a duty has in a period | `occurrencesFor` alone | both ask it |
-| What is told outside of fewer than ten people | `slice/use-counts` alone | |
+| What is told outside of fewer than ten people | `groupsOutside` of `slice/use-counts` alone | any numbers of a table's acts |
 
-- *Asked of `claude/sm-b8-held`:* the rule on fewer than ten, now inside `countUse`, as a function of its own, so that unit 6 puts these measures' numbers through the same one.
 - *The two may name different acts* where the member who froze the table sees one that doesn't count for the project. `slice/policy-use` then says that the table isn't of its acts, as it does today.
 
 ## The six recipes, written out
@@ -127,7 +128,12 @@ the others, by a column C, beside all
 - **Before any result:** `acts.apart`, `reason_not_looked_for` first, and `beside`.
 - **The others:** a group of `consistency` with a `commonest`, then `outcome_share` `within` its values, `ended` every other ending of the list.
 - **A stale table:** `frozenStands`, asked when a member opens it.
-- **A case:** `measureFor` for the numbers behind a calculation, asked with the case's own context; `tellsStates` before any figure is taken in, whoever made it; `ofPeople` with the rule on fewer than ten; `Table.frozen` for which powers and days. A frozen table's reasons may hold an address or a number, and words that the document's text doesn't show (`inText` of `substrate/office-acts`): the look covers both.
+- **A case,** in this order:
+  - `whatItTells` before any figure is taken in, whoever made it. One over states is left out, and the member is told. One by a column of race or the like that is no measure made here is left out too, since its numbers can't be put through the rule.
+  - *The words* of a measure come from its recipe (`measureIn`), and not from the terms alone, which are a member's. With it stand `ActsCounted` whole, `tied`, both shares of before and after, which powers and days (`Table.frozen`), the table's columns by which nobody measured, and that there may be other acts that this doesn't have.
+  - *By race or the like:* the numbers of `measureFor` go through `groupsOutside`; of `consistency` by such a column the share alone is given, and no group; a figure `within` one value only where that value is told by itself; and all of it once in public, by the events of `actsOfTable` (ruling 17 of [held-to](../port/owed/held-to.md)).
+  - *The table it carries* has the columns the recipe reads and no other, names in the place of ids, and never one of race or the like, or `state`. Without a column the recipe reads, the checker says that it can't compute it again.
+  A frozen table's reasons may hold an address or a number, and words that the document's text doesn't show (`inText` of `substrate/office-acts`): the look covers both.
 - **"Followed"** comes only from `slice/use-counts`.
 
 ## Canon, for Arch
