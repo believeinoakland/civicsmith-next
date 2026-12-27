@@ -198,8 +198,10 @@ export const Cases = casesObject({
         ...early,
         seq: 1000,
         capture: digest("early"),
+        hops: JSON.stringify(letter.receipt.hops),
         cut_from: null,
         container_receipt: null,
+        made_from: null,
       });
       value(await cutting(w, [zip.receipt]));
       const [cut] = reading(w, digest("letter"));

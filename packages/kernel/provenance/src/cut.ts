@@ -29,6 +29,7 @@ import { hostOf } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { browserWhole, text } from "./rows.ts";
+import { hopsWhole } from "./sources.ts";
 import { DETERMINATIONS, DIRECTIONS, GIVERS, RECEIPTS } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
@@ -45,13 +46,14 @@ export function cameAt(row: Row): string | null {
  *  containers were listed, by the hops alone. */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 function cutFrom(own: Transaction, arrival: Row): readonly Row[] {
-  const hops = hopsOf(arrival);
+  const whole = (row: Row) => hopsWhole((statement) => runIn(own, statement), row);
+  const hops = whole(arrival);
   const chain = json(hops);
   const early = runIn(
     own,
     sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.container_receipt IS NULL AND r.depth > ${arrival.depth ?? 0} AND (EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${text(arrival, "document")}) OR coalesce(json_array_length(r.cut_from), 0) < r.depth)`,
   ).filter((row) => {
-    const its = hopsOf(row);
+    const its = whole(row);
     return its.length > hops.length && json(its.slice(-hops.length)) === chain;
   });
   const from = JSON.stringify([arrival, ...early].map((row) => Number(row.seq)));
@@ -181,7 +183,7 @@ export function cutReceiptAddress(
     }
   }
   const wordsCut = (words: string): string => (longer.some((address) => isSameAddress(words, address)) ? kept : words);
-  // A redacted copy states its original by the bytes alone, so whose copy it is only the caller can tell.
+  // What a redacted copy is reached by here is the caller's word: its original's receipt says nothing of it.
   for (const copy of given()) {
     if (cameAt(copy) !== null) continue;
     for (const row of [copy, ...cutFrom(own, copy)].map(reach)) {

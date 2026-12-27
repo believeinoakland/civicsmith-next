@@ -14,6 +14,7 @@ import {
 import type { Provenance } from "../contract.ts";
 import { holdsBytes } from "./holding.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
+import { forgetDigests } from "./sources.ts";
 import {
   DETERMINATIONS,
   DIRECTIONS,
@@ -54,6 +55,7 @@ export function forgetFile(
     for (const { write_order: _, ...row } of held)
       if (row.capture !== capture) must(append(own, table, row), "a row that stays");
   }
+  forgetDigests(own, document, capture);
   const receipts = runIn(
     own,
     sql`SELECT seq FROM ${RECEIPTS} WHERE document = ${document} AND capture = ${capture} ORDER BY seq`,

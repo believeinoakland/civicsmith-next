@@ -99,7 +99,10 @@ export const PARTS = table(
  *  step), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside
  *  none, and in a row written before the fifth step), and the number of the receipt whose giver it repeats, the first
  *  of its containers' that repeats none (`null` for the same, and in a row written before the sixth step), by which a
- *  giver put back finds the files cut before it came, whatever was removed in between. So that it can be exported, it
+ *  giver put back finds the files cut before it came, whatever was removed in between, and the documents it was made
+ *  from, as a JSON list from the innermost out: its containers, and what the outermost, or it itself, is a redacted copy
+ *  of, came with as a page's part, or was kept from as rows of a register (empty for none; `null` in a row written before
+ *  the seventh step, whose hops hold their digests). The hops state no digest of theirs: each is in `SOURCE_DIGEST`. So that it can be exported, it
  *  says that a giver, the words on a record made or obtained in person, or a directing act is withheld and never
  *  which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
@@ -134,6 +137,7 @@ export const RECEIPTS = table(
         sql`CREATE INDEX ${t}_by_giver ON ${t} (giver_receipt)`,
       ],
     },
+    { step: 7, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made_from TEXT`] },
   ],
 );
 
@@ -168,6 +172,24 @@ export const DIRECTIONS = table(
     ]),
     { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN varied TEXT`] },
   ],
+);
+
+/** The digest of each document that a receipt says its capture was made from, by the receipt's number and that document's
+ *  place among them (`made_from`). A row is that other document's, and goes with it: by its purge, its expunging, or the
+ *  giving way of that file. It leaves no tombstone, which would travel, and tell of a document removed as confidential
+ *  that something was made from it. The receipt says still which document it was, and the record what became of that. An
+ *  export carries it for administrators only, since it ties a receipt to a document that its readers may not see. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const SOURCE_DIGEST = table(
+  "source_digest",
+  "administrators_only",
+  ["receipt", "nth"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (receipt INTEGER NOT NULL, nth INTEGER NOT NULL, document TEXT NOT NULL, sha256 TEXT NOT NULL, PRIMARY KEY (receipt, nth))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ]),
+  "mutable",
 );
 
 // The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches. It travels, for
@@ -267,6 +289,7 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze
     RECEIPTS,
     GIVERS,
     DIRECTIONS,
+    SOURCE_DIGEST,
     RECEIPT_COUNT,
     DETERMINATIONS,
     RAISED,

@@ -25,6 +25,7 @@ import type {
 } from "../contract.ts";
 import { isOverHttp } from "./chain.ts";
 import { withheldAct } from "./direction.ts";
+import { hopsBare, type Source, sourcesOf } from "./sources.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the number of the one whose giver it repeats (its own where it
@@ -32,7 +33,7 @@ import { DIRECTIONS, GIVERS } from "./tables.ts";
  *  containers it lies inside, with the document of each, the innermost first, and the document of the page whose fetch
  *  it states, if any. How it was fetched is kept apart from the
  *  receipt, naming the act that directed it, so no held receipt is answered to a caller before `receiptSeen` has judged
- *  that act. */
+ *  that act; and so is what the capture was made from, with the digests, which the hops here state none of. */
 export type HeldReceipt = {
   readonly seq: number;
   readonly giverReceipt: number;
@@ -41,7 +42,8 @@ export type HeldReceipt = {
   readonly cutFrom: readonly Id<string>[];
   readonly page: Id<string> | null;
   readonly fetch: Fetch | null;
-  readonly receipt: Omit<Receipt, "fetch">;
+  readonly sources: readonly Source[];
+  readonly receipt: Omit<Receipt, "fetch" | "madeFrom">;
 };
 
 /** A text column of a row, or a defect. */
@@ -221,8 +223,8 @@ export const isAddressCut = (held: { readonly address: string | null; readonly h
   held.address === null && held.hops[0]?.asserts.locator.locator === "address";
 
 /** Reads a receipt's row with what it withholds. */
-function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
-  const hops = JSON.parse(text(row, "hops")) as Hop[];
+function receiptOf(row: Row, { giver, direction }: Withheld, sources: readonly Source[]): HeldReceipt {
+  const hops = hopsBare(JSON.parse(text(row, "hops")) as Hop[], whole(row, "depth"), sources);
   const seq = whole(row, "seq");
   return {
     seq,
@@ -232,6 +234,7 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
     cutFrom: Object.freeze((jsonOrNull(row, "cut_from") as Id<string>[] | null) ?? []),
     page: textOrNull(row, "page_document") as Id<string> | null,
     fetch: frozen(fetchWhole(jsonOrNull(row, "fetch") as FetchSeen | null, direction)),
+    sources: frozen(sources),
     receipt: frozen({
       capture: text(row, "capture") as Sha256Hex,
       document: text(row, "document") as Id<string>,
@@ -257,8 +260,8 @@ function directionOf(row: Row): Direction {
     : { directed: "act", kind: "run", act, varied };
 }
 
-/** Reads receipts' rows, in the order given, each with its giver and its directing act, which the query given reads
- *  from the tables they are kept in. */
+/** Reads receipts' rows, in the order given, each with its giver, its directing act and the digests of what it was made
+ *  from, which the query given reads from the tables they are kept in. */
 export function receiptsWhole(
   query: (statement: Statement) => readonly Row[],
   read: readonly Row[],
@@ -278,9 +281,11 @@ export function receiptsWhole(
       sql`SELECT seq, kind, act, varied FROM ${DIRECTIONS} WHERE seq IN (SELECT value FROM json_each(${seqs}))`,
     ).map((row): [number, Direction] => [whole(row, "seq"), directionOf(row)]),
   );
+  const sources = sourcesOf(query, read);
   return read.map((row) => {
     const seq = whole(row, "seq");
-    return receiptOf(row, { giver: givers.get(seq) ?? null, direction: directions.get(seq) ?? null });
+    const withheld = { giver: givers.get(seq) ?? null, direction: directions.get(seq) ?? null };
+    return receiptOf(row, withheld, sources.get(seq) ?? []);
   });
 }
 

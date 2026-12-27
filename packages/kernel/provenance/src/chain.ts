@@ -26,12 +26,13 @@ import type {
   StatedGiver,
   UnnamedSender,
 } from "../contract.ts";
+import type { Source } from "./sources.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
  *  came from when received, how many containers it lies inside itself, with the document of each, its own first, the
  *  document of the page whose fetch it states, if any, whether the address it came at was cut back, the number of the
- *  receipt all this was read from, and that of the one whose giver it repeats, which is its own where it repeats
- *  none. */
+ *  receipt all this was read from, that of the one whose giver it repeats, which is its own where it repeats
+ *  none, and what it was made from itself, whose digests its hops state none of. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
@@ -43,6 +44,7 @@ export type ContainerChain = {
   readonly addressCut: boolean;
   readonly receipt: number;
   readonly giverReceipt: number;
+  readonly sources: readonly Source[];
 };
 
 /** How the page a part was served with was fetched: from its source or from an archive. */

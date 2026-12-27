@@ -25,6 +25,7 @@ import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { couldSee, keepRemovals } from "./removals.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
+import { forgetDigests } from "./sources.ts";
 import {
   DETERMINATIONS,
   DIRECTIONS,
@@ -40,6 +41,7 @@ import {
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
 const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED, REMOVALS] as const;
 
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -64,6 +66,7 @@ export function expungeDocument(
   const { captures, parts } = digestsHeld(kernel, own, document);
   const first = firstHomed(own, document);
   const seenBefore = couldSee(kernel, own, ctx, document, ground);
+  forgetDigests(own, document, null);
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
     const removed = expunge(own, table, { document }, ground, ctx.caller, hold);

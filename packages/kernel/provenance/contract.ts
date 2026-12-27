@@ -72,6 +72,7 @@ import {
   removedElsewhere as removedElsewhereImpl,
   tellFileGone as tellFileGoneImpl,
 } from "./src/removals.ts";
+import { restateReceipts as restateReceiptsImpl } from "./src/sources.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
 import { weightOf as weightOfImpl } from "./src/weight.ts";
@@ -152,8 +153,10 @@ export type StatedAssertion = "stated";
  *  the id of the knock's receipt, which names no one; and `null` where that is not here (`GiverNotCarried`). The
  *  receipt's `source` says which. `at` is `null` where no time is asserted: for material someone gave, for a file of
  *  an imported case, and for a publisher reached through an archive that didn't say when it took the bytes, whose
- *  evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. Built by the system, never accepted
- *  from a caller. */
+ *  evidence, of the kind `archive_claim`, then gives `archived_at` as `not_told`. `sha256` is `null`, and the evidence
+ *  hasn't the digest it states otherwise (`container`, `original`, `page`, or `file` of a register's file that a document
+ *  holds), where that is the digest of another document than the receipt's own and the call isn't told it: the receipt's
+ *  `madeFrom` says so. Built by the system, never accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -161,7 +164,7 @@ export type StatedAssertion = "stated";
 export type Hop = {
   readonly who: string | null;
   readonly asserts: {
-    readonly sha256: Sha256Hex;
+    readonly sha256: Sha256Hex | null;
     readonly locator: Locator | InHandNotCarried;
     readonly at: Instant | null;
   };
@@ -393,7 +396,8 @@ export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
  *  and giver of that document of the container, and nothing of another document of the same bytes. A file is therefore
  *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). A container may yet be limited
  *  to a project whose material is kept from a caller (`Sight.keptAway`) who sees the file: to that caller the file's
- *  receipt is absent, as it is where the container is no longer held. Opening the file's document to the team later
+ *  receipt is absent, as it is where the container is no longer held. The digest of a container is told only to whoever
+ *  may see that document of it (`SourceStated`). Opening the file's document to the team later
  *  opens those facts too, to every caller, which its owner weighs before the release. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:wtjztg — The evidence stays shared, with named exceptions
@@ -432,9 +436,9 @@ export type ServedWithPage = {
 /** The capture is a redacted copy of another: the original's digest and its document; whether Civicsmith made the copy
  *  or a member did with a tool of their own; the member whose act it was, or, where the act was on another document, the
  *  package that made the copy, since no reader is told whose that was; when; and each removal's class and reason,
- *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and the original's
- *  digest, and nothing else of the original: not its document, its address, its giver or its custody. The copy may so
- *  be homed where more callers see it than see the original. */
+ *  neither of which holds what was removed. Its receipt tells whoever may see the copy these, and nothing else of the
+ *  original: not its document, its address, its giver or its custody; and its digest only to whoever may see the original
+ *  too (`SourceStated`). The copy may so be homed where more callers see it than see the original. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export type Redacted = {
@@ -477,7 +481,7 @@ export type ImportedEdition = {
  *  was served or given; and the headings dropped. Where it was read at its source, `locator` is that address, `fetch`
  *  how it was had and `servedBy` the host that served it; where it was read from a document of the record, `fetch` and
  *  `servedBy` are `null`, and `fromDocument` is that document, whose own receipt says where it came from: that is never
- *  told in this one's hops, which name its digest alone. The receipt never says by what filter the rows were chosen. */
+ *  told in this one's hops, which name its digest alone, to whoever may see that document. The receipt never says by what filter the rows were chosen. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type PartOfRegister = {
@@ -542,12 +546,46 @@ export type ContentAuthority = Determined | Undetermined;
 
 // ---- receipts ----
 
+/** The digest of the document that a receipt's capture was made from, as it was then. */
+export type SourceDigest = { readonly said: "digest"; readonly sha256: Sha256Hex };
+/** That document was removed for good, and its digest with it: on what ground, without the order or the demand, and the
+ *  day, `YYYY-MM-DD` by UTC. `ground` is `null` where the document stays, and only the file went that the capture was
+ *  made from (`forgetFile`): on what ground is told to nobody there. */
+export type SourceRemoved = {
+  readonly said: "removed";
+  readonly ground: ExpungeGround["ground"] | null;
+  readonly on: string;
+};
+/** Nothing is told of that document: alike where the call may not see it, held or not, where it could not and it was
+ *  removed as confidential, and where a purge took it. */
+export type SourceNotTold = { readonly said: "not_told" };
+/** The digest isn't held, and the record, which holds the document, tells of nothing that would have taken it: no act of
+ *  this program did, so the receipt can't be relied on for it. */
+export type SourceUndetermined = { readonly said: "undetermined" };
+
+/** What a receipt says of a document that its capture was made from, for the call that reads it: the container a file
+ *  was cut from, the original of a redacted copy, the page a part came with, or the document that holds the register's
+ *  file of which rows were kept. The digest is that other document's, and is kept with it: it goes in the transaction that
+ *  removes the document or that file, by that document's own litigation hold, and no row of the receipt is written then.
+ *  So a receipt whose digest went is as sound as before, by any check of rows, in an export and in a copy put back too;
+ *  and who made the copy, when, and what was covered stay. Of a document removed as confidential only whoever could see it
+ *  is told; on the other three grounds, whoever sees the receipt, since what was made from it may hold the same. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type SourceStated = SourceDigest | SourceRemoved | SourceNotTold | SourceUndetermined;
+
 /** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to and the route;
  *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
  *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
  *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
  *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
  *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
+ *  `madeFrom` is what is said of each document the capture was made from, the innermost container first, and last what the
+ *  outermost, or the capture itself, was redacted from, came with or was kept from; empty for one made from none, a
+ *  register's part fetched at its source included, whose file's digest is a fact of that fetch.
  *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
  *  part its page's fetch, but for the address the part itself was fetched from, and without the one from which a run
  *  made the page's. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy, or a file
@@ -574,6 +612,7 @@ export type Receipt = {
   readonly evidence: EvidenceClass;
   readonly authority: ContentAuthority;
   readonly addressCut: boolean;
+  readonly madeFrom: readonly SourceStated[];
 };
 
 /** The document given for the unpacked capture's container is no home of the container, or has no receipt of it the
@@ -751,8 +790,8 @@ export const beginsWithAddress: (reason: string) => boolean = beginsWithAddressI
  *  or no scheme named, in whichever letter case its host is, encoding its characters are in or order its query has,
  *  with or without empty parts of the query and a slash that closes the path or a part of the query, without the
  *  address' own login or `#` part, and with a `#` part of its own that holds no space, unless the address names its
- *  page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt names its original
- *  by the bytes alone, which may have other homes, so a copy that isn't given keeps its reasons: the caller gives each
+ *  page by one (`#/`, `#!`). Whatever holds more words stays, being its author's. A copy's receipt tells nobody
+ *  which document its original is, so a copy that isn't given keeps its reasons: the caller gives each
  *  copy of what it cuts. A determination keeps its number too, so `authoritiesDetermined` doesn't tell it again. All
  *  else a receipt states stays, its number too; or refuses, writing nothing. Every other receipt keeps its address,
  *  another arrival of the same document or of the same bytes included: which arrivals a mark reaches is the caller's to
@@ -1135,8 +1174,9 @@ export type DocumentUnheld = "document_unheld";
  *  ground is refused; the other three proceed, and each tombstone says what was answered, from which the package that
  *  keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's op does. A
  *  file cut from the document as a container is a document of its own: its receipts, which state the container's hops
- *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays, and
- *  states the original's digest. Another document of the same bytes stays with its own rows, and beside each that is a
+ *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays too. The
+ *  digest of the document that such a receipt states, or that of a page's part or of a register's rows, goes with the
+ *  document, whatever hold stands on theirs (`SourceStated`). Another document of the same bytes stays with its own rows, and beside each that is a
  *  home of them it is kept that they were removed elsewhere, on what ground and when, and never from which document
  *  (`removedElsewhere`); on the confidential ground, also which projects that document was limited to. A number a removed row
  *  held is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
@@ -1144,6 +1184,7 @@ export type DocumentUnheld = "document_unheld";
  *  defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p832q6 — No transaction spans two scopes
@@ -1214,7 +1255,8 @@ export const tellFileGone: (
  *  file another has just taken the place of (`replaceOriginal` of `kernel/record`, in this same transaction), the capture
  *  that went, being itself a copy that had taken the place of an earlier file, and what the litigation hold's check
  *  answered of the document; and removes all that is kept of the document by that capture: its register row, its parts, its
- *  receipts, what was determined of it, and what was told of its removal elsewhere; on the ground and by the member of the
+ *  receipts, what was determined of it, what was told of its removal elsewhere, and its digest in the receipt of whatever
+ *  was made from it (`SourceStated`); on the ground and by the member of the
  *  act the change followed, leaving tombstones, none of which states the capture. So the bytes are known as the document's
  *  no more. It is called before the capture that stands now is registered. The file that a document came as stays known
  *  (`Homed.emptied`): to name that one, or one that the document holds, is a defect and throws. */
@@ -1228,6 +1270,32 @@ export const forgetFile: (
   capture: Sha256Hex,
   hold: HoldAnswer,
 ) => void = forgetFileImpl;
+
+/** A document whose receipts were recorded before a digest was kept with the document it is of, one that it was made
+ *  from, expunged since or whose file gave way, and what the litigation hold's check answered of the first. */
+export type Restating = {
+  readonly document: Id<string>;
+  readonly source: Id<string>;
+  readonly hold: HoldAnswer;
+};
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, and a restating;
+ *  and writes each such receipt anew, at its number, as one recorded now is, without the digest of anything that is held
+ *  no more, all else as it was; or refuses, and writes nothing. Its row held that digest itself, so this is an expunging
+ *  of a row of the document's own: on the ground and by the member of the act that removed the source, leaving a
+ *  tombstone that names the receipt's number, and by the document's own litigation hold, under which, or where it can't
+ *  be told whether one stands, the confidential ground is refused. A receipt recorded since, or that isn't made from the
+ *  source, stays as it is, so the same again changes nothing. How such a receipt reads is the same before and after. A
+ *  source that is held whole is a defect and throws. It is for the package that removes documents, once for each
+ *  document made from one that was removed. Internal: it applies no sight. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const restateReceipts: (
+  provenance: Provenance,
+  tx: Transaction,
+  restating: Restating,
+) => Outcome<true, HoldInPlace | HoldUnknown> = restateReceiptsImpl;
 
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
  *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that

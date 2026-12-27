@@ -14,7 +14,7 @@ import type {
 } from "../contract.ts";
 import { Kernel, rows, seenBy, sightValues } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { heldReceiptsOf } from "./receipts.ts";
+import { heldReceiptsOf, receiptSeen } from "./receipts.ts";
 import { determinationOf } from "./rows.ts";
 import { DETERMINATIONS, REGISTER } from "./tables.ts";
 
@@ -117,13 +117,14 @@ export function weightOf(
   const receipts = heldReceiptsOf(kernel, ctx, capture);
   const sourceAuthority = authorityOf(kernel, ctx, capture);
   if (receipts.length === 0 || sourceAuthority === null) return refuse("capture_unseen");
-  const chainIntegrity = receipts.map(
-    ({ fetch, receipt }): ChainIntegrity =>
+  const chainIntegrity = receipts.map(receiptSeen(kernel, ctx)).map(
+    (receipt): ChainIntegrity =>
       Object.freeze({
         document: receipt.document,
         route: receipt.route,
         fetched: receipt.fetched,
-        signedInAs: fetch?.signedInAs ?? (receipt.source?.source === "own_browser" ? receipt.source.signedInAs : null),
+        signedInAs:
+          receipt.fetch?.signedInAs ?? (receipt.source?.source === "own_browser" ? receipt.source.signedInAs : null),
         hops: receipt.hops,
         length: receipt.hops.length,
         stated: receipt.hops.filter((hop) => hop.binding === "stated").length,
