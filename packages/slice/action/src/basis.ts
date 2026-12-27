@@ -175,7 +175,7 @@ export function statesOf(
       kept.push({ determination, norm: norm.norm, portion: norm.portion, gave: worked.states.is });
       continue;
     }
-    const why = reasonOf(stated as OffendingItems);
+    const why = reasonOf(stated);
     none(why, why === "not_publishable" ? [...inTheWay].filter((id) => isNamed(state, ctx, project, id)) : []);
   }
   const carried = new Set<string>(kept.map(({ determination }) => determination));
