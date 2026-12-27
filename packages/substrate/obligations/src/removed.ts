@@ -19,7 +19,7 @@ import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
-import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
+import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
 import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
@@ -168,7 +168,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
  *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
- *  matched to them, or paid them with, without which one is met no more. */
+ *  matched to them, or paid them with, and the calculations that measured them, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
   const letters = gaveWayIn(state, ctx);
@@ -184,6 +184,10 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
   const meeting = state
     .rows(sql`SELECT DISTINCT event, payment FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
     .flatMap((match) => matchedRemoved(state, ctx, match));
+  const measuring = [...state.slots.evidence.values()].flatMap((source) => {
+    const read = source(ctx, { obligation: text(row.id) as ObligationId, occurrence: null });
+    return read.ok ? read.value.removed : [];
+  });
   const texts = textsOf(row);
   const rests = state
     .rows(
@@ -194,6 +198,7 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
     ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
     ...starting,
     ...meeting,
+    ...measuring,
   ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */

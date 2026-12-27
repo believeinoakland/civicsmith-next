@@ -341,7 +341,7 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
 /** Takes the handle, and answers the source `substrate/obligations`' `registerOccurrenceEvidence` is filled with,
  *  under the name `analysis`: the accepted calculations that name the occurrence as what they measure, each with the
  *  date its terms state it measures, its grade and whether it is stale; one with any input the call may not see is
- *  answered as absent. */
+ *  absent; and in `removed`, what went (`Staled`). */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
@@ -949,6 +949,9 @@ export const readCalculation: Op<
   "look"
 > = core.readCalculation;
 
+/** `removed`, on the first page, is what went of the whole list, as `Staled` has it. */
+export type CalculationPage = Page<Calculation> & Pick<Staled, "removed">;
+
 /** Takes a project the calculations name as their focus or an input they name (one of the two), a position and a
  *  limit (at most 500), and answers a page of calculations the call may see whole, in the order they were made. A
  *  position is one the read answered, and tells nothing of what was withheld. */
@@ -960,7 +963,7 @@ export const calculationsOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Calculation>,
+  CalculationPage,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = core.calculationsOf;

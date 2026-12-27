@@ -107,14 +107,16 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   powers_of: {
-    purpose: "Read the powers an office held on a date.",
+    purpose:
+      "Read the powers an office held on a date. `usesRemoved` of one names a letter from which something of an event that used it was removed, and the day: say so.",
     args: record("The office and the date.", {
       office: text("The office's entity id."),
       at: day("The date asked about"),
     }),
   },
   uses_of_power: {
-    purpose: "List the times a power was used.",
+    purpose:
+      "List the times a power was used. `removed` names a letter from which something of an event that used it was removed, and the day: say so.",
     args: record("The power and the days.", {
       obligation: text("The power's id."),
       from: orNull(day("The first day; null for no start")),

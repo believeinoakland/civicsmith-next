@@ -297,12 +297,21 @@ export type EvidenceAsk = {
   readonly due: AsJson<DueRead>;
 };
 
+/** What a source of measured evidence answers: the evidence, and what the call is told went of evidence that it held, read
+ *  in a letter that stays, a passage of which was removed. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type EvidenceRead = {
+  readonly evidence: readonly MeasuredEvidence[];
+  readonly removed: readonly RemovedNote[];
+};
+
 /** A source of measured evidence: takes the call's context and what is asked, and answers the evidence it holds for
- *  that occurrence, or refuses with its owner's code. */
+ *  that occurrence, or refuses with its owner's code. Asked of every occurrence of an obligation (`null`), it answers no
+ *  evidence, and what went of any of theirs. */
 export type OccurrenceEvidence = (
   ctx: CallContext,
-  ask: EvidenceAsk,
-) => Outcome<readonly MeasuredEvidence[], ForeignCode>;
+  ask: EvidenceAsk | { readonly obligation: ObligationId; readonly occurrence: null },
+) => Outcome<EvidenceRead, ForeignCode>;
 
 /** Takes the handle, a source's name and the source, and adds it to what an occurrence reads as measured evidence;
  *  one per name. Filled once at startup by the composition root with `substrate/analysis`' `occurrenceEvidence`,
@@ -1218,8 +1227,8 @@ export const setAgainst: Op<
 // ---- powers ----
 
 /** A power as read on a date: the obligation, what it allows, the instrument that grants it (its source) and any
- *  instrument of delegation held, its in-force answer, and how many held uses the call may see. Never whether an act
- *  was within it. */
+ *  instrument of delegation held, its in-force answer, and how many held uses the call may see, with what it is told
+ *  went of the events of others. Never whether an act was within it. */
 // canon:a1s848 — Power
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:hsx9r2 — The system never answers "within powers" or "not within powers"
@@ -1230,6 +1239,7 @@ export type PowerRead = {
   readonly delegation: { readonly norm: NormId; readonly path: PortionPath | null } | null;
   readonly inForce: InForceRead;
   readonly uses: number;
+  readonly usesRemoved: readonly RemovedNote[];
 };
 
 /** The entity is not an office. */
@@ -1267,7 +1277,8 @@ export type ActStanding = "act_standing";
 
 /** Takes a power, the inclusive local days to read (each `null` for open), a position and a limit (at most 500), and
  *  answers a page of the held uses linked to it that the call may see, with those placed nowhere, whatever the days:
- *  one with no date, put off with its new day not known, or canceled (`substrate/time`'s `dateGiven`). */
+ *  one with no date, put off with its new day not known, or canceled (`substrate/time`'s `dateGiven`). `removed` is of
+ *  every use, whatever the days, and stands on each page. */
 export const usesOfPower: Op<
   {
     readonly obligation: string;
@@ -1276,7 +1287,7 @@ export const usesOfPower: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<PowerUse>,
+  Page<PowerUse> & { readonly removed: readonly RemovedNote[] },
   ArgumentsMalformed | DateMalformed | ObligationUnknown | NotAPower | PositionMalformed,
   "look"
 > = usesOfPowerImpl;

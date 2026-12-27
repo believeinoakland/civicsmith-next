@@ -117,7 +117,7 @@ export const Cases = casesObject({
           "source_name_taken",
         );
         refusedWith(
-          registerOccurrenceEvidence(o, "analysis", () => ({ ok: true, value: [] })),
+          registerOccurrenceEvidence(o, "analysis", () => ({ ok: true, value: { evidence: [], removed: [] } })),
           "source_name_taken",
         );
         value(registerTriggerSource(o, "filings", () => ({ ok: true, value: [] })));
@@ -130,7 +130,7 @@ export const Cases = casesObject({
       "slot_closed",
     );
     refusedWith(
-      registerOccurrenceEvidence(w.obligations, "more", () => ({ ok: true, value: [] })),
+      registerOccurrenceEvidence(w.obligations, "more", () => ({ ok: true, value: { evidence: [], removed: [] } })),
       "slot_closed",
     );
     const kinds = obligationKinds(w.obligations);

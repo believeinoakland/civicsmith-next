@@ -95,7 +95,7 @@ export const Cases = casesObject({
             trigger: {} as never,
             due: {} as never,
           } as never),
-        ).map((one) => one.calculation as string);
+        ).evidence.map((one) => one.calculation as string);
       const byInput = async (ctx = w.ctx.ann) =>
         (await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 }, ctx)).items.map(
           (one) => one.id as string,
@@ -208,7 +208,7 @@ export const Cases = casesObject({
           trigger: {} as never,
           due: {} as never,
         } as never),
-      ).map((one) => one.current),
+      ).evidence.map((one) => one.current),
       table: (await looked(w, readTable, { table: t.key, after: null, limit: 1 }, ctx)).table,
     });
     const before = await standing();
