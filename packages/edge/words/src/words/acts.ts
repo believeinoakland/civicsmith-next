@@ -598,6 +598,27 @@ export const ACTS = {
   set_aside_guide_proposal: ["Set aside", "The proposal is kept and never taken up."],
   take_in_guide: ["Bring in a guide", "It is used by nobody until a member gives it to the team."],
   withdraw_guide: ["Take it back from the team", "It is its author's own again."],
+  accept_wizard_script_proposal: [
+    "Take it up",
+    "It becomes a draft of your team's. Members are offered it once you put it in use.",
+  ],
+  approve_wizard_script: ["Approve this script", "Your team can put it in use, change it and copy it from now on."],
+  ask_for_wizard_script: ["Ask for a wizard", "Members see your request among the work to be done."],
+  copy_wizard_script: ["Copy this wizard", "You get a draft that your team can change. The original stays as it is."],
+  finish_wizard: ["Finish", "The wizard is counted as finished once more. Nobody is told that it was you."],
+  propose_wizard_script: ["Propose a wizard", "It waits until a member decides."],
+  record_wizard_script: [
+    "Record a wizard",
+    "The screens you were on and the acts you pressed are kept as a draft, and nothing you typed.",
+  ],
+  revise_wizard_script: ["Save as a new version", "The earlier versions stay. The one in use stays in use."],
+  retire_wizard_script: ["Retire this wizard", "Members are offered it no more. Each version stays readable."],
+  set_aside_wizard_script_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  take_in_wizard_script: [
+    "Bring in a wizard",
+    "It is offered to nobody until a member approves it and puts it in use.",
+  ],
+  use_wizard_script: ["Put this version in use", "Members are offered it in place of the version that was in use."],
   write_guide: ["Write a guide", "It is your own, and you can use it at once."],
   accept_suggested_version: ["Accept", "The version stands as accepted by you."],
   adopt_newer_copy: [
@@ -1565,6 +1586,11 @@ export const WARNED_ACTS = {
   ],
   retire_guide: ["Retire this guide", "Nobody can use it any more. It stays readable."],
   share_guide: ["Share this guide", "You are given a file to pass on. Whoever has it can read the guide."],
+  expunge_wizard_script_words: [
+    "Remove these words for good",
+    "They are destroyed. That something was done, and when, stays. This can never be undone.",
+  ],
+  share_wizard_script: ["Share this wizard", "You are given a file to pass on. Whoever has it can read the script."],
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
   expunge_imported: [
     "Remove this from the imported case for good",
