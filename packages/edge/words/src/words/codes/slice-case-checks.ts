@@ -134,7 +134,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
   passages_only:
-    "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document.",
+    "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   search_left_out:
     "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
   cause_not_established:

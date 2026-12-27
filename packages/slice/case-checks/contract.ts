@@ -926,8 +926,8 @@ export type CaseNotice =
    *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One that only
    *  may, or does by a member's word, or brings one to half of it with what the case and the team's entries on its docket
    *  carry already, in every edition, or adds to one where nobody can tell how much of it that is, or an archive for a
-   *  file in it, is cited as itself, and how it may be had is
-   *  undetermined. Another case is another publication, and isn't counted. */
+   *  file in it, is cited as itself, and how it may be had is undetermined. Another case is another publication, and isn't
+   *  counted. Which published file can't be told isn't said: the call may be one that may not see it. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | {
       readonly notice: "passages_only";

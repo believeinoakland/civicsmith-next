@@ -732,7 +732,12 @@ export const Cases = casesObject({
       ];
       const goes = { heldBack: false, whole: false, lookWith: [], lacking: false };
       assert.deepEqual(asked(), [goes, goes]);
-      await w.purge(first.document as never);
+      // A word on the next file alone, given before the first was gone, doesn't answer for the two.
+      await sold(w, "none", second.document);
+      await w.pass(SECOND);
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: first.document, ground, reason: "It was given in confidence." });
+      await w.pass(SECOND);
       assert.deepEqual(asked(), [
         { ...goes, heldBack: true },
         { ...goes, whole: null, lacking: true },

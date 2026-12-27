@@ -90,7 +90,8 @@
 // looked at with all of these. The word is of these files together, and says nothing of any of them. What the team
 // adds is judged beside all that it published of that case, in every edition and on the docket, as one publication: what
 // adds text to half of a standard, or brings it there, is held, and what adds text waits for a word on each public file
-// that can't be told. A public file expunged from the record since can't be told for good: it holds what the team adds,
+// that can't be told. A public file expunged from the record since, with every word on it, can't be told while its
+// published copy stands: it holds what the team adds,
 // and is left out of a sender's look. Another case is another publication. What waits, and what
 // was declined, listed as received or kept to the record, isn't public and counts for nothing.
 //
@@ -1174,7 +1175,7 @@ export const receiptFits: (docket: Docket, ctx: CallContext, weighed: WeighedToP
  *  case would hold the document to the passages relied on, for what the team published of it already too; and `whole`,
  *  whether a whole copy of one is in it, or by a member's word is made up with what its sender has there. Each is `null`
  *  where it can't be told and no member's word answers, and `lookWith` then names what is opened with it, of what the
- *  sender has there, or first, of what the team published of the case; `lacking` says that something public there is left
+ *  sender has there, or, once a team's own file is answered for, of what the team published of the case; `lacking` says that something public there is left
  *  out, since nobody can open it. The first two are `false` where the team never held such a standard. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type SoldTextKnown = {
@@ -1209,12 +1210,13 @@ export const registerSoldTexts: (docket: Docket, reads: SoldTextReader) => Outco
   registerSoldTextsImpl;
 
 /** What is told of a member's look that a filing waits for (`standard_not_looked_for`):
- *  - `said_before`: a member's word on this file, which the call may see, doesn't answer: it wasn't of just the files
- *    that are to be opened now, or another standard was declared since;
- *  - `each_alone`: a word is wanted on each file of `lookWith` by itself;
+ *  - `said_before`: a member's word on this file, given on none that the call may not see, doesn't answer: it wasn't of
+ *    just the files that are to be opened now, or another standard was declared since;
+ *  - `each_alone`: a word is wanted on each file of `lookWith` by itself, and none on this one;
  *  - `one_not_yours`: another file is to be opened too, public there, which the call may not see in the record, so that
  *    its word can't answer: a member who may see them all gives it. Which file it is isn't told;
- *  - `one_nobodys`: another file of theirs is public there that nobody can open any more, so the word is of the others. */
+ *  - `one_nobodys`: another file of theirs is public there that nobody can open now, so the word is of the others, and one
+ *    given before that went out of use doesn't answer. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LookTold = "said_before" | "each_alone" | "one_not_yours" | "one_nobodys";

@@ -45,6 +45,7 @@ import { useOf } from "@civicsmith/intake-file-safety";
 import { type ArchiveEntry, archiveEntries, filesInArchive } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { besideOf, passageParts, type TextHeld, textsHeld } from "@civicsmith/intake-text";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
@@ -53,7 +54,7 @@ import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
 import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket";
 import { docketOf, documentBroughtBy, type PublishedPosition } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf, removedFrom } from "@civicsmith/slice-publication";
-import { type SoldText, soldTextWords } from "@civicsmith/slice-renditions";
+import { type SoldText, soldTextAskable, soldTextWords } from "@civicsmith/slice-renditions";
 import {
   keptTexts,
   type Norm,
@@ -274,15 +275,21 @@ const mostOf = (shares: Iterable<boolean | null>): boolean | null => {
 };
 const filesOf = ({ material, inside }: Reached): readonly string[] => [material, ...(inside ?? [])];
 /** What an outsider's file is judged beside: the files that a member opens with it, whether one that is public is left out
- *  since nobody can open it, and since when their word is to be. */
+ *  since nobody can open it, and since when their word is to be: not from before one was left out. */
 type LookAt = { readonly documents: readonly Id<string>[]; readonly lacking: boolean; readonly since: number };
 type Files = () => readonly string[];
 type Public = () => readonly Reached[];
-/** Whether a file can be opened by anybody now. */
-const isOpenable = ({ given }: State, document: Id<string>): boolean => {
-  const use = useOf(given.safety, given.whole(), document, null);
-  return use.ok && use.value.use !== "held";
-};
+/** When a file went out of use, or was expunged; `0` where nothing tells it. */
+function closedAt({ given }: State, document: string): number {
+  const use = useOf(given.safety, given.whole(), document as Id<string>, null);
+  if (use.ok) return use.value.use === "held" ? Date.parse(use.value.since) : 0;
+  for (let after: Parameters<typeof documentsGone>[1] = null; ; ) {
+    const { gone, next } = documentsGone(given.withholding, after, LISTED);
+    const its = gone.find((one) => one.document === document);
+    if (its !== undefined || gone.length === 0 || next === null) return its === undefined ? 0 : Date.parse(its.at);
+    after = next;
+  }
+}
 
 /** What is known of the texts in some documents, each read once, and of any other as it is asked of. */
 class Texts {
@@ -296,6 +303,7 @@ class Texts {
   /** The archives whose files are asked of, each by itself. */
   readonly #opened = new Set<string>();
   readonly #untold = new Map<string, boolean>();
+  readonly #openable = new Map<string, boolean>();
   constructor(state: State, reached: readonly Reached[]) {
     this.#state = state;
     this.#reading = textsTogether(state.given.norms, state.given.whole());
@@ -317,6 +325,13 @@ class Texts {
     const norms = this.#norms.get(one) ?? this.#reading.told([one]).get(one) ?? [];
     this.#norms.set(one, norms);
     return norms;
+  }
+  /** Whether a member could give a word on a file now. */
+  #isOpenable(one: string): boolean {
+    const { given } = this.#state;
+    const is = this.#openable.get(one) ?? soldTextAskable(given.renditions, given.whole(), one as Id<string>);
+    this.#openable.set(one, is);
+    return is;
   }
   /** The word that stands on a file, or on several together, `null` for none. */
   #wordOn(documents: readonly string[]): Word | null {
@@ -480,8 +495,7 @@ class Texts {
     if (adds.some(({ whole }) => whole !== false)) return null;
     this.#open(there());
     const unknown = there().flatMap((one) => this.#unknownOf(one));
-    const isNobodys = ([one, said]: (typeof unknown)[number]): boolean =>
-      said !== null || !isOpenable(this.#state, one as Id<string>);
+    const isNobodys = ([one, said]: (typeof unknown)[number]): boolean => said !== null || !this.#isOpenable(one);
     return unknown.some(isNobodys) ? null : [...new Set(unknown.map(([one]) => one as Id<string>))];
   }
 
@@ -502,8 +516,9 @@ class Texts {
     const adds = this.#adds(() => before.flatMap(filesOf), files);
     const lookAt = (those: readonly Reached[], since: number): LookAt => {
       const all = those.map(({ material }) => material as Id<string>);
-      const documents = all.filter((one) => isOpenable(this.#state, one));
-      return { documents, lacking: documents.length < all.length, since };
+      const documents = all.filter((one) => this.#isOpenable(one));
+      const closed = all.filter((one) => !this.#isOpenable(one)).map((one) => closedAt(this.#state, one));
+      return { documents, lacking: closed.length > 0, since: Math.max(since, ...closed) };
     };
     const { last, of } = this.#declared;
     const unknown = isUnknown || adds.size > 0 ? before.filter((one) => this.#unknownOf(one).length > 0) : [];
@@ -533,7 +548,8 @@ class Texts {
     const there = "team" in by ? by.team : null;
     const first = there === null ? [] : this.#besideTeam(there, () => there().flatMap(filesOf), filesOf(reached));
     const isHeld = own.length > 0 || this.isInsideHeld(reached) || this.isSaidHeld(reached) || first === null;
-    const heldBack = isHeld ? true : untold.some(([, said]) => said === null) || first.length > 0 ? null : false;
+    const isOwnAsked = untold.some(([, said]) => said === null);
+    const heldBack = isHeld ? true : isOwnAsked || first.length > 0 ? null : false;
     const wholes = [
       ...own.map(({ id, whole }) => [whole, this.#said(material, material, id, onAll)] as const),
       ...(inside ?? []).flatMap((one) =>
@@ -551,7 +567,7 @@ class Texts {
       return { heldBack, whole: true, lookWith: [], lacking: false };
     const isUnknown = wholes.some(([whole, said]) => whole === null && said === null);
     const isAsked = "team" in by ? heldBack === null : isUnknown;
-    const lookWith = "team" in by ? (first ?? []) : (look?.documents ?? []);
+    const lookWith = "team" in by ? (isOwnAsked ? [] : (first ?? [])) : (look?.documents ?? []);
     return {
       ...{ heldBack, whole: isUnknown ? null : false },
       ...{ lookWith: isAsked ? lookWith : [], lacking: isAsked && look?.lacking === true },
@@ -796,7 +812,7 @@ export class UnfreeTexts {
     if (reached !== undefined && (this.#texts.isInsideHeld(reached) || this.#texts.isSaidHeld(reached)))
       known.push(UNTOLD);
     // Nor does one go whose owner may not see a public file that is to be opened first: which that is isn't told.
-    const isSeen = (one: Id<string>) => useOf(this.#making.state.given.safety, this.#making.ctx, one, null).ok;
+    const isSeen = (one: Id<string>) => soldTextAskable(this.#making.state.given.renditions, this.#making.ctx, one);
     if (this.#beside.documents.has(material) || !(this.#beside.opens.get(material) ?? []).every(isSeen))
       known.push(UNTOLD);
     // Of several, one that says most of how the text may be had.

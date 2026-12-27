@@ -8,7 +8,7 @@ import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Carried, carry, soldTextLooked } from "@civicsmith/slice-renditions";
+import { type Carried, carry, soldTextAskable, soldTextLooked } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { publicOf } from "./beside.ts";
 import { type Held, holdsDocument, removedFrom, statedTo } from "./held.ts";
@@ -137,10 +137,11 @@ export function lookOf(
   if (known === undefined || document === null || !bars.includes("standard_not_looked_for"))
     return { lookWith: [], lookTold: [] };
   const lookWith = known.lookWith.filter((one) => holdsDocument(state, ctx, one));
-  const isTeams = TEXT_RULE[held.kind]?.asks === "heldBack";
+  // Of the team's, others are named only once its own file is answered for.
+  const isOthers = TEXT_RULE[held.kind]?.asks === "heldBack" && known.lookWith.length > 0;
   const told: readonly (readonly [C.LookTold, boolean])[] = [
-    ["said_before", soldTextLooked(state.given.renditions, ctx, document)],
-    ["each_alone", isTeams && lookWith.length > 0],
+    ["said_before", !isOthers && soldTextLooked(state.given.renditions, ctx, document)],
+    ["each_alone", isOthers && lookWith.length > 0],
     ["one_not_yours", lookWith.length < known.lookWith.length],
     ["one_nobodys", known.lacking],
   ];
@@ -230,6 +231,9 @@ export function documentBars(
   const copy = carried === undefined ? null : copyBar(carried);
   if (copy !== null) bars.push(copy);
   const text = textBar(judged, known);
+  // A part of a page out of use keeps the page from being looked at too.
+  const isAskable = text !== "standard_not_looked_for" || soldTextAskable(state.given.renditions, ctx, document);
+  if (!isAskable && !bars.includes("document_not_in_use")) bars.push("document_not_in_use");
   const isClosed = bars.includes("document_not_in_use") || bars.includes("copy_impossible");
   if (text !== null && !(isClosed && text === "standard_not_looked_for")) bars.push(text);
   if (kind === "reaction" && archivedAt(state, ctx, document) === null) bars.push("archive_copy_missing");

@@ -8,12 +8,13 @@ import {
   markPhoto,
   photoMarks,
   saySoldText,
+  soldTextLooked,
   soldTextSaid,
   soldTextWords,
   withdrawMark,
 } from "../../contract.ts";
 import { authored, photo } from "./images.ts";
-import { DAY, everyRow, id, world } from "./support.ts";
+import { DAY, DUES, everyRow, id, world } from "./support.ts";
 
 const WORD = "quibblesome";
 
@@ -70,6 +71,11 @@ export const Cases = casesObject({
       const sets = [[id(second), id(document)], [id(document)], [id(second)]];
       const stand = async () => soldTextWords(w.renditions, await w.as("scheduler"), sets);
       assert.deepEqual([await stand(), both?.says], [[both, read, null], "whole"]);
+      // That there is such a word is told of neither to who may not see both.
+      const looked = async (who: "ann" | "bo") => soldTextLooked(w.renditions, await w.as(who), id(second));
+      assert.deepEqual([await looked("ann"), await looked("bo")], [true, true]);
+      await w.limit("ann", document, [DUES]);
+      assert.deepEqual([await looked("ann"), await looked("bo")], [true, false]);
       await w.expunge(document);
       assert.deepEqual(
         [await words(), await stand(), everyRow(w).includes(capture)],

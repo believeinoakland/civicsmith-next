@@ -109,7 +109,11 @@ import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
 import { originalSeal as originalSealImpl } from "./src/sealing.ts";
-import { soldTextLooked as soldTextLookedImpl, soldTextWords as soldTextWordsImpl } from "./src/sold-text.ts";
+import {
+  soldTextAskable as soldTextAskableImpl,
+  soldTextLooked as soldTextLookedImpl,
+  soldTextWords as soldTextWordsImpl,
+} from "./src/sold-text.ts";
 import { startRenditions as startRenditionsImpl } from "./src/start.ts";
 import { registerTranslator as registerTranslatorImpl } from "./src/translating.ts";
 import { MARK_AREAS_MAX as MARK_AREAS_MAXImpl, TRANSLATED_MAX as TRANSLATED_MAXImpl } from "./src/values.ts";
@@ -571,11 +575,19 @@ export const soldTextWords: (
 ) => readonly (SoldTextWord | null)[] = soldTextWordsImpl;
 
 /** Takes the handle, a context and a document, and answers whether a member ever gave a word on its file, alone or with
- *  others, whatever that is worth now: `false` too where the call may not see the document it was given on. For
+ *  others, whatever that is worth now: `false` too where the call may not see each document it was given on, or where
+ *  one of these was expunged. For
  *  `slice/docket`, which tells a member that a word given before doesn't answer. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const soldTextLooked: (renditions: Renditions, ctx: CallContext, document: Id<string>) => boolean =
   soldTextLookedImpl;
+
+/** Takes the handle, a context and a document, and answers whether `saySoldText` would take a word on it now: `false`
+ *  where the call may not see it, it holds no file, or a file of it is out of use. Whoever asks for a look asks this
+ *  first, so that nobody is sent to open what can't be opened. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export const soldTextAskable: (renditions: Renditions, ctx: CallContext, document: Id<string>) => boolean =
+  soldTextAskableImpl;
 
 // ---- how a document travels in a published case ----
 
