@@ -267,6 +267,16 @@ test("a thing done, voted, undone", () => {
     reads(vote(), { laid: [early], looks: [look({ items: { "2026-02-24": "24-118 adopted, then motion failed" } })] }),
     "named_unread",
   );
+  // So does one that says no more than that, in the list's words or others, of no earlier day than the yes.
+  const beside = (list: rq.RuleList, laid: rq.Laid, day: string, words: string) =>
+    reads(list, { laid: [laid], looks: [look({ items: { [day]: `24-118 ${words}` } })] });
+  for (const words of [": motion failed", ": not approved", "was rescinded"]) {
+    assert.equal(beside(vote(), early, "2026-02-24", words), "named_unread", words);
+    assert.equal(beside(last, early, "2026-02-24", words), "named_unread", words);
+    assert.equal(beside(last, passed, "2026-01-13", words), "yes", words);
+  }
+  assert.equal(beside(vote(), passed, "2026-01-13", ": motion failed"), "named_unread", "each is tried");
+  assert.equal(beside(vote(), passed, "2026-01-13", "was tabled"), "yes");
 });
 
 test("a vote by its counts", () => {
@@ -639,6 +649,18 @@ test("what the keeper of the record wrote, and what outranks what", () => {
     reads(vote(), { keeper: [none, { ...letter("We are looking.", "2026-04-02"), laid: "k2" }] }),
     "says_nothing",
   );
+  // What the record holds may say otherwise than its keeper, or than a passage that shows the thing on another day.
+  const approving = look({ items: { "2026-02-24": "24-118: approved" } });
+  const part = { ...look(), held: look().held.map((h) => ({ ...h, through: "part" as const })) };
+  const lateOnce = { laid: [minutes("late", "10 March 2026: approved", "2026-03-10")] };
+  for (const [looked, why] of [
+    [approving, "named_unread"],
+    [part, "record_incomplete"],
+    [look({ without: ["2026-02-24"] }), "no"],
+  ] as const) {
+    assert.equal(reads(vote(), { keeper: [none], looks: [looked] }), why);
+    assert.equal(reads(vote({ once: true }), { ...lateOnce, looks: [looked] }), why);
+  }
   const minutesKind = of(1).settledBy[0] as rq.SettlingInTurn;
   const order = (...kinds: rq.SettlingInTurn[]) => vote({}, { settledBy: kinds });
   const [before, later] = [kind("resolution", "the resolution"), kind("report", "the report", { alone: true })];

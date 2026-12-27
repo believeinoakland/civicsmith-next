@@ -107,7 +107,7 @@ export const Cases = casesObject({
     const { cure } = await w.done("ann", linkCure, linking);
     const heard = listening(w);
     await w.settle();
-    assert.deepEqual(heard(broken), ["made", "cured"]);
+    assert.deepEqual(heard(broken), ["made", "restated", "cured"]);
     const { mark, ...stands } = outcomeStands(breachEffectsOf(w), cure.cure) ?? assert.fail("there is such a cure");
     assert.deepEqual([stands, mark === null], [{ of: [broken, curing], statement: null, stands: true }, false]);
     // Whom the rule binds bears on both acts alike: neither reads that it was broken or kept while that isn't known.

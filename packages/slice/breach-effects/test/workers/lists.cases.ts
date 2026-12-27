@@ -36,7 +36,7 @@ export const Cases = casesObject({
   "determinations are listed by what they name, as far as the caller sees it": async (state, env) => {
     const w = world(state, env);
     const { office, its, of, act, found } = await begun(w);
-    const other = await ruleOf(w, "replies", office, { only: DUES });
+    const other = await ruleOf(w, "replies", office);
     const broke = await judged(w, of, "noncompliant");
     const later = await event(w, day("2026-09-10"));
     const kept = await judged(w, { ...of, event: later, beside: [{ rule: other, outcome: "unclear" }] }, "compliant");
@@ -44,17 +44,18 @@ export const Cases = casesObject({
     await adopts(w, its, board);
     const second = await finding(w, "Was the lease advertised?");
     const from = { from: "published", ...(await second.publish()), finding: second.question } as const;
-    const elsewhere = await judged(w, { event: later, office: board, findings: [from], rule: its }, "noncompliant");
+    const theirs = await event(w, day("2026-09-11"));
+    const elsewhere = await judged(w, { event: theirs, office: board, findings: [from], rule: its }, "noncompliant");
     const anew = await judged(w, { ...of, inPlaceOf: broke }, "unclear");
 
     assert.deepEqual(await ids(w), [anew, elsewhere, kept]);
     assert.deepEqual(await ids(w, { superseded: true }), [anew, elsewhere, kept, broke]);
-    assert.deepEqual(await ids(w, { event: later }), [elsewhere, kept]);
+    assert.deepEqual(await ids(w, { event: later }), [kept]);
     assert.deepEqual(await ids(w, { office }), [anew, kept]);
     assert.deepEqual(await ids(w, { norm: other.norm }), [kept]);
     assert.deepEqual(await ids(w, { norm: other.norm, outcome: "compliant" }), [], "of that norm, not of another");
     // Each of one act reads alike, one that another took the place of too.
-    assert.deepEqual(await ids(w, { outcome: "unclear", superseded: true }), [anew, broke]);
+    assert.deepEqual(await ids(w, { outcome: "unclear", superseded: true }), [anew, kept, broke]);
     assert.deepEqual(await ids(w, { outcome: "noncompliant", superseded: true }), [elsewhere]);
     assert.deepEqual(await ids(w, { finding: found.question }), [anew, kept]);
     assert.deepEqual(
@@ -99,13 +100,10 @@ export const Cases = casesObject({
       [
         [anew, false, 1],
         [elsewhere, false, 1],
-        [kept, true, 1],
+        [kept, false, 2],
       ],
     );
-    assert.deepEqual(
-      [await ids(w, { norm: other.norm }, "bo"), await ids(w, { outcome: "unclear" }, "bo")],
-      [[], [anew]],
-    );
+    assert.deepEqual(await ids(w, { outcome: "unclear" }, "bo"), [anew, kept]);
   },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome

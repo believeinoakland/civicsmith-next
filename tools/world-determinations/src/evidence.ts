@@ -156,10 +156,10 @@ async function onReplies(w: World, of: Of, norm: NormRead, outcome: NormOutcome,
 
 const COMES = { compliant: "followed", noncompliant: "not_followed", unclear: "undetermined" } as const;
 /** Has the evidence show what a test needs of an act and a rule, whatever was laid before; of a rule without a list
- *  nothing can be shown, and nothing is laid. */
+ *  nothing can be shown, nor of one whose words count for nothing in the project, and nothing is laid. */
 export async function shows(w: World, of: Of, outcome: NormOutcome, who: Who) {
   const { norm } = await w.done(who, readNormAnswers, of);
-  if ("none" in norm.shows && norm.shows.none === "no_list") return;
+  if ("none" in norm.shows) return;
   if (norm.reads === COMES[outcome]) return;
   const { when } = await w.done(who, readEvent, { event: of.event });
   // An event of a month or a year alone took place, by the paper, on a day in the midst of it.

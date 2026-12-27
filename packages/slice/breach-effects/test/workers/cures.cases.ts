@@ -39,7 +39,9 @@ export const Cases = casesObject({
     const brokeOther = await judged(w, { ...of, rule: other }, "noncompliant");
     const elsewhere = await judged(w, complies, "compliant");
     const board = await officeOf(w);
-    const another = await judged(w, { ...complies, office: board }, "compliant");
+    await adopts(w, its, board);
+    const theirs = await event(w, day("2026-09-11"));
+    const another = await judged(w, { ...complies, event: theirs, office: board }, "compliant");
     const early = await judged(w, { ...complies, event: await event(w, day("2026-05-01")) }, "compliant");
     const vague = await event(w, { value: "2026", precision: "edtf", zone: "America/Halifax" });
     const untold = await judged(w, { ...complies, event: vague }, "compliant");

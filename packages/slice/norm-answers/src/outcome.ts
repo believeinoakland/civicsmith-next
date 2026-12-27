@@ -46,6 +46,8 @@ export type Part = {
   /** The documents by which it reads as it does now, that alone can end what a removal holds; `null` of the rule, of which
    *  that isn't told by document. */
   readonly tells: readonly string[] | null;
+  /** Those of them that say it by a passage or as the keeper, and not as a paper of a look. */
+  readonly says: readonly string[];
   readonly lost: readonly Lost[];
 } & Hold;
 export type WorkedOut = {
@@ -174,12 +176,13 @@ function untoldOf({ reads, why, gave }: QuestionRead, rows: readonly LaidRow[]):
   const by = new Set(gave.filter((one) => why.includes(one.why) && !KNOWN.has(one.why)).map((one) => one.by));
   return documentsLaid(rows.filter(({ laid }) => by.has(laid)));
 }
-/** The documents of what gives a question's readings. */
-function tellingOf({ shown }: QuestionRead, rows: readonly LaidRow[]): readonly string[] {
+/** The documents of what gives a question's readings, and of those the ones that do so by themselves. */
+function tellingOf({ shown }: QuestionRead, rows: readonly LaidRow[]): Pick<Part, "tells" | "says"> {
   const by = new Set(
     shown.flatMap(({ by: one }) => ("laid" in one ? one.laid : ["looked" in one ? one.looked : one.keeper])),
   );
-  return documentsLaid(rows.filter(({ laid }) => by.has(laid)));
+  const its = rows.filter(({ laid }) => by.has(laid));
+  return { tells: documentsLaid(its), says: documentsLaid(its.filter(({ lays }) => lays !== "look")) };
 }
 const HELD = { reads: "not_known", why: "evidence_removed" } as const;
 const standsHeld = ({ laws }: RuleStands): RuleStands => ({
@@ -229,11 +232,11 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
     [unread, untold]: readonly [readonly string[], readonly string[]],
     way: JsonValue,
     asks: JsonValue,
-    tells: readonly string[] | null,
+    { tells, says }: Pick<Part, "tells" | "says">,
   ): Part => {
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
-    const given = { key, digest, all, tells, noted, rows, counts, list };
+    const given = { key, digest, all, tells, says, noted, rows, counts, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
     return {
@@ -243,14 +246,18 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
       untold: [...new Set([...unread, ...untold])].filter(counts).sort(),
       digest,
       tells,
+      says,
       lost,
       ...holdOf(state, given, lost),
     };
   };
-  const dating = act.shownBy.map(({ passage }) => passage.document);
+  const dating = { tells: act.shownBy.map(({ passage }) => passage.document), says: [] };
   const parts = [
     part(ACT_DAYS, act.documents, [[], act.days === null ? act.documents : []], act.days as JsonValue, null, dating),
-    part(RULE, ruleDocuments(state, within, pair, list, act.days), [[], []], standsAs(left.stands), null, null),
+    part(RULE, ruleDocuments(state, within, pair, list, act.days), [[], []], standsAs(left.stands), null, {
+      tells: null,
+      says: [],
+    }),
     ...questions.map((question, n) => {
       const { question: key } = question;
       const still = laidStill(rows, key);
@@ -260,8 +267,15 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
       const unread = left.answers[n]?.unread ?? [];
       const asks = { takes: question.takes, settledBy: question.settledBy, several: question.several };
       const untold = read === undefined ? [] : untoldOf(read, still);
-      const tells = read === undefined ? [] : tellingOf(read, still);
-      return part(key, [...new Set([...laid, ...unread])], [unread, untold], way, asks as unknown as JsonValue, tells);
+      const telling = read === undefined ? { tells: [], says: [] } : tellingOf(read, still);
+      return part(
+        key,
+        [...new Set([...laid, ...unread])],
+        [unread, untold],
+        way,
+        asks as unknown as JsonValue,
+        telling,
+      );
     }),
   ];
   const byKey = new Map(parts.map((one) => [one.key, one]));

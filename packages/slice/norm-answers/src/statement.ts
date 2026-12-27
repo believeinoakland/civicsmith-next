@@ -35,8 +35,8 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
   );
   const went = documents.filter((id) => !counts(id)).map((id) => ({ document: id, at: wentAt(state, id), place }));
   const known = went.flatMap(({ at, ...one }) => (at === null ? [] : [{ ...one, at }]));
-  const tells = working.parts.get(one.question)?.tells ?? [];
-  const given = { key: one.question, all: [], tells, counts, rows: working.rows, list: working.list };
+  const { tells = [], says = [] } = working.parts.get(one.question) ?? {};
+  const given = { key: one.question, all: [], tells, says, counts, rows: working.rows, list: working.list };
   return known.length < went.length || endersOf(state, given, known).length === 0;
 }
 

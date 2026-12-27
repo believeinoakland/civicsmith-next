@@ -46,7 +46,7 @@ export async function eventAlso(w: World, event: string, document: string, date:
   return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
 }
 /** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is
- *  named; and as of a day through which another says that the copy is current. */
+ *  named; and as of a day through which another says that the copy is current. `other` is what is declared otherwise. */
 export async function declared(
   w: World,
   document: string,
@@ -54,6 +54,7 @@ export async function declared(
   ends?: { readonly on: string; readonly by: string },
   citation = "P.E.B.L. § 21",
   through?: { readonly on: string; readonly by: string },
+  other: { readonly start?: object; readonly supersedes?: string; readonly kind?: string } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
@@ -63,7 +64,7 @@ export async function declared(
       : { stated: true, date: day(ends.on), cites: { document: ends.by, extent: paragraph(0) } };
   const { id: norm } = await w.done("ann", declareNorm, {
     citation,
-    kind: "policy",
+    kind: other.kind ?? "policy",
     issuer: { name: "The Selectboard" },
     held: { state: "text", text: [cites] },
     copy: {
@@ -71,9 +72,9 @@ export async function declared(
       currentThrough:
         through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
     },
-    period: { start: bound(from), end: ended },
+    period: { start: other.start ?? bound(from), end: ended },
     basis: null,
-    supersedes: null,
+    supersedes: other.supersedes ?? null,
     reason: "The city measures itself by it.",
     inquiry: null,
     restrictedTo: null,
