@@ -5377,6 +5377,9 @@ export const SCREEN_WORDS = {
     en: "Those your team examines will be able to read this: what kind of team you are, what you focus on and why. What somebody has read can't be taken back.",
     protected: true,
   },
+  "screen.members.addition-open": {
+    en: "{by} proposed {member} as an administrator. {acted} of {needed} have agreed.",
+  },
   "screen.members.administering": { en: "Administering" },
   "screen.members.administrator": { en: "administrator" },
   "screen.members.administrator-cover-help": {
@@ -5414,9 +5417,6 @@ export const SCREEN_WORDS = {
   },
   "screen.members.endorse-alone": {
     en: "As the only administrator, you can add a second by yourself. After that, every administrator has to agree to another.",
-  },
-  "screen.members.endorse-awaits": {
-    en: "Your word is recorded. These administrators have still to agree, each in this member's row on their own screen:",
   },
   "screen.members.endorse-where": {
     en: "To make a member an administrator, or vote to remove one, open their row above.",
@@ -5496,6 +5496,9 @@ export const SCREEN_WORDS = {
   "screen.members.projects-none": { en: "None that you can see." },
   "screen.members.purpose": { en: "Who is in your team, what each may do, and how others join." },
   "screen.members.purpose-member": { en: "Who is in your team." },
+  "screen.members.removal-open": {
+    en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },
@@ -5507,24 +5510,28 @@ export const SCREEN_WORDS = {
   "screen.members.says-member": {
     en: "Administrators add members and set what each may do. You can look up any member by their handle.",
   },
+  "screen.members.stop-administering": { en: "Vote to stop being an administrator" },
+  "screen.members.stop-administering-says": {
+    en: "If you vote to stop being an administrator, you stay one until more than half of all administrators have voted for it, your own vote counted. To step down is another thing: it is done at once, by you alone. Either way you stay a member.",
+    protected: true,
+  },
   "screen.members.title": { en: "Members" },
   "screen.members.unconfirmed-by": { en: "Taken back by {member}," },
   "screen.members.unknown": { en: "No member has this handle." },
-  "screen.members.vote-counted": { en: "Your vote is counted." },
-  "screen.members.vote-stands": { en: "{votes} of the {needed} votes it takes have been cast." },
   "screen.members.votes": {
-    en: "There are {count} administrators. Removing one takes {needed} votes, of the {eligible} who may vote.",
+    en: "There are {count} administrators. Removing one takes the votes of {needed}. The one it is about is counted, and votes like any other.",
   },
   "screen.members.votes-by-size": { en: "How it changes with the number of administrators" },
   "screen.members.votes-cannot": { en: "Can't be removed by vote" },
   "screen.members.votes-needed": { en: "Votes it takes" },
   "screen.members.votes-never": {
-    en: "Administrators: {count}. At this size none can be removed by vote, since the others could never be more than half.",
+    en: "There is one administrator, and a team always has one. So no vote can remove them.",
   },
   "screen.members.votes-now": { en: "now" },
-  "screen.members.votes-of": { en: "{needed}, of the {eligible} who may vote" },
+  "screen.members.votes-of": { en: "{needed} of {count}" },
+  "screen.members.votes-open": { en: "Votes under way" },
   "screen.members.votes-rule": {
-    en: "It takes more than half of all administrators. The one it is about is counted and doesn't vote, and a tie removes nobody.",
+    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted.",
   },
   "screen.members.votes-title": { en: "What removing an administrator takes" },
   "screen.members.way-back-in": { en: "If they can't sign in" },
@@ -7263,6 +7270,11 @@ export const SCREEN_WORDS = {
   "screen.project.start-from-says": {
     en: "The new project is yours alone to begin with. Once it is there, you bring along what this one set out to do. Whoever can't see this one isn't told of it.",
   },
+  "screen.project.stop-owning": { en: "Vote to stop being an owner" },
+  "screen.project.stop-owning-says": {
+    en: "If you vote to stop being an owner, you stay in the project. You stay an owner too until more than half of all owners have voted for it, your own vote counted. To stand down is another thing: it is done at once, and takes you out of the project.",
+    protected: true,
+  },
   "screen.project.strength-unread": { en: "because something it rests on couldn't be read" },
   "screen.project.suggested": { en: "Suggested questions" },
   "screen.project.suggested-means": {
@@ -7298,6 +7310,9 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite": { en: "Take the invitation back" },
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
+  "screen.project.votes-words-own": {
+    en: "A vote to remove you is open. Until it is over, only another owner can remove the reasons given in it.",
+  },
   "screen.project.votes-words-says": {
     en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
   },
@@ -9676,9 +9691,6 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.faster-suits": { en: "It suits a small set of records that you can describe exactly." },
   "screen.help-records-requests.follows": { en: "it follows a set procedure" },
   "screen.help-records-requests.follows-none": { en: "it follows no set procedure" },
-  "screen.help-records-requests.law-untold": {
-    en: "because when this was last read at its source is not told here",
-  },
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
   "screen.help-records-requests.longer": { en: "Take longer only for a reason that the law lists." },
   "screen.help-records-requests.longer-most": { en: "The most days it may add: {days}" },
@@ -12524,6 +12536,27 @@ export const SCREEN_WORDS = {
   "screen.imported-case.lacks-more": {
     en: "Only the first are listed here. All of them are shown where you accept findings.",
   },
+  "screen.imported-case.laid": { en: "The edition as its publisher laid it out" },
+  "screen.imported-case.laid-as-said": { en: "Nothing that could be checked differs from what the case says." },
+  "screen.imported-case.laid-checked": { en: "It was last checked here on" },
+  "screen.imported-case.laid-close": { en: "Close the edition" },
+  "screen.imported-case.laid-differs": {
+    en: 'Something in it is not as the case says. See it under each finding and under "How it was checked".',
+  },
+  "screen.imported-case.laid-missing": {
+    en: 'Some of it could not be checked. See "How it was checked".',
+  },
+  "screen.imported-case.laid-open": { en: "Read the edition" },
+  "screen.imported-case.laid-open-means": { en: "Shows it here, drawn from the facts the case states." },
+  "screen.imported-case.laid-removed": {
+    en: "Your team removed a document of this edition. The edition still names it, and what it quotes from it stays.",
+  },
+  "screen.imported-case.laid-removed-unlooked": {
+    en: "Not all of its documents were looked at for this. The list below says of each whether your team removed it.",
+  },
+  "screen.imported-case.laid-says": {
+    en: "This is not your team's work. Everything in the frame is what the case itself says.",
+  },
   "screen.imported-case.last-whole": { en: "Last read to its end on" },
   "screen.imported-case.lede-list": {
     en: "Cases other teams published that your team brought in to check. Each opens read-only, with how each finding recreated.",
@@ -12593,6 +12626,11 @@ export const SCREEN_WORDS = {
   "screen.imported-case.read-on": { en: "Its docket was read on" },
   "screen.imported-case.read-only": { en: "read-only" },
   "screen.imported-case.read-whole": { en: "That team's docket was last read to its end on" },
+  "screen.imported-case.reason": { en: "Reason {n}" },
+  "screen.imported-case.reason-more": { en: "Only the first of its documents are listed here. All are listed below." },
+  "screen.imported-case.reasons-means": { en: "Lists the reasons the case gives for this finding." },
+  "screen.imported-case.reasons-none": { en: "The case gives no reason for it." },
+  "screen.imported-case.reasons-says": { en: "These are the reasons the case itself gives. They are not your team's." },
   "screen.imported-case.redo": { en: "Do this work again in a project of yours" },
   "screen.imported-case.redo-means": {
     en: "A rerun: your own project answers the same questions from its own reading of the evidence, and the two are set side by side.",

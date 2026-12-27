@@ -82,6 +82,8 @@ export type Reads = {
   readonly case?: Case;
   readonly editions?: Answer<"importedEditions">;
   readonly edition?: Beside<Edition, OfEdition[number]>;
+  /** Asked once the member opens what a finding rests on. */
+  readonly reasons?: Answer<"importedReasons">;
   readonly watch?: Answer<"docketWatch">;
   readonly entries?: Answer<"docketSeen">;
   readonly history?: Answer<"importHistory">;
@@ -95,7 +97,16 @@ export type Reads = {
 export type Into = Taken<"importFromAddress">["into"];
 /** The lists of this screen that have pages. */
 export type Paged =
-  "cases" | "bringings" | "editions" | "findings" | "materials" | "calculations" | "entries" | "history" | "list";
+  | "cases"
+  | "bringings"
+  | "editions"
+  | "findings"
+  | "materials"
+  | "calculations"
+  | "entries"
+  | "history"
+  | "list"
+  | "reasons";
 export type Memory = Finding & {
   readonly turned: Readonly<Partial<Record<Paged, Turned>>>;
   /** Which form stands open, one at a time. */
@@ -108,6 +119,10 @@ export type Memory = Finding & {
   /** What the last removing left elsewhere. */
   readonly left: Pick<Answer<"expungeImported">, "stillFiled" | "copiesLeft"> | null;
   readonly list: CheckList | null;
+  /** Of which finding what it rests on stands open. */
+  readonly rests: { readonly at: At; readonly finding: string } | null;
+  /** Whether the edition stands open as its publisher laid it out. */
+  readonly laid: boolean;
   /** Under which lens the case is read, beside as it was published; and whose bar and lens it is set against, a project's
    *  or, with none, the team's. */
   readonly lens: "removed" | "own" | null;
@@ -127,7 +142,7 @@ export const PAGES = 6;
 export const NOTHING: Memory = {
   ...{ looked: "", document: null, turned: {}, open: null, anew: null, sending: null, accepted: null, left: null },
   ...{ list: null, lens: null, under: null, project: null, question: null, removing: null, ground: null, done: {} },
-  ...{ accepting: null, gapPages: PAGES },
+  ...{ accepting: null, gapPages: PAGES, rests: null, laid: false },
 };
 export type ImportedView = ScreenView<Reads, Memory>;
 /** What stands open is closed, once something was done here; and the fields of the form it was done by are empty again.
@@ -173,6 +188,9 @@ function ofCase(imported: string, edition: number | null, memory: Memory): Parti
         ...(lens === null ? [] : [look(OPS.weighImported, { at, lens, under })]),
         ...(list === null ? [] : [look(OPS.importedCheck, { at, list, ...on("list") })]),
       ];
+    }),
+    ...(memory.rests?.at.imported === imported && {
+      reasons: look(OPS.importedReasons, { ...memory.rests, ...on("reasons") }),
     }),
     watch: look(OPS.docketWatch, { imported }),
     entries: look(OPS.docketSeen, { imported, ...on("entries") }),
