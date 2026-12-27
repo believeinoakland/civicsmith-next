@@ -283,7 +283,8 @@ export const Cases = casesObject({
       // Its owner lists the oldest first, and another run left a whole page of them.
       const before = Array.from({ length: 200 }, (_, n) => ({ id: `WP-OLD-${n}`, sent: "", as: null }));
       w.now.door.set("open_guide_proposals", (asked) => {
-        const { after, limit } = asked as { readonly after: string | null; readonly limit: number };
+        const { project, after, limit } = asked as { project: string; after: string | null; limit: number };
+        assert.equal(project, TIPS, "an owner may list what is proposed by the run's project");
         const all = [...before, ...open.map((one) => ({ id: one.as.proposal, ...one }))];
         const from = all.findIndex(({ id: one }) => one === after) + 1;
         return all.slice(from, from + limit) as unknown as JsonValue;
@@ -561,6 +562,31 @@ export const Cases = casesObject({
     assert.deepEqual(
       back.map(({ why }) => why),
       [["contact_given"], ["verdict_given"]],
+    );
+  },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a document's words may say that a rule was followed where their field is for such, and the AI's own may not": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, ordered, did, uses } = driver(state, env);
+    await w.ready();
+    const said = "The contract was awarded in accordance with the charter.";
+    const { document } = await bring(w, said);
+    w.now.door.set(READS, () => ({ document, words: said }));
+    const run = await begin();
+    const look = await ordered(run, did(await ordered(run), PLAN));
+    await uses(run, look, "use-1");
+    const compose = await ordered(run, did(look, NOTES));
+    const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
+    assert.match(JSON.stringify(compose.answer), /\. Say it as an instruction\."/u);
+    const given = [of({ quote: said }), of({ why: said }), of({ sentence: "The contract was awarded unlawfully." })];
+    const mend = await ordered(run, did(compose, composed([], given)));
+    const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
+    assert.deepEqual(
+      back.map(({ why }) => why),
+      [["verdict_given"], ["quote_not_read"]],
     );
   },
 

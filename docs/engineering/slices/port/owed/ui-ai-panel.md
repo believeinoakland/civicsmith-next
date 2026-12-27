@@ -6,15 +6,14 @@
 - `OWED.md`, `ui/interface`, "Each package of screens adds its screens there": the panel is joined, in `src/parts.ts`.
 - `OWED.md`, "The screens", "To be drawn, each in its place": that the assistant's searches may use words from confidential material, before work that searches the web begins; and a search of the web by how it came out.
 - `OWED.md`, `ui/shell`, "or each screen that draws a non-public act": the court notice, by `told_of_court`, before the first thing a member asks.
-- `OWED.md`, `ui/ai`, "Say that a search of the registers asked of the assistant is kept": beside what the work may do, before it begins.
 - `owed/ui-question.md`, "Help me write this, Ask the assistant and Stop the assistant": the last two, by the panel beside a question.
 - `OWED.md` and `owed/six-assistant-contracts.md`, the rows on screens of `slice/assistant`: what a run waits for and answering it, why one can't begin or ended, and the test of a connection. A run's sign-in at a source is told, and stands under "Owes".
 
 ## Owed by others
 
-- `slice/assistant` `answerRunWait`: taking, for a later move, another account of whoever pays the run already (`vm0wjs`). Until then the panel offers the member's own accounts alone for "Wait first, then switch".
-- `slice/norm-answers` `readNormAnswers`: the first and the last day of the act by which it worked out the outcome, and the zone they are days of. Until then the panel shows an act held as an instant in UTC with its time, and claims no day.
-- `slice/assistant` `RunQuoted.uses`: naming no use that no tool serves in this copy.
+- `slice/norm-answers` `readNormAnswers` (notice `n3e2qxnzh`): the first and the last day of the act by which it worked out the outcome, and the zone they are days of. Until then the panel shows an act held as an instant in UTC with its time, and claims no day.
+- `slice/register-list` `REGISTERS_WAIT.assisted`: the assistant searches no register until it is `null`. With it, `edge/words` says again of `propose_standing` that it may propose a search of a register or a match in it, and that a search of the registers is kept too (`screen.assistant.searches-kept`; `OWED.md`, `ui/ai`).
+- `found/ai-gate`: items that test how pairs are judged and respects named. Until then a pair or a candidate can't be handed to the assistant (`request_absent`), and no screen offers it.
 
 ## Owes
 
@@ -26,7 +25,8 @@
 
 ## What no screen gives
 
-- `slice/assistant`: `expungeFromAssistant`, for a run's words or a find's; `answersJudged`; `proposedAndCited`; `runOfRequest`, which `ui/home` may ask for a member's list of work.
+- `slice/assistant`: `expungeFromAssistant`, for a run's words or a find's. **Whoever draws it must also take the run's answers off the device** (`ScreenDesk.kept`, `DeviceKept.drop`, for each that `all` gives of that run): the program can't reach what a member's device keeps, and the panel isn't told that a run was expunged, so it would show them until their 30 days are over.
+- `slice/assistant`: `answersJudged`; `proposedAndCited`; `runOfRequest`, which `ui/home` may ask for a member's list of work.
 
 ## Must act
 

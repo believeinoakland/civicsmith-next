@@ -138,6 +138,96 @@ export type Less = (
   },
 ) => readonly string[];
 
+/** The words of a sentence that only says what is to be done to find something out. */
+export type Tasks = {
+  /** Each act that such a sentence may begin with, and the words that lead from it to what it is done with: one of each
+   *  set may follow, once. */
+  readonly acts: ReadonlyMap<string, readonly ReadonlySet<string>[]>;
+  /** Of those the ones that a noun is written like. */
+  readonly nouns: ReadonlySet<string>;
+  /** What may stand before the first act: "please". */
+  readonly opening: RegExp;
+  /** Words that go with an act right after it: "find out". */
+  readonly particles: ReadonlySet<string>;
+  /** The word before another act, for which the first is done: "read the minutes to see". */
+  readonly toInfinitive: ReadonlySet<string>;
+  /** Acts by which a thing is told to somebody, so that one named there without "any" is said to be there. */
+  readonly tells: ReadonlySet<string>;
+  /** Acts by which a thing is got or handed over, so that somebody is said to have it. */
+  readonly hands: ReadonlySet<string>;
+  /** Acts by which somebody is asked for a thing, and the word before that. */
+  readonly asksFor: ReadonlySet<string>;
+  readonly asksForBy: ReadonlySet<string>;
+  /** What may be got or asked for so: paper and information, of which nobody is told anything by who has it. */
+  readonly handed: ReadonlySet<string>;
+  readonly offices: ReadonlySet<string>;
+  /** What each office or body has: "the city's website". */
+  readonly having: ReadonlySet<string>;
+  /** By which one office is told from another: "the parks department". */
+  readonly topics: ReadonlySet<string>;
+  /** People who may be met with no word that there is one. */
+  readonly people: ReadonlySet<string>;
+  /** Kinds of paper and information that may be sought with no word that they are there. */
+  readonly papers: ReadonlySet<string>;
+  /** Words before a thing by which it isn't said to be there: "any". */
+  readonly open: ReadonlySet<string>;
+  /** Of those the ones that leave it open even where the thing is told or asked about. */
+  readonly any: ReadonlySet<string>;
+  /** What a member writes themselves, so that it is no news where it is told of: "write a letter to". */
+  readonly made: ReadonlySet<string>;
+  /** Verbs by which somebody has something in mind that is so: "whether they know the clerk left". */
+  readonly knows: ReadonlySet<string>;
+  /** How old a thing is, which tells one office from another. */
+  readonly dated: ReadonlySet<string>;
+  /** Words by which there was one before: "another". Before one of `oneMoreThan` they count: "more than". */
+  readonly oneMore: ReadonlySet<string>;
+  readonly oneMoreThan: ReadonlySet<string>;
+  /** Words by which the same was so before, or of another: "again", "too". */
+  readonly again: ReadonlySet<string>;
+  /** What there may be more of with none before: "more information". */
+  readonly vague: ReadonlySet<string>;
+  /** Words that set what is sought against somebody: "evidence against the mayor". */
+  readonly opposed: ReadonlySet<string>;
+  /** Words beside such a thing that tell nothing of it. */
+  readonly plain: ReadonlySet<string>;
+  /** Whoever speaks or is spoken to, or was named before, alone. */
+  readonly asker: ReadonlySet<string>;
+  /** Acts after which whoever is asked stands, and then the question: "ask the clerk who signed it". */
+  readonly answering: ReadonlySet<string>;
+  /** What says only that there was something: "tell us what happened". */
+  readonly happened: ReadonlySet<string>;
+  /** That a thing says something, which tells nothing: "check what the lease says about rent". */
+  readonly saying: ReadonlySet<string>;
+  readonly about: ReadonlySet<string>;
+  /** By which it is told which of a kind is sought, and the words that may lead on from it: "people who live near". */
+  readonly relates: ReadonlySet<string>;
+  readonly relatesBy: ReadonlySet<string>;
+  /** What whoever does it comes to know by it: "write down what you see". */
+  readonly meets: ReadonlySet<string>;
+  readonly meeting: ReadonlySet<string>;
+  /** What of such a thing is always so, by which its question takes nothing for so: "when it ends", "who owns it". */
+  readonly ordinary: ReadonlySet<string>;
+  /** What is done with paper everywhere, after one of `is`: "how invoices are approved". */
+  readonly routine: ReadonlySet<string>;
+  readonly is: ReadonlySet<string>;
+  /** The word that asks for a reason, and takes for so what it asks it of. */
+  readonly why: ReadonlySet<string>;
+  /** Words that "how" goes with. */
+  readonly howMuch: ReadonlySet<string>;
+  /** What each thing has, which tells nothing of it: "the date of", "the page". */
+  readonly parts: ReadonlySet<string>;
+  /** Words of a question that ask which time of several: "when it was last inspected". */
+  readonly lately: ReadonlySet<string>;
+  /** "Still", where it only asks whether a thing stands: "still in force". */
+  readonly lasting: RegExp;
+  /** Words of what may be asked behind "whether", beside those that every sentence may have. */
+  readonly words: ReadonlySet<string>;
+  /** Verbs of what is that a noun may be written like, before which a thing ends: "whether the invoice matches". */
+  readonly verbs: ReadonlySet<string>;
+  /** Before a date: when something is to be done, whatever stands before it. */
+  readonly dueBy: ReadonlySet<string>;
+};
+
 /** What stands about a sentence and may make nothing of it. */
 export type Around = {
   /** Whether the sentence after another speaks of what that one says: "this was a lie", "but the check bounced". */
@@ -154,6 +244,7 @@ export type WordLists = {
   /** How a sentence is put together, by which two are told to say the same. */
   readonly grammar: Grammar;
   readonly less: Less;
+  readonly tasks: Tasks;
   readonly around: Around;
   /** The same as a sentence says, put otherwise, none where nothing of it can be. */
   readonly alike: (text: string) => readonly string[];
@@ -250,6 +341,8 @@ export type WordLists = {
   /** A place that no look is of by itself, as one site. */
   readonly elsewhere: RegExp;
   readonly rule: RegExp;
+  /** Of those the ones by which it may be asked whether there is such a rule. */
+  readonly ruleAsked: RegExp;
   /** Where a question begins that asks, and is not put behind a statement ("..., right?"). */
   readonly asks: RegExp;
   /** A question that takes what it asks about for so, in words that say it otherwise than it was: "how could". */

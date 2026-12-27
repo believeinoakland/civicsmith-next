@@ -85,7 +85,6 @@ import type {
   LetterNotOnAxis,
   LetterWithoutReferent,
   LoweredBy,
-  OfficeKept,
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
@@ -177,6 +176,7 @@ import {
   basisRead as basisReadImpl,
   conclusionRead as conclusionReadImpl,
 } from "./src/strength.ts";
+import { wordsCited as wordsCitedImpl } from "./src/words-cited.ts";
 
 // ---- binding ----
 
@@ -851,11 +851,9 @@ export const whatIf: Op<
 // ---- a question's own conclusion ----
 
 /** A question's own conclusion as it is read: as it was made (`ConclusionMade` of `slice/question-keeping`), and,
- *  worked out at each reading, what has become of what its legs name, of those the caller may see; and its answer on an
- *  office, `withheld` whole where a leg it names is withheld from the caller. */
+ *  worked out at each reading, what has become of what its legs name, of those the caller may see. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export type OwnConclusion = Omit<ConclusionMade, "againstOffice"> & {
-  readonly againstOffice: OfficeKept | "withheld";
+export type OwnConclusion = ConclusionMade & {
   readonly conditions: readonly { readonly leg: LegKey; readonly conditions: readonly LegCondition[] }[];
 };
 
@@ -889,6 +887,21 @@ export const conclusionRead: (
   ctx: CallContext,
   question: HeldQuestion,
 ) => Promise<OwnConclusion> = conclusionReadImpl;
+
+/** Takes the handle, the call's context and what legs name, and returns, at once, the words of others that these legs
+ *  give, each text by itself, in the order of the legs: of a passage of a document its words, as they are shown with the
+ *  piece (`contentNamed` of `slice/content`); of a portion of a law, policy or standard the document's own words there.
+ *  They are the texts a case quotes of the same legs. Nothing comes of any other: a document or a standard named whole,
+ *  which a case quotes nothing of; a passage whose words aren't held or are kept from the call; a member's own account,
+ *  which nobody else says; an occurrence, a calculation, a connection, a question, or another case. Nor is it told that
+ *  one was passed over. */
+// canon:gmhdxy — Everything a conclusion rests on must be presentable
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const wordsCited: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  targets: readonly LegTarget[],
+) => readonly string[] = wordsCitedImpl;
 
 /** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */

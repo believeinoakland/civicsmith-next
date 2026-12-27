@@ -110,7 +110,10 @@ export type ProposedAs =
  *    same content that this run sent before a stop is found, `null` only where the owner, given the same again, makes
  *    no second one. An op whose owner does neither is given as no tool until it does. `same` asks `isOurs` of each
  *    that reads alike, by its id and who its owner says proposed it (`null` where it doesn't say), since another run
- *    may have proposed the very same.
+ *    may have proposed the very same. `quotes` names the fields whose text the owner takes as a document's own words,
+ *    letter for letter, wherever in what is sent they stand: such a text is held to what was read, and is no word of
+ *    the AI's. `repeats` names those whose text is sentences of a text that an answer gave, such as a letter. `worded`
+ *    is what the AI is told, beside what the op says of itself, of how words sent to it pass the check.
  *
  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
  *  its work alone: a tool is told to an AI at
@@ -151,6 +154,9 @@ type ReadsOf = (
 type ProposesOf = {
   readonly ofProject: ((sent: JsonValue, project: Id<string> | null) => JsonValue) | null;
   readonly made: (answer: JsonValue, sent: JsonValue) => ProposedAs;
+  readonly quotes?: readonly string[];
+  readonly repeats?: readonly string[];
+  readonly worded?: string;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
     readonly op: OpOf<"look">;

@@ -11,7 +11,7 @@ import type { ReplyRuns } from "@civicsmith/slice-plan-replies";
 import { gate } from "@civicsmith/slice-project-stances";
 import type { RunOver, WorkTaken } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
-import { boundsOf } from "./asking.ts";
+import { boundsOf, runMayRead } from "./asking.ts";
 import { toEstimate, tried, useAsked } from "./choosing.ts";
 import { look } from "./declare.ts";
 import { parseRequest } from "./parsing.ts";
@@ -47,8 +47,8 @@ const keptFor = (state: State, ctx: CallContext, request: string): RunId | null 
   ) as RunId | null;
 
 /** What a request is worked on over: the question or the project it concerns, by itself or as the project whose work it
- *  is, and else the record. A question kept to a project is worked on over that project, since no run over it alone
- *  could read it. */
+ *  is, and else the record. A question kept to projects is worked on over one of them, that the member has joined if
+ *  there is one, since no run over it alone could read it. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function overFor(state: State, ctx: CallContext, subject: Id<string> | null): RunOver {
   if (subject === null) return { kind: "record" };
@@ -56,7 +56,9 @@ function overFor(state: State, ctx: CallContext, subject: Id<string> | null): Ru
   const project = (item: Id<string>) => ({ kind: "project", item }) as RunOver;
   const question = questionOf(given.inquiries, ctx, subject);
   if (question.ok) {
-    const [within] = question.value.limitedTo ?? [];
+    const limitedTo = question.value.limitedTo ?? [];
+    const isJoined = (one: Id<string>) => ["joined", "owner"].includes(given.position(ctx, one) ?? "");
+    const within = limitedTo.find(isJoined) ?? limitedTo[0];
     return within === undefined ? { kind: "question", item: question.value.id } : project(within);
   }
   const letIn = gate(given.stances, ctx, subject);
@@ -76,12 +78,16 @@ export const assistantRoute: typeof C.assistantRoute = (assistant) => {
         if (has !== null) return accept(has);
         const work = takenAs(state, request.kind);
         if (work === null) return refuse(foreign("request_absent"));
+        const over = overFor(state, ctx, request.subject);
         // Asked each time, before anything of the request is kept or told.
         // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-        if (!(await state.given.mayHandOver(ctx, request))) return refuse(foreign("request_absent"));
-        const over = overFor(state, ctx, request.subject);
+        if (!(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
+          return refuse(foreign("request_absent"));
         const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
         if (!kept.ok) return refuse(foreign(kept.code));
+        // Else its AI would be paid for work on what it never sees.
+        if (request.subject !== null && !runMayRead(state, ctx, over, request.subject))
+          return refuse(foreign("request_absent"));
         const absent = await unavailable(state);
         if (absent !== null) return refuse(foreign(absent.code));
         const opened = await opens(state, ctx, {

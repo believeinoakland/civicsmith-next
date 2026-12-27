@@ -1263,7 +1263,7 @@ test("what can't begin says whose account it is, what stopped it and who could c
 test("work that waits says for what, one moment at a time, with each way on and with stopping it", () => {
   const { account: id, owner, name, plan: of, ais, on } = account();
   const teams = { account: id, owner, name, plan: of, ais, on };
-  const other = { ai: "north-1", adds, account: { ...teams, owner: MINE } };
+  const other = { ai: "north-1", adds, payerAgreed: false, account: { ...teams, owner: MINE } };
   const { answerRunWait, stopRun } = OPS;
   const all: readonly (readonly [wait: object, words: readonly string[], answers: number])[] = [
     [{ for: "estimate" }, ["screen.assistant.see-estimate"], 0],
@@ -1300,7 +1300,7 @@ test("work that waits says for what, one moment at a time, with each way on and 
       0,
     ],
     [{ for: "until", until: null, by: by("room_taken") }, ["screen.assistant.until-room"], 0],
-    [{ for: "until", until: null, by: null }, ["screen.assistant.until-unread"], 0],
+    [{ for: "until", until: null, by: null }, ["screen.assistant.until-anew"], 0],
     [{ for: "captures", until: AT }, ["screen.assistant.captures-until"], 0],
     // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
     [
@@ -1318,11 +1318,21 @@ test("work that waits says for what, one moment at a time, with each way on and 
       assert.ok(says(key), `${which} ${key}`);
     assert.deepEqual(acts, [...Array(answers).fill(answerRunWait.name), stopRun.name], which);
   }
-  // By itself it moves to nobody else's account, another of the team's own included, which the program refuses then.
-  const theirs = { ...other, recipientToTell: null, account: { ...teams, account: "AIACCT-2" } };
-  const down = { state: "waiting", since: AT, wait: { for: "provider_down", others: [theirs], movesAt: null } };
-  const { acts, says } = beside(followed(down), readings);
-  assert.deepEqual([acts, says("screen.assistant.wait-first")], [[answerRunWait.name, stopRun.name], false]);
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+  // By itself it moves to another's account only where they may pay already, such as another of whoever pays now.
+  const later = (payerAgreed: boolean) => {
+    const theirs = { ...other, payerAgreed, recipientToTell: null, account: { ...teams, account: "AIACCT-2" } };
+    const wait = { for: "provider_down", others: [theirs], movesAt: null };
+    const { acts, says } = beside(followed({ state: "waiting", since: AT, wait }), readings);
+    return [acts.filter((name) => name === answerRunWait.name).length, says("screen.assistant.wait-first")];
+  };
+  assert.deepEqual(
+    [later(true), later(false)],
+    [
+      [2, true],
+      [1, false],
+    ],
+  );
 });
 
 // canon:7h7gk4 — When the AI can't go on

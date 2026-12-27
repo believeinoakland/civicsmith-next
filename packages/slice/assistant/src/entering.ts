@@ -177,8 +177,10 @@ export async function choosesAgain(
 ): Promise<void> {
   if (!run.work.chosenAgain) return beginsAgain(state, ctx, held, run, "chosen_again");
   const { step, asks } = run.work;
+  // Nobody refused the room here: why none serves is told once the step is chosen for again.
+  if (why.code === "room_taken")
+    return comes(state, ctx, held, step, { wait: { for: "until", until: null, by: null } });
   const by = asks === null ? null : stoppedBy(why.code, asks.on);
-  if (why.code === "room_taken") return comes(state, ctx, held, step, { wait: { for: "until", until: null, by } });
   if (why.code === "unattended_ruled_out" && mayBeAttended(run))
     return comes(state, ctx, held, step, { wait: { for: "member", ruledOut: why.ruledOut ?? [] } });
   return comes(state, ctx, held, step, refusedEnd(why.code, by));

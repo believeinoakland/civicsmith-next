@@ -46,7 +46,13 @@ import {
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
 import { registerWorkProducts } from "@civicsmith/slice-bias";
-import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
+import {
+  GUIDE_WORK_KINDS,
+  guidesInForce,
+  openGuideProposals,
+  procedureGuides,
+  proposeGuide,
+} from "@civicsmith/slice-guides";
 import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
@@ -72,6 +78,8 @@ import {
   startAssistant,
 } from "../../contract.ts";
 
+/** Work whose receiver no tool of its part's is. */
+export const GUIDE_WORK = GUIDE_WORK_KINDS[0] as unknown as WorkTaken["kind"];
 /** Stands in for the work that a recorded reply starts, whose package is not built: a kind of work that it takes. */
 export const REPLY_WORK = HYPOTHESIS_WORK as unknown as WorkTaken["kind"];
 /** What a caller has in place of this world's stand-ins: the accounts, over the same world, and what asks an AI. */
@@ -510,11 +518,12 @@ const TOOLS: readonly ToolGiven[] = [
     proposes: {
       ofProject: (sent: Json, project: string | null) =>
         "project" in (sent as object) ? { ...(sent as object), project } : sent,
+      ...{ quotes: ["quote"], repeats: ["sentence"], worded: "Say it as an instruction." },
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {
         op: openGuideProposals,
-        args: () => ({ request: null, after: null, limit: 200 }),
+        args: (_sent: Json, _run: RunId, project: string | null) => ({ project, after: null, limit: 200 }),
         same: (answer: Json, sent: Json, _run: RunId, isOurs: (id: string, by: string | null) => boolean) =>
           (answer as { sent: string; as: { proposal: string }; by?: string }[]).find(
             (one) => one.sent === JSON.stringify(sent) && isOurs(one.as.proposal, one.by ?? null),
@@ -537,6 +546,8 @@ export const assistantOf = starter("slice-assistant", (w) => {
     concerns: new Map<string, ReturnType<AssistantStart["concerns"]>>(),
     /** The requests that the package asking lets nobody hand to the assistant. */
     keptBack: new Set<string>(),
+    /** For which project each request was asked of, `null` for none. */
+    handedFor: [] as (string | null)[],
     /** What each op answers at the door, by its name, once the gate has let it through. */
     door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
     live: true,
@@ -604,7 +615,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     gathering: gatheringOf(w),
     withholding: withholdingOf(w),
     tools: TOOLS,
-    takes: [{ kind: REPLY_WORK, part: "investigate", told: null, only: null }],
+    takes: [REPLY_WORK, GUIDE_WORK].map((kind) => ({ kind, part: "investigate", told: null, only: null })),
     replies: REPLY_WORK,
     drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
@@ -613,7 +624,10 @@ export const assistantOf = starter("slice-assistant", (w) => {
     accuses: (words) => accusingWords(words, w.jurisdiction()),
     demandKinds: w.demandKnown,
     concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
-    mayHandOver: async (_ctx, { id: request }) => !now.keptBack.has(request),
+    mayHandOver: async (_ctx, { id: request }, project) => {
+      now.handedFor.push(project);
+      return !now.keptBack.has(request);
+    },
     clock: w.clock,
     randomness: w.randomness,
   };

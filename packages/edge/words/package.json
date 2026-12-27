@@ -141,6 +141,7 @@
     "@civicsmith/slice-watches": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-analysis-proposals": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",

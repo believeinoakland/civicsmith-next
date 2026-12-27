@@ -18,8 +18,9 @@
 //                                       that and those that ended before; not counted
 //      any                -> gone       the document is expunged; what was counted stays
 //    A run is answered the one it has standing for the pair, and never another run's, by `run`. Otherwise, with nothing
-//    new named, the latest that ended governs, by `ended`, whoever made it: a taken one is answered, a dismissed one
-//    refuses. Of several standing for a pair, one that names nothing an earlier one doesn't is left out of the list.
+//    new named, the latest that ended governs, by `ended`, whoever made it: a taken one is answered, as taken up; a
+//    dismissed one refuses. Of several standing for a pair, one that names nothing an earlier one doesn't is left out of
+//    the list.
 //
 // 3. What is made of a document (`making.ts`, `derive.ts`), in `MAKING.state`. The feed `documentsDue` of
 //    `intake/capture` says what is due; reading it only moves rows to `due`, in the transaction that keeps its position.

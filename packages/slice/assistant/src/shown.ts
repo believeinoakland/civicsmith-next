@@ -32,12 +32,10 @@ const stoppedTold = (state: State, ctx: CallContext, by: C.StoppedBy | null): C.
     ? { ...by, payer: null }
     : by;
 
-const waitTold = (state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept): C.RunWait =>
-  wait.for === "login"
-    ? { ...wait, address: wordsOf(state, run, answer, "address") ?? "" }
-    : wait.for === "until"
-      ? { ...wait, by: stoppedTold(state, ctx, wait.by) }
-      : wait;
+function waitTold(state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept): C.RunWait {
+  if (wait.for === "login") return { ...wait, address: wordsOf(state, run, answer, "address") ?? "" };
+  return wait.for === "until" ? { ...wait, by: stoppedTold(state, ctx, wait.by) } : wait;
+}
 
 /** Where a run stands, in full, as its own member is told. */
 export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted): C.AssistantRunState {

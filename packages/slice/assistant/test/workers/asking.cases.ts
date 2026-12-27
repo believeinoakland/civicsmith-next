@@ -4,9 +4,9 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { newRequestId, type WorkRequest } from "@civicsmith/kernel-work";
-import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
+import type { AccountOwner, AiAccountId } from "@civicsmith/slice-ai-accounts";
 import type { ChooseCode, ChooseDetail, UseAsked } from "@civicsmith/slice-ai-use";
-import type { AskedFor, SaidBefore } from "@civicsmith/slice-run-kinds";
+import { type AskedFor, PART_USES, type SaidBefore } from "@civicsmith/slice-run-kinds";
 import { planStep, readStep } from "@civicsmith/slice-steps";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, HOUR, id, MINE, MINUTE, TIPS, type Who } from "@civicsmith/world";
@@ -19,7 +19,6 @@ import {
   assistantRoute,
   quoteRun,
   type RunQuoted,
-  type RunWait,
   readRun,
   replyRuns,
   runOfRequest,
@@ -32,12 +31,12 @@ import { BECOMES, chooses } from "../../src/choosing.ts";
 import { move } from "../../src/moves.ts";
 import { carryOn } from "../../src/owed.ts";
 import { rest } from "../../src/read.ts";
-import { type Run, runKept } from "../../src/runs.ts";
+import { type Run, runKept, type WaitKept } from "../../src/runs.ts";
 import { State } from "../../src/state.ts";
 import { RUN, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { putWords, wordsOf } from "../../src/words.ts";
-import { REPLY_WORK, world } from "./world.ts";
+import { GUIDE_WORK, REPLY_WORK, world } from "./world.ts";
 
 const RECORD = { kind: "record", item: null } as const;
 const TIPS_ITSELF = { kind: "project", item: TIPS } as const;
@@ -69,7 +68,7 @@ function driver(state: DurableObjectState, env: CasesEnv) {
   };
   const kept = (run: string): Run => runKept(own, run) ?? assert.fail("the run is gone");
   /** Has a run wait, as its desk does. */
-  const waits = async (run: string, wait: Exclude<RunWait, { for: "login" }>) => {
+  const waits = async (run: string, wait: Exclude<WaitKept, { for: "login" }>) => {
     own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "waits", wait }));
     await carryOn(own, kept(run).n);
   };
@@ -224,6 +223,8 @@ export const Cases = casesObject({
     assert.deepEqual((await quote({ asked: draft("question") })).uses, []);
     w.now.suggestions.add("ann");
     assert.deepEqual((await quote({ asked: draft("question") })).uses.includes("read"), true);
+    // Of what its part may do, a run is said to do only what some tool here serves.
+    assert.deepEqual((await quote()).uses, ["read", "web", "capture", "propose_guide"]);
     // A document whose project is kept from AI is not there for one.
     w.now.keptAway = { project: TIPS };
     assert.equal(
@@ -389,8 +390,9 @@ export const Cases = casesObject({
       const came = await chooses(own, ctx, { ...run, openedBy: by } as Parameters<typeof chooses>[2], present);
       return "wait" in came ? came.wait : "end" in came ? came.end : "chosen";
     };
-    assert.deepEqual(await comes("provider_down", {}, true), { for: "provider_down", others: [], movesAt: null });
-    assert.deepEqual(await comes("pick_not_open", {}, true), { for: "provider_down", others: [], movesAt: null });
+    const down = { for: "provider_down", others: [], movesAt: null };
+    assert.deepEqual(await comes("provider_down", {}, true), down);
+    assert.deepEqual(await comes("pick_not_open", {}, true), down);
     assert.deepEqual(await comes("provider_down", {}, false), { for: "paused" });
     assert.deepEqual(await comes("payer_not_agreed", { next }, true), { for: "payer", next });
     assert.deepEqual(await comes("recipient_not_told", { recipient }, true), { for: "recipient", recipient });
@@ -460,6 +462,7 @@ export const Cases = casesObject({
     const { w, running, waits, answers, kept } = driver(state, env);
     await w.ready();
     const bo = { kind: "member", member: actor("bo") } as const;
+    const ann = { kind: "member", member: actor("ann") } as const;
     const next = { account: "AIACCT-bo" as AiAccountId, payer: bo, adds: { known: false } } as const;
     const run = await running({ over: TIPS_ITSELF });
     assert.equal(codeOf(await answers(run, { agree: bo })), "not_waited");
@@ -478,30 +481,32 @@ export const Cases = casesObject({
     assert.equal(codeOf(await answers(run, { told: true })), "accepted");
     assert.deepEqual(w.paying.told, [recipient]);
 
-    const other = (
-      account: string,
-      owner: typeof bo | { kind: "team" } | { kind: "member"; member: ReturnType<typeof actor> },
-    ) => ({
+    const other = (account: string, owner: AccountOwner, payerAgreed = false) => ({
       account: w.paying.line(account, owner),
       ai: "ai-1" as never,
       adds: { known: false } as const,
+      payerAgreed,
       recipientToTell: null,
     });
     const others = [
-      other("AIACCT-ann", { kind: "member", member: actor("ann") }),
-      other("AIACCT-team", { kind: "team" }),
+      other("AIACCT-ann", ann),
+      other("AIACCT-team", { kind: "team" }, true),
+      other("AIACCT-cy", { kind: "member", member: actor("cy") }),
     ];
     const down = { for: "provider_down", others, movesAt: null } as const;
     await waits(run, down);
     assert.equal(codeOf(await answers(run, { pick: "AIACCT-nobody" })), "pick_not_open");
     // What moves by itself asks nobody, so it goes to no payer the member didn't agree to, and to no time that is past.
     const later = at(w.clock.now() + HOUR) as Instant;
-    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-team" })), "payer_not_agreed");
+    assert.equal(codeOf(await answers(run, { moveAt: later, to: "AIACCT-cy" })), "payer_not_agreed");
     assert.equal(codeOf(await answers(run, { moveAt: at(w.clock.now()), to: "AIACCT-ann" })), "arguments_malformed");
+    // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+    const within = await answers(run, { moveAt: later, to: "AIACCT-team" });
+    assert.ok(within.ok, "the owner who pays already is no other payer");
     const set = await answers(run, { moveAt: later, to: "AIACCT-ann" });
     assert.ok(set.ok && set.value.own?.state.state === "waiting");
     assert.deepEqual(set.value.own.state.wait, { ...down, movesAt: later });
-    assert.deepEqual(kept(run).work?.moves, { at: later, to: "AIACCT-ann" });
+    assert.deepEqual(kept(run).work?.moves, { at: later, to: "AIACCT-ann", payer: ann });
     const picked = await answers(run, { pick: "AIACCT-team" });
     assert.ok(picked.ok && picked.value.state.state === "working");
     assert.deepEqual([kept(run).work?.picked, kept(run).work?.moves], ["AIACCT-team", null]);
@@ -602,8 +607,20 @@ export const Cases = casesObject({
         const opens = await w.done("ann", runOfRequest, { request: next.id });
         const { over: is } = kept(String(opens.run));
         assert.equal(is.kind === "record" ? null : is.item, item);
+        assert.equal(w.now.handedFor.at(-1), is.kind === "project" ? item : null, "whoever asks is told its project");
       }
       assert.equal(await take(request({ kind: "another_kind" as WorkRequest["kind"] })), "request_absent");
+      // The op that receives the work asked for is none of its part's, and is told among what the run may do.
+      const guide = request({ kind: GUIDE_WORK.name });
+      assert.equal(await take(guide), "accepted");
+      const { uses } = await quote({ ...over, asked: { is: "request", request: guide.id } });
+      assert.deepEqual(
+        [PART_USES.investigate, uses].map((all) => all.includes("propose_guide")),
+        [false, true],
+      );
+      // Nor is one taken over the record that no run there could read.
+      w.now.concerns.set("LINE-1", { project: null, limitedTo: [TIPS] });
+      assert.equal(await take(request({ subject: "LINE-1" as Id<string> })), "request_absent");
       const back = request();
       w.now.keptBack.add(back.id);
       assert.equal(await take(back), "request_absent");

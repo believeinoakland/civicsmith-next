@@ -111,7 +111,8 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  that its owner isn't named to them; and of a limit that the provider sets itself, that nobody here can change it.
  *  Where no account serves the member's asking at all, it names who sets each that may pay. Another owner's account
  *  that would pay, whoever is still to be told of, and going to another account while a provider is down are each the
- *  member's own choice, with what it would add; once they have waited, only to an account of their own; a move among
+ *  member's own choice, with what it would add; once they have waited, by itself only where nothing more is
+ *  to be asked of them: to an account of their own, or of an owner who may pay already; a move among
  *  one owner's accounts is shown as it happens, and can be stopped. A source that asks for a sign-in is told of with
  *  its address, and how to go on without one.
  *

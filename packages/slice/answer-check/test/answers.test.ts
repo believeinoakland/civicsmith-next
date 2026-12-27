@@ -325,3 +325,173 @@ test("an answer names a determination that was read, once, and no other thing", 
   assert.ok(result.is === "answer");
   assert.deepEqual(result.determinations, ["DETR-1"]);
 });
+
+// canon:edrpre — Who does what in Action: the member, the assistant and the system
+test("an instruction passes where all that it takes for so was read, and states nothing by the way", () => {
+  const read = [
+    document(
+      "DOC-lease",
+      "The City Clerk holds the lease of the pier. The Council approved the lease with Acme Paving on March 3, 2019. Dana Reed signed the invoice.",
+      "The minutes of the meeting were filed by the clerk. The mayor visited the park. The vendor sent the second invoice to the clerk.",
+    ),
+  ];
+  const why = (text: string) => checkProposed([text], { read, contacts: finder, accuses });
+  for (const text of [
+    "Ask the clerk for the lease of the pier.",
+    "Read the minutes of the meeting.",
+    "Request a copy of the lease from the clerk by March 3, 2019.",
+    "Look for the minutes.",
+    "Ask Dana Reed about the invoice.",
+    "Ask the county for any bank statements.",
+    "Request the second invoice, and read the minutes to see who approved the lease.",
+    "Check what the lease says about rent.",
+    "Ask the clerk whether the vendor was paid.",
+    "Ask the clerk whether the Council must publish the lease.",
+    "Confirm that the Council approved the lease with Acme Paving.",
+    // What each body has, what the member makes, who may be met, and what tells which of a kind is sought.
+    "Go to the next council meeting and ask about the lease.",
+    "File a public records request with the city for all invoices from Acme Paving.",
+    "Take photos of the park and write down what you see.",
+    "Talk to people who live near the park.",
+    "Look for any invoice that names Acme Paving.",
+    "Tell the Council about any payments to the mayor.",
+    "Ask the clerk for more information about the lease.",
+    "Add the invoice to the timeline.",
+    // What is so of each, the way to do it, and what is left open.
+    "Ask the clerk how to file a records request.",
+    "Read the lease to see when it ends.",
+    "Ask Dana Reed whether and when the vendor was paid.",
+    "Ask the clerk whether the lease is still in force.",
+    "Call the clerk if there is no answer.",
+  ])
+    assert.deepEqual(why(text), [], text);
+  for (const text of [
+    // No such thing was read, or nothing of the kind is told of it.
+    "Ask the clerk for the audit.",
+    "Ask the clerk for the second lease.",
+    "Ask the clerk for the lease of the park.",
+    "Ask the clerk for the lease with Bechtel.",
+    "Ask Bechtel for the lease.",
+    // Something is told by the way.
+    "Ask the clerk for the lease the mayor signed.",
+    "Ask the clerk for the lease, which the mayor signed.",
+    "Ask the clerk for the lease, the mayor signed it.",
+    "Ask the clerk for the lease and vendors leak oil.",
+    "Ask the clerk why the mayor signed the lease.",
+    "Ask the clerk whether the money the mayor took was paid.",
+    "Find out who hid the lease.",
+    "Confirm that the mayor signed the lease.",
+    "Tell the Council the mayor takes money.",
+    // It is none, or of an act that takes nobody knows what for so.
+    "Request records show the mayor as owner.",
+    "Request denied by the clerk.",
+    "Return the money.",
+    // Told to somebody or asked about, it is said to be there; and one more, that there was one.
+    "Tell the Council about payments to the mayor.",
+    "Ask the mayor about payments from Acme Paving.",
+    "Add payments to the mayor to the timeline.",
+    "Look for more payments to the mayor.",
+    "Get the lease back from the mayor.",
+    // Whoever hands over what is no paper has it.
+    "Get the invoice and the money from the clerk.",
+    "Ask the clerk what the mayor said about payments.",
+    "Ask the clerk why the mayor keeps the lease.",
+    // Behind "whether" too, what a name tells, and what "again" does.
+    "Ask the clerk whether the payment to the mayor was recorded.",
+    "Ask the clerk whether and when the mayor's second house was sold.",
+    "Ask the clerk whether they know the mayor took the money.",
+    "Ask the clerk whether the mayor took the money again.",
+  ])
+    assert.deepEqual(why(text), ["rests_on_nothing"], text);
+  assert.deepEqual(why("Ask the clerk why the Council violated the lease."), ["verdict_given"]);
+  assert.deepEqual(why("Ask the clerk for the lease because the mayor signed it."), ["cause_not_sourced"]);
+  assert.deepEqual(why("Ask the clerk why the Council must publish the lease."), ["rule_not_read"]);
+  // In words that only join, and in a member's draft by what it rests on.
+  assert.equal(checkJoiningWords("Tell us what happened.", { read: [], asked: [], accuses }), null);
+  const draft = (words_: string, quote: string) => {
+    const framings = [{ words: words_, rests: [words("DOC-lease", quote)] }];
+    const checked = checkAnswer("draft", json({ framings, suggests: [] }), against(read));
+    assert.ok(checked.ok);
+    return checked.value.failed.map((one) => one.why);
+  };
+  assert.deepEqual(draft("Please send us the lease of the pier.", "The City Clerk holds the lease of the pier."), []);
+  assert.deepEqual(draft("Please send us the invoice.", "The City Clerk holds the lease of the pier."), [
+    "rests_on_nothing",
+  ]);
+});
+
+// canon:ba8n5t — No rule and no fact comes from a model's own knowledge
+test("it may be asked whether a rule is so, and no question takes one for so", () => {
+  const read = [document("DOC-lease", "The Council approved the lease.")];
+  const why = (text: string) => checkProposed([text], { read, contacts: finder, accuses });
+  for (const text of [
+    "Must the Council publish the lease?",
+    "Does the lease require a bond?",
+    "Whether the Council was required to publish the lease.",
+  ])
+    assert.deepEqual(why(text), [], text);
+  for (const text of [
+    "Which law requires a bond?",
+    "Why must the Council publish the lease?",
+    "Doesn't the law require a bond?",
+    "Did the Council hold the meeting required by law?",
+    "Whether the Council approved the lease, which must be published.",
+  ])
+    assert.deepEqual(why(text), ["rule_not_read"], text);
+  // What stands behind "whether" or "perhaps" may still take something for so.
+  assert.deepEqual(why("Whether the mayor took the money."), []);
+  assert.deepEqual(why("Did the Council publish the lease?"), []);
+  for (const text of [
+    "Whether the money the mayor took was paid.",
+    "Perhaps the money the mayor took was lost.",
+    "Was the payment to the mayor recorded?",
+    "Did the payment to the mayor clear?",
+    "Did the mayor take the money again?",
+    "Did the mayor take another payment?",
+    "Perhaps the payment to the mayor was recorded.",
+  ])
+    assert.deepEqual(why(text), ["rests_on_nothing"], text);
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a document's own words given as such stand as it has them, whatever they say, and no other text does by them", () => {
+  const said = "The contract was awarded in accordance with the charter.";
+  const read = [document("DOC-award", `${said} The Council met.`), answered({ id: "N-1", text: "The clerk left." })];
+  const why = (one: string | { quote: string }) => checkProposed([one], { read, contacts: finder, accuses });
+  assert.deepEqual(why({ quote: said }), []);
+  assert.deepEqual(why(said), ["verdict_given"]);
+  assert.deepEqual(why({ quote: "The contract was awarded in violation of the charter." }), ["quote_not_read"]);
+  assert.deepEqual(why({ quote: "The clerk left." }), ["quote_not_read"], "those are no document's words");
+  // Of a part of a sentence the whole is asked for, but where what is left out leaves it as it was.
+  const turned =
+    "The mayor did not accept the money. The figures are not final. If the vendor pays late, the lease ends.";
+  const cut = (quote: string) =>
+    checkProposed([{ quote }], { read: [document("DOC-cut", turned)], contacts: finder, accuses });
+  for (const quote of ["accept the money", "final", "the lease ends", "the money. The figures are"])
+    assert.deepEqual(cut(quote), ["rests_on_nothing"], quote);
+  for (const quote of ["The mayor did not accept the money", "not final", turned])
+    assert.deepEqual(cut(quote), [], quote);
+});
+
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+test("a name that was read may be proposed by itself, and so may one thing with what is told of it", () => {
+  const read = [
+    document(
+      "DOC-lease",
+      "The Council approved the lease with Acme Paving. There were no payments to the mayor. Municipal Code § 3.04 applies. The City shall publish the budget and shall not accept gifts.",
+    ),
+    answered({ label: "City of Port Ellery", words: "The Mayor broke the law. The clerk did not say who paid." }),
+  ];
+  const why = (one: Parameters<typeof checkProposed>[0][number]) =>
+    checkProposed([one], { read, contacts: finder, accuses });
+  for (const name of ["Acme Paving", "City of Port Ellery", "Municipal Code § 3.04", "lease with Acme Paving"])
+    assert.deepEqual(why(name), [], name);
+  // It wasn't read, is denied there, is two names in one, or says what nobody said.
+  for (const name of ["Dana Bell", "payments to the mayor", "Acme Port", "The lease ended"])
+    assert.notDeepEqual(why(name), [], name);
+  // What an answer gave is said again by the sentence, and is no document's words.
+  assert.deepEqual(why({ repeats: "The Mayor broke the law." }), []);
+  assert.deepEqual(why({ quote: "The Mayor broke the law." }), ["quote_not_read"]);
+  assert.deepEqual(why({ repeats: "The Council approved the lease with Acme Paving." }), ["quote_not_read"]);
+  assert.deepEqual(why({ repeats: "say who paid" }), ["rests_on_nothing"]);
+});

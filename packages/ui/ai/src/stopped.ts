@@ -47,6 +47,7 @@ import {
   listing,
   memberNamed,
   ownerNamed,
+  ownerWords,
   quoted,
   recipientSaid,
   sentences,
@@ -353,16 +354,17 @@ const answering = (
 /** How long a member may wait first, in minutes. */
 const FIRST = [10, 30, 60, 180] as const;
 /** A provider that doesn't answer: each other account the work could go to at once, or once the reader has waited for as
- *  long as they say. By itself it moves only to an account of the reader's own, whose recipient they were told of, since
- *  that asks them nothing: `answerRunWait` refuses any other then, which they can still switch to at once. */
+ *  long as they say. By itself it moves only where that asks them nothing: to an account of their own or one whose owner
+ *  may pay already, as the program says, and whose recipient they were told of. `answerRunWait` refuses any other then,
+ *  which they can still switch to at once. */
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_down" }>, at: AtWait): View {
   const { ways, shown } = at;
   const { known, now } = ways;
   const later = others.filter(
-    ({ account: { owner }, recipientToTell }) =>
-      recipientToTell === null && owner.kind === "member" && String(owner.member) === ways.me,
+    ({ account: { owner }, payerAgreed, recipientToTell }) =>
+      recipientToTell === null && (payerAgreed || (owner.kind === "member" && String(owner.member) === ways.me)),
   );
   const to = `moves-to-${shown.run}`;
   const after = `moves-after-${shown.run}`;
@@ -407,7 +409,7 @@ function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_
             small(
               sentences(
                 said("screen.assistant.wait-first-says"),
-                later.length === others.length ? null : said("screen.assistant.wait-first-same"),
+                later.length === others.length ? null : said("screen.assistant.wait-first-unasked"),
               ),
             ),
             field({
@@ -426,7 +428,10 @@ function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_
               label: "screen.assistant.then-to",
               choices: "menu",
               takes: {
-                one: later.map(({ account }) => ({ value: String(account.account), words: called(account.name) })),
+                one: later.map(({ account }) => ({
+                  value: String(account.account),
+                  words: line(called(account.name), ownerWords(known, account.owner)),
+                })),
               },
             }),
             layout(
@@ -446,15 +451,16 @@ const MINUTE = 60_000;
 
 /** What a wait asks of the reader, or tells them, and the acts that answer it. */
 type Moment = { readonly says: ViewPart; readonly acts: readonly View[] };
-/** A limit or a free amount that ends; room that other work takes; or, of no account at all, the setting that keeps
- *  material away from every AI, which can't be read just then. */
+/** A limit or a free amount that ends; room that other work takes; or, of no account that refused, that one is to be
+ *  found anew, or that the setting which keeps material away from every AI can't be read just then: the program doesn't
+ *  say which. */
 // canon:7h7gk4 — When the AI can't go on
 function untilShown({ until: ends, by }: Extract<Wait, { readonly for: "until" }>, ways: Ways): Moment {
   const why =
     ends !== null
       ? "screen.assistant.until-limit"
       : by === null
-        ? "screen.assistant.until-unread"
+        ? "screen.assistant.until-anew"
         : "screen.assistant.until-room";
   return {
     says: [

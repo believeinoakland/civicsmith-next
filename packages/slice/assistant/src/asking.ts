@@ -157,7 +157,7 @@ export function overWrong(state: State, ctx: CallContext, over: RunContext): Ref
 /** Whether a run over that could read a thing its member sees: a document by what may be told an AI; a question or a
  *  project's work by whose it is; and anything by the projects it, or what it is about, is limited to. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-function runMayRead(state: State, ctx: CallContext, over: RunContext, thing: Id<string>): boolean {
+export function runMayRead(state: State, ctx: CallContext, over: RunContext, thing: Id<string>): boolean {
   if (over.kind !== "record" && thing === over.item) return true;
   const project = over.kind === "project" ? over.item : null;
   const { given } = state;

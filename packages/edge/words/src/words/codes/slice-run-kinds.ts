@@ -22,8 +22,7 @@ export const runKinds = vocabulary<Codes<RunKinds.ToolUse>>()({
   propose_account: "Propose words for a case's draft, or point out a sentence its evidence doesn't support",
   propose_for_action: "Propose what laws govern an action, its risk, its dates, or how a reply answers it",
   propose_for_filing: "Point out sentences in a text your team would send, or propose theories for your lawyer",
-  propose_standing:
-    "Propose something to follow or to gather regularly, or a search of a register or a match in it, for a member to act on",
+  propose_standing: "Propose something to follow or to gather regularly, for a member to act on",
   propose_guide: "Propose a reading guide",
   propose_calculation: "Propose a calculation, or what the columns of a table hold",
   propose_redaction: "Point out places in a document that may need redacting",

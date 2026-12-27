@@ -122,9 +122,10 @@ export async function progresses(
     result: result === null ? null : told.result(result),
     news: given ? (one.news as StandingNewsId | null) : null,
     mark: given ? markOf(state, run, answer) : null,
-    searches: searchesOf(state.given.web, { run: id, answer }).map((search) => ({
-      ...search,
-      words: told.words(search.words),
-    })),
+    searches: searchesOf(state.given.web, { run: id, answer }).map((search) => {
+      // The address by which the member may search themselves holds the same words.
+      const words = told.words(search.words);
+      return { ...search, words, ownBrowser: words === null ? null : search.ownBrowser };
+    }),
   });
 }

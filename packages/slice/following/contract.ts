@@ -791,8 +791,9 @@ export const askForFollow: Op<
 > = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
- *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run is over,
+ *  or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeFollow: Op<
