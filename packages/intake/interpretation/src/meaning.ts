@@ -20,7 +20,7 @@ import { Contacts, type LeftOut } from "./contacts.ts";
 import { pagesDiffering, readAlike } from "./differing.ts";
 import { TextGiven, wordsOfUnits } from "./given.ts";
 import { kindsFor, NOTHING_KNOWN } from "./kinds.ts";
-import { type Ran, runReader } from "./reading.ts";
+import { besideWords, type Ran, runReader } from "./reading.ts";
 import { type State, unitsAt, WHOLE } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -120,12 +120,16 @@ const UNREAD: Readonly<Record<string, AssessmentWhy>> = {
 };
 
 /** What says something of a change without the words that are left out of all that is named. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export class Telling {
   readonly #contacts: Contacts;
   readonly #type: string | null;
-  constructor(view: View, type: string | null) {
-    this.#contacts = new Contacts(view);
+  /** `both` are the two compared, `null` where nothing was read of them. */
+  constructor(view: View, type: string | null, both: Both<Said> | null) {
+    const said = both === null ? [] : [both.before, both.after];
+    this.#contacts = new Contacts(view, function* () {
+      for (const { given, ran } of said) yield* besideWords(ran.of?.reading, given, ran.type);
+    });
     this.#type = type;
   }
   facts(detail: Readonly<Record<string, unknown>>): Readonly<Record<string, JsonValue>> {
@@ -152,15 +156,13 @@ const NONE = { significance: null, changes: [], confirmed: null } as const;
 
 /** The one kind that `assessChange` is given: that of both documents, whose reading and judgment are what was read of
  *  the two here. */
-export function kindOfBoth(
-  { before, after, beside }: Both<Said> & { readonly beside: Beside },
-  view: View,
-): ContentType {
+export function kindOfBoth(both: Both<Said> & { readonly beside: Beside }, view: View): ContentType {
+  const { before, after, beside } = both;
   const { kind } = (after.side.text as TextHeld).reading.profile;
   const { alike, machineRead } = beside;
   const isOneKind = before.ran.type === after.ran.type;
   const type = isOneKind ? after.ran.type : null;
-  const telling = new Telling(view, type);
+  const telling = new Telling(view, type, both);
   const readings = [before.ran.of?.reading, after.ran.of?.reading] as const;
   const reader = isOneKind ? after.ran.of?.reader : undefined;
   // What was only not read is told as neither gone nor changed, whatever the kind is watched for.

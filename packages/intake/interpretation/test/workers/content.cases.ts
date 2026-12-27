@@ -23,12 +23,15 @@ const DIRECTORY = [
     .map((name) => `Jane ${name}, 1234 Elm Street, (510) 555-1234, ${name}@oaklandca.gov`),
 ].join("\n");
 const PLAIN = "Nothing in particular is written here.";
+/** A court's case page as its portal lays one out, with a field that it calls "Phone". */
+const CASE = `<html><body><div class="case-summary"><h2>Case Summary</h2><dl class="case-details"><dt>Case Number:</dt><dd>24CV000123</dd><dt>Case Title:</dt><dd>Harbor Trust vs. Harbor Commission</dd><dt>Case Status:</dt><dd>Active</dd><dt>Phone:</dt><dd>612 345 678</dd><dt>Bond:</dt><dd>700 345 678</dd></dl></div>
+<h3>Register of Actions</h3><table class="register-of-actions"><thead><tr><th>Date</th><th>Description</th><th>Document</th></tr></thead><tbody><tr><td>03/04/2024</td><td>Petition filed by Harbor Trust.</td><td></td></tr></tbody></table></body></html>`;
 type Told = { readonly items: readonly { readonly key: string | null }[]; readonly next: string | null };
 const first = { after: null, limit: 9 } as const;
 
 export const Cases = casesObject({
   // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "what a document names is told with its places, without telephone numbers, and with streets in an agenda alone":
     async (state, env) => {
       const w = await world(state, env, { text: true });
@@ -70,6 +73,55 @@ export const Cases = casesObject({
         [["phone", "street_address"], ["phone", "street_address"], undefined, undefined, undefined, undefined],
       );
     },
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a telephone number that only the document's own name beside it tells is left out, and a figure stays": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, { text: true });
+    const page = await w.bring(CASE);
+    await w.read(page, "html", ["Case Summary", "Bond:", "700 345 678", "Phone:", "Edit", "612 345 678"]);
+    const told = await w.done("ann", contentOf, { document: page, ...first });
+    assert.deepEqual([told.type, told.why], ["ecourt_roa", null]);
+    assert.deepEqual(told.facts.leftOut, ["phone"]);
+    assert.match(JSON.stringify(told.facts), /700 345 678/);
+    assert.doesNotMatch(JSON.stringify(told), /612/);
+    // What a member states of it is judged by the same names, though the page puts a line between one and its number.
+    const stating = (label: string, para: number) => {
+      const place = { kind: "doc-para", ref: `¶${para + 1}`, para };
+      const name = { kind: "place", key: null, label, place, quote: label, facts: {} };
+      return w.ask("ann", stateReading, { document: page, names: [name], justification: "The clerk said so." });
+    };
+    const refused = await stating("612 345 678", 5);
+    assert.equal(refused.ok ? null : refused.code, "phone_in_text");
+    assert.equal((await stating("700 345 678", 2)).ok, true);
+    // The heading of a table's column names what a reader keeps of its rows, of an agenda here, without the heading.
+    const rows = ["Speaker\tPhone\tRoom", "Jane Doe\t612 345 678\t700 345 678", "25-0460"];
+    const list = await w.bring("a list of speakers");
+    await w.read(list, "text", [APPEAL, ...rows, "Adjournment"].join("\n"));
+    const last = (await w.done("ann", contentOf, { document: list, ...first })).items.at(-1);
+    assert.deepEqual([last?.key, last?.label, last?.facts.leftOut], ["25-0460", "Jane Doe 700 345 678", ["phone"]]);
+    // An extension that a heading tells is no piece of a contract's number.
+    const short = await w.bring("a list with an extension");
+    const extended = ["Speaker\tPhone\tRoom", "Jane Doe\t8-3301\t214", "Contract 25-83301", "25-0463"];
+    await w.read(short, "text", [APPEAL, ...extended, "Adjournment"].join("\n"));
+    assert.equal(
+      (await w.done("ann", contentOf, { document: short, ...first })).items.at(-1)?.label,
+      "Contract 25-83301",
+    );
+    // A page of a PDF doesn't tell its columns, so any heading above a number may be its own.
+    const paged = await w.bring("a list on a page");
+    const lines = ["Speaker Phone Room", "Bo Lee 612 345 678", "25-0461", "Jane Doe 700 345 678", "25-0462"];
+    await w.read(paged, "pdf", [[APPEAL, ...lines, "Adjournment"].join("\n")]);
+    const { items } = await w.done("ann", contentOf, { document: paged, ...first });
+    assert.deepEqual(
+      items.slice(-2).map(({ key, label }) => [key, label]),
+      [
+        ["25-0461", "Bo Lee"],
+        ["25-0462", "Jane Doe"],
+      ],
+    );
+  },
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   "a thing named in the publisher's own text is not told as a machine's for a scanned page beside it": async (
     state,
