@@ -11,15 +11,31 @@ type Found = { readonly start: number; readonly end: number; readonly words: str
 export function outsideQuotes(text: string, words: readonly LanguageWord[]): readonly Found[] {
   const quoted = [...text.matchAll(QUOTED)].map((m) => [m.index, m.index + m[0].length] as const);
   const out: Found[] = [];
+  /** Whether a quotation holds a stretch whole: none of them lies over another, so the last that begins
+   *  before it is asked. */
+  const isQuoted = (start: number, end: number): boolean => {
+    let [low, high] = [0, quoted.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((quoted[middle] as (typeof quoted)[number])[0] <= start) low = middle + 1;
+      else high = middle;
+    }
+    return low > 0 && end <= (quoted[low - 1] as (typeof quoted)[number])[1];
+  };
   for (const w of words)
     for (const m of text.matchAll(
       new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${w.pattern.re})(?![\p{L}\p{N}])`, "giu"),
     )) {
       const [start, end] = [m.index, m.index + m[0].length];
-      if (!quoted.some(([a, b]) => a <= start && end <= b)) out.push({ start, end, words: m[0] });
+      if (!isQuoted(start, end)) out.push({ start, end, words: m[0] });
     }
   out.sort((a, b) => a.start - b.start || b.end - a.end);
-  return out.filter((x, i) => !out.slice(0, i).some((o) => o.start <= x.start && x.end <= o.end));
+  let reached = -1;
+  return out.filter(({ end }) => {
+    const isInside = end <= reached;
+    reached = Math.max(reached, end);
+    return !isInside;
+  });
 }
 
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
