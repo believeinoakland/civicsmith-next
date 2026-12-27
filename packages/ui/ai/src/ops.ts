@@ -11,7 +11,7 @@ import type * as webSearch from "@civicsmith/slice-web-search";
 import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
-  Pick<typeof instance, "courtNotice" | "teamZone" | "toldOfCourt"> &
+  Pick<typeof instance, "teamZone"> &
   Pick<
     typeof accounts,
     | "acceptWarning"
@@ -50,7 +50,6 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "answerCheck"
     | "estimateTest"
     | "keepFromAi"
-    | "keptFromAi"
     | "removeCheck"
     | "removeOwnAi"
     | "requireCheck"
@@ -88,13 +87,11 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   clearStop: opRef("clear_ai_account_stop"),
   confirmKeyEntered: opRef("confirm_ai_key_entered"),
   connectAccount: opRef("connect_ai_account"),
-  courtNotice: opRef("court_notice"),
   endLoan: opRef("end_ai_account_loan"),
   estimateTest: opRef("estimate_ai_test"),
   finishSearchKey: opRef("finish_web_search_key"),
   finishSignIn: opRef("finish_ai_sign_in"),
   keepFromAi: opRef("keep_from_ai"),
-  keptFromAi: opRef("kept_from_ai"),
   lendAccount: opRef("lend_ai_account"),
   markAttentionSeen: opRef("mark_ai_attention_seen"),
   myAi: opRef("my_ai"),
@@ -128,7 +125,6 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   switchRetests: opRef("switch_ai_retests"),
   switchSuggestions: opRef("switch_ai_suggestions"),
   teamZone: opRef("team_zone"),
-  toldOfCourt: opRef("told_of_court"),
   writeCheck: opRef("write_ai_check"),
 };
 

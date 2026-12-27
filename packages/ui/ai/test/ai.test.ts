@@ -15,9 +15,11 @@ import { limitsFor, NOT_BEGUN } from "../src/giving.ts";
 import { OPS } from "../src/ops.ts";
 import { forProject } from "../src/project.ts";
 import { providers } from "../src/providers.ts";
+import { results } from "../src/results.ts";
 import { rankingWith } from "../src/serving.ts";
+import { testing } from "../src/testing.ts";
 import { yours } from "../src/yours.ts";
-import { AT, account, byPart, catalog, limit, plan, teamsAi } from "./given.ts";
+import { AT, account, ai, byPart, catalog, limit, plan, teamsAi } from "./given.ts";
 
 const MEMBER = {
   member: "ana",
@@ -550,4 +552,204 @@ test("what waits of a member's own account is met here, and an administrator is 
   assert.ok(
     waiting("AIACCT-1").says("screen.your-ai.waits-team") && !waiting("AIACCT-7").says("screen.your-ai.waits-team"),
   );
+});
+
+// ---- Test an AI that isn't listed ----
+
+const OWN = {
+  ai: "own-1",
+  plan: "own-plan",
+  name: "The library's AI",
+  address: "https://ai.example.org/v1",
+  takesKey: true,
+  atGateway: { state: "told", gateway: "custom-one" },
+  model: "one-7",
+  adapter: "plain",
+  host: "The library",
+  recipient: { provider: "own-host", host: "own-host" },
+  developer: "Labs",
+  checks: ai().plans[0]?.checks,
+  prices: {
+    known: true,
+    value: ["input", "output"].map((metered) => ({
+      metered,
+      units: 1000000,
+      price: { amount: "1", currency: "USD" },
+      aboveInput: null,
+    })),
+    by: "team",
+    page: null,
+    read: "2026-10-01",
+    quote: null,
+  },
+  result: null,
+};
+const verdict = (over: object) => ({
+  limits: [],
+  below: [],
+  because: null,
+  figures: {},
+  matters: {},
+  tested: null,
+  ...over,
+});
+const FOUND = byPart<object>(verdict({ verdict: "passes" }), {
+  check: verdict({ verdict: "passes_with_limits", limits: ["long_text"] }),
+  transcribe: verdict({ verdict: "not_suitable", below: ["picture_reading"] }),
+});
+const ofTest = (over: object = {}) => ({
+  test: "AITEST-1",
+  ai: "own-1",
+  by: "ana",
+  at: AT,
+  ceiling: { amount: "3", currency: "USD" },
+  named: null,
+  state: "running",
+  partsDone: ["ask"],
+  spent: { calls: 9, tokens: 0, callsWithoutTokens: 9, money: [], callsWithoutMoney: 9 },
+  because: null,
+  disclosure: null,
+  parts: null,
+  unsealed: null,
+  sent: null,
+  ...over,
+});
+const tested = (own: object, tests: readonly object[] = [], more: Given & { readonly holds?: unknown } = {}) =>
+  drawn(testing, {
+    administrator: true,
+    subject: "own-1",
+    ...more,
+    readings: {
+      catalog: yes(catalog({ entries: [...catalog().entries, { ai: { ...OWN, ...own }, notOffered: byPart([]) }] })),
+      tests: yes({ given: tests, each: more.holds === undefined ? [] : [yes({ holds: more.holds })] }),
+      ...more.readings,
+    },
+  });
+
+// canon:jg6v82 — Test an AI that isn't listed
+test("only an administrator adds an AI or tests one", () => {
+  assert.deepEqual(tested({}, [], { subject: null }).acts, [OPS.saveOwnAi.name]);
+  const theirs = tested({}, [], { administrator: false });
+  assert.deepEqual(theirs.acts, []);
+  assert.ok(theirs.says("screen.test-ai.administrators") && theirs.says("screen.ai.results"));
+});
+
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+test("the step in Cloudflare is told, and its name asked, only where Civicsmith can't tell the gateway, for each cause", () => {
+  const byHand = (atGateway: object) => {
+    const { says, acts } = tested({ atGateway });
+    return says("screen.test-ai.gateway-base") && acts.filter((name) => name === OPS.saveOwnAi.name).length === 2;
+  };
+  const causes = {
+    declined: true,
+    not_installed: true,
+    refused: true,
+    changed_there: true,
+    put_back: true,
+  } as const satisfies Record<Extract<aiCatalog.AtGateway, { readonly because: unknown }>["because"], true>;
+  for (const because of Object.keys(causes)) {
+    const state = { state: "to_be_typed", because };
+    assert.ok(byHand(state), because);
+    assert.ok(tested({ atGateway: state }).says(`ai-catalog.at-gateway.because.${because}`), because);
+  }
+  for (const state of [
+    { state: "told", gateway: "custom-one" },
+    { state: "to_be_told", since: AT },
+    { state: "not_needed" },
+  ])
+    assert.ok(!byHand(state), state.state);
+  assert.ok(tested({}).says("screen.test-ai.address-fixed") && !tested({}).says("screen.test-ai.address"));
+});
+
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+test("a test is run only after its parts were chosen and its cost told, and never without prices to hold it to", () => {
+  const start = OPS.startTest.name;
+  assert.ok(!tested({}).acts.includes(start));
+  const estimate = yes({
+    known: true,
+    from: "gate",
+    calls: { low: 1, high: 2 },
+    tokens: null,
+    money: [],
+    callsWithoutMoney: { low: 0, high: 0 },
+  });
+  const chosen = { memory: { parts: ["ask"] }, readings: { estimate } };
+  const told = tested({}, [], chosen);
+  assert.ok(told.acts.includes(start) && told.says("ai-catalog.gate") && told.says("screen.test-ai.ceiling-help"));
+  assert.ok(told.says("keyholder.replaceable-by-hosting-account"));
+  const unpriced = tested({ prices: { known: false } }, [], chosen);
+  assert.ok(!unpriced.acts.includes(start) && unpriced.says("screen.test-ai.prices-first"));
+});
+
+// canon:jg6v82 — Test an AI that isn't listed
+test("a test says how far it is, what came of it, and what its results hold before they are sent or not", () => {
+  const [stop, start, send] = [OPS.stopTest.name, OPS.startTest.name, OPS.sendTestResults.name];
+  const chosen = { memory: { parts: ["ask"] } };
+  const has = ({ acts }: { readonly acts: readonly string[] }) =>
+    [stop, start, send].filter((name) => acts.includes(name));
+
+  const running = tested({}, [ofTest()], chosen);
+  assert.deepEqual(has(running), [stop]);
+  assert.ok(running.says("screen.test-ai.part-done") && running.says("screen.ai.no-money"));
+  const stopping = tested({}, [ofTest({ state: "stopping" })], chosen);
+  assert.deepEqual(has(stopping), []);
+  assert.ok(stopping.says("screen.test-ai.stopping-says"));
+  const failed = tested({}, [ofTest({ state: "failed", because: "key_refused" })], chosen);
+  assert.deepEqual(has(failed), [start]);
+  assert.ok(failed.says("screen.test-ai.nothing-found") && failed.says("ai-tester.key_refused"));
+
+  const found = ofTest({ state: "found", parts: FOUND });
+  const unread = tested({}, [found]);
+  assert.ok(unread.says("ai-gate.not_suitable") && unread.says("screen.test-ai.reported"));
+  // Until what they hold is shown, nothing sends them.
+  assert.deepEqual(has(unread), []);
+  assert.deepEqual(has(tested({}, [found], { holds: { format: "one" } })), [send]);
+  for (const [over, key] of [
+    [{ sent: true }, "screen.test-ai.sent"],
+    [{ sent: false }, "screen.test-ai.kept"],
+    [{ unsealed: "no_challenge" }, "ai-tester.no_challenge"],
+  ] as const) {
+    const settled = tested({}, [{ ...found, ...over }]);
+    assert.ok(settled.says(key) && !settled.acts.includes(send), key);
+  }
+});
+
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+test("a removed AI says what became of it at the gateway", () => {
+  const removed = { ai: "own-1", name: "The library's AI", atGateway: "left" };
+  assert.ok(tested({}, [], { memory: { removed } }).says("ai-catalog.remove-own-ai.at-gateway.left"));
+});
+
+// ---- Results other teams sent ----
+
+// canon:npzxaq — Results other teams sent
+test("every member reads what teams found of each AI, and a team's name only as it is given", () => {
+  const shared = (one: object) =>
+    drawn(results, {
+      readings: {
+        results: yes([
+          {
+            ai: null,
+            name: "One 7",
+            adapter: "plain",
+            parts: FOUND,
+            jobs: [{ job: "One answer", seconds: { low: 3, high: 5 }, typical: { money: null } }],
+            tests: [{ day: "2026-10-01", grade: "reported", ...one }],
+          },
+        ]),
+      },
+    });
+  const unchecked = shared({ by: null, nameUnchecked: true });
+  assert.deepEqual(unchecked.acts, []);
+  for (const key of [
+    "screen.ai.passes",
+    "screen.ai.passes-with-limits",
+    "screen.ai-results.seconds-between",
+    "screen.ai.no-money",
+    "screen.ai-results.grade",
+    "screen.ai-results.name-unchecked",
+  ])
+    assert.ok(unchecked.says(key), key);
+  assert.ok(shared({ by: null, nameUnchecked: false }).says("screen.ai-results.a-team"));
+  assert.ok(!shared({ by: "Eastside", nameUnchecked: false }).says("screen.ai-results.a-team"));
 });

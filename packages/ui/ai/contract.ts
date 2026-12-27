@@ -12,6 +12,8 @@ import { back as backImpl } from "./src/back.ts";
 import { connect as connectImpl } from "./src/connect.ts";
 import { forProject as forProjectImpl } from "./src/project.ts";
 import { providers as providersImpl } from "./src/providers.ts";
+import { results as resultsImpl } from "./src/results.ts";
+import { testing as testingImpl } from "./src/testing.ts";
 import { yours as yoursImpl } from "./src/yours.ts";
 
 // ---- the team's AI ----
@@ -60,3 +62,20 @@ export const aiConnected: AnyScreen = defineScreen(backImpl);
  *  one line says so, and of the rest only what is about accounts of their own stands. */
 // canon:62q7rj — Your AI
 export const yourAi: AnyScreen = defineScreen(yoursImpl);
+
+// ---- AIs that aren't listed, and what teams' tests found ----
+
+/** The AIs a team brings itself, at `/app/test-ai`, and one of them, at `/app/test-ai/<ai>`, for administrators: stating
+ *  what it is, where it answers and what it costs; what the team's gateway knows of its address, with the step in
+ *  Cloudflare's dashboard only where Civicsmith can't tell it; what a test of chosen parts would cost and the most it may
+ *  spend, before it runs; the key for it, by a form that goes straight to the program that keeps it; how far it is, what
+ *  it spent, and stopping it; the result, part by part; exactly what its sealed results hold, and then sending them or
+ *  not; and removing the AI. Any other member is told whose this is, and is led to the results. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const testAi: AnyScreen = defineScreen(testingImpl);
+
+/** What teams' tests found of each AI, listed or not, at `/app/ai-results`, for every member: the parts it passed and
+ *  without what, those it isn't suitable for, how fast it was and what it cost, and who tested it and when, with the
+ *  grade; for one AI or for all. A team is named only as the results name it, and no test's conversation is ever here. */
+// canon:npzxaq — Results other teams sent
+export const aiResults: AnyScreen = defineScreen(resultsImpl);

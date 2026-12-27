@@ -35,7 +35,7 @@ export type Sets = PageOf | { readonly kind: "own" };
 type Level = CheckStanding["by"][number];
 
 // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
-const SUGGESTED = {
+export const SUGGESTED = {
   no_training: true,
   no_human_reading: true,
   retention_stated: true,
@@ -173,7 +173,7 @@ function answersOf({ check, answers }: TeamCheck, administers: boolean, known: K
   );
 }
 
-export type ChecksShown = {
+type ChecksShown = {
   readonly checks: readonly CheckStanding[];
   readonly owner: Sets;
   readonly level: Level;

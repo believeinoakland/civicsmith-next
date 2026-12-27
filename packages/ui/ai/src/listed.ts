@@ -182,7 +182,7 @@ export const onPlan = (ai: AnyAi, plan: string): OnPlan | null =>
   isOwn(ai) ? ai : (ai.plans.find((one) => one.plan === plan) ?? null);
 
 /** What each thing the provider meters costs. */
-const pricesShown = (prices: readonly PriceLine[], language: string): View =>
+export const pricesShown = (prices: readonly PriceLine[], language: string): View =>
   prices.length === 0
     ? said("screen.ai.prices-none")
     : list(
@@ -285,7 +285,7 @@ export const checkNamed = (check: string, catalog: Catalog | null): View => {
 /** For what an AI may be used here, and for what else it isn't, with every reason: one that holds for all parts once.
  *  What a test of a part itself found stands with the tests. */
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
-export function offeredShown({ notOffered }: Pick<CatalogEntry, "notOffered">, known: Known): View {
+function offeredShown({ notOffered }: Pick<CatalogEntry, "notOffered">, known: Known): View {
   const all = partsOf(notOffered);
   const offered = all.filter((part) => notOffered[part].length === 0);
   const reasons = new Map<string, { readonly reason: Reason; readonly parts: AiPart[] }>();
@@ -416,7 +416,7 @@ export const connectable = ({ standing, ways }: ListedPlan): boolean =>
 /** One plan: what is paid and how, what it binds to, the AIs it reaches, and the way to connect it for `whose`, `null`
  *  where whoever reads it may connect none. */
 // canon:a77h97 — AI providers
-export function planShown(plan: ListedPlan, whose: Whose | null, known: Known): View {
+function planShown(plan: ListedPlan, whose: Whose | null, known: Known): View {
   const reached = (known.catalog?.entries ?? []).filter(({ ai }) =>
     isOwn(ai) ? ai.plan === plan.plan : ai.plans.some((one) => one.plan === plan.plan),
   );

@@ -361,7 +361,7 @@ export const ACTS = {
     "The assistant may look into things nobody asked for, up to the limits set.",
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
-  start_ai_test: ["Test this AI", "The account pays for the test, up to the limit you set."],
+  start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
   stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [

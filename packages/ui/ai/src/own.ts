@@ -1,0 +1,514 @@
+// An AI that the team brings itself: stating what it is, where it answers and what it costs; what the team's gateway knows
+// of its address, and the step done by hand where Civicsmith can't tell it; and removing it.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type {
+  CheckAnswer,
+  ConnectWay,
+  Fact,
+  Metered,
+  OwnAi,
+  PriceLine,
+  PrivacyCheck,
+} from "@civicsmith/slice-ai-catalog";
+import {
+  act,
+  called,
+  facts,
+  field,
+  fold,
+  form,
+  type Given,
+  identifier,
+  layout,
+  linkBeside,
+  list,
+  type Missing,
+  moment,
+  type Phrase,
+  said,
+  strong,
+  subsection,
+  together,
+  toKeep,
+  type View,
+  type ViewPart,
+} from "@civicsmith/ui-shell";
+import { SUGGESTED } from "./checks.ts";
+import { checksShown, pricesShown } from "./listed.ts";
+import { type Answer, OPS } from "./ops.ts";
+import { dayIn, factShown, isOwn, type Known, listing, receiversOf, space, told } from "./parts.ts";
+
+const missing = (what: Phrase): Missing => ({ missing: what });
+
+/** The ways whose calls go to an address with a key or none, as those to an AI of the team's own do. */
+const AT_AN_ADDRESS: ReadonlySet<ConnectWay> = new Set(["key", "key_at_gateway", "reference"]);
+/** The forms in which this copy can ask an AI at an address of its own, by the name each has in the list, with the AIs
+ *  that are asked so. No form is named here, since each has a provider's name in it. */
+// canon:ytmrs2 — The rest of the system never names a provider
+function formsIn({ catalog }: Known): ReadonlyMap<string, readonly string[]> {
+  const forms = new Map<string, Set<string>>();
+  for (const { ai } of catalog?.entries ?? [])
+    for (const { ways, adapter } of isOwn(ai)
+      ? [{ ways: ["key"] as const, adapter: { name: ai.adapter } }]
+      : ai.plans.flatMap(({ asked }) => asked))
+      if (ways.some((way) => AT_AN_ADDRESS.has(way)))
+        forms.set(adapter.name, (forms.get(adapter.name) ?? new Set()).add(ai.name));
+  return new Map([...forms].sort(([one], [other]) => one.localeCompare(other)).map(([name, ais]) => [name, [...ais]]));
+}
+/** How many AIs asked in a form are named beside it. */
+const NAMED = 3;
+
+/** What is chosen on the page of an AI being stated, by which its other fields are drawn. Blank where nothing is. */
+export type Stated = {
+  readonly adapter: string;
+  readonly takesKey: string;
+  readonly met: Readonly<Partial<Record<PrivacyCheck, string>>>;
+};
+export const NOTHING_STATED: Stated = { adapter: "", takesKey: "", met: {} };
+
+// ---- its prices ----
+
+/** How many units each price is asked for. */
+const UNITS = {
+  input: 1_000_000,
+  output: 1_000_000,
+  cache_read: 1_000_000,
+  cache_write: 1_000_000,
+  cache_write_long: 1_000_000,
+  search: 1_000,
+} as const satisfies Record<Metered, number>;
+const METERED = Object.keys(UNITS) as readonly Metered[];
+/** What a test can't be held to a ceiling without. */
+const NEEDED = ["input", "output"] as const satisfies readonly Metered[];
+/** The currency that an AI's prices are in, or `null` where what a test needs to know isn't stated. */
+export const currencyOf = ({ prices }: OwnAi): string | null =>
+  prices.known && NEEDED.every((one) => prices.value.some(({ metered }) => metered === one))
+    ? (prices.value[0]?.price.currency ?? null)
+    : null;
+
+const AMOUNT = /^\d+(\.\d+)?$/;
+const CURRENCY = /^[A-Z]{3}$/;
+
+function priceFields(own: OwnAi | null, at: (part: string) => string): View {
+  const held = own?.prices.known ? own.prices.value : [];
+  const price = (metered: Metered): View =>
+    field({
+      name: at(`price-${metered}`),
+      label: {
+        key: metered === "search" ? "screen.test-ai.price-searches" : "screen.test-ai.price-of",
+        values: {
+          what: { key: codeWord("ai-catalog", metered) },
+          units: UNITS[metered].toLocaleString("en"),
+        },
+      },
+      takes: "line",
+      most: 20,
+      starts: held.find((one) => one.metered === metered)?.price.amount ?? "",
+    });
+  return subsection(
+    "screen.test-ai.prices",
+    layout("small", said("screen.test-ai.prices-says")),
+    field({
+      name: at("currency"),
+      label: "screen.test-ai.currency",
+      help: "screen.test-ai.currency-help",
+      takes: "line",
+      most: 3,
+      starts: held[0]?.price.currency ?? "",
+    }),
+    layout("columns", ...NEEDED.map(price)),
+    fold(
+      at("more-prices"),
+      "screen.test-ai.prices-more",
+      layout("stack", ...METERED.filter((one) => !NEEDED.some((needed) => needed === one)).map(price)),
+    ),
+  );
+}
+
+/** The prices typed: none known where none is, and what a test needs of them where any is. */
+function pricesGiven(given: Given, at: (part: string) => string, today: string): OwnAi["prices"] | Missing {
+  const typed = METERED.map((metered) => ({ metered, amount: given.typed(at(`price-${metered}`)).trim() })).filter(
+    ({ amount }) => amount !== "",
+  );
+  if (typed.length === 0) return { known: false };
+  if (!typed.every(({ amount }) => AMOUNT.test(amount))) return missing("screen.test-ai.price-malformed");
+  if (!NEEDED.every((one) => typed.some(({ metered }) => metered === one))) return missing("screen.test-ai.price-both");
+  const currency = given.typed(at("currency")).trim().toUpperCase();
+  if (!CURRENCY.test(currency)) return missing("screen.test-ai.currency-needed");
+  const value = typed.map(
+    ({ metered, amount }): PriceLine => ({
+      metered,
+      units: UNITS[metered],
+      price: { amount, currency },
+      aboveInput: null,
+    }),
+  );
+  return stated(value, today, null);
+}
+const stated = <T extends JsonValue>(value: T, read: string, page: string | null) =>
+  ({ known: true, value, by: "team", page, read, quote: null }) as unknown as Extract<
+    Fact<T>,
+    { readonly known: true }
+  >;
+
+// ---- how it answers the checks ----
+
+const MET = ["yes", "with_exceptions", "no"] as const satisfies readonly CheckAnswer["met"][];
+const UNKNOWN = "unknown";
+const metNow = (own: OwnAi | null, { met }: Stated, check: PrivacyCheck): string => {
+  const held = own?.checks[check];
+  return met[check] ?? (held === undefined ? "" : held.known ? held.value.met : UNKNOWN);
+};
+/** What the administrator knows of each suggested check, none of which has to be answered. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+const checkFields = (
+  own: OwnAi | null,
+  chosen: Stated,
+  choose: (some: Partial<Stated>) => void,
+  at: (part: string) => string,
+): View =>
+  fold(
+    at("checks"),
+    "screen.test-ai.checks",
+    layout(
+      "stack",
+      layout("small", said("screen.test-ai.checks-says")),
+      ...(Object.keys(SUGGESTED) as PrivacyCheck[]).map((check) => {
+        const now = metNow(own, chosen, check);
+        const held = own?.checks[check];
+        const fact = held?.known ? held : null;
+        return layout(
+          "stack",
+          field({
+            name: at(`met-${check}`),
+            label: codeWord("ai-catalog", check),
+            takes: {
+              one: [
+                ...MET.map((value) => ({ value, words: said(codeWord("ai-catalog.check-answer.met", value)) })),
+                { value: UNKNOWN, words: said("screen.test-ai.check-unknown") },
+              ],
+            },
+            choices: "menu",
+            atOnce: { stands: now, choose: (value) => choose({ met: { ...chosen.met, [check]: value } }) },
+          }),
+          now === "with_exceptions"
+            ? field({
+                name: at(`exceptions-${check}`),
+                label: "screen.ai.answer-exceptions",
+                help: "screen.ai.answer-exceptions-help",
+                takes: "lines",
+                starts: fact?.value.exceptions.join("\n") ?? "",
+              })
+            : null,
+          now === "" || now === UNKNOWN
+            ? null
+            : field({
+                name: at(`page-${check}`),
+                label: "screen.test-ai.check-page",
+                takes: "line",
+                starts: fact?.page ?? "",
+              }),
+        );
+      }),
+    ),
+  );
+
+/** The answers given; one that says what was stated before keeps the day it was read on. */
+function checksGiven(
+  own: OwnAi | null,
+  chosen: Stated,
+  given: Given,
+  at: (part: string) => string,
+  today: string,
+): OwnAi["checks"] | Missing {
+  const all: [PrivacyCheck, Fact<CheckAnswer>][] = [];
+  for (const check of Object.keys(SUGGESTED) as PrivacyCheck[]) {
+    const met = metNow(own, chosen, check);
+    if (met === "" || met === UNKNOWN) {
+      all.push([check, { known: false }]);
+      continue;
+    }
+    const exceptions =
+      met === "with_exceptions"
+        ? given
+            .typed(at(`exceptions-${check}`))
+            .split("\n")
+            .map((one) => one.trim())
+            .filter((one) => one !== "")
+        : [];
+    if (met === "with_exceptions" && exceptions.length === 0) return missing("screen.ai.answer-exceptions-needed");
+    const value = { met, exceptions } as CheckAnswer;
+    const page = given.typed(at(`page-${check}`)).trim() || null;
+    const held = own?.checks[check];
+    const same =
+      held?.known === true && held.page === page && JSON.stringify(held.value) === JSON.stringify(value) ? held : null;
+    all.push([check, same ?? stated(value, today, page)]);
+  }
+  return Object.fromEntries(all) as OwnAi["checks"];
+}
+
+// ---- stating it ----
+
+type Saves = {
+  /** What is chosen so far, and choosing more. */
+  readonly chosen: Stated;
+  readonly choose: (some: Partial<Stated>) => void;
+  /** Goes on once it is saved. */
+  readonly saved: (own: OwnAi) => void;
+  readonly now: () => number;
+};
+const NAME_MOST = 80;
+const LINE_MOST = 200;
+/** What an AI is stated by: a new one, or one stated before, whose address and use of a key stay as they are. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+export function statingForm(own: OwnAi | null, { chosen, choose, saved, now }: Saves, known: Known): View {
+  const at = (part: string): string => `own-${part}-${own?.ai ?? "new"}`;
+  const line = (part: string, label: Phrase, help: Phrase | null, starts = "", most = LINE_MOST): View =>
+    field({ name: at(part), label, ...(help === null ? {} : { help }), takes: "line", most, starts });
+  const adapter = chosen.adapter || (own?.adapter ?? "");
+  const args = (given: Given) => {
+    const typed = (part: string): string => given.typed(at(part)).trim();
+    const [name, address, model, host, developer] = [
+      typed("name"),
+      own?.address ?? typed("address"),
+      typed("model"),
+      typed("host"),
+      typed("developer"),
+    ];
+    if (name === "") return missing("screen.test-ai.name-needed");
+    if (address === "") return missing("screen.test-ai.address-needed");
+    if (own === null && chosen.takesKey === "") return missing("screen.test-ai.takes-key-needed");
+    if (model === "") return missing("screen.test-ai.model-needed");
+    if (adapter === "") return missing("screen.test-ai.form-needed");
+    if (host === "") return missing("screen.test-ai.host-needed");
+    if (developer === "") return missing("screen.test-ai.developer-needed");
+    const today = dayIn(now(), "UTC");
+    const prices = pricesGiven(given, at, today);
+    if ("missing" in prices) return prices;
+    const checks = checksGiven(own, chosen, given, at, today);
+    if ("missing" in checks) return checks;
+    return {
+      ai: own?.ai ?? null,
+      own: {
+        name,
+        address,
+        takesKey: own?.takesKey ?? chosen.takesKey === "yes",
+        model,
+        adapter,
+        host,
+        developer,
+        checks,
+        prices:
+          own?.prices.known && prices.known && JSON.stringify(own.prices.value) === JSON.stringify(prices.value)
+            ? own.prices
+            : prices,
+        gateway: null,
+      },
+    };
+  };
+  return form(
+    line("name", "screen.test-ai.name", "screen.test-ai.name-help", own?.name, NAME_MOST),
+    own === null
+      ? together(
+          line("address", "screen.test-ai.address", "screen.test-ai.address-help", "", 2000),
+          field({
+            name: at("takes-key"),
+            label: "screen.test-ai.takes-key",
+            help: "screen.test-ai.takes-key-help",
+            takes: {
+              one: [
+                { value: "yes", words: said("screen.test-ai.takes-key-yes") },
+                { value: "no", words: said("screen.test-ai.takes-key-no") },
+              ],
+            },
+            choices: "plain",
+            atOnce: { stands: chosen.takesKey, choose: (takesKey) => choose({ takesKey }) },
+          }),
+        )
+      : layout("note", said("screen.test-ai.address-fixed")),
+    line("model", "screen.test-ai.model", "screen.test-ai.model-help", own?.model),
+    field({
+      name: at("form"),
+      label: "screen.test-ai.form",
+      help: "screen.test-ai.form-help",
+      takes: {
+        one: [...formsIn(known)].map(([value, ais]) => ({
+          value,
+          words: together(
+            identifier(value),
+            called(" · "),
+            said("screen.test-ai.form-used-by"),
+            space,
+            listing(...ais.slice(0, NAMED).map(called)),
+          ),
+        })),
+      },
+      choices: "plain",
+      atOnce: { stands: adapter, choose: (value) => choose({ adapter: value }) },
+    }),
+    line("host", "screen.test-ai.host", "screen.test-ai.host-help", own?.host),
+    line("developer", "screen.test-ai.developer", "screen.test-ai.developer-help", own?.developer),
+    priceFields(own, at),
+    checkFields(own, chosen, choose, at),
+    own === null ? null : layout("small", said("screen.test-ai.change-ends")),
+    layout(
+      "acts",
+      act(OPS.saveOwnAi, {
+        key: own?.ai ?? "new",
+        reason: "none",
+        ...(own === null ? { tone: "primary" as const } : { label: "screen.test-ai.save" as const }),
+        args,
+        then: ({ written }) => saved(written),
+      }),
+    ),
+  );
+}
+
+// ---- what the gateway knows of it ----
+
+/** The steps of making a custom provider at the gateway by hand, for the scheme and host of the address alone. */
+const byHand = ({ address }: OwnAi): View =>
+  layout(
+    "stack",
+    list(
+      [
+        said("screen.connect-ai.dashboard-open"),
+        said("screen.test-ai.gateway-menu"),
+        said("screen.test-ai.gateway-add"),
+        said("screen.test-ai.gateway-slug"),
+        together(said("screen.test-ai.gateway-base"), toKeep({ text: originOf(address) })),
+        said("screen.test-ai.gateway-save"),
+      ],
+      { numbered: true },
+    ),
+    linkBeside("https://dash.cloudflare.com", said("screen.connect-ai.dashboard-link")),
+  );
+const originOf = (address: string): string => {
+  try {
+    return new URL(address).origin;
+  } catch {
+    return address;
+  }
+};
+/** Giving the name that was made there. */
+function namingIt(own: OwnAi, label: Phrase): View {
+  const name = `gateway-${own.ai}`;
+  const { ai, plan: _plan, recipient: _recipient, result: _result, atGateway: _known, ...as } = own;
+  return form(
+    field({
+      name,
+      label: "screen.test-ai.gateway-name",
+      help: "screen.test-ai.gateway-name-help",
+      takes: "line",
+      most: 100,
+    }),
+    layout(
+      "acts",
+      act(OPS.saveOwnAi, {
+        key: `gateway-${ai}`,
+        label,
+        reason: "none",
+        args: ({ typed }) => {
+          const given = typed(name).trim();
+          return given === ""
+            ? missing("screen.test-ai.gateway-name-needed")
+            : { ai, own: { ...as, gateway: given as Extract<OwnAi["atGateway"], { gateway: unknown }>["gateway"] } };
+        },
+      }),
+    ),
+  );
+}
+/** What the gateway knows of an AI that takes a pasted key, and what is still to be done there. */
+// canon:x25wvn — When a team adds an AI that isn't listed and gives a key for it, Civicsmith itself tells the team's gateway of its address
+function atGatewayShown(own: OwnAi): View | null {
+  const { atGateway: known } = own;
+  const state = strong(said(codeWord("ai-catalog.at-gateway.state", known.state)));
+  switch (known.state) {
+    case "not_needed":
+      return null;
+    case "to_be_told":
+      return told(
+        "clock",
+        state,
+        space,
+        said("screen.test-ai.gateway-telling"),
+        space,
+        said("screen.ai.since-when"),
+        space,
+        moment(known.since),
+        called("."),
+      );
+    case "to_be_typed":
+      return told(
+        "flagged",
+        layout(
+          "stack",
+          state,
+          layout(
+            "small",
+            said("screen.test-ai.gateway-why"),
+            space,
+            said(codeWord("ai-catalog.at-gateway.because", known.because)),
+            called("."),
+          ),
+          byHand(own),
+          namingIt(own, "screen.test-ai.gateway-give"),
+        ),
+      );
+    case "told":
+      return layout("small", state, called(": "), identifier(known.gateway));
+    case "typed":
+      return layout(
+        "stack",
+        layout("small", state, called(": "), identifier(known.gateway)),
+        fold(
+          `gateway-again-${own.ai}`,
+          "screen.test-ai.gateway-wrong",
+          layout(
+            "stack",
+            layout("small", said("screen.test-ai.gateway-wrong-says")),
+            namingIt(own, "screen.test-ai.gateway-correct"),
+          ),
+        ),
+      );
+  }
+}
+
+// ---- an AI that was stated ----
+
+export type RemovedAi = {
+  readonly ai: string;
+  readonly name: string;
+  readonly atGateway: Answer<"removeOwnAi">["atGateway"];
+};
+/** What was stated of an AI, changing that, and removing it. */
+// canon:jg6v82 — Test an AI that isn't listed
+export function ownShown(own: OwnAi, saves: Saves, removed: (what: RemovedAi) => void, known: Known): View {
+  const rows: readonly (readonly [Phrase, ViewPart])[] = [
+    ["screen.test-ai.address-is", identifier(own.address)],
+    ["screen.test-ai.model", identifier(own.model)],
+    ["screen.test-ai.form-is", identifier(own.adapter)],
+    ["screen.ai.made-by", called(own.developer)],
+    ["screen.test-ai.takes-key", said(own.takesKey ? "screen.test-ai.takes-key-yes" : "screen.test-ai.takes-key-no")],
+    ["screen.ai.prices", factShown(own.prices, (prices) => pricesShown(prices, known.language))],
+  ];
+  return layout(
+    "stack",
+    layout("small", receiversOf(known, [own.ai])),
+    atGatewayShown(own),
+    facts(rows),
+    fold(`own-checks-${own.ai}`, "screen.ai.checks", checksShown(own, own.checks, known, own.ai)),
+    fold(`own-change-${own.ai}`, "screen.test-ai.change", statingForm(own, saves, known)),
+    layout(
+      "acts",
+      act(OPS.removeOwnAi, {
+        key: own.ai,
+        reason: "none",
+        args: () => ({ ai: own.ai }),
+        then: ({ written: { atGateway } }) => removed({ ai: own.ai, name: own.name, atGateway }),
+      }),
+    ),
+  );
+}

@@ -24,7 +24,6 @@ import {
   day,
   days,
   handOver,
-  identifier,
   layout,
   link,
   list,
@@ -445,6 +444,3 @@ export const keyGiven = ({ form, lapses }: { readonly form: GiveForm; readonly l
     handOver({ to: form, label, help: "screen.ai.key-goes", sends: "screen.ai.key-send" }),
     layout("small", said("screen.ai.key-until"), space, moment(lapses)),
   );
-
-/** An id a machine made, where there is nothing better to call the thing by. */
-export const byId = (id: string): View => identifier(id);

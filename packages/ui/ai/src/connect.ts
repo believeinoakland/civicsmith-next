@@ -98,7 +98,7 @@ const ownerOf = (whose: Whose) =>
       : { kind: "project", project: whose }) as OwnerGiven;
 
 /** What is read of whoever's accounts these are. */
-export const askOwned = (whose: Whose): Ask<Owned> => {
+const askOwned = (whose: Whose): Ask<Owned> => {
   const owner = ownerOf(whose);
   return owner.kind === "own"
     ? taken(look(OPS.myAi, { project: null }), ({ accounts, order }) => ({

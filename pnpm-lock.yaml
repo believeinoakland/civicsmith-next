@@ -15551,6 +15551,12 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
+      '@civicsmith/slice-ai-use':
+        specifier: workspace:*
+        version: link:../../slice/ai-use
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias

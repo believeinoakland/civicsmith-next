@@ -74,7 +74,7 @@ export type AnyAccount = Answer<"ownersAi">["accounts"][number];
 export const isWhole = (account: AnyAccount | AccountLine): account is AiAccount => "connection" in account;
 
 /** Whose an account is, as an act about it says. */
-export const ownerGiven = (owner: AccountOwner) =>
+const ownerGiven = (owner: AccountOwner) =>
   owner.kind === "project"
     ? ({ kind: "project", project: owner.project } as const)
     : ({ kind: owner.kind === "member" ? "own" : "team" } as const);
@@ -295,7 +295,7 @@ export const payingPast = (account: string, { agreed }: FreeAmount): View =>
   });
 
 /** The limits on it, each with what is used of it. */
-export const limitsOf = (limits: readonly LimitStanding[], language: string): View =>
+const limitsOf = (limits: readonly LimitStanding[], language: string): View =>
   limits.length === 0
     ? layout("small", said("screen.ai.no-limits"))
     : layout("stack", ...limits.map((one) => limitUse(one, language)));
@@ -472,7 +472,7 @@ function lentOf({ account, lentTo }: AiAccount, known: Known): View | null {
 
 // ---- the row ----
 
-export type RowOptions = {
+type RowOptions = {
   /** Its place in its owner's list and what the list holds, where it stands in one. */
   readonly place: { readonly at: number; readonly order: readonly string[]; readonly owner: AccountOwner } | null;
   /** Whether the reader is one who sets that list. */
@@ -491,7 +491,7 @@ export type RowOptions = {
  *  reaches, and whether it is on. */
 // canon:a77h97 — AI providers
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-export function accountRow(account: AnyAccount | AccountLine, known: Known, options: RowOptions): View {
+function accountRow(account: AnyAccount | AccountLine, known: Known, options: RowOptions): View {
   const { account: id, name, plan, ais, on, owner } = account;
   const { place, sets, moves, administers, lending } = options;
   const held = planOf(known, plan);
@@ -608,7 +608,7 @@ const settingsOf = (
 
 /** What became of an account's key or sign-in once it was removed, here and with its provider. */
 // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
-export const removedShown = ({ gone, atProvider }: Answer<"removeAccount">, name: string): View =>
+const removedShown = ({ gone, atProvider }: Answer<"removeAccount">, name: string): View =>
   done(
     { key: "screen.ai.removed", values: { name } },
     said(gone ? "screen.ai.removed-gone" : "screen.ai.removed-soon"),
@@ -625,7 +625,7 @@ export const inOrder = ({ accounts, order }: Pick<OwnersList, "accounts" | "orde
 
 /** What a page remembers of the account removed last. */
 export type Removal = { readonly name: string; readonly answer: Answer<"removeAccount"> };
-export type ListOptions = Pick<RowOptions, "sets" | "administers" | "moves" | "lending"> & {
+type ListOptions = Pick<RowOptions, "sets" | "administers" | "moves" | "lending"> & {
   readonly removed: Removal | null;
   readonly remember: (removed: Removal) => void;
   /** What is said where there is no account, `null` where nothing is. */
