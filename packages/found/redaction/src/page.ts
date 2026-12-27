@@ -104,7 +104,8 @@ export function codeOf(m: Markup): Code {
 export type Code = Uint8Array;
 
 // An attribute and its value, as browsers part them.
-const ATTRIBUTE = /[\s/]*([^\s/>][^\s/=>]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+const ATTRIBUTE =
+  /[ \t\n\f\r/]*([^ \t\n\f\r/>][^ \t\n\f\r/=>]*)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r>]*)))?/y;
 
 /** One change to a page, and what is told of it. */
 type Put = (from: number, to: number, instead: string, told?: "script" | "file" | "program" | "words") => void;
@@ -138,7 +139,7 @@ function attributes(m: Markup, e: Element, passages: Passages, put: Put): void {
     all.push({
       name: one[1]!.toLowerCase(),
       value: asShown(value),
-      from: start + from + /^[\s/]*/.exec(one[0])![0].length,
+      from: start + from + /^[ \t\n\f\r/]*/.exec(one[0])![0].length,
       to: start + to,
       at: start + at,
       end: start + at + value.length,

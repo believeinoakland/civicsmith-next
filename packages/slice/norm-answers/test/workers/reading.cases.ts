@@ -1,16 +1,19 @@
 // How a norm reads, whoever laid what and in which order: the day of the act, the record looked through, what counts in
 // which project, and what a call is told that may not see all of it.
 import assert from "node:assert/strict";
+import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
 import { markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, TIPS } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
+import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   lay,
   leaveOut,
+  NORM_ANSWERS_PACKAGE,
   normAnswersChangedAfter,
+  normAnswersResting,
   normNamed,
   normStatement,
   normsHeld,
@@ -21,6 +24,7 @@ import {
   certified,
   contract,
   eventAlso,
+  expunge,
   inProject,
   type Lays,
   laid,
@@ -28,6 +32,7 @@ import {
   leaving,
   questionOf,
   read,
+  whyOf,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -135,7 +140,7 @@ export const Cases = casesObject({
     assert.deepEqual([gone.reads, gone.removedSince], ["undetermined", null]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day":
     async (state, env) => {
       const w = world(state, env);
@@ -150,6 +155,79 @@ export const Cases = casesObject({
       assert.equal(normStatement(answersOf(w), ann, of, null).ok, true);
       assert.equal(normNamed(answersOf(w), ann, of).ok, true);
     },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a paper of a hidden project is asked after of nobody, and neither what rests on it nor a hold that lasts tells of it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w, contract("£48,000"));
+      const price = async (document: string) => laying(w, document, "signed_contract", 1, [0]);
+      await laid(w, of, "over_limit", await price(paper));
+      await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+      const bo = await w.as("bo");
+      /** What a member is told where one paper may not go, and all that was asked after. */
+      const out = (kept: string | null) => {
+        const asked = new Set<string>();
+        const stated = normStatement(answersOf(w), bo, of, (document) => {
+          asked.add(document);
+          return document !== kept;
+        });
+        return [stated.ok ? stated.value.states.worked.states.is : stated.code, [...asked].sort()];
+      };
+      const before = [out(null), out(paper)];
+      assert.deepEqual(
+        before.map(([is]) => is),
+        ["asked_nothing", "not_publishable"],
+      );
+
+      // Kept from bo: one that dates the act by itself, and one by whose words another paper, which bo sees, dates it.
+      const words = "Signed at the quay, as the pilot attests.\n\nThe total price is £48,000.";
+      const { document: hidden } = await bring(w, words);
+      const { document: open } = await bring(w, "The page was filed on 3 March 2026.");
+      await limit(w, hidden, [MINE]);
+      await eventAlso(w, of.event, hidden, "2026-03-03");
+      await eventAlso(w, of.event, open, "2026-03-03", hidden);
+      assert.deepEqual([out(null), out(paper)], before);
+
+      // A removal holds the question until another paper says the same; that the hidden one has its words already is no
+      // reason, for bo to wonder at, why it doesn't.
+      const { document: gone } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
+      await laid(w, of, "over_limit", await price(gone));
+      await expunge(w, gone);
+      await w.pass(1000);
+      assert.deepEqual(whyOf(await read(w, of, "bo"), "over_limit"), ["evidence_removed"]);
+      const { document: fresh } = await bring(w, words.replace("at the quay", "at  the quay"));
+      await laid(w, of, "over_limit", await price(fresh));
+      assert.equal((await read(w, of, "bo")).reads, "asked_nothing");
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a paper laid here, or left out, isn't limited to another project, and one that shows why isn't either": async (
+    state,
+    env,
+  ) => {
+    const { name } = NORM_ANSWERS_PACKAGE;
+    const w = world(state, env, { resting: [name] });
+    assert.equal(registerRestingReader(withholdingOf(w), name, normAnswersResting(answersOf(w))).ok, true);
+    const { of } = await begun(w, contract("£48,000"));
+    const [paper = "", shows = ""] = [
+      (await bring(w, "Signed for the quay.\n\nThe total price is £72,000.")).document,
+      (await bring(w, "The chair wrote of the quay.")).document,
+    ];
+    const limits = (document: string, project: string) =>
+      w.refused("ann", limitToProjects, {
+        documents: [document],
+        projects: [project],
+        reason: "It came in confidence.",
+      });
+    const { laid: its } = await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    assert.equal(await limits(paper, MINE), "rests_elsewhere");
+    const why = leaving(of, "over_limit", { laid: its }, "another_act", "It is for the quay.");
+    await w.done("ann", leaveOut, { ...(why as object), shownBy: [await passage(w, shows, 0)] } as never);
+    assert.deepEqual([await limits(paper, MINE), await limits(shows, MINE)], ["rests_elsewhere", "rests_elsewhere"]);
+    assert.equal(await limits(paper, TIPS), "accepted");
+  },
 
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
   "a record is silent only where each paper of it was read whole, is of its day, and names the act in no item": async (

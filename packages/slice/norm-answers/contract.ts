@@ -75,7 +75,8 @@
 // - with what was laid since, the question reads as noted. By a document that the next point names, as a cleared copy of
 //   the same one, that ends it; by any other, as one held all along, only for as long as it reads so;
 // - a document is laid that entered the record after that, is of a kind that counts no less than what went, and has
-//   another text than every document held, spacing and the marks that a scan mistakes aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
+//   another text than every other document held, spacing and the marks that a scan mistakes aside; one that is limited to
+//   projects of which this is none, and was never here, is not told of by this and is passed over. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
 //   hold. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read; nor a paper of a look, unless a look held what went for the same day,
 //   or listed days by it, and no passage of what went was laid by itself: that a record is silent doesn't stand in the place of a passage of it that went.
@@ -157,7 +158,8 @@
 // Rule: asked once. In one call these are worked out once and handed on, and again only if anything was written since
 // (`onceInCall` of `kernel/ops`): which documents count, the text of each, the words of each piece, and which laws are
 // held. What this call may see is asked each time, and so is what turns on the time of day; nothing is kept past its
-// call. Where no call is named, that is so of each norm that is worked out, by itself.
+// call. What a norm comes to for the project is the same for whoever asks, so it is worked out once while they go on without
+// waiting, and until anything is written, whether a call is named or none.
 //
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds.
@@ -185,6 +187,7 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { TextKeeping } from "@civicsmith/intake-text";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -239,6 +242,7 @@ import * as above from "./src/for-above.ts";
 import { mayBeLaid as mayBeLaidImpl } from "./src/laying.ts";
 import * as ops from "./src/ops.ts";
 import * as rebuilt from "./src/rebuild.ts";
+import { normAnswersResting as restingImpl } from "./src/resting.ts";
 import { startNormAnswers as startImpl } from "./src/start.ts";
 import { normStatement as statementImpl } from "./src/statement.ts";
 
@@ -265,8 +269,9 @@ export type PlaceGiven = {
   readonly corrected: (place: string, from: string, to: string) => readonly string[];
 };
 
-/** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; and `whole`, the
- *  scheduler's own call, which sees all, for what is shown to nobody. */
+/** What norm-answers is given: `view` of the active profiles, by which a norm's list is found; `whole`, the
+ *  scheduler's own call, which sees all, for what is shown to nobody; and `writes`, a number that has grown wherever
+ *  anything was written (`writesSoFar` of `kernel/store`), by which what was worked out is worked out anew. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type NormAnswersStart = {
   readonly store: PackageStore;
@@ -291,6 +296,7 @@ export type NormAnswersStart = {
   readonly view: () => View;
   readonly place: PlaceGiven;
   readonly whole: () => CallContext;
+  readonly writes: () => number;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -327,6 +333,11 @@ export const startNormAnswers: (
  *  goes on past the last position given, and how each question reads is noted anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuilt.normAnswersRebuild;
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): each act that laid one of them in another project, left it out there, or named it
+ *  to show why something was. So a paper that an outcome rests on isn't limited away from it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const normAnswersResting: (answers: NormAnswers) => RestingReader = restingImpl;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
  *  that are open, as many as an outcome can miss; the characters of a reason, or of what a sum is; and the sums of one
@@ -804,7 +815,7 @@ export const normsHeld: (
  *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
   readonly event: EventId;
@@ -850,7 +861,8 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.
  *
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
- *  stand in the way. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
+ *  stand in the way; and of no other, so that one that is gone, or that is limited to projects of which this is none, is
+ *  told to nobody by it. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (

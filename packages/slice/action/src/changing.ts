@@ -14,13 +14,15 @@ import {
   type ActionSeen,
   actionOf,
   kindNow,
+  statementsCarried,
 } from "@civicsmith/slice-action-keeping";
+import type { DeterminationUnknown } from "@civicsmith/slice-determinations";
 import { type ProgressionUnknown, progressionOf, type StageUnknown } from "@civicsmith/substrate-calendar";
 import { type EntityUnknown, entityOf } from "@civicsmith/substrate-entities";
 import { type NormUnknown, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { addresseeOf, copiedOf, copiesAddressee, partnersOf } from "./addressees.ts";
-import { claimRefused, dayOf, groundOf, isCarried, keptBasis, restsOf } from "./basis.ts";
+import { claimRefused, dayOf, groundOf, isCarried, keptBasis, restsOf, statementKey, statesOf } from "./basis.ts";
 import { isLevel, JOINING_PARSE } from "./parsing.ts";
 import { writeLayout } from "./replies.ts";
 import { acting, type State, writes } from "./state.ts";
@@ -41,13 +43,19 @@ import {
 
 type Says = Partial<ActionSays>;
 type Judged<K extends string> = Outcome<Says, K, OffendingItems>;
-/** An action as the member sees it, and as it is, with what they may not see. */
-type Standing = { readonly seen: C.ActionHeld; readonly whole: C.ActionHeld };
-function standing(state: State, seen: C.ActionHeld): Standing {
-  if (!seen.withheld) return { seen, whole: seen };
+/** An action as the member sees it, and as it is, with what they may not see; and the statements it carries as they are
+ *  kept, since what one gave is withheld from every read once the act itself was purged. */
+type Standing = {
+  readonly seen: C.ActionHeld;
+  readonly whole: C.ActionHeld;
+  readonly states: readonly C.StatementKept[];
+};
+function standing(state: State, ctx: CallContext, seen: C.ActionHeld): Standing {
+  const states = statementsCarried(state.handle, seen.action, ctx).map(({ stands: _, ...kept }) => kept);
+  if (!seen.withheld) return { seen, whole: seen, states };
   const whole = actionOf(state.handle, state.given.whole(), seen.action);
   if (!whole.ok) throw new TypeError("action: an action that a member sees is not there");
-  return { seen, whole: whole.value };
+  return { seen, whole: whole.value, states };
 }
 /** What an action has in one of its lists that the member may not see; `keyOf` tells what one names, whatever part of
  *  what is said of it is withheld from the member. */
@@ -62,16 +70,36 @@ const beside = <T>(given: readonly T[], kept: readonly T[], keyOf: (one: T) => s
   return [...given, ...kept.filter((one) => !named.has(keyOf(one)))];
 };
 
-/** Why an action that claims a breach may not stand so, as it would be with what is given in place of what stands. */
-// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+/** Whether a claim that stands may go on, by what the action rests on: where the member may not be told whether it is
+ *  carried, their change of something else is not refused for it, since that would tell them. */
+const mayStand = (rests: readonly C.BasisShown[]): boolean =>
+  isCarried(rests) || rests.some(({ on, as }) => as === "rests_on" && "determination" in on && on.breach === null);
+/** Something the action rests on that the member may not see, as they are told of it. */
+const untold = ({ on, as }: C.BasisShown): C.BasisShown =>
+  "determination" in on ? { on: { ...on, breach: null, removed: [] }, as } : { on, as };
+/** Why an action that claims a breach may not stand so, as it would be with what is given in place of what stands, judged by
+ *  what the member is told; nor be to anyone but an office, once it carries Civicsmith's statement of one. Where what a
+ *  statement gave is withheld from the member an action to an office stays with one, whatever that gave, so that a refusal
+ *  never tells them. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 function unclaimable(
-  { whole }: Standing,
-  now: { readonly rests?: readonly C.BasisShown[]; readonly to?: ActionSays["to"]; readonly claims?: boolean },
-  ground = whole.override !== null,
+  at: Standing,
+  now: {
+    readonly rests?: readonly C.BasisShown[];
+    readonly to?: ActionSays["to"];
+    readonly claims?: boolean;
+    readonly states?: readonly C.StatementKept[];
+  },
+  ground = at.whole.override !== null,
 ): Refusal<C.BreachUngrounded | C.BreachNeedsOffice> | null {
+  const { seen, whole } = at;
+  const isUntold = seen.states.some(({ gave }) => gave === null) || seen.states.length < at.states.length;
+  const isKept = whole.to.is === "office" && isUntold;
+  const rests = [...seen.rests, ...unseen(at, (held) => held.rests, basisKey).map(untold)];
   const [first] = claimRefused({
     claims: now.claims ?? whole.claimsBreach,
-    carried: ground || isCarried(now.rests ?? whole.rests),
+    tells: isKept || (now.states ?? seen.states).some(({ gave }) => gave === "not_followed"),
+    carried: ground || (now.claims === undefined ? mayStand(now.rests ?? rests) : isCarried(rests)),
     toOffice: (now.to ?? whole.to).is === "office",
   });
   return first === undefined ? null : ({ ok: false, ...first } as Refusal<typeof first.code>);
@@ -86,6 +114,7 @@ type ChangeRefused =
   | EntityUnknown
   | C.AddresseeRefused
   | C.BasisRefused
+  | C.StatementRefused
   | C.BreachUngrounded
   | C.BreachNeedsOffice
   | ProgressionUnknown
@@ -122,6 +151,38 @@ function pressOf(terms: C.PressTerms | null): Outcome<C.PressTerms | null, C.Day
     if (given !== null && !given.ok) return given;
   }
   return accept(terms);
+}
+/** The statements an action is to carry from now, each giving what it gives now, in the order given. One that stands and of
+ *  whose norm the member may not see the answers stays as it is where they name it, and one they are not shown stays
+ *  whether they do or not. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+function statesChanged(
+  state: State,
+  ctx: CallContext,
+  at: Standing,
+  asked: readonly C.StatesAsked[],
+): Judged<DeterminationUnknown | C.StatementRefused | C.BreachUngrounded | C.BreachNeedsOffice | C.TooMany> {
+  const { seen, whole } = at;
+  const isUntold = new Set(seen.states.flatMap((one) => (one.gave === null ? [statementKey(one)] : [])));
+  const standing = new Map(at.states.map((one) => [statementKey(one), one]));
+  const over = listRefused("states", asked.map(statementKey), MAX.states);
+  if (over !== null) return over;
+  const anew = asked.filter((one) => !isUntold.has(statementKey(one)));
+  const { refused, kept } = statesOf(state, ctx, anew, whole.project, MAX.states);
+  const [first] = refused;
+  if (first !== undefined) return { ok: false, ...first };
+  const given = new Map(kept.map((one) => [statementKey(one), one]));
+  const named = asked.flatMap((one) => given.get(statementKey(one)) ?? standing.get(statementKey(one)) ?? []);
+  const shown = new Set(seen.states.map(statementKey));
+  const states = beside(
+    named,
+    at.states.filter((one) => !shown.has(statementKey(one))),
+    statementKey,
+  );
+  const refusedNow = unclaimable(at, { states: kept });
+  if (refusedNow !== null) return refusedNow;
+  // What carries a member's claim stays under it, though it was named by a statement alone that is taken off.
+  return accept(whole.claimsBreach ? { states, rests: whole.rests.map(keptBasis) } : { states });
 }
 function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionChange): Judged<ChangeRefused> {
   const { whole } = at;
@@ -207,10 +268,17 @@ function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionC
       const { refused, shown } = restsOf(state, ctx, change.rests, MAX.rests);
       const [first] = refused;
       if (first !== undefined) return { ok: false, ...first };
-      const hidden = unseen(at, (held) => held.rests, basisKey);
+      // One that it rests on by a statement alone stays by that.
+      const carried = new Set<string>(at.states.map(({ determination }) => determination));
+      const hidden = unseen(at, (held) => held.rests, basisKey)
+        .filter(({ on }) => !("determination" in on && carried.has(on.determination)))
+        .map(untold);
       const rests = beside(shown, hidden, ({ on }) => basisKey({ on, as: "rests_on" }));
-      return unclaimable(at, { rests }) ?? accept({ rests: rests.map(keptBasis) });
+      const stated = at.seen.rests.filter(({ on }) => "determination" in on && carried.has(on.determination));
+      return unclaimable(at, { rests: [...rests, ...stated] }) ?? accept({ rests: rests.map(keptBasis) });
     }
+    case "states":
+      return statesChanged(state, ctx, at, change.states);
   }
 }
 
@@ -229,7 +297,7 @@ export function writeChange(
 ): Outcome<C.ActionHeld, ActRefused | ChangeRefused | C.ActionMoved | C.AddresseeFixed, OffendingItems> {
   const held = acting(state, ctx, action);
   if (!held.ok) return held;
-  const says = changed(state, ctx, standing(state, held.value), change);
+  const says = changed(state, ctx, standing(state, ctx, held.value), change);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, null), [
     "action_moved",
@@ -357,7 +425,7 @@ export function writeReasoned(
   if (!held.ok) return held;
   const why = wordingOf(reason, "reason", TEXT_MAX.long);
   if (!why.ok) return why;
-  const says = changedFor(state, ctx, standing(state, held.value), change, why.value);
+  const says = changedFor(state, ctx, standing(state, ctx, held.value), change, why.value);
   if (!says.ok) return says;
   const done = writes(state, tx, ctx, held.value.action, saying(change.set, says.value, seen, why.value), [
     "action_moved",

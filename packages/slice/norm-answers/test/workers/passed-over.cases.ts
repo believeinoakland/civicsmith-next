@@ -111,7 +111,7 @@ export const Cases = casesObject({
       assert.deepEqual(whyOf(both.norm, "approved_first"), ["named_unread"]);
     },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "a look left out on a member's word is told though a passage of its minutes is laid, and so is a paper that is gone":
     async (state, env) => {
       const w = world(state, env);

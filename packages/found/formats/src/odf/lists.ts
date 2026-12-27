@@ -106,6 +106,8 @@ export class Lists {
   private readonly listing: Nearest<true>;
 
   private readonly standing: Open[] = [];
+  // How many of them, from the outermost, have had a paragraph since they or one in them began again.
+  private begun = 0;
   private readonly held = new WeakMap<object, Held>();
   private readonly named = new Map<string, { readonly holder: object | null; readonly tally: Tally }>();
   private headings: Tally | null = null;
@@ -156,8 +158,10 @@ export class Lists {
   }
 
   close(name: string): void {
-    if (name === "text:list" || name === "text:numbered-paragraph") this.standing.pop();
-    else if (name === "text:list-style" || name === "text:outline-style") this.style = null;
+    if (name === "text:list" || name === "text:numbered-paragraph") {
+      this.standing.pop();
+      this.begun = Math.min(this.begun, this.standing.length);
+    } else if (name === "text:list-style" || name === "text:outline-style") this.style = null;
   }
 
   private states(attrs: Attributes): void {
@@ -294,7 +298,10 @@ export class Lists {
     if (list !== undefined && list.holder === holder) {
       const { fresh, start, tally, style } = list;
       const again = list.again;
-      for (const one of this.standing) one.again = false;
+      for (; this.begun < this.standing.length; this.begun++) {
+        const one = this.standing[this.begun];
+        if (one !== undefined) one.again = false;
+      }
       list.fresh = false;
       const levels = this.styleOf(style);
       if (this.deck) return this.inShape(this.heldIn(holder).shape, list.level, fresh, levels, start);

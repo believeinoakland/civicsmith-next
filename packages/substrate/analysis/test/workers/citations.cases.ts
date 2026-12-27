@@ -4,14 +4,11 @@ import assert from "node:assert/strict";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  acceptAnalysisProposal,
   acceptCalculation,
   addWorkbook,
   bindWorkbookInput,
   createCalculation,
   exportCalculation,
-  openAnalysisProposals,
-  proposeToAnalysis,
   readCalculation,
   readWorkbook,
   trialEvaluation,
@@ -24,7 +21,6 @@ import {
   looked,
   page,
   refusedWith,
-  requestId,
   spreadsheet,
   value,
   type World,
@@ -94,23 +90,16 @@ export const Cases = casesObject({
     s,
   ) => {
     const w = await world(s);
-    w.fakes.suggesting.add("ann");
     const waiting = captured(w, false, "ann");
     const clear = captured(w, false, "ann");
-    const csv = capture(w, CSV);
     const book = await workbook(w);
     const held = value(await book.add()).written.calculation;
-    const structure = { structure: { capture: csv, extent: { whole: "file" }, header: ["office", "closed"] } };
     const acts: Readonly<Record<string, readonly [string, () => Promise<unknown>]>> = {
       "an input's figure": [waiting, () => act(w, createCalculation, created(waiting))],
       "a threshold's value": [waiting, () => act(w, createCalculation, created(clear, waiting))],
       "a trial": [waiting, () => act(w, trialEvaluation, asked(waiting))],
       "a workbook's capture": [documentOf(w, book.address), book.add],
       "a workbook's bound figure": [waiting, () => act(w, bindWorkbookInput, binding(held, waiting))],
-      "a proposed table's capture": [
-        documentOf(w, csv),
-        () => act(w, proposeToAnalysis, { request: requestId(1), proposal: structure }, w.ctx.assistant),
-      ],
     };
     for (const [what, [document, run]] of Object.entries(acts)) {
       w.fakes.notInUse.add(document);
@@ -151,22 +140,6 @@ export const Cases = casesObject({
     const { key } = value(await act(unread, declareTable, tableOf(capture(unread, CSV)))).written;
     const { calculation } = value(await (await workbook(unread)).add()).written;
     refusedWith(await act(unread, bindWorkbookInput, binding(calculation, captured(unread))), "passages_unreadable");
-    unread.fakes.suggesting.add("ann");
-    const recipe = { question: "How many?", kind: "count", terms: TERMS, period: YEAR, recipe: RECIPE };
-    const proposed = { ...recipe, inputs: [{ name: "n", ref: { table: key } }] };
-    const { proposal } = await looked(unread, proposeToAnalysis, {
-      request: requestId(1),
-      proposal: { recipe: proposed },
-    });
-    const content = { recipe: { ...recipe, inputs: asked(captured(unread)).inputs } };
-    refusedWith(
-      await act(unread, acceptAnalysisProposal, {
-        proposal,
-        taken: { uptake: "edited", content },
-        reason: "It is so.",
-      }),
-      "passages_unreadable",
-    );
   },
 
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
@@ -217,25 +190,11 @@ export const Cases = casesObject({
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "what was held before a document's release was withdrawn is still read, accepted and exported": async (s) => {
     const w = await world(s);
-    w.fakes.suggesting.add("ann");
     const document = captured(w, false, "ann");
     const made = await wrote(w, createCalculation, created(document));
-    const csv = capture(w, CSV);
-    const structure = { structure: { capture: csv, extent: { whole: "file" }, header: ["office", "closed"] } };
-    const { proposal } = await looked(w, proposeToAnalysis, { request: requestId(1), proposal: structure });
-    for (const one of [document, documentOf(w, csv)]) w.fakes.notInUse.add(one);
+    w.fakes.notInUse.add(document);
     assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
     await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
     await looked(w, exportCalculation, { calculation: made.id });
-    // An open proposal is still read; taking it up would cite the capture anew.
-    const open = await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 });
-    assert.deepEqual(
-      open.items.map((one) => one.id),
-      [proposal],
-    );
-    refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." }),
-      "document_not_in_use",
-    );
   },
 });

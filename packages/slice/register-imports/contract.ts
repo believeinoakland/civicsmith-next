@@ -1326,8 +1326,9 @@ export type RegisterProposalRefused =
 /** Takes a proposal and the request it answers (or `null`), judges it as the act it proposes would, and holds it,
  *  changing nothing. One about a project is held only from a call that sees it; and a search from the assistant only in
  *  answer to a request, since a run's call names no member whose the search would be: any other is
- *  `arguments_malformed`. Admitted to a member's session and to
- *  the assistant. */
+ *  `arguments_malformed`. What the assistant sends in a run over a project is that project's, whatever it says, and only
+ *  a call that sees the project is told of it. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeForRegisters: Op<
@@ -1338,7 +1339,7 @@ export const proposeForRegisters: Op<
 > = proposeForRegistersImpl;
 
 /** Takes a request (`null` for any), a position and a limit, and answers the proposals not yet decided, newest first,
- *  to a call that sees the project each names, a search only to the member who asked for it, or in whose session it was
+ *  to a call that sees the project each is of, a search only to the member who asked for it, or in whose session it was
  *  proposed. Admitted to a member's session and to the assistant. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const openRegisterProposals: Op<

@@ -57,7 +57,7 @@ import {
   versionsHeld,
   wordsFilled,
 } from "./held.ts";
-import { actOnText, textSeen } from "./sight.ts";
+import { actOnText, isToldOf as isProposalTold, textSeen } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { versionSent } from "./standing.ts";
 import { add, keep, runIn, State, sessionRefused } from "./state.ts";
@@ -406,7 +406,8 @@ function removalsOf(state: State, ctx: CallContext, what: readonly Named[]) {
   if (session !== null) return refuse(session);
   const found = what.map((one) => {
     if ("proposal" in one) {
-      const held = proposalHeld(state, one.proposal);
+      const kept = proposalHeld(state, one.proposal);
+      const held = kept !== null && isProposalTold(ctx, kept) ? kept : null;
       return { named: one.proposal, from: held?.text ?? null, act: null, there: held !== null, ofTemplate: false };
     }
     const held = actHeld(state, one.act);

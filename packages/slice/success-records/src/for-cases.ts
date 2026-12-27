@@ -189,9 +189,11 @@ class Answering {
     }
     const cure = cureOf(effects, ctx, id);
     if (!cure.ok) return null;
-    const { norm, portion } = cure.value;
+    const { by, norm, portion } = cure.value;
+    // The form of a case has no words for an act undone, so none is carried (`outcomeRefused`).
+    if ("undone" in by) return null;
     const breach = this.#judged(cure.value.breach, norm, portion);
-    const curedBy = this.#judged(cure.value.by, norm, portion);
+    const curedBy = this.#judged(by.followed, norm, portion);
     return breach === null || curedBy === null ? null : ({ is: "cure", breach, curedBy } as const);
   }
 
@@ -257,7 +259,9 @@ function namedBy({ given: { effects } }: State, ctx: CallContext, { kind, id }: 
     return part.ok ? [part.value.determination] : [];
   }
   const cure = cureOf(effects, ctx, id);
-  return cure.ok ? [cure.value.breach, cure.value.by] : [];
+  if (!cure.ok) return [];
+  const { breach, by } = cure.value;
+  return "undone" in by ? [breach] : [breach, by.followed];
 }
 /** Whose act each determination of the case is of, chosen as `read` chooses them, before the case can state any. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -307,8 +311,9 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
   }
   const cure = cureOf(effects, ctx, one.of.id);
   if (!cure.ok || !isDeterminationTold(state, ctx, project, cure.value.breach)) return false;
-  // What cured a breach may have been found in another project.
-  return isDeterminationTold(state, ctx, null, cure.value.by);
+  const { by } = cure.value;
+  // What cured a breach may have been found in another project. A document that shows the act undone was seen above.
+  return "undone" in by || isDeterminationTold(state, ctx, null, by.followed);
 }
 
 export const determinationsForCases: typeof C.determinationsForCases = (successes) => {
