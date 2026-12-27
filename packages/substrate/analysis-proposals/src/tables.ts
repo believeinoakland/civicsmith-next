@@ -20,10 +20,10 @@ const table = (name: string, statements: Migration["statements"]) =>
 
 /** Every proposal received from the work route, held apart under its own id until a member decides it: the request it
  *  answers (`null` for none), the capture it names (`null` where it is of no table's structure), who proposed it,
- *  whether as machine work, for whom (`null` where the call names no member) and in a run over which project, which
- *  alone is told of it (`null` for none), when; and by whom it was taken up,
- *  when, why and what it made, a table by its stand-in; or its setting aside (as JSON: by whom, when and why). At most
- *  one of the two decides it. The proposal, and how it was taken up, are in `HELD_JSON`. */
+ *  whether as machine work, for whom (`null` where the call names no member) and in a run over which project (`null`
+ *  for none), to those who see which alone it is told, when; and by whom it was taken up, when, why and what it made, a
+ *  table by its stand-in; or its setting aside (as JSON: by whom, when and why). At most one of the two decides it. The
+ *  proposal, and how it was taken up, are in `HELD_JSON`. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table("proposal", (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, project TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,

@@ -69,9 +69,8 @@ export const CALC_INPUT = table("calc_input", "append-only", ["calculation", "re
   sql`CREATE INDEX ${t}_by_ref ON ${t} (ref, calculation)`,
 ]);
 
-/** By name, what stands behind a calculation and an
- *  obligation named as measured, kept as each is written, since what it rests on can't be asked once a document is
- *  deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
+/** By name, what stands behind a calculation and an obligation named as measured, kept as each is written, since what it
+ *  rests on can't be asked once a document is deleted: the documents of its facts, events, duties and norms; and each table by its stand-in, and each set, draw and calculation by its key or
  *  id, whose own documents are read as they stand. An empty name says that it was looked for. A document that is deleted
  *  names itself, with whom it was limited to (as JSON), by which what went with it is told to nobody more; and an id that
  *  is answered to nobody any more names the documents that were deleted, or whose file gave way, as it went. The staling

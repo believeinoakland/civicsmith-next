@@ -99,7 +99,7 @@ export const modelUses = (
 ): Readonly<Record<"open_analysis_proposals" | "propose_to_analysis", ModelUse>> => ({
   open_analysis_proposals: {
     purpose:
-      "List the proposals of recipes, of tables' column types and structures, and of explanations of lint findings, that no member has decided yet. None of them is held as fact.",
+      "List the proposals of recipes, of tables' column types and structures, and of explanations of lint findings, that you sent and no member has decided yet, oldest first. None of them is held as fact.",
     args: openProposalsShape,
   },
   propose_to_analysis: {

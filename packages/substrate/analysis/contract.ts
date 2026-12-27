@@ -200,9 +200,8 @@ export type SheetEngine = {
 export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = core.ANALYSIS_PACKAGE;
 
 /** What analysis' rows name, for an export, stated for each table: the captured files its workbooks were read from; and
- *  no text or history. None holds what a source gave of itself, so every
- *  table travels in both kinds of a team's copy. The composition root registers it with the package that exports the
- *  record. */
+ *  no text or history. None holds what a source gave of itself, so every table travels in both kinds of a team's copy.
+ *  The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
@@ -1616,7 +1615,8 @@ export const standsBehind: (
  *  occurrence of an obligation that stays. How a table, a set or a draw stands is asked of `datasetsOutside` of
  *  `substrate/datasets`. One made in a hidden project among them is seen by nobody outside, and counts for nothing.
  *
- *  Not told: tables, sets, draws and ingests, of which `datasetsResting` of `substrate/datasets` tells. It answers `null` where how something it rests on stands can't be told. The composition root
+ *  Not told: tables, sets, draws and ingests, of which `datasetsResting` of `substrate/datasets` tells. It answers
+ *  `null` where how something it rests on stands can't be told. The composition root
  *  gives it `kernel/authority`'s `hiddenReader` and `kernel/passages`' `standsOutside` over the packages whose rows a
  *  calculation may name, gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
  *  among `WithholdingStart.resting`. */

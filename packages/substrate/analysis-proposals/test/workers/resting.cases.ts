@@ -26,6 +26,7 @@ import {
   looked,
   page,
   payment,
+  refusedWith,
   requestId,
   rowsOf,
   table,
@@ -96,6 +97,8 @@ export const Cases = casesObject({
     assert.deepEqual(await open(w), [waiting]);
     await expunged(w, csv.capture === null ? "" : documentOf(w, csv.capture));
     assert.deepEqual(await open(w), []);
+    const beyond = { request: null, after: taken, limit: 10 };
+    refusedWith(await act(w, openAnalysisProposals, beyond), "position_malformed");
     const rows = rowsOf(s, "proposal");
     assert.deepEqual(
       rows.map((row) => [row.id, row.taken_reason, row.set_aside === null]),

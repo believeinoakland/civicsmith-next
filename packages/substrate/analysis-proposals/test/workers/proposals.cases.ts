@@ -24,6 +24,7 @@ import {
   page,
   refusedWith,
   requestId,
+  rowsOf,
   spreadsheet,
   table,
   value,
@@ -553,6 +554,20 @@ export const Cases = casesObject({
       );
       const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." };
       refusedWith(await act(w, acceptAnalysisProposal, taken), "document_not_in_use");
+    },
+
+  // canon:2fvj3r — Expunging
+  "a table proposed from a capture that goes while the proposal is judged is refused, and nothing of it is held":
+    async (s) => {
+      const w = await world(s);
+      const csv = capture(w, CSV);
+      const held = w.fakes.captures.get.bind(w.fakes.captures);
+      let asked = 0;
+      w.fakes.captures.get = (address) => (++asked > 1 ? undefined : held(address));
+      const structure = { structure: { capture: csv, extent: { whole: "file" }, header: ["office", "closed"] } };
+      const sent = { request: null, proposal: structure };
+      refusedWith(await act(w, proposeToAnalysis, sent, w.ctx.assistant), "capture_unknown");
+      assert.deepEqual([rowsOf(s, "proposal"), rowsOf(s, "held_json")], [[], []]);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

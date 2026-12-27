@@ -34,7 +34,7 @@ import type { AnalysisProposal } from "../contract.ts";
 import { keepNames, namesOf, notedBy } from "./behind.ts";
 import { asFilesStand, documentOf, heldOutOfUse } from "./captures.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, parseAcceptAnalysisProposal } from "./declare.ts";
-import { heldAs, heldOf, hold } from "./held.ts";
+import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { contactRefused, textRefused } from "./refusals.ts";
 import { headingsHeld, isObject, keysAre, memberReason, oneOf, shaKey, text, textOrNull } from "./shapes.ts";
@@ -166,25 +166,46 @@ function asHeld(state: ProposalsState, proposal: AnalysisProposal): AnalysisProp
 }
 
 /** What stands behind what is proposed, or taken up in its place, to be kept with it: the document of its capture and of
- *  what says how settled its data is, and what stands behind each input, table or workbook it names. */
+ *  what says how settled its data is, and what stands behind each input, table or workbook it names. Refused where the
+ *  capture is answered no more, since without its document no pass would find what is kept. */
 async function behindProposal(
   state: ProposalsState,
   ctx: CallContext,
   proposal: AnalysisProposal,
-): Promise<readonly string[]> {
-  if ("lint" in proposal) return [proposal.lint.calculation];
-  if ("types" in proposal) return tablesOf(state, ctx, proposal).map((key) => notedBy(state, key));
+): Promise<Outcome<readonly string[], "capture_unknown" | "document_not_in_use", OffendingItems>> {
+  if ("lint" in proposal) return accept([proposal.lint.calculation]);
+  if ("types" in proposal) return accept(tablesOf(state, ctx, proposal).map((key) => notedBy(state, key)));
   if ("recipe" in proposal) {
     const read = judgeRecipe(state.analysis, ctx, proposal.recipe);
-    return read.ok ? read.value.behind() : [];
+    return accept(read.ok ? read.value.behind() : []);
   }
   const { capture, said } = proposal.structure;
   const document = await documentOf(state, ctx, capture);
+  if (!document.ok) return document;
   const standing = said?.standing;
-  return [
-    ...(document.ok ? [document.value] : []),
-    ...(standing && "passage" in standing ? [standing.passage.document] : []),
-  ];
+  return accept([document.value, ...(standing && "passage" in standing ? [standing.passage.document] : [])]);
+}
+
+/** Refuses what is proposed where something that it names went while it was judged: the pass that takes what rested on it
+ *  may have run by then, and would never take this. `null` where all of it is still seen. */
+// canon:2fvj3r — Expunging
+function wentMeanwhile(
+  state: ProposalsState,
+  ctx: CallContext,
+  proposal: AnalysisProposal,
+  behind: readonly string[],
+): Refused<"capture_unknown" | "passage_unknown" | "table_unknown" | "workbook_unknown", OffendingItems> | null {
+  if (!("structure" in proposal)) {
+    if (namesSeen(state, ctx, proposal)) return null;
+    return refuse<"table_unknown" | "workbook_unknown", OffendingItems>(
+      "lint" in proposal ? "workbook_unknown" : "table_unknown",
+    );
+  }
+  const gone = behind.find((document) => !state.sees(ctx, document));
+  if (gone === undefined) return null;
+  return gone === behind[0]
+    ? refuse<"capture_unknown", OffendingItems>("capture_unknown")
+    : refuse<"passage_unknown", OffendingItems>("passage_unknown", { items: [gone as Id<string>] });
 }
 
 /** The tables that what is proposed names: a recipe's, or the one whose columns are typed, and each crosswalk's. */
@@ -319,12 +340,15 @@ export async function proposeRun(
       const refused = await captureRefused(state, ctx, proposal);
       if (refused !== null) return refused;
       const content = asHeld(state, proposal);
-      return accept({ content, behind: await behindProposal(state, ctx, content) });
+      const behind = await behindProposal(state, ctx, content);
+      return behind.ok ? accept({ content, behind: behind.value }) : behind;
     },
     (one) => (one.ok ? one.value.behind : []),
   );
   if (!read.ok) return read;
   const { content, behind } = read.value;
+  const went = wentMeanwhile(state, ctx, content, behind);
+  if (went !== null) return went;
   const id = newProposalId(state.work);
   const capture = "structure" in proposal ? proposal.structure.capture : null;
   state.write(ctx, (tx) => {
@@ -363,7 +387,9 @@ export async function openAnalysisProposalsRun(
   let position = 0;
   if (after !== null) {
     const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !isFor(row) || !(await seen(state, ctx, row, contentOf(state, after))))
+    // Of one decided since, what was proposed may have gone with a document.
+    const proposal = heldOrNone<AnalysisProposal>(state, heldAs.proposal(after));
+    if (row === undefined || !isFor(row) || proposal === null || !(await seen(state, ctx, row, proposal)))
       return refuse("position_malformed");
     position = Number(row.seq);
   }
@@ -389,7 +415,7 @@ export async function openAnalysisProposalsRun(
   return accept({ items, next: null });
 }
 
-/** What a held proposal proposes. */
+/** What a proposal not yet decided proposes. */
 const contentOf = (state: ProposalsState, id: string): AnalysisProposal =>
   heldOf<AnalysisProposal>(state, heldAs.proposal(id));
 
@@ -463,8 +489,9 @@ export async function acceptProposalRun(state: ProposalsState, ctx: CallContext,
   if ("ok" in content) return content;
   const held = asHeld(state, content);
   const kept = "content" in uptake.value ? { ...uptake.value, content: held } : uptake.value;
-  const behind = "content" in uptake.value ? await behindProposal(state, ctx, held) : null;
-  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason, behind };
+  const behind = "content" in uptake.value ? await behindProposal(state, ctx, held) : accept(null);
+  if (!behind.ok) return behind;
+  const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason, behind: behind.value };
   const open = () => (openRow(state, ctx, id) === null ? "proposal_unknown" : null);
   const mark = (tx: Transaction, made: string | null) =>
     takeUp(state, joinTransaction(tx, state.store), ctx, taking, made);

@@ -4,8 +4,8 @@
 // question, terms, method, who made it and who accepted it, when and why; and whoever rested on it is told once, by the
 // feed of those gone stale. All that it was computed over and came to goes, for no part of it can be told from the
 // others. What rests on a document is noted without a time, so of a file only what was made up to when it gave way is
-// taken: a calculation, with its workbook's bindings and what it measures, by when it was made. What is
-// proposed in analysis follows an expunging in `substrate/analysis-proposals`, before this.
+// taken: a calculation, with its workbook's bindings and what it measures, by when it was made. What is proposed in
+// analysis follows an expunging in `substrate/analysis-proposals`, before this.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
