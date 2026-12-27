@@ -90,6 +90,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type {
+  AgainstOfficePlace,
   CaseDocument,
   Cite,
   DisclosedContradiction,
@@ -718,14 +719,19 @@ export type LinkUnknown = "link_unknown";
  *  theirs that a member recorded; and whether their acknowledgment of the statement as it now stands was recorded. It
  *  says nothing of other readers, of members or of who acknowledged the statement, and that the comments of others are
  *  left out it says to every reader alike, whether or not there are any. Nor does it say what became of something they
- *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. */
+ *  sent that is not recorded: their receipt says that it came, and only a member's act shows it here. `againstOffice` is
+ *  where what Civicsmith states against an office stands in the evidence shown, by the finding (`againstOfficePlaces` of
+ *  `slice/case-document`), its words being those that stand there, as covered as they are; none where the evidence
+ *  doesn't hold the findings or what is stated of rules. */
 // canon:krxpqp — A review copy, from outside
 // canon:bf2v5e — Read and comment on a review copy
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export type CopyForReader = {
   readonly recipient: ReaderName;
   readonly lastDay: string | null;
   readonly copy: ReviewCopy;
+  readonly againstOffice: readonly AgainstOfficePlace[];
   readonly comments: readonly { readonly text: string; readonly on: DraftPart | null; readonly at: Instant }[];
   readonly acknowledged: boolean;
   readonly leftOut: "comments_by_others";

@@ -127,6 +127,8 @@ export const Cases = casesObject({
         [["caseFile", "archives"], { state: "written", parts: [{ sha256: digest, bytes: 22 }] }],
         [["caseFile", "archives"], { state: "stopped", lost: digest }],
         [["docketEntries"], 0],
+        [["listsCorrected"], [{ list: "contracts", version: 1, by: 3, why: ["A day was miscounted.", "A word."] }]],
+        [["againstOffice"], [{ finding: "lease", at: { determination: 0, norm: 1 }, as: "compared_with" }]],
       ] as [(string | number)[], JsonValue][])
         value(readPulledPage(first, changed(text(pages.first), path, to)));
 
@@ -143,7 +145,7 @@ export const Cases = casesObject({
   "a page of an older copy is read, and what it does not tell stays untold": async (state, env) => {
     const w = await world(state, env);
     const of = await published(w);
-    const newer = ["documentsTaken", "removed", "laterMissing", "filesDeleted"];
+    const newer = ["documentsTaken", "removed", "laterMissing", "listsCorrected", "againstOffice", "filesDeleted"];
     for (const [asked, untold] of [
       [{ at: "cases", after: null }, ["laterMissing"]],
       [{ at: "docket", case: of, after: null }, ["laterMissing"]],
@@ -262,6 +264,18 @@ export const Cases = casesObject({
       [signed, ["signatures", 0, "over"], { material: "abc" }, ["signatures", 0, "over", "material"]],
       [signed, ["caseFile", "archives", "state"], "lost"],
       [signed, ["docketEntries"], -1],
+      [
+        signed,
+        ["listsCorrected"],
+        [{ list: "contracts", version: 0, by: 2, why: [] }],
+        ["listsCorrected", 0, "version"],
+      ],
+      [
+        signed,
+        ["againstOffice"],
+        [{ finding: "lease", at: { determination: 0, norm: 0 }, as: "broke" }],
+        ["againstOffice", 0, "as"],
+      ],
       [signed, ["editions", 0, "standing", "withdrawn"], true, ["editions", 0, "standing"]],
       [signed, ["editions"], []],
       [signed, ["editions", 0, "document"], "a".repeat(64)],

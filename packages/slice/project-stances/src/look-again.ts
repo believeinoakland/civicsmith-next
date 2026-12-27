@@ -77,7 +77,7 @@ function tellsOf(reader: Reader, cause: Cause): boolean {
  *  source, though a passage of it went that the thing cited was read by. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 function causeTold(reader: Reader, { removed, ...cause }: Cause): Cause {
-  const told = (removed ?? []).filter(({ document }) => !reader.eyes.tells(document));
+  const told = reader.notesTold(removed ?? []);
   return told.length === 0 ? cause : { ...cause, removed: told };
 }
 
