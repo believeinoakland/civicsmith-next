@@ -3272,11 +3272,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.office-cause-unshown": { en: "(nothing cited shows it)" },
   "screen.question.office-from": { en: "From" },
-  "screen.question.office-no-rule": { en: "No rule or duty is cited." },
   "screen.question.office-offer": { en: "Say that this is a finding against an office" },
-  "screen.question.office-rule-needed": {
-    en: "This rests on a rule or a duty that binds the office, or may. Tick it below as what shows what the office had to do:",
-  },
   "screen.question.office-rule-not-binding": {
     en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
   },
@@ -4722,9 +4718,11 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-action-help": { en: "What the office should do. Name an act, never a policy." },
   "screen.contradiction.office-action-needed": { en: "Say what the office should do first." },
   "screen.contradiction.office-another": { en: "Another office or public body" },
+  "screen.contradiction.office-applied": { en: "Whether it applied" },
+  "screen.contradiction.office-applied-yes": { en: "Each rule and duty I ticked applied to what the office did" },
   "screen.contradiction.office-ask": { en: "Is this a finding against an office?" },
   "screen.contradiction.office-ask-help": {
-    en: "Say yes if it finds fault with something an office or a public body did or left undone. That is yours to judge.",
+    en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, conclude only what happened, as a fact against nobody, and say no.",
   },
   "screen.contradiction.office-bears": { en: "What bears on whether the rule applied" },
   "screen.contradiction.office-cause": { en: "Cause" },
@@ -4735,7 +4733,12 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-did": { en: "What shows what the office did" },
   "screen.contradiction.office-did-needed": { en: "Tick what shows what the office did first." },
   "screen.contradiction.office-duty": { en: "What shows what the office had to do" },
-  "screen.contradiction.office-duty-help": { en: "Tick nothing if no rule or duty is cited." },
+  "screen.contradiction.office-duty-help": {
+    en: "A rule or a duty that applied to what the office did. A rule on contracts over $50,000 didn't apply to one of $48,000.",
+  },
+  "screen.contradiction.office-duty-needed": {
+    en: "Tick a rule or a duty first, and that it applied to what the office did. If none applied, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
+  },
   "screen.contradiction.office-effect": { en: "Effect" },
   "screen.contradiction.office-effect-help": { en: "What came of it, on one line. You can leave it empty." },
   "screen.contradiction.office-effect-shown": { en: "What shows the effect" },
@@ -7059,13 +7062,14 @@ export const SCREEN_WORDS = {
   },
   "screen.project.owner-since": { en: "Owner since" },
   "screen.project.owner-voted": { en: "Voted for it:" },
+  "screen.project.owner-why": { en: "The reason given:" },
   "screen.project.ownerless-says": {
     en: "Everybody who owns this project is inactive, so nobody can invite, remove or close. An administrator can give it one more owner. Nothing else about it changes.",
   },
   "screen.project.owners-done": { en: "Done: who owns the project has changed, for {member}." },
   "screen.project.owners-reopen": { en: "Its owners can open it again." },
   "screen.project.owners-rule": {
-    en: "One owner alone can add a second. After that, every owner has to agree before a member becomes one, and more than half of them before one stops being one. Where there are two, both have to. Each does so here, and finds it in their queue.",
+    en: "One owner alone can add a second. After that, every owner has to agree before a member becomes one, and more than half of them, the one concerned included, before one stops being one. Where there are two, both have to. While that vote is open, every owner sees who began it, the reason given and who has voted. Each does so here, and finds it in their queue.",
   },
   "screen.project.proceedings": { en: "Proceedings" },
   "screen.project.progress-untold": { en: "because part of what it needs couldn't be read" },
@@ -7292,7 +7296,7 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
   "screen.project.votes-words-says": {
-    en: "Nobody is shown why owners voted on a member until the vote is decided. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
   },
   "screen.project.watch": { en: "Watch its sources" },
   "screen.project.watch-needs-condition": {

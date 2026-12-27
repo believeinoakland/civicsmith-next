@@ -175,13 +175,14 @@ export const legsOf = (facts: Held, { legs }: ChainFinding): View =>
   );
 
 const OFFICE = [
-  ["criteria", "screen.published.criteria"],
+  ["criteria", "screen.published.criteria-applied"],
   ["condition", "screen.published.condition"],
   ["cause", "screen.published.cause"],
   ["effect", "screen.published.effect"],
 ] as const;
 /** The form of a finding against an office: what it was to do, what it did, why, and what came of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:wbsmnh — A finding against an office names what the office is measured against
 export const againstOffice = ({ againstOffice: form }: ChainFinding): ViewPart =>
   form === null
     ? null
@@ -194,11 +195,7 @@ export const againstOffice = ({ againstOffice: form }: ChainFinding): ViewPart =
             : [
                 [
                   name,
-                  stated === "none_cited"
-                    ? said("screen.published.criteria-none-cited")
-                    : stated === "not_established"
-                      ? said("screen.published.cause-not-established")
-                      : written(stated.says),
+                  stated === "not_established" ? said("screen.published.cause-not-established") : written(stated.says),
                 ] as const,
               ];
         }),

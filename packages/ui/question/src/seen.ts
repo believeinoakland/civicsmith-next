@@ -229,12 +229,12 @@ export type Memory = {
   readonly besideTurned: Turned;
   /** The words being written that may name somebody in no public role, by their field; and whom an act was refused for. */
   readonly persons: { readonly field: string; readonly words: string; readonly also: readonly string[] } | null;
-  /** What the member is about to conclude on, and what they answered when asked of an office; the legs over which,
-   *  as what the office had to do, the answer was refused, and whether they are to be named there or taken out. */
+  /** What the member is about to conclude on, and what they answered when asked of an office; the legs that
+   *  they named as what the office had to do and that the act was refused for, which are to be taken out there. */
   readonly concluding: {
     readonly version: string | null;
     readonly against: "yes" | "no" | null;
-    readonly duty: { readonly to: "name" | "take_out"; readonly legs: readonly string[] } | null;
+    readonly duty: readonly string[] | null;
   };
   /** An office looked for by its name, and the one chosen. */
   readonly bodies: {

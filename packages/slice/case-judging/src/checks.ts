@@ -380,12 +380,11 @@ const saysViolation = (text: string): boolean => VIOLATION.test(plain(text).repl
 function officeSaid({ againstOffice: against, legs }: ChainFinding): readonly string[] {
   if (against === null) return [];
   const { criteria, condition } = against;
-  const sides = [criteria, condition].flatMap((side) =>
-    side === "none_cited"
-      ? []
-      : [ownWords(side.legs.flatMap((at) => quotedAt(legs[at])).reduce(withoutQuoted, side.says))],
+  const sides = [criteria, condition].map((side) =>
+    ownWords(side.legs.flatMap((at) => quotedAt(legs[at])).reduce(withoutQuoted, side.says)),
   );
-  return [...officeTexts({ ...against, criteria: "none_cited", condition: { says: "", legs: [] } }), ...sides];
+  const unsaid = { says: "", legs: [] };
+  return [...officeTexts({ ...against, criteria: unsaid, condition: unsaid }), ...sides];
 }
 /** What a leg quotes as a side states it: each passage by itself, and a standard after its citation. */
 const quotedAt = (leg: CaseLeg | undefined): readonly string[] => {
@@ -975,33 +974,24 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     ];
   },
 
+  // canon:wbsmnh — A finding against an office names what the office is measured against
   office_finding_unsupported: ({ doc }) =>
     doc.chain
       .filter(({ againstOffice: against, legs }) => {
         if (against === null) return false;
         const { office, criteria, condition, cause, effect, recommendation } = against;
         const taken = [criteria, condition, cause, effect].filter((one) => one !== null && typeof one !== "string");
-        // The page says in fixed words that none is cited, which what a leg states can show to be false. A rule of which
-        // it is undetermined whether it binds the office is cited too: only a benchmark is none the office had to meet.
+        // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed. One
+        // of which it is undetermined whether it binds the office may be.
         // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-        // canon:nh6ewp — The published form of an obligation-against-act finding
-        const isCited = legs.some((leg) =>
-          "standard" in leg
-            ? leg.standard.binding.answer !== "benchmark" && leg.standard.binding.body === office
-            : "occurrence" in leg && leg.occurrence.owedBy === office,
-        );
-        // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed.
         // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
-        const isUnowed =
-          criteria !== "none_cited" &&
-          criteria.legs.some((at) => {
-            const leg = legs[at];
-            return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
-          });
+        const isUnowed = criteria.legs.some((at) => {
+          const leg = legs[at];
+          return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
+        });
         return (
           [office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
           isUnowed ||
-          (criteria === "none_cited" && isCited) ||
           taken.some((one) => blank(one.says) || one.legs.length === 0 || one.legs.some((leg) => leg >= legs.length))
         );
       })

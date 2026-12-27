@@ -11,6 +11,7 @@ import {
   type Locality,
   localityReader,
   PHONE_LEFT_OUT,
+  telephoneHeadings,
   type View,
 } from "@civicsmith/found-jurisdictions";
 import type { AddressKept, AddressSaid, CellCut, ColumnCut, RowCutter } from "../contract.ts";
@@ -140,8 +141,9 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
   };
 
   const labels = headings.map(headingLabel);
+  const besideIn = telephoneHeadings(view).inRows(new Map(headings.entries()));
 
-  const wordsCut = (cell: string, around: Around, label: string): CellCut => {
+  const wordsCut = (cell: string, around: Around, leads: readonly string[]): CellCut => {
     const places = find.in(cell);
     const [first] = places;
     if (places.length === 1 && first?.is === "street_address") {
@@ -150,9 +152,11 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
         return addressCut(cell, around);
     }
     let written = places.length === 0 ? cell : cutter.cut(cell);
-    // A number written just as a figure is, "612 345 678", is told by its heading alone.
-    const under = label === "" ? "" : cutter.cut(label + written);
-    if (label !== "" && under.startsWith(label)) written = under.slice(label.length);
+    // A number written just as a figure is, "612 345 678", is told by its heading alone, or by the cell that names its kind.
+    for (const label of leads) {
+      const under = label === "" ? "" : cutter.cut(label + written);
+      if (label !== "" && under.startsWith(label)) written = under.slice(label.length);
+    }
     // Of a cell that held a number and nothing else, no blanks are kept.
     if (written.trim() === PHONE_LEFT_OUT) written = PHONE_LEFT_OUT;
     return { written, stated: written, address: null, emptied: written !== cell };
@@ -165,10 +169,10 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
     emptied,
   });
 
-  const cellCut = (cell: string, as: ColumnCut, around: Around, label: string): CellCut => {
+  const cellCut = (cell: string, as: ColumnCut, around: Around, leads: readonly string[]): CellCut => {
     if (cell.trim() === "" || as === "exact") return asWritten(cell);
     if (as === "address") return addressCut(cell, around);
-    if (as !== "postal_code") return wordsCut(cell, around, label);
+    if (as !== "postal_code") return wordsCut(cell, around, leads);
     const kept = postalOf(cell.trim()) ?? "";
     return asWritten(kept, kept !== cell.trim());
   };
@@ -181,11 +185,14 @@ export function rowCutter(view: View, columns: readonly ColumnCut[], headings: r
         const cell = at === null ? "" : (cells[at] ?? "").trim();
         return cell === "" ? null : cell;
       };
+      const row = besideIn === null ? null : new Map(cells.map((cell, at) => [at, cell ?? ""]));
       return columns.flatMap((as, at) => {
         if (as === "left_out") return [];
         const { town = null, region = null, postalCode = null } = around[at] ?? {};
         const beside = { town: cellAt(town), region: cellAt(region), postalCode: cellAt(postalCode) };
-        return [cellCut(cells[at] ?? "", as, beside, labels[at] ?? "")];
+        return [
+          cellCut(cells[at] ?? "", as, beside, [labels[at] ?? "", row === null ? "" : (besideIn?.(row, at) ?? "")]),
+        ];
       });
     },
   };

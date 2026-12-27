@@ -304,7 +304,7 @@ export const Cases = casesObject({
         w.refused("ann", conclude, concluding(its, was, { againstOffice: againstOffice as never }));
       assert.equal(await ask(null, stance.act), "office_answer_missing");
       const yes = {
-        ...{ against: true, office, duty: [open], did: [open], action: "Put the lease to a vote." },
+        ...{ against: true, office, duty: [open], applied: true, did: [open], action: "Put the lease to a vote." },
         ...{ cause: { says: "Mrs Vole signed for them all.", legs: [] }, effect: null },
       } as const;
       assert.match(await ask({ ...yes, did: [leg] }, stance.act), /^leg_unknown/, "it is no leg of this version");
