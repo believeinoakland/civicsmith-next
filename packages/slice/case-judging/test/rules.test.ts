@@ -1,0 +1,311 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CaseDocument, CaseRule } from "@civicsmith/slice-case-document";
+import type { OutcomeTold } from "@civicsmith/slice-case-facts";
+import {
+  CHECKS,
+  caseFilePath,
+  checkAnswerWords,
+  checkCaseDocument,
+  checkStated,
+  type DocumentCheck,
+  readCaseFilePath,
+  type StatedFault,
+} from "../contract.ts";
+import {
+  ANSWERS,
+  altered,
+  contractLaid,
+  FILES,
+  LIST,
+  LIST_AT,
+  look,
+  type Named,
+  PAGES,
+  type Pages,
+  PLACE,
+  PLACE_AT,
+  partsOf,
+  read,
+  ruled,
+  SHAS,
+  STATED,
+  stated,
+  textOf,
+} from "./rules-support.ts";
+import { ANA, digest, faultsOf, instant, said, unnamed } from "./support.ts";
+
+const told = STATED as CaseRule & OutcomeTold;
+const without = (one: StatedFault): object =>
+  Object.fromEntries(Object.entries(one).filter(([, value]) => value !== null));
+const judged = (doc: CaseDocument, files = FILES) => checkStated(doc, partsOf(doc, files)).map(without);
+/** What the texts of the case's documents show against it. */
+const searched = (doc: CaseDocument, pages: Partial<Pages> = {}) =>
+  (Object.keys(SHAS) as Named[]).flatMap((of) =>
+    checkAnswerWords(doc, partsOf(doc), SHAS[of], textOf(pages[of] ?? PAGES[of])).faults.map(without),
+  );
+const AT = { determination: 0, rule: 0 };
+const OVERSTATED = { check: "determination_overstated", ...AT };
+const differs = (of: Named, question: string) => ({
+  check: "answer_words_differ",
+  ...AT,
+  question,
+  material: SHAS[of],
+});
+/** The answers with that to one question in the place of the one there. */
+const answering = (question: string, over: object) =>
+  ANSWERS.map((one) => (one.question === question ? { ...one, ...over } : one));
+
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:2gfktb — The same recipe over the same inputs gives the same result
+test("a case that states a rule truly has no fault, as often as it is asked", () => {
+  assert.equal(told.worked.states.is, "not_followed");
+  const doc = ruled();
+  assert.deepEqual(partsOf(doc).lacking, []);
+  for (let time = 0; time < 2; time++) {
+    assert.deepEqual(judged(doc), []);
+    assert.deepEqual(searched(doc), []);
+  }
+  const plain = new Set(checkCaseDocument(ruled([], { rules: undefined as never })).map(({ check }) => check));
+  // The case beneath it has none of its own but that its determination has neither norms nor rules, and its papers no reason.
+  assert.deepEqual([...plain], ["evidence_unreached", "self_attested_undisclosed", "determination_unsupported"]);
+  assert.deepEqual(checkCaseDocument(doc), []);
+});
+
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+test("whatever is stated otherwise than from its answers is found", () => {
+  const [first, ...rest] = told.answers;
+  const twice = first?.laid.flatMap((one) => [one, { ...one, laid: "laid-2" }]);
+  const cases: readonly (readonly [string, object])[] = [
+    ["another outcome", { worked: { ...told.worked, states: { ...told.worked.states, is: "followed" } } }],
+    ["other sentences", { says: `${told.says} The Town Clerk knew it.` }],
+    ["another question", { questions: told.questions.map((one) => ({ ...one, asks: "Was it dear?" })) }],
+    ["another last day", { reaches: [{ record: "the Selectboard's minute book", to: "2026-12-31" }] }],
+    ["the record's order", { answers: [...told.answers].reverse() }],
+    ["one thing laid twice", { answers: [{ ...first, laid: twice }, ...rest] }],
+    ["a law the list hasn't", { stands: { ...told.stands, laws: { ...told.stands.laws, other: { reads: "yes" } } } }],
+    ["another place", { by: { ...told.by, place: { ...told.by.place, profile: "us-ca-oakland" } } }],
+  ];
+  for (const [why, over] of cases) assert.deepEqual(judged(ruled([altered(over)])), [OVERSTATED], why);
+});
+
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+test("a day that the words shown for it don't give is found: of the act, of a document, of a record and of a copy", () => {
+  const on = (first: string) => ({ actShownBy: [read("contract", 3, first)] });
+  assert.deepEqual(judged(ruled([stated(on("Signed on 4 March 2026"))])), [OVERSTATED]);
+  const unchecked = [{ ...read("contract", 3, "Signed on 3 March 2026"), text: "machine" as const }];
+  assert.deepEqual(judged(ruled([stated({ actShownBy: unchecked })])), [OVERSTATED]);
+  // A calendar gives a day by its own words, and that its copy was taken on one is no word of its own.
+  const calendar = (question: string) => ({ ...OVERSTATED, question, material: SHAS.calendar });
+  const both = [calendar("approved_first"), calendar("named_in_order")];
+  assert.deepEqual(judged(ruled([stated({ dated: [] })])), both);
+  const [listed] = look().listed;
+  const days = [{ day: "2026-02-10", read: read("calendar", 1, "24 February 2026") }];
+  const looks = [look({ listed: [{ ...listed, days }] as never })];
+  assert.deepEqual(judged(ruled([restated(answering("approved_first", { looks }))])), [calendar("approved_first")]);
+});
+const restated = (answers: typeof ANSWERS): CaseRule =>
+  stated({ asked: { ...askedOf(), answers }, comes: "not_followed" });
+const askedOf = () => {
+  const [list] = partsOf(ruled()).lists.values();
+  const [place] = partsOf(ruled()).places.values();
+  assert.ok(list && place);
+  return { list, stands: told.stands, by: { ...told.by, place }, answers: ANSWERS };
+};
+
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+test("the rule's words are its list's, stand where they are said to, and hold each piece set beside the act", () => {
+  const words = { check: "rule_words_differ", ...AT };
+  assert.deepEqual(judged(ruled([altered({ words: "No officer shall sign a contract." })])), [words]);
+  const heldIn = [read("minutes", 1, "").passage];
+  const doc = ruled([altered({ heldIn })]);
+  assert.deepEqual(searched(doc), [{ ...words, material: SHAS.minutes }]);
+  assert.deepEqual(searched(doc, { minutes: [PAGES.minutes[0], `Bylaws. ${told.words} Item 2.`] }), []);
+  const { title, citedAs, portion, norm, inForce, binding } = told;
+  const none = (requires: string) =>
+    ({
+      ...{ title, citedAs, portion, norm, inForce, binding, words: told.words, heldIn: [], none: "no_list" },
+      rows: [{ requires, did: null }],
+    }) as CaseRule;
+  assert.deepEqual(judged(ruled([none("The Town Clerk shall keep a copy")])), []);
+  assert.deepEqual(judged(ruled([none("The Town Clerk shall resign")])), [words]);
+});
+
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+test("a list nobody shipped is told as that, and a part that isn't here or can't be read is no fault", () => {
+  const changed = altered({ list: { ...told.list, sha256: digest("another list") } });
+  assert.deepEqual(judged(ruled([changed])), [{ check: "list_not_ours", ...AT }]);
+  const doc = ruled();
+  for (const [files, lacking] of [
+    [new Map([...FILES, [LIST_AT, "{}"]]), [{ path: LIST_AT, why: "not_read" }]],
+    [new Map([[PLACE_AT, FILES.get(PLACE_AT) as string]]), [{ path: LIST_AT, why: "not_given" }]],
+    [new Map([...FILES, [PLACE_AT, "no profile"]]), [{ path: PLACE_AT, why: "not_read" }]],
+  ] as const) {
+    assert.deepEqual(partsOf(doc, files).lacking, lacking);
+    assert.deepEqual(judged(doc, files), []);
+  }
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("what a text says besides is found: an amount passed over, one in a table's cell, and an item naming the act", () => {
+  const doc = ruled();
+  const more = (...pages: readonly string[]) => ({ contract: [...PAGES.contract, ...pages] });
+  const over = differs("contract", "over_limit");
+  assert.deepEqual(searched(doc, more("In all a sum not to exceed £48,000.")), [over]);
+  // "Contract price" in one cell and the amount in the next stand together in neither.
+  assert.deepEqual(searched(doc, more("Contract price", "£48,000")), [over]);
+  const cell = { elsewhere: [read("contract", 4, "Contract price"), read("contract", 5, "£48,000")], through: "part" };
+  const laid = [contractLaid(2, "The total price of the works is £72,000.", cell as never)];
+  const part = ruled([{ ...told, answers: told.answers.map((one, i) => (i === 0 ? { ...one, laid } : one)) } as never]);
+  assert.deepEqual(searched(part, more("Contract price", "£48,000")), []);
+
+  const item = "Item 2. The quay, with Dray and Sons, was approved.";
+  const both = [differs("minutes", "approved_first"), differs("minutes", "named_in_order")];
+  for (const pages of [[item], ["Item 2. The quay, with Dray", "and Sons: approved."]])
+    assert.deepEqual(searched(doc, { minutes: [...PAGES.minutes, ...pages] }), both);
+  assert.deepEqual(searched(doc, { minutes: ["Minutes of the sitting of 24 February 2026, confirmed."] }), both);
+});
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+test("words that aren't where they are said to be are found, and how far a text could be searched is told", () => {
+  const doc = ruled();
+  const moved = PAGES.contract.map((page) => page.replace("private", "public"));
+  assert.deepEqual(searched(doc, { contract: moved }), [differs("contract", "with_public_body")]);
+  const far = (one: CaseDocument, text: string | null, of: Named = "contract") =>
+    checkAnswerWords(one, partsOf(one), SHAS[of], text);
+  assert.deepEqual(far(doc, null), { faults: [], searched: "not_carried" });
+  assert.deepEqual(far(doc, null, "minutes").searched, "not_carried");
+  assert.equal(far(doc, textOf(PAGES.contract)).searched, "whole");
+  const covered = { as: "covered_copy", copy: digest("a copy"), covered: ["home_address"], leftOut: [] };
+  assert.equal(
+    far(ruled([STATED], {}, { contract: { travels: covered } }), textOf(PAGES.contract)).searched,
+    "in_part",
+  );
+  assert.equal(far(doc, "not a text").faults.length, 5);
+});
+
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+test("a member's words that accuse are found wherever they stand, and quotation marks spare only what the case quotes", () => {
+  const doc = ruled();
+  const accused = (over: Partial<CaseDocument>) =>
+    judged({ ...doc, ...over }).map((one) => (one as { at: string; words: string }).at);
+  assert.deepEqual(judged({ ...doc, title: "How the mayor violated the charter" }), [
+    { check: "words_accuse", at: "title", words: "violated" },
+  ]);
+  const account = (text: string, as: "fact" | "opinion" | "question" = "fact") => ({
+    account: [said("The lease was signed."), said(text, { as })],
+  });
+  assert.deepEqual(accused(account("The clerk broke the law, I think.", "opinion")), ["account[1].text"]);
+  assert.deepEqual(accused(account("The mayor “violated” the charter.")), ["account[1].text"]);
+  // The finding's question asks and says nothing; the rule's own words, and an outsider's, are nobody's here.
+  const [one] = doc.chain;
+  assert.ok(one);
+  assert.deepEqual(accused({ chain: [{ ...one, question: "Did the board violate the charter?" }] }), []);
+  const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
+  assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
+  assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);
+  // A document's words spare the same words quoted, and a member's own account spares none and is judged itself.
+  const [leg] = one.legs;
+  assert.ok(leg && "passages" in leg);
+  const quoting = (is: "document" | "observation") => ({
+    ...account("It says that the board “violated its charter.”"),
+    chain: [
+      { ...one, legs: [{ ...leg, passages: leg.passages.map((p) => ({ ...p, quoted: "It violated its charter" })) }] },
+    ],
+    materials: doc.materials.map((m) => (m.sha256 === leg.passages[0]?.capture ? { ...m, is } : m)) as never,
+  });
+  assert.deepEqual(accused(quoting("document")), []);
+  assert.deepEqual(accused(quoting("observation")), ["account[1].text", "chain[0].legs[0].passages[0].quoted"]);
+  // Civicsmith's own sentence stays, and a determination's place is told with a member's words in it.
+  const cause = { says: "The clerk ignored the rule", shownBy: [] };
+  const ofCause = { check: "words_accuse", determination: 0, at: "determinations[0].cause.says" };
+  assert.deepEqual(judged(ruled([STATED], { cause })), [{ ...ofCause, words: "ignored the rule" }]);
+});
+
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+test("the checks of the document judge a determination by its rules as by its norms", () => {
+  const holds = (doc: CaseDocument, check: DocumentCheck, at: object = { determination: 0 }) =>
+    assert.deepEqual(faultsOf(doc, check), [at], check);
+  const caused = { says: "The agenda left it out", shownBy: [{ to: "material", material: SHAS.minutes }] } as const;
+  assert.deepEqual(checkCaseDocument(ruled([STATED], { cause: caused, effect: caused })), []);
+  const { title, citedAs, portion, norm, inForce, binding, words } = told;
+  const none = { title, citedAs, portion, norm, inForce, binding, words, heldIn: [], none: "not_stated", rows: [] };
+  // Beside a rule of which nothing is stated, either would tell that there was an outcome.
+  holds(ruled([none as CaseRule], { cause: caused }), "determination_overstated");
+  holds(ruled([none as CaseRule], { effect: caused }), "determination_overstated");
+  const why = (code: string) => ({
+    worked: { ...told.worked, reads: told.worked.reads.map((one) => ({ ...one, why: [code] })) },
+  });
+  for (const code of ["held_unread", "evidence_removed"])
+    holds(ruled([altered(why(code))]), "determination_overstated");
+  holds(
+    ruled([altered({ binding: { answer: "benchmark", body: "Port Ellery", because: "it says so" } })]),
+    "determination_overstated",
+  );
+  holds(ruled([STATED, STATED]), "determination_unsupported");
+  holds(ruled([{ ...none, none: "no_list" } as CaseRule]), "determination_unsupported");
+  holds(ruled([{ ...none, none: "overridden", overriddenBy: [] } as never]), "determination_unsupported");
+  holds(ruled([altered({ answers: [{ ...told.answers[0], question: "other" }] })]), "determination_unsupported");
+  assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
+
+  const ofContract = { determination: 0, material: SHAS.contract };
+  const papers = (over: object) => ruled([STATED], {}, { contract: over });
+  holds(papers({ captureGrade: "C" }), "capture_grade_differs", ofContract);
+  holds(papers({ travels: { as: "fingerprint" } }), "material_not_presentable", ofContract);
+  holds(papers({ text: null }), "material_not_presentable", ofContract);
+  holds(papers({ selfAttested: null }), "self_attested_undisclosed", { material: SHAS.contract });
+  const doc = ruled();
+  const listed = (contract: readonly CaseDocument["materials"][number][]) => ({
+    ...doc,
+    materials: doc.materials.flatMap((one) => (one.sha256 === SHAS.contract ? contract : [one])),
+  });
+  holds(listed([]), "material_unlisted", ofContract);
+  const secret = (genuine: object | null) =>
+    listed([
+      unnamed(SHAS.contract, {
+        source: { withheld: true, reason: "Asked not to be named", knows: { words: "Saw it" }, genuine, receipts: [] },
+      } as never),
+    ]);
+  holds(secret(null), "anonymous_uncorroborated", ofContract);
+  assert.deepEqual(
+    faultsOf(secret({ by: "issuer", who: "The clerk", how: "It is on its page" }), "anonymous_uncorroborated"),
+    [],
+  );
+});
+
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+test("a harm is of a rule that reads not followed", () => {
+  const harm = {
+    is: "harm_addressed",
+    consequence: "HARM-2026-2k7m2p9qa3xtn6bw",
+    breach: { determination: 0, norm: 0 },
+    how: null,
+    on: "2026-08-01",
+    says: "The board said sorry",
+    shownBy: [{ notCarried: true }],
+    carriedBy: ANA,
+    carriedAt: instant(),
+  };
+  const of = (rule: CaseRule) => ({ ...ruled([rule]), outcomes: [harm] }) as unknown as CaseDocument;
+  assert.deepEqual(faultsOf(of(STATED), "outcome_unsupported"), []);
+  const kept = altered({ worked: { ...told.worked, states: { ...told.worked.states, is: "followed" } } });
+  assert.deepEqual(faultsOf(of(kept), "outcome_unsupported"), [{ outcome: 0 }]);
+});
+
+// canon:ndm7nh — The case file's format is published and versioned, under an open specification
+test("a rule's list and its place's profile have one path each", () => {
+  const sha: Sha256Hex = PLACE;
+  for (const [is, path] of [
+    ["place_profile", PLACE_AT],
+    ["rule_list", `lists/${sha}.json`],
+  ] as const) {
+    assert.equal(caseFilePath({ is, sha256: sha }), path);
+    assert.deepEqual(readCaseFilePath(path), { is, sha256: sha });
+  }
+  for (const path of [`lists/${sha}`, "lists/x.json", `lists/${sha}.json/x`])
+    assert.equal(readCaseFilePath(path), null);
+  assert.equal(CHECKS.stated.length, 5);
+  assert.equal(LIST_AT, `lists/${LIST.sha256}.json`);
+});

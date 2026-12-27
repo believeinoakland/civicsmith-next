@@ -3,6 +3,7 @@
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { CaseCalculation, CaseLeg } from "@civicsmith/slice-case-facts";
+import { namedBy } from "./rules.ts";
 import type { CaseFileEntry } from "@civicsmith/slice-case-judging";
 import type { Difference, Missing, SignedThing, Unconfirmed } from "../contract.ts";
 
@@ -38,7 +39,21 @@ export class Whose {
   readonly #ofCalculation = new Map<string, Set<string>>();
   readonly #calculationsOf = new Map<Sha256Hex, Set<string>>();
 
-  constructor({ chain, calculations }: CaseDocument) {
+  readonly #ofRules = new Map<Sha256Hex, Set<string>>();
+  readonly #determinations: CaseDocument["determinations"];
+
+  constructor(document: CaseDocument) {
+    const { chain, calculations, determinations } = document;
+    this.#determinations = determinations;
+    for (const [place, { rules = [] }] of determinations.entries())
+      for (const rule of rules) {
+        const findings = this.determination(place);
+        for (const key of findings) {
+          for (const material of namedBy(rule)) add(this.#ofMaterial, material, key);
+          if (!("none" in rule))
+            for (const file of [rule.list.sha256, rule.by.place.sha256]) add(this.#ofRules, file, key);
+        }
+      }
     this.#entries = new Set(chain.map(({ key }) => key));
     const readFrom = new Map(
       calculations.map(({ calculation, inputs }) => [calculation, inputs.flatMap((input) => input.readFrom)]),
@@ -53,6 +68,12 @@ export class Whose {
       for (const file of filesOf(one)) if (file !== null) add(this.#calculationsOf, file, one.calculation);
   }
 
+  /** The findings of this case that a determination rests on: they carry what is stated of its rules. */
+  determination(place: number): readonly string[] {
+    return (this.#determinations[place]?.rests ?? []).flatMap((on) => (on.from === "this_case" ? [on.finding] : []));
+  }
+  /** The key of the finding at a place of the chain. */
+  keyAt = (place: number): string | null => [...this.#entries][place] ?? null;
   finding = (key: string | null): readonly string[] => (key !== null && this.#entries.has(key) ? [key] : []);
   material = (sha: Sha256Hex | null): readonly string[] => (sha === null ? [] : [...(this.#ofMaterial.get(sha) ?? [])]);
   calculation = (id: string): readonly string[] => [...(this.#ofCalculation.get(id) ?? [])];
@@ -72,6 +93,8 @@ export class Whose {
     if ("finding" in entry) return { findings: this.finding(entry.finding), calculations: [] };
     if ("material" in entry) return { findings: this.material(entry.material), calculations: [] };
     if (!("sha256" in entry)) return { findings: [], calculations: [] };
+    if (entry.is === "rule_list" || entry.is === "place_profile")
+      return { findings: [...(this.#ofRules.get(entry.sha256) ?? [])], calculations: [] };
     const calculations = this.calculationsOf(entry.sha256);
     return { findings: [...new Set(calculations.flatMap(this.calculation))], calculations };
   }

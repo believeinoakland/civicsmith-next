@@ -12,6 +12,7 @@ import type {
   Source,
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
+import type { ListForm, OutcomeKind, OutcomeMethod } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Branded, Id, Instant, Outcome, Refused, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -31,9 +32,10 @@ import type {
   CaseTooLarge,
   ChecksVersion,
   FindingRole,
+  JudgedRef,
   LensStatement,
 } from "@civicsmith/slice-case-document";
-import type { CitedEdition } from "@civicsmith/slice-case-facts";
+import type { CitedEdition, WhyNoneStated } from "@civicsmith/slice-case-facts";
 import type {
   CaseFileEntry,
   CheckFault,
@@ -47,6 +49,8 @@ import type {
   PassageNotFound,
   PassageTextNotCarried,
   RecordCheck,
+  StatedCheck,
+  StatedFault,
 } from "@civicsmith/slice-case-judging";
 import type {
   Opening,
@@ -74,7 +78,7 @@ import { CHECKER_VERSIONS as CHECKER_VERSIONSImpl } from "./src/versions.ts";
 export type CheckerVersion = "civicsmith-checker/1";
 
 /** The checker's own version, and every version it holds: of the case file's format, the grading method, the
- *  publication checks and the method of calculations. A case is checked under the versions it names, never under a
+ *  publication checks, the method of calculations, the method of outcomes and the form of a list. A case is checked under the versions it names, never under a
  *  later one, so a version once published stays here. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 // canon:pmnrez — An older case document is read in the form it was signed in
@@ -84,6 +88,8 @@ export type CheckerVersions = {
   readonly gradings: readonly GradingVersion[];
   readonly checks: readonly ChecksVersion[];
   readonly calculations: readonly MethodVersion[];
+  readonly outcomes: readonly OutcomeMethod[];
+  readonly lists: readonly ListForm[];
 };
 
 /** The versions this checker holds. */
@@ -177,8 +183,8 @@ export type SeveralCaseFiles = "several_case_files";
 /** The case document is in no part given, or could not be read out of the one it is in, which `parts` then says;
  *  `wanted` is its digest, and `part` the part that holds it. */
 export type DocumentMissing = "document_missing";
-/** The case document names a version this checker does not hold, of the grading method, the publication checks or the
- *  method of calculations. It says nothing about the case, which a later checker reads; the detail is what it names. A
+/** The case document names a version this checker does not hold, of the grading method, the publication checks, the
+ *  method of calculations or the method of outcomes. It says nothing about the case, which a later checker reads; the detail is what it names. A
  *  format not held is `CaseFormatUnknown`. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 export type VersionNotHeld = "version_not_held";
@@ -389,6 +395,10 @@ export type Difference =
       readonly passage: number;
       readonly why: PassageAddressDiffers | PassageNotFound | ExtractedTextMalformed;
     }
+  /** What the case states of a rule, or a member's words in it, does not hold (`StatedCheck`). Never of `list_not_ours`,
+   *  which is `rule_list_not_known`, since this checker may be the older. */
+  // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+  | { readonly code: "stated_fails"; readonly fault: StatedFault }
   /** A photo's carried copy is a picture other than the one the case states, or is no picture that can be read. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | { readonly code: "picture_differs"; readonly material: Sha256Hex; readonly why: "other_pixels" | "not_a_picture" }
@@ -469,7 +479,18 @@ export type Missing =
    *  that it differs. */
   // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-  | { readonly code: "key_not_published"; readonly over: SignedThing; readonly key: SshPublicKey };
+  | { readonly code: "key_not_published"; readonly over: SignedThing; readonly key: SshPublicKey }
+  /** The list by which a rule was worked out is none that this checker knows: it was changed by somebody, or shipped after
+   *  this checker was made. Until a newer checker knows it, nobody should take the outcome for Civicsmith's. */
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  | { readonly code: "rule_list_not_known"; readonly at: JudgedRef; readonly list: string; readonly version: number }
+  /** A rule could not be worked out here: its list or its place's profile is in a form this checker doesn't read. */
+  // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+  | { readonly code: "rule_not_worked_out"; readonly at: JudgedRef; readonly why: "list_not_read" | "place_not_read" }
+  /** By the calendar that this checker ships the rule reads otherwise than by the one in the case file: that one was
+   *  changed by somebody, or a release has corrected it since, or before, where this checker is the older; or this checker ships none of that place. */
+  // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+  | { readonly code: "rule_calendar_differs"; readonly at: JudgedRef; readonly place: string };
 
 /** Something this check does not show. It lowers no finding's result, and is said at the finding, so that a result
  *  never claims more than was checked. */
@@ -573,7 +594,10 @@ export type Unconfirmed =
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | { readonly code: "earlier_timestamp_left_out"; readonly material: Sha256Hex }
   /** A public archive is said to hold a copy, at an address the checker does not visit. */
-  | { readonly code: "archive_not_visited"; readonly material: Sha256Hex; readonly attestation: number };
+  | { readonly code: "archive_not_visited"; readonly material: Sha256Hex; readonly attestation: number }
+  /** The words that a rule gives of a document were not looked for, the case carrying no text of it; or not all of it was
+   *  searched for what else it says, a part being covered or the text too long. */
+  | { readonly code: "answer_text_not_searched"; readonly material: Sha256Hex; readonly why: "not_carried" | "in_part" };
 
 /** A leg, or a determination, that rests on another published edition: which leg and what it rests on, or which
  *  determination and which of the things it `rests` on, each by its place from zero; and what the case states of that
@@ -599,7 +623,10 @@ export type RestsOnEdition = { readonly edition: CitedEdition } & (
  *  Its own are the faults that name it or one of its legs, and those of the documents, observations and calculations
  *  its own legs rest on. The case's are the rest: whatever belongs to no finding, or to one that has no entry here,
  *  such as a finding of the case its chain does not hold, and every departure of the manifest. What is not shown of the
- *  case as a whole, its signature's key above all, is said at every finding.
+ *  case as a whole, its signature's key above all, is said at every finding. What differs, is missing or isn't shown of
+ *  a rule stands at every finding of this case that its determination rests on, since they carry what is stated; where
+ *  it rests on none, it is the case's. A member's words that accuse stand at the finding whose text they are, and else
+ *  are the case's.
  *
  *  It did not recreate where anything of its own or the case's differs, or a finding beneath it did not. Failing that,
  *  it recreated in part where anything of its own or the case's is missing, or a finding beneath it recreated in part.
@@ -639,9 +666,60 @@ export type CalculationCheck = {
   readonly unconfirmed: readonly Unconfirmed[];
 };
 
+/** What no answer about a rule shows, whatever agrees, always every one: these are the team's word.
+ *  - `rule_stood`: whether the rule was in force, bound the office or was overridden, the office's level, and the days for
+ *    which the team corrects the calendar;
+ *  - `about_the_act`: that each document laid is about this act and of the kind said, and each left out as such about
+ *    another, of another kind, or saying nothing;
+ *  - `days_as_read`: that a day found in the words shown is the one meant, of the act, of the document or of the thing
+ *    done, and that a list of a record's days has no more;
+ *  - `read_through`: how far each document was read, and that a member checked words that a machine read;
+ *  - `had_as_said`: that a copy was had from the body itself, and that an unnamed source's document is genuine by what is
+ *    said to show it, where either is said;
+ *  - `nothing_else_held`: that the team holds nothing else by which a question would read otherwise. It never says that
+ *    the team holds nothing else: what the copy itself found to say nothing isn't told (`LeftOutTold`). */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export type RuleLimits = readonly [
+  "rule_stood",
+  "about_the_act",
+  "days_as_read",
+  "read_through",
+  "had_as_said",
+  "nothing_else_held",
+];
+/** How a list stands to those this checker ships: the newest; corrected since, by which version, what each correction says,
+ *  and whether one may touch this outcome, which is no only where each thing changed is a question or an exception of the
+ *  case's version that the outcome doesn't rest on; or not known. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export type ListStands =
+  | { readonly is: "current" | "not_known" }
+  | {
+      readonly is: "corrected";
+      readonly by: number;
+      readonly corrections: readonly {
+        readonly version: number;
+        readonly why: string;
+        readonly changed: readonly string[];
+      }[];
+      readonly touches: boolean;
+    };
+/** What came of one rule: that the case states no outcome of it, and why as the case has it, with nothing more, though a
+ *  list may be known here; or what it reads as worked out here, `null` where it couldn't be, whether that and the
+ *  sentences are what the case states, how its list stands, and the limits. A corrected list lowers no result. */
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+export type RuleCheck = { readonly at: JudgedRef } & (
+  | { readonly none: WhyNoneStated }
+  | {
+      readonly reads: OutcomeKind | null;
+      readonly agrees: boolean | null;
+      readonly list: ListStands;
+      readonly limits: RuleLimits;
+    }
+);
+
 /** What came of checking a case file: by which checker; which case, edition and signed text, and the manifest's digest;
  *  every signature; what differs and what is missing of the case as a whole, which count against every finding; each
- *  finding of the chain and each calculation, in the document's order; every copy given of a listed file that is not
+ *  finding of the chain, each calculation and each rule set beside an act, in the document's order; every copy given of a listed file that is not
  *  that file, by its path and archive, where a good one was given and used, which lowers no result; the other editions
  *  it or a determination it states rests on; and the publication checks that need the team's record, which nobody can
  *  run from the file.
@@ -669,6 +747,7 @@ export type CaseCheck = {
   readonly missing: readonly Missing[];
   readonly findings: readonly FindingCheck[];
   readonly calculations: readonly CalculationCheck[];
+  readonly rules: readonly RuleCheck[];
   readonly otherCopies: readonly { readonly path: string; readonly given: number }[];
   readonly restsOn: readonly RestsOnEdition[];
   readonly notJudged: readonly RecordCheck[];
@@ -688,7 +767,8 @@ export type CheckState =
  *     words for a document, over `captureAccountStatement` of that fingerprint and those words; all in the ratification namespace, by a key the
  *     manifest lists, all but a member's words by one key, and no key listed that signs nothing;
  *  3. each cited passage found, word for word, where it is said to be in the extracted text carried, and its address
- *     made again;
+ *     made again; and each passage laid before a rule's question, with every other place of the text that the question
+ *     or a term finds;
  *  4. each photo's copy by its pixels: where they are the ones stated, the file's own bytes only inform, and a copy
  *     whose bytes alone are other than listed is not a difference;
  *  5. each timestamp against the bytes and the time it is said to give;
@@ -696,7 +776,9 @@ export type CheckState =
  *     for cell, with its source, and the cells its results are read from with the values stated;
  *  7. each grade by the method the case names, the bar, and every publication check that needs no record;
  *  8. the complete edition, made again from the signed document, the manifest's keys and the display name the manifest
- *     states, and compared.
+ *     states, and compared;
+ *  9. each rule worked out again by the list and the calendar carried, with Civicsmith's sentences made anew, and by
+ *     this checker's own calendar; and the words that members wrote.
  *
  *  A file that is missing is said to be, never judged as if it differed, and nothing is judged from an altered one,
  *  with two exceptions: a photo's copy, by step 4, and the case document, which is named as altered, so that no finding
@@ -953,6 +1035,19 @@ export type CheckerWordKey =
   | `entry.${EntryUnreadable}`
   | `engine.${EvaluationRefusalCode}`
   | `supplied.${UnusedFile["why"]}`
+  | `stated.${StatedCheck}`
+  | `rule.reads.${OutcomeKind}`
+  | "rule.none"
+  | "rule.case_states"
+  | "rule.agrees"
+  | "rule.differs"
+  | "rule.not_worked_out"
+  | `rule.list.${ListStands["is"]}`
+  | "rule.list.correction"
+  | "rule.list.touches"
+  | `rule.limit.${RuleLimits[number]}`
+  | `rule_not_worked_out.${Extract<Missing, { code: "rule_not_worked_out" }>["why"]}`
+  | `answer_text_not_searched.${Extract<Unconfirmed, { code: "answer_text_not_searched" }>["why"]}`
   | "seal.holds"
   | `seal.${SealCheck["differs"][number]["fault"]}`
   | `seal.line.${SealedWork["as"]}`
@@ -1004,7 +1099,11 @@ export type ProgramStatus = 0 | 1 | 2;
  *  the keys, a seal or the lens are refused, a lens that does not fit the case included, it says which and why and ends
  *  with 2, having checked nothing.
  *
- *  It prints each finding's result first, then each calculation's, then what differs, what is missing and where to find
+ *  It prints each finding's result first, then each calculation's, then what came of each rule: Civicsmith's sentences as
+ *  the case has them, or, where they didn't come out the same here, the list or the calendar isn't one this program
+ *  knows, the same as the case's and not as Civicsmith's; whether they came out the same; how the list stands; and after
+ *  the last rule every one of `RuleLimits` once. Of a rule with no outcome it prints the format's words for that and
+ *  nothing else. Then what differs, what is missing and where to find
  *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
  *  rests on, and always that recreating is not endorsing, whether the keys were compared with the team's, and that the
  *  docket says whether the case still stands or was withdrawn. Under a lens it always prints the limit. For each seal it
