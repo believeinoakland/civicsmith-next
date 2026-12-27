@@ -174,6 +174,9 @@ export function conditionStands(held: Holding | null, condition: FieldCondition,
       return held.holds === "text" && wordsMatch(condition.match, held.texts);
     case "between":
       return both(compares(held, ">=", condition.from, zone), compares(held, "<=", condition.to, zone));
+    case "=":
+      if (held.holds === "keys" && condition.or?.some((one) => held.keys.includes(one))) return true;
+      return compares(held, "=", condition.value, zone);
     default:
       return compares(held, condition.is, condition.value, zone);
   }

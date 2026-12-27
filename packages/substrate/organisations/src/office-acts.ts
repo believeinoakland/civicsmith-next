@@ -39,6 +39,18 @@ const followedNow = (state: OrgState, office: EntityId): ReadonlySet<EntityId> =
 /** The last office that corrections lead to from an office, itself where it is not corrected. */
 export const lastOf = (state: OrgState, office: EntityId): EntityId => [...followedNow(state, office)].at(-1) ?? office;
 
+/** Every office read now as the same one as an office, that one and itself among them. */
+export function readAlike(state: OrgState, office: EntityId): readonly EntityId[] {
+  const alike = new Set([lastOf(state, office)]);
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const to of alike)
+    for (const { office: one } of state.rows(
+      sql`SELECT office FROM ${OFFICE_ACT} AS a WHERE corrected_to = ${to} AND seq = (SELECT MAX(seq) FROM ${OFFICE_ACT} WHERE office = a.office) ORDER BY seq`,
+    ))
+      alike.add(text(one) as EntityId);
+  return [...alike];
+}
+
 /** The place of the last act on any office, 0 where there is none. */
 export const lastPlace = (state: OrgState): number =>
   Number(state.rows(sql`SELECT MAX(seq) AS last FROM ${OFFICE_ACT}`)[0]?.last ?? 0);
