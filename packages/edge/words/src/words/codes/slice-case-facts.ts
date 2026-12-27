@@ -41,6 +41,7 @@ type Met = Codes<
   | At<CaseFacts.TimelineItem, "source">
   | At<CaseFacts.OutwardAct, "is">
   | CaseFacts.WhyNoneStated
+  | At<CaseFacts.RuleStated, "none">
   | At<CaseFacts.RuleNamed, "inForce.answer">
   | At<CaseFacts.LeftOutTold, "why">
 >;
