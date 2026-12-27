@@ -1,4 +1,4 @@
-Closes flaw notice `nh1ktdvhv`, both of its flaws, with their like in `found/formats` and `found/redaction`. No contract changes.
+Closes flaw notices `nh1ktdvhv` (both of its flaws, with their like in `found/formats` and `found/redaction`) and `n2tx4f6wq` (`cleanDocument` of `found/images`). No contract changes.
 
 ## What stands in one another costs its size
 
@@ -15,7 +15,7 @@ A file may put text boxes, insertions, paragraphs and lists in one another as de
 | `redactFile`: every one of these boxes taken out | 4,000 | 67 s | 1.0 s |
 | `redactFile`: one picture shown in each of these boxes | 8,000 | 5.6 s | 0.9 s |
 
-- **Word** (`docx/`): whether a cover hides is kept by the `Cover`. An insertion gives its words to the one around it as it ends.
+- **Word** (`docx/`): whether a cover hides is kept by the `Cover`. An insertion that is kept gives its words to the one around it as it ends.
 - **OpenDocument** (`odf/`, `odt/`): what hides a piece, the styles that a holder's words rest on, the lists that began again, and the words of changes that run at once. Whether a piece is hidden is found without a function calling itself, which could overflow the stack.
 - **A stretch keeps its room** (`office/parts.ts`, `stretch.ts`): what is held only while its element is open was counted in a stretch's own room. Past some 80,000 in one another each stretch held one thing, so the part was read once for each. It is now counted beside the stretch, and where it is over by itself the file is refused at once. A workbook's drawing had the same fault (120,000 groups: over 60 s before, 3.2 s now).
 - **`redactFile`**: each paragraph was set against every place asked for. It now asks `extentsBeside`, which `found/passages` offers for this. The other forms of a picture are found once for all the places that show it.
@@ -26,23 +26,26 @@ The PPTX, XLSX and ODS readers were measured at up to 120,000 and had no such wa
 
 A quote begins a value only as the first character of one, as a browser has it. Anywhere else it belongs to a name, or to a value with no quotes. This holds in a tag longer than a window too.
 
+The rule is a browser's own, state by state. It stands once in `found/formats` (`src/tag.ts`), for pages and office parts, and once each in `found/redaction` and `found/images`, since no contract offers it to them; each names the others.
+
 - **Web pages** (`html/scan.ts`): the page tried in the notice now gives all of its words.
 - **Office parts** (`office/scan.ts`): a damaged part with a quote too many lost the words after it in the same way.
-- **`found/redaction`** (`xml.ts`): it judged a tag's end by a looser rule, and would have refused a page that the reader now reads.
+- **`found/redaction`** (`xml.ts`): it judged a tag's end by a looser rule, and would have refused a page that the reader now reads. Its reading of a tag's attributes takes the same white space as a browser too.
+- **`found/images`** (`clean/html.ts`): `cleanDocument` took what follows such a tag for the tag's own, and left a page's author, a comment or a link to its author in the copy. They now go.
 
 ## What was decided
 
-- A page read otherwise than before gets a new cursor form (7 to 8), so a cursor from before is refused and the reading begins again.
+- A page read otherwise than before gets a new cursor form (7 to 8), so a cursor from before is refused. The state of a reading in progress in `found/reading` holds one, so its form changes too (8 to 9), and `intake/acquisition` begins such a reading again. Without that, the refused cursor would have ended the reading for good.
 - A page that says `<i a=b="c>d words">x</i>` shows `d words">x` in a browser. The test of a page's copy expected those words to be dropped, against its own name; it now expects them kept.
-- What stands open at once may take half of what may be held where a part is read in stretches. A file that was read in one stretch before is not refused by this; one that is now would have been read once for every thing or few things in it.
-
-The same looser rule in `found/images` lets a page's author or comment stay in a cleaned copy. That is raised as `n2tx4f6wq`.
+- What stands open at once may take half of what may be held where a part is read in stretches. This refuses with the office limit's own code and figure. It meets only a file that is over what one reading may hold (500,000 paragraphs or 33.5 million characters) and has more than 250,000 paragraphs, or 33.5 million characters, open at once: such as one paragraph of 33.5 million characters, which was read before up to twice that.
 
 ## How it was checked
 
 - 10,000 random Word, OpenDocument and web documents, with all of these in one another, gave the same reading and structure as `main`.
-- `pnpm check` of `found/formats`, `found/redaction` and `found/reading` passes.
-- Two tests are new. One reads 40,000 boxes in one another beside the same number side by side (1.1 s; it fails on `main`). The other reads stray quotes, one of them across windows.
+- 300,000 random tags end where the HTML standard has them end, by each of the three.
+- `pnpm check` of `found/formats`, `found/redaction`, `found/images` and `found/reading` passes, and so do the tests of `run-web`'s pages, `intake/interpretation`, `intake/file-safety`, `intake/acquisition`'s reading and `slice/renditions`.
+- A test of a picture's other forms has a new case: one shown in a drawing and again in the drawing around it is made black in both.
+- Three tests are new. One reads 40,000 boxes in one another beside the same number side by side (1.1 s; it fails on `main`). Another reads stray quotes, one of them across windows. The third cleans pages with stray quotes.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

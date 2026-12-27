@@ -33,3 +33,5 @@
 - 1081 MERGED
 - 1086 MERGED. like-2 DONE 81bad8f29 (paper-2.md); like-2-read STARTED: blind reading of units 3, 4, joins sm-b8-held into sm-b8-like, closes the two-projects gap, writes p19/b8-like/arch-all.md
 - Arch 12:13: HOLD all PRs with code until 1060 is on main, then 1087, then ours (yield6.sh 1087 ...). If 1060 isn't in by 12:50 UTC, write to Arch before merging. NB yield6.sh lets ours through where the first's ci failed: check by hand that 1060 is merged
+- 1060 on main; 1087 next, then ours: use after6.sh 1087 <pr> <ids> (waits until it is really merged or closed); yield6.sh deleted
+- boxes-read DONE e3f1389f3 (1085; +n2tx4f6wq; mends +153): second reader of the mends STARTED -> read2.md; then ready, after6.sh 1087 1085 nh1ktdvhv,n2tx4f6wq
