@@ -1,15 +1,27 @@
 import assert from "node:assert/strict";
 import type { PublicAddress } from "@civicsmith/intake-fetch";
+import { runOf } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { profiles, teamZone } from "@civicsmith/kernel-instance";
+import { describeOp } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { showDocument, showMembers } from "@civicsmith/slice-run-web";
 import { planStep, stepFinds } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { actor, at, DAY, HOUR, id, MINUTE, SCHEDULER, TIPS } from "@civicsmith/world";
+import { actor, at, DAY, HOUR, id, MINUTE, SCHEDULER, TIPS, type Who } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
-import { ASSISTANT_PACKAGE, attendRun, directRunLogin, readRun, runMandate, stopRun } from "../../contract.ts";
+import {
+  ASSISTANT_PACKAGE,
+  assistantDesk,
+  assistantGate,
+  attendRun,
+  directRunLogin,
+  readRun,
+  runMandate,
+  stopRun,
+} from "../../contract.ts";
 import { calledAs, giveUpUntold, silentFrom } from "../../src/calls.ts";
 import { move } from "../../src/moves.ts";
 import { holdOpening } from "../../src/openings.ts";
@@ -153,6 +165,29 @@ export const Cases = casesObject({
       // Its limits bear that call and it doesn't fit all the same: the run has too little left itself.
       assert.deepEqual(ends(run), { why: "bound", bound: "tokens", at: "plan" });
     },
+
+  // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+  "what an account is chosen by passes the run's own gate, at work and waiting, and not once it ended": async (
+    state,
+    env,
+  ) => {
+    const { w, begin, kept, held } = driver(state, env);
+    await w.ready();
+    const gate = assistantGate(w.assistant);
+    const passes = async (who: unknown) => {
+      const ctx = await w.as(who as Who);
+      return [describeOp(teamZone), describeOp(profiles), describeOp(runOf)].map((op) => gate(ctx, op).ok);
+    };
+    const run = await begin();
+    const { bearer } = held(run);
+    assert.deepEqual(await passes(bearer), [true, true, true]);
+    w.paying.now.refuses = () => ({ code: "provider_down" });
+    await assistantDesk(w.assistant).next(held(run), null);
+    assert.equal(kept(run).work?.state, "waiting");
+    assert.deepEqual(await passes(bearer), [true, true, true]);
+    await w.done("ann", stopRun, { run });
+    assert.deepEqual(await passes(bearer), [false, false, false]);
+  },
 
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for

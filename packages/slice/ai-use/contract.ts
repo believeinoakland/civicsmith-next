@@ -676,7 +676,8 @@ export type HoldAbsent = "hold_absent";
  *  the scheduler's calls, which act for no member, whose work it is. `credential` alone judges that too: a session
  *  and a run are given nothing for the step of a member they do not act for. The team's days are asked of
  *  `kernel/instance` under the context given, so in the assistant's class that is the one an op's handler was given,
- *  whose gate has passed; one its gate would refuse is a defect and throws, as is that of a member who is away, which
+ *  whose gate has passed, or a run's own, whose
+ *  gate admits what is asked here of it (`assistantGate` of `slice/assistant`); one its gate would refuse is a defect and throws, as is that of a member who is away, which
  *  reaches no op. No op answers any of this. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 export type AccountsForWork = {

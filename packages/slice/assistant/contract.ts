@@ -1335,9 +1335,10 @@ export type GateCode =
   | "bound_spent";
 /** Takes the handle, and returns the gate of every call of the assistant's class. It admits the ops of the run's part
  *  by their use, those alone that the asking package allows where it says so, and none that proposes in a run that only
- *  reads; and, in every run, the read of the team's time zone, which counting its days asks, and what finds a proposal
- *  sent before a stop (`ToolGiven` of `slice/run-kinds`). Of a run whose end is written here and that is not closed yet
- *  it admits that last and `closeRun` of `kernel/credentials`, which is no tool, and nothing else. */
+ *  reads; and, in every run, what finds a proposal sent before a stop (`ToolGiven` of `slice/run-kinds`). Of a run whose end is written here and that is not closed yet
+ *  it admits that and `closeRun` of `kernel/credentials`, which is no tool, and nothing else. In a run that hasn't ended, one that
+ *  waits too, it admits what `slice/ai-use` asks under the run's context to choose an account and to say what it presents:
+ *  the team's time zone and profiles, by which its days are counted, and whose the run is. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:kh3511 — The assistant's fences are admission rules on its caller class, stated once in the kernel
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
