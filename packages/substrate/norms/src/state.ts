@@ -6,7 +6,7 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { passageStands, readBefore } from "@civicsmith/kernel-passages";
-import { bundleHeld, heldAndVisible, type MechanicalOperation } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
@@ -95,6 +95,14 @@ export class NormsState {
 
   now(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsOf(this.given.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    return instantAt(Math.max(this.given.clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */

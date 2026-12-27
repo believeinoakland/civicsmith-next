@@ -52,6 +52,7 @@ export const ANALYSIS_READINGS: OwnerReadings = Object.freeze({
     [PROPOSAL.name]: capturing(({ capture }) => capture),
     [HELD_JSON.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

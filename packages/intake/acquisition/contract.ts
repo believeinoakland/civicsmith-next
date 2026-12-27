@@ -183,7 +183,8 @@ export type AcquisitionStart = {
  *  read, once, and one that returned to use has its text searched again without being read again (`tellIndex` of
  *  `intake/text`), but for one whose bytes had been altered; one that went out of use leaves the index in that run. It
  *  follows `factsChanged` of `intake/capture` too: a document already read that has become a public register's file
- *  (`registerRegisterFiles` of `intake/text`) has its text cleared. It drives each reading a step at a time, keeping
+ *  (`registerRegisterFiles` of `intake/text`) has its text cleared. Once a day it has what is kept of
+ *  expunged documents looked through (`tiesKept` of `intake/text`). It drives each reading a step at a time, keeping
  *  the ladder's state between steps, so one cut short goes on where it stood, or, where that state no longer reads,
  *  from its start. `text-asked` does what a member asked for: a reading again, a picture's reading, a page's
  *  transcription. It is a consumer of its own, so that what somebody waits for is not held up by a long backlog of

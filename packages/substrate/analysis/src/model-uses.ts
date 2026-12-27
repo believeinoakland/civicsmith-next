@@ -223,7 +223,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_calculation: {
       purpose:
-        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them.",
+        "Read a calculation with its stored results and trace. Where membersOnly is given, the recipe, the trace, a list of figures with its span, the words of a source or the digests are left out, since only members may read them. `targetRemoved` names a letter from which something was removed that said whether the target binds, and the day: say so.",
       args: calculation,
     },
     export_calculation: {

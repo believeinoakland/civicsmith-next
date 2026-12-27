@@ -5,7 +5,7 @@ import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
-import { attest, chooseGoverning, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
+import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
@@ -346,10 +346,8 @@ export const Cases = casesObject({
       const sealed = document(w, true);
       await wrote(w, holdRecurrence, { ...meets, body: excused, from: { observed: onPage(sealed, 1) } });
       const stated = async (on: string) => ({ datedFact: (await datedFact(w, letter, on)).id, passage: null });
-      const { id: item } = await wrote(w, holdEvent, {
-        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
-        attestation: await stated("2026-11-04"),
-      });
+      const meeting = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+      const { id: item } = await wrote(w, holdEvent, { ...meeting, attestation: await stated("2026-11-04") });
       await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
       await fireOnce(w);
 
@@ -394,10 +392,11 @@ export const Cases = casesObject({
       const hidden = [[withheld, told], withheld, [0, told], 2, excusing];
       assert.deepEqual(await read(), hidden);
 
-      // The event's day is read again in the copy, another now. What is of no document waits, and only that.
-      const { attestations } = await wrote(w, attest, { event: item, attestation: await stated("2026-11-05") });
-      const again = attestations.find(({ governs }) => !governs)?.id;
-      await wrote(w, chooseGoverning, { event: item, attestation: again, reason: "The copy says so." });
+      // The meeting, which the letter alone attested, is read again in the copy, on another day now. What is of no
+      // document waits, and only that.
+      refusedWith(await act(w, attest, { event: item, attestation: await stated("2026-11-05") }), "event_unknown");
+      const again = await wrote(w, holdEvent, { ...meeting, attestation: await stated("2026-11-05") });
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item: again.id, reason: "The copy says so." });
       await fireOnce(w);
       assert.deepEqual(await read(), hidden);
       assert.deepEqual(["page 5", "page 6", "2026-11-04", "2026-11-14"].map(standing), [0, 0, 0, 0]);

@@ -48,7 +48,7 @@
 // - what it is called and its address: `calledBy` of `facts.ts`, from its arrivals. Who captured it, and for whom:
 //   `captorOf` of `brought.ts`, from the first of them. From which documents its bytes came, at any depth and
 //   whether or not an arrival says so: `above`, written by `putAbove` of `below.ts` alone.
-// - which other documents are the same file: `capture` of `document` (`copiesOf` of `ways.ts`).
+// - which other documents are the same file: `capture` of `document` (`tiesOf` of `ways.ts`).
 // - whether a file of its own is in use, where no call asks: the reader that `intake/captured-files` holds.
 // - which arrivals a call is told of: `kernel/provenance`, by whether it shows their receipt (`isReceiptSeen` of `grade.ts`);
 //   and which bettered letters: `isSightingTold`, by those.

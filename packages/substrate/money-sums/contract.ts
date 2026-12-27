@@ -58,7 +58,7 @@ import type {
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -167,9 +167,9 @@ export type MoneySumsStart = {
 
 /** Takes what this package is given; registers the consumer `money-detectors` with `kernel/scheduler`, which runs the
  *  switched-on detectors within its budget and holds their results, idempotently, once a detector was defined or what
- *  money holds has moved since the last run (`moneyMoved`), and `money-sums-expunged`, which takes out of each parameter
- *  what was read of a document once that is expunged, its value and the passage; provides every op below; and returns the handle, or
- *  refuses. Called once, at startup, after `startMoney`. */
+ *  money holds has moved since the last run (`moneyMoved`), and `money-sums-expunged`, which takes out of each
+ *  parameter what was read of a document once that is expunged, or in a file of it that gave way, its value and the
+ *  passage; provides every op below; and returns the handle, or refuses. Called once, at startup, after `startMoney`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startMoneySums: (
   start: MoneySumsStart,
@@ -508,9 +508,15 @@ export type Noticed = {
 };
 
 /** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word; or
- *  `null` where the call may not see the document cited. Once that document is expunged the value is `null`, and the cites
- *  `sourceGone` to a call that could see it: it states nothing then, nor does an earlier one in its place, and what reads
- *  it is undetermined, `no_threshold_stated`, until a member states it again from another source. */
+ *  `null` where the call may not see the document cited. Once that document is deleted the value is `null`, and the
+ *  cites `sourceGone` to a call that could see it: it states nothing then, nor does an earlier one in its place, and
+ *  what reads it is undetermined, `no_threshold_stated`, until a member states it again from another source; and what a
+ *  detector had noticed by it is shown no more. Of a passage read in a file of the document that has given way since to
+ *  a copy without a passage (`readBefore` of `kernel/passages`), both are `null` from then on, to everybody, with the
+ *  same effect, until a member states it again, from the copy too. `removed` tells whoever may see that document, till
+ *  then, that a passage of it was removed with what was stated, and the day (`removedNotes` of `kernel/passages`); it is
+ *  empty for anybody else, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type CheckParameter = {
   readonly check: string;
@@ -524,6 +530,7 @@ export type CheckParameter = {
   readonly contract: EntityId | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** The amount checks, a closed list: committed against paid, a signed amount against its award, and change orders
@@ -577,7 +584,9 @@ export type AmountCheckUndetermined =
  *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
  *  holds both sides' facts whole, or where none does, the shortest that serves every such side. `shareSourceGone` is
- *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`. */
+ *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`;
+ *  and `shareRemoved` is what that share's `removed` tells, empty where the check reads no share. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -587,6 +596,7 @@ export type AmountCheck = {
   readonly counted: readonly MoneyFactId[];
   readonly leftOut: readonly LeftOut[];
   readonly shareSourceGone?: true;
+  readonly shareRemoved: readonly RemovedNote[];
 } & (
   | { readonly noticed: Noticed }
   | { readonly noticed: null }

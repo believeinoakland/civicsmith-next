@@ -391,7 +391,7 @@ function relationJudged<K extends string>(
     cites: [cites, ...namedPassages(names)],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([cites, ...namedPassages(names)].map(({ document }) => document));
         const id = newFact(state, tx, "relation", [fromEnd.norm, toEnd.norm], at);
         appendRow(tx, RELATION, {
           id,
@@ -569,7 +569,7 @@ function overrideJudged(
     cites: [override.cites],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([override.cites.document]);
         const id = newFact(state, tx, "override", [override.by.norm, override.target.norm], at);
         appendRow(tx, OVERRIDE, {
           id,

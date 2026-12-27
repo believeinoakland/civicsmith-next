@@ -1,8 +1,8 @@
 // Entities' tables in the meaning scope, under no project. The registry (entities, aliases, declared relations, scheme
 // identifiers) is team data a whole-store purge clears; every reference, resolution and report names the document it
 // was read in as its bundle column, so purging or expunging that document takes them. An identifier belongs to its
-// entity, and a purge leaves it; once the document it was read from is expunged it goes, and what a relation cites of
-// that is taken out of it (`src/expunged.ts`). A table that comes to hold what a document says joins there. A
+// entity, and a purge leaves it; once the document it was read from is expunged, or stays while its file gives way, it
+// goes, and what a relation cites of that is taken out of it (`src/expunged.ts`). A table that comes to hold what a document says joins there. A
 // withdrawal is written beside what it withdraws, never in its place.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -120,8 +120,10 @@ export const IDENTIFIER = table(
   }),
 );
 
-/** Every reference a reading of a document carried, keyed by its digest, as JSON, with its text, key and name folded
- *  and the bound its passage went unchecked at when first cited, or `null`, in the order first pushed. */
+/** Every reference a reading of a document carried, keyed by its digest (`referenceKey`), as JSON, with its text, key
+ *  and name folded, the bound its passage went unchecked at when first cited, or `null`, and when it was first read, in
+ *  the order first pushed. What was resolved, marked and reported of a reference is as old as it is. One held before
+ *  `read_at` was kept says `null`: it was read before any document's file could give way. */
 // canon:9h9mg8 — From readings to entities
 export const REFERENCE = table(
   "reference",
@@ -133,7 +135,7 @@ export const REFERENCE = table(
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, ref_key TEXT NOT NULL, body TEXT NOT NULL, text_fold TEXT NOT NULL, key_fold TEXT, name_fold TEXT, unchecked TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (text_fold, document)`,
     sql`CREATE INDEX ${t}_by_name ON ${t} (name_fold, document)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN read_at TEXT`] }),
 );
 
 /** Each reference that a later reading of its document no longer gave, and when that was marked; removed once a reading
@@ -227,7 +229,8 @@ export const LAST_POSITION = table(
   "exempt",
 );
 
-/** How far the record's feed was read, and each document something is held of that was expunged. */
+/** How far the record's feed was read, each document something is held of that was expunged, each file that gave way
+ *  something is held of, and the marks of what went from a document that stays. */
 export const EXPUNGED = declareExpungedTables();
 export const GONE = EXPUNGED.gone;
 
@@ -245,4 +248,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NAMED,
   EXPUNGED.read,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

@@ -47,7 +47,9 @@ import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
 import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
+import { entitiesExpungedUnderHold } from "@civicsmith/substrate-entities";
 import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { moneyExpungedUnderHold } from "@civicsmith/substrate-money";
 import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
 import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
@@ -166,7 +168,9 @@ export type HoldFeedsGiven = {
   readonly sources: First<typeof detailsExpungedUnderHold>;
   readonly calendar: First<typeof calendarExpungedUnderHold>;
   readonly contracts: First<typeof contractsExpungedUnderHold>;
+  readonly entities: First<typeof entitiesExpungedUnderHold>;
   readonly judgments: First<typeof judgmentsExpungedUnderHold>;
+  readonly money: First<typeof moneyExpungedUnderHold>;
   readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
@@ -225,7 +229,9 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "intake/sources": source(detailsExpungedUnderHold, given.sources),
   "substrate/calendar": source(calendarExpungedUnderHold, given.calendar),
   "substrate/contracts": source(contractsExpungedUnderHold, given.contracts),
+  "substrate/entities": source(entitiesExpungedUnderHold, given.entities),
   "substrate/judgments": source(judgmentsExpungedUnderHold, given.judgments),
+  "substrate/money": source(moneyExpungedUnderHold, given.money),
   "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),

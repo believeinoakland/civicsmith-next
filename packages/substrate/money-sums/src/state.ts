@@ -2,9 +2,18 @@
 // composition root gives, the clock, and the one slot, which `kernel/authority`'s reader fills at startup. It holds
 // nothing read from storage, so nothing outlives a request.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import type { RecordHold } from "@civicsmith/kernel-record";
+import { passageStands } from "@civicsmith/kernel-passages";
+import {
+  bundleHeld,
+  originalsOf,
+  purgedBundle,
+  type RecordHold,
+  readBundle,
+  type VersionKey,
+  wholeExpunging,
+} from "@civicsmith/kernel-record";
 import {
   type Clock,
   type PackageStore,
@@ -12,6 +21,7 @@ import {
   read,
   run,
   type Statement,
+  sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { Entities } from "@civicsmith/substrate-entities";
@@ -19,6 +29,7 @@ import type { ContributeReader, Money, PositionReader, TeamFiscalYearReader } fr
 import type { Time } from "@civicsmith/substrate-time";
 import type { Traverse } from "@civicsmith/substrate-traverse";
 import type { MoneySumsStart } from "../contract.ts";
+import { EXPUNGED } from "./tables.ts";
 
 export class SumsState {
   readonly store: PackageStore;
@@ -74,9 +85,47 @@ export class SumsState {
     return instantAt(this.#clock.now(), "millisecond");
   }
 
+  /** The present, for what is made of the documents as they stand now: later than the last time a file of one gave way,
+   *  since what is made up to that instant counts as read in it (`readBefore`). */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  nowOf(documents: readonly string[]): Instant {
+    const now = this.#clock.now();
+    const gone = documents.flatMap((document) =>
+      originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at) + 1),
+    );
+    return instantAt(Math.max(now, ...gone), "millisecond");
+  }
+
   /** The present as milliseconds since the epoch. */
   nowMs(): number {
     return this.#clock.now();
+  }
+
+  /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
+   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2fvj3r — Expunging
+  stands(passage: { readonly document: string; readonly extent?: unknown }, at: Instant): boolean {
+    return (
+      passageStands(this.record, passage as Parameters<typeof passageStands>[1], at) &&
+      !this.isGone(passage.document as Id<string>)
+    );
+  }
+
+  /** Whether the document was deleted, purged since or not. Of one that was only purged it is not so. */
+  isGone(document: Id<string>): boolean {
+    if (bundleHeld(this.record, document)) return false;
+    return (
+      !purgedBundle(this.record, document) ||
+      wholeExpunging(this.record, document) !== null ||
+      this.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0
+    );
+  }
+
+  /** The live version of a document, or `null` where the call may not see it. Compared, and never kept. */
+  versionOf(ctx: CallContext, document: Id<string>): VersionKey | null {
+    const found = readBundle(this.record, ctx, document);
+    return found.ok ? found.value.version : null;
   }
 
   /** Rows a read statement answers; a statement the store refuses is a defect here. */

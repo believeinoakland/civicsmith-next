@@ -7,7 +7,15 @@ import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { passageStands } from "@civicsmith/kernel-passages";
+import {
+  bundleHeld,
+  heldAndVisible,
+  originalsOf,
+  purgedBundle,
+  type RecordHold,
+  wholeExpunging,
+} from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
@@ -16,13 +24,14 @@ import {
   read,
   run,
   type Statement,
+  sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
 import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Contracts } from "@civicsmith/substrate-contracts";
-import type { Entities } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -36,6 +45,8 @@ import type {
   TriggerSource,
 } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
+import { whole } from "./shapes.ts";
+import { EXPUNGED } from "./tables.ts";
 
 /** What higher packages registered at startup. */
 export type Slots = {
@@ -140,9 +151,56 @@ export class ObligationsState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** Whether what was read of the passage at that instant still stands, whoever may see it: not once it was taken out,
+   *  nor from the commit in which its document was deleted, or in which the file it was read in gave way. A document
+   *  that was only purged is hidden by sight alone. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:2fvj3r — Expunging
+  stands(passage: Pick<CitedPassage, "document"> & Partial<Pick<CitedPassage, "extent">>, at: Instant): boolean {
+    return (
+      passageStands(this.record, passage as Parameters<typeof passageStands>[1], at) &&
+      !this.#isGone(passage.document as Id<string>)
+    );
+  }
+
+  /** Whether what was read at that instant somewhere in the document still stands, as `stands` says. */
+  standsIn(document: string, at: Instant): boolean {
+    return this.stands(whole(document), at);
+  }
+
+  /** Whether the document was deleted, purged since or not. */
+  #isGone(document: Id<string>): boolean {
+    if (bundleHeld(this.record, document)) return false;
+    return (
+      !purgedBundle(this.record, document) ||
+      wholeExpunging(this.record, document) !== null ||
+      this.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0
+    );
+  }
+
+  /** What tells, asked as an act writes, whether a file of one of the documents gave way since now, while the act
+   *  waited: the same place may hold other words since, so the act judges again what it cites. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  filesOf(documents: readonly string[]): () => boolean {
+    const gaveWay = (document: string) => originalsOf(this.record, document as Id<string>).gone.length;
+    const files = [...new Set(documents)].map((document) => ({ document, times: gaveWay(document) }));
+    return () => files.some(({ document, times }) => gaveWay(document) !== times);
+  }
+
   /** The present, to the second. */
   now(): Instant {
     return instantAt(this.#clock.now(), "second");
+  }
+
+  /** The present, to the second, for what is made of the documents as they stand now: the second after the last file of
+   *  one gave way where that was within this one or is dated ahead of it, since what is made up to that instant counts
+   *  as read in it (`readBefore`). */
+  nowOf(documents: readonly string[]): Instant {
+    const now = this.now();
+    const gone = [...new Set(documents)]
+      .flatMap((document) => originalsOf(this.record, document as Id<string>).gone.map(({ at }) => Date.parse(at)))
+      .filter((at) => at >= Date.parse(now));
+    return gone.length === 0 ? now : instantAt(Math.max(...gone) + 1000, "second");
   }
 
   /** The present as milliseconds since the epoch. */

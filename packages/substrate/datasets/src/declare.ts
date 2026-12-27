@@ -223,6 +223,9 @@ export const readTable: typeof C.readTable = lookOp("read_table", parseReadTable
 export const parseTablesHeld = parser<Args<typeof C.tablesHeld>>({ after: "text?", limit: "number" });
 export const tablesHeld: typeof C.tablesHeld = lookOp("tables_held", parseTablesHeld);
 
+export const parseTablesRemoved = parser<Args<typeof C.tablesRemoved>>({ document: "text" });
+export const tablesRemoved: typeof C.tablesRemoved = lookOp("tables_removed", parseTablesRemoved);
+
 export const parseValidOn = parser<Args<typeof C.tableValidOn>>({ vintage: "text", at: "text" });
 export const tableValidOn: typeof C.tableValidOn = lookOp("table_valid_on", parseValidOn);
 

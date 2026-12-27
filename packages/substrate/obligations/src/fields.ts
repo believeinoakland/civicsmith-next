@@ -10,7 +10,7 @@ import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
-import { type Binding, binds } from "@civicsmith/substrate-norm-binding";
+import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
 import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
@@ -254,7 +254,7 @@ export function obligorBinding(
   ctx: CallContext,
   fields: ObligationFields,
   day: string,
-): Binding | null {
+): BindingRead | null {
   const s = fields.source;
   if (s.kind !== "norm" && s.kind !== "court") return null;
   const obligor = entityOf(state.entities, ctx, fields.obligor);
@@ -330,6 +330,10 @@ export function judgeMatter(
   return reader(ctx, at.proceeding) ? null : "matter_unknown";
 }
 
+/** An obligation's fields judged, and what tells, as they are written, whether a file that a passage of them was judged in
+ *  gave way since (`filesOf`). */
+export type FieldsJudged = { readonly fields: ObligationFields; readonly gaveWay: () => boolean };
+
 /** Judges an obligation's fields from outside, as a declaration or a revision holds them: no hypothesis and no amount
  *  anywhere in them; their shape; what they rest on, as the call may see it; the obligor; the trigger; the due date's
  *  rule; the money facts cited; the reported statuses; and the matter. A due date's rule and an answer quoted that the
@@ -342,7 +346,7 @@ export async function judgeFields(
   ctx: CallContext,
   value: unknown,
   before: ObligationFields | null = null,
-): Promise<Outcome<ObligationFields, FieldCode, OffendingItems>> {
+): Promise<Outcome<FieldsJudged, FieldCode, OffendingItems>> {
   const fence = hypothesisFence(state, [value]);
   if (fence !== null) return fence;
   const amount = amountNamed(value);
@@ -350,6 +354,7 @@ export async function judgeFields(
   const read = readFields(value);
   if (!read.ok) return read;
   const fields = read.value;
+  const gaveWay = state.filesOf(namedIn(fields).passages.map(({ document }) => document));
   const held = judgeHeld(state, ctx, fields);
   if (held !== null) return refuse(held);
   for (const fact of fields.performance.moneyFacts)
@@ -382,5 +387,5 @@ export async function judgeFields(
     const matter = judgeMatter(state, ctx, fields.matter);
     if (matter !== null) return refuse(matter);
   }
-  return accept(fields);
+  return accept({ fields, gaveWay });
 }

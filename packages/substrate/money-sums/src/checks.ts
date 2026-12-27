@@ -32,7 +32,7 @@ import type {
 } from "../contract.ts";
 import { contractOf, inTransaction, isMember } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
-import { citesSeen, documentsInUse, type HeldCites, isSourceGone, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isStated, parameterRemoved, readCites } from "./citations.ts";
 import { contractFacts, together } from "./contract-money.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { eventsRelated } from "./events.ts";
@@ -60,9 +60,9 @@ const CHECK_PARAMETERS: Readonly<Record<AmountCheckName, readonly string[]>> = O
 
 // ---- parameters ----
 
-/** A parameter's governing statement as the call sees it: the contract's own latest, else the latest for every contract;
- *  never a default. One whose source is gone governs still, stating nothing, so that none it took the place of comes back
- *  unsaid. */
+/** A parameter's governing statement as the call sees it: the contract's own latest, else the latest for every
+ *  contract; never a default. One whose source is gone, or gave way, governs still, stating nothing, so that none it
+ *  took the place of comes back unsaid. */
 function parameterOf(
   state: SumsState,
   ctx: CallContext,
@@ -85,15 +85,17 @@ function parameterOf(
 }
 
 function parameterView(state: SumsState, ctx: CallContext, row: Row): CheckParameter {
-  const cites = json<HeldCites>(row.cites);
+  const at = text(row.made_at) as Instant;
+  const held = { cites: json<HeldCites>(row.cites), at };
   return {
     check: text(row.check_name),
     name: text(row.name),
-    value: isSourceGone(state, cites) ? null : json(row.value),
-    cites: citesSeen(state, ctx, cites),
+    value: isStated(state, held) ? json(row.value) : null,
+    cites: citesSeen(state, ctx, held),
     contract: row.contract === "" ? null : (text(row.contract) as EntityId),
     by: text(row.author) as CheckParameter["by"],
-    at: text(row.made_at) as Instant,
+    at,
+    removed: parameterRemoved(state, ctx, text(row.check_name), held),
   };
 }
 
@@ -142,14 +144,16 @@ export async function stateParameterRun(
   const share = shareFigure(args.value.value);
   if (!share.ok) return share;
   const value = share.value;
-  const read = await readCites(state.record, ctx, cites);
+  const read = await readCites(state, ctx, cites);
   if (!read.ok) return read;
-  const cited = read.value;
+  if (!read.value.isOfNow()) return stateParameterRun(state, ctx, given);
+  const cited = read.value.cites;
   const contract = args.value.contract === null ? null : contractOf(state, ctx, args.value.contract);
   if (contract === "not_a_contract") return refuse("not_a_contract");
-  const at = state.now();
+  const documents = "passage" in cited ? [cited.passage.document] : [];
+  const at = state.nowOf(documents);
   const done = inTransaction(state, ctx, (tx) => {
-    const used = documentsInUse(state.record, ctx, "passage" in cited ? [cited.passage.document] : []);
+    const used = documentsInUse(state.record, ctx, documents);
     if (!used.ok) return used;
     runIn(
       tx,
@@ -166,6 +170,7 @@ export async function stateParameterRun(
     contract,
     by: ctx.caller as CheckParameter["by"],
     at,
+    removed: [],
   });
 }
 
@@ -253,7 +258,8 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
   const stated = shareOf === undefined ? undefined : parameterOf(state, ctx, check, "share", shareOf.contract);
   const share = stated == null ? stated : (stated.value as Figure | null);
   const isGone = stated?.cites != null && "sourceGone" in stated.cites;
-  const measured = { check, chosen, ...(isGone ? { shareSourceGone: true as const } : {}) };
+  const shareRemoved = stated?.removed ?? [];
+  const measured = { check, chosen, ...(isGone ? { shareSourceGone: true as const } : {}), shareRemoved };
   const none = { ...measured, counted: [], leftOut: [] };
   if (cut) return { ...none, undetermined: "concerning_events_cut", waitsOn: [], suggested: null };
   const [first, second] = [idsIn(sides[0].facts), idsIn(sides[1].facts)];

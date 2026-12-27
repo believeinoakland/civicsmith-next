@@ -153,12 +153,19 @@ export const HOLDING = table("holding", (t) => [
   sql`CREATE INDEX ${t}_by_holder ON ${t} (holder) WHERE holder IS NOT NULL`,
 ]);
 /** The documents from which a document's bytes came, at any depth and still held or not: each archive it was cut from,
- *  and those one of these came from. `untold` says that no arrival tells of it. An arrival names only the nearest, and
- *  goes with its own document, so what lies above that is kept here. */
-export const ABOVE = table("above", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, above TEXT NOT NULL, untold INTEGER NOT NULL, PRIMARY KEY (document, above))`,
-  sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
-]);
+ *  and those one of these came from. `untold` says that no arrival tells of it, and `came` then by which way the bytes
+ *  came from that very one, `null` where another stood between. An arrival names only the nearest, and goes with its own
+ *  document, so what lies above that is kept here. */
+export const ABOVE = table(
+  "above",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, above TEXT NOT NULL, untold INTEGER NOT NULL, PRIMARY KEY (document, above))`,
+    sql`CREATE INDEX ${t}_by_above ON ${t} (above)`,
+  ],
+  {},
+  // Of rows written before, nothing says by which way: most are of archives, at whatever depth.
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN came TEXT`, sql`UPDATE ${t} SET came = 'unpacked' WHERE untold = 1`],
+);
 
 /** The projects whose confidential material a document was captured from, by the document it was cut, copied or served
  *  from, as that one's focus stood then: that one may have been opened by then, or be removed later. Written once, as the

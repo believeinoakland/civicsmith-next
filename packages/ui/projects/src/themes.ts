@@ -1,5 +1,5 @@
 // The team's themes: every one, newest first, and declaring one; and one theme, with what members placed in it and, apart
-// from that, its hunches.
+// from that, its hunches and what was taken out.
 
 import {
   type Address,
@@ -79,8 +79,14 @@ const asks = ({ subject }: Address, { words, turned }: Memory) => ({
         court: look(OPS.courtNotice, {}),
       }
     : {
-        one: each(look(OPS.readTheme, { theme: subject, limit: SHOWN }), ({ members, hunches }) =>
-          [...new Set([...members, ...hunches].map(({ target }) => target.document))]
+        one: each(look(OPS.readTheme, { theme: subject, limit: SHOWN }), ({ members, hunches, takenOut }) =>
+          [
+            ...new Set(
+              [...members, ...hunches, ...takenOut.placements.map(({ placement }) => placement)].map(
+                ({ target }) => target.document,
+              ),
+            ),
+          ]
             .slice(0, NAMED)
             .map((document) => look(OPS.heldDocument, { document })),
         ),
@@ -249,8 +255,28 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
   });
 }
 
+/** What was taken out or rejected, by whom, when and why. */
+const takenOutRow = (
+  { placement: { target }, ended, endedByHandle, endedAt, reason }: One["takenOut"]["placements"][number],
+  at: number,
+  documents: Reads["one"]["each"],
+): View =>
+  row({
+    key: `out-${at}`,
+    mark: withIcon(ended === "rejected" ? "hunch" : "capture"),
+    words: line(documentAmong(documents, target.document), placeOf(target.extent)),
+    beneath: line(
+      said({
+        key: ended === "rejected" ? "screen.themes.rejected-by" : "screen.themes.taken-out-by",
+        values: { member: endedByHandle },
+      }),
+      moment(endedAt),
+    ),
+    says: reason === null ? layout("small", said("screen.themes.taken-out-no-reason")) : written(reason),
+  });
+
 const oneTheme = (view: ThemesView): View =>
-  state(asked(view.readings.one), ({ given: { theme, members, hunches, truncated }, each: documents }) =>
+  state(asked(view.readings.one), ({ given: { theme, members, hunches, truncated, takenOut }, each: documents }) =>
     together(
       heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
       layout("small", declaredBy(theme)),
@@ -274,8 +300,17 @@ const oneTheme = (view: ThemesView): View =>
               layout("sheet", ...hunches.map((one, at) => placed(view, one, at, documents))),
             ),
           ),
-      layout("small", said("screen.themes.taken-out-unshown")),
       truncated ? layout("small", said("screen.find.theme-cut")) : null,
+      takenOut.placements.length === 0
+        ? null
+        : section(
+            "screen.themes.taken-out",
+            together(
+              layout("sheet", ...takenOut.placements.map((one, at) => takenOutRow(one, at, documents))),
+              takenOut.truncated ? layout("small", said("screen.themes.taken-out-cut")) : null,
+            ),
+            { means: "screen.themes.taken-out-means" },
+          ),
       layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
     ),
   );

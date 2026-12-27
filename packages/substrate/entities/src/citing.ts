@@ -31,8 +31,14 @@ const boundOf = ({ within, level, why }: UncheckedBound): UncheckedBound => ({ w
 
 const keyOf = (passage: CitedPassage): string => canonicalJson(passage as unknown as JsonValue);
 
-/** Judges the passages an act is about to cite, `null` standing for none, and answers whether each is one the record
- *  could not check, by that bound (`null` where it checked it); or refuses. Each distinct passage is asked about once.
+/** Passages judged: for each the bound the record could not check, or `null`; and whether each was judged by the version
+ *  its document has now. An act asks that in the turn in which it writes, and where it isn't so begins again: the same
+ *  place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly bounds: readonly (UncheckedBound | null)[]; readonly isOfNow: () => boolean };
+
+/** Judges the passages an act is about to cite, `null` standing for none; or refuses. Each distinct passage is asked
+ *  about once.
  *  Whether their documents are in use is asked again once every passage is judged, since it may be withdrawn
  *  meanwhile. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -42,11 +48,13 @@ export async function judgeCited(
   state: EntitiesState,
   ctx: CallContext,
   cited: readonly (CitedPassage | null)[],
-): Promise<Outcome<readonly (UncheckedBound | null)[], CitationRefused | DocumentUnknown, OffendingItems>> {
+): Promise<Outcome<Judged, CitationRefused | DocumentUnknown, OffendingItems>> {
   const distinct = new Map(cited.flatMap((one) => (one === null ? [] : [[keyOf(one), one] as const])));
-  if (distinct.size === 0) return accept(cited.map(() => null));
+  if (distinct.size === 0) return accept({ bounds: cited.map(() => null), isOfNow: () => true });
   const { judge } = state;
   if (judge === null) return refuse("passages_unreadable");
+  const documents = [...new Set([...distinct.values()].map((one) => one.document))];
+  const versions = documents.map((document) => state.versionOf(ctx, document));
   const read = await Promise.all(
     [...distinct].map(async ([key, passage]) => ({ key, passage, answer: await judge.passage(ctx, passage) })),
   );
@@ -61,7 +69,7 @@ export async function judgeCited(
     if (!bounds.ok) return refuse("passage_outside", { items, outside: bounds });
     if (bounds.within === "undetermined") unchecked.set(key, boundOf(bounds));
   }
-  const held = [...new Set([...distinct.values()].map((one) => one.document))].flatMap((document) => {
+  const held = documents.flatMap((document) => {
     const { inUse, heldFor } = judge.inUse(ctx, document);
     return inUse ? [] : [{ document: document as Id<string>, heldFor }];
   });
@@ -70,5 +78,8 @@ export async function judgeCited(
     const why = held.length > 1 || first.heldFor === null ? {} : { heldFor: first.heldFor };
     return refuse("document_not_in_use", { items: held.map((one) => one.document), ...why });
   }
-  return accept(cited.map((one) => (one === null ? null : (unchecked.get(keyOf(one)) ?? null))));
+  return accept({
+    bounds: cited.map((one) => (one === null ? null : (unchecked.get(keyOf(one)) ?? null))),
+    isOfNow: () => documents.every((document, i) => state.versionOf(ctx, document) === versions[i]),
+  });
 }

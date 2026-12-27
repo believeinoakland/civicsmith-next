@@ -17,7 +17,8 @@ export const Cases = casesObject({
       ["1"],
     );
     assert.deepEqual(read.forces, []);
-    assert.deepEqual(read.whom, { adoptions: [], impositions: [], benchmarks: [], commitments: { unread: true } });
+    const none = { adoptions: [], adoptionsRemoved: [], impositions: [], impositionsRemoved: [], benchmarks: [] };
+    assert.deepEqual(read.whom, { ...none, commitments: { unread: true } });
     refusedWith(await act(w, readNorm, { norm: "STD-2026-9999" }), "norm_unknown");
     refusedWith(await act(w, readNorm, { id: n.id }), "arguments_malformed");
   },

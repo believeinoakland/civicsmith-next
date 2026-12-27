@@ -105,26 +105,35 @@ export const ENDED = table("ended", ["position"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, document TEXT NOT NULL, reading TEXT, before TEXT, at TEXT NOT NULL, asked TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
-/** The held copies of an expunged document whose text was kept inside the team. Where `KEPT_COPY_OF` names no such
- *  document for one, as in a team's copy put back, nobody can tell what has become of that text, and the copy is kept
- *  whole. */
+/** What an expunged document came out of, who had its bytes, which page or archive named its file, that file, and the
+ *  files it named, each by its way as `tiesOf` of `intake/capture` tells it: by it a line of copies holds where one of it
+ *  goes, and the same file is known again. A row is of one that went and one other, of a file by a digest keyed by the
+ *  secret alone; it has the mark of each and is sealed (`sealing.ts`), so that the open part of a copy doesn't tell that
+ *  the bytes of a document removed as confidential are held elsewhere. Whoever can open the administrators' part has the
+ *  secret there too, and can read which removed documents were tied to which, and how. `under` tells by which secret. It
+ *  goes once no document of its line is held and no text declared from one (`leaveLine`, `tiesKept`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const KEPT_COPY = table(
-  "kept_copy",
-  ["document"],
-  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY) WITHOUT ROWID`],
-  { exportClass: "administrators_only" },
-);
-/** Which expunged documents (`gone`) each of those copies has the bytes of. It never travels, since no team's copy says
- *  that the bytes of a document removed as confidential are held elsewhere. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const KEPT_COPY_OF = table(
-  "kept_copy_of",
-  ["document", "gone"],
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const GONE_LINE = table(
+  "gone_line",
+  ["gone", "other"],
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, gone TEXT NOT NULL, PRIMARY KEY (document, gone)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (gone TEXT NOT NULL, other TEXT NOT NULL, said TEXT NOT NULL, under TEXT NOT NULL, PRIMARY KEY (gone, other)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_by_other ON ${t} (other)`,
+    sql`CREATE INDEX ${t}_by_under ON ${t} (under)`,
   ],
-  { exportClass: "never" },
+  { exportClass: "administrators_only", bundleColumn: null },
+);
+/** The secret that those rows are marked and sealed by. It goes where they go, or they would tell nothing there, and a
+ *  text would be kept in every document (`keptBy`); and no read, no log and no refusal gives it. `looked` says when all
+ *  rows were last looked through for those that may go. */
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const LINE_KEY = table(
+  "line_key",
+  ["one"],
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL, looked TEXT)`],
+  { exportClass: "administrators_only", bundleColumn: null },
 );
 /** The last number given to a unit of each document. */
 export const NUMBERED = table("numbered", ["document"], (t) => [
@@ -148,8 +157,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LANDING,
   PICTURE_TRY,
   ENDED,
-  KEPT_COPY,
-  KEPT_COPY_OF,
+  GONE_LINE,
+  LINE_KEY,
   NUMBERED,
   COUNT,
 ]);

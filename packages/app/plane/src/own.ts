@@ -243,9 +243,14 @@ import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-m
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
-import { ORGANISATIONS_PACKAGE, ORGANISATIONS_READINGS } from "@civicsmith/substrate-organisations";
+import {
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_READINGS,
+  type Organisations,
+  organisationsRebuild,
+} from "@civicsmith/substrate-organisations";
 import { PATTERNS_PACKAGE, PATTERNS_READINGS } from "@civicsmith/substrate-patterns";
-import { PEOPLE_PACKAGE, PEOPLE_READINGS } from "@civicsmith/substrate-people";
+import { PEOPLE_PACKAGE, PEOPLE_READINGS, type People, peopleRebuild } from "@civicsmith/substrate-people";
 import { POLICIES_PACKAGE } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE } from "@civicsmith/substrate-standards";
 import { TIES_PACKAGE, TIES_READINGS } from "@civicsmith/substrate-ties";
@@ -540,6 +545,8 @@ export const rebuildsOf = (made: {
   readonly everyProject: EveryProjectReader;
   readonly randomness: Randomness;
   readonly time: Time;
+  readonly organisations: Organisations;
+  readonly people: People;
   readonly calendar: Calendar;
   readonly looks: Looks;
   readonly keeping: FileKeeping;
@@ -588,6 +595,8 @@ export const rebuildsOf = (made: {
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
+  organisationsRebuild(made.organisations),
+  peopleRebuild(made.people),
   calendarRebuild(made.calendar),
   looksRebuild(made.looks),
   capturedFilesRebuild(made.keeping),

@@ -152,7 +152,7 @@ function portionJudged(
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
         if (portionRow(state, norm, path.path, tx) !== null) return refuse("portion_held");
-        const instant = state.now();
+        const instant = state.readAt([at, ...requires].map(({ document }) => document));
         const id = newFact(state, tx, "portion", [norm], instant);
         appendRow(tx, PORTION, {
           id,
@@ -282,7 +282,7 @@ function forceJudged<K extends string>(
           sql`SELECT f.* FROM ${FORCE} f WHERE f.norm = ${norm} AND f.path = ${path.path} AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = f.id)`,
         );
         if (standing.some((one) => isKept(state, [json(one.cites)], one))) return refuse("force_held");
-        const at = state.now();
+        const at = state.readAt([cites, ...named].map(({ document }) => document));
         const id = newFact(state, tx, "force", [norm], at);
         appendRow(tx, FORCE, {
           id,
@@ -385,7 +385,7 @@ function knownThroughJudged(
     cites: [source],
     write: (undetermined) =>
       state.transact(ctx, (tx) => {
-        const at = state.now();
+        const at = state.readAt([source.document]);
         const id = newFact(state, tx, "known_through", [norm], at);
         const as = retrieved === null ? "stated" : "retrieved";
         appendRow(tx, KNOWN, { id, norm, through, source: canonical(source), as_kind: as, by: ctx.caller, at, reason });

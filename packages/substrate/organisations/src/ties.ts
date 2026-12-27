@@ -96,6 +96,7 @@ export async function declareTieRun(
       line: holdLine(
         state,
         tx,
+        ctx,
         {
           kind,
           from: { member },

@@ -52,6 +52,7 @@ export const OBLIGATIONS_READINGS: OwnerReadings = Object.freeze({
     [EVENTS_UNREAD.name]: SAYS_NOTHING,
     [CHANGED.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

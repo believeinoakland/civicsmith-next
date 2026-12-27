@@ -73,9 +73,10 @@ export const registerKeptTexts: typeof C.registerKeptTexts = (text, kept) => {
   state.kept = kept;
 };
 
-export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds) => {
+export const registerRegisterFiles: typeof C.registerRegisterFiles = (text, holds, read) => {
   const state = State.of(text);
   if (state.registers !== null) return refuse("register_files_registered");
   state.registers = holds;
+  state.read = read ?? null;
   return accept(true);
 };
