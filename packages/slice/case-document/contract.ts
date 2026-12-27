@@ -1174,6 +1174,8 @@ export type FixedWordKey =
   | "register.inside"
   | `register.digest.${RegisterFile["of"]}`
   | "register.digest.not_stated"
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  | "register.digest.removed"
   | `register.standing.${RegisterExtract["standing"]["standing"]}`
   | "register.later_version"
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
