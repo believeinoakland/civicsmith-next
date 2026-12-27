@@ -57,3 +57,9 @@ For 3b and br-4a:
 - The nine silences of rule-lists.md: use `words`.
 
 - Pushed: 015c62479. Read by nobody but its writer: 4c3781c89, 015c62479.
+
+## Fourth reading (de862084d; no name or type changed)
+- Read now as not known: see the contract's rules "known words" (two new points) and "silence". br-1b's two lists hold as before: no new fault.
+- br-3b, br-4a: `listed[].reaches` now bounds a `yearly` calendar that gives no day of its own, so fill it with the copy's day at the latest. A clerk's letter that says "on 3 March 2026 the council took no vote" is `other_day`: ask for "by 3 March 2026", or no day.
+- Read by nobody but its writer: de862084d.
+- Also read by nobody but its writer: a8c51cbc7 (a count that denies the words reads `says_both`).
