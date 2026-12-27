@@ -88,6 +88,12 @@ import {
   casePreparationRebuild,
   type Preparing,
 } from "@civicsmith/slice-case-preparation";
+import {
+  CASE_SIGNING_PACKAGE,
+  CASE_SIGNING_READINGS,
+  type CaseSigning,
+  caseSigningRebuild,
+} from "@civicsmith/slice-case-signing";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -365,6 +371,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_EVIDENCE_PACKAGE,
   CASE_CHECKS_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  CASE_SIGNING_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
@@ -469,6 +476,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_EVIDENCE_READINGS,
   CASE_CHECKS_READINGS,
   CASE_PREPARATION_READINGS,
+  CASE_SIGNING_READINGS,
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
@@ -596,6 +604,7 @@ export const rebuildsOf = (made: {
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
   readonly pursued: Projects;
+  readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -647,6 +656,7 @@ export const rebuildsOf = (made: {
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
   projectsRebuild(made.pursued),
+  caseSigningRebuild(made.signingCases),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

@@ -50,11 +50,12 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Two rules in his own words:** a document is evidence only once it is captured, and of a link alone "the only thing that can be said in the record is that that is the link" (755); "The home address or phone number of a person must never be published. However any other phone and address can be" (756, over 417 and 444).
 - Published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed: nothing more is designed or built for it, and what was built comes out before a first case is signed (727, 731, 734). One document that is unlawful to possess may still be destroyed there, as built (772).
 - After an expunging no plain fingerprint of the content stays; what must be recognized again is marked with a secret key, which goes along in both kinds of a team's copy, for administrators alone (925, 936).
-- A letter the team sent isn't kept when it is brought in again after a passage went from it; the member is told what it is (930).
+- A letter the team sent isn't kept when it is brought in again after a passage went from it; the member is told what it is (930). A scan of it too poor to read gives way to its approved words (975).
 - Where something read from a sent letter went, only who may see the letter is told, with the day, and neither why nor from which document (931).
 - A city's policies, the standards it adopted and the laws it passed hold for its departments, and uneven use of a policy can itself be the finding (957, 961).
 - A widely accepted standard that a body hasn't taken on may be compared with, and never called broken; Civicsmith takes no position on what policies should be (959).
-- A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960).
+- A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960), and a finding against an office always names what the office is measured against (976).
+- An owner whose removal is voted on votes like any other, and all owners see the same of the vote (974).
 - People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973).
 - An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
