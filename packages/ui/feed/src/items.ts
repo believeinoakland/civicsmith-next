@@ -75,7 +75,15 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   ballotOpen: kind(
     5,
     "ballot_open",
-    ["administrator_proposed", "administrator_removal", "owner_proposed", "owner_removal", "standing", "unacted"],
+    [
+      "administrator_proposed",
+      "administrator_removal",
+      "owner_proposed",
+      "owner_removal",
+      "standing",
+      "unacted",
+      "enough",
+    ],
     [endorseAdministrator, voteAdministratorRemoval, agreeOwner, voteOwnerRemoval],
   ),
   expertiseDeclared: kind(6, "expertise_declared", ["declared", "from_member"], "status"),
@@ -290,8 +298,11 @@ const invitations = (state: State) => (ctx: CallContext) =>
   });
 
 type Tally = ReturnType<C.FeedWaiting["ownerRemovals"]>[number]["tally"];
-/** An open ballot, told to each who may still act, with who has acted and who hasn't yet, as its tally names them; of a
- *  removal, with the reason given. */
+/** How a ballot stands: nobody has acted, some have, or as many as it needs, so that it carries at one more act. */
+const standingOf = ({ acted, needed }: Tally) =>
+  acted.length === 0 ? "unacted" : acted.length < needed ? "standing" : "enough";
+/** An open ballot, told to each who may still act, with who has acted and for whom it waits, as its tally names them; of
+ *  a removal, with the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
@@ -330,7 +341,7 @@ function ballot(
           ...counted,
           ...(given.reason !== undefined && { reason: given.reason }),
         }),
-        detail: words(tally.acted.length === 0 ? "unacted" : "standing", {
+        detail: words(standingOf(tally), {
           ...counted,
           eligible: tally.eligible,
           voted: tally.acted.join(", "),

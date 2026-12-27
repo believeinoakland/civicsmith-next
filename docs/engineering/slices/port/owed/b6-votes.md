@@ -8,4 +8,4 @@ Harvest map §6 items 974 and 985, mending `ng18f7qjq`, `nec51mt2e` and `ngfq61q
 - `kernel/members` `voteAdministratorRemoval`, `LastAdministrator` -> none: `target_cannot_vote` is gone, and the last administrator is refused as `last_administrator`, which `edge/words` has words for; `ui/settings` offers the vote by the new rule.
 - `kernel/members` * -> none: comments, and `TargetCannotVote` gone, which nobody used.
 - `kernel/authority` * -> none: it hands on what `kernel/members` offers.
-- `ui/feed` `FEED_ITEMS` -> none: the detail of an open vote has `voted`, and is `unacted` where nobody has acted; `edge/words` has both sentences, by which `ui/home` and `ui/projects` draw it.
+- `ui/feed` `FEED_ITEMS` -> none: the detail of an open vote has `voted`, and is `unacted` where nobody has acted and `enough` where one more act carries it; `edge/words` has the sentences, by which `ui/home` and `ui/projects` draw it.

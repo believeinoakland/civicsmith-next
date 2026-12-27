@@ -814,12 +814,20 @@ export const FEED_ITEMS: {
    *  which the one concerned is told of like the others who vote, also `reason`, the reason given with the first vote
    *  that counts, `null` once it was expunged; of `standing`, `acted`, `needed`, `eligible`, and `voted`, who has acted,
    *  and `awaited`, who must still act, each the members' names in one line. It is `unacted` where nobody has acted, as
-   *  when the operator proposed an administrator, with the same values. */
+   *  when the operator proposed an administrator, and `enough` where as many have as it needs, as when one who hadn't
+   *  acted left: `awaited` is then whoever may carry it by acting again, those who have acted among them. Both have
+   *  the same values. */
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
   // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
   // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
   readonly ballotOpen: ItemKind<
-    "administrator_proposed" | "administrator_removal" | "owner_proposed" | "owner_removal" | "standing" | "unacted"
+    | "administrator_proposed"
+    | "administrator_removal"
+    | "owner_proposed"
+    | "owner_removal"
+    | "standing"
+    | "unacted"
+    | "enough"
   >;
   /** An expertise a member declared and nobody confirmed: to the administrators. A Status item, since it gates
    *  nothing. Its values are `member` and `expertise`; of `from_member`, `member`. */

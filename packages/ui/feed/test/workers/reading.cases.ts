@@ -185,6 +185,15 @@ export const Cases = casesObject({
       code: "standing",
       values: { acted: 1, needed: 3, eligible: 3, voted: "cy", awaited: "ann, bo" },
     });
+    // One that has all it needs, since somebody left, is carried by any of them, and nobody is said to be missing.
+    const [removal] = w.said.waiting.ownerRemovals;
+    assert.ok(removal !== undefined);
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [{ ...removal, tally: { ...tally, needed: 1 } }] };
+    const enough = (await w.ofKind("ann", FEED_ITEMS.ballotOpen)).find(
+      ({ summary: { code } }) => code === "owner_removal",
+    );
+    assert.equal(enough?.detail.code, "enough");
+    w.said.waiting = { ...w.said.waiting, ownerRemovals: [removal] };
     // The one concerned is asked like the other owners, and each sees the reason; of an addition none is told.
     for (const who of ["ann", "bo"]) {
       const asked = new Map(

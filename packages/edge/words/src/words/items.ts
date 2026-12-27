@@ -966,6 +966,8 @@ export const ITEMS = {
       owner_removal: "{by} voted that {who} no longer be an owner of {project}. {acted} of {needed} have voted for it.",
       standing:
         "{acted} of {needed} have acted, and {eligible} can. Agreed: {voted}. Still to act: {awaited}. It takes effect as soon as {needed} have.",
+      enough:
+        "{acted} of {needed} have acted, and that is enough. Agreed: {voted}. It takes effect once one of these does the same again: {awaited}.",
       unacted:
         "Nobody has acted yet, and {eligible} can. Still to act: {awaited}. It takes effect as soon as {needed} have.",
     },

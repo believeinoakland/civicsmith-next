@@ -239,7 +239,7 @@ export const ACTS = {
   ],
   step_down: [
     "Step down as administrator",
-    "You stay a member. Another administrator would have to support you to become one again.",
+    "You stay a member. To become one again, you would need the support of every administrator there is then.",
   ],
   vote_administrator_removal: [
     "Vote to remove this administrator",

@@ -6,6 +6,7 @@ import type {
   AdditionStanding,
   AdministratorBallot,
   InvitationEntry,
+  InvitationMade,
   MemberFacts,
   RosterEntry,
 } from "@civicsmith/kernel-authority";
@@ -78,6 +79,8 @@ type Memory = MemberMemory & {
   readonly invitation: string | null;
   readonly invited: number;
   readonly administrator: Answer<"endorseAdministrator"> | null;
+  /** What agreeing to an open proposal of somebody not yet a member answered. */
+  readonly agreed: Answer<"endorseAdministrator"> | null;
   readonly joinLink: string | null;
   readonly websiteKey: string | null;
   readonly ended: Phrase | null;
@@ -145,22 +148,35 @@ const roster = (view: Members, all: readonly RosterEntry[], administrators: numb
 // ---- the open votes on who administers ----
 
 /** Every vote that is open on who administers, the oldest first, for whoever has voted already too; nothing where none is.
- *  It is acted on in the member's row and in the queue. */
+ *  One on a member is acted on in their row; a proposal of somebody not yet a member, here, where the link is handed over
+ *  that the last one's word makes. */
 // canon:3k91tn — Members
 // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 const openVotes = (view: Members): View =>
-  state(read(view, "ballots"), (all) =>
-    all.length === 0
-      ? null
-      : section("screen.members.votes-open", layout("sheet", ...all.map((one) => row(ballotRow(one))))),
+  together(
+    state(read(view, "ballots"), (all) =>
+      all.length === 0
+        ? null
+        : section("screen.members.votes-open", layout("sheet", ...all.map((one) => row(ballotRow(view, one))))),
+    ),
+    view.memory.agreed?.invitation ? linkMade(view, view.memory.agreed.invitation) : null,
   );
-const ballotRow = (one: AdministratorBallot): RowParts => {
+const ballotRow = (view: Members, one: AdministratorBallot): RowParts => {
   const who = whoseBallot(one);
   const isMember = one.kind === "administrator_removal" || "member" in one.candidate;
   return {
     key: `${one.kind}-${isMember}-${who}`,
     mark: withIcon("clock"),
     words: strong(isMember ? memberNamed(who) : called(who)),
+    end:
+      isMember || !one.tally.awaited.some((name) => name === view.me?.member)
+        ? null
+        : act(OPS.endorseAdministrator, {
+            key: who,
+            label: "screen.members.administrator-invite",
+            args: () => ({ candidate: { cover: who } }),
+            then: ({ written: standing }) => view.remember({ agreed: standing }),
+          }),
     says: waiting(one),
   };
 };
@@ -350,6 +366,10 @@ const throughWebsite = (view: Members): View => {
 
 // ---- administrators ----
 
+/** The link of an administrator's invitation, which is answered once. */
+const linkMade = (view: Members, { secret }: InvitationMade): View =>
+  handed(read(view, "identity"), "invitation", secret, said("screen.setup.link-made"));
+
 /** Who has still to agree to an addition, by their handles. */
 const awaited = (addition: AdditionStanding, says: View): View =>
   together(paragraph(says), list(addition.outstanding.map((one) => memberNamed(one))));
@@ -389,12 +409,7 @@ const administrators = (view: Members, count: number): View => {
             ? null
             : proposed.invitation === null
               ? awaited(proposed, said("screen.setup.second-awaits"))
-              : handed(
-                  read(view, "identity"),
-                  "invitation",
-                  proposed.invitation.secret,
-                  said("screen.setup.link-made"),
-                ),
+              : linkMade(view, proposed.invitation),
         ),
       ),
       section(
@@ -529,6 +544,7 @@ export const members: Screen<Reads, Memory> = {
     invitation: null,
     invited: 0,
     administrator: null,
+    agreed: null,
     joinLink: null,
     websiteKey: null,
     ended: null,

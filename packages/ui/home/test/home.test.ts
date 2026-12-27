@@ -248,6 +248,25 @@ test("a vote to remove an owner or an administrator is the member's to cast, and
   }
 });
 
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("a proposal of somebody not yet a member leads to Members, where the link is handed over that the last word makes", () => {
+  const seen = (kind: string) => {
+    const door = [{ op: { name: "endorse_administrator" }, on: { kind, id: "The surveyor" } }];
+    const subject = { kind, id: "The surveyor", title: null };
+    const values = { who: "The surveyor", by: "bo", acted: 1, needed: 2 };
+    const vote = item({ kind: "ballot_open", subject, summary: { code: "administrator_proposed", values }, door });
+    const { acts, says } = drawn(queue, { readings: { feed: page({ items: [vote] }) } });
+    return [acts.includes("endorse_administrator"), says("screen.queue.see-to-it")];
+  };
+  assert.deepEqual(
+    [seen("invitee"), seen("member")],
+    [
+      [false, true],
+      [true, false],
+    ],
+  );
+});
+
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 test("a question nobody took up is marked so wherever an item names it", () => {
   const surfaced = { kind: "question", id: "INQ-1", title: "Who signed?", state: "surfaced", final: false, depth: 0 };

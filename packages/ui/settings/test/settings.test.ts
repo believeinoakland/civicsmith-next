@@ -480,6 +480,24 @@ test("an open vote is told on Members and on the page of whom it is about, also 
   assert.ok(votedOn("ana", { ...REMOVAL, reason: null }).says("screen.shell.expunged"));
 });
 
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("one who isn't a member yet is agreed to on Members by whom it waits for, and the last one is handed the link", () => {
+  const proposed = (awaited: readonly string[]) => ({
+    kind: "administrator_proposed",
+    candidate: { cover: "The surveyor" },
+    by: "ben",
+    at: AT,
+    tally: { acted: ["ben"], awaited, needed: 2, eligible: 2 },
+  });
+  const inVotes = (awaited: readonly string[]) =>
+    administered([FOUNDER], { readings: { ballots: yes([proposed(awaited)]) } }).acts.filter(
+      (name) => name === OPS.endorseAdministrator.name,
+    ).length;
+  assert.equal(inVotes(["rosa"]) - inVotes(["ana"]), 1);
+  const agreed = { outstanding: [], added: null, invitation: { invitation: "i", secret: "s-1" } };
+  assert.equal(administered([FOUNDER], { memory: { agreed } }).says("screen.setup.link-made"), 1);
+});
+
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 test("the one a vote is about may vote too, apart from stepping down, and begins none on themself", () => {
   const own = votedOn("rosa", { ...REMOVAL, member: "rosa" });
