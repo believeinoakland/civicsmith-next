@@ -2,6 +2,7 @@
 // real, and itself over that. Two packages above or beside it have no code yet, and are stood in for by what a test sets:
 // the prepared cases, and the team's own acts.
 import type { Id } from "@civicsmith/kernel-grammar";
+import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from "@civicsmith/slice-breach-effects";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -90,6 +91,30 @@ export const determinationsOf = starter("slice-determinations", (w) => {
   );
 });
 
+export const breachEffectsOf = starter("slice-breach-effects", (w) => {
+  const own = w.holds(BREACH_EFFECTS_PACKAGE);
+  return value(
+    startBreachEffects({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(BREACH_EFFECTS_TYPES),
+      determinations: determinationsOf(w),
+      inquiries: inquiriesOf(w),
+      stances: stancesOf(w),
+      contents: contentsOf(w),
+      reviewing: reviewingOf(w),
+      time: timeOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: w.authority.contribute,
+      jurisdiction: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
 /** Which things in the record are the team's own acts, or that it can't be told. */
 export const ownActsOf = starter("the team's own acts", (): { own: Set<Id<string>> | null } => ({ own: new Set() }));
 
@@ -106,6 +131,7 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       ops: own.ops,
       record: own.record(SUCCESS_RECORDS_TYPES),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),

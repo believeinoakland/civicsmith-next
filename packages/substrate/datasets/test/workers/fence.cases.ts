@@ -278,7 +278,7 @@ export const Cases = casesObject({
       const roster = (ctx = w.ctx.bo) =>
         value(
           rosterSource(w.datasets)(ctx, { organisation: office, units: [], at: day("2025-06-01") as never }),
-        ).flatMap((one) => one.entries.map((entry) => entry.person));
+        ).rosters.flatMap((one) => one.entries.map((entry) => entry.person));
       value(await table(w, csv, columns, { ...HIDDEN, vintage }));
       assert.deepEqual([roster(), roster(w.ctx.ann)], [[], [null]]);
       // The person is registered only now, so what the project's own declaration matched is not what this one does.

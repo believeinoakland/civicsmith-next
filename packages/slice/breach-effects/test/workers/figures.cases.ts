@@ -1,6 +1,14 @@
 // How a figure reads and whether it moved since a member named it: of a money fact and of a calculation, to who sees
 // what moved and to who doesn't.
 import assert from "node:assert/strict";
+import {
+  DETERMINATIONS_PACKAGE,
+  determinationsOnFindings,
+  determine,
+  type FigureFrom,
+  type FigurePin,
+  figureNow,
+} from "@civicsmith/slice-determinations";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { sayWhetherSame, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
@@ -10,15 +18,7 @@ import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import {
-  consequencesOf,
-  DETERMINATIONS_PACKAGE,
-  determinationsOnFindings,
-  determine,
-  type FigureFrom,
-  type FigurePin,
-  figureNow,
-} from "../../contract.ts";
+import { BREACH_EFFECTS_PACKAGE, consequencesOf } from "../../contract.ts";
 import {
   adopts,
   day,
@@ -119,7 +119,7 @@ export const Cases = casesObject({
       await w.settle();
       assert.deepEqual([await read(), mark()], [after, before]);
       // What the letter said of the figure's standing is in no pin.
-      assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, "final"), []);
+      for (const of of [DETERMINATIONS_PACKAGE, BREACH_EFFECTS_PACKAGE]) assert.deepEqual(w.keeps(of, "final"), []);
     },
 
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing

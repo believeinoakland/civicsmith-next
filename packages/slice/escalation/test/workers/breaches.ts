@@ -1,13 +1,7 @@
 // What the cases do again and again: a breach of two rules that a member determined, and what comes after it.
 import type { Id } from "@civicsmith/kernel-grammar";
-import {
-  type DeterminationId,
-  determine,
-  type FindingAsked,
-  linkCure,
-  recordConsequence,
-  supersede,
-} from "@civicsmith/slice-determinations";
+import { linkCure, recordConsequence } from "@civicsmith/slice-breach-effects";
+import { type DeterminationId, determine, type FindingAsked, supersede } from "@civicsmith/slice-determinations";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";

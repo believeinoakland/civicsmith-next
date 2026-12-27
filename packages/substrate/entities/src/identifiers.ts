@@ -17,12 +17,14 @@ import type {
   IdentifierFound,
   IdentifierHeld,
   IdentifierUnrecognized,
+  Removed,
   SchemeIdentifier,
   SpaceUnknown,
   TextMalformed,
 } from "../contract.ts";
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdentifier } from "./declare.ts";
+import { numberRemoved } from "./numbers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed, identifierOf, stated } from "./registry.ts";
 import { asJson, isObject, memberReason, passageOrNone } from "./shapes.ts";
@@ -252,10 +254,12 @@ function holdsAt(
  *  mark the space unpublished and no entity holds it then; else none. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 // canon:wwwc20 — A "no" always says which kind it is
+// canon:tnxf4b — The removal of cited material is never silent
 export async function entityByIdentifierRun(
   state: EntitiesState,
+  ctx: CallContext,
   given: unknown,
-): Answer<IdentifierFound, ArgumentsMalformed | SpaceUnknown> {
+): Answer<IdentifierFound & Removed, ArgumentsMalformed | SpaceUnknown> {
   const args = parseByIdentifier(given);
   if (!args.ok) return args;
   const jurisdiction = state.jurisdiction();
@@ -265,16 +269,18 @@ export async function entityByIdentifierRun(
   if (space === null) return refuse("space_unknown");
   const recognized = recognize(jurisdiction, space.space as IdSpace, args.value.value);
   const holders = recognized === null ? [] : standingHolders(state, null, recognized);
+  const removed = recognized === null ? [] : numberRemoved(state, ctx, recognized);
   const judged = holders.map((row) => ({
     entity: text(row.entity) as EntityId,
     holds: holdsAt(periodOfRow(row), moment, jurisdiction),
   }));
   const holding = [...new Set(judged.filter((h) => h.holds === "in").map((h) => h.entity))];
   const [only] = holding;
-  if (holding.length === 1 && only !== undefined) return accept({ found: "entity", entity: only });
-  if (space.published === false) return accept({ found: "unpublished_at_source" });
-  if (holding.length > 1 || judged.some((h) => h.holds === "undetermined")) return accept({ found: "undetermined" });
-  return accept({ found: "none" });
+  if (holding.length === 1 && only !== undefined) return accept({ found: "entity", entity: only, removed });
+  if (space.published === false) return accept({ found: "unpublished_at_source", removed });
+  if (holding.length > 1 || judged.some((h) => h.holds === "undetermined"))
+    return accept({ found: "undetermined", removed });
+  return accept({ found: "none", removed });
 }
 
 /** What the recognizer reads once per call: the jurisdiction, the spaces an identifier is held in, and what of a document

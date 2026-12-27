@@ -6,12 +6,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { tombstones } from "@civicsmith/kernel-store";
-import { type EventId, holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
+import { type EventId, holdEvent, recordDatedFacts, relateEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AdoptedBinding,
   acceptMoneyProposal,
   actInSet,
+  authorityChain,
   createSet,
   factsConcerning,
   factsFromPassage,
@@ -20,10 +21,12 @@ import {
   factsRemoved,
   factsResting,
   factsWent,
+  followFlow,
   fundTypeOf,
   MONEY_PACKAGE,
   type MoneySetId,
   moneyExpungedUnderHold,
+  moneyLane,
   moneyMoved,
   moneyOf,
   openMoneyProposals,
@@ -60,7 +63,9 @@ import {
   PROJECT_B,
   party,
   refusedWith,
+  relate,
   supplier,
+  value,
   type World,
   whole,
   world,
@@ -82,6 +87,9 @@ function resting(w: World, doc: string): readonly string[] | null {
 
 /** An event held from a date the document states. */
 async function eventIn(w: World, doc: string): Promise<EventId> {
+  return (await eventOn(w, doc)).id;
+}
+async function eventOn(w: World, doc: string) {
   const [dated] = await wrote(w, recordDatedFacts, {
     document: doc,
     requestedBy: inquiry(w, true, [doc]),
@@ -95,7 +103,7 @@ async function eventIn(w: World, doc: string): Promise<EventId> {
     concerns: [],
     within: null,
   });
-  return held.id;
+  return { id: held.id, attestation: { datedFact: dated?.id, passage: null } };
 }
 
 /** A trail with one act on the fact given. */
@@ -677,5 +685,54 @@ export const Cases = casesObject({
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone);
       await fire(w.scheduler);
       assert.deepEqual([told(w.ctx.ann), told(w.ctx.bo)], gone, "told alike once it is taken");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:fhgtbq — The chain of authority is read with the level searched, and never answers "unauthorized"
+  // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
+  "a chain of authority, a flow followed and the money lane say that something they rested on went with a letter's old file":
+    async (s) => {
+      const w = await world(s);
+      const [letter, bill, follows, open] = [document(w, true), document(w), document(w), document(w)];
+      await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+      const [city, vendor] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Harbor Supply")];
+      const [paying, award] = [await event(w, "payment", "2026-03-01"), await event(w, "award", "2026-01-20")];
+      const fact1 = await fact(w, open, { concerns: [paying.id] });
+      const { id: resolution, attestation } = await eventOn(w, letter);
+      await relate(w, award.id, paying.id, "authorizes");
+      await wrote(w, relateEvents, { from: resolution, to: award.id, kind: "authorizes", attestation });
+      await fact(w, bill, { payer: party(city), payee: party(vendor) });
+      const at = "2026-03-01T20:00:00Z";
+      const read = async (ctx: CallContext) => {
+        const chain = await looked(w, authorityChain, { fact: fact1 }, ctx);
+        const flow = await looked(w, followFlow, { from: city, to: vendor, at, depth: null }, ctx);
+        const lane = moneyLane(w.money);
+        const ask = { over: [vendor as Id<string>], from: null, to: null };
+        const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document: one }) => one);
+        return [
+          [chain.chains[0]?.hops.length, names(chain.removed)],
+          [flow.reached, names(flow.removed)],
+          [value(lane(ctx, ask)).length, names(lane.removed?.(ctx, ask) ?? [])],
+        ];
+      };
+      const whole = [
+        [2, []],
+        [true, []],
+        [1, []],
+      ];
+      assert.deepEqual([await read(w.ctx.ann), await read(w.ctx.bo)], [whole, [[1, []], ...whole.slice(1)]]);
+      w.clock.advance(1000);
+      for (const one of [letter, bill]) await w.givesWay(one, follows);
+      const left = [
+        [false, [bill]],
+        [0, [bill]],
+      ];
+      const gone = [
+        [[1, [letter]], ...left],
+        [[1, []], ...left],
+      ];
+      assert.deepEqual([await read(w.ctx.ann), await read(w.ctx.bo)], gone);
+      await fire(w.scheduler);
+      assert.deepEqual([await read(w.ctx.ann), await read(w.ctx.bo)], gone, "told alike once it is taken");
     },
 });
