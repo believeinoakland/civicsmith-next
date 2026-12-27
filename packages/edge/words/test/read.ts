@@ -4,6 +4,11 @@
 
 import type { VocabularyName } from "../contract.ts";
 
+/** The packages whose codes are told as another's that stands above them, so that its vocabularies have their words. */
+export const TOLD_AS: Readonly<Record<string, string>> = {
+  "slice/case-check-forms": "slice/case-checks",
+};
+
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
  *  it names, or the same codes in another place. By the package, then by the vocabulary, or by `refusal` where an act
  *  of another package passes the code on. An op whose answer writes codes itself stands under its item's name. */
