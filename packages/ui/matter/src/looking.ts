@@ -17,7 +17,7 @@ import {
   subsection,
   type View,
 } from "@civicsmith/ui-shell";
-import { naming, type Of } from "./answer-shown.ts";
+import { foundFor, naming, type Of } from "./answer-shown.ts";
 import { choosingPiece, chosenRow } from "./choosing.ts";
 import { choosingDocument, leavingForm, paperParts, wouldRead } from "./laying.ts";
 import {
@@ -35,7 +35,7 @@ import {
 } from "./laying-seen.ts";
 import { OPS } from "./ops.ts";
 import { courtBefore, firstOf, joined, line, sentences, small, theRest, valueIn } from "./parts.ts";
-import { isWithheld, type Laid, lookLaid } from "./rule-seen.ts";
+import { isGone, isWithheld, type Laid, lookLaid } from "./rule-seen.ts";
 import { documentNamed } from "./things.ts";
 
 type Form = NonNullable<LookingMade["form"]["record"]>;
@@ -69,6 +69,24 @@ export function carryingOn(of: Of, laid: Laid): View | null {
     means: "screen.matter.look-on-means",
     tone: "quiet",
     does: () => openForm(of.view, lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid)),
+  });
+}
+
+/** Beginning another search with what one that was left out held, so that a wrong paper is taken out of it and the others
+ *  needn't be chosen again. */
+export function beginningFrom(of: Of, laid: Laid): View | null {
+  const pair = mayLay(of);
+  if (pair === null || isGone(laid) || lookLaid(laid) === null || of.question.form.record === null) return null;
+  return press({
+    key: `from ${laid.laid}`,
+    label: "screen.matter.look-from",
+    means: "screen.matter.look-from-means",
+    tone: "quiet",
+    does: () =>
+      openForm(
+        of.view,
+        lookBegun(of, { of: pair, place: questionPlace(of.rule, of.question) }, laid, { isKept: false }),
+      ),
   });
 }
 
@@ -114,6 +132,7 @@ function itsLists(of: Of, made: LookingMade, remake: Remake, kind: NonNullable<F
             row({
               key: `listed-${nth}-${paper.document}`,
               words: paper.shown,
+              beneath: foundFor(of).says(paper.document),
               says: layout(
                 "stack",
                 ...paperParts(of.view, made, remake, {
@@ -176,6 +195,7 @@ function itsDays(of: Of, made: LookingMade, remake: Remake, kind: Form["each"]):
                 row({
                   key: `held-${nth}-${paper.document}`,
                   words: line(day(on), paper.shown),
+                  beneath: foundFor(of).says(paper.document),
                   says: layout(
                     "stack",
                     ...paperParts(view, made, remake, {
@@ -186,7 +206,7 @@ function itsDays(of: Of, made: LookingMade, remake: Remake, kind: Form["each"]):
                       change: (to) => change(nth, to),
                     }),
                   ),
-                  ...takingOut(slot, paper, () => remake({ held: held.filter((_, at) => at !== nth) })),
+                  ...takingOut(`held-${nth}`, paper, () => remake({ held: held.filter((_, at) => at !== nth) })),
                 }),
               ),
               ...(isWanting
@@ -247,6 +267,7 @@ function itsFile(of: Of, made: LookingMade, remake: Remake, kind: Form["each"]):
             row({
               key: `file-${nth}-${one.paper.document}`,
               words: one.paper.shown,
+              beneath: foundFor(of).says(one.paper.document),
               says: layout(
                 "stack",
                 ...paperParts(view, made, remake, {
@@ -358,7 +379,7 @@ export function lookingForm(of: Of, made: LookingMade): View | null {
       layout(
         "acts",
         act(OPS.lay, {
-          key: "lay",
+          key: fieldOf(made, "lay"),
           tone: "primary",
           ...court.after,
           args: () => {

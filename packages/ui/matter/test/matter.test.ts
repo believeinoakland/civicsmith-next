@@ -275,7 +275,7 @@ test("no act, field or choice of the page or of its form takes an outcome, a yes
   const again = { ...form, inPlaceOf: "DETR-1", project: "PROJ-1" };
   const pages = [
     matterOn({ norms: [norm("not_followed"), none("no_list")], stirred: ["outcome_moved"] }),
-    matterOn({}, OWN, { causing: { by: [], looking: null } }),
+    matterOn({}, OWN, { causing: { nth: 0, by: [], looking: null } }),
     matterOn({}, OWN, { making: again }),
     making({ making: form }, {}),
     matterOn({}, OWN, { open: passage({ votes: "counts" }) }),
@@ -395,6 +395,92 @@ test("a search of a record begins from the one that stands, with all that it hol
   const tried = yes({ reads: null, sums: [], question: read("not_known", { missing: ["2024-03-19"] }) });
   const { says, text } = matterOn(change, OWN, { open }, HARM, { tried });
   assert.ok(says("screen.matter.not-held") && text.includes("2024-03-19") && text.includes("2024-03-05"));
+  // One that was left out for a wrong paper gives another search all it held, of which that paper can be taken out.
+  const why = { act: "a1", words: "One paper is of another body.", gone: null, drafted: null };
+  const left = {
+    what: { laid: look("K-1") },
+    why: "other_kind",
+    checked: true,
+    says: why,
+    shownBy: [],
+    by: "dev",
+    at: AT,
+  };
+  const after = { norms: [norm("followed", { answers: [question("yes", { form, laid: [], leftOut: [left] })] })] };
+  const again = pressed(null, after, "from K-1");
+  again.options.does();
+  const [other] = again.kept.flatMap((one) => (one.open?.does === "look" ? [one.open] : []));
+  assert.ok(other !== undefined);
+  assert.deepEqual(pressed(other, after, "lay").options.args({}).lays, look("K-1").asLaid);
+  assert.ok(![...other.listed, ...other.held.map(({ paper }) => paper)].some(({ isKept }) => isKept));
+  assert.deepEqual(other.keptTerms, []);
+});
+
+// canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
+test("a form stays where it was opened though what it was opened for is missing no more, or is withheld", () => {
+  const place = 'missing STD-1 7.2 {"question":"amount"}';
+  const asking = opened({ does: "ask", place, needs: { question: "amount" }, by: "new" });
+  const forms = [asking, passage({}, { place })].map((open) =>
+    [norm("undetermined"), norm("followed"), none("withheld", { withheld: true })].map(
+      (one) =>
+        matterOn({ norms: [one] }, OWN, { open }).keys.filter((key) => key === "screen.matter.close-form").length,
+    ),
+  );
+  assert.deepEqual(forms, [
+    [1, 1, 1],
+    [1, 1, 1],
+  ]);
+  // Of a question that folds it stands beneath it, and not in what folds.
+  const { text } = matterOn({ norms: [norm("followed")] }, OWN, { open: passage({}) });
+  assert.ok(!foldedUnder(text, "screen.matter.question-reads").some((one) => one.includes("screen.matter.close-form")));
+});
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+test("a document in which the assistant found something is labeled so on the page, among the choices and once it is chosen", () => {
+  const found = [{ norm: "STD-1", portion: "7.2", question: "amount", lays: laid("L-9").asLaid }];
+  const labels = (machine: boolean, open: Open | null) =>
+    matterOn(
+      {
+        norms: [norm("followed", { answers: [question("yes", { unread: ["INFO-2"] })] })],
+        comparison: { proposal: "P-1", machine, found },
+      },
+      OWN,
+      { open },
+    ).keys.filter((key) => key === "screen.matter.comparison-found-says").length;
+  assert.deepEqual(
+    [
+      labels(true, null),
+      labels(true, passage({}, { paper: null, shows: null })),
+      labels(true, passage({})),
+      labels(false, passage({})),
+    ],
+    [1, 2, 2, 0],
+  );
+});
+
+test("a reason to leave something out tells what is looked for, and nothing read there of a rule that is withheld", () => {
+  const kinds = [{ ...FORM.kinds[1], holds: ["rent adjustment"] }];
+  const as = (why: string, rule: object) => {
+    const open = opened({
+      does: "leave",
+      what: { laid: "L-1" },
+      shown: words("the notice").shown,
+      documents: ["INFO-2"],
+      why,
+      shownBy: [],
+    });
+    return matterOn({ norms: [rule] }, OWN, { open });
+  };
+  const answers = [
+    question("yes", {
+      form: { ...FORM, kinds },
+      laid: [laid("L-1", { reads: { value: { words: "adopted" }, day: null } })],
+    }),
+  ];
+  assert.ok(as("other_kind", norm("followed", { answers })).text.includes("rent adjustment"));
+  assert.ok(as("says_nothing", norm("followed", { answers })).text.includes("adopted"));
+  assert.ok(!as("says_nothing", none("withheld", { withheld: true, answers })).text.includes("adopted"));
+  assert.ok(as("another_act", norm("followed", { answers })).says("screen.matter.leave-shows-act"));
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

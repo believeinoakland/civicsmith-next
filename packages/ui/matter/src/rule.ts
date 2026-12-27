@@ -265,17 +265,28 @@ function mended(
           : null,
   };
 }
+/** The form that a member opened at something that is missing no more, or of which that isn't told to them any more: it
+ *  stays until they send or close it. */
+function formLeft(view: MatterView, known: Known, one: Rule, missing: readonly Missing[]): View | null {
+  const { open } = view.memory;
+  if (open === null) return null;
+  const needs: Missing["needs"] = open.does === "ask" ? open.needs : { question: open.question };
+  const isOfOne = open.place === missingPlace(one, needs) && !missing.some((each) => isSame(each.needs, needs));
+  return isOfOne ? mended(view, known, one, needs).form : null;
+}
 /** Each thing that is missing: what, why, for which days, and what would tell; the team's question for it; and what a
  *  member may do about it. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 function missingShown(view: MatterView, known: Known, one: Rule, mayAct: boolean): View | null {
   const { things } = known;
   const states = workedOut(one)?.worked.states;
-  if (states?.is !== "undetermined" || states.missing.length === 0) return null;
+  const all = states?.is === "undetermined" ? states.missing : [];
+  const left = mayAct ? formLeft(view, known, one, all) : null;
+  if (all.length === 0) return left;
   return together(
     strong(said("screen.matter.missing")),
     // Each in a sheet of its own, so that the form of one stands beneath it.
-    ...states.missing.flatMap(({ needs, why, days, calls }, nth) => {
+    ...all.flatMap(({ needs, why, days, calls }, nth) => {
       const asked = one.asked.filter((each) => isSame(each.needs, needs));
       const { ways, form } = mayAct ? mended(view, known, one, needs) : { ways: null, form: null };
       const wanted = row({
@@ -300,6 +311,7 @@ function missingShown(view: MatterView, known: Known, one: Rule, mayAct: boolean
       });
       return [layout("sheet", wanted), form];
     }),
+    left,
   );
 }
 

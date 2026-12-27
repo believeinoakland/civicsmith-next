@@ -168,24 +168,27 @@ export const passageBegun = (
   day: null,
   votes: NO_VOTES,
 });
-/** The form for a search of the record: a new one, or one that carries on what stands, with all that this holds. */
+/** The form for a search of the record: a new one, or one that begins with all that an earlier one holds. While that one
+ *  stands it is carried on, and what it held is kept (`isKept`); of one that was left out anything can be taken out. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function lookBegun(
   { known: { things }, question: { question, form } }: Of,
   at: Place,
   laid: Laid | null,
+  { isKept }: { readonly isKept: boolean } = { isKept: true },
 ): Begin<LookingMade> {
   const stands = laid === null ? null : lookLaid(laid);
   const isOneFile = form.record?.listed === null;
+  const paper = (one: PaperAsked): Paper => ({ ...paperAs(things, one), isKept });
   return {
     ...at,
     does: "look",
     question,
     form,
-    listed: isOneFile ? [] : (stands?.listed ?? []).map((one) => paperAs(things, one)),
-    held: (stands?.held ?? []).map(({ day, of }) => ({ day, paper: paperAs(things, of) })),
+    listed: isOneFile ? [] : (stands?.listed ?? []).map(paper),
+    held: (stands?.held ?? []).map(({ day, of }) => ({ day, paper: paper(of) })),
     terms: Object.fromEntries((stands?.terms ?? []).map(({ term, piece }) => [term, pickedAs(things, piece)])),
-    keptTerms: (stands?.terms ?? []).map(({ term }) => term),
+    keptTerms: isKept ? (stands?.terms ?? []).map(({ term }) => term) : [],
   };
 }
 /** The form by which a passage that stands is brought anew, with its kind, its day, its count or its marks set right. It

@@ -10,7 +10,6 @@ import {
   gap,
   layout,
   list,
-  origin,
   type Phrase,
   paragraph,
   press,
@@ -23,7 +22,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { naming, type Of, readingOf, valueRead, whyCodes } from "./answer-shown.ts";
+import { foundFor, naming, type Of, readingOf, valueRead, whyCodes } from "./answer-shown.ts";
 import { pickedRows } from "./cause.ts";
 import { chosenRow, lookingForDocument, markedPassages, offeredRows } from "./choosing.ts";
 import type { Seeking } from "./choosing-seen.ts";
@@ -46,7 +45,7 @@ import {
   type Votes,
 } from "./laying-seen.ts";
 import type { Picked } from "./making-seen.ts";
-import { documentsFound, type MatterView } from "./matter-seen.ts";
+import type { MatterView } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, choosingAtOnce, courtBefore, firstOf, joined, line, sentences, small, theRest } from "./parts.ts";
 import { isWithheld, type Laid, listKey, passageLaid } from "./rule-seen.ts";
@@ -158,52 +157,33 @@ export function choosingDocument<T extends LayingMade | LookingMade>(
 ): View {
   const {
     view,
-    known: { judged, things },
+    known: { things },
     rule,
     question,
   } = of;
   const { slot, label } = given;
-  const { comparison } = judged;
   const key = listKey(rule, question, "unread");
-  const found = (comparison?.found ?? [])
-    .filter(
-      (one) =>
-        String(one.norm) === String(rule.norm) &&
-        String(one.portion) === String(rule.portion) &&
-        one.question === question.question,
-    )
-    .flatMap(({ lays }) => documentsFound(lays));
-  const offered = (all: readonly string[], says: View | null) =>
+  const { documents: found, says } = foundFor(of);
+  const offered = (all: readonly string[]) =>
     all.map((document) => {
       const shown = documentNamed(things, document);
-      return { key: document, shown, says, take: () => remake(given.take(document, shown)) };
+      return { key: document, shown, says: says(document), take: () => remake(given.take(document, shown)) };
     });
   const unread = question.unread.map(String);
   const isShown = new Set(unread);
-  const compared = [...new Set(found)].filter((one) => !isShown.has(one));
+  const compared = found.filter((one) => !isShown.has(one));
   return layout(
     "stack",
     unread.length === 0
       ? null
       : together(
           strong(said("screen.matter.not-looked-at")),
-          offeredRows(slot, offered(firstOf(unread, key, view.memory.whole), null)),
+          offeredRows(slot, offered(firstOf(unread, key, view.memory.whole))),
           theRest(unread, key, view),
         ),
     compared.length === 0
       ? null
-      : together(
-          strong(said("screen.matter.comparison-found")),
-          offeredRows(
-            `${slot}-found`,
-            offered(
-              compared,
-              comparison?.machine === true
-                ? origin({ by: "machine", facts: said("screen.matter.comparison-found-says") })
-                : null,
-            ),
-          ),
-        ),
+      : together(strong(said("screen.matter.comparison-found")), offeredRows(`${slot}-found`, offered(compared))),
     lookingForDocument(view, made, remake, {
       slot,
       label,
@@ -399,7 +379,12 @@ export function layingForm(of: Of, made: LayingMade): View {
             strong(said("screen.matter.the-document")),
             isMended
               ? layout("sheet", row({ key: "paper", words: paper.shown }))
-              : chosenRow("paper", paper.shown, () => remake({ ...nothing, paper: null, looking: null })),
+              : chosenRow(
+                  "paper",
+                  paper.shown,
+                  () => remake({ ...nothing, paper: null, looking: null }),
+                  foundFor(of).says(paper.document),
+                ),
           ),
       paper === null
         ? null
@@ -455,7 +440,7 @@ export function layingForm(of: Of, made: LayingMade): View {
       layout(
         "acts",
         act(OPS.lay, {
-          key: "lay",
+          key: fieldOf(made, "lay"),
           tone: "primary",
           ...court.after,
           args: () => {

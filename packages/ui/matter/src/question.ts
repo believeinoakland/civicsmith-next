@@ -22,12 +22,12 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { daysSaid, naming, type Of, type Read, readingOf, waysShown, whyCodes } from "./answer-shown.ts";
+import { daysSaid, foundFor, naming, type Of, type Read, readingOf, waysShown, whyCodes } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
 import { layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
 import { mayLay, questionPlace } from "./laying-seen.ts";
 import { leavingDocument, leavingLaid, leavingOutForm } from "./leaving-out.ts";
-import { carryingOn, lookingForm, lookingPress } from "./looking.ts";
+import { beginningFrom, carryingOn, lookingForm, lookingPress } from "./looking.ts";
 import { byWhom, firstOf, joined, line, sentences, small, space, theRest, wordsOf } from "./parts.ts";
 import {
   isGone,
@@ -220,6 +220,7 @@ function unreadShown(of: Of): View | null {
             row({
               key: `unread-${document}`,
               words: documentNamed(things, String(document)),
+              beneath: foundFor(of).says(String(document)),
               says: actsOf(layThis(of, String(document)), leavingDocument(of, String(document))),
             }),
           ),
@@ -260,6 +261,7 @@ function leftOutShown(of: Of): View | null {
                   "stack",
                   paragraph(wordsOf(says)),
                   ...shownBy.map((piece) => pieceShown(things, plain(piece))),
+                  "laid" in what ? actsOf(beginningFrom(of, what.laid)) : null,
                 ),
               }),
             ],
@@ -334,6 +336,8 @@ export function questionShown(of: Of): View {
   const isAnswerable = question.form.takes !== "judgment" && question.form.takes !== "open";
   // What folds says yes or no in its title already.
   const reading = read?.reads === "yes" || read?.reads === "no" ? null : readingOf(read);
+  // It stands beneath the question and not in it, so that no change of how it reads folds away what is being written.
+  const form = questionForm(of, place);
   const body = layout(
     "stack",
     reading === null && asked === null ? null : paragraph(line(reading === null ? null : strong(reading), asked)),
@@ -356,15 +360,15 @@ export function questionShown(of: Of): View {
     actsOf(...waysToLay(of, place)),
     sumsShown(of),
     leftOutShown(of),
-    questionForm(of, place),
     question.removed === null || isWithheld(rule)
       ? null
       : small(naming("screen.matter.laid-removed", dateShown(question.removed))),
   );
-  if (read?.reads === "not_known") return subsection({ key: "screen.matter.question", values: { asks } }, body);
+  if (read?.reads === "not_known")
+    return together(subsection({ key: "screen.matter.question", values: { asks } }, body), form);
   const title: Phrase =
     read === null
       ? { key: "screen.matter.question", values: { asks } }
       : { key: "screen.matter.question-reads", values: { asks, reads: { key: `screen.matter.reads-${read.reads}` } } };
-  return fold(`question ${ruleKey(rule)} ${question.question}`, title, body);
+  return together(fold(`question ${ruleKey(rule)} ${question.question}`, title, body), form);
 }

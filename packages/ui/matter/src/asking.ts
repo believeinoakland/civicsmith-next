@@ -19,7 +19,6 @@ import { OPS } from "./ops.ts";
 import { asked, choicesOf, choosingAtOnce, courtBefore, small, valueIn } from "./parts.ts";
 import type { Rule } from "./rule-seen.ts";
 
-const FORM = "ask";
 /** Asking for one thing that is missing. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 export function askingPress(view: MatterView, { judged }: Known, rule: Rule, needs: Needs): View | null {
@@ -59,7 +58,8 @@ function openQuestions(view: MatterView, made: AskingMade): View {
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export function askingForm(view: MatterView, made: AskingMade, wants: View): View {
   const remake = remakeOf(view, made);
-  const whom = whomIn(view, FORM);
+  const naming = fieldOf(made, "ask");
+  const whom = whomIn(view, naming);
   const court = courtBefore(view.readings.court, "ask_for_missing");
   const words = fieldOf(made, "ask-words");
   return subsection(
@@ -86,14 +86,14 @@ export function askingForm(view: MatterView, made: AskingMade, wants: View): Vie
             takes: "lines",
             ownWords: true,
             most: 2000,
-            paused: (now) => view.remember({ naming: nowNaming(view.memory.naming, FORM, words, now) }),
+            paused: (now) => view.remember({ naming: nowNaming(view.memory.naming, naming, words, now) }),
           }),
       made.by === "new" ? whom.shown : null,
       court.note,
       layout(
         "acts",
         act(OPS.askForMissing, {
-          key: "ask",
+          key: naming,
           tone: "primary",
           ...court.after,
           ...whom.onRefused,

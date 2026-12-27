@@ -42,8 +42,9 @@ export type Reads = {
 export type Memory = {
   /** What is being set beside its rules, `null` while nothing is: a new determination, or one in place of another. */
   readonly making: Making | null;
-  /** What is chosen for the cause that a member is stating, `null` while none is. */
-  readonly causing: (Seeking & { readonly by: readonly Picked[] }) | null;
+  /** What is chosen for the cause that a member is stating, `null` while none is. `nth` tells its fields from those of
+   *  one stated earlier. */
+  readonly causing: (Seeking & { readonly nth: number; readonly by: readonly Picked[] }) | null;
   /** The one form of a rule or its questions that is open, `null` while none is; how many were opened; and whom what is
    *  written in it names. */
   readonly open: Open | null;

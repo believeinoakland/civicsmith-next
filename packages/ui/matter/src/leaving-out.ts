@@ -5,6 +5,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  called,
   field,
   form,
   layout,
@@ -14,17 +15,18 @@ import {
   said,
   strong,
   subsection,
+  together,
   type View,
 } from "@civicsmith/ui-shell";
-import type { Of } from "./answer-shown.ts";
+import { naming, type Of, valueRead } from "./answer-shown.ts";
 import { pickedRows } from "./cause.ts";
 import { choosingPiece } from "./choosing.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, type LeavingMade, mayLay, openForm, questionPlace, remakeOf, settled } from "./laying-seen.ts";
 import { wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
-import { choosingAtOnce, courtBefore, joined } from "./parts.ts";
-import type { Laid } from "./rule-seen.ts";
+import { choosingAtOnce, courtBefore, joined, small } from "./parts.ts";
+import { isWithheld, type Laid } from "./rule-seen.ts";
 import { documentNamed } from "./things.ts";
 
 const WHY = ["another_act", "other_kind", "says_nothing"] as const satisfies readonly NonNullable<LeavingMade["why"]>[];
@@ -76,10 +78,54 @@ export function leavingLaid(of: Of, laid: Laid): View | null {
   });
 }
 
+/** What Civicsmith looks for in what is left out before it takes the reason, and what of that the page was told already.
+ *  Where the document says otherwise the act is refused, and that alone tells no more. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function lookedFor({ known: { judged }, rule, question }: Of, { what, why, documents }: LeavingMade): View | null {
+  if (why === null) return null;
+  const laid = "laid" in what ? question.laid.find((one) => String(one.laid) === what.laid) : undefined;
+  const { kinds, lookedFor: answers, record } = question.form;
+  if (why === "another_act") {
+    const shownBy = judged.act.shownBy.map(({ document }) => String(document));
+    return documents.some((one) => shownBy.includes(one)) ? small(said("screen.matter.leave-shows-act")) : null;
+  }
+  const looks = small(said("screen.matter.leave-looks"));
+  if (why === "other_kind") {
+    const ofRecord = [record?.listed, record?.each, record?.keeper].flatMap((one) => one ?? []);
+    const as = laid?.documents.map((one) => one.as);
+    const all = [...kinds, ...(laid === undefined ? [] : ofRecord)].filter(
+      ({ document, holds }) => holds.length > 0 && as?.includes(document) !== false,
+    );
+    const each = [...new Map(all.map((one) => [one.document, one])).values()];
+    return each.length === 0
+      ? null
+      : layout(
+          "stack",
+          looks,
+          ...each.map(({ calls, holds }) =>
+            small(
+              together(strong(called(calls)), called(".")),
+              said({ key: "screen.matter.must-hold", values: { words: holds.join("; ") } }),
+            ),
+          ),
+        );
+  }
+  const read = isWithheld(rule) || laid === undefined ? null : laid.reads;
+  const found = [
+    answers.length === 0 ? null : said({ key: "screen.matter.answered-by", values: { words: answers.join("; ") } }),
+    read !== null && "value" in read ? naming("screen.matter.read-there", valueRead(read.value)) : null,
+  ].filter((one) => one !== null);
+  return found.length === 0 ? null : layout("stack", looks, ...found.map((one) => small(one)));
+}
+
 /** The form for it. */
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-export function leavingOutForm({ view, known: { things } }: Of, made: LeavingMade): View {
+export function leavingOutForm(of: Of, made: LeavingMade): View {
+  const {
+    view,
+    known: { things },
+  } = of;
   const remake = remakeOf(view, made);
   const court = courtBefore(view.readings.court, "leave_out");
   const words = fieldOf(made, "leave-why");
@@ -100,6 +146,7 @@ export function leavingOutForm({ view, known: { things } }: Of, made: LeavingMad
         stands: made.why,
         choose: (value) => remake({ why: WHY.find((one) => one === value) ?? null }),
       }),
+      lookedFor(of, made),
       field({
         name: words,
         label: "screen.matter.leave-why",
@@ -120,7 +167,7 @@ export function leavingOutForm({ view, known: { things } }: Of, made: LeavingMad
       layout(
         "acts",
         act(OPS.leaveOut, {
-          key: "leave-out",
+          key: fieldOf(made, "leave-out"),
           reason: "own",
           tone: "primary",
           ...court.after,

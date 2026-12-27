@@ -120,7 +120,7 @@ export function sumsForm({ view, known: { things }, question }: Of, made: SumsMa
       layout(
         "acts",
         act(OPS.sayOfSums, {
-          key: "say-sums",
+          key: fieldOf(made, "say-sums"),
           tone: "primary",
           ...court.after,
           args: (given) => {

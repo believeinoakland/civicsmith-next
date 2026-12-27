@@ -4,7 +4,7 @@
 import {
   called,
   layout,
-  link,
+  linkBeside,
   type Phrase,
   press,
   type Reading,
@@ -94,13 +94,14 @@ export function lookingFor<T>(given: {
   );
 }
 
-/** What was chosen, with the press that takes it away again. */
-export const chosenRow = (slot: string, shown: View, drop: () => void): View =>
+/** What was chosen, with the press that takes it away again, and what is said of it. */
+export const chosenRow = (slot: string, shown: View, drop: () => void, says: View | null = null): View =>
   layout(
     "sheet",
     row({
       key: `chosen-${slot}`,
       words: shown,
+      beneath: says,
       end: press({
         key: `drop-${slot}`,
         label: "screen.find.choose-another",
@@ -146,7 +147,8 @@ export const lookingForDocument = <T extends Seeking>(
   });
 
 /** The passages marked in the document that was opened, each with the press that takes it. Where the passage isn't marked
- *  yet, the document's own page marks it. */
+ *  yet, the document's own page marks it: beside this one, so that what is chosen here stays, and what is marked there comes
+ *  into the list by itself. */
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
 export function markedPassages<T extends Seeking>(
   view: MatterView,
@@ -193,8 +195,12 @@ export function markedPassages<T extends Seeking>(
     }),
     layout(
       "links",
-      link(screenAddress(AT.document, { subject: document }), withIcon("capture", said("screen.matter.mark-another"))),
+      linkBeside(
+        screenAddress(AT.document, { subject: document }),
+        withIcon("capture", said("screen.matter.mark-another")),
+      ),
     ),
+    small(said("screen.matter.mark-another-says")),
   );
 }
 

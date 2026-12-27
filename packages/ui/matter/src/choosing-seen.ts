@@ -1,6 +1,6 @@
 // What is looked for while something is chosen, and what is asked to find it.
 
-import { each, look, type View } from "@civicsmith/ui-shell";
+import { each, look, refreshed, type View } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 
 /** What is looked for, and for which choice: by words, or among the passages marked in a document, with its name where
@@ -25,7 +25,8 @@ export function askSeeking(seeking: Seeking | null): object {
   const { document, words } = looking;
   if (document !== null)
     return {
-      pieces: each(look(OPS.contentOfDocument, { document, after: null, limit: LISTED }), ({ items }) =>
+      // Asked again from time to time: a passage may be marked meanwhile, on the document's own page.
+      pieces: each(refreshed(look(OPS.contentOfDocument, { document, after: null, limit: LISTED })), ({ items }) =>
         items.map(({ document: held, address }) =>
           look(OPS.readContent, { document: String(held), address: String(address) }),
         ),

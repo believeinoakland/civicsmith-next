@@ -12911,9 +12911,12 @@ export const SCREEN_WORDS = {
   "screen.matter.take-out": { en: "Take out" },
   "screen.matter.take-out-means": { en: "Takes it out of this form. Nothing is removed from the record." },
   "screen.matter.no-passage-marked": {
-    en: "No passage of this document is marked yet. Open the document to mark one, and then come back.",
+    en: "No passage of this document is marked yet. Mark one on the document's own page.",
   },
-  "screen.matter.mark-another": { en: "Open the document to mark a passage" },
+  "screen.matter.mark-another": { en: "Open the document in another tab to mark a passage" },
+  "screen.matter.mark-another-says": {
+    en: "What you have chosen here stays. What you mark there comes into this list within a minute.",
+  },
   "screen.matter.other-document": { en: "Look in another document" },
   "screen.matter.other-document-means": { en: "Goes back to looking for a document." },
   "screen.matter.cause-only-shown": {
@@ -13148,7 +13151,9 @@ export const SCREEN_WORDS = {
   "screen.matter.not-then-needed": { en: "Leave out the rule that didn't apply on the day of the act." },
   "screen.matter.found-passages": { en: "Passages found for the rule's questions" },
   "screen.matter.found-says": { en: "Passages found for a question count for nothing yet." },
-  "screen.matter.opens-form-means": { en: "Opens a form. Nothing is recorded until you finish it." },
+  "screen.matter.opens-form-means": {
+    en: "Opens a form, in the place of any that is open. Nothing is recorded until you finish it.",
+  },
   "screen.matter.lay": { en: "Bring a passage to it" },
   "screen.matter.lay-this": { en: "Bring a passage of it" },
   "screen.matter.lay-keeper": { en: "Bring what the keeper of the record wrote" },
@@ -13157,7 +13162,7 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.mend-laid": { en: "Set right how it was brought" },
   "screen.matter.mend-laid-means": {
-    en: "Opens a form with this same passage. Nothing is recorded until you finish it.",
+    en: "Opens a form with this same passage, in the place of any that is open. Nothing is recorded until you finish it.",
   },
   "screen.matter.mend-laid-says": {
     en: "Change the kind of document, or the words that show its kind, its day or the count. The passage stays. If another passage is meant, leave this one out and bring that one.",
@@ -13169,7 +13174,9 @@ export const SCREEN_WORDS = {
   "screen.matter.gives-by-then": { en: "Its day shows only that it was so by then." },
   "screen.matter.answered-by": { en: "The question is answered by words such as: {words}" },
   "screen.matter.comparison-found": { en: "Found when the act was compared with the rules" },
-  "screen.matter.comparison-found-says": { en: "The assistant found it. Nobody has brought it to the question." },
+  "screen.matter.comparison-found-says": {
+    en: "The assistant found something in it for this question, and nobody has brought that yet.",
+  },
   "screen.matter.look-paper": { en: "Look for another document" },
   "screen.matter.the-document": { en: "The document" },
   "screen.matter.the-passage": { en: "The passage" },
@@ -13192,10 +13199,14 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.look-on": { en: "Go on with this search" },
   "screen.matter.look-on-means": {
-    en: "Opens a form with all that this search holds. Nothing is recorded until you finish it.",
+    en: "Opens a form with all that this search holds, in the place of any that is open. Nothing is recorded until you finish it.",
   },
   "screen.matter.look-on-says": {
-    en: "What the search held already stays in it. If a paper of it is wrong, leave the whole search out and begin another.",
+    en: "What the search held already stays in it. If a paper doesn't belong in it, leave the search out. Then begin another from it, without that paper.",
+  },
+  "screen.matter.look-from": { en: "Begin another search from this one" },
+  "screen.matter.look-from-means": {
+    en: "Opens a form with all that this search held, any of which you can take out, in the place of any form that is open. Nothing is recorded until you finish it.",
   },
   "screen.matter.look-in": { en: "Of this kind:" },
   "screen.matter.its-lists": { en: "The papers that list the record's days" },
@@ -13229,6 +13240,12 @@ export const SCREEN_WORDS = {
     en: "Say why. If it is wrong, don't leave it out: bring the document that corrects it. Which of two documents counts, the list of questions says.",
   },
   "screen.matter.leave-as": { en: "Why doesn't it belong here?" },
+  "screen.matter.leave-looks": {
+    en: "Civicsmith looks for this in the document. If it is there, the document can't be left out for this reason.",
+  },
+  "screen.matter.leave-shows-act": {
+    en: "This document is one of those that show the act. If it records another event, split that off first.",
+  },
   "screen.matter.leave-as-needed": { en: "Say why it doesn't belong here." },
   "screen.matter.leave-why": { en: "Why, in your own words" },
   "screen.matter.leave-why-needed": { en: "Write why it is left out." },
