@@ -19,6 +19,7 @@ import {
 } from "./pages.ts";
 import { glyphCount, matMul, SLICE_UNITS, type Slicer } from "./text.ts";
 import { isRef, isStream } from "./values.ts";
+import { shortFilter } from "./xref.ts";
 
 const IMAGE_FILE_MIME: Readonly<Record<string, "image/jpeg" | "image/jp2">> = {
   DCTDecode: "image/jpeg",
@@ -49,7 +50,7 @@ function unitSquareRect(ctm: readonly number[]): Rect {
 
 /** A stream's filter names, names only. */
 export function imageFilters(doc: PdfDoc, dict: PdfDictMap): string[] {
-  const f = doc.resolve(dict.Filter);
+  const f = doc.resolve(dict.Filter) ?? shortFilter(doc.resolve(dict.F));
   if (f === null || typeof f !== "object") return [];
   if (f.t === "name") return [f.v];
   if (f.t === "arr") return f.items.map((x) => nameOfIn(doc, x)).filter((x): x is string => x !== null);
