@@ -160,16 +160,18 @@ function takesPlace(
 }
 /** The documents laid since that end a hold, none while it lasts: each by which the question reads as it does, that
  *  entered the record after the removal, is of a kind that counts
- *  no less than what went, and has another text than every document that the record holds.
+ *  no less than what went, and has another text than every other that counts here. One that doesn't is passed over, so that
+ *  a paper of a project that is hidden from whoever reads this doesn't tell of itself by a hold that lasts.
  *  So neither a new copy nor a new scan of what was left does, nor one that says nothing or tells of something else. Of
  *  one that isn't read whole that can't be told. How the rule stood is held until it reads as it did, since of many
  *  facts that bear on it a new one says nothing of the one that went. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export function endersOf(
   state: State,
   given: Pick<Given, "key" | "all" | "tells" | "says" | "counts" | "rows" | "list">,
   held: readonly Pick<RemovedRow, "document" | "at" | "place">[],
 ): readonly string[] {
-  const { key, tells, rows, list } = given;
+  const { key, tells, rows, list, counts } = given;
   // An act or a firing may note a removal long after it was: a document that came between is one that came after it.
   const last = held
     .map(({ document, at }) => [at, wentAt(state, document) ?? at].sort()[0] ?? at)
@@ -193,7 +195,9 @@ export function endersOf(
     .map((document) => ({ document, text: textOf(state, document) }))
     .filter(({ text }) => text !== null);
   if (texts.length === 0) return [];
-  const others = [...digestsOf(state.given.capturing, null).keys()].filter((document) => !able.includes(document));
+  const others = [...digestsOf(state.given.capturing, null).keys()].filter(
+    (document) => !able.includes(document) && counts(document),
+  );
   const known = new Set(others.map((document) => textOf(state, document)));
   return texts.filter(({ text }) => !known.has(text)).map(({ document }) => document);
 }

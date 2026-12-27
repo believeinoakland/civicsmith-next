@@ -75,7 +75,7 @@
 // - with what was laid since, the question reads as noted. By a document that the next point names, as a cleared copy of
 //   the same one, that ends it; by any other, as one held all along, only for as long as it reads so;
 // - a document is laid that entered the record after that, is of a kind that counts no less than what went, and has
-//   another text than every document held, spacing and the marks that a scan mistakes aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
+//   another text than every other document that counts in the project, spacing and the marks that a scan mistakes aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
 //   hold. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
 //   one; nor is one of which not every page was read; nor a paper of a look, unless a look held what went for the same day,
 //   or listed days by it, and no passage of what went was laid by itself: that a record is silent doesn't stand in the place of a passage of it that went.
@@ -850,7 +850,8 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  - what each other sum of money is, is said in words that are there. Where they went, it is said anew.
  *
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
- *  stand in the way. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
+ *  stand in the way; and of no other, so that one that is gone, or that is limited to projects of which this is none, is
+ *  told to nobody by it. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
  *  or is held back. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (
