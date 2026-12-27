@@ -123,6 +123,16 @@ export class Objects {
     return this.has(n) ? this.read(n) : undefined;
   }
 
+  /** Whether `n` was set, and isn't as the file has it. */
+  isSet(n: number): boolean {
+    return this.changed.has(n);
+  }
+
+  /** The object `n` as the file has it, whatever it was set to. */
+  asRead(n: number): Obj {
+    return this.read(n);
+  }
+
   /** Holds `value` as the object `n` from here on. */
   set(n: number, value: Obj): void {
     const weight = isStream(value) ? pdfWeight(dict(value.dict)) : pdfWeight(value);

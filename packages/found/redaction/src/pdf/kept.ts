@@ -629,6 +629,9 @@ export class Kept {
   private readonly twins = new Map<Sort, Map<number, number>>();
   private readonly first = new Map<number, number>();
   private readonly waiting: number[] = [];
+  /** The objects written again, and what those had been that weren't as the file has them. */
+  private readonly rewritten = new Set<number>();
+  private readonly before = new Map<number, Obj>();
 
   constructor(
     g: Graph,
@@ -697,9 +700,13 @@ export class Kept {
     for (let n = this.waiting.pop(); n !== undefined; n = this.waiting.pop()) {
       const was = g.objects.get(n);
       if (was === undefined) continue;
+      const isSet = g.objects.isSet(n);
       const now = this.inside(was, this.sorts.get(n)!, "") ?? null;
       // One that wasn't changed is read again when it is asked for.
-      if (now !== was) g.objects.set(n, now);
+      if (now === was) continue;
+      if (isSet) this.before.set(n, was);
+      this.rewritten.add(n);
+      g.objects.set(n, now);
     }
     this.cleanInfo();
     g.forget();
@@ -726,12 +733,19 @@ export class Kept {
     }
   }
 
+  // The object `n` with all that it held: what it stood for first may have kept but a part.
+  private was(n: number): Obj | undefined {
+    const origin = this.first.get(n) ?? n;
+    if (!this.rewritten.has(origin)) return this.g.objects.get(origin);
+    return this.before.get(origin) ?? this.g.objects.asRead(origin);
+  }
+
   // What stays of a value in a place for `sort`; undefined where none of it does.
   private fit(v: PdfValue, sort: Sort, key: string): PdfValue | undefined {
     const { g } = this;
     let n = refOf(v);
     for (let i = 0; n !== null && refOf(g.objects.get(n)) !== null && i < 64; i++) n = refOf(g.objects.get(n));
-    const o: Obj = n === null ? v : (g.objects.get(n) ?? null);
+    const o: Obj = n === null ? v : (this.was(n) ?? null);
     if (n !== null && (o === null || refOf(o) !== null)) return undefined;
     const number = n === null ? null : (this.first.get(n) ?? n);
     let is: Sort | Why | null = sort;

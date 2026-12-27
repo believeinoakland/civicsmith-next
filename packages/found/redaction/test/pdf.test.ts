@@ -626,6 +626,20 @@ test("a name is found in the letters of a bookmark's own encoding, between a tex
   assert.equal(refused(await redactFile(beside(inline), [NAME])), "removal_unproven/still_hidden/null");
 });
 
+test("an object that stands for two things keeps in each place what that place holds", async () => {
+  // A field's value is the address that links go from, too, and a page's font a part of the structure.
+  const more = {
+    100: "<</Type /Annot /Subtype /Widget /FT /Tx /T (who) /Rect [300 300 340 320] /V 101 0 R>>",
+    101: "[(Maria Gonzalez)]",
+    102: "<</Type /StructTreeRoot /K 90 0 R /IDTree 101 0 R>>",
+  };
+  const file = beside("", { extra: "/Annots [100 0 R]" }, more, "/StructTreeRoot 102 0 R /URI <</Base 101 0 R>>");
+  const r = copied(await redactFile(file, [NAME], { shownElsewhere: "allow" }));
+  const name = Buffer.from("Maria Gonzalez").toString("hex");
+  assert.equal(Buffer.from(r.bytes).toString("latin1").match(new RegExp(name, "gi"))?.length, 1);
+  assert.match((await texts(r.bytes))[1]!, /Page two/);
+});
+
 test("a form, a structure and bookmarks that lead to the pages stay whole", async () => {
   const more = {
     100: "<</Type /Annot /Subtype /Widget /Rect [300 300 340 320] /Parent 101 0 R /MK <</CA (Press)>> /StructParent 1>>",
