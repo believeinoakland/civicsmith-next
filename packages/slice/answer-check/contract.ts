@@ -310,7 +310,7 @@ export type ProposedText =
  *  stand where it was read whole, letter for letter, and is `rests_on_nothing` otherwise, a single word too. Whole is a
  *  name that no other word of a name stands right beside: "Jones Smith" isn't whole in "Mary Jones Smith", nor "John Smith"
  *  in "John Smith School". It ends at a point or a comma, at the end of a line, at a small word such as "and" or "of", and
- *  at a figure; and somebody's name after what they are ("Mayor") or a title, but not where a word such as "former" or
+ *  at a figure or a date; and somebody's name after what they are ("Mayor") or a title, but not where a word such as "former" or
  *  "Deputy" stands before what is taken. One that accuses is `verdict_given`, though a body may be named by what it deals
  *  with ("Fraud Prevention Unit"). Words in small letters are no name, and are judged as the AI's own.
  *
