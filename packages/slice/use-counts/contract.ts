@@ -30,12 +30,14 @@
 // many more such acts are held of its other days, how many have no known day, and how many lie outside the limits. And
 // that there may be others that the count doesn't have. A team chooses what it records and which months it looks at; so
 // a reader is told of both, and that no count is of all that an office did.
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 //
 // Rule: what they have in common. For each column a member chose, of a table of the acts whose cells come from
 // documents, every value that an act of the count has is told, those with nothing left out among them, each with all
 // four numbers. A value that a document doesn't state is told as not stated. The values stand in the order of their
 // text, so that no order says which matters. The member's choice is what to count by; the columns of the table by which
 // nobody counted are named beside it. Nothing says that a value is a cause.
+// canon:xw0xb7 — Groups in a measure of what offices did stand in no order of merit
 //
 // Rule: groups of people. A column of race, ethnicity, sex, age or the like is told outside the team by numbers alone:
 // no act of the case says which value it has. But the case names the acts and what came of each, so a number can tell
@@ -53,6 +55,9 @@
 // person: the one less the other is a small number. So once a published edition of the team, of this case or of any
 // other, whichever project's, has told of an act by such a column, no other tells of it by one, but by the very same
 // numbers of the very same acts. The page then says that they are given there, and leads to it (`notGiven`).
+// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
+// Open: a question to Bob stands on canon:8g2s0y (qcg4d7rms), whether a later edition may give the right numbers where
+// published ones prove wrong and the right ones single nobody out. Until he answers, what is written here stands.
 
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -90,6 +95,7 @@ export type SharedColumn = { readonly column: number; readonly called: string; r
  *  once in public); `countUse` answers the first alone. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
 export type SharedCounted = SharedColumn &
   (
     | {
@@ -174,6 +180,7 @@ export type UseLimit = {
  *  many the day isn't known, so that they may lie in the period or not (`undated`); and how many in the period lie
  *  outside the limits by an amount the record holds (`outside`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export type UseOver = {
   readonly kind: EventKind;
   readonly limits: readonly UseLimit[];
@@ -230,4 +237,5 @@ export type UseStated = {
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:98nbyw — A body found noncompliant with its own policy has not thereby acted unlawfully
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export declare const useSays: (stated: Omit<UseStated, "says">) => string;

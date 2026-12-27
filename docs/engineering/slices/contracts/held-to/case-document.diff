@@ -76,7 +76,7 @@ index ae15c64f3..f03cecaa9 100644
  ) => readonly AgainstOfficePlace[] = againstOfficePlacesImpl;
  
  /** One outcome that a member carried into this edition: the day it is dated; the words the member gave for a reader,
-@@ -733,6 +757,12 @@ export type CaseDocument = {
+@@ -733,6 +757,13 @@ export type CaseDocument = {
    /** What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below
     *  name. */
    readonly determinations: readonly CaseDetermination[];
@@ -85,11 +85,12 @@ index ae15c64f3..f03cecaa9 100644
 +   *  Civicsmith's; then the policy's words; then the acts in a table, each with its outcome and its value in each
 +   *  column, and leading to where it is stated. */
 +  // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
++  // canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 +  readonly uses?: readonly UseStated[];
    /** What members carried into this edition of what came of it. */
    readonly outcomes: readonly CaseOutcome[];
    readonly lens: BiasManifest;
-@@ -1393,6 +1423,14 @@ export type FixedWordKey =
+@@ -1393,6 +1424,14 @@ export type FixedWordKey =
    | `rule.through.${Exclude<ReadThrough, "whole">}`
    | `rule.left_out.${LeftOutTold["why"]}`
    | `against.${AgainstOfficeStated["criteria"]["as"]}`

@@ -54,6 +54,16 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 
 17. **By race or the like, an act is told of once in public.** Once a published edition of the team, whichever project's, has told of an act by such a column, no later one does, but by the very same numbers of the very same acts; it says so and leads there. *Why:* one count less another that shares its acts is a small number, and could tell who somebody is. *What is looked at* is the published record alone (`editionsTellingOfPeople`), which is public, so nobody learns of a project they may not see; it is looked at again in the turn that publishes, so of two prepared at once the second is void. It replaces the rule that two editions of a case be ten acts apart, which let one person's row be worked out. *Costs:* a case that gave three months by race can't give the whole year later. **What stays open:** a review copy of another project, given to somebody outside, isn't public. Whoever holds it and a published case could still set the two side by side, and nobody is told: to say so would tell one project of the other's draft. And another team's case is not looked at.
 
+## Which package implements which rule
+
+For Arch; the other seven of the ten rules are on [the other page](like-cases.md).
+
+| Rule | Package |
+|---|---|
+| `g8fs3a` no member picks the acts, and what is left out is said | `slice/policy-use` takes them, `slice/use-counts` says it, `slice/case-checks` states it in a case. Its last sentence, that a policy without a published list gets no count, is refused by no contract yet |
+| `bze10j` part of a body only where the record shows it | `substrate/norm-binding` |
+| `8g2s0y` once in public; a question to Bob is open on it (`qcg4d7rms`) | `slice/use-counts` (the rule), `slice/case-checks` (judges it), `slice/publication` (`editionsTellingOfPeople`), `slice/policy-use` (`eventsDetermined`) |
+
 ## Units, in order
 
 **One order for all, here and on [the other page](like-cases.md):** 9a, 7, 2, 1, 3, 4, 5, 8, 9b, 10a, 10b, 6, 11, 12, 13. The first seven wait only for the main chain (954); 8 for 3b-3 and 6b-2 of the rebuild; 9b for 3b-3; 10a for 12b; 12 for `slice/assistant`. What can run beside another: 9a and 7 beside 2 and 1; 8 beside 4 and 5, 7 and 5 never together (`ui/subjects`), nor 10a or 10b with 6.

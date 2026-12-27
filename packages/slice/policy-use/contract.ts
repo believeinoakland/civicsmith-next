@@ -13,6 +13,8 @@
 // leaves out by an amount held, as a contract under the limit, is no act of it, and how many there are is told
 // (`outside`); one whose amount isn't held is an act like any other. The acts are read anew each time: one that enters
 // the record tomorrow is counted tomorrow.
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 //
 // Rule: by which duty. A member states a duty, and could steer by it which acts are taken in. So one is counted by only
 // where all of this is so, and Civicsmith says the kind of act and the limits with the count, in no word of the duty's:
@@ -25,6 +27,7 @@
 // Rule: over which days. A count is of one version of a policy, since each version is a norm of its own. The period
 // lies within the days on which that version was in force, as far as these are known, and has ended before today. A
 // member chooses it; so whatever it leaves out of these days is told beside the count, as a number (`otherDays`).
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 //
 // Rule: for whom it counts. A count is one for the project, whoever reads it: an event counts whose attestations count
 // there as documents do in `slice/norm-answers` (its rule "for whom an answer counts"). Whoever may not see one of
@@ -146,6 +149,7 @@ export declare const POLICY_USE_MAX: { readonly acts: 200; readonly counts: 200;
 /** What is counted, unchecked: a project; the duty that the policy lays on an office; and the first and the last day of
  *  the period, inclusive, in the team's zone. The duty gives the policy, its portion and the office. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export type UseAsked = {
   readonly project: string;
   readonly duty: string;
@@ -181,6 +185,7 @@ export type PeriodMalformed = "period_malformed";
 /** The period has a day on which this version of the policy was not in force; the refusal gives the days it was. An act
  *  of another day is counted by the version that stood then. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 export type PeriodNotInForce = "period_not_in_force";
 /** More acts come under the duty in that period than one count takes; the refusal names the bound. The period is made
  *  shorter: none is left out in silence. */
@@ -394,6 +399,7 @@ export declare const useStands: (uses: PolicyUse, mark: UseMark) => "same" | "un
  *  one that is held no more. By it whoever prepares a case knows of which acts a published edition told (`registerUses`
  *  of `slice/case-checks`). It answers at once. Internal: it applies no sight, and nobody is told what it answers. */
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
 export declare const eventsDetermined: (
   uses: PolicyUse,
   determinations: readonly DeterminationId[],

@@ -30,7 +30,7 @@ index 4d39f3821..7eb4b509a 100644
  } from "./src/state.ts";
  
  // ---- starting ----
-@@ -815,6 +817,87 @@ export const registerDeterminations: (
+@@ -815,6 +817,91 @@ export const registerDeterminations: (
    given: DeterminationsForCases,
  ) => Outcome<true, DeterminationsRegistered> = registerDeterminationsImpl;
  
@@ -61,6 +61,10 @@ index 4d39f3821..7eb4b509a 100644
 + *  case becomes public, so of two prepared at once the second is void as the first comes out. It goes by what is public
 + *  alone. Of a case, a draft or a copy of another project that isn't public nothing is said to anybody, nor that a
 + *  figure was left out for it: that would tell of a project they may not see. */
++// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
++// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
++// Open: a question to Bob stands on canon:8g2s0y (qcg4d7rms), whether a later edition may give the right numbers where
++// published ones prove wrong and the right ones single nobody out. Until he answers, what is written here stands.
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +// canon:8ghvb1 — Undetermined is a first-class answer
 +export type UsesForCases = {

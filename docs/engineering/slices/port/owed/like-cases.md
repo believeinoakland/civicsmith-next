@@ -32,6 +32,20 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 
 `substrate/time` (94,425), `substrate/organisations` (97,863) and `substrate/norms` (99,900) take nothing new. The two new packages need a key each in the canon.
 
+## Which package implements which rule
+
+For Arch; the other three of the ten rules are on [the other page](held-to.md). The contracts cite each at its items.
+
+| Rule | Package |
+|---|---|
+| `0qkhff` none stated is a member's word | `substrate/office-acts` |
+| `xp48ts` a decision isn't a rule followed | `substrate/office-acts`; `substrate/datasets` and `substrate/like-cases` keep the columns apart |
+| `gswtca` limits for an amount | `substrate/obligation-forms`, `substrate/obligations` (unit 2) |
+| `af60xm` a duty's table gives states | `substrate/datasets` (unit 3), `substrate/like-cases` |
+| `5bxtm2` among acts that have a like | `substrate/like-cases` |
+| `75fk2q` states stay inside the team | `substrate/like-cases` says which figures (`whatItTells`); the case's packages (unit 6, not yet drawn) leave them out |
+| `xw0xb7` no order of merit | `substrate/like-cases`, `slice/use-counts` |
+
 ## Units, in order
 
 1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`.

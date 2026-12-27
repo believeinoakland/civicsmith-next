@@ -42,7 +42,7 @@ index 21726254d..39cb24baa 100644
    readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
    readonly lens_misstated: CheckedLine<[], ["lens_changed"], ["lens"]>;
    readonly searched_misstated: CheckedLine<[], [], [], "prepared", false>;
-@@ -554,6 +567,20 @@ export type RestsOnLeft =
+@@ -554,6 +567,21 @@ export type RestsOnLeft =
  
  /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
  export type CaseNotice =
@@ -53,6 +53,7 @@ index 21726254d..39cb24baa 100644
 +  | { readonly notice: "use_waits"; readonly use: Id<"USE">; readonly finding: QuestionId }
 +  /** Of this count a column of people's race or the like isn't given, since that published edition, of this case or another
 +   *  of the team, told of one of its acts by such a column. The page leads there. */
++  // canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
 +  // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
 +  | {
 +      readonly notice: "use_group_not_given";

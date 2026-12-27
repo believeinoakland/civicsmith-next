@@ -31,13 +31,14 @@ index 3d83a8be9..d9be13961 100644
    MODALITIES as MODALITIESImpl,
    OCCURRENCE_STATES as OCCURRENCE_STATESImpl,
    SOURCE_KINDS as SOURCE_KINDSImpl,
-@@ -127,11 +131,38 @@ export type ObligationSource =
+@@ -127,11 +131,40 @@ export type ObligationSource =
  // canon:j6qqy8 — Trigger, of an obligation
  export type TriggerKind = "event" | "recurrence" | "date" | "source";
  
 -/** A trigger as held: an event kind and the entity its events concern; a recurrence (RFC 5545, expanded within
 +/** One limit of a condition: the money fact that states its figure, read where the source sets it, and whether an amount
 + *  of just that figure lies within (`including`), as "$50,000 or more" says and "over $50,000" doesn't. */
++// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
 +export type ConditionLimit = { readonly limit: MoneyFactId; readonly including: boolean };
 +
@@ -49,6 +50,7 @@ index 3d83a8be9..d9be13961 100644
 + *  alone to say, and nothing is ever marked by hand as outside: a case left out so might be one that is like. What
 + *  several events come to together can't be said here, nor a limit that moves by itself with an index: a new version of
 + *  the source, with its own limit, is an obligation of its own. */
++// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +// canon:j6qqy8 — Trigger, of an obligation
 +// canon:dbfx2f — An event never holds an amount; the amount is a money fact
 +export type TriggerCondition = {
@@ -72,7 +74,7 @@ index 3d83a8be9..d9be13961 100644
    | { readonly kind: "recurrence"; readonly rrule: string; readonly start: AsJson<DateTime>; readonly zone: string }
    | { readonly kind: "date"; readonly date: AsJson<DateTime> }
    | { readonly kind: "source"; readonly source: string };
-@@ -268,7 +299,11 @@ export type DateMalformed = "date_malformed";
+@@ -268,7 +301,11 @@ export type DateMalformed = "date_malformed";
  // ---- occurrences ----
  
  /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
@@ -85,7 +87,7 @@ index 3d83a8be9..d9be13961 100644
  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
  // canon:tkkqcg — State, of an occurrence
  export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
-@@ -276,13 +311,27 @@ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "disc
+@@ -276,13 +313,27 @@ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "disc
  /** The states, in the order above. */
  export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
  
@@ -114,7 +116,7 @@ index 3d83a8be9..d9be13961 100644
    | "trigger_undated"
    | "trigger_postponed"
    | "deadline_not_held"
-@@ -331,7 +380,7 @@ export type Match = {
+@@ -331,7 +382,7 @@ export type Match = {
  
  /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
   *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
@@ -123,7 +125,7 @@ index 3d83a8be9..d9be13961 100644
  export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
  
  /** The causes, in the order above. */
-@@ -356,10 +405,11 @@ export type Transition = {
+@@ -356,10 +407,11 @@ export type Transition = {
    readonly by: Actor;
  };
  
@@ -138,7 +140,7 @@ index 3d83a8be9..d9be13961 100644
  // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
  // canon:3aaev4 — "No reply came" is an occurrence's state with its search level, never stored as an event
  export type Derivation = {
-@@ -371,6 +421,7 @@ export type Derivation = {
+@@ -371,6 +423,7 @@ export type Derivation = {
    readonly statedBy?: StatedBy;
    readonly level: SearchLevel;
    readonly evidenceRead: readonly string[];
@@ -146,7 +148,7 @@ index 3d83a8be9..d9be13961 100644
  };
  
  /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
-@@ -443,7 +494,8 @@ export const amountNamed: (
+@@ -443,7 +496,8 @@ export const amountNamed: (
   *  date. `entities`: the obligor, the obligee, the body acted for, the enforcer, the observers, those the performance
   *  reaches, the one the trigger's events concern, the office a rule is counted for, the body that made a recommendation
   *  and the contract of a clause. What is named twice is in it twice. The source's own norm or clause, the money facts,
@@ -156,7 +158,7 @@ index 3d83a8be9..d9be13961 100644
  export type Named = {
    readonly passages: readonly CitedPassage[];
    readonly normsBeside: readonly NormId[];
-@@ -456,6 +508,51 @@ export type Named = {
+@@ -456,6 +510,52 @@ export type Named = {
   *  answered here too. */
  export const namedIn: (fields: ObligationFields) => Named = namedInImpl;
  
@@ -195,6 +197,7 @@ index 3d83a8be9..d9be13961 100644
 + *  Each comparison is `relate`'s of `found/calc`, so a figure that spans a limit settles nothing. Nothing is added up,
 + *  netted or converted, and no state of a figure is taken before another: which counts is for a member to say of the
 + *  facts themselves, by withdrawing a wrong one. Called wherever an event trigger's occurrences are derived. */
++// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
 +// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
 +// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
@@ -299,13 +302,14 @@ index 035702261..9976a7e2b 100644
   *  version's source is a dependency, or practice that cites no passage: either is a member's word, and nothing the
   *  record holds. A withdrawn obligation is answered as a standing one. Not in it: the entities it names, and what was
   *  done with it (matches, uses, the proposal it was adopted from). Read by `substrate/analysis`. */
-@@ -797,9 +816,21 @@ export type SourceUnread = {
+@@ -797,9 +816,22 @@ export type SourceUnread = {
    readonly code: ForeignCode | null;
  };
  
 +/** An event that would have set an occurrence running, and lies outside the trigger's condition: the key an occurrence of
 + *  it would have, what would have set it running, and the money facts that put it outside. It has no state, since nothing
 + *  was asked of it. */
++// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +export type EventOutside = {
 +  readonly key: OccurrenceKey;
 +  readonly trigger: OccurrenceTrigger;
@@ -322,7 +326,7 @@ index 035702261..9976a7e2b 100644
   *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, or whoever
   *  could see a document that one went with that, and the day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
   *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
-@@ -819,6 +850,7 @@ export type Occurrences = {
+@@ -819,6 +851,7 @@ export type Occurrences = {
    readonly to: string;
    readonly occurrences: readonly Occurrence[];
    readonly undated: readonly Occurrence[];
@@ -330,7 +334,7 @@ index 035702261..9976a7e2b 100644
    readonly unread: readonly SourceUnread[];
    readonly removed: readonly RemovedNote[];
  };
-@@ -889,9 +921,10 @@ export type OccurrenceRead = {
+@@ -889,9 +922,10 @@ export type OccurrenceRead = {
  /** Takes the handle, the call's context, an obligation's id, an occurrence's key and the instant it is read as of, and
   *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
   *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
@@ -344,7 +348,7 @@ index 035702261..9976a7e2b 100644
  // canon:4ahvgz — Every read of occurrences names the date it is read as of
  // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
  export const occurrenceAt: (
-@@ -902,7 +935,7 @@ export const occurrenceAt: (
+@@ -902,7 +936,7 @@ export const occurrenceAt: (
    Outcome<
      OccurrenceRead,
      DateMalformed | ObligationUnknown | OccurrenceUnknown | OccurrenceUnread,
@@ -353,7 +357,7 @@ index 035702261..9976a7e2b 100644
    >
  > = occurrenceAtImpl;
  
-@@ -990,7 +1023,8 @@ export const matchOccurrence: Op<
+@@ -990,7 +1024,8 @@ export const matchOccurrence: Op<
   *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
   *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
   *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
@@ -363,7 +367,7 @@ index 035702261..9976a7e2b 100644
   *  its source's in-force answer names, and the clauses a contract's period beside it cites; the consumer derives with
   *  every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
   *  public document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`,
-@@ -1055,7 +1089,8 @@ export type OverduePosition = Branded<string, "OverduePosition">;
+@@ -1055,7 +1090,8 @@ export type OverduePosition = Branded<string, "OverduePosition">;
  /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
   *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
   *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
@@ -373,7 +377,7 @@ index 035702261..9976a7e2b 100644
   *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
   *  binding reader leaves it out. Read by the slice that shows "Noticed". */
  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
-@@ -1117,7 +1152,8 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
+@@ -1117,7 +1153,8 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
   *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
   *  something it rests on is held no more, or was read in a file that gave way, is told once as withdrawn, whether or
   *  not it was withdrawn before; and an occurrence as a change recorded, where one recorded before went with such a
@@ -383,7 +387,7 @@ index 035702261..9976a7e2b 100644
  export type ObligationChanged = {
    readonly position: ObligationPosition;
    readonly obligation: ObligationId;
-@@ -1179,7 +1215,7 @@ export type SightNotWhole = "sight_not_whole";
+@@ -1179,7 +1216,7 @@ export type SightNotWhole = "sight_not_whole";
  /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
   *  obligation arising in them has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
   *  of the instant; or refuses. An event canceled owes nothing, so its occurrence is not among them, while one put off
@@ -392,7 +396,7 @@ index 035702261..9976a7e2b 100644
   *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
   *  says no more than their own `arisingIn` tells them. Read by `slice/plans`. */
  // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
-@@ -1323,17 +1359,19 @@ export type HeldUse = {
+@@ -1323,17 +1360,19 @@ export type HeldUse = {
    readonly kind: EventKind;
  };
  
@@ -414,7 +418,7 @@ index 035702261..9976a7e2b 100644
      readonly from: string | null;
      readonly to: string | null;
      readonly limit: number;
-@@ -1442,6 +1480,7 @@ export const acceptObligationsProposal: Op<
+@@ -1442,6 +1481,7 @@ export const acceptObligationsProposal: Op<
    | PassagesUnreadable
    | FactUnknown
    | AmountHeld

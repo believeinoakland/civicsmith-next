@@ -2,7 +2,7 @@ diff --git a/packages/tool/case-checker/contract.ts b/packages/tool/case-checker
 index 4043be16d..7e5cc5855 100644
 --- a/packages/tool/case-checker/contract.ts
 +++ b/packages/tool/case-checker/contract.ts
-@@ -722,9 +722,20 @@ export type RuleCheck = { readonly at: JudgedRef } & (
+@@ -722,9 +722,21 @@ export type RuleCheck = { readonly at: JudgedRef } & (
      }
  );
  
@@ -11,6 +11,7 @@ index 4043be16d..7e5cc5855 100644
 + *  again, which one of people's race or the like, and one of a table not carried, can't be. That no act was left out, and
 + *  how many the count says that it leaves out, is the team's word. */
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
++// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 +export type UseCheck = {
 +  readonly use: number;
 +  readonly agrees: boolean;
@@ -24,7 +25,7 @@ index 4043be16d..7e5cc5855 100644
   *  that file, by its path and archive, where a good one was given and used, which lowers no result; the other editions
   *  it or a determination it states rests on; and the publication checks that need the team's record, which nobody can
   *  run from the file.
-@@ -753,6 +764,7 @@ export type CaseCheck = {
+@@ -753,6 +765,7 @@ export type CaseCheck = {
    readonly findings: readonly FindingCheck[];
    readonly calculations: readonly CalculationCheck[];
    readonly rules: readonly RuleCheck[];

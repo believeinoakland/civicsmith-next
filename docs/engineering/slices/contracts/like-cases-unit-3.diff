@@ -27,7 +27,7 @@ index 72a060ea2..aae467793 100644
  // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
  // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
  // by a position. The same holds for everybody of a declaration read in a document since deleted, or in a file of it that
-@@ -36,6 +37,33 @@
+@@ -36,6 +37,35 @@
  // by who sees the document of the passage that says it, and any other is told the last one they may see. What was said
  // before is kept.
  //
@@ -56,12 +56,14 @@ index 72a060ea2..aae467793 100644
 +// left out of these cells, whose words are quotations. What was frozen stays as it was, and `frozenStands` says whether
 +// it would read otherwise now. No column has the name of an axis of money (`sumRule` of `found/calc`), so counts over
 +// one can be added.
++// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
++// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
 +// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 +//
  // Rule: what is left out of a table's cells. A telephone number and a street address are left out of a cell as the table
  // is declared, before its canonical bytes and its key are made, so whoever holds its rows has the same key. In the place
  // of each stands `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` of `found/jurisdictions`, and the words around it stay. Under a
-@@ -62,6 +90,7 @@
+@@ -62,6 +92,7 @@
  // Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
  // from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
  // away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
@@ -69,7 +71,7 @@ index 72a060ea2..aae467793 100644
  // The words by which another document says how settled its data is are judged by their own passage: where that is kept so,
  // the standing is told, and the words and the passage are `null`.
  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-@@ -106,15 +135,18 @@ import type {
+@@ -106,15 +137,18 @@ import type {
    AsJson,
    CitedPassage,
    DocumentId,
@@ -91,7 +93,7 @@ index 72a060ea2..aae467793 100644
  import {
    adoptBinding as adoptBindingImpl,
    COLUMN_ROLES as COLUMN_ROLESImpl,
-@@ -123,7 +155,6 @@ import {
+@@ -123,7 +157,6 @@ import {
    drawsFrom as drawsFromImpl,
    drawsHeld as drawsHeldImpl,
    freezeSet as freezeSetImpl,
@@ -99,7 +101,7 @@ index 72a060ea2..aae467793 100644
    readDraw as readDrawImpl,
    readMoneyIngest as readMoneyIngestImpl,
    readTable as readTableImpl,
-@@ -244,11 +275,12 @@ export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
+@@ -244,11 +277,12 @@ export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
  export type Datasets = Branded<object, "Datasets">;
  
  /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
@@ -117,7 +119,7 @@ index 72a060ea2..aae467793 100644
  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
  export type DatasetsStart = {
    readonly store: PackageStore;
-@@ -258,6 +290,10 @@ export type DatasetsStart = {
+@@ -258,6 +292,10 @@ export type DatasetsStart = {
    readonly money: Money;
    readonly time: Time;
    readonly obligations: Obligations;
@@ -128,7 +130,7 @@ index 72a060ea2..aae467793 100644
    readonly jurisdiction: JurisdictionReader;
    readonly position: PositionReader;
    readonly fence: ProjectFence;
-@@ -273,7 +309,8 @@ export type RegistrationRefused = "registration_refused";
+@@ -273,7 +311,8 @@ export type RegistrationRefused = "registration_refused";
  /** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
   *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
   *  was read of a document goes once that is expunged, or in a file of it once that gave way, a table's rows and its key
@@ -138,7 +140,7 @@ index 72a060ea2..aae467793 100644
   *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
   *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
   *  `substrate/analysis`' `startAnalysis`. */
-@@ -324,7 +361,7 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest)
+@@ -324,7 +363,7 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest)
   *  payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen only
   *  with it. It names the passage the table was read from (the sheet's range, or the whole document, also where something
   *  is left out of the sheet's name, since no passage could be found by what is left of it), of a declaration
@@ -147,7 +149,7 @@ index 72a060ea2..aae467793 100644
   *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
   *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
   *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
-@@ -357,11 +394,11 @@ export const tableStandIn: (datasets: Datasets, table: TableKey) => TableKey | n
+@@ -357,11 +396,11 @@ export const tableStandIn: (datasets: Datasets, table: TableKey) => TableKey | n
  /** One declaration of a table, by where it was read from: the passage that `bindingResolver` names of it, and when it was
   *  declared; with the table's stand-in (`tableStandIn`), by which whoever keeps something said of the table names it. */
  export type TableSource = { readonly passage: CitedPassage; readonly at: Instant; readonly standIn: TableKey };
@@ -164,7 +166,7 @@ index 72a060ea2..aae467793 100644
   *  `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was
   *  read from; whoever asks so shows none of it to anybody. */
  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-@@ -505,7 +542,8 @@ export type FigureLocale = "decimal_point" | "decimal_comma";
+@@ -505,7 +544,8 @@ export type FigureLocale = "decimal_point" | "decimal_comma";
   *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
   *  read differently is undetermined). `contacts` is there only where a member says that the telephone numbers and
   *  addresses in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
@@ -174,7 +176,7 @@ index 72a060ea2..aae467793 100644
  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
  export type Column = {
    readonly name: string;
-@@ -516,6 +554,7 @@ export type Column = {
+@@ -516,6 +556,7 @@ export type Column = {
    readonly combinedMeasure: boolean;
    readonly locale: FigureLocale | null;
    readonly contacts?: "not_personal";
@@ -182,7 +184,7 @@ index 72a060ea2..aae467793 100644
  };
  
  /** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
-@@ -525,11 +564,13 @@ export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> }
+@@ -525,11 +566,13 @@ export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> }
  
  /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
   *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
@@ -199,7 +201,7 @@ index 72a060ea2..aae467793 100644
  
  /** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
  // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-@@ -605,21 +646,22 @@ export type TableLeftOut = {
+@@ -605,21 +648,22 @@ export type TableLeftOut = {
    readonly streetsSought: boolean;
  };
  
@@ -234,7 +236,7 @@ index 72a060ea2..aae467793 100644
  // canon:tnxf4b — The removal of cited material is never silent
  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
  // canon:kv0cy9 — Table, in analysis
-@@ -643,6 +685,7 @@ export type Table = {
+@@ -643,6 +687,7 @@ export type Table = {
    readonly resolution: TableResolution;
    readonly sourceDate: SourceDate | null;
    readonly focus: Id<string> | null;
@@ -242,7 +244,7 @@ index 72a060ea2..aae467793 100644
    readonly by: Actor;
    readonly at: Instant;
  };
-@@ -657,8 +700,13 @@ export type TableOver = "table_over";
+@@ -657,8 +702,13 @@ export type TableOver = "table_over";
  export type SchemaRefused = "schema_refused";
  /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them; or,
   *  where the act names the capture and the project too, none that the call sees was declared from that capture there. A
@@ -258,7 +260,7 @@ index 72a060ea2..aae467793 100644
  // canon:p80hn5 — A fact from a public document follows that document's visibility
  export type TableUnknown = "table_unknown";
  
-@@ -776,7 +824,7 @@ export const readTable: Op<
+@@ -776,7 +826,7 @@ export const readTable: Op<
    "look"
  > = readTableImpl;
  
@@ -267,7 +269,7 @@ index 72a060ea2..aae467793 100644
   *  the last declared first, each once and as `readTable` answers it, and only those the call may see (the head's rule).
   *  One whose words are kept from the call is left out, and `membersOnly` says so; where that leaves none, it is refused as
   *  `not_a_session` (rule: what is kept inside the team).
-@@ -791,7 +839,7 @@ export const tablesHeld: Op<
+@@ -791,7 +841,7 @@ export const tablesHeld: Op<
  
  /** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
   *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table
@@ -276,7 +278,7 @@ index 72a060ea2..aae467793 100644
   *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
  // canon:tnxf4b — The removal of cited material is never silent
  export const tablesRemoved: Op<
-@@ -962,7 +1010,7 @@ export const freezeSet: Op<
+@@ -962,7 +1012,7 @@ export const freezeSet: Op<
    "authored"
  > = freezeSetImpl;
  
@@ -285,7 +287,7 @@ index 72a060ea2..aae467793 100644
   *  with the fingerprint of all the names drawn from and how many; the seed the member gave; how many; the method; the
   *  names drawn, in rank order: an id of the set; the event of a use; or, for a row of a declared table, the table's
   *  key, a colon and the number its sheet gave the row (`<key>:17`), which is that row's name wherever it is spoken of;
-@@ -988,7 +1036,7 @@ export type RecordedDraw = {
+@@ -988,7 +1038,7 @@ export type RecordedDraw = {
  /** The sample is larger than what it is drawn from, or the seed is empty; the detail carries `found/calc`'s code. */
  export type DrawRefused = "draw_refused";
  
@@ -294,7 +296,7 @@ index 72a060ea2..aae467793 100644
   *  the seed, the question each item is judged by (or `null`) and a project as focus (or `null`), and records the draw,
   *  as the caller's act: `found/calc`'s draw, which ranks every key on the SHA-256 of the seed and the key and reads no
   *  clock. The same draw again (of the same set or table, seed, size, method, question and project) answers the first
-@@ -1164,38 +1212,143 @@ export const spotCheck: Op<
+@@ -1164,38 +1214,144 @@ export const spotCheck: Op<
    "look"
  > = spotCheckImpl;
  
@@ -381,7 +383,8 @@ index 72a060ea2..aae467793 100644
 + *  freezes the held uses the caller may see, as `heldUses` of `substrate/obligations` answers them, as the caller's
 + *  act; a machine never freezes one. The uses of one provision are those of the powers it gives. More than 5,000, those
 + *  told beside among them, are refused, never frozen short. It carries no rung, on the ground of an observation. */
- // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
++// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
  // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
  // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 -export const freezeUses: Op<
@@ -419,7 +422,8 @@ index 72a060ea2..aae467793 100644
 + *  event is a row, whatever its state, but those told beside (`FrozenOf`): nobody picks the acts, which are those that
 + *  `slice/policy-use` counts. All the rest is read in the turn that writes. Over 5,000 acts, those told beside among
 + *  them, are refused. It carries no rung, on the ground of an observation. */
-+// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
++// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
++// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 +// canon:4ahvgz — Every read of occurrences names the date it is read as of
 +export declare const freezeOccurrences: Op<
 +  {
@@ -456,7 +460,7 @@ index 72a060ea2..aae467793 100644
  
  // ---- for the package that computes ----
  
-@@ -1217,6 +1370,33 @@ export type TableWhole = {
+@@ -1217,6 +1373,33 @@ export type TableWhole = {
  export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
    tableWholeImpl;
  
@@ -490,7 +494,7 @@ index 72a060ea2..aae467793 100644
  /** Takes the handle, the call's context and a set's key, and answers the set with every id, as the call sees it; or
   *  refuses. */
  export const setWhole: (datasets: Datasets, ctx: CallContext, set: SetKey) => Outcome<FrozenSet, SetUnknown> =
-@@ -1244,7 +1424,7 @@ export const drawWhole: (datasets: Datasets, ctx: CallContext, draw: DrawKey) =>
+@@ -1244,7 +1427,7 @@ export const drawWhole: (datasets: Datasets, ctx: CallContext, draw: DrawKey) =>
  export type CountedRef = { readonly table: TableKey } | { readonly set: SetKey } | { readonly draw: DrawKey };
  
  /** Why what is counted has its grade: its capture's; capped at C, a table's cells being a single machine reading; or a
@@ -499,7 +503,7 @@ index 72a060ea2..aae467793 100644
   *  nothing captured and no visit stands behind it, as behind a set, and a draw with no question or no visit. */
  // canon:8ghvb1 — Undetermined is a first-class answer
  // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
-@@ -1254,7 +1434,7 @@ export type CountedGradeWhy = "capture" | "derivation_cap" | "testimony" | "no_c
+@@ -1254,7 +1437,7 @@ export type CountedGradeWhy = "capture" | "derivation_cap" | "testimony" | "no_c
   *  for a draw that carries a question, the digest of how each thing drawn stands, which a visit can change. Its grade,
   *  with why: a set's, and a draw's with no question or no visit, undetermined (`no_capture`); a visited draw's,
   *  testimony's, naming whoever recorded its first visit. And the document a table was read from: `null` for a frozen
@@ -508,7 +512,7 @@ index 72a060ea2..aae467793 100644
  // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
  export type CountedFacts = {
    readonly fingerprint: Sha256Hex;
-@@ -1297,9 +1477,9 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
+@@ -1297,9 +1480,9 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
  /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
   *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
   *  names, what was said of its data, as whoever said it, and on the column of that name what a member said of its
@@ -521,7 +525,7 @@ index 72a060ea2..aae467793 100644
  export type TableTaking<C extends string> = {
    readonly makes:
      | { readonly table: unknown }
-@@ -1369,7 +1549,7 @@ export const takeUpTable: <C extends string>(
+@@ -1369,7 +1552,7 @@ export const takeUpTable: <C extends string>(
   *  binding, which is its table's; the money facts written from a table, which `substrate/money` tells of; and what is
   *  computed over any of these, which `analysesResting` of `substrate/analysis` tells of. It answers `null` where how
   *  something it rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and

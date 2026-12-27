@@ -11,6 +11,7 @@
 // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
 // canon:y0yphv — A signal attaches to a pattern or a transaction, never to a person
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
+// canon:xw0xb7 — Groups in a measure of what offices did stand in no order of merit
 //
 // Rule: how an act ended. Of a table of uses it is what the office decided, the column `decision`; of a table of a
 // duty's acts, how the occurrence stands, the column `state`. They are never put together. A `state` is no word on
@@ -18,6 +19,9 @@
 // evidence shows of each act. So a measure over states is for the team's own eyes, by which it sees where to look, and
 // no case, letter or filing gives one (`whatItTells`).
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
+// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 //
 // Rule: which acts are counted, and which apart. Each act of the table that has the values asked for (`within`) stands
 // in one line, the first that holds, and the numbers add up to all of them. An act in which it can't be told whether it
@@ -64,9 +68,11 @@
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 //
 // Rule: what the share of `consistency` doesn't say. Two alike cases that ended in two ways give one half, though
-// neither was treated as the other: no group of two or more can give nothing. So whoever shows it shows beside it how
+// neither was treated as the other: no group of two or more can give nothing. So whoever shows it shows before it how
 // many groups have no commonest ending and how many acts these hold (`tied`), and calls it the share that ended in the
-// commonest way of its like cases, never how alike or how fair an office was.
+// commonest way of its like cases, never how evenly or how fairly an office acts, nor that the commonest way is the
+// right one.
+// canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
 // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
 //
 // Rule: what a table's acts are. Of a duty they are all that the member who froze it saw in those days; of uses, those
@@ -218,6 +224,8 @@ export type ApartWhy =
  *  duty. This is shown before any result.
  *  The number that a calculation tells as undetermined is of its steps, and has an act twice whose day isn't told. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
 export type ActsCounted = {
   readonly all: number;
   readonly counted: number;
@@ -233,6 +241,7 @@ export type ActsCounted = {
 /** A group of like cases: its values, in the order of the columns; how many acts it has, always two or more; how many
  *  ended in each way, by the order of the endings' own list; and the commonest ending, `null` where two are equally
  *  common. */
+// canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
 export type LikeGroup = {
   readonly values: readonly string[];
   readonly acts: number;
@@ -254,6 +263,7 @@ export type ValueCounted = { readonly value: string; readonly part: number; read
  *  - `null` where no column was asked for.
  *  Every list stands in the order of the values' text, so that no order says which matters, and has the first 500, with
  *  how many `more`. */
+// canon:xw0xb7 — Groups in a measure of what offices did stand in no order of merit
 export type Behind =
   | {
       readonly like: readonly LikeGroup[];
@@ -311,6 +321,7 @@ export type ToldBy = { readonly states: boolean; readonly people: boolean };
  *  ended), and gives one of people only as the rule on them has it. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 export declare const whatItTells: (
   likeCases: LikeCases,
   ctx: CallContext,

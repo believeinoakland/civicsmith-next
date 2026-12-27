@@ -18,6 +18,7 @@
 // `substrate/obligations`, and an office that let itself or another off is held as an act of its own, a use of the power
 // to do so. Whoever shows `Decided` names the office with it, and never puts it in one column or one count with an
 // occurrence's state or a determination's outcome.
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 //
 // Rule: which act it is. An act is named as `substrate/obligations` tells it: a use by the power and the event, an
@@ -43,6 +44,7 @@
 // same document has a statement of the part standing, what was said of it before is left out. A reason that the office
 // gave only later, as in answer to a complaint, is `stated` like any other: when it was said is its document's own date,
 // which whoever shows it puts beside it, and is not held here.
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:g666ab — The machine never names an unstated reason
 //
@@ -250,6 +252,7 @@ export declare const ACT_PARTS: readonly ActPart[];
  *  decision taken back later is another act, whose event reverses this one. */
 // canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 export type Decided = "granted" | "granted_in_part" | "denied" | "imposed" | "not_imposed" | "other";
 
 /** The decisions, in the order above. */
@@ -312,6 +315,7 @@ export type NoneStated = {
 
 /** How a part stands for the call (rule: how a part of an act stands). */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
 export type PartRead<P extends ActPart = ActPart> =
   | { readonly is: "stated"; readonly statements: readonly Extract<Statement, { readonly part: P }>[] }
   | { readonly is: "none_stated"; readonly read: readonly NoneStated[] }
@@ -363,6 +367,7 @@ export type ActUnread = "act_unread";
 /** A decision, or a waiver's terms, are given of an occurrence, which takes a reason alone (rule: what an office decided
  *  is never whether a rule was followed). */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 export type PartNotOfOccurrence = "part_not_of_occurrence";
 /** A waiver's terms are given of a use whose event is no waiver, as the call sees its kind. */
 export type NotAWaiver = "not_a_waiver";
@@ -419,6 +424,7 @@ export declare const stateOfAct: Op<
  *  part. The document must be released for use. Rung: reversible, by `withdrawStatement`. */
 // canon:g666ab — The machine never names an unstated reason
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
 export declare const stateNoneOfAct: Op<
   { readonly act: unknown; readonly part: string; readonly document: string },
   NoneStated,
@@ -470,6 +476,7 @@ export declare const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readon
 /** A statement proposed from a document: the act, what is said of the part, the source's words, their passage, and why
  *  it is taken for that. That a document states none is never proposed: it is a member's word on what they read. */
 // canon:g666ab — The machine never names an unstated reason
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
 export type StatementProposal = {
   readonly act: ActAsked;
   readonly says: StatedPart;
