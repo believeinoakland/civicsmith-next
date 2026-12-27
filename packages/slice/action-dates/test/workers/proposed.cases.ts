@@ -9,6 +9,7 @@ import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   type ActionProposal,
   acceptForAction,
+  actionHistory,
   askAboutAction,
   beforeStarting,
   clocks,
@@ -143,6 +144,16 @@ export const Cases = casesObject({
     } as const;
     assert.equal(await w.refused("cy", expungeFromAction, gone), "nothing_there");
     assert.equal((await w.done("bo", acceptForAction, taken)).action.tier.stated, "file_with_caution");
+
+    // That one was removed is told to the same alone, and no place skipped in the next act's id tells of it.
+    const next = (await w.done(AI, proposeForAction, sent)).proposal ?? assert.fail();
+    await w.done("bo", expungeFromAction, { ...gone, what: [{ proposal: next }] });
+    await w.done("bo", expungeFromAction, { ...gone, what: [{ proposal: own }] });
+    const removed = async (who: Who) =>
+      (await w.done(who, actionHistory, { action, after: null, limit: 50 })).items
+        .filter(({ did }) => did === "expunged")
+        .map(({ act }) => act.split(".")[1]);
+    assert.deepEqual([await removed("bo"), await removed("cy")], [["00000001", "00000001"], ["00000001"]]);
   },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

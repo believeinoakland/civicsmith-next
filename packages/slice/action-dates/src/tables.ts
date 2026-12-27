@@ -46,7 +46,8 @@ export const CLOCK = table(
 /** What was done to a date, in the order done: that it was stated; that it was settled (`as_what`: `met`, with its day,
  *  `waived` or `open`), of which the last says how it is kept; that its passing was told, by nobody, with the latest day
  *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
- *  words the history shows for it. */
+ *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
+ *  that project proposed; `NULL` for every other act. */
 export const DEED = table(
   "deed",
   (t) => [
@@ -54,7 +55,7 @@ export const DEED = table(
     sql`CREATE INDEX ${t}_by_action ON ${t} (action)`,
     sql`CREATE INDEX ${t}_by_clock ON ${t} (clock)`,
   ],
-  { key: ["act"] },
+  { key: ["act"], migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }] },
 );
 /** Everything a member wrote, by the act and its slot. A row that is gone was expunged, and reads so wherever its slot
  *  is named. */
