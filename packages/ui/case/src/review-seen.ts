@@ -8,7 +8,6 @@ import type { Ground } from "./removing.ts";
 
 type Copy = Answer<"readReviewCopy">;
 export type ReviewCopy = Copy["copy"];
-type Item = Answer<"inboxItem">;
 
 export type Reads = {
   readonly standing: Answer<"projectStanding">;
@@ -22,7 +21,7 @@ export type Reads = {
   readonly draft?: Answer<"readDraft">;
   readonly grants?: Answer<"grants">;
   readonly comments?: Answer<"commentsOnDraft">;
-  readonly waiting?: Beside<Answer<"readFeed">, Item>;
+  readonly waiting?: Answer<"readingsWaiting">;
 };
 /** A link just made: whose it is, until when it works, and the whole of it, which no read answers again. */
 type LinkMade = { readonly address: string; readonly recipient: string | null; readonly lastDay: string | null };
@@ -30,6 +29,7 @@ export type Memory = {
   readonly draftsOn: Turned;
   readonly grantsOn: Turned;
   readonly commentsOn: Turned;
+  readonly waitingOn: Turned;
   readonly link: LinkMade | null;
   readonly file: { readonly name: string; readonly text: string } | null;
   /** The items of the inbox that hold the same words as something just removed here. */
@@ -44,6 +44,7 @@ export const NOTHING: Memory = {
   draftsOn: [],
   grantsOn: [],
   commentsOn: [],
+  waitingOn: [],
   link: null,
   file: null,
   stillInInbox: [],
@@ -57,16 +58,6 @@ export type ReviewView = ScreenView<Reads, Memory>;
 /** The most one read of a list gives; and of how many drafts, those that changed last, the links are read. */
 export const MOST = 200;
 export const DRAFTS = 20;
-
-/** The items of the inbox that a page of the feed says a reader sent on this draft. */
-// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-export const waitingIn = ({ items }: Answer<"readFeed">, draft: string) =>
-  items.flatMap(({ kind, subject, basis, summary }) => {
-    const item = basis.rests.find((one) => one.kind === "inbox_item")?.id;
-    return kind === "review_reading_waits" && subject.id === draft && item !== undefined
-      ? [{ item, code: summary.code, recipient: summary.values.recipient ?? null }]
-      : [];
-  });
 
 export function asks({ subject, within }: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = subject ?? "";
@@ -88,8 +79,8 @@ export function asks({ subject, within }: Address, memory: Memory): { readonly [
       comments: refreshed(
         look(OPS.commentsOnDraft, { project, draft: within, after: pageAt(memory.commentsOn), limit: MOST }),
       ),
-      waiting: each(look(OPS.readFeed, { order: "raised", class: "to_do", after: null, limit: MOST }), (page) =>
-        waitingIn(page, within).map(({ item }) => look(OPS.inboxItem, { item })),
+      waiting: refreshed(
+        look(OPS.readingsWaiting, { project, draft: within, after: pageAt(memory.waitingOn), limit: MOST }),
       ),
     }),
   };

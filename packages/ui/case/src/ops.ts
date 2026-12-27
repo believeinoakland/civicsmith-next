@@ -33,7 +33,6 @@ import type * as renditions from "@civicsmith/slice-renditions";
 import type * as copies from "@civicsmith/slice-review-copies";
 import type * as success from "@civicsmith/slice-success-records";
 import type * as time from "@civicsmith/substrate-time";
-import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
@@ -193,12 +192,12 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "grantReview"
     | "grants"
     | "readReviewCopy"
+    | "readingsWaiting"
     | "recordReading"
     | "revokeReview"
   > &
   Pick<typeof success, "outcomesCarried"> &
-  Pick<typeof time, "timeline"> &
-  Pick<typeof feed, "readFeed">;
+  Pick<typeof time, "timeline">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
@@ -307,7 +306,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readDocket: opRef("read_docket"),
   readDocketNow: opRef("read_docket_now"),
   readDraft: opRef("read_case_draft"),
-  readFeed: opRef("read_feed"),
   readFiling: opRef("read_filing"),
   readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
@@ -317,6 +315,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readReviewCopy: opRef("read_review_copy"),
   readText: opRef("read_text"),
   readyEvidence: opRef("ready_evidence"),
+  readingsWaiting: opRef("readings_waiting"),
   recordReading: opRef("record_review_reading"),
   registerOwnKey: opRef("register_own_key"),
   reports: opRef("reports"),
