@@ -54,8 +54,9 @@ export function editionOf(
 /** Whom an edition names that a response can be from as its subject, in its own words, once each. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export function subjectsOf(signed: SignedCase): readonly string[] {
-  const offices = signed.chain.flatMap(({ againstOffice }) => againstOffice?.office ?? []);
-  return [...new Set([...offices, ...signed.people.map(({ name }) => name)])];
+  const against = signed.chain.flatMap(({ againstOffice }) => againstOffice?.office ?? []);
+  const judged = signed.determinations.map(({ act }) => act.office);
+  return [...new Set([...against, ...judged, ...signed.people.map(({ name }) => name)])];
 }
 /** Whether any text of the edition holds the name whole, and not as a part of a longer word. */
 function names(signed: SignedCase, name: string): boolean {

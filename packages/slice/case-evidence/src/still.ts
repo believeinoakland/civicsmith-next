@@ -10,7 +10,7 @@ import { observationsNamed } from "@civicsmith/slice-content";
 import { carriageLapsed } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { standingOf } from "./credit.ts";
-import { observationExpunged } from "./gone.ts";
+import { goneFor, isLimited, observationExpunged } from "./gone.ts";
 import { CASE_PREPARATION_PAGE_MAX } from "./limits.ts";
 import {
   coverMark,
@@ -23,7 +23,7 @@ import {
   showsMarks,
   sourceMark,
 } from "./pins.ts";
-import { behindOf, isObservation, vouching } from "./reach.ts";
+import { behindOf, isObservation, seesMaterial, vouching } from "./reach.ts";
 import { sourceHere } from "./said.ts";
 import { runIn, type State } from "./state.ts";
 import { CREDIT_SHOWN, EXPUNGED, MOVED } from "./tables.ts";
@@ -41,6 +41,14 @@ function isRemoved(state: State, ctx: CallContext | null, id: Id<string>): boole
   if (documentFacts(capturing, [id])[0] == null) return true;
   const use = useOf(safety, ctx ?? whole(), id, null);
   return use.ok && use.value.use === "held";
+}
+
+/** A document or an observation as a call is told of it: `null` for one it may not see, nor could have before it was
+ *  removed. An observation's removal tells no readers. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function namedTo(state: State, ctx: CallContext | null, id: Id<string>): Id<string> | null {
+  if (ctx === null || seesMaterial(state, ctx, id)) return id;
+  return (isObservation(id) ? observationExpunged(state, id) : goneFor(state, ctx, id)) ? id : null;
 }
 
 /** What of a source's telling stands no longer, in the sight of the member who prepared the case. */
@@ -64,6 +72,7 @@ function sourceLapsed(
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function stillIn(
   state: State,
   ctx: CallContext | null,
@@ -71,10 +80,16 @@ export function stillIn(
   pins: readonly C.EvidencePins[],
 ): ReturnType<typeof C.evidenceStill> {
   const lapsed: Lapsed[] = [];
+  const add = (why: Lapsed["why"], id: Id<string>) => lapsed.push({ why, material: namedTo(state, ctx, id) });
   let untold = false;
   for (const { made, materials, credits } of pins.map(readPins)) {
-    const removed = new Set(materials.map(({ material }) => material).filter((id) => isRemoved(state, ctx, id)));
-    for (const material of removed) lapsed.push({ why: "material_removed", material });
+    // A member may limit a document to projects once it is in a held case, and one that no finding cites goes no more.
+    const removed = new Set(
+      materials
+        .filter(({ material, uncited }) => isRemoved(state, ctx, material) || (uncited && isLimited(state, material)))
+        .map(({ material }) => material),
+    );
+    for (const material of removed) add("material_removed", material);
     const held = materials.filter(({ material }) => !removed.has(material));
 
     const documents = held.filter(({ material }) => !isObservation(material));
@@ -86,11 +101,11 @@ export function stillIn(
         .map(({ material, copy, container }) => ({ document: material, copy, container })),
       sinceOf(state, draft.project, made),
     );
-    for (const material of moved) lapsed.push({ why: "copy_changed", material });
+    for (const material of moved) add("copy_changed", material);
     for (const { material, cover, knows, beside } of held) {
       const isOther = beside.some((one) => coverMark(state, draft, one.document) !== one.cover);
-      if (isOther || coverMark(state, draft, material) !== cover) lapsed.push({ why: "cover_changed", material });
-      if (knowsMark(state, draft, material) !== knows) lapsed.push({ why: "source_changed", material });
+      if (isOther || coverMark(state, draft, material) !== cover) add("cover_changed", material);
+      if (knowsMark(state, draft, material) !== knows) add("source_changed", material);
     }
     for (const one of credits.filter((credit) => !creditStill(state, draft, credit))) {
       const named = pinnedOf(state, draft, one);

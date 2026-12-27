@@ -1,7 +1,11 @@
 // What a reader is shown whom a published case alone lets in, and what a member is shown of actions before they open one.
 import assert from "node:assert/strict";
+import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, project } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-actions";
 import {
   attachAction,
@@ -13,7 +17,7 @@ import {
   takeUpEscalation,
 } from "../../contract.ts";
 import { answered, attached, attaching, dated, recorded, started } from "./actions.ts";
-import { breach, open, WHY } from "./breaches.ts";
+import { breach, judgedAnew, open, WHY } from "./breaches.ts";
 import { world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -75,6 +79,37 @@ export const Cases = casesObject({
     const all = { project: null, determination: null, stage: null, state: null, after: null, limit: 9 };
     assert.deepEqual((await w.done("dee", escalations, all)).items, []);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "whoever is shown a breach is told what went of what a norm of it rests on, though a later determination leaves that norm out":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const { document: letter } = await bring(w, "To the league: your circular says that the rule stands.");
+      const one = await breach(w, MINE);
+      const source = { document: letter, extent: paragraph(0) };
+      const known = { norm: one.norm, through: "2024-12-31", source, reason: "It says so." };
+      await w.done("ann", recordKnownThrough, known);
+      const before = async (determination: string, who: "ann" | "dee" = "ann") =>
+        (await w.done(who, beforeEscalating, { determination })).facts?.removed;
+      const { escalation } = await open(w, one.determination);
+      const page = async (who: "ann" | "dee" = "ann") =>
+        (await w.done(who, readEscalation, { escalation })).escalation.removed;
+      assert.deepEqual([await before(one.determination), await page()], [[], []]);
+
+      const note = [await passageGone(w, letter)];
+      assert.deepEqual([await before(one.determination), await page()], [note, note]);
+      const { opened, tells } = aboveOf(w);
+      opened.set(MINE, "team");
+      assert.deepEqual([await before(one.determination, "dee"), await page("dee")], [note, note]);
+      tells.add(letter);
+      assert.deepEqual([await before(one.determination, "dee"), await page("dee")], [[], []]);
+
+      // Nothing shows the norm that is left out kept, so it is pursued still; the new determination is of the other alone.
+      const later = await judgedAnew(w, one, { vote: "noncompliant" });
+      assert.deepEqual([await before(later), await page()], [[], note]);
+    },
 
   // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
   // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
