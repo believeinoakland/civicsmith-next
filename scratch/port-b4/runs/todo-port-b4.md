@@ -89,3 +89,8 @@
 - 951 third reading (read951c.md): worse than main in 3 (lost neighbours); third mender started; then short reading of the diff, merge
 - 967 second reading (read967b.md): its reader now applies its own tried mends (1-6); then I read the diff and merge (n5ebpyxhx)
 - 935 JOINED claude/sm-23-g cbaf43f00 (join/handon.md, pr.md). 24 packages don't hand the note on
+- 935 PLAN (told Arch #17): h1 (norm-binding, judgments, money-sums, contracts, obligations + same-millisecond in time/judgments/calendar/contracts) started; h2 (law, analysis, calendar, standards, interest-checks) next free place; both off sm-23-g; join, whole blind reading, land. AFTER: slices + pages (h3..), notices on each; registerSentLetters not called on main before
+- 01:19 Arch #17 AGREES to the split. Conditions: (1) app/plane doesn't call registerSentLetters until the last hand-on is on main; that call = a small PR of its own, MINE, with a flaw notice on app/plane naming what it waits for; (2) a test in 935 that removePassage refuses every document while nothing is registered (there already?); (3) 935's description says plainly the act isn't available to a member yet, and why. SECOND PART STARTS AT ONCE on claude/sm-23-g: slices MINE (contradiction too), Port #24 takes the six page packages. slice/filings lands without the call.
+- Next places: h2; then h3 prep (notices on each package + app/plane; split of slices into units of <=5: determinations first)
+- condition (2) MET: intake/withholding test/workers/passages.cases.ts 'nothing is taken ... nothing at all while nobody says which those are' (name it in 935's description)
+- 965 second mend cb9209c14; THIRD reading started -> read965c.md; then 967+971 in (left.md two holdsFiles lines), land
