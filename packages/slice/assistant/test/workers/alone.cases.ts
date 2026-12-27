@@ -214,8 +214,25 @@ export const Cases = casesObject({
     w.clock.advance(21 * MINUTE);
     await w.settle();
     assert.deepEqual([kept(waits).work?.state, kept(waits).work?.picked], ["working", "AIACCT-other"]);
-    assert.deepEqual(kept(waits).work?.agreed, [ann]);
+    assert.deepEqual(kept(waits).work?.pickedPayer, ann);
     await ordered(waits);
+    // One whose provider is back as the instant comes stays where it was, and who would have paid is asked again.
+    const early = await begin();
+    assert.deepEqual(await desk.next(held(early), null), { halt: true });
+    await w.done("ann", answerRunWait, {
+      run: early,
+      answer: { moveAt: at(w.clock.now() + MINUTE), to: "AIACCT-other" },
+    });
+    let agreedTo: unknown = null;
+    w.paying.now.refuses = ({ instead, agreed }) => {
+      if (instead !== null) return { code: "pick_not_open" };
+      agreedTo = agreed;
+      return null;
+    };
+    w.clock.advance(2 * MINUTE);
+    await w.settle();
+    await ordered(early);
+    assert.deepEqual([agreedTo, kept(early).work?.picked, kept(early).work?.pickedPayer], [[], null, null]);
     w.paying.now.refuses = () => down;
     const back = await begin();
     assert.deepEqual(await desk.next(held(back), null), { halt: true });

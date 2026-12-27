@@ -30,7 +30,7 @@ import { type Answer, accept, type Judged, passOn, refuse } from "./outcome.ts";
 import { type Formed, formedBy } from "./pairing.ts";
 import { Reads } from "./reads.ts";
 import { askedOf, isTeams } from "./sides.ts";
-import { ActsState, actRefused } from "./state.ts";
+import { ActsState, actRefused, positionRefused } from "./state.ts";
 
 type Worded = SideShown & { readonly words: string };
 /** The pair a key forms for the call now of two sides as they were asked for, with what each says; `null` where it
@@ -135,7 +135,8 @@ async function isSeenIn(
   project: Id<string> | null,
   asked: Asked,
 ): Promise<boolean> {
-  const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false };
+  const { keptAway = [] } = ctx.sight;
+  const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false, keptAway };
   const alone = { ...ctx, sight } as unknown as CallContext;
   if ("candidate" in asked)
     return candidateToActOn(state.given.acting, alone, { candidate: asked.candidate, forAnyone: true }) !== null;
@@ -143,12 +144,13 @@ async function isSeenIn(
   for (const pair of asked.pairs) if ((await formedBy(reads, pair, true)) === null) return false;
   return true;
 }
-/** The project a request concerns: the first of the member's in whose sight alone all it names is there; `null` where it
+/** The project a request concerns: the first that the member has joined in whose sight alone all it names is there; `null` where it
  *  is in none's, or where no one project is enough. */
 export async function concernedBy(state: ActsState, ctx: CallContext, asked: Asked): Promise<Id<string> | null> {
   const { projects } = ctx.sight;
   if (projects === "all" || (await isSeenIn(state, ctx, null, asked))) return null;
-  for (const project of projects) if (await isSeenIn(state, ctx, project, asked)) return project;
+  for (const project of projects)
+    if (positionRefused(state, ctx, project) === null && (await isSeenIn(state, ctx, project, asked))) return project;
   return null;
 }
 export const mayHandOver: typeof C.mayHandOver = (acts, ctx, project, asked) =>

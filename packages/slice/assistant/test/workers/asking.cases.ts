@@ -618,6 +618,9 @@ export const Cases = casesObject({
         [PART_USES.investigate, uses].map((all) => all.includes("propose_guide")),
         [false, true],
       );
+      // Nor is one taken over the record that no run there could read.
+      w.now.concerns.set("LINE-1", { project: null, limitedTo: [TIPS] });
+      assert.equal(await take(request({ subject: "LINE-1" as Id<string> })), "request_absent");
       const back = request();
       w.now.keptBack.add(back.id);
       assert.equal(await take(back), "request_absent");

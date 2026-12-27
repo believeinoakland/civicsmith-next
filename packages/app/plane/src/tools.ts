@@ -147,6 +147,14 @@ const itemsOf = (answer: Json): readonly Json[] => (Array.isArray(answer) ? answ
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const ofRegisters = <T>(...given: readonly T[]): readonly T[] => (REGISTERS_WAIT.assisted === null ? given : []);
 
+/** Whether a test that an AI passes measures how it judges pairs and names respects. `found/ai-gate` has items for
+ *  neither yet, so `measuredAtJudging` of `slice/assistant` tells of none, and whatever a run judged would be refused
+ *  (`judge_untested`) once its AI was paid for. */
+const IS_JUDGING_MEASURED: boolean = false;
+/** What of judging pairs is given: nothing until that is measured. A member judges meanwhile. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGING_MEASURED ? given : []);
+
 // ---- what only looks ----
 
 /** Which ops the looks of each part are given: what that part needs, and no more, since each is told to the AI again at
@@ -253,7 +261,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
 };
 /** What comes with one kind of work alone, whose judge sees nothing else. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
-const WITH_ITS_WORK: readonly unknown[] = [pairsToJudge];
+const WITH_ITS_WORK: readonly unknown[] = ofJudging<unknown>(pairsToJudge);
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
@@ -505,9 +513,11 @@ const PROPOSALS: readonly Proposal[] = [
     listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) })),
     { ofProject: madeFor("place", "project") },
   ],
-  // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
-  [proposeJudgment, "propose_judgment", null],
-  [recommendRespects, "propose_judgment", listed(openRecommendations)],
+  ...ofJudging<Proposal>(
+    // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
+    [proposeJudgment, "propose_judgment", null],
+    [recommendRespects, "propose_judgment", listed(openRecommendations)],
+  ),
   [proposeComparison, "propose_comparison", listed(openComparisons, undefined, compared), { ofProject: forProject }],
   [
     proposeDrafting,

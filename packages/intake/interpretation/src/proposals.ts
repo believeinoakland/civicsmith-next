@@ -48,13 +48,21 @@ type Purpose = C.PartsToInterpret["for"];
 
 // ---- asking for one ----
 
-/** What a request concerns, by which whoever works on it knows over what: the project it is for; or its question, which
- *  may be kept to one, unless the document itself is, and then only the document tells which. */
+/** What a request concerns, by which whoever works on it knows over what: the project it is for; or, where its question
+ *  and the document are both limited to projects, the first of the caller's that sees both; or else whichever of the two
+ *  is limited, the question where neither is. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
-function concernedBy(state: State, { document, for: purpose }: C.ReadingWork): Id<string> {
+function concernedBy(state: State, ctx: CallContext, { document, for: purpose }: C.ReadingWork): Id<string> {
   if (purpose?.project != null) return purpose.project;
-  const isLimited = wholeRestriction(state.given.record, document as Id<string>) !== null;
-  return purpose?.question != null && !isLimited ? purpose.question : (document as Id<string>);
+  const read = document as Id<string>;
+  const question = purpose?.question ?? null;
+  if (question === null) return read;
+  const { record } = state.given;
+  const [ofRead, ofQuestion] = [wholeRestriction(record, read), wholeRestriction(record, question)];
+  if (ofRead === null) return question;
+  const { projects } = ctx.sight;
+  const both = ofQuestion?.filter((one) => ofRead.includes(one) && projects !== "all" && projects.includes(one)) ?? [];
+  return both[0] ?? read;
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -82,7 +90,7 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
     );
     return accept(true);
   });
-  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, concernedBy(state, work), request);
+  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, concernedBy(state, ctx, work), request);
   if (!taken.ok) {
     state.transact(ctx, (tx) => {
       runIn(tx, sql`DELETE FROM ${READING_ASK} WHERE request = ${request}`);

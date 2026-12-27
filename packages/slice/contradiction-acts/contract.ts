@@ -437,7 +437,7 @@ export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, J
  *  for is so since, the assistant is answered as of a pair that was never formed: `pairsToJudge` gives `null`, and its
  *  judgment is refused as `pair_unformed`. The request itself, which names the pair and its key, is as it was made:
  *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. It concerns the first
- *  project of the member's in which alone all the pairs can be seen whole, and none where they can be in none, or where
+ *  project that the member has joined in which alone all the pairs can be seen whole, and none where they can be in none, or where
  *  no one project is enough: no run then sees them all, and the member does it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -608,7 +608,8 @@ export const askForRespects: Op<
   | ForeignCode,
   "authored"
 > = askForRespectsImpl;
-/** Takes the handle, the context of the member's call that hands a request on, the project that whoever works on it will
+/** Takes the handle, the context of the member's call that hands a request on, whose sight says which projects keep their
+ *  material from whoever works on it (`keptAway` of `Sight` of `kernel/ops`), the project that these will
  *  see alone, or `null` for none, and what the request of `askForJudgments` or of `askForRespects` asks
  *  (`WorkRequest.ask` of `kernel/work`), and returns whether, in that project's sight or in none's, every pair in it is
  *  one that `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
@@ -623,7 +624,8 @@ export const mayHandOver: (
   asked: { readonly pairs: readonly PairAsked[] } | { readonly candidate: string },
 ) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
- *  respects recommended again for one candidate are held once. The assistant's is held only where its AI has
+ *  respects recommended again for one candidate are held once; where a member recommended them, or has decided on them,
+ *  the assistant is answered `null`, since nothing is held of it. The assistant's is held only where its AI has
  *  passed the test for it. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts

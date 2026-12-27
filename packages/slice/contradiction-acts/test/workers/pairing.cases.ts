@@ -356,12 +356,12 @@ export const Cases = casesObject({
         return [w.requests.at(-1)?.subject, ...(await Promise.all(may))];
       };
       /** Two documents that a question sets against each other, both of the project named. */
-      const pairIn = async (project: typeof MINE | null, office: string) => {
+      const pairIn = async (project: typeof MINE | null, office: string, also: readonly (typeof MINE)[] = []) => {
         const [paid, owes] = [
           await w.read(`The ${office} office paid.\n`),
           await w.read(`The ${office} office owes.\n`),
         ];
-        if (project !== null) await w.limit(paid, [project]);
+        if (project !== null) await w.limit(paid, [project, ...also]);
         const question = await w.open("Did it pay?", { project });
         await w.cite(question, { document: paid, place: PARA(0) });
         await w.cite(question, { document: owes, place: PARA(0) }, { role: "cuts_against" });
@@ -371,6 +371,12 @@ export const Cases = casesObject({
       const open = await pairIn(null, "harbor");
       assert.deepEqual(await goesTo([open]), [null, true, true, true]);
       assert.deepEqual(await goesTo([open, await pairIn(MINE, "pier")]), [MINE, false, false, true]);
+      // Limited to another project too whose material is kept from AI, a side is there for no run.
+      const both = await pairIn(MINE, "quay", [TIPS]);
+      const ann = await w.as("ann");
+      const kept = { ...ann, sight: { ...ann.sight, keptAway: [TIPS] } } as typeof ann;
+      const may = [ann, kept].map((ctx) => C.mayHandOver(w.acts, ctx, MINE, { pairs: [both] }));
+      assert.deepEqual(await Promise.all(may), [true, false]);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

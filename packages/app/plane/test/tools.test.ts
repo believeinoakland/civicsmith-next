@@ -134,7 +134,6 @@ test("a proposal is made for its run's project and no other, wherever its form n
   assert.deepEqual(made("propose_step", onQuestions), onQuestions);
   const parts = (project: string) => ({ proposes: { of: "parts", for: { question: null, project } } });
   assert.deepEqual(made("propose_reading", parts(OTHER)), parts(PROJECT));
-  assert.equal(tool("propose_judgment").proposes?.ofProject, null);
 });
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

@@ -7,7 +7,7 @@ import { type Fetching, registerMandateReader } from "@civicsmith/intake-fetch";
 import { type Gathering, registerRunReader } from "@civicsmith/intake-gathering";
 import { askForReading, READING_WORK, type ReadingWork } from "@civicsmith/intake-interpretation";
 import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withholding";
-import type { PositionReader } from "@civicsmith/kernel-authority";
+import type { KeepAwayReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
 import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
@@ -101,7 +101,7 @@ import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import type { Known } from "./named.ts";
-import { ofRegisters } from "./tools.ts";
+import { ofJudging, ofRegisters } from "./tools.ts";
 
 /** A kind of work, whatever it asks and proposes, with the part of the assistant that it is. */
 const work = (part: WorkTaken["part"], ...kinds: readonly unknown[]): readonly WorkTaken[] =>
@@ -126,8 +126,10 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
   ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
-  judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
-  judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
+  ...ofJudging(
+    judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
+    judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
+  ),
 ];
 
 /** The fields a draft may be made for, each an argument of the act that keeps its words. A field that states a member's
@@ -266,20 +268,24 @@ export function explorersOf(given: {
   };
 }
 
-/** Whether a request may be handed over now, to a run that sees one project alone or none: what is to be judged must be
- *  there for it, and a document to be read, with the question it is read for. Every other package's request concerns
- *  the very thing its work is of. */
+/** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
+ *  to a project whose material is kept from AI too: what is to be judged must be there for it, and a document to be
+ *  read, with the question it is read for. Every other package's request concerns the very thing its work is of, which
+ *  the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+// canon:hjk254 — The assistant never reads material under a keep-away limit
 export const handOverJudge =
-  (acts: ContradictionActs, record: RecordHold): AssistantStart["mayHandOver"] =>
+  (acts: ContradictionActs, record: RecordHold, kept: KeepAwayReader): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
+    // Where it can't be read what is kept, the assistant refuses the request itself.
+    const keptAway = kept()?.projects ?? [];
+    const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
     if (kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name)
-      return mayHandOver(acts, ctx, project, ask as unknown as Parameters<typeof mayHandOver>[3]);
+      return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
     if (kind !== READING_WORK.name) return true;
     const { document, for: purpose } = ask as unknown as ReadingWork;
-    const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false };
-    const alone = { ...ctx, sight } as unknown as CallContext;
+    const alone = under({ projects: project === null ? [] : [project], skeleton: [], administers: false });
     return [document, purpose?.question ?? null].every(
       (one) => one === null || heldAndVisible(record, alone, one as Id<string>).ok,
     );

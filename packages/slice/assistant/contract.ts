@@ -933,9 +933,9 @@ export const stopRun: Op<
 /** What a member answers a run that waits: `accept` what it would take, as `quoteRun` showed it for the request;
  *  `agree` that an owner pays; `told`, once they were told of a recipient (`slice/ai-accounts` keeps that); `pick`
  *  another account while a provider is down; `moveAt` an instant, if it is still down then, to another account whose
- *  recipient they were told of and that is their own or `payerAgreed`, else `payer_not_agreed`: as the run moves, its
- *  owner is one the member agreed may pay, so that nothing is left to ask. To wait is to answer nothing, and to go on
- *  without AI is `stopRun`. */
+ *  recipient they were told of and that is their own or `payerAgreed`, else `payer_not_agreed`: once the run moves, and
+ *  only while that account serves in place of the one that is down, its owner is one the member agreed may pay, so that
+ *  nothing is left to ask. To wait is to answer nothing, and to go on without AI is `stopRun`. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type WaitAnswered =
@@ -1391,8 +1391,10 @@ export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = 
 
 /** Takes the handle, and returns the assistant's route. It keeps the request and opens for it, in the member's own
  *  call, a run that waits until the member has seen what it would take and accepts (`RunWait`'s `estimate`); or
- *  refuses, by a code of `StartCode`. The run is over the question or the project that the request concerns, and over
- *  the team's record where it concerns neither. A request given again keeps the run it has. What it asks is held here,
+ *  refuses, by a code of `StartCode`. The run is over the question or the project that the request concerns, one the
+ *  member has joined where there are several, and over the team's record where it concerns neither. Where such a run
+ *  could not read what the request concerns it is `request_absent`, before anything is paid for. A request given again
+ *  keeps the run it has. What it asks is held here,
  *  with the run. Beside this, the one act that starts a run for work a package asks for is a member's recording a reply
  *  (`replyRuns`). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
