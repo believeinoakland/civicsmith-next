@@ -26,15 +26,15 @@ import type {
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
+import { oneEach } from "./matched.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
-import { oneEach } from "./matched.ts";
 import { accept, refuse } from "./outcome.ts";
-import { listRemoved, passagesRemoved } from "./removed.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
+import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";

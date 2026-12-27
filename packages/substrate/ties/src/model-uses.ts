@@ -28,7 +28,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     args: record("The document.", { document: text("The document's id."), limit: limit(2000) }),
   },
   overlaps: {
-    purpose: "Find where two people overlap, such as a shared employer or board, at a moment. `removed` names a letter from which something an overlap may rest on was removed, and the day: say so.",
+    purpose:
+      "Find where two people overlap, such as a shared employer or board, at a moment. `removed` names a letter from which something an overlap may rest on was removed, and the day: say so.",
     args: record("The two people and the moment.", {
       a: text("One person's entity id."),
       b: text("The other's."),

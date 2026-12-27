@@ -40,7 +40,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     }),
   },
   check_citations: {
-    purpose: "Judge each court citation a text makes: whether it is well formed and what it names. `removed` names a letter from which something of a judgment it names was removed, and the day: say so.",
+    purpose:
+      "Judge each court citation a text makes: whether it is well formed and what it names. `removed` names a letter from which something of a judgment it names was removed, and the day: say so.",
     args: record("The text.", { text: text("The text whose citations are judged, at most 100,000 characters.") }),
   },
   read_judgment: {

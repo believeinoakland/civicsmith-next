@@ -699,7 +699,10 @@ test("what owners tell went at the nodes walked on from is told once for each le
       holds: [held("r1", "link", A, B), held("r2", "link", B, C), held("r3", "link", C, D)],
       removed: (_ctx, { node, kinds }) => {
         asked.push([node, kinds]);
-        const told = { [A]: [note("L2", "2026-03-01")], [B]: [note("L1", "2026-01-01"), note("L2", "2026-04-01")] };
+        const told: Readonly<Record<string, readonly ReturnType<typeof note>[]>> = {
+          [A]: [note("L2", "2026-03-01")],
+          [B]: [note("L1", "2026-01-01"), note("L2", "2026-04-01")],
+        };
         return told[node] ?? (node === C ? [note("L3", "2026-05-01")] : []);
       },
     },
