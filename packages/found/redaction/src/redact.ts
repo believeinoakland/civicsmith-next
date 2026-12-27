@@ -9,7 +9,7 @@ import { redactOffice } from "./office.ts";
 import { redactPdf } from "./pdf/redact.ts";
 import { redactPicture } from "./picture.ts";
 import { checkPlaces } from "./places.ts";
-import { Refused, unreadable } from "./refusal.ts";
+import { HELD_MOST, Refused, Room, unreadable } from "./refusal.ts";
 import { redactText } from "./text.ts";
 import { type Copy, Passages } from "./words.ts";
 
@@ -45,6 +45,7 @@ export async function redactFile(
       case "xml":
       case "html":
       case "delimited":
+        passages.within(new Room(HELD_MOST));
         copy = await redactText(bytes, format, asked, passages, leftOut, { charset, allow, yieldNow });
         break;
       default:

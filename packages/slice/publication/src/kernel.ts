@@ -23,10 +23,14 @@ import {
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { Publication, PublicationStart } from "../contract.ts";
 import { must } from "./outcome.ts";
+import type { ruleFiles } from "./rule-files.ts";
 import { PRODUCED_BY } from "./tables.ts";
 
 /** The most one part of a case file holds, but for a file larger than that, which has a part to itself. */
 export type CasePart = { readonly bytes: number; readonly files: number };
+
+/** What a test may start it with otherwise: smaller parts, and files that another release shipped. */
+export type AsStarted = { readonly part: CasePart; readonly ruleFiles: typeof ruleFiles };
 
 export class Kernel {
   readonly #brand = true;
@@ -35,8 +39,12 @@ export class Kernel {
   /** How many removals of each file ended since this record started, for the acts it made ready, which end with it. */
   readonly removed: Map<string, number> = new Map();
 
-  constructor(start: PublicationStart, part: CasePart) {
+  /** The lists and profiles shipped now, by which a case's rules are judged. */
+  readonly ruleFiles: typeof ruleFiles;
+
+  constructor(start: PublicationStart, { part, ruleFiles: files }: AsStarted) {
     this.part = part;
+    this.ruleFiles = files;
     this.start = Object.freeze({ ...start });
     Object.freeze(this);
   }

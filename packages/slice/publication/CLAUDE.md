@@ -32,11 +32,12 @@ Two consumers: `case-files` writes the archives, and `deleted-documents` destroy
 
 ## Dependencies
 
-`slice/public-docket`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a type), `kernel/credentials`, `kernel/scheduler`, `found/signatures`, `intake/withholding` (a type). No third-party dependency.
+`slice/public-docket`, `slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/basis`, `found/jurisdictions` (the lists and profiles shipped), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a type), `kernel/credentials`, `kernel/scheduler`, `found/signatures`, `intake/withholding` (a type). No third-party dependency.
 
 ## Where things are
 
 - `src/crossing.ts`: the values an edition passes through; `verify.ts`, `carry.ts` and `publish.ts` make them in turn. `src/judge.ts` holds every refusal of an edition, asked at clearing, again in the commit, and all at once by `foreseeEdition`; `src/findings.ts`, the numbers of a finding.
+- `src/rule-files.ts`: the lists and profiles a case's rules are worked out by, read from what is shipped, and what the case states of its rules judged by them.
 - `src/slot.ts`: what the docket asks. `src/stated.ts` says which documents an edition states (`SIGNATURES`), and which editions carry a file.
 - `src/standing.ts`: an edition's facts, and which is the newest. How one stands is asked of the docket.
 - `src/taken.ts`: which files, and which archives, a document's deletion took from an edition (`TAKEN`). Whatever asks what an edition carries asks it too.

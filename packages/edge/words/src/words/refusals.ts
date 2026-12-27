@@ -1481,6 +1481,10 @@ export const REFUSALS = {
     "The text of the case fails a check that any reader can make of it.",
     "Settle what is named here, then prepare it again.",
   ],
+  rule_files_outdated: [
+    "Civicsmith has corrected the questions or the calendar by which this case says what the evidence shows of a rule.",
+    "Prepare it again. It then goes by the corrected ones.",
+  ],
   thinking_judged_since: [
     "This case opens the project's thinking to everybody, and what may be shown of that has changed since it was prepared.",
     "Prepare it again. What is to stay back is then left out.",

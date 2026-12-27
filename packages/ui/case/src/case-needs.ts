@@ -83,18 +83,19 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
   );
 }
 
-export function faultRow(view: CaseView, fault: Fault, at: number, says: View | null): View {
+export function faultRow(view: CaseView, fault: Fault, nth: number, says: View | null): View {
   const isUnmade = "unmade" in fault && fault.unmade;
-  const place = placeSaid(fault, evidenceOf(view), (finding) => {
+  const words = said(codeWord("review-copies", fault.check));
+  // Words that accuse are shown, so that whoever wrote them finds them.
+  const at = "of" in fault ? { ...fault, name: fault.of.words } : fault;
+  const place = placeSaid(at, evidenceOf(view), (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
   return row({
-    key: `fault-${at}`,
+    key: `fault-${nth}`,
     mark: withIcon("clock"),
-    words: isUnmade
-      ? undetermined(said(codeWord("review-copies", fault.check)))
-      : said(codeWord("review-copies", fault.check)),
+    words: isUnmade ? undetermined(words) : words,
     beneath: isUnmade ? said("screen.case.check-unmade") : place,
     says,
   });

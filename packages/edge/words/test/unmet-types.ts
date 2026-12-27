@@ -1461,6 +1461,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LinkUnstated",
       "Move",
       "PublishedReceipt",
+      "RuleFiles",
+      "RuleFilesOutdated",
     ],
     names: ["PublishedList"],
   },
