@@ -409,6 +409,7 @@ function ordersOn(view: ProceedingView, id: string): View {
         opens(view, "order", "screen.proceeding.hold-order"),
         opens(view, "link", "screen.proceeding.link"),
       ),
+      removedSaid(memory.went, view.liking.language),
       memory.form === "order" ? section("screen.proceeding.hold-order", anOrder(view, id)) : null,
       memory.form === "link" ? section("screen.proceeding.link", aLink(view)) : null,
       note("screen.proceeding.facts"),

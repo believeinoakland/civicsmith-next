@@ -19,6 +19,9 @@ Since pull request 935 an answer tells, by `removed` or a field ending in `Remov
 
 - `substrate/organisations`: `sector_removed` is asked by no screen, since none shows an organization's sector.
 
+- `ui/subjects`: How this date was worked out says nothing of what `revise_obligation` answers as `removed` when an office's answer is quoted: that is of whoever owes the duty, whom quoting doesn't change.
+- `ui/subjects`: no screen of it asks a contract's value or a debt's schedule (`substrate/contracts`), or shows why a duty was proposed (`whyRemoved`), so their notes stand nowhere yet (`n0p6y3j5k`, `n57a1qgpc`, and `n1vfgepd3` in part).
+
 ## Must act
 
 - `ui/shell` `removedSaid`, `RemovedFrom` -> none: new; the packages above use it here.
