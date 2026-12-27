@@ -40,7 +40,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { AsShown } from "@civicsmith/slice-case-evidence";
+import { type AsShown, registerRuleEvidence } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { ACKNOWLEDGED, EXPUNGED, KEPT } from "./tables.ts";
@@ -161,8 +161,12 @@ const fill = <K extends "outwardActs" | "determinations", R extends string>(
 };
 export const registerOutwardActs: typeof C.registerOutwardActs = (checking, given) =>
   fill(checking, "outwardActs", given, "outward_acts_registered");
-export const registerDeterminations: typeof C.registerDeterminations = (checking, given) =>
-  fill(checking, "determinations", given, "determinations_registered");
+/** One act fills this slot and that of `slice/case-evidence` with what the rules could bring. */
+export const registerDeterminations: typeof C.registerDeterminations = (checking, given) => {
+  const filled = fill(checking, "determinations", given, "determinations_registered");
+  if (filled.ok) must(registerRuleEvidence(State.of(checking).given.evidencing, given.couldBring), "what rules bring");
+  return filled;
+};
 
 /** Whether the call is a member's own session: of any other class nothing is told of a source. */
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
