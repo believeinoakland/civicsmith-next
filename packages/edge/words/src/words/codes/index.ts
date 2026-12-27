@@ -138,7 +138,7 @@ import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
 import { casePreparation } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
-import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
+import { citing, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -501,6 +501,7 @@ export const VOCABULARIES = {
   "question-reading": questionReading,
   "question-reading.question-act.did": questionReadingQuestionActDid,
   citing,
+  "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
   "basis.office-answer-part": basisOfficeAnswerPart,

@@ -470,8 +470,8 @@ export const Cases = casesObject({
       const report = await w.read("The office paid 40,000 dollars.\n");
       await w.cite(question, { document: report, place: null });
       for (const [name, claim] of [
-        ["yes", "The lease was lawful."],
-        ["no", "The lease was unlawful."],
+        ["yes", "The lease was put to a vote."],
+        ["no", "The lease was signed with no vote."],
       ] as const) {
         await w.version(question, name, claim);
         await w.move(question, name, "accepted");
@@ -480,14 +480,14 @@ export const Cases = casesObject({
         "PROJ-2026-aaaaaaaaaaaaaaaa" as never,
         question,
         "yes",
-        "The lease was lawful.",
+        "The lease was put to a vote.",
         "bo",
       );
       const dues = await w.concludes(
         "PROJ-2026-bbbbbbbbbbbbbbbb" as never,
         question,
         "no",
-        "The lease was unlawful.",
+        "The lease was signed with no vote.",
         "cy",
       );
       const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];

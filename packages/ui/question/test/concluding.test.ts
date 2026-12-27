@@ -1,11 +1,9 @@
 // Concluding on a question and what ends or changes it, as a member is offered and shown it, drawn from given readings.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { codeWord } from "@civicsmith/edge-words";
-import type { Given, Reading } from "@civicsmith/ui-shell";
-import { askForRule, officeAnswered } from "../src/office.ts";
-import { type Memory, type QuestionView, THIS } from "../src/seen.ts";
-import { AT, drawn, leg, naming, ofProject, read, stance, UNREAD, VERSION, WAITING, yes } from "./given.ts";
+import type { Reading } from "@civicsmith/ui-shell";
+import { THIS } from "../src/seen.ts";
+import { AT, drawn, leg, naming, ofProject, read, stance, UNREAD, VERSION, WAITING, worth, yes } from "./given.ts";
 
 const listed = (over: object = {}) => ({
   name: VERSION,
@@ -20,45 +18,13 @@ const listed = (over: object = {}) => ({
   regrouped: null,
   drafted: null,
   suggested: null,
+  accuses: [],
   ...over,
 });
 const versions = (...all: readonly object[]) => yes({ given: { items: all, next: null }, each: [] });
-const account = (legs: readonly object[] = [leg("1")]) =>
-  naming({ ...listed(), legLeftBehind: false, basis: { legs, grounds: [], withheld: false } });
-const office = (over: object = {}) =>
-  naming({ asked: true, offices: ["ENT-9"], legs: [], whole: true, ...over }, [
-    yes({ of: "labels", labels: [{ id: "ENT-9", label: "Public Works" }] }),
-  ]);
-const CHOSEN = { version: VERSION, against: null, duty: null } as const;
-
-/** The question as a member concludes on it, with what they are asked of an office. */
-const concluding = (asks: Reading<never>, chosen: object = {}) =>
-  drawn({
-    readings: { ...read(), versions: versions(listed()), concludingOn: account(), office: asks },
-    memory: { concluding: { ...CHOSEN, ...chosen } },
-  });
-/** What the act is given of an office, by what is asked, what the member chose, and what they gave in the fields. */
-const answered = (
-  asks: object,
-  against: "yes" | "no" | null,
-  fields: Readonly<Record<string, string | readonly string[]>> = {},
-) => {
-  const at = (name: string) =>
-    fields[Object.keys(fields).find((part) => name.startsWith(`office-${part}-${VERSION}`)) ?? ""];
-  const view = {
-    memory: { concluding: { ...CHOSEN, against }, bodies: null, done: 0 },
-    readings: { office: naming({ asked: true, offices: ["ENT-9"], legs: [], whole: true, ...asks }) },
-  } as unknown as QuestionView;
-  return officeAnswered(view, {
-    typed: (name) => (at(name) as string | undefined) ?? "",
-    chosen: (name) => (at(name) as string | undefined) ?? null,
-    ticked: (name) => (at(name) as readonly string[] | undefined) ?? [],
-  } as Given);
-};
-const YES = {
-  ...{ found: "ENT-9", duty: ["1"], applied: ["applied"], did: ["1"] },
-  ...{ "cause-none": ["none"], action: "Repair what is still open." },
-} as const;
+const BASIS = { legs: [leg("1")], grounds: [], withheld: false };
+const account = () => naming({ ...listed(), legLeftBehind: false, basis: BASIS });
+const CHOSEN = { version: VERSION } as const;
 
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 test("a reading that was accepted, or that the member wrote, is concluded on, and one that says nothing or waits isn't", () => {
@@ -84,68 +50,46 @@ test("a project concludes for itself, and only outside any project is the questi
 test("before a member concludes they are told what in the reading is still held as a hunch", () => {
   const says = (hunches: readonly string[]) =>
     drawn({
-      readings: { ...read({ hunches }), versions: versions(listed()), concludingOn: account(), office: office() },
+      readings: { ...read({ hunches }), versions: versions(listed()), concludingOn: account() },
       memory: { concluding: CHOSEN },
     }).says("screen.question.conclude-hunch");
   assert.ok(says(["1"]) && !says([]));
 });
 
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-test("where it is asked whether it is a finding against an office, nothing is taken for an answer until there is one", () => {
-  const { says } = concluding(office());
-  assert.ok(says("screen.contradiction.office-ask") && !says("screen.contradiction.office-which"));
-  assert.deepEqual(answered({}, null), { missing: "screen.contradiction.office-needed" });
-  assert.deepEqual(answered({}, "no"), { answer: { against: false } });
-});
-
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-test("where it isn't asked the member may leave it unsaid, or say it all the same", () => {
-  assert.ok(concluding(office({ asked: false })).says("screen.question.office-offer"));
-  assert.deepEqual(answered({ asked: false }, null), { answer: null });
-  assert.deepEqual(answered({ asked: false }, "no"), { answer: { against: false } });
-});
-
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-test("where it couldn't be told whether it is asked, or what bears on it, that is said and an answer is needed", () => {
-  const { says } = concluding(office({ asked: null, whole: false }));
-  assert.ok(says("screen.contradiction.office-ask") && says("screen.contradiction.office-untold"));
-  assert.deepEqual(answered({ asked: null, whole: false }, null), { missing: "screen.contradiction.office-needed" });
-});
-
-// canon:nh6ewp — The published form of an obligation-against-act finding
-test("a yes says of the cause what it is or that it isn't established, and names an office, an act and what is to be done", () => {
-  assert.ok(concluding(office(), { against: "yes" }).says("screen.question.office-cause-none"));
-  const unestablished = answered({}, "yes", YES);
-  assert.ok("answer" in unestablished && unestablished.answer?.against === true && unestablished.answer.cause === null);
-  assert.deepEqual(answered({}, "yes", { ...YES, "cause-none": [] }), {
-    missing: "screen.question.office-cause-needed",
-  });
-  assert.deepEqual(answered({}, "yes", { ...YES, action: "" }), {
-    missing: "screen.contradiction.office-action-needed",
-  });
-});
-
-// canon:wbsmnh — A finding against an office names what the office is measured against
-// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-test("a yes isn't sent until it names a rule or a duty and says that it applied", () => {
-  const sent = answered({}, "yes", YES);
-  assert.ok("answer" in sent && sent.answer?.against === true && sent.answer.applied);
-  for (const over of [{ duty: [] }, { applied: [] }])
-    assert.deepEqual(answered({}, "yes", { ...YES, ...over }), {
-      missing: "screen.contradiction.office-duty-needed",
-    });
-});
-
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
-test("a yes that was refused over a rule that doesn't bind the office says so where it is to be taken out", () => {
-  const refused = (code: string) => {
-    let kept: Partial<Memory> = {};
-    const view = { memory: { concluding: { ...CHOSEN, against: "yes" } }, remember: (one: object) => (kept = one) };
-    askForRule(view as unknown as QuestionView)({ code, facts: [{ name: "leg", value: "1" }] } as never);
-    return concluding(office(), { against: "yes", ...kept.concluding });
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+test("a reading that says whether a rule was followed isn't chosen to conclude on, and another is written from it", () => {
+  const over = {
+    claim: "The clerk failed to post “the agenda … for May”.",
+    accuses: [{ in: "claim", words: "failed to post" }],
   };
-  assert.ok(refused("office_duty_benchmark").says("screen.question.office-rule-not-binding"));
+  const chosen = naming({ ...listed(over), legLeftBehind: false, basis: BASIS });
+  const at = (given: object = {}, memory: object = {}) =>
+    drawn({
+      readings: {
+        ...read(),
+        ...{ versions: versions(listed(over)), chosen, chosenStrength: yes(worth()), concludingOn: chosen },
+        ...given,
+      },
+      memory: { reading: { version: VERSION }, concluding: CHOSEN, ...memory },
+    });
+  const { says, acts } = at();
+  assert.ok(says("screen.question.accuses") && says("screen.question.reword"));
+  assert.ok(!says("screen.question.conclude-reading") && !acts.includes("conclude_question"));
+  // The form begins with the claim less those words, and isn't sent before the member has said something there.
+  const { args } = at({}, { rewording: VERSION }).options("write_version") as unknown as {
+    readonly args: (given: object) => { readonly missing?: string; readonly claim?: string };
+  };
+  const sent = (claim: string) =>
+    args({
+      typed: (name: string) => (name.startsWith("reading-claim") ? claim : "Again"),
+      ticked: (name: string) => (name.startsWith("reading-legs") ? ["1"] : []),
+      chosen: () => null,
+    });
+  assert.equal(sent("The clerk … “the agenda … for May”.").missing, "screen.question.reword-needed");
+  // What the quotation itself leaves out is no gap.
+  const reworded = "The clerk did not post “the agenda … for May”.";
+  assert.equal(sent(reworded).claim, reworded);
 });
 
 const CONCLUDED = {
@@ -157,32 +101,13 @@ const CONCLUDED = {
   claim: "Repairs are late.",
   falsifier: { stated: "A log that shows otherwise." },
   falsifierDrafted: null,
-  againstOffice: null,
   comment: null,
 };
-const projectConcluded = (againstOffice: unknown) =>
-  ofProject(stance({ state: "concluded", conclusion: { ...CONCLUDED, againstOffice } }));
-
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-test("an answer that is withheld, gone or was never asked for is said to be so, and never reads as a no", () => {
-  const isNo = "screen.question.office-said-no";
-  assert.ok(projectConcluded({ against: false }).says(isNo));
-  const withheld = projectConcluded("withheld");
-  assert.ok(withheld.says("screen.question.office-withheld") && !withheld.says(isNo));
-  const before = projectConcluded("not_asked");
-  assert.ok(before.says(codeWord("basis.office-kept", "not_asked")) && !before.says(isNo));
-  const gone = { act: "a1", drafted: null, words: null, gone: "expunged" };
-  const removed = projectConcluded({
-    ...{ against: true, office: "ENT-9", duty: ["1"], applied: true, did: ["1"] },
-    ...{ cause: { says: gone, legs: [] }, effect: null, action: gone },
-  });
-  assert.ok(removed.says(codeWord("project-stances", "expunged")));
-  assert.ok(!removed.says(isNo) && !removed.says("screen.question.office-cause-none"));
-});
+const projectConcluded = () => ofProject(stance({ state: "concluded", conclusion: CONCLUDED }));
 
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
 test("a project takes its own conclusion back, and the question's own is reopened where it is shown", () => {
-  const { acts } = projectConcluded(null);
+  const { acts } = projectConcluded();
   assert.ok(acts.includes("withdraw_project_conclusion") && !acts.includes("reopen_question"));
   const conclusion = { ...CONCLUDED, drafted: null, adopted: true, applied: [], conditions: [] };
   const own = drawn({ readings: read({ state: "concluded", conclusion }) });

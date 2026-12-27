@@ -57,6 +57,7 @@ test("the question as it stands now is changed in place, a reading that was writ
     at: AT,
     state: "considering",
     regrouped: null,
+    accuses: [],
     legLeftBehind: false,
     basis: { legs: [leg("1")], grounds: [], withheld: false },
   };

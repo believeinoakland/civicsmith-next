@@ -297,6 +297,14 @@ export const Cases = casesObject({
       assert.deepEqual(read.unread, []);
       const text = JSON.stringify(read).toLowerCase();
       for (const word of ["overpaid", "violation", "breach"]) assert.ok(!text.includes(word), word);
+      // A cap that ended before either was paid was no rule for them.
+      const ended = await norm(w, {
+        citation: "P.E.B.L. § 16",
+        period: period("2010-01-01", "2026-02-28", captured(w)),
+      });
+      const performance = { act: "pay no vendor more than the cap", moneyFacts: [cap], reaches: [vendor] };
+      const old = await declared(w, fields(clerk, ended, { modality: "prohibition", performance }));
+      assert.deepEqual((await looked(w, setAgainst, { obligation: old, period: null })).items, []);
       const inPeriod = await looked(w, setAgainst, {
         obligation: id,
         period: { period: day("2026-03-01"), fiscal: null },
