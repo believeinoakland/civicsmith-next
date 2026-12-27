@@ -202,6 +202,7 @@ function ruleTexts(say: Say, rule: CaseRule): readonly (string | null)[] {
         : []
       : [
           rule.says,
+          rule.before === undefined ? null : say(`rule.before.${rule.before.reads}`, { edition: rule.before.edition }),
           ...rule.questions.flatMap(({ asks, quotes, ways }) => [asks, ...quotes, ...ways]),
           ...readIn(rule).map((one) => one.words),
         ]),

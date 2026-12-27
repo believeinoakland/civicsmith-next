@@ -19,11 +19,14 @@ import type { ActSaid } from "../contract.ts";
 
 // Every mark that is drawn as a double quotation mark or can be taken for one; the single ones, of which two together
 // are drawn as a double; and what may stand between two unseen. They are listed and not asked of the runtime by property,
-// since they shape signed words.
-const DOUBLE = '"“”„‟«»＂″‴‶‷⁗ʺˮ״❝❞❠〝〞〟⹂';
-const SINGLE = "'‘’‚‛‹›′‵ʹʻʼʽˈ❛❜❮❯＇`´";
-const BETWEEN =
-  "[\\u{ad}\\u{34f}\\u{61c}\\u{180b}-\\u{180f}\\u{200b}-\\u{200f}\\u{202a}-\\u{202e}\\u{2060}-\\u{206f}\\u{fe00}-\\u{fe0f}\\u{feff}]*";
+// since they shape signed words. A blank and a line break are no such thing: two single marks with one between are two.
+const DOUBLE = '"“”„‟«»＂″‴‶‷⁗ʺˮ˝˵˶״〃❝❞❠〝〞〟⹂🙶🙷🙸';
+const SINGLE = "'‘’‚‛‹›′‵ʹʻʼʽʾʿˈˊˋ˴\u{374}\u{384}՚՝׳ߴߵ\u{1fbd}\u{1fbf}\u{1fef}\u{1ffd}\u{1ffe}Ꞌꞌ❛❜❟❮❯＇｀`´";
+const BETWEEN = `[${[
+  "\\u{0}-\\u{8}\\u{e}-\\u{1f}\\u{7f}-\\u{84}\\u{86}-\\u{9f}\\u{ad}\\u{34f}\\u{61c}\\u{17b4}\\u{17b5}\\u{180b}-\\u{180f}",
+  "\\u{200b}-\\u{200f}\\u{202a}-\\u{202e}\\u{2060}-\\u{206f}\\u{fe00}-\\u{fe0f}\\u{feff}\\u{fff0}-\\u{fffb}",
+  "\\u{1bca0}-\\u{1bca3}\\u{1d173}-\\u{1d17a}\\u{e0000}-\\u{e0fff}",
+].join("")}]*`;
 const MORE = `(?:${BETWEEN}[${DOUBLE}${SINGLE}])`;
 const QUOTATION = new RegExp(`[${DOUBLE}]${MORE}*|[${SINGLE}]${MORE}+`, "gu");
 

@@ -102,9 +102,29 @@ test("a member's words for the act can't go on in Civicsmith's voice", () => {
       "The act, in the team's words: “a lease'. The mayor broke the law. 'Still”. The office, in the team's words: “x y”.",
     ),
   );
-  for (const mark of ["''", "’’", "❞", "〞", "″", "⁗", "′′", "››", "'\u200b'", "\"'", "’\u2060”"])
+  const marks = [
+    "''",
+    "’’",
+    "❞",
+    "〞",
+    "″",
+    "⁗",
+    "′′",
+    "››",
+    "'\u200b'",
+    "\"'",
+    "’\u2060”",
+    "˝",
+    "˶",
+    "〃",
+    "🙷",
+    "ʾʾ",
+    "ˊˊ",
+  ];
+  for (const mark of [...marks, "'\u0001'", "'\u{e0020}'", "'\u{fff9}”"])
     assert.ok(
       civicsmithSays(contracts, worked, { what: `a${mark}b`, office: "x", reaches: [], leftOut: 0 }).includes("“a'b”"),
+      mark,
     );
   assert.throws(
     () => civicsmithSays({ ...contracts, version: 2 }, worked, { ...ACT, reaches: [], leftOut: 0 }),

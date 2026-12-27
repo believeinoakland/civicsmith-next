@@ -51,7 +51,7 @@ type States = OutcomeTold["worked"]["states"];
 const base = { restsOn: ["in_force", { question: "amount" }], bothWays: [], compares: null } as const;
 export const told = (
   states: Partial<States> = { is: "not_followed" },
-  over: Partial<OutcomeTold> & Partial<RuleNamed> = {},
+  over: Partial<OutcomeTold> & Partial<RuleNamed> & Pick<CaseRule, "before"> = {},
 ): CaseRule =>
   ({
     ...named,

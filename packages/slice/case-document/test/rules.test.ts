@@ -2,13 +2,16 @@
 // with all that a reader needs, and stated against an office from nothing but itself.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import {
   againstOfficeStated,
   CASE_FORMAT,
   type CaseDetermination,
   type CaseDocument,
+  type CaseRule,
   caseEvidence,
   fixedWords,
+  readBefore,
   readCaseDocument,
   writeCaseDocument,
 } from "../contract.ts";
@@ -259,6 +262,110 @@ test("no words of a member or a document begin a line of their own, where they w
     assert.ok(section(titled, part).includes("so it is"), part);
     assert.ok(!/^ *\| /m.test(section(titled, part)), part);
   }
+});
+
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+test("a finding that something is shown by can't begin a line of its own by its name", () => {
+  const finding = `lease\n\n${words["rule.reads.yes"]}`;
+  const cause = { says: "It was late", shownBy: [{ to: "finding", finding }] } as const;
+  assert.ok(!/^ *\| /m.test(section(holding(byRules([told()], { cause })))));
+});
+
+// canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+test("a text of nothing but blanks, named by thousands of determinations, doesn't hold a reader up", () => {
+  const [first, ...others] = caseOf().chain;
+  assert.ok(first !== undefined);
+  const chain = [{ ...first, claim: " ".repeat(3_000_000) }, ...others];
+  const rests = Array.from({ length: 20_000 }, () => ({ from: "this_case", finding: first.key }) as const);
+  const text = writeCaseDocument(caseOf({ chain, determinations: [byRules([none("no_list")], { rests })] }));
+  const from = performance.now();
+  readCaseDocument(text);
+  // Made into one line at each place, the claim alone takes minutes.
+  assert.ok(performance.now() - from < 10_000);
+});
+
+/** Editions of one case, the first of which is 1, each with what it states. */
+const editions = (...all: readonly (readonly CaseDetermination[])[]): readonly CaseDocument[] =>
+  all.map((determinations, before) => caseOf({ edition: before + 1, determinations }));
+const heldBy =
+  (all: readonly CaseDocument[], ...lost: readonly number[]) =>
+  (edition: number): CaseDocument | null =>
+    lost.includes(edition) ? null : (all[edition - 1] ?? null);
+const at = { determination: 0, norm: 0 } as const;
+const was = (edition: number, reads: OutcomeKind, place = at): Partial<CaseRule> => ({
+  before: { edition, at: place, reads },
+});
+
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+test("a page says right after an outcome what an earlier edition read, and a form that would tell more is refused", () => {
+  const one = told({ is: "followed" }, was(1, "not_followed"));
+  const [, second] = editions([byRules([told()])], [byRules([one, told()])]);
+  assert.ok(second !== undefined && "says" in one);
+  const page = section(second);
+  assert.ok(page.includes(`${one.says}\n  - In edition 1 this read: not followed.\n`));
+  assert.equal(page.split("In edition 1").length, 2);
+  const read = readCaseDocument(writeCaseDocument(second));
+  assert.ok(read.ok);
+  assert.deepEqual(read.value, second);
+  assert.ok(
+    caseEvidence(second).of({ to: "determination", item: 0 })?.texts.includes("In edition 1 this read: not followed."),
+  );
+  for (const [rule, where] of [
+    [none("not_stated", was(1, "not_followed")), "before"],
+    [none("no_list", was(1, "not_followed")), "before"],
+    [told({ is: "followed" }, was(1, "followed")), "before.reads"],
+    [told({ is: "followed" }, was(2, "not_followed")), "before.edition"],
+  ] as const) {
+    const [, bad] = editions([], [byRules([rule])]);
+    const said = readCaseDocument(writeCaseDocument(bad as CaseDocument));
+    assert.ok(!said.ok);
+    assert.deepEqual([said.code, said.at], ["case_malformed", `determinations[0].rules[0].${where}`]);
+  }
+});
+
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+test("what an earlier edition is said to have read is held to the editions", () => {
+  const judge = (all: readonly CaseDocument[], ...lost: readonly number[]) =>
+    readBefore(all.at(-1) as CaseDocument, heldBy(all, ...lost));
+  const right = { wrong: [], untold: false };
+  const wrong = { wrong: [at], untold: false };
+  const other = { determination: "DETR-2026-ffffffffffffffff" as CaseDetermination["determination"] };
+  const broke = [byRules([told()])];
+  const followed = (before: Partial<CaseRule> = {}) => [byRules([told({ is: "followed" }, before)])];
+  const silent = [byRules([none("not_stated")])];
+
+  assert.deepEqual(judge(editions(broke, followed(was(1, "not_followed")))), right);
+  assert.deepEqual(judge(editions(broke, broke)), right);
+  assert.deepEqual(judge(editions(broke, silent)), right);
+  // Left out, across an edition that stated nothing too.
+  assert.deepEqual(judge(editions(broke, followed())), wrong);
+  assert.deepEqual(judge(editions(broke, silent, followed())), wrong);
+  assert.deepEqual(judge(editions(broke, silent, followed(was(1, "not_followed")))), right);
+  // A newer edition is passed over; or the place holds another outcome, or no outcome.
+  const since = [byRules([told({ is: "undetermined", missing: [] })])];
+  assert.deepEqual(judge(editions(broke, since, followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions(broke, followed(), followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions(broke, followed(was(1, "undetermined")))), wrong);
+  assert.deepEqual(judge(editions(silent, followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions([], followed(was(1, "not_followed")))), wrong);
+  // Another determination of the act, which the record alone can tell; but not in the place of this one.
+  assert.deepEqual(judge(editions([byRules([told()], other)], followed(was(1, "not_followed")))), right);
+  assert.deepEqual(judge(editions([byRules([told()], other)], followed())), right);
+  const both = [byRules([told()], other), byRules([told({ is: "followed" })])];
+  assert.deepEqual(judge(editions(both, followed(was(1, "not_followed")))), wrong);
+  // Another rule; and one whose record another took the place of, which its citation still tells.
+  const norm = "LAW-2026-0002-contracts" as typeof named.norm;
+  const cited = { norm, citedAs: "Code, section 13", words: "No bid, no contract." };
+  assert.deepEqual(judge(editions([byRules([told({}, cited)])], followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions([byRules([told({}, { norm })])], followed(was(1, "not_followed")))), right);
+  const portion = { portion: "(b)" };
+  assert.deepEqual(judge(editions([byRules([told({}, portion)])], followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions([byRules([told({}, portion)])], followed())), right);
+  // One that isn't at hand leaves it untold, and what is at hand is judged all the same.
+  assert.deepEqual(judge(editions(broke, followed()), 1), { wrong: [], untold: true });
+  assert.deepEqual(judge(editions(broke, since, followed(was(1, "not_followed"))), 2), { wrong: [], untold: true });
+  assert.deepEqual(judge(editions(silent, since, followed(was(1, "not_followed"))), 2), { wrong: [at], untold: true });
+  assert.deepEqual(judge(editions(broke, silent), 1), right);
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium

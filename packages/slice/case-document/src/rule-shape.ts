@@ -12,6 +12,7 @@ import type {
   Missing,
   Needed,
   NotReadCode,
+  OutcomeKind,
   OutcomeMethod,
   QuestionRead,
   ReadThrough,
@@ -36,7 +37,7 @@ import {
   type StandardBinding,
   type WhyNoneStated,
 } from "@civicsmith/slice-case-facts";
-import type { CaseRule, RuleRow, SaidAndShown } from "../contract.ts";
+import type { CaseRule, JudgedRef, ReadBefore, RuleRow, SaidAndShown } from "../contract.ts";
 import {
   chosen,
   count,
@@ -228,6 +229,13 @@ const states: Shape<Stated> = tagged<Stated, "is">("is", {
     judgments: list(object({ question: text, days: orNull(between) })),
   }),
 });
+const outcomeKind = oneOf<OutcomeKind>({
+  followed: true,
+  not_followed: true,
+  asked_nothing: true,
+  undetermined: true,
+  no_measure: true,
+});
 const worked: Shape<Worked> = object<Worked>({
   method: oneOf<OutcomeMethod>({ "civicsmith-outcome/1": true }),
   list: text,
@@ -262,6 +270,7 @@ export function ruleShape(
   extent: Shape<Extent>,
   binding: Shape<StandardBinding>,
   saidAndShown: Shape<SaidAndShown>,
+  at: Shape<JudgedRef>,
 ): Shape<CaseRule> {
   const read = wordsIn(extent);
   const by: Shape<RuleReadBy> = object<RuleReadBy>({
@@ -307,9 +316,19 @@ export function ruleShape(
     not_stated: object({ ...named, none: word("not_stated"), rows: nothing }),
   };
   const stated: Shape<unknown> = object({ ...named, ...outcome, rows: nothing });
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  const before: Shape<ReadBefore> = object<ReadBefore>({ edition: ordinal, at, reads: outcomeKind });
+  const statedOtherwise: Shape<unknown> = object({ ...named, ...outcome, rows: nothing, before });
+  /** The same, of a rule for which an earlier edition is said to have stated something: another outcome, or nothing is. */
+  const otherwise: Shape<unknown> = (value, at) => {
+    const bad = statedOtherwise(value, at);
+    if (bad !== null) return bad;
+    const { before, worked } = value as CaseRule & OutcomeTold;
+    return before?.reads === worked.states.is ? `${at}.before.reads` : null;
+  };
   return (value, at) => {
     if (!isRow(value)) return at;
-    if (!has(value, "none")) return stated(value, at);
+    if (!has(value, "none")) return (has(value, "before") ? otherwise : stated)(value, at);
     const code = value["none"];
     return typeof code === "string" && Object.hasOwn(none, code)
       ? none[code as WhyNoneStated](value, at)
