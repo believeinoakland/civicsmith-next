@@ -273,14 +273,18 @@ function displacedOn(state: State, within: CallContext | null, rule: Rule, date:
     : { answer: "undetermined", reason: { noVersionDecides: [on.by.norm] }, version: null };
 }
 /** What a norm's own answer on a day comes to, by what counts here. Another version or an override that doesn't count
- *  here is as none: the version is then read alone, and beside it each override that does. */
+ *  here is as none, and so is what ended one: the version is then read alone, and beside it each override that does. */
 export function forceOn(state: State, within: CallContext | null, rule: Rule, date: string): InForceAnswer | null {
   const { norm, portion } = rule;
   const { norms, whole } = state.given;
   const read = inForce(norms, whole(), { norm, path: portion as PortionPath | null, date });
   if (!read.ok) return null;
-  const { reason, version } = read.value;
-  if (answerCounts(state, within, rule, [reason, version])) return read.value;
+  const { answer: told, reason, version } = read.value;
+  if (answerCounts(state, within, rule, [reason, version])) {
+    // That it is in force doesn't name what ended an override, which may be told by a paper that doesn't count here.
+    const isEnded = told === "in_force" && version === norm && displacing(state, within, rule, date).length > 0;
+    if (!isEnded) return read.value;
+  }
   const alone = versionInForce(norms, whole(), { norm, date });
   if (!alone.ok || !aloneCounts(state, within, rule, alone.value)) return null;
   const { answer } = alone.value;
@@ -341,7 +345,8 @@ const bindsTold = (read: BindingRead): Told =>
     : { reads: "not_known", why: read.answer === "benchmark" ? "benchmark_declared" : read.why };
 
 /** What overrode the portion on a day: each by the key the list gives that law, and `null` where it can't be told. The
- *  answer names one alone, and another beside it may be one that the list doesn't name. */
+ *  answer names one alone, and another beside it may be one that the list doesn't name: that one overrides it whatever
+ *  comes of an override that isn't known. */
 function overridingOn(
   state: State,
   within: CallContext | null,
@@ -353,18 +358,20 @@ function overridingOn(
   if (answer === null || answer.answer === "undetermined") return null;
   if (!("overriddenBy" in answer.reason)) return [];
   const all = displacing(state, within, rule, date);
-  if (all.some(({ is }) => is === "unsure")) return null;
+  const on = all.filter(({ is }) => is === "on").map(({ by }) => by);
   const { norms, whole } = state.given;
-  const each = [answer.reason.overriddenBy, ...all.map(({ by }) => by)].map((by) => {
+  const each = [answer.reason.overriddenBy, ...on].map((by) => {
     const [held, at] = [normOf(norms, whole(), by.norm), portionOf(norms, whole(), by.norm, by.path)];
-    if (!held.ok) return null;
     const said = at.ok ? textAt(state, at.value.passage as Passage<Id<string>>) : null;
+    // Of a law whose words can't be read it isn't known whether the list names it.
+    if (!held.ok || said === null) return null;
     const isLaw = ({ text, printings }: RuleList["laws"][number]) =>
-      said !== null && [text, ...printings].some((words) => sameRuleText(words, said.words));
+      [text, ...printings].some((words) => sameRuleText(words, said.words));
     return { law: list.laws.find(isLaw)?.law ?? null, citation: held.value.citation };
   });
   const told = each.filter((one) => one !== null);
-  return told.length < each.length
+  const isTold = told.length === each.length && on.length === all.length;
+  return !isTold && !told.some(({ law }) => law === null)
     ? null
     : told.filter((one, n) => told.findIndex((other) => sameLaw(one, other)) === n);
 }

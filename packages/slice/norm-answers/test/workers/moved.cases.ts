@@ -2,12 +2,12 @@
 // a paper that couldn't be read as it went, an office corrected, a calendar corrected, and a paper left out for what isn't
 // so any more.
 import assert from "node:assert/strict";
-import { holdPortion } from "@civicsmith/substrate-norms";
+import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { recordOverride } from "@civicsmith/substrate-policies";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world";
+import { DUES, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -213,19 +213,31 @@ export const Cases = casesObject({
     await laid(w, of, "approved_first", noVote);
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed");
-    const overrides = async (citation: string, words: string) => {
+    const overrides = async (citation: string, words: string, until: object = { revision: true }) => {
       const { document } = await bring(w, words);
       const by = await portion(await declared(w, document, "2010-01-01", undefined, citation), "1", document);
       const cites = { document, extent: paragraph(0) };
-      const until = { revision: true };
       return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
     };
-    const named = "A contract between a town and another public body needs no approval by the town's board.";
-    await overrides("Test Stat. § 4.9", named);
     const told = async () => {
       const { reads, shows } = await read(w, of);
       return [reads, "none" in shows ? shows.none : null];
     };
+    // One that was over by then overrides nothing, where a paper that counts here says so.
+    const until = async (words: string, limits: object) =>
+      eventOn(w, (await bring(w, words, limits)).document, "2026-02-01");
+    const over = await until("The quay is open from 1 February 2026.", {});
+    await overrides("Test Stat. § 6.1", "Until the quay is open a town may sign any contract.", { event: over });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const hidden = await until("The bridge is open from 1 February 2026.", { limitedTo: [DUES] });
+    const { id: fact } = await overrides("Test Stat. § 6.2", "Until the bridge is open a town may sign any contract.", {
+      event: hidden,
+    });
+    assert.deepEqual(await told(), [null, "overridden"]);
+    await w.done("ann", withdrawFact, { fact, reason: "It was read wrong." });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const named = "A contract between a town and another public body needs no approval by the town's board.";
+    await overrides("Test Stat. § 4.9", named);
     // The list reads that law by the exception it makes, which frees no contract with a private company.
     assert.deepEqual(await told(), ["not_followed", null]);
     await overrides("Test Stat. § 5.2", "Section 21 asks nothing of a contract signed in 2026.");
