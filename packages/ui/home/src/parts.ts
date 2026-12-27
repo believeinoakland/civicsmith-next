@@ -37,8 +37,12 @@ export const line = (...all: readonly ViewPart[]): View | null => joined(all, " 
 /** Sentences one after another. */
 export const sentences = (...all: readonly ViewPart[]): View | null => joined(all, " ");
 
+/** What a member typed, `null` where that is nothing. */
+export const orNull = (typed: string): string | null => typed.trim() || null;
+
 /** What a screen reads only as it is, or not at all: not yet read. */
-export const asked = <T>(reading: Reading<T> | undefined): Reading<T> => reading ?? { is: "waiting" };
+export const asked = <T>(reading: Reading<T> | undefined): Reading<Exclude<T, undefined>> =>
+  (reading ?? { is: "waiting" }) as Reading<Exclude<T, undefined>>;
 
 // ---- pages of a list ----
 

@@ -15274,9 +15274,81 @@ importers:
       '@civicsmith/edge-words':
         specifier: workspace:*
         version: link:../../edge/words
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../../slice/action-dates
+      '@civicsmith/slice-citing':
+        specifier: workspace:*
+        version: link:../../slice/citing
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
+      '@civicsmith/slice-contradiction-acts':
+        specifier: workspace:*
+        version: link:../../slice/contradiction-acts
+      '@civicsmith/slice-escalation':
+        specifier: workspace:*
+        version: link:../../slice/escalation
+      '@civicsmith/slice-follow-readings':
+        specifier: workspace:*
+        version: link:../../slice/follow-readings
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../../slice/following
+      '@civicsmith/slice-import-arrivals':
+        specifier: workspace:*
+        version: link:../../slice/import-arrivals
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../slice/inquiry
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../../slice/operations
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../../slice/project-journal
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
+      '@civicsmith/slice-register-imports':
+        specifier: workspace:*
+        version: link:../../slice/register-imports
+      '@civicsmith/slice-review-copies':
+        specifier: workspace:*
+        version: link:../../slice/review-copies
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../../slice/standing-acts
+      '@civicsmith/slice-steps':
+        specifier: workspace:*
+        version: link:../../slice/steps
+      '@civicsmith/slice-understanding':
+        specifier: workspace:*
+        version: link:../../slice/understanding
+      '@civicsmith/slice-watches':
+        specifier: workspace:*
+        version: link:../../slice/watches
       '@civicsmith/ui-feed':
         specifier: workspace:*
         version: link:../feed

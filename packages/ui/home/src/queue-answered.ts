@@ -2,6 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  act,
   called,
   layout,
   moment,
@@ -15,8 +16,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { courtBefore, toldOf } from "./acting.ts";
 import { kindNamed } from "./item.ts";
-import type { Answer } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import { asked, joined, line, space, titled, turning } from "./parts.ts";
 import type { QueueView } from "./queue-seen.ts";
 
@@ -28,9 +30,15 @@ const about = (subject: Subject | null): View =>
   (subject === null ? null : titled(subject)) ??
   said(subject === null ? "screen.queue.no-longer-seen" : "screen.queue.something");
 
+/** One of the member's own projects by its name; one that is theirs no longer, by what it is. */
+function projectNamed({ readings: { projects } }: QueueView, id: string): View {
+  const mine = projects?.is === "read" ? projects.value.find(({ project }) => project === id) : undefined;
+  return about({ kind: "project", id, title: mine?.name ?? null });
+}
+
 /** One thing the member did with an item. A forward names whom it went to only where that is known. */
 // canon:802szw — A member can ask what they answered; their own forwards, snoozes and set-asides are listed to them alone
-function didRow(one: Did, at: number): View {
+function didRow(view: QueueView, one: Did, at: number): View {
   const did = strong(said(codeWord("feed.answered", one.did)));
   const end = moment(one.at);
   const key = `${at}-${one.at}`;
@@ -76,11 +84,17 @@ function didRow(one: Did, at: number): View {
         beneath: [
           line(
             said(codeWord("feed", one.as)),
-            together(said("screen.queue.for"), space, about({ kind: "project", id: one.project, title: null })),
+            together(said("screen.queue.for"), space, projectNamed(view, one.project)),
           ),
           written(one.reason),
         ],
         end,
+        says: act(OPS.takeBackSettingAside, {
+          key,
+          tone: "quiet",
+          args: ({ reason }) => ({ project: one.project, item: one.item, reason }),
+          ...toldOf(view, OPS.takeBackSettingAside),
+        }),
       });
   }
 }
@@ -127,7 +141,10 @@ export const answered = (view: QueueView): View => {
       "screen.queue.did",
       state(asked(readings.answered), ({ answered: all, next }) =>
         together(
-          all.length === 0 ? layout("note", said("screen.queue.did-none")) : layout("sheet", ...all.map(didRow)),
+          all.some(({ did }) => did === "set_aside") ? courtBefore(view, [OPS.takeBackSettingAside]) : null,
+          all.length === 0
+            ? layout("note", said("screen.queue.did-none"))
+            : layout("sheet", ...all.map((one, at) => didRow(view, one, at))),
           turning("answered", memory.answersTurned, next, (answersTurned) => remember({ answersTurned })),
         ),
       ),

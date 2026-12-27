@@ -11,7 +11,79 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../slice/action-dates"
+    },
+    {
+      "path": "../../slice/citing"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction-acts"
+    },
+    {
+      "path": "../../slice/escalation"
+    },
+    {
+      "path": "../../slice/follow-readings"
+    },
+    {
+      "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/import-arrivals"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/project-journal"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/register-imports"
+    },
+    {
+      "path": "../../slice/review-copies"
+    },
+    {
+      "path": "../../slice/standing-acts"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../slice/watches"
     },
     {
       "path": "../feed"

@@ -22,12 +22,15 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
+import { AT_NO_ACT, courtBefore } from "./acting.ts";
+import { actsOf, asideOf, wordedOf } from "./acts.ts";
 import { type Case, type Item, itemRow, raisedByMachine } from "./item.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, space, titled, turning } from "./parts.ts";
 import { answered } from "./queue-answered.ts";
 import { lessOf, muting, quieted } from "./queue-quiet.ts";
 import { asks, type Memory, type Order, type QueueView, type Reads } from "./queue-seen.ts";
+import { several } from "./queue-several.ts";
 import { everySource, nothing, unanswered } from "./queue-sources.ts";
 
 const CLASSES = ["to_do", "noticed", "status"] as const satisfies readonly ItemClass[];
@@ -37,9 +40,9 @@ const ORDERS = ["usual", "raised", "due", "case", "kind"] as const satisfies rea
 /** The orders in which the items of one question or project stand together. */
 const GROUPED: readonly Order[] = ["usual", "case"];
 
-/** An item's row here, with muting it. */
+/** An item's row here, with what can be done about it, for the record or for the member's own list. */
 const rowOf = (view: QueueView, item: Item, within: string | null): View =>
-  row(itemRow(view, item, { within, less: muting(item) }));
+  row(itemRow(view, item, { within, acts: [actsOf(view, item), asideOf(view, view, item)], less: muting(item) }));
 
 // ---- by question and project ----
 
@@ -90,17 +93,33 @@ function groupDrawn(view: QueueView, { under, items }: Group): View {
 
 // ---- the list ----
 
+/** Beginning to choose several items of the page, and ending it; nothing where the page holds none. */
+const choosingSeveral = ({ memory: { choosing }, readings: { feed }, remember }: QueueView): View | null =>
+  feed?.is !== "read" || feed.value.items.every(({ snoozed }) => snoozed !== null)
+    ? null
+    : press({
+        label: choosing ? "screen.queue.choose-end" : "screen.queue.choose",
+        means: choosing ? "screen.queue.choose-end-means" : "screen.queue.choose-means",
+        icon: "hold",
+        tone: "quiet",
+        does: () => remember({ choosing: !choosing }),
+      });
+
 /** What waits: the page as it came, less what the member put off, which stands with its undo beneath. */
 function waiting(view: QueueView, page: Answer<"readFeed">): View {
   const { memory, remember } = view;
   const items = page.items.filter(({ snoozed }) => snoozed === null);
   return together(
     unanswered(page),
+    items.length > 0 && memory.choosing ? layout("note", said("screen.queue.choose-says")) : null,
+    courtBefore(view, wordedOf(items)),
     items.length === 0
       ? nothing(page, memory.only, memory.turned.length === 0, page.items.length > 0)
-      : GROUPED.includes(memory.order)
-        ? together(...groupsOf(items).map((group) => groupDrawn(view, group)))
-        : layout("sheet", ...items.map((item) => rowOf(view, item, null))),
+      : memory.choosing
+        ? several(view, items)
+        : GROUPED.includes(memory.order)
+          ? together(...groupsOf(items).map((group) => groupDrawn(view, group)))
+          : layout("sheet", ...items.map((item) => rowOf(view, item, null))),
     turning("queue", memory.turned, page.next, (turned) => remember({ turned })),
   );
 }
@@ -175,7 +194,10 @@ export const queue: Screen<Reads, Memory> = {
   title: "screen.queue.title",
   place: "queue",
   opensPlace: true,
-  memory: { shows: "waiting", order: "usual", only: null, turned: [], answersTurned: [] },
+  memory: {
+    ...AT_NO_ACT,
+    ...{ shows: "waiting", order: "usual", only: null, turned: [], answersTurned: [], choosing: false },
+  },
   asks: (address, memory) => asks(address, memory) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
     const { memory, readings, remember } = view;
@@ -210,6 +232,7 @@ export const queue: Screen<Reads, Memory> = {
           icon: "accepted",
           does: () => remember({ shows: "answered" }),
         }),
+        choosingSeveral(view),
       ),
       list(view),
       quieted(view),

@@ -27,15 +27,24 @@ type Step<T, K extends string> = T extends readonly (infer One)[]
 /** What stands at a path of a type, `a.b`, in whichever of its forms has it, and in the items of any list met. */
 export type At<T, P extends string> = P extends `${infer Head}.${infer Rest}` ? At<Step<T, Head>, Rest> : Step<T, P>;
 
-/** Every code any of a contract's ops may refuse with. */
+/** The codes an answer given item by item refuses its items with. */
+type ItemsRefused<Answer> = Answer extends readonly (infer One)[]
+  ? One extends { readonly outcome: infer Came }
+    ? Came extends { readonly ok: false; readonly code: infer C }
+      ? Codes<C>
+      : never
+    : never
+  : never;
+
+/** Every code any of a contract's ops may refuse with, or refuse an item of a set with. */
 export type RefusedBy<Contract> = {
   [Name in keyof Contract]: Contract[Name] extends Op<
     infer _Args,
-    infer _Answer extends JsonValue,
+    infer Answer extends JsonValue,
     infer C extends string,
     infer _Nature extends Nature
   >
-    ? Codes<C>
+    ? Codes<C> | ItemsRefused<Answer>
     : never;
 }[keyof Contract];
 
