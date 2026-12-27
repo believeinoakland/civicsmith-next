@@ -10,6 +10,7 @@
 //   asked         a hold stops it, no file can be reached, or
 //                 nobody says yet which documents are letters   -> leaving, a day later
 //   asked         the run was stopped before either was kept    -> asked, and asked for by itself first: it may be gone
+//   asked         more becomes known to be of its document      -> taken without that, which is leaving
 //   leaving       the text of the letter is still to be read    -> leaving, a day later, for a week at most
 //   leaving       another one asked for may be gone or not      -> leaving, a day later
 //   leaving       the document is held no more, or the sending
@@ -520,31 +521,44 @@ const put = (state: State, document: Id<string>, sources: readonly Id<string>[],
     return accept(true);
   });
 };
-/** Keeps that these are asked for together, before they are. */
-const ask = (state: State, document: Id<string>, sources: readonly Id<string>[]): void => {
+/** What was known to be of each document as it was asked for (`knownOf`). */
+type Known = ReadonlyMap<Id<string>, string>;
+/** Keeps that these are asked for together, before they are, and what was known as each first was. */
+const ask = (state: State, document: Id<string>, known: Known): void => {
   state.transact(null, (tx) => {
-    for (const source of sources)
-      runIn(tx, sql`UPDATE ${LEAVING} SET asked = 1 WHERE document = ${document} AND source = ${source}`);
+    for (const [source, one] of known)
+      runIn(
+        tx,
+        sql`UPDATE ${LEAVING} SET asked = 1, known = coalesce(known, ${one}) WHERE document = ${document} AND source = ${source}`,
+      );
     return accept(true);
   });
 };
-/** Ends the waiting for what went, and keeps that it did for each that is named. */
+/** Ends the waiting for what went, and keeps that it did for each that is named, with what was `known` as it was asked for
+ *  now, or first where it was gone `before`. What became known since is still to go. */
 const end = (
   state: State,
   document: Id<string>,
   sources: readonly Id<string>[],
-  taken: { readonly named: ReadonlySet<Id<string>>; readonly elsewhere: readonly InformationId[] } | null,
+  taken: {
+    readonly named: ReadonlySet<Id<string>>;
+    readonly elsewhere: readonly InformationId[];
+    readonly known: Known;
+    readonly removed: "now" | "before";
+  } | null,
 ): void => {
   state.transact(null, (tx) => {
     const text = sentBy(state, document)[0]?.version.text;
     const elsewhere = JSON.stringify(taken?.elsewhere ?? []);
     for (const source of sources) {
+      const [{ first = null } = {}] = state.rows(
+        sql`SELECT known AS first FROM ${LEAVING} WHERE document = ${document} AND source = ${source}`,
+      );
       runIn(tx, sql`DELETE FROM ${LEAVING} WHERE document = ${document} AND source = ${source}`);
-      if (text !== undefined && taken?.named.has(source) === true)
-        add(tx, TAKEN, {
-          ...{ document, source, outgoing: text, elsewhere },
-          known: JSON.stringify(knownOf(state, document, source)),
-        });
+      if (text === undefined || taken?.named.has(source) !== true) continue;
+      const known = (taken.removed === "before" ? first : null) ?? taken.known.get(source) ?? "[]";
+      add(tx, TAKEN, { document, source, outgoing: text, elsewhere, known });
+      leave(state, tx, { source });
     }
     return accept(true);
   });
@@ -575,7 +589,9 @@ async function takeOut(
     end(state, document, sources, null);
     return false;
   }
-  ask(state, document, sources);
+  // As the words are given, since more may become known while the file is made anew.
+  const known: Known = new Map(sources.map((one) => [one, JSON.stringify(knownOf(state, document, one))]));
+  ask(state, document, known);
   const { withholding } = state.given;
   const remove = (from: Read | null) =>
     removePassage(withholding, ctx, { document, words: wordsWithout(state, document, from, [...named]) });
@@ -583,7 +599,7 @@ async function takeOut(
   // More words than a copy can have: the letter's alone are left.
   if (!done.ok && done.code.startsWith("over_limit_")) done = await remove(null);
   if (done.ok) {
-    end(state, document, sources, { named, elsewhere: done.value.elsewhere });
+    end(state, document, sources, { named, known, ...done.value });
     return false;
   }
   // One that is a letter all the same is asked of before the root registers the reader that says so.

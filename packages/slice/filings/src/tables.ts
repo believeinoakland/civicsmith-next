@@ -275,12 +275,13 @@ export const EXPUNGED = declareExpungedTables();
 
 /** What is still to be taken out of the document of a letter that was sent, by the document whose words it is, and when
  *  that is next tried; how often it was put off because the text of the letter was still to be read (`waited`); and
- *  whether it was `asked` for with nothing kept yet of what came of that. A copy put back works it out anew
+ *  whether it was `asked` for with nothing kept yet of what came of that, with the passages that were `known` to be of that
+ *  document as it first was (`TAKEN`), since only those are gone if it went then. A copy put back works it out anew
  *  (`followCopy`). */
 export const LEAVING = table(
   "leaving",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, known TEXT, PRIMARY KEY (document, source))`,
   ],
   { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
 );

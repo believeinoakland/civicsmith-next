@@ -647,8 +647,28 @@ export const Cases = casesObject({
     const earlier = note();
     assert.ok((await words()).endsWith(ending(earlier, must)), await words());
     await w.pass(DAY);
+    // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+    // As it stands where the run was stopped once the passage had gone, so that more is known before it is asked again.
+    const state_ = stateOf(w);
+    const [taken] = state_.rows(sql`SELECT * FROM ${TAKEN}`);
+    const stopped = (hold: HoldAnswer) =>
+      state_.transact(null, (tx) => {
+        const row = {
+          document: went.document,
+          source: one.document,
+          outgoing: second.text,
+          known: taken?.known ?? null,
+        };
+        value(expunge(tx, TAKEN, row, UNLAWFUL, "ann" as never, hold) as never);
+        runIn(
+          tx,
+          sql`INSERT INTO ${LEAVING} (document, source, again_at, waited, asked, known) VALUES (${row.document}, ${row.source}, ${at(w.clock.now() + DAY)}, 0, 1, ${row.known})`,
+        );
+        return { ok: true as const, value: true };
+      });
+    await askHold(state_.given.store, { form: "bundle", bundle: second.text }, stopped);
     await send(w, first.text, 1, before.document);
-    await w.settle();
+    await w.pass(DAY);
     assert.ok((await words()).endsWith(ending(earlier, note())), await words());
   },
 
