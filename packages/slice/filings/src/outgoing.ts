@@ -9,6 +9,7 @@ import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
+import { versionSince } from "@civicsmith/slice-filing-templates";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -42,7 +43,6 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { Library } from "./library.ts";
 import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
@@ -324,11 +324,8 @@ function templateOf(state: State, { text, version }: VersionOf) {
     .filter((one) => one.version <= version.version)
     .findLast((one) => one.template !== null)?.template;
   if (held === undefined || held === null) return { template: null, profiles: null };
-  const library = new Library(state);
-  return {
-    template: { template: held.template, version: held.version, ...library.since(held) },
-    profiles: library.one(held.template)?.profiles ?? null,
-  };
+  const { since, needsReview, profiles } = versionSince(state.given.templates, held);
+  return { template: { template: held.template, version: held.version, since, needsReview }, profiles };
 }
 
 /** A version of a text whole, as a call may see it. What is waited for is waited for around the rest, so that all but

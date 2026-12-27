@@ -85,6 +85,7 @@
     "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-export": "workspace:*",
+    "@civicsmith/slice-filing-templates": "workspace:*",
     "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-follow-readings": "workspace:*",
