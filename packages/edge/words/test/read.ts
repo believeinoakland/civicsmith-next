@@ -368,6 +368,7 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+    "review-copies.reading-sent.is": ["ReadingWaiting"],
   },
   "slice/web-search": {
     refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
