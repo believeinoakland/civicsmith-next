@@ -9,3 +9,5 @@ Weight: H loses or tells something; M wrong in a corner; L small.
 7. L. `isNotOwed` counts a due date for each live deadline of duties whose source is never asked (practice, clauses).
 8. L. `forceSeen` asks the source anew for every recorded change of a page: once per day and duty is enough.
 9. M. The tests' norms were given a period, which hides that days not known go on as before. To be put back.
+
+All nine mended (27 December 2026). Checked and found right: the day for a date, a recurrence, a source's item, an imprecise day and a due date that comes first; an end after that day; told onward once; matches kept in `notOwed`; per call one read of the source for each distinct day.

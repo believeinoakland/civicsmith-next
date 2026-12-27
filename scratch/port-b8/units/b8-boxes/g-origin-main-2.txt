@@ -1,0 +1,29 @@
+tree-origin-main 150 49.0s {"odt":{"copied":30,"LEAK":26,"removal_unproven/picture_unread":1,"removal_unproven/part_unread":1},"docx":{"copied":16,"LEAK":14,"removal_unproven/picture_unread":1},"pptx":{"copied":25,"LEAK":24,"removal_unproven/picture_unread":1},"xlsx":{"copied":24,"LEAK":21,"removal_unproven/picture_unread":1},"ods":{"copied":21,"LEAK":20,"removal_unproven/part_unread":1},"odp":{"copied":25,"LEAK":24,"removal_unproven/part_unread":3}}
+refused with nothing inline: [
+  [ 'odp removal_unproven/part_unread repl object thumb', 1 ],
+  [ 'odp removal_unproven/part_unread frame repl', 1 ],
+  [ 'pptx removal_unproven/picture_unread n:blip in rehtie n:ent', 1 ],
+  [ 'odp removal_unproven/part_unread repl', 1 ],
+  [ 'ods removal_unproven/part_unread repl', 1 ],
+  [
+    'xlsx removal_unproven/picture_unread n:relid in n:fill either',
+    1
+  ],
+  [
+    'docx removal_unproven/picture_unread n:fill sat s:chart around n:blip thumb',
+    1
+  ],
+  [ 'odt removal_unproven/part_unread frame object repl', 1 ]
+]
+odt seed=154 forms=1 binary repl
+docx seed=842729491 forms=1,2 n:prefix sat s:chart case inline
+pptx seed=-964606037 forms=1,2 n:bare sat s:control n:fill beside n:image
+xlsx seed=-1636152619 forms=1,2,3 n:image around case sat s:diagram n:prefix gfx
+odt seed=1384822919 forms=1,2,3 frame framein
+pptx seed=332045246 forms=1 n:bare dgm n:blip
+pptx seed=924170004 forms=1 n:blip inline
+ods seed=351115322 forms=2 thumb style
+docx seed=-731052845 forms=1 n:fill loose s:diagram:loose
+docx seed=-232259778 forms=1,2,3 n:bare sat s:control n:ent around n:image orphan
+odt seed=-810474669 forms=1 objthumb
+odt seed=1202594317 forms=1,2,3 framein group
