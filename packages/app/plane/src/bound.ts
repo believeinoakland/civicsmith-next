@@ -4,7 +4,7 @@
 import { bindDimensionPackage, createDimensions } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { bindItemPackage, createItemCatalog, type ItemKind } from "@civicsmith/kernel-notice";
-import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
+import { bindOpsPackage, createOps, registerWriteCount } from "@civicsmith/kernel-ops";
 import { type BundleType, bindRecordPackage, createRecord, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { bindSchedulerPackage, createScheduler, SCHEDULER_PACKAGE } from "@civicsmith/kernel-scheduler";
 import {
@@ -21,6 +21,7 @@ import {
   type Randomness,
   type Scope,
   type Store,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkKind } from "@civicsmith/kernel-work";
 import type { Installed } from "../contract.ts";
@@ -71,6 +72,8 @@ export async function bindKernel(
   const scopes = kept(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   const ops = createOps<string, string>(clock);
+  // canon:jc5qp7 — What a call has worked out is kept for that call, and worked out anew only after a write
+  kept(registerWriteCount(ops, () => writesSoFar(store)));
   const dimensions = createDimensions();
   const catalog = createItemCatalog();
   const work = createWork(randomness);

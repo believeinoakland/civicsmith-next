@@ -41,7 +41,7 @@ export async function checkOwnWordsRun(state: State, ctx: CallContext, args: Arg
   const words = wordsOf(args.words, "words", { most: FILINGS_MAX.words, in: "bytes" });
   if (!words.ok) return words;
 
-  const eyes = Eyes.onTemplates(state, ctx);
+  const eyes = Eyes.onNone(state, ctx);
   const asked = args.marks.map((one) => ({ ...one, resolved: null }));
   const judged = await marksJudged(eyes, asked, {
     ...{ text: null, stated: words.value, fills: new Map(), language, before: null },

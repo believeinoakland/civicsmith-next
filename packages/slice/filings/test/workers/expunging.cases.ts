@@ -11,6 +11,12 @@ import { copiesEmptied, entryOf, takeBackEntry } from "@civicsmith/slice-action"
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
 import { determine } from "@civicsmith/slice-determinations";
+import {
+  FILING_TEMPLATES_PACKAGE,
+  readTemplate,
+  reviewTemplate,
+  writeTemplate,
+} from "@civicsmith/slice-filing-templates";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -34,9 +40,9 @@ import {
 import { publisherWordsCopied } from "../../src/expunge.ts";
 import { approvalsHeld, reasonSlot, versionsHeld, whySlot } from "../../src/held.ts";
 import { runIn } from "../../src/state.ts";
-import { APPROVAL, LEAVING, TAKEN, TEMPLATE_VERSION } from "../../src/tables.ts";
+import { APPROVAL, LEAVING, TAKEN } from "../../src/tables.ts";
 import { sentenceKey } from "../../src/values.ts";
-import { keepProposal, keepReview, keepSignature, keepTemplateVersion } from "../../src/write.ts";
+import { keepProposal, keepSignature } from "../../src/write.ts";
 import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from "./kept.ts";
 import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -62,6 +68,7 @@ function expunging(
 }
 const everywhere = (w: World, text: string) => [
   ...w.keeps(FILINGS_PACKAGE, text),
+  ...w.keeps(FILING_TEMPLATES_PACKAGE, text),
   ...w.keeps(RECORD_PACKAGE as never, text),
 ];
 const removedOf = (w: World) => filingsExpungedUnderHold(filingsOf(w), null, 200).removed;
@@ -127,45 +134,29 @@ export const Cases = casesObject({
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master");
     const text = await prepared(w, await opened(w, office), "Please send every lease.");
-    const made = await writing(w, "bo", (held, tx, ctx) => {
-      const { template, version } = keepTemplateVersion(
-        ...([held, tx, ctx] as const),
-        {
-          title: "A zanzibar letter",
-          kind: "records_request" as never,
-          use: "send",
-          purpose: "action",
-          profiles: null,
-        },
-        ...([
-          {
-            words: words("Of zanzibar."),
-            notes: words("As in zanzibar."),
-            from: null,
-            starterBorn: false,
-            inUse: true,
-          },
-        ] as const),
-      );
-      const review = (digest: never) =>
-        keepReview(held, tx, ctx, {
-          ...{ template, version, digest, asLawyer: true, found: "concerns", whole: true },
-          professional: { named: "Zoe of zanzibar", of: "zanzibar bar", credential: null },
-          ...{ looked: words("All of it, in zanzibar."), says: words("Not in zanzibar.") },
-        });
-      return { template, reviews: [review(null as never), review("a starter's" as never)] };
-    });
-    const [act] = stateOf(w)
-      .rows(sql`SELECT act FROM ${TEMPLATE_VERSION} WHERE template = ${made.template}`)
-      .map((row) => String(row.act));
+    const { template, version } = value(
+      await w.ask("bo", writeTemplate, {
+        of: { title: "A zanzibar letter", kind: "records_request", use: "send", purpose: "action", profiles: null },
+        ...{ words: words("Of zanzibar."), notes: words("As in zanzibar."), from: null, inUse: true },
+      }),
+    );
+    const review = async (of: string) => {
+      const by = { named: "Zoe of zanzibar", of: "zanzibar bar", credential: null };
+      const said = { looked: words("All of it, in zanzibar."), says: words("Not in zanzibar.") };
+      const asked = { template: of, version, by, asLawyer: true, found: "concerns" as const, whole: true, ...said };
+      return String(value(await w.ask("bo", reviewTemplate, asked)).review.act);
+    };
+    const reviews = [await review(template), await review("TPL-test-bylaw-complaint")];
+    const [first] = value(await w.ask("bo", readTemplate, { template })).versions;
+    const act = (first?.words as { readonly act: string }).act;
     // Of a review of a starter letter, which is no bundle of the team's, the hold is asked of the whole store.
-    w.here.hold = made.template;
-    value(await expunging(w, [{ act: String(act) }, ...made.reviews.map((review) => ({ act: review }))]));
+    w.here.hold = template;
+    value(await expunging(w, [{ act }, ...reviews.map((review) => ({ act: review }))]));
     assert.deepEqual(everywhere(w, "zanzibar"), []);
     assert.deepEqual(
       removedOf(w).map(({ over, project, by, hold, ground }) => [over, project, by, hold, ground]),
       [
-        [made.template, null, "ann", "in_place", "unlawful_to_hold"],
+        [template, null, "ann", "in_place", "unlawful_to_hold"],
         [null, null, "ann", "in_place", "unlawful_to_hold"],
       ],
     );
@@ -703,6 +694,35 @@ export const Cases = casesObject({
       const words = read.parts.map((part) => part.text).join("\n\n");
       const note = `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
       assert.ok(words.endsWith(`We wrote: ${note} Bye.\n\nSigned: Ann`), words);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a few words that stand once more in a letter stay there, and the letter is told of as one that may hold them":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const few = "None is let.";
+      const { document } = await bring(w, few);
+      const judged = judging(one, [await passage(w, document, 0)], await passage(w, one.document, 0));
+      const { determination } = await w.done("ann", determine, judged);
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      const { text } = await prepare(
+        w,
+        await opened(w, one.office, { rests, tier: "file_freely" }),
+        "We saw: {{act}} Bye.",
+      );
+      await approve(w, text);
+      const went = await bring(w, `We saw: ${few} Bye.\n\nThe porter said: ${few}`);
+      await send(w, text, 1, went.document);
+      await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.settle();
+      const read = value(
+        passageText(textKeepingOf(w), await w.as("ann"), went.document, { kind: "document", ref: "document" }),
+      );
+      const words = read.parts.map((part) => part.text).join("\n\n");
+      const note = `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
+      assert.ok(words.endsWith(`We saw: ${note} Bye.\n\nThe porter said: ${few}`), words);
+      assert.deepEqual((await readAs(w, text)).passageElsewhere, [went.document]);
     },
 
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test

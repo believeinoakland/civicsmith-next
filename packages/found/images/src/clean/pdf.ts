@@ -71,16 +71,25 @@ const THUMB = 4;
 const GLOBALS = 8;
 const KEPT = 16;
 const REMADE = 32;
+/** One defined where the file's own definitions are gone through. */
+const DEFINED = 64;
+/** A list, or a dictionary, that was gone through as such: by all that name it once, however many do. */
+const ANNOTS = 128;
+const CONTENTS = 256;
+const PARMS = 512;
+const PROCS = 1024;
+const LOOKS = 2048;
+const STATES = 4096;
 
-/** Marks on the objects of a file, a byte each. */
+/** Marks on the objects of a file, two bytes each. */
 class Marks {
   readonly numbers: readonly number[];
-  private readonly bits: Uint8Array;
+  private readonly bits: Uint16Array;
 
   /** Of the objects of these numbers, in ascending order. */
   constructor(numbers: readonly number[]) {
     this.numbers = numbers;
-    this.bits = new Uint8Array(numbers.length);
+    this.bits = new Uint16Array(numbers.length);
   }
 
   /** Its place among them, or -1. */
@@ -116,6 +125,10 @@ class Marks {
 /** Why something of the file was not read: it costs more than a file of its length may, or what `other` says. */
 const unread = (file: PdfRevision, other: Refused): Refused =>
   file.isSpent() ? refusedAt("document-too-large", "pdf-work") : other;
+
+/** The same of a stream, which may come to more than its ceiling. */
+const undecoded = (file: PdfRevision, other: Refused): Refused =>
+  file.isOver() ? refusedAt("document-too-large", "pdf-stream") : unread(file, other);
 
 /** An object that was there when the file was looked through; never taken for nothing where it can't be read now. */
 function objectOf(file: PdfRevision, num: number): PdfValue | PdfStream {
@@ -154,7 +167,8 @@ export async function cleanPdf(
   const enqueue = (n: number): void => {
     if (marks.add(n, KEPT)) queue.push(n);
   };
-  // What the copy comes to, each number as long as it was in the file: none is longer in the copy.
+  // What the copy comes to, each number one more than it was in the file: none is higher in the copy,
+  // where they begin from 1 and an object 0 is one too.
   const measure = new Sink(null);
   for (let next = 0; next < queue.length; next++) {
     const num = queue[next]!;
@@ -173,11 +187,11 @@ export async function cleanPdf(
       if (made.image) images[made.image]++;
       if (made.bytes !== raw) marks.add(num, REMADE);
       if (ed.removed || made.bytes !== raw) removed = true;
-      writeStream(measure, num, dict, made, SAME);
+      writeStream(measure, num, dict, made, NEXT);
     } else {
       const v = rewrite(value, ed, marks.has(num, ANNOT));
       if (ed.removed) removed = true;
-      writeValue(measure, num, v, SAME);
+      writeValue(measure, num, v, NEXT);
     }
     if (measure.at > COPY_MOST)
       throw refusedAt("document-too-large", "pdf-copy", { size: measure.at, bound: COPY_MOST });
@@ -246,7 +260,7 @@ async function strippedStream(
   }
   if (marks.has(num, GLOBALS)) {
     const plain = filters.length ? await file.streamDecoded(value) : raw;
-    if (!plain) throw unread(file, refusedAt("image-not-cleanable", "pdf-jbig2-globals-undecodable", { num }));
+    if (!plain) throw undecoded(file, refusedAt("image-not-cleanable", "pdf-jbig2-globals-undecodable", { num }));
     const r = jbig2WithoutComments(plain, `object-${num}`);
     if (r.changed) return { bytes: r.bytes, isPlain: true, image };
   }
@@ -266,28 +280,34 @@ function marked(file: PdfRevision, numbers: readonly number[]): Marks {
     const n = refNum(v);
     return n === null ? v : objectOf(file, n);
   };
+  // Whether what `v` leads to wasn't gone through so before. What stands in the object itself is new each time.
+  const isNew = (v: PdfValue | undefined, mark: number): boolean => {
+    const n = refNum(v);
+    return n === null ? Boolean(v) : marks.add(n, mark);
+  };
   for (const num of numbers) {
     const v = objectOf(file, num);
     const map = isDict(v) ? v.map : isStream(v) ? v.dict : null;
     if (!map) continue;
-    if (map.Annots) refsIn(deref(map.Annots), ANNOT);
-    if (nameOf(map.Type) === "Page") {
+    if (isNew(map.Annots, ANNOTS)) refsIn(deref(map.Annots), ANNOT);
+    if (nameOf(map.Type) === "Page" && isNew(map.Contents, CONTENTS)) {
       const c = deref(map.Contents);
       refsIn(c !== null && typeof c === "object" && c.t === "arr" ? c : map.Contents, CONTENT);
     }
     if (map.Thumb) refsIn(map.Thumb, THUMB);
-    const parms = deref(map.DecodeParms);
+    const parms = isNew(map.DecodeParms, PARMS) ? deref(map.DecodeParms) : null;
     const list = parms !== null && typeof parms === "object" && parms.t === "arr" ? parms.items : [parms];
     for (const x of list) {
       const p = isStream(x) ? null : deref(x);
       if (isDict(p)) refsIn(p.map.JBIG2Globals, GLOBALS);
     }
-    const procs = deref(map.CharProcs);
+    const procs = isNew(map.CharProcs, PROCS) ? deref(map.CharProcs) : null;
     if (isDict(procs)) for (const p of Object.values(procs.map)) refsIn(p, CONTENT);
-    const ap = deref(map.AP);
+    const ap = isNew(map.AP, LOOKS) ? deref(map.AP) : null;
     if (isDict(ap))
       for (const k of ["N", "R", "D"]) {
         const entry = ap.map[k];
+        if (!isNew(entry, STATES)) continue;
         const a = deref(entry);
         const n = refNum(entry);
         if (n !== null && isStream(a)) marks.add(n, CONTENT);
@@ -369,11 +389,27 @@ const isSpace = (c: number | undefined): boolean =>
   c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0x0b || c === 0xa0;
 const isWord = (c: number | undefined): boolean =>
   c !== undefined && ((c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || c === 0x5f);
-const isAt = (d: Uint8Array, at: number, word: string): boolean => {
-  for (let i = 0; i < word.length; i++) if (d[at + i] !== word.charCodeAt(i)) return false;
-  return !isWord(d[at + word.length]);
+/** Where the name `word` that begins at `at` ends, any letter of it by its number too (`/D#43T`), or 0 for another. */
+const endOf = (d: Uint8Array, at: number, word: string): number => {
+  for (let i = 0; i < word.length; i++) {
+    let c = d[at++];
+    if (i > 0 && c === 0x23) {
+      c = Number.parseInt(String.fromCharCode(d[at] ?? 0, d[at + 1] ?? 0), 16);
+      at += 2;
+    }
+    if (c !== word.charCodeAt(i)) return 0;
+  }
+  return isWord(d[at]) || d[at] === 0x23 ? 0 : at;
 };
-const isJpegName = (d: Uint8Array, at: number): boolean => isAt(d, at, "/DCT") || isAt(d, at, "/DCTDecode");
+const endOfJpegName = (d: Uint8Array, at: number): number => endOf(d, at, "/DCT") || endOf(d, at, "/DCTDecode");
+/** Past the blanks and the comments that stand from `at`. */
+const pastBlanks = (d: Uint8Array, at: number, to: number): number => {
+  for (; at < to; at++) {
+    if (d[at] === 0x25) while (at < to && d[at] !== 0x0a && d[at] !== 0x0d) at++;
+    else if (!isSpace(d[at]) && d[at] !== 0) break;
+  }
+  return Math.min(at, to);
+};
 
 // Whether an inline picture's entries, which stand from `from` to `to`, name JPEG as its filter or as one of a list of
 // them. Read by the byte, since what stands there may be as long as a page's whole content.
@@ -382,12 +418,11 @@ function namesJpeg(d: Uint8Array, from: number, to: number): boolean {
   for (let i = from; i < to; i++) {
     if (d[i] === 0x5d) isInList = false;
     if (d[i] !== 0x2f) continue;
-    if (isInList && isJpegName(d, i)) return true;
-    const length = isAt(d, i, "/Filter") ? 7 : isAt(d, i, "/F") ? 2 : 0;
-    if (length === 0) continue;
-    let at = i + length;
-    while (at < to && isSpace(d[at])) at++;
-    if (isJpegName(d, at)) return true;
+    if (isInList && endOfJpegName(d, i)) return true;
+    const end = endOf(d, i, "/Filter") || endOf(d, i, "/F");
+    if (end === 0) continue;
+    const at = pastBlanks(d, end, to);
+    if (endOfJpegName(d, at)) return true;
     isInList ||= d[at] === 0x5b;
     i = at - 1;
   }
@@ -397,43 +432,64 @@ function namesJpeg(d: Uint8Array, from: number, to: number): boolean {
 // A content stream that paints a JPEG inline is refused, as is one that cannot be decoded and so read for them.
 async function inlineImages(file: PdfRevision, stream: PdfStream, num: number): Promise<void> {
   const d = await file.streamDecoded(stream);
-  if (!d) throw unread(file, refusedAt("document-unreadable", "pdf-content-undecodable", { num }));
+  if (!d) throw undecoded(file, refusedAt("document-unreadable", "pdf-content-undecodable", { num }));
   const ws = (c: number | undefined): boolean =>
     c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09 || c === 0x0c || c === 0;
   const delim = (c: number | undefined): boolean => ws(c) || c === 0x5d || c === 0x29 || c === 0x3e || c === 0x7d;
+  const isDataAt = (at: number): boolean => ws(d[at - 1]) && d[at] === 0x49 && d[at + 1] === 0x44 && ws(d[at + 2]);
+  // A page's content may be parted between any two words, so a picture's entries may have begun in a stream before, and
+  // go on in one after. There a filter's name stands before another entry, a list's end or the data; one that content
+  // itself names stands before what is done with it.
+  let isBegun = false;
   for (let i = 0; i + 2 < d.length; i++) {
+    const end = !isBegun && d[i] === 0x2f ? endOfJpegName(d, i) : 0;
+    if (end > 0) {
+      const next = pastBlanks(d, end, d.length);
+      if (next === d.length || d[next] === 0x2f || d[next] === 0x5d || (d[next] === 0x49 && d[next + 1] === 0x44))
+        throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
+      i = next - 1;
+      continue;
+    }
     if (d[i] !== 0x42 || d[i + 1] !== 0x49 || !ws(d[i + 2]) || (i > 0 && !delim(d[i - 1]))) continue;
+    isBegun = true;
     let j = i + 2;
-    while (j + 2 < d.length && !(ws(d[j - 1]) && d[j] === 0x49 && d[j + 1] === 0x44 && ws(d[j + 2]))) j++;
+    while (j + 2 < d.length && !isDataAt(j)) j++;
     if (namesJpeg(d, i + 2, j)) throw refusedAt("image-not-cleanable", "pdf-inline-jpeg", { num });
     i = j + 2;
   }
 }
 
-// Whether the original is one revision whose every object the copy keeps: one `startxref`, each object number defined
-// once, and every object (an object stream's included) reached. Any doubt answers false.
+// Whether the original is one revision whose every object the copy keeps: nothing before its signature or after its end,
+// one `startxref`, each object number defined once, in the file or in an object stream, and every object reached. Any
+// doubt answers false.
 async function isSingleRevision(file: PdfRevision, d: Uint8Array, marks: Marks): Promise<boolean> {
   const s = latin1(d);
   const end = s.indexOf("startxref");
   if (end === -1 || s.includes("startxref", end + 1)) return false;
-  const nums = new Set<number>();
+  if (!s.startsWith("%PDF-") || s.slice(s.lastIndexOf("%%EOF") + 5).trim() !== "") return false;
+  const others = new Set<number>();
+  const isFirst = (n: number): boolean => {
+    if (marks.placeOf(n) >= 0) return marks.add(n, DEFINED);
+    const before = others.size;
+    return others.add(n).size > before;
+  };
   for (const m of s.matchAll(/(?:^|[^\d])(\d+)\s+(\d+)\s+obj\b/g)) {
     const n = Number(m[1]);
-    if (nums.has(n)) return false;
-    nums.add(n);
+    if (!isFirst(n)) return false;
     if (marks.has(n, KEPT)) continue;
     const v = file.object(n);
     const type = isStream(v) ? nameOf(v.dict.Type) : null;
     if (type === "XRef") continue;
     if (type !== "ObjStm" || !isStream(v)) return false;
     const body = await file.streamDecoded(v);
-    if (!body || typeof v.dict.First !== "number" || !holdsOnlyKept(body, v.dict.First, marks)) return false;
+    if (!body || typeof v.dict.First !== "number" || !holdsOnlyKept(body, v.dict.First, marks, isFirst)) return false;
   }
   return true;
 }
 
-// Whether every object that an object stream's header names, before `first`, is one that the copy keeps.
-function holdsOnlyKept(body: Uint8Array, first: number, marks: Marks): boolean {
+// Whether every object that an object stream's header names, before `first`, is one that the copy keeps, and is defined
+// nowhere else.
+function holdsOnlyKept(body: Uint8Array, first: number, marks: Marks, isFirst: (n: number) => boolean): boolean {
   let num: number | null = null;
   for (let i = 0; i < first && i < body.length; ) {
     if (isSpace(body[i])) {
@@ -446,7 +502,7 @@ function holdsOnlyKept(body: Uint8Array, first: number, marks: Marks): boolean {
     if (i === from) return false;
     if (num === null) num = v;
     else {
-      if (!marks.has(num, KEPT)) return false;
+      if (!marks.has(num, KEPT) || !isFirst(num)) return false;
       num = null;
     }
   }
@@ -495,7 +551,7 @@ class Sink {
 
 /** The number an object goes by in the copy, by its number in the file. */
 type Renumber = (n: number) => number;
-const SAME: Renumber = (n) => n;
+const NEXT: Renumber = (n) => n + 1;
 
 function num(n: number): string {
   if (!Number.isFinite(n) || Math.abs(n) >= 1e21) throw refusedAt("document-unreadable", "pdf-number-unwritable");

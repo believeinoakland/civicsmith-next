@@ -123,6 +123,79 @@ test("a PDF holding an object stream whose list of objects can't be told is no c
   assert.equal((await copy(src)).format, "pdf");
 });
 
+test("a PDF that holds a second definition of an object in an object stream, or bytes after its end, is no clean one", async () => {
+  const bodies = (packed: readonly string[]) => [
+    "<< /Type /Catalog /Pages 2 0 R /Also 4 0 R >>",
+    "<< /Type /Pages /Kids [] /Count 0 >>",
+    objStm(4, packed),
+  ];
+  const whole = makePdf(bodies(["(shown)"]));
+  assert.deepEqual(await clean(whole), { ok: true, clean: true, format: "pdf" });
+  for (const b of [
+    makePdf([...bodies(["(PRIVATESECRET)"]), "(shown)"]),
+    Uint8Array.from([...whole, ...enc("PRIVATESECRET")]),
+  ])
+    assert.deepEqual(secretsIn((await copy(b)).bytes), []);
+});
+
+test("a JPEG that a page paints inline is refused however its entries are parted between the page's contents or written", async () => {
+  const page = (...contents: string[]) =>
+    makePdf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      `<< /Type /Page /Parent 2 0 R /Contents [${contents.map((_, i) => `${4 + i} 0 R`).join(" ")}] >>`,
+      ...contents.map((s) => ({ dict: "<< >>", data: enc(s) })),
+    ]);
+  for (const contents of [
+    ["q BI /W 8 /H 8 /F", "/DCT ID xx EI Q"],
+    ["q BI /W 8 /H 8", "/F /DCT", "ID xx EI Q"],
+    ["q BI /W 8", "/F [/DCT] /H 8", "ID xx EI Q"],
+    ["q BI /W 8 /H 8 /F %\n/D#43T ID xx EI Q"],
+  ])
+    refused(await clean(page(...contents)), "image-not-cleanable");
+  // A picture of the page's own by that name is no filter.
+  assert.deepEqual(await clean(page("q /DCT Do Q (Your ID is) Tj")), { ok: true, clean: true, format: "pdf" });
+});
+
+test("an appearance is looked through where one object gives an annotation's looks and the states of another's", async () => {
+  const src = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /Annots [4 0 R 5 0 R] >>",
+    "<< /Subtype /Stamp /AP << /N 6 0 R >> >>",
+    "<< /Subtype /Stamp /AP 6 0 R >>",
+    "<< /N 7 0 R >>",
+    "<< /On 8 0 R >>",
+    { dict: "<< >>", data: enc("BI /F /DCT ID xx EI") },
+  ]);
+  refused(await clean(src), "image-not-cleanable");
+});
+
+test("a PDF whose objects begin from 0 is copied whole, though each then goes by a higher number", async () => {
+  const src = enc(
+    `%PDF-1.7\n0 0 obj\n(first)\nendobj\n${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${n} 0 obj\n${n}\nendobj\n`).join("")}9 0 obj\n<< /Type /Catalog /A [0 0 R 1 0 R 2 0 R 3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R ${"9 0 R ".repeat(2000)}] /Metadata 8 0 R >>\nendobj\ntrailer\n<< /Root 9 0 R >>\nstartxref\n0\n%%EOF\n`,
+  );
+  const text = latin((await copy(src)).bytes);
+  assert.equal(text.split("10 0 R").length - 1, 2001);
+  assert.ok(text.endsWith("%%EOF\n"));
+});
+
+test("a PDF with a content past its ceiling is too large, not unreadable", async () => {
+  const src = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    { dict: "<< >>", data: enc("BT ET") },
+  ]);
+  const over: I.PdfOpener = async (b) => {
+    const doc = await openPdf(b);
+    const file = doc?.revision();
+    if (!doc || !file) return null;
+    return { ...doc, revision: () => ({ ...file, streamDecoded: async () => null, isOver: () => true }) };
+  };
+  refused(await clean(src, { openPdf: over }), "document-too-large");
+});
+
 test("CSV, plain text and HTML without a data:image URI answer clean, with nothing else", async () => {
   for (const [s, format] of [
     ["a,b\n1,2\n", "text"],

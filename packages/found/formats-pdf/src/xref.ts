@@ -141,7 +141,8 @@ export function decodeSync(
   }
   if (pred === "tiff") return null;
   if (pred) {
-    const un = unpredict(data, pred);
+    // It is undone in place, and what is under no filter stands in the file itself.
+    const un = unpredict(data.buffer === raw.buffer ? data.slice() : data, pred);
     if (!un) return null;
     data = un;
   }

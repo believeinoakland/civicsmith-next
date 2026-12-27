@@ -79,6 +79,7 @@ export const runtimeLimits = vocabulary<Met>()({
   cover_bytes: "the size of a photo to be covered",
   picture_frame: "the size of the picture",
   working_set: "the memory the picture needs",
+  bitmaps: "the memory the parts of a picture need together",
   retained_objects: "the number of parts kept at once",
   picture_source: "the size of the picture's file",
   rows_pixels: "the number of points read at once",

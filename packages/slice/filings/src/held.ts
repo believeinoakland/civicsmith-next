@@ -7,13 +7,14 @@ import { readBefore } from "@civicsmith/kernel-passages";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
-import type { ActionActId, ActionId, ActionKind, EntryId } from "@civicsmith/slice-action";
+import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
+import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { parted } from "./cutting.ts";
-import { type ApprovalState, approvalStates, type TemplateState } from "./stands.ts";
+import { type ApprovalState, approvalStates } from "./stands.ts";
 import { add, runIn, type State } from "./state.ts";
 import {
   ACT,
@@ -30,12 +31,9 @@ import {
   PROPOSAL,
   PROPOSED,
   REMOVAL,
-  REVIEW,
   SAID,
   SENDING,
   SIGNATURE,
-  TEMPLATE,
-  TEMPLATE_VERSION,
   WORDS,
 } from "./tables.ts";
 import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, textOf } from "./values.ts";
@@ -45,21 +43,8 @@ import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, 
 /** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
  *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`, and `stays.<blank>.<place>` for a passage of a blank that was
  *  emptied for another's sake, which no page shows. */
-export type Did =
-  | "template_written"
-  | "template_used"
-  | "template_retired"
-  | "reviewed"
-  | "text_written"
-  | "approved"
-  | "approval_taken_back"
-  | "sent"
-  | "signed_by_partner";
+export type Did = "text_written" | "approved" | "approval_taken_back" | "sent" | "signed_by_partner";
 export const SLOTS = Object.freeze({
-  template_written: ["title", "words", "notes"],
-  template_used: [],
-  template_retired: ["why"],
-  reviewed: ["named", "of", "credential", "looked", "says"],
   text_written: ["words"],
   approved: ["file", "stake"],
   approval_taken_back: ["why"],
@@ -73,8 +58,8 @@ export const reasonSlot = (mark: number, reason: number): string => `mark.${mark
 
 export type ActHeld = {
   readonly act: C.FilingsActId;
-  /** The text or team's template it was on, `null` for a review of a starter one. */
-  readonly bundle: Id<string> | null;
+  /** The text it was on. */
+  readonly bundle: C.TextId;
   readonly did: Did;
   readonly by: Actor;
   readonly at: Instant;
@@ -83,7 +68,7 @@ export function actHeld(state: State, act: string): ActHeld | null {
   const [row] = state.rows(sql`SELECT * FROM ${ACT} WHERE act = ${act}`);
   if (row === undefined) return null;
   const { bundle, did, by_actor, at } = row;
-  return { act, bundle: textOf(bundle), did, by: by_actor, at } as unknown as ActHeld;
+  return { act, bundle, did, by: by_actor, at } as unknown as ActHeld;
 }
 /** What an act gave in a slot: `null` where it gave nothing there; else its words, `null` once they are expunged. */
 export function said(
@@ -102,8 +87,8 @@ export class Writing {
   readonly act: C.FilingsActId;
   readonly at: Instant;
   private readonly tx: Transaction;
-  private readonly bundle: string | null;
-  constructor(state: State, tx: Transaction, ctx: CallContext, did: Did, bundle: string | null) {
+  private readonly bundle: string;
+  constructor(state: State, tx: Transaction, ctx: CallContext, did: Did, bundle: string) {
     this.act = state.drawn() as C.FilingsActId;
     this.at = state.instant();
     this.tx = tx;
@@ -153,13 +138,6 @@ export const textsBefore = (
     )
     .map(textRead);
 
-/** A version of a template that words were taken from: a team's by its id, or a starter one by the name its profile
- *  gives it, and then by the digest of its words too (rule: one spelling). */
-export type TemplateNamed = {
-  readonly template: string;
-  readonly version: number;
-  readonly digest: Sha256Hex | null;
-};
 export type VersionHeld = {
   readonly text: C.TextId;
   readonly version: number;
@@ -519,84 +497,6 @@ export const signaturesHeld = (state: State, text: string): readonly SignatureHe
           },
           ...{ by: row.by_actor, at: row.at },
         }) as unknown as SignatureHeld,
-    );
-
-// ---- templates ----
-
-export type TemplateHeld = {
-  readonly template: C.TemplateId;
-  readonly kind: ActionKind;
-  readonly use: C.TemplateUse;
-  readonly purpose: C.TextPurpose["for"] | null;
-  readonly profiles: readonly string[] | null;
-  /** The act that first wrote it and gave its title. */
-  readonly act: C.FilingsActId;
-  readonly retired: C.FilingsActId | null;
-  readonly state: TemplateState;
-};
-const templateRead = (row: Row): TemplateHeld =>
-  ({
-    ...{ template: row.template, kind: row.kind, use: row.use, purpose: textOf(row.purpose) },
-    ...{ profiles: jsonOrNull(row.profiles), act: row.act, retired: textOf(row.retired) },
-    state: row.retired === null ? "in_use" : "retired",
-  }) as unknown as TemplateHeld;
-export function templateHeld(state: State, template: string): TemplateHeld | null {
-  const [row] = state.rows(sql`SELECT * FROM ${TEMPLATE} WHERE template = ${template}`);
-  return row === undefined ? null : templateRead(row);
-}
-export const templatesHeld = (state: State): readonly TemplateHeld[] =>
-  state.rows(sql`SELECT * FROM ${TEMPLATE} ORDER BY template`).map(templateRead);
-
-export type TemplateVersionHeld = {
-  readonly template: C.TemplateId;
-  readonly version: number;
-  readonly act: C.FilingsActId;
-  readonly by: Actor;
-  readonly at: Instant;
-  /** What it was made from, whoever may see that. */
-  readonly from: TemplateNamed | { readonly text: C.TextId; readonly version: number } | null;
-  readonly starterBorn: boolean;
-  /** Whether a member has it in use; whether it is offered `versionState` says. */
-  readonly inUse: boolean;
-};
-export const templateVersionsHeld = (state: State, template: string): readonly TemplateVersionHeld[] =>
-  state
-    .rows(
-      sql`SELECT v.*, a.by_actor, a.at FROM ${TEMPLATE_VERSION} v JOIN ${ACT} a ON a.act = v.act WHERE v.template = ${template} ORDER BY v.version`,
-    )
-    .map(
-      (row) =>
-        ({
-          ...{ template: row.template, version: Number(row.version), act: row.act, by: row.by_actor, at: row.at },
-          ...{ from: jsonOrNull(row.made_from), starterBorn: row.starter_born === 1, inUse: row.in_use === 1 },
-        }) as unknown as TemplateVersionHeld,
-    );
-
-export type ReviewHeld = {
-  readonly act: C.FilingsActId;
-  readonly version: number;
-  readonly digest: Sha256Hex | null;
-  /** The recording member's own; else a professional's, whose name and what they state are slots of the act. */
-  readonly own: boolean;
-  readonly asLawyer: boolean;
-  readonly found: C.TemplateReview["found"];
-  readonly whole: boolean;
-  readonly by: Actor;
-  readonly at: Instant;
-};
-/** The reviews a member recorded of a template, a starter one too by its profile's name, the first first. */
-export const reviewsHeld = (state: State, template: string): readonly ReviewHeld[] =>
-  state
-    .rows(
-      sql`SELECT r.*, a.by_actor, a.at FROM ${REVIEW} r JOIN ${ACT} a ON a.act = r.act WHERE r.template = ${template} ORDER BY r.write_order`,
-    )
-    .map(
-      (row) =>
-        ({
-          ...{ act: row.act, version: Number(row.version), digest: textOf(row.digest), own: row.own === 1 },
-          ...{ asLawyer: row.as_lawyer === 1, found: row.found, whole: row.whole === 1 },
-          ...{ by: row.by_actor, at: row.at },
-        }) as unknown as ReviewHeld,
     );
 
 // ---- proposals ----

@@ -22,6 +22,7 @@ const listsOf =
           : { t: "arr", items: Array.from({ length }, item) },
       streamRawBytes: () => null,
       streamDecoded: async () => null,
+      isOver: () => false,
       isSpent: () => false,
       release: () => {},
     }),

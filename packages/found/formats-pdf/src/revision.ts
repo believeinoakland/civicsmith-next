@@ -12,6 +12,7 @@ const NUMBER_MOST = 2 ** 40;
 export class Revision implements PdfRevision {
   readonly trailer: PdfRevision["trailer"];
   private readonly doc: PdfDoc;
+  private isPast = false;
 
   constructor(doc: PdfDoc, trailer: PdfRevision["trailer"]) {
     this.doc = doc;
@@ -58,8 +59,14 @@ export class Revision implements PdfRevision {
     return this.unlessSpent(() => this.doc.streamRawBytes(stream));
   }
 
-  streamDecoded(stream: PdfStream): Promise<Uint8Array | null> {
-    return this.doc.streamDecoded(stream);
+  async streamDecoded(stream: PdfStream): Promise<Uint8Array | null> {
+    const got = await this.doc.decode(stream);
+    this.isPast = got.data === null && got.over !== undefined;
+    return got.data;
+  }
+
+  isOver(): boolean {
+    return this.isPast;
   }
 
   isSpent(): boolean {

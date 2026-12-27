@@ -420,6 +420,7 @@ export async function openPdf(bytes: Uint8Array): Promise<PdfDocument | null> {
     object: (n) => table.get(n) ?? null,
     streamRawBytes: (st) => raw.get(st) ?? null,
     streamDecoded: async (st) => decode(st),
+    isOver: () => false,
     isSpent: () => false,
     release: () => {},
   };

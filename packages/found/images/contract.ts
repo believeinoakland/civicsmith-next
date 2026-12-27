@@ -205,7 +205,8 @@ export type Jbig2Refusal = Refusal<Jbig2Code, Jbig2Feature>;
 /**
  * Decodes an embedded JBIG2 stream (as a PDF carries one, without a file header) and its shared globals: the page's
  * bitmap, a set bit black, pixel-exact with jbig2dec for every region type a page composes from. Every bitmap is held
- * to the image pixels and edge ceilings, a dictionary's symbols to the retained-objects ceiling.
+ * to the image pixels and edge ceilings, those that live at once to the bitmaps ceiling, a dictionary's symbols to the
+ * retained-objects ceiling, and what is drawn in all to four times the pixels ceiling.
  */
 export const decodeJbig2: (bytes: Uint8Array, globals?: Uint8Array | null) => DecodedBilevel | Jbig2Refusal =
   decodeJbig2Impl;
@@ -236,7 +237,8 @@ export type JpxRefusal = Refusal<JpxCode, JpxFeature>;
 /**
  * Decodes a JPEG 2000 file (JP2 or a bare codestream), 8-bit grey or RGB, pixel-exact with OpenJPEG. The image is held
  * to the pixels and edge ceilings, the decode to the working-set ceiling, and the codestream's precincts and
- * code-blocks to the retained-objects ceiling, all before the first is built.
+ * code-blocks to the retained-objects ceiling, all before the first is built; the segments a tile's packets state are
+ * held to that ceiling as they are read.
  */
 export const decodeJpx: (bytes: Uint8Array) => DecodedSamples | JpxRefusal = decodeJpxImpl;
 
@@ -654,6 +656,8 @@ export interface PdfRevision {
   object(num: number): PdfValue | PdfStream;
   streamRawBytes(stream: PdfStream): Uint8Array | null;
   streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Whether the stream last asked for was not given since it comes to more than its ceiling. */
+  isOver(): boolean;
   isSpent(): boolean;
   /** Lets go of what is kept to be asked for again. */
   release(): void;
