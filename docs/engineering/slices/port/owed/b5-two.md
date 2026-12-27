@@ -1,6 +1,6 @@
 # `b5-two`: every answer of the substrate that said less, in silence, once something in a letter went
 
-Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxxaj9` and `neg6msza3`, for which the call of `registerSentLetters` waits, and `ns2gwprd0`, `nwm90013f` and `n8s85ms61`. It began with a walk over every answer of the substrate that rests on something that can go with a letter's old file, and mends all that the walk found there.
+Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxxaj9` and `neg6msza3`, for which the call of `registerSentLetters` waits, and `ns2gwprd0`, `nwm90013f`, `n8s85ms61` and `ngdp76rpc`. It began with a walk over every answer of the substrate that rests on something that can go with a letter's old file, and mends all that the walk found there.
 
 ## Met
 
