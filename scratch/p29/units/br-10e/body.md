@@ -1,5 +1,7 @@
 **The ways to Matter: from a question, a contradiction, a rule and the queue** (unit 10e of `screens-answers.md`, by items 990, 991 and 995)
 
+It stands on #1114 (unit 10b), and through it on #1113, #1112 and #1111, and holds them all: it lands after them, and until then its changes show theirs too.
+
 No screen asks a member whether a rule was broken. Each leads instead to Matter, where an act of an office is set beside the rules it was under, the evidence decides whether each was followed, and Civicsmith states what the evidence shows.
 
 - **A question.** Beneath every conclusion, the project's or the question's own, stands the way to set an act beside a rule. It stands alike whatever the answer is about, so nobody is asked whether it concerns an office. Beneath a reading that nobody can conclude on, since its words say whether a rule was followed, stands that the evidence decides that, and where the way will be.
@@ -14,6 +16,8 @@ No screen asks a member whether a rule was broken. Each leads instead to Matter,
 **What a member meets as a limit:** before a question is concluded there is no way from it to Matter, since what is set there rests on findings of a case that is checked or published. A question that was asked for what is missing doesn't lead back to the rule it was asked for.
 
 **Tradeoffs:** the way stands beneath a conclusion also where no office is concerned. A rule's page reads one list more.
+
+**Notices.** `np8e9q07x` and `n3fjp4xc1` are settled: nothing in the code had to change for them. `n9f3syks1`, `nd2a8kndz` and `nsd1gjnzk` stay open on `ui/subjects`, on what this doesn't touch: an office's reliance on a policy, and an office outside it, which nothing records yet.
 
 Checked: the tests of `ui/question`, `ui/document`, `ui/subjects`, `ui/home` and `edge/words`; one test was added: that a rule's page says the same of an outcome withheld as of none stated. Drawn on desktop and phone; what differs from the drawings stands in `ui-drawings.md`.
 
