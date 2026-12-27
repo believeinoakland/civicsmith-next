@@ -65,21 +65,14 @@ function partsOf(strength: Strength, facts: readonly LegFacts[], places: readonl
   return must(gradeFinding(GRADING_VERSION, new Map([["seen", legs]]), "seen"), "what the call may see of a finding");
 }
 
-/** The strength of the finding a chain was asked for, as the call is given it. */
+/** Each axis of a finding of a chain, from the strength the method gives it, less what the call may not see. */
 // canon:m3nb22 — A count is a disclosure
-// canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
-export function strengthShown(
-  { chain }: Pick<Reading, "chain">,
-  of: Pick<C.StrengthShown, "question" | "version" | "structure" | "exploration">,
-): C.StrengthShown {
-  const facts = chain.facts.get(of.question) as readonly LegFacts[];
-  const { legs, origins } = chain.findings.get(of.question) as C.FindingResolved;
-  const strength = must(gradeFinding(GRADING_VERSION, chain.facts, of.question), "a chain just read");
+function axesShown(chain: C.Chain, question: string, strength: Strength): C.StrengthShown["axes"] {
+  const { legs } = chain.findings.get(question) as C.FindingResolved;
   const places = legs.flatMap((one, place) => (one.seen ? [place] : []));
-  const parts = partsOf(strength, facts, places);
+  const parts = partsOf(strength, chain.facts.get(question) as readonly LegFacts[], places);
   const whole = (place: number): LegKey | null => (legs[place]?.seen ? legs[place].leg : null);
   const part = (place: number): LegKey | null => whole(places[place] ?? -1);
-
   const axisShown = (axis: Axis): C.AxisShown => {
     const read: AxisReading = strength.axes[axis];
     const { needed, grounds } = parts.axes[axis];
@@ -94,12 +87,29 @@ export function strengthShown(
     };
   };
   const [capture, connection, testimony] = AXES.map(axisShown) as [C.AxisShown, C.AxisShown, C.AxisShown];
+  return { capture, connection, testimony };
+}
+const gradedIn = (chain: C.Chain, question: string): Strength =>
+  must(gradeFinding(GRADING_VERSION, chain.facts, question), "a chain just read");
+
+export const axesRead: typeof C.axesRead = (chain, question) => axesShown(chain, question, gradedIn(chain, question));
+
+/** The strength of the finding a chain was asked for, as the call is given it. */
+// canon:m3nb22 — A count is a disclosure
+// canon:trfjmv — A hunch carries no grade and counts for nothing in any strength reading
+export function strengthShown(
+  { chain }: Pick<Reading, "chain">,
+  of: Pick<C.StrengthShown, "question" | "version" | "structure" | "exploration">,
+): C.StrengthShown {
+  const facts = chain.facts.get(of.question) as readonly LegFacts[];
+  const { legs, origins } = chain.findings.get(of.question) as C.FindingResolved;
+  const strength = gradedIn(chain, of.question);
   return {
     ...of,
     method: strength.version,
-    axes: { capture, connection, testimony },
-    hunches: places.filter((place) => facts[place]?.hunch).length,
-    ungraded: strength.ungraded.flatMap((place) => whole(place) ?? []),
+    axes: axesShown(chain, of.question, strength),
+    hunches: facts.filter((one, place) => one.hunch && legs[place]?.seen).length,
+    ungraded: strength.ungraded.flatMap((place) => (legs[place]?.seen ? [legs[place].leg] : [])),
     origins,
     conditions: [...chain.findings.values()].flatMap((finding) =>
       finding.legs.flatMap(({ leg, seen, conditions }) =>
