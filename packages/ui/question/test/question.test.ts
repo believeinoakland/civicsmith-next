@@ -160,6 +160,16 @@ test("a reason that is enough beside another doesn't take the answer with it, an
   assert.ok(drawn({ readings: read() }).says("screen.question.answer-falls"));
 });
 
+// canon:tnxf4b — The removal of cited material is never silent
+test("a strength says what went of all it was read through, and a thing cited what went of itself", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (given: object) =>
+    drawn({ readings: { ...read(), ...given } }).keys.filter((key) => key === "screen.subject.removed-from-letter")
+      .length;
+  const cited = naming(asked({}, [leg("1", { removed })]));
+  assert.deepEqual([told({}), told({ strength: yes(worth({ removed })) }), told({ question: cited })], [0, 1, 1]);
+});
+
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
 test("what would be left is labeled as exploration", () => {
   const given = { ...read(), whatIf: yes(worth({ exploration: true })) };
