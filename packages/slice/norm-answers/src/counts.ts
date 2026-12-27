@@ -1,0 +1,43 @@
+// For whom an answer counts, and what of one project is told in another. This file alone asks the record and the project's
+// stances for it: every read, list, refusal, history, feed and statement asks here.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { openToAll, type ProjectGate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
+import { onceIn } from "./once.ts";
+import { idOf, type State } from "./state.ts";
+
+/** Whether a document counts in a project: it is held, and every member may see it, or it is limited to projects of which
+ *  this is one. What another project's limit is, or that there is one, is told to nobody. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:f0w48t — A non-participant asking about a discoverable project is told only that
+export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
+  onceIn(state, within, `held counts ${project} ${document}`, () => {
+    const { record, stances, whole } = state.given;
+    const id = idOf(document);
+    if (!heldAndVisible(record, whole(), id).ok) return false;
+    return openToAll(stances, id) || wholeRestriction(record, id)?.includes(idOf(project)) === true;
+  });
+/** Whether a thing counts that rests on several documents, or on none: every one of them must. */
+export const allCount = (
+  state: State,
+  within: CallContext | null,
+  project: string,
+  documents: readonly string[],
+): boolean => documents.every((document) => countsHere(state, within, project, document));
+
+/** Who asks: the call, and how the project's gate lets it read. */
+export type Eyes = { readonly ctx: CallContext; readonly gate: ProjectGate };
+/** Whether a call may be told of each of these documents, one that is gone as it went. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export function toldOf(state: State, { ctx, gate }: Eyes, documents: Iterable<string>): ReadonlySet<string> {
+  const asked = [...new Set(documents)];
+  const seen = thingsSeen(state.given.stances, ctx, asked.map(idOf));
+  const isTold = (document: string, n: number): boolean =>
+    (seen[n] === "seen" || seen[n] === "gone") &&
+    !(gate.reads === "opened" && tellsOfSource(state.given.stances, gate.project, document, []));
+  return new Set(asked.filter(isTold));
+}
+/** Whether a call that a published case let in may be given a member's words. */
+export const tellsWords = (state: State, { gate }: Eyes, act: string): boolean =>
+  gate.reads === "opened" && tellsOfSource(state.given.stances, gate.project as Id<string>, act, []);

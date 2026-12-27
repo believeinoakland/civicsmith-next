@@ -1,0 +1,156 @@
+// The tables. No statement applies a call's sight or tells what counts in a project: `counts.ts` does, at every read. Each
+// row names its project, with which it goes in a purge. What a member wrote stands in a table of its own, and so do the
+// pieces of each document, so that either can be removed and what was done stays.
+import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./values.ts";
+
+type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+const table = (
+  name: string,
+  create: (table: Creating) => readonly Statement[],
+  exportClass: ExportClass,
+  bundleColumn: string | null = "project",
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "clear",
+      exportClass,
+      derivedFrom: [],
+      bundleColumn,
+      // A change to a merged table is a step more, never another first step.
+      migrations: [{ step: 1, statements: create }],
+    }),
+    `the table ${name}`,
+  );
+
+/** An act and a norm for which something is held, under the ids it was first named by: `pair` is their one spelling
+ *  (`spelling.ts`), and `portion` the path as it is written, `null` for the whole norm. */
+export const PAIR = table(
+  "answers_pair",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, pair TEXT NOT NULL UNIQUE, project TEXT NOT NULL, event TEXT NOT NULL, office TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT)`,
+    sql`CREATE INDEX ${t}_by_norm ON ${t} (project, norm)`,
+  ],
+  "exported",
+);
+/** A member's act: `did` is `lay`, `leave_out` or `ask`. */
+export const ACT = table(
+  "answers_act",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT)`,
+  ],
+  "exported",
+);
+/** The words of a reason: the only thing here that a member writes. */
+export const WORDS = table(
+  "answers_words",
+  (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT NOT NULL, words TEXT NOT NULL)`],
+  "exported",
+);
+/** One thing laid: `gave_way` is the one that took its place. */
+export const LAID = table(
+  "answers_laid",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, laid TEXT NOT NULL UNIQUE, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, act TEXT NOT NULL, lays TEXT NOT NULL, list TEXT NOT NULL, gave_way TEXT)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question, n)`,
+  ],
+  "exported",
+);
+/** Each document of a thing laid, by its `slot` in it (`laid.ts`); `gone`, when it was removed for good. */
+export const LAID_DOCUMENT = table(
+  "answers_laid_document",
+  (t) => [
+    sql`CREATE TABLE ${t} (laid TEXT NOT NULL, slot TEXT NOT NULL, project TEXT NOT NULL, document TEXT NOT NULL, as_kind TEXT NOT NULL, day TEXT, gone TEXT, PRIMARY KEY (laid, slot))`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  "exported",
+);
+/** Each piece of it, by the slot of its document and its part there. */
+export const LAID_PIECE = table(
+  "answers_laid_piece",
+  (t) => [
+    sql`CREATE TABLE ${t} (laid TEXT NOT NULL, slot TEXT NOT NULL, part TEXT NOT NULL, project TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (laid, slot, part))`,
+  ],
+  "exported",
+);
+/** One thing left out of a question: something laid, or a document that nobody laid. */
+export const LEFT_OUT = table(
+  "answers_left_out",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, act TEXT NOT NULL UNIQUE, laid TEXT, document TEXT, why TEXT NOT NULL, checked INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question, n)`,
+  ],
+  "exported",
+);
+export const LEFT_OUT_PIECE = table(
+  "answers_left_out_piece",
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, n INTEGER NOT NULL, project TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, PRIMARY KEY (act, n))`,
+  ],
+  "exported",
+);
+/** What was removed of a question, or of the act's days where `question` is empty: the document by its id, when, the
+ *  place in the list's order of its kind, and whether it holds the question still. It tells no kind and no reading. */
+export const REMOVED = table(
+  "answers_removed",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, question TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, place INTEGER, list TEXT, version INTEGER, for_good INTEGER NOT NULL, holds INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (pair, question)`,
+  ],
+  "exported",
+);
+/** Each outcome a norm had, with the documents that counted while it stood, by their ids. */
+export const HAD = table(
+  "answers_outcome_had",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, outcome TEXT, list TEXT, version INTEGER, from_at TEXT NOT NULL, until_at TEXT NOT NULL, moved TEXT NOT NULL, by_what TEXT NOT NULL, documents TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
+  ],
+  "exported",
+);
+export const ASKED = table(
+  "answers_asked",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, needs TEXT NOT NULL, question TEXT NOT NULL, act TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
+  ],
+  "exported",
+);
+/** What was noted of a norm at the last act or firing (`noted.ts`). Its digests are under this copy's secret. */
+export const NOTED = table(
+  "answers_noted",
+  (t) => [
+    sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
+  ],
+  "never",
+);
+/** Where what a list asks after stands in one reading of a document: places alone. It goes with the document. */
+export const FOUND = table(
+  "answers_found",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, asks TEXT NOT NULL, reading TEXT NOT NULL, places TEXT NOT NULL, joined INTEGER NOT NULL, PRIMARY KEY (document, asks))`,
+  ],
+  "never",
+  "document",
+);
+export const CHANGED = table(
+  "answers_changed",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+  ],
+  "never",
+);
+export const KEPT = table(
+  "answers_kept",
+  (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`],
+  "never",
+  null,
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  ...[PAIR, ACT, WORDS, LAID, LAID_DOCUMENT, LAID_PIECE, LEFT_OUT, LEFT_OUT_PIECE, REMOVED, HAD, ASKED],
+  ...[NOTED, FOUND, CHANGED, KEPT],
+]);

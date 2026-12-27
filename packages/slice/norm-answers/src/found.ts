@@ -1,0 +1,116 @@
+// How a document is searched: each unit of its current reading by itself, in the text's order, and then the units joined,
+// each by one line break. What is found is kept by its place in that reading, never in words; another reading is searched
+// anew, and until it was, whoever meets it searches.
+import type { Extent, Passage } from "@civicsmith/found-passages";
+import type { ReadThrough, WordsRead } from "@civicsmith/found-rule-questions";
+import { passageText, textsHeld, unitsHeld } from "@civicsmith/intake-text";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
+import { onceIn } from "./once.ts";
+import { idOf, type State } from "./state.ts";
+import { FOUND } from "./tables.ts";
+import { readAs, written } from "./values.ts";
+
+/** The words at a place of a document as it reads now, `null` where they can't be read. `checked` is said by who knows it
+ *  of a piece (`laid.ts`): here words are the file's own or a machine's. */
+export function textAt(state: State, passage: Passage<Id<string>>): WordsRead<Id<string>> | null {
+  const read = passageText(state.given.text, state.given.whole(), passage.document, passage.extent);
+  if (!read.ok || read.value.read !== "whole" || read.value.parts.length === 0) return null;
+  const words = read.value.parts.map(({ text }) => text).join("\n");
+  return { passage, words, text: read.value.machineRead ? "machine" : "own" };
+}
+
+type Unit = { readonly place: Extent; readonly text: string; readonly machine: boolean };
+/** A document as it is searched: its reading, the units of its own text, and how far it was read. */
+export type Searched = {
+  readonly reading: string;
+  readonly units: readonly Unit[];
+  readonly through: ReadThrough;
+};
+const NOTHING: Searched = Object.freeze({ reading: "", units: Object.freeze([]), through: "part" });
+const BATCH = 500;
+
+/** One that is out of use, waits to be read or can't be read has no units, and was read in part. */
+export const searchedIn = (state: State, document: string): Searched =>
+  onceIn(state, null, `held text ${document}`, () => {
+    const { text, whole } = state.given;
+    const [held] = textsHeld(text, whole(), [idOf(document)]);
+    if (held === null || held === undefined || typeof held === "string") return NOTHING;
+    const units: Unit[] = [];
+    let after: Parameters<typeof unitsHeld>[2] = null;
+    let reading = "";
+    do {
+      const batch = unitsHeld(text, idOf(document), after, BATCH);
+      if (!batch.ok) return NOTHING;
+      reading = batch.value.reading;
+      for (const unit of batch.value.units)
+        if (unit.says === "document" && !unit.hidden)
+          units.push({ place: unit.place, text: unit.text, machine: unit.machineRead });
+      after = batch.value.next;
+    } while (after !== null);
+    const isWhole = held.stands === "read" && held.complete === "whole";
+    return { reading, units, through: !isWhole ? "part" : units.some((one) => one.machine) ? "unchecked" : "whole" };
+  });
+
+type Stretch = { readonly start: number; readonly end: number };
+/** What a text is asked, with the name under which what it finds is kept: a list's digest with a question, or a term. */
+export type Asks = { readonly key: string; readonly find: (text: string) => readonly Stretch[] };
+/** Where it stands: `[unit, start, end]` of each place, and whether one stands only where units are joined. */
+type Places = { readonly places: readonly (readonly [number, number, number])[]; readonly joined: boolean };
+
+function search(units: readonly Unit[], { find }: Asks): Places {
+  const places = units.flatMap(({ text }, n) => find(text).map(({ start, end }) => [n, start, end] as const));
+  const starts: number[] = [];
+  let length = 0;
+  for (const { text } of units) {
+    starts.push(length);
+    length += text.length + 1;
+  }
+  const unitAt = (offset: number): number => {
+    let [low, high] = [0, starts.length - 1];
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if ((starts[middle] ?? 0) <= offset) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  };
+  const over = find(units.map(({ text }) => text).join("\n")).filter(
+    ({ start, end }) => unitAt(start) !== unitAt(Math.max(start, end - 1)),
+  );
+  return { places, joined: over.length > 0 };
+}
+/** What stands in a document of what is asked, as it reads now: kept from the last search of this very reading, or else
+ *  searched. */
+export function placesIn(state: State, document: string, asks: Asks): Places & { readonly in: Searched } {
+  const { reading } = searchedIn(state, document);
+  const all = searchedIn(state, document);
+  const row = state.row(
+    sql`SELECT places, joined FROM ${FOUND} WHERE document = ${document} AND asks = ${asks.key} AND reading = ${reading}`,
+  );
+  if (row !== null) return { places: readAs(row.places), joined: Number(row.joined) === 1, in: all };
+  return { ...search(all.units, asks), in: all };
+}
+/** The row by which what was found is kept, for whoever writes. */
+export const placesRow = (document: string, asks: Asks, { places, joined, in: { reading } }: ReturnType<typeof placesIn>) =>
+  sql`INSERT INTO ${FOUND} (document, asks, reading, places, joined) VALUES (${document}, ${asks.key}, ${reading}, ${written(places)}, ${joined ? 1 : 0}) ON CONFLICT (document, asks) DO UPDATE SET reading = excluded.reading, places = excluded.places, joined = excluded.joined`;
+
+/** The words of one stretch of a unit, by the place of the unit. */
+export const wordsIn = (document: string, unit: Unit, start = 0, end = unit.text.length): WordsRead<Id<string>> => ({
+  passage: { document: idOf(document), extent: unit.place },
+  words: unit.text.slice(start, end),
+  text: unit.machine ? "machine" : "own",
+});
+/** Whether every phrase stands somewhere in a document, or, where it wasn't read whole, may. */
+export function mayHold(
+  state: State,
+  document: string,
+  phrases: readonly string[],
+  stands: (text: string, phrase: string) => boolean,
+): boolean {
+  if (phrases.length === 0) return true;
+  const { units, through } = searchedIn(state, document);
+  if (through === "part") return true;
+  const joined = units.map(({ text }) => text).join("\n");
+  return phrases.every((phrase) => stands(joined, phrase));
+}
