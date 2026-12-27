@@ -30,6 +30,8 @@ import {
   parseId,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SupersessionId, supersessionSeen, supersessionsOf, type TableKey } from "@civicsmith/substrate-datasets";
@@ -88,7 +90,7 @@ import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
-import { figuresRemoved, wentRemoved } from "./removed.ts";
+import { figuresRemoved, oneEach, wentRemoved } from "./removed.ts";
 import { type EvaluationRead, keepRows } from "./settings.ts";
 import { idText, isObject, json, memberReason, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
@@ -817,6 +819,25 @@ export function staleSinceRun(
     next = id as string as StalePosition;
   }
   return accept({ items, next });
+}
+
+/** What the call is told went of a calculation: of what a held one rests on, or of the letter that one went with. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function calculationRemovedRun(state: AnalysisState, ctx: CallContext, id: string): readonly RemovedNote[] {
+  // Where no file ever gave way, there is nothing to tell.
+  if (!parseId(CALCULATION_ID, id).ok || bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const staling = wentBy(state, id);
+  if (staling !== null) return couldSee(state, ctx, id) ? wentRemoved(state, ctx, { calculation: id, staling }) : [];
+  const row = calculationRow(state, ctx, id);
+  if (row === null) return [];
+  const rests = {
+    target: row.target === null ? null : json<TargetReading>(row.target),
+    threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
+    period: json<AsJson<DateTime>>(row.period),
+  };
+  const { targetRemoved: ofTarget = [] } = targetRemoved(state, ctx, rests);
+  const { figuresRemoved: ofFigures = [] } = figuresRemoved(state, ctx, inputsHeld(state, id));
+  return oneEach([...ofTarget, ...ofFigures]);
 }
 
 /** The source obligations' `registerOccurrenceEvidence` is filled with: the accepted calculations naming the

@@ -71,7 +71,7 @@ async function placedFor(state: State, need: FlowNeed, sights: readonly CallCont
   if (need.amount === null) return instances.flatMap(documentsIn);
   const asked = new Set<EntityId>();
   for (const sight of sights)
-    for (const { read } of (await instancesRead(state, sight, need)).instances) asked.add(read.of);
+    for (const { read } of (await instancesRead(state, sight, need, () => true, false)).instances) asked.add(read.of);
   return instances.filter(({ entity }) => asked.has(entity)).flatMap(documentsIn);
 }
 

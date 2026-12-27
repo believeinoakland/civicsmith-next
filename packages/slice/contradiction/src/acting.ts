@@ -141,7 +141,7 @@ export function candidatesToTell(
   const items: C.CandidateToActOn[] = [];
   let last = 0;
   for (const row of newestFirst(state, from.value)) {
-    const one = candidateRead(row);
+    const one = candidateRead(state, row);
     if (isNoConflict(one) || !seesWhole(eyes, one)) continue;
     if (items.length === most) return accept({ items, next: positionAt(state, list, last) });
     items.push(toActOn(eyes, one));

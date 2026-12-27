@@ -3,38 +3,66 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CalculationForCase, type CalculationId, calculationForCase } from "@civicsmith/substrate-analysis";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import {
+  type CalculationForCase,
+  type CalculationId,
+  calculationForCase,
+  calculationRemoved,
+} from "@civicsmith/substrate-analysis";
 import { factOf, type MoneyFactId, type StandingPlaced, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
+import type { Eyes } from "./eyes.ts";
 import type { FigureNow } from "./forms.ts";
+import { notesOf, toldTo } from "./removed.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 // ---- what stood ----
 
+/** One thing said of a fact's standing, as it is pinned: where, and what, as a digest alone (`pinnedUnder`), since the pin
+ *  outlives the passage that says it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+type Said = Pick<StandingPlaced, "place" | "document"> & { readonly under: string; readonly says: string };
 /** What a pin holds, read by the sight of the whole record: whether a calculation was stale, `null` where that can't be
  *  read; or a fact's withdrawal, all that is said of its standing, that which holds first the first, and the other states
  *  of its figure. */
 type Stood =
   | { readonly stale: boolean | null }
-  | { readonly withdrawn: boolean; readonly standings: readonly StandingPlaced[]; readonly states: readonly string[] };
+  | { readonly withdrawn: boolean; readonly standings: readonly Said[]; readonly states: readonly string[] };
 const pinned = (stood: Stood): C.FigurePin => canonicalJson(stood as JsonValue) as C.FigurePin;
-/** A pin is made here alone, so one that doesn't read is a defect and throws. */
-const readPin = (pin: C.FigurePin): Stood => JSON.parse(pin) as Stood;
+const saidAs = (state: State, fact: string, { place, document, standing, why }: StandingPlaced): Said => ({
+  ...{ place, document },
+  ...state.pinnedUnder(fact, standing, why ?? ""),
+});
+/** A pin is made here alone, so one that doesn't read is a defect and throws. One made before a standing was held as a
+ *  digest is read as though it had been. */
+function readPin(state: State, from: C.FigureFrom, pin: C.FigurePin): Stood {
+  const stood = JSON.parse(pin) as Stood;
+  if (!("standings" in stood) || "calculation" in from) return stood;
+  const standings = (stood.standings as readonly (Said | StandingPlaced)[]).map((one) =>
+    "says" in one ? one : saidAs(state, from.fact, one),
+  );
+  return { ...stood, standings };
+}
 
 /** The name by which a figure is pinned: the id of what it is from, which says by its prefix which of the two. */
 export const figureName = (from: C.FigureFrom): string => ("calculation" in from ? from.calculation : from.fact);
 
-type SeesDocument = (one: StandingPlaced) => boolean;
-/** The standing that a call reads among those said: the first that it sees. */
-const standingRead = (all: readonly StandingPlaced[], sees: SeesDocument): string => {
-  const first = all.find(sees);
-  return canonicalJson(first === undefined ? ["undetermined", "not_read"] : [first.standing, first.why]);
-};
-/** The other states of a fact's figure that a call sees. */
-function otherStates(state: State, ctx: CallContext, fact: string): readonly string[] {
+type SeesDocument = (one: Pick<Said, "document">) => boolean;
+/** Whether a call reads another standing among those said now than among those pinned: of each, the first that it sees.
+ *  Where the pin was made under the secret of another copy, this one having been put back from it, that goes by where
+ *  the first stands: what is said at one place never changes. */
+function isOtherStanding(was: readonly Said[], now: readonly Said[], none: Said, sees: SeesDocument): boolean {
+  const [before, after] = [was, now].map((all) => all.find(sees) ?? none) as [Said, Said];
+  if (before === none || after === none || before.under === after.under) return before.says !== after.says;
+  return before.place !== after.place || before.document !== after.document;
+}
+/** The other states of a fact's figure that a call sees, and what it is told went of what says so. */
+function otherStates(state: State, ctx: CallContext, fact: string) {
   const [held] = statesOf(state.given.money, ctx, [fact as MoneyFactId]).held;
-  return (held?.states ?? []).map((one) => one.fact as string).filter((id) => id !== fact);
+  const ids = (held?.states ?? []).map((one) => one.fact as string).filter((id) => id !== fact);
+  return { ids, removed: held?.removed ?? [] };
 }
 const isStale = (read: CalculationForCase): boolean => read.calculation.status === "stale";
 
@@ -49,8 +77,8 @@ export function figurePin(state: State, from: C.FigureFrom): C.FigurePin {
   if (!fact.ok) return pinned({ withdrawn: true, standings: [], states: [] });
   return pinned({
     withdrawn: fact.value.withdrawn !== null,
-    standings: standingsPlaced(state.given.money, whole, fact.value.id),
-    states: [...otherStates(state, whole, from.fact)].sort(),
+    standings: standingsPlaced(state.given.money, whole, fact.value.id).map((one) => saidAs(state, from.fact, one)),
+    states: [...otherStates(state, whole, from.fact).ids].sort(),
   });
 }
 
@@ -67,13 +95,18 @@ const NOT_MOVED: Moves = Object.freeze({ stale: false, withdrawn: false, standin
 function factMoves(
   was: Stood | null,
   now: Stood,
-  read: { readonly isWithdrawn: boolean; readonly states: readonly string[]; readonly sees: SeesDocument },
+  read: {
+    readonly isWithdrawn: boolean;
+    readonly states: readonly string[];
+    readonly none: Said;
+    readonly sees: SeesDocument;
+  },
 ): Moves {
   if (was === null || !("states" in was) || !("states" in now)) return NOT_MOVED;
   return {
     stale: false,
     withdrawn: read.isWithdrawn && !was.withdrawn,
-    standing: standingRead(now.standings, read.sees) !== standingRead(was.standings, read.sees),
+    standing: isOtherStanding(was.standings, now.standings, read.none, read.sees),
     states: read.states.filter((other) => !was.states.includes(other)),
   };
 }
@@ -134,16 +167,20 @@ export function calculationRead(
   });
 }
 export const calculationUnread = (): CalculationRead => UNREAD;
+/** What the call is told went of a calculation, by which its figures count or its target is read. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const calculationGone = (eyes: Eyes, id: string): readonly RemovedNote[] =>
+  toldTo(eyes, calculationRemoved(eyes.state.given.analysis, eyes.ctx, id));
 
-const NOTHING: C.FigureRead = Object.freeze({ from: null, value: null, grade: null });
+const NOTHING: C.FigureRead = Object.freeze({ from: null, value: null, grade: null, removed: [] });
 
 /** It moved when its calculation became stale; or when the fact was withdrawn, came to read another standing, or was
  *  said to have another state (`Moves`). `pin` is of what this call was told, where it moved since `stood`. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const figureNow: FigureNow = (eyes, from, stood) => {
   const { state, ctx } = eyes;
-  const now = readPin(figurePin(state, from));
-  const was = stood === null ? null : readPin(stood);
+  const now = readPin(state, from, figurePin(state, from));
+  const was = stood === null ? null : readPin(state, from, stood);
   /** With no `sees` the call sees nothing of the figure, and settles nothing. */
   const answer = (figure: C.FigureRead, moves: Moves = NOT_MOVED, sees: SeesDocument = () => false) =>
     accept({ figure, moved: isMoved(moves), pin: pinned(settled(was, now, moves, sees)) });
@@ -152,11 +189,17 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
   if ("calculation" in from) {
     const read = calculationRead(state, ctx, from.calculation);
     if (!read.ok && stood === null) return refuse(read.code);
-    if (!read.ok && read.code === "calculation_unknown") return answer(NOTHING);
+    const removed = calculationGone(eyes, from.calculation);
+    if (!read.ok && read.code === "calculation_unknown") return answer({ ...NOTHING, removed });
     const { value, grade, chosen, standings, stale } = read.ok ? read.value : UNREAD;
     const calculation = from.calculation as CalculationId;
     const hasGoneStale = was !== null && "stale" in was && was.stale !== true && stale === true;
-    const figure = { from: { calculation, chosen, standings, stale }, value, grade };
+    const figure = {
+      from: { calculation, chosen, standings, stale },
+      value,
+      grade,
+      removed,
+    };
     return answer(figure, { ...NOT_MOVED, stale: hasGoneStale });
   }
 
@@ -165,7 +208,7 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
   const fact = read.value;
   const isWithdrawn = fact.withdrawn !== null;
   if (isWithdrawn && stood === null) return refuse("fact_withdrawn");
-  const others = otherStates(state, ctx, from.fact);
+  const { ids: others, removed } = otherStates(state, ctx, from.fact);
   const told = others.filter((other) => !eyes.tellsOfSource(other));
   const figure: C.FigureRead = {
     from: {
@@ -176,7 +219,9 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
     },
     value: isWithdrawn ? null : { figure: fact.figure },
     grade: isWithdrawn ? null : fact.grade.reading,
+    removed: toldTo(eyes, notesOf(fact.standingRemoved, removed)),
   };
+  const none = saidAs(state, from.fact, { place: 0, document: null, standing: "undetermined", why: "not_read" });
   const sees: SeesDocument = ({ document }) => document === null || eyes.sees(document);
-  return answer(figure, factMoves(was, now, { isWithdrawn, states: told, sees }), sees);
+  return answer(figure, factMoves(was, now, { isWithdrawn, states: told, none, sees }), sees);
 };

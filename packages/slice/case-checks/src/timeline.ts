@@ -87,6 +87,7 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
   }
   const theyDid: Placed[] = [];
   for (const { event, names } of events.values()) {
+    making.restsOnLeft({ event: event.id }, event.removed);
     const document = event.status === null ? null : statedBy(making, event);
     if (event.status === null || document === null) making.rests.leftOut.events += 1;
     else {
