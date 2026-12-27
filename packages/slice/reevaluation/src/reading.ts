@@ -39,20 +39,13 @@ import { actsSince, contestsOf } from "./heard.ts";
 import { actedAt, heldBackAtLastLook, metSince, seenByNobody, timesMet } from "./met.ts";
 import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
-import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
+import { AXES, fallNow, fallsKept, isWeaker, type KeptFalls, type StrengthRead, strongestOf } from "./strengths.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
 
 /** Something that couldn't be read: a leg, by the version it is in; or a published edition, by the version it pins. */
 export type HeldUnread =
   | { readonly of: "leg"; readonly leg: LegHeld }
   | { readonly of: "edition"; readonly edition: EditionRef; readonly about: string | null };
-
-/** A strength as it reads now beside the letter it is held against, for the consumer to count its falls by. */
-export type StrengthRead = {
-  readonly strength: string;
-  readonly now: Letter;
-  readonly then: Letter;
-};
 
 export type Look = {
   readonly question: Question;
@@ -69,6 +62,7 @@ export type Look = {
     /** For the consumer: the events that not even it is told of, since everything they happened to was purged. */
     readonly nobodys: readonly EventKey[];
   } | null;
+  /** Every strength it is held against, for its falls to be counted by. */
   readonly strengths: readonly StrengthRead[];
   /** Whether what moved beneath it is its own to look at first: a cause stands on it by which it may read weaker, newer
    *  than the last act of a member there, or will once a question beneath was looked at. */
@@ -126,6 +120,7 @@ type Moved = Pick<Look, "bases" | "legs" | "closings" | "flag" | "heldBack"> & {
   readonly unread: readonly HeldUnread[];
   readonly strengths: readonly StrengthRead[];
   readonly chains: ReadonlyMap<string | null, Chain>;
+  readonly kept: KeptFalls;
 };
 
 /** One reading: what it has read already of each question it came to, for as long as one call lasts. */
@@ -175,6 +170,7 @@ export class Reading {
     const bases = accounts.value;
     const legs = legsOf(bases);
     const closings = closingsOf(state, id);
+    const kept = fallsKept(state, id);
     const gathered = new Gathered();
     const unread: HeldUnread[] = [];
     const chains = new Map<string | null, Chain>();
@@ -209,13 +205,18 @@ export class Reading {
     const conditions = gathered.all();
     const flag = flagOf(state.given.reading, ctx, id as Id<string>);
     const raised = flag.ok ? flag.value : null;
-    const { causes: falls, strengths, unread: beneath, waiting } = await this.#restsOnWeaker(id, bases, legs, chains);
+    const {
+      causes: falls,
+      strengths,
+      unread: beneath,
+      waiting,
+    } = await this.#restsOnWeaker(id, bases, legs, chains, kept);
     unread.push(...beneath);
     const weaker = falls.filter(({ cause }) => !waiting.has(cause));
-    const kept = isSystem(ctx)
+    const nobodysNow = isSystem(ctx)
       ? (raised?.events ?? []).filter(({ seen }) => !seen).map(eventKey)
       : seenByNobody(state, id);
-    const nobodys = new Set(kept);
+    const nobodys = new Set(nobodysNow);
     const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, {
       ...closings,
       isFlaggedAlone: (thing) => metSince(state, id, "record_flagged", thing) !== null,
@@ -232,10 +233,11 @@ export class Reading {
       legs,
       closings,
       chains,
+      kept,
       standing,
       unread,
       strengths,
-      flag: raised === null ? null : { stamp: raised.stamp, events: read.events, nobodys: kept },
+      flag: raised === null ? null : { stamp: raised.stamp, events: read.events, nobodys: nobodysNow },
       heldBack: isToCome || standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
     };
   }
@@ -312,6 +314,7 @@ export class Reading {
     bases: readonly BasisHeld[],
     legs: readonly LegHeld[],
     chains: ReadonlyMap<string | null, Chain>,
+    kept: KeptFalls,
   ) {
     const reads = new Map<string, { readonly leg: LegHeld; readonly cited: FrozenStrength; readonly now: Now }[]>();
     const unread: HeldUnread[] = [];
@@ -343,12 +346,13 @@ export class Reading {
         const now = first.now.strength[axis];
         const cited = strongestOf([first.cited[axis], ...rest.map((one) => one.cited[axis])]);
         const strength = `${beneath}/${axis}`;
-        strengths.push({ strength, now, then: cited });
+        const read = { strength, now, then: cited, kept: kept(strength) };
+        strengths.push(read);
         const falls = letters.filter((one) => isWeaker(now, one.cited[axis]));
         if (falls.length === 0) continue;
         const cause = held(question, "rests_on_weaker", {
           thing: strength,
-          move: fallNow(this.state, question, strength, now, cited),
+          move: fallNow(read),
           since: null,
           says: { axis, cited, now },
           legs: falls.map(({ leg }) => leg),
@@ -425,11 +429,20 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   const unseen: HeldCause[] = [];
   for (let i = 0; i < sides.length; i += MARKED_MAX) {
     const page = sides.slice(i, i + MARKED_MAX);
-    const marked = tensionsOn(
-      state.given.contradictions,
-      ctx,
-      page.map(({ side }) => side),
-    );
+    const markedFor = (who: CallContext) =>
+      tensionsOn(
+        state.given.contradictions,
+        who,
+        page.map(({ side }) => side),
+      );
+    const marked = markedFor(ctx);
+    let whole: ReturnType<typeof markedFor> | null = null;
+    /** When a side was found wrong, by the whole record: it says which time this is, and is told to nobody by it. */
+    const foundAt = (n: number, candidate: string): Instant | null => {
+      whole ??= markedFor(state.given.whole());
+      const its = whole[n]?.marks.find((one) => one.candidate === candidate && one.mark === "stale");
+      return its?.mark === "stale" ? its.at : null;
+    };
     page.forEach(({ leg }, n) => {
       const its = marked[n];
       if (its?.more === true) unread.push({ of: "leg", leg });
@@ -443,7 +456,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
           const { last } = closings.of("found_wrong_unseen", thing);
           if (last === null || isAfter(at, last)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
-          const move = timesFoundWrong(state, question, thing, closings, null);
+          const move = timesFoundWrong(state, question, thing, closings, foundAt(n, thing));
           const says = { project: one.project };
           causes.push(held(question, "found_wrong_unseen", { thing, move, since: null, says, legs: [leg] }));
         }
@@ -453,8 +466,9 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   return { causes, unread, unseen };
 }
 /** Which time a side was found wrong, for whoever is told no instant: as many as the consumer met, though nobody closed
- *  the one before; and never the number of one that was closed, where it met another since. `next` is the instant of one
- *  that it may not have met yet, for how many there are once it has. */
+ *  the one before; and never the number of one that was closed, where it met another since. `next` is the instant of
+ *  the one that stands, which it may not have met yet: it is counted all the same, so that its number is one and the
+ *  same before and after. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 function timesFoundWrong(
   state: State,
@@ -470,12 +484,9 @@ function timesFoundWrong(
   const count = timesMet(state, question, "found_wrong", candidate) + (isUnmet ? 1 : 0);
   return Math.max(1, count, times + (latest !== null && last !== null && isAfter(latest, last) ? 1 : 0));
 }
-/** The ids by which a side found wrong is told to whoever sees one side alone: until the consumer met it, and from then
- *  on. */
-export const unseenIds = (state: State, question: string, { thing, since }: HeldCause, closings: AllClosings) =>
-  [null, since].map((next) =>
-    causeId(question, "found_wrong_unseen", thing, timesFoundWrong(state, question, thing, closings, next)),
-  );
+/** The id by which a side found wrong is told to whoever sees one side alone. */
+export const unseenId = (state: State, question: string, { thing, since }: HeldCause, closings: AllClosings) =>
+  causeId(question, "found_wrong_unseen", thing, timesFoundWrong(state, question, thing, closings, since));
 
 /** The open flags on the editions of other teams that a leg cites. The scheduler reads none: import's feed tells it. */
 async function flagged({ state, ctx }: Reading, question: string, { legs }: Moved) {
@@ -512,7 +523,7 @@ async function contested({ state, ctx }: Reading, question: string, editions: re
 
 /** The published editions than which the finding reads weaker now. */
 // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
-async function weakened({ state, ctx }: Reading, question: string, editions: readonly FindingPublished[]) {
+async function weakened({ state }: Reading, question: string, { kept }: Moved, editions: readonly FindingPublished[]) {
   const causes: HeldCause[] = [];
   const unread: HeldUnread[] = [];
   const strengths: StrengthRead[] = [];
@@ -520,7 +531,7 @@ async function weakened({ state, ctx }: Reading, question: string, editions: rea
     const edition = { case: at.case, edition: at.edition };
     const signed = signedAt(state, at);
     const about = signed?.chain.get(question) ?? null;
-    const now = signed === null ? null : await readsNow(state, ctx, question, signed);
+    const now = signed === null ? null : await readsNow(state, question, signed);
     let isUnread = now === null;
     for (const axis of now === null ? [] : AXES) {
       const letter = (now as Now).strength[axis];
@@ -529,12 +540,13 @@ async function weakened({ state, ctx }: Reading, question: string, editions: rea
         continue;
       }
       const strength = `${at.case}/${at.edition}/${axis}`;
-      strengths.push({ strength, now: letter, then: frozen[axis] });
+      const read = { strength, now: letter, then: frozen[axis], kept: kept(strength) };
+      strengths.push(read);
       if (!isWeaker(letter, frozen[axis])) continue;
       causes.push(
         held(question, "weakened", {
           thing: strength,
-          move: fallNow(state, question, strength, letter, frozen[axis]),
+          move: fallNow(read),
           since: null,
           says: { edition, axis, frozen: frozen[axis], now: letter },
           about,
@@ -619,14 +631,17 @@ export function narrowed(
   },
 ): Look {
   const editionOf = ({ says }: HeldCause) => (says.edition ?? null) as EditionRef | null;
-  return {
-    ...look,
-    causes: look.causes.flatMap((one) => {
+  const ofThese = (causes: readonly HeldCause[]) =>
+    causes.flatMap((one) => {
       if (one.code === "record_flagged") return [];
       if (one.legs.length === 0) return comes.itself(one.about, editionOf(one)) ? [one] : [];
       const legs = one.legs.filter(comes.through);
       return legs.length === 0 ? [] : [{ ...one, legs }];
-    }),
+    });
+  return {
+    ...look,
+    causes: ofThese(look.causes),
+    unseen: ofThese(look.unseen),
     unread: look.unread.filter((one) =>
       one.of === "leg" ? comes.through(one.leg) : comes.itself(one.about, one.edition),
     ),
@@ -649,7 +664,7 @@ export async function lookAt(
   const published = of === "basis" ? [] : editionsOf(reading.state, id);
   const wrong = foundWrong(reading, id, its);
   const flags = await flagged(reading, id, its);
-  const reads = await weakened(reading, id, editionsNow(published));
+  const reads = await weakened(reading, id, its, editionsNow(published));
   const conflicts = await conflicted(reading, id, its, published);
   const beside = new Gathered();
   for (const one of [

@@ -85,7 +85,7 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       legs,
       its.about.map((one) => ("entity" in one ? one.entity : one.document)),
     );
-    for (const one of strengths) meetStrength(state, tx, question, one.strength, one.now, one.then);
+    for (const one of strengths) meetStrength(state, tx, question, one);
     const flagged = flagsMet(state, question, legs);
     if (meet(state, tx, question, [...causes, ...flagged, ...unseen], state.instant()).length > 0)
       tell(state, tx, "finding_moved", question, null);

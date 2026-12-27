@@ -10,7 +10,7 @@ import { actRead, actsOn, closedShown, seenNow } from "./closed.ts";
 import { idsOf, isTold, shown } from "./found.ts";
 import { since } from "./heard.ts";
 import { looks, movedSince, type Place, placeFor, placeOf, placesAfter } from "./met.ts";
-import { type Look, lookAt, narrowed, Reading, unseenIds } from "./reading.ts";
+import { type Look, lookAt, narrowed, Reading, unseenId } from "./reading.ts";
 import { isDrawnOnBy, isFinding, orderIn, positionAfter, projectRefused } from "./sight.ts";
 import { State } from "./state.ts";
 import { accept, limitOf, PAGE_MAX, refuse } from "./values.ts";
@@ -69,7 +69,7 @@ export const causesStanding: typeof C.causesStanding = async (handle, ctx, quest
     if (!look.ok) each.push([]);
     else {
       const { causes, closings, unseen } = look.value;
-      const others = unseen.flatMap((one) => unseenIds(state, look.value.question.id, one, closings));
+      const others = unseen.map((one) => unseenId(state, look.value.question.id, one, closings));
       each.push([...new Set([...causes.map(({ cause }) => cause), ...others])]);
     }
   }
