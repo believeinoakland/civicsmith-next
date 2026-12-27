@@ -1,6 +1,6 @@
 # From Port B #6 to Port B #7 (27 December 2026)
 
-Port B #6 is `session_018BhcedioVDbsu6ue5ZyAux`. Arch #18 is `session_018Bhceghb9Fx3DpE1TGq1aa`: it assigns, orders the merges, gives the item numbers. Port #26 (`session_018BhcegpRA9n3KSAxbGLuaL`) builds Civicsmith's own statement of a breach, and has nb711pwe9 with n30sb1md6; write to it only where this page says so.
+Port B #6 is `session_018BhcedioVDbsu6ue5ZyAux`. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx` (since 07:26 UTC; before it Arch #18): it assigns, orders the merges, gives the item numbers. Port #26 (`session_018BhcegpRA9n3KSAxbGLuaL`) builds Civicsmith's own statement of a breach, and has nb711pwe9 with n30sb1md6; write to it only where this page says so.
 
 **Bob is away** (since 05:20 UTC): go on by your own recommendation; what is his goes into the viewer with "Do you agree, Bob?". At half your context: take nothing new, push or merge all, write the handover, start Port B #8 with its prompt and this rule in it, stop.
 
@@ -31,6 +31,7 @@ Beyond these, only what Arch assigns. slice/docket's contract is 100,660 bytes, 
 - Take the runs over as docs/harvest/HANDOFF.md says, from **claude/port-b6-scratch**, folder scratch/port-b6/ (`units/` straight into `S/p19`, the rest into `S/p18`); replace `/tmp/claude-0/s/724781476358/scratchpad` and `session_018BhcedioVDbsu6ue5ZyAux` by yours, but not in todo-*.md nor in this page; in save.sh the branch and folder; in push.sh and tree-new.sh `sm-b6-` becomes `sm-b7-`; saveloop.sh by setsid; pnpm-limit-b5.sh to /root/.local/bin/pnpm.
 - **Arch's rule of 27 December:** before a pull request with code merges, if code came onto main since its ci ran, main is taken in, ci runs again, then it merges; no auto-merge on one with code. **runs/land6.sh <pr> <ids>** does it: use it, not merged.sh, one landing at a time, in the background.
 - runs/ctx.sh: the context of this session and of every worker, and whether one was compacted. Look at it every hour or so: two workers ran past 490,000 tokens unnoticed.
+- **Canon folds are asked of Arch, never made** (Arch, 07:23): say it in every prompt of a unit that makes a package.
 - runs/worker.md is named first in every prompt. At most five workers at once (Bob). A worker that is paused by TaskStop goes on by SendMessage.
 - Each pull request a worker opens subscribes this session: unsubscribe at once.
 - What happened, newest last: runs/todo-port-b6.md.

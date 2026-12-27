@@ -15,12 +15,16 @@ A small PDF made to hold more than a Worker's memory no longer ends the process 
 ## Rulings
 
 - **An object is parsed as it is asked for, by the reader's own keeping of what it parsed.** `found/formats-pdf` offers `pdfRevision`: the numbers of what a value leads to, each object by its number, and whether what may be read is spent. The bounds are those of 1002: some 36 MB kept, `limit.pdf.work_bytes` and 128 times the file's length read. The tradeoff: a value may be parsed again, so it is known by its number and never by identity. `objects()` stays as it is for `found/images`.
-- **An object that was changed or added is held for good, and never read again from the file.** All of these together may weigh 32 MB; past that the copy is refused. Writing them out and reading them back would refuse fewer files, at the price of a second form of each. The most of 1,327 real files is under 7%.
+- **An object that was changed or added is held for good, and never read again from the file.** All of these together may weigh 32 MB, and the streams made for the copy 32 MB as they are stored; past that the copy is refused. A stream made here is held compressed alone, and inflated again to be looked through. Writing them out and reading them back would refuse fewer files, at the price of a second form of each. The most of 1,327 real files is under 7%.
 - **An object that needs no change isn't held**, and is still looked at, whether or not a page leads to it: the cleaning, the two searches of streams and the proof each go through every object there is.
 - **An object that was there and can't be read again is never taken for nothing:** the file is refused.
-- **Fonts are let go together where the next has no room (16 MB), and read again when they are met.** A file of many fonts is so slower and not refused.
-- **Its like**, what is gathered from few bytes beside the objects: the resources in scope of nested forms, by weight and no longer by count; saved states; a page's letters; an operation's operands; code maps; what is gathered before a content is written again; one content named again and again in a page. Each has a bound, past which a page is unread and a copy refused.
+- **Fonts are let go together where the next has no room (16 MB), and read again when they are met.** A file of many fonts is so slower and not refused. Those that a saved state or a drawing around the one being walked still shows text in are held beside them, 16 MB of them too.
+- **Its like**, what is gathered from few bytes beside the objects: the resources in scope of nested forms, by weight and no longer by count; saved states; a page's letters (16 MB: some 120,000 where places are looked for, some 380,000 for a copy); the words taken out, by what is looked for of them (32 MB); an operation's operands; code maps; what is gathered before a content is written again; one content named again and again in a page. Each has a bound, past which a page is unread and a copy refused.
 - **A font written in a page, and not an object of its own, is known by what it says.** Two that say the same are one, as one object that two pages name already was.
+
+- **Of the codes shown in each font only the number and its bytes are held to the end of a walk,** and each once, however many pages taken out whole show it; what the font says of it is read again when the font is cut. 16 MB hold some 167,000. A file whose fonts show more is refused: 2,000 fonts of 68 codes each are not.
+- **The original's words are held as a digest of each page** while the copy is proved, so that two long texts don't stand side by side.
+- **A page of the copy that can't be read whole refuses the copy,** where the proof only looked at what it could read.
 
 ## Mended on the way
 
@@ -30,13 +34,13 @@ A small PDF made to hold more than a Worker's memory no longer ends the process 
 
 ## Compared with the branch's base
 
-1,327 real PDFs, places looked for in each and cut out, or its first page cut whole; 322 come to a copy. Every place, every refusal and every page said to be unread is the same, and so is every copy byte for byte but one. That one (`ocrmypdf-22.pdf`) had an outline whose first entry isn't in the file, and which in the base's copy named the page's own content; it is now left out.
+1,327 real PDFs, places looked for in each and cut out, or its first page cut whole; 322 come to a copy. Every place, every refusal and every page said to be unread is the same, and so is every copy byte for byte but one. That one (`ocrmypdf-22.pdf`) had an outline whose first entry isn't in the file, and which in the base's copy named the page's own content; it is now left out. In 147 of them every page was taken out whole too: all the same, 120 of them copies.
 
-Ordinary large files, processor time for both together, the two run side by side: 42.4 s for the base and 44.7 s now over seventeen files, ten of them over 3 MB; the slowest single one is 10% slower.
+Seventeen ordinary large files, ten of them over 3 MB: every answer the same, and 42.6 s of processor time for looking and redacting together against 42.4 s for the base.
 
 ## Tests
 
-`test/heavy.test.ts` looks through and redacts three such files in a worker thread with a heap of 110 MB: one copied whole, with what was removed gone from what no page shows; one refused; one whose page is unread. One test in `found/formats-pdf` for `pdfRevision`.
+`test/heavy.test.ts` looks through and redacts three such files in a process with a heap of 110 MB, which ends the base: one copied whole, with what was removed gone from what no page shows; one refused; one whose page is unread. And 38 pages of 55 fonts, all taken out whole, are copied. One test in `found/formats-pdf` for `pdfRevision`.
 
 ## Raised
 

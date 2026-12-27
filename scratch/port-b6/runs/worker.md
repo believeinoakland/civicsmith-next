@@ -2,6 +2,7 @@
 
 S=/tmp/claude-0/s/724781476358/scratchpad. The repository is believeinoakland/civicsmith-next; you work in the worktree your prompt names, on its branch, and in no other. This is Bob's approved plan, and merging what is finished has his standing word (the coordinator merges, you don't, unless your prompt says so).
 - Read docs/engineering/substrate/workflows/BUILDERS.md rules 6, 7, 10, 11, 12, 13 and the first two paragraphs of $S/p18/runs/later.md.
+- Canon folds are asked of Arch through the coordinator, never made by a worker.
 - The canon: `node tools/canon/cli/canon.mjs show <key>`, `notices <package>`, `outline --for`, `item` (run `npm ci` in tools/canon of your worktree first if it fails).
 - `pnpm typecheck` whole runs the machine out of memory: `--concurrency=2`, or by folder.
 - Tests: only what your code changes, one test file at a time while you work, `pnpm check <folders>` for the changed packages once at the end (it waits its turn). What is on main passed ci: never run it again to confirm. A test is added only where it proves something nothing else does. No extra check, report or measurement.
