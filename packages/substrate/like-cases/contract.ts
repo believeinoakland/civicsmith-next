@@ -30,7 +30,7 @@
 // | The act | It is | For which measures |
 // |---|---|---|
 // | a value asked for in `within` can't be told | `value_not_told` | all |
-// | the provision wasn't in force that day | `not_covered` | all |
+// | the provision wasn't in force on the day that decides it (`covered`), so that an act under a duty has no state | `not_covered` | all |
 // | whether it was, or whether the duty takes the act in, can't be told | `covered_not_told` | all |
 // | the decision can't be told: nobody looked, none is stated, or two differ | `ending_not_told` | shares of an ending, before and after, consistency, over uses |
 // | the decision is `other`, which two acts may share and mean two things by | `ending_not_told` | consistency, over uses |

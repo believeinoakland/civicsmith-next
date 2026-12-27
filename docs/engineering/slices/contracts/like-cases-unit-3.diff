@@ -1,5 +1,5 @@
 diff --git a/packages/substrate/datasets/contract.ts b/packages/substrate/datasets/contract.ts
-index 72a060ea2..aae467793 100644
+index 72a060ea2..095a08563 100644
 --- a/packages/substrate/datasets/contract.ts
 +++ b/packages/substrate/datasets/contract.ts
 @@ -2,17 +2,18 @@
@@ -39,20 +39,20 @@ index 72a060ea2..aae467793 100644
 +// |---|---|---|
 +// | `event`, `act` | the event and its kind | never |
 +// | `provision` | the source of each power used, or of the duty, at its version: its id, with the portion's path | never |
-+// | `covered` | whether that source was in force on the act's day (`obligationOf` at that day), and the duty's condition takes the act in: `yes`, `no` or `not_told`. A practice, a dependency or a recommendation has no days, and reads `yes`; of several powers, one `yes` is enough | never |
++// | `covered` | whether that source was in force on the act's day (`obligationOf` at that day), for a duty the day that sets it off (`Occurrence`), and the duty's condition takes the act in: `yes`, `no` or `not_told`. A source that is no norm or order has no days, and reads `yes`; of several powers, one `yes` is enough | never |
 +// | `decider`, `subject` | the id of whoever the act states took part so; with no decider stated, the office of the power or the duty | none is stated |
 +// | `subject_class` | the class picked (`ClassBy`), or `NOT_STATED` where nothing held states one | no class was picked, or what is held doesn't agree |
 +// | `relationship` | the kinds of line held between a subject and a decider, or the office, that day, or `NONE_HELD` | it can't be told whether a line held that day, and no other did |
 +// | `date`, `month`, `year` | the act's day, or a date less exact as the record states it, undetermined; the month and the year that lies whole in | not known |
-+// | `reason_said` | of the office's reason: `stated`, `none_stated` or `not_looked_for` | never |
++// | `reason_said` | of the office's reason: `stated`, `none_stated` or `not_looked_for` | of a duty's act, `covered` is `no` |
 +// | `reason` | its words, each once, as `substrate/office-acts` has them | none is stated, or nobody looked |
 +// | `decision`, of uses alone | what the office decided, by the codes of `substrate/office-acts` | nobody looked, none is stated, or two differ |
-+// | `state`, of a duty's acts alone | the occurrence's own (`OccurrenceState`) | never |
++// | `state`, of a duty's acts alone | the occurrence's own (`OccurrenceState`) | `covered` is `no` |
 +//
 +// Several values in one cell stand each once, in the order of their text, joined by `; `, and are one value: what two
 +// decided together is not counted with what either decided alone. Neither `state` nor `covered` says whether a rule was
-+// followed: a match is a member's, and the other is how the source stood. An act with no known day, and one canceled,
-+// is no row, and is told beside (`FrozenOf`). A member's declared tie is never told, nor who a source is. Nothing is
++// followed: a match is a member's, and the other is how the source stood. A duty's act whose `covered` is `no` set off no
++// occurrence, so it has no state and no reason. An act with no known day, and one canceled, is no row, and is told beside (`FrozenOf`). A member's declared tie is never told, nor who a source is. Nothing is
 +// left out of these cells, whose words are quotations. What was frozen stays as it was, and `frozenStands` says whether
 +// it would read otherwise now. No column has the name of an axis of money (`sumRule` of `found/calc`), so counts over
 +// one can be added.
@@ -191,13 +191,13 @@ index 72a060ea2..aae467793 100644
 - *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
 - *  nothing was looked up for it (`FrozenUses`). A cell that something was left out of has none of these (rule: what is
 + *  undecodable byte, a shared string not held, a formula with no cached value); or, in a frozen table of acts alone,
-+ *  nobody looked for it, a member read that the document states none, or what is held doesn't agree or can't tell it
-+ *  (rule: what a frozen table of acts tells). A cell that something was left out of has none of these (rule: what is
++ *  nobody looked for it, a member read that the document states none, what is held doesn't agree or can't tell it, or
++ *  the duty asked nothing, its source not having been in force (rule: what a frozen table of acts tells). A cell that something was left out of has none of these (rule: what is
   *  left out of a table's cells). */
  // canon:8ghvb1 — Undetermined is a first-class answer
 -export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
 +export type CellWhy =
-+  "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for" | "none_stated" | "not_settled";
++  "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for" | "none_stated" | "not_settled" | "not_owed";
  
  /** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
  // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
@@ -374,6 +374,7 @@ index 72a060ea2..aae467793 100644
 - *  (or `null`), and freezes the held uses of powers the caller may see into a table, read through
 - *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. More uses than one table
 - *  takes (5,000) are refused, never frozen short. It carries no rung, on the ground of an observation. */
+-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 +/** The class can't be read from that table: it is a frozen one, it has no such column, or no column of it, or more than
 + *  one, resolves an entity; the detail says which (`reason`). */
 +export type ClassRefused = "class_refused";
@@ -383,7 +384,6 @@ index 72a060ea2..aae467793 100644
 + *  freezes the held uses the caller may see, as `heldUses` of `substrate/obligations` answers them, as the caller's
 + *  act; a machine never freezes one. The uses of one provision are those of the powers it gives. More than 5,000, those
 + *  told beside among them, are refused, never frozen short. It carries no rung, on the ground of an observation. */
--// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 +// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
  // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
  // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
@@ -395,10 +395,9 @@ index 72a060ea2..aae467793 100644
      readonly from: string | null;
      readonly to: string | null;
 +    readonly classBy: unknown;
-     readonly focus: string | null;
-   },
-   FrozenUses,
--  ArgumentsMalformed | NotAMember | EntityUnknown | DateMalformed | FocusRefused | TableOver,
++    readonly focus: string | null;
++  },
++  FrozenUses,
 +  | ArgumentsMalformed
 +  | NotAMember
 +  | EntityUnknown
@@ -407,8 +406,7 @@ index 72a060ea2..aae467793 100644
 +  | TableUnknown
 +  | ClassRefused
 +  | TableOver,
-   "authored"
--> = freezeUsesImpl;
++  "authored"
 +>;
 +
 +/** The obligation is a power, or no event sets it running: that a yearly report never came is no act. */
@@ -418,10 +416,10 @@ index 72a060ea2..aae467793 100644
 +
 +/** Takes a duty or a prohibition, the instant it is read as of, the first and the last day, inclusive, the class (or
 + *  `null`) and a project as focus (or `null`), and freezes the acts that set it running, as `occurrencesFor` of
-+ *  `substrate/obligations` answers them to the caller, as the caller's act; a machine never freezes one. Every dated
-+ *  event is a row, whatever its state, but those told beside (`FrozenOf`): nobody picks the acts, which are those that
-+ *  `slice/policy-use` counts. All the rest is read in the turn that writes. Over 5,000 acts, those told beside among
-+ *  them, are refused. It carries no rung, on the ground of an observation. */
++ *  `substrate/obligations` answers them to the caller, as the caller's act. Every dated event is a row, one too that gives
++ *  no occurrence for its day (`NotOwed`), but those told beside (`FrozenOf`): nobody picks the acts, which are those
++ *  that `slice/policy-use` counts. All the rest is read in the turn that writes. Over 5,000 acts, those told beside
++ *  among them, are refused. It carries no rung, on the ground of an observation. */
 +// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
 +// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 +// canon:4ahvgz — Every read of occurrences names the date it is read as of
@@ -432,9 +430,10 @@ index 72a060ea2..aae467793 100644
 +    readonly from: string;
 +    readonly to: string;
 +    readonly classBy: unknown;
-+    readonly focus: string | null;
-+  },
-+  FrozenUses,
+     readonly focus: string | null;
+   },
+   FrozenUses,
+-  ArgumentsMalformed | NotAMember | EntityUnknown | DateMalformed | FocusRefused | TableOver,
 +  | ArgumentsMalformed
 +  | NotAMember
 +  | ObligationUnknown
@@ -445,7 +444,8 @@ index 72a060ea2..aae467793 100644
 +  | TableUnknown
 +  | ClassRefused
 +  | TableOver,
-+  "authored"
+   "authored"
+-> = freezeUsesImpl;
 +>;
 +
 +/** Takes a frozen table of acts, and answers whether the same asking would give this call the `same` cells now, or they

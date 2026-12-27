@@ -8,7 +8,10 @@
 //
 // Rule: which acts are counted. Every one that counts for the project, and never those a member picks: each event in
 // the period that sets the duty running (`occurrencesFor` of `substrate/obligations`), whatever is held of whether the
-// duty was met, since that rests on what members matched and is no outcome. A canceled event is none, and one whose day
+// duty was met, since that rests on what members matched and is no outcome. With them goes each event of the period that
+// gives no occurrence, the duty's source being known not to have been in force on the day that would set it off
+// (`NotOwed`), as where another text stood in the portion's place, or where what it asks was due before the policy came
+// in: what the policy asked of that act is for the evidence to say, and none is left out in silence. A canceled event is none, and one whose day
 // isn't known is told apart (`undated`), since it may lie in the period or not. An event that the duty's condition
 // leaves out by an amount held, as a contract under the limit, is no act of it, and how many there are is told
 // (`outside`); one whose amount isn't held is an act like any other. The acts are read anew each time: one that enters

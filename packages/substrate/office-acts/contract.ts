@@ -28,8 +28,8 @@
 // of the obligation and the key. An event is known by the id it stands under: of two merged, what was said of either is
 // said of the one, and after a split it stays with the event that keeps the id. Two offices that each decide, or one that
 // grants a thing and denies another, are two acts, each with its event. Asked by a power, an act is there while the
-// event is linked to that power as its use; an occurrence, while the obligation gives it. What was said of an act that is
-// there no more is kept, answered to nobody meanwhile, and answered again once it is back.
+// event is linked to that power as its use; an occurrence, while the obligation gives it, which it doesn't of a day on
+// which its source is known not to have been in force. What was said of an act that is there no more is kept, answered to nobody meanwhile, and answered again once it is back.
 //
 // Rule: how a part of an act stands. Its parts are the reason, the decision, and a waiver's scope, conditions and end.
 // Each is worked out at the read, from the statements that stand and that the call may see:

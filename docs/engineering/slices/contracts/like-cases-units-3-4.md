@@ -1,12 +1,12 @@
 # Like cases, units 3 and 4: the contracts on paper
 
-Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md), after [units 1 and 2](like-cases-units-1-2.md). Nothing is built. Read on `main` at `35262cf58`. A second reader read both without the reasons below, and joined them with [what a government is held to](../port/owed/held-to.md); what that changed is in them.
+Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md), after [units 1 and 2](like-cases-units-1-2.md). Nothing is built. Read on `main` at `35262cf58`, and brought in line on 27 December 2026 with pull request 1089 ([`b8-force.md`](../port/owed/b8-force.md)). A second reader read both without the reasons below, and joined them with [what a government is held to](../port/owed/held-to.md); what that changed is in them.
 
 | Contract | Bytes |
 |---|---|
-| `substrate/datasets`, by [`like-cases-unit-3.diff`](like-cases-unit-3.diff) | 88,643, then 99,230 |
+| `substrate/datasets`, by [`like-cases-unit-3.diff`](like-cases-unit-3.diff) | 88,643, then 99,887 |
 | `substrate/people`, by the same (one read, `localitiesFor`) | 38,942, then 39,585 |
-| `substrate/like-cases`, new: [`contract.ts`](../../../../packages/substrate/like-cases/contract.ts) | 23,280 |
+| `substrate/like-cases`, new: [`contract.ts`](../../../../packages/substrate/like-cases/contract.ts) | 24,372 |
 
 The new contract type-checks. So does the diff; of the code of `substrate/datasets`, only the making of a `Table` (`src/datasets.ts`) then lacks `frozen`.
 
@@ -16,10 +16,20 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 
 1. **Two tables, the same columns, but for one:** `decision` for uses, `state` for a duty's acts, in no table together. *Why:* the first is what an office did, the second what the team matched; and whether a rule was followed is neither (990, 995).
 2. **`state` is `substrate/obligations`' own word.** The page's "met", "overdue" and the rest, never "followed". The table says for how many acts one that meets the duty is held.
-3. **`covered` stands in a column of its own** (`yes`, `no`, `not_told`): whether the source was in force on the act's day, by `obligationOf` at that day, and whether it is known that the duty takes the act in. *Why:* the occurrence doesn't say it, and the act must stay in the table, since `slice/policy-use` counts the very same acts. It is no outcome: "it asked nothing of this act" is the evidence's to say.
+3. **`covered` stands in a column of its own** (`yes`, `no`, `not_told`): whether the source was in force on the act's day, and whether it is known that the duty takes the act in. Of a use `obligationOf` at that day says it. Of a duty's act:
+
+   | The act | `covered` | `state` | Known by |
+   |---|---|---|---|
+   | gives an occurrence, its source in force on the day that sets it off, or of a kind that is never asked | `yes` | its own | `derivation.sourceInForce` |
+   | gives one of which that isn't known | `not_told` | its own, overdue too | the same |
+   | gives one whose amount can't be held against the condition | `not_told` | `undetermined` | its reason, in `CONDITION_UNDETERMINED` |
+   | gives none, the source being known not to have been in force | `no` | none, as `not_owed` | the event itself, by `eventsConcerning` of `substrate/time`; then `notOwed` in the detail of `occurrenceAt`, asked by its key (`occurrenceKeyOf`) |
+   | gives none for another reason, as one after the duty was withdrawn | no row | | `occurrenceAt`, which has no `notOwed` of it |
+
+   *Why:* since 1089 `occurrencesFor` leaves the fourth out, and tells of it only where something was recorded. The act must stay in the table all the same, since none is left out in silence and `slice/policy-use` counts the very same acts. Nothing is told of an office's reason for such an act: a reason is held of an occurrence, and there is none. It is no outcome: "it asked nothing of this act" is the evidence's to say.
 4. **The table of a duty holds every dated event that sets it running, and nobody picks.** Those outside its condition, undated or canceled are numbers beside it, and the table is seen only by who may see each of them. *Why:* the acts are then those of `slice/policy-use`, and `actsOfTable` can be held against its own. A canceled event is no act there either. **So it is with uses:** one with no known day, or canceled, is no row.
 5. **A duty that no event sets running is refused** (`duty_without_acts`). *Why:* that a yearly report never came is no act; nobody decided, on nobody. *Tradeoff:* yearly duties can't be compared so.
-6. **Three answers on the reason, in a column that is never empty** (`reason_said`), beside the words. *Why:* the grammar can't ask whether a cell is empty; an empty one is only set aside.
+6. **Three answers on the reason, in a column that is empty only where `covered` is `no` of a duty's act** (`reason_said`), beside the words. *Why:* the grammar can't ask whether a cell is empty; an empty one is only set aside. Every measure asks for `covered` too, so those acts are left out before it is read.
 7. **`month` and `year` are columns.** *Why:* "by period" is then a plain grouping; combining over a period, as for money, would ask the member for a resolution. *Tradeoff:* no fiscal year; whoever wants one freezes for its days.
 8. **The column `kind` is called `act`.** *Why:* `found/calc` takes a column named `kind`, `phase`, `stage`, `basis`, `currency` or `period` for an axis of money, and refuses to add counts over rows that differ in it (`sum_mixed_kind`). Consistency by kind of act would be refused with today's name.
 9. **The class is one the member picks for the table:** kind of entity, sector, locality, or a column of a declared table joined by an identifier or a crosswalk. So race, ethnicity, sex, age or the like come only from a captured document (`7cyfr6`), "not stated" for the rest (`7xt021`). *Tradeoffs:* a sector has no days, so it is that of the day of freezing; a table's row says of no day; an age worked out from a birth date isn't offered.
@@ -53,7 +63,7 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 | How often a policy was followed, and what the others have in common | `slice/use-counts` alone, inside and outside | what the evidence shows of each act |
 | What an office decided: shares, consistency, reasons, waivers | `substrate/like-cases` | what documents state of each use |
 | For how many acts of a duty one that meets it is held | `substrate/like-cases`, inside alone | matches, which are members' |
-| Which acts a duty has in a period | `occurrencesFor` alone | both ask it |
+| Which acts a duty has in a period | `occurrencesFor`, and the events that give no occurrence for their day | both ask the same (ruling 3) |
 | What is told outside of fewer than ten people | `groupsOutside` of `slice/use-counts` alone | any numbers of a table's acts |
 
 - *The two may name different acts* where the member who froze the table sees one that doesn't count for the project. `slice/policy-use` then says that the table isn't of its acts, as it does today.
@@ -116,7 +126,7 @@ the others, by a column C, beside all
 
 | Package | What |
 |---|---|
-| `edge/words` | Unit 3: `not_settled`, `none_stated`, `class_refused`, `duty_without_acts`, `occurrences_unread`, the columns' names; `not_looked_for` no longer says that Civicsmith doesn't look for it. Unit 4: why an act is counted apart, `measure_refused`, `not_a_measure`, and a definition for each kind |
+| `edge/words` | Unit 3: `not_settled`, `none_stated`, `class_refused`, `not_owed`, `duty_without_acts`, `occurrences_unread`, the columns' names; `not_looked_for` no longer says that Civicsmith doesn't look for it. Unit 4: why an act is counted apart, `measure_refused`, `not_a_measure`, and a definition for each kind |
 | `app/plane` | Unit 3: four more handles to `startDatasets`, after `startOfficeActs`; the reader of limiting asks the packages of lines, person facts and statements too. Unit 4: `startLikeCases` |
 | `substrate/people` | `localitiesFor` |
 | `substrate/analysis` | No contract. Its tests call `freezeUses` with new arguments |
@@ -143,7 +153,8 @@ the others, by a column C, beside all
 ## For the builders
 
 - Order: 2, 1, 3, 4. Unit 3 reads `heldUses` by `powers`, `conditionStands`' reasons and `saidOfActs`.
-- Acts that meet: a statement, a line or a document that goes while `occurrencesFor` is waited for. So everything else is read after the last wait, in the turn that writes.
-- First tests: each row of the table of columns, once full and once empty; each line of what is counted apart; each recipe with its numbers counted by hand; the two orders in which columns can be given make one recipe.
+- Acts that meet: a statement, a line or a document that goes while `occurrencesFor` or `occurrenceAt` is waited for. So everything else is read after the last wait, in the turn that writes.
+- The number of canceled acts is counted from the events, since one of a day on which the source wasn't in force gives no occurrence either.
+- First tests: each row of the table of columns, once full and once empty; each row of the table of ruling 3; each line of what is counted apart; each recipe with its numbers counted by hand; the two orders in which columns can be given make one recipe.
 - One table in one place: the endings told (K) are `DECISIONS` of `substrate/office-acts`; taken from there, not written again. `substrate/like-cases` then depends on it too.
 - `packages/substrate/like-cases` has its contract, `package.json` and `tsconfig.json` alone. Its `CLAUDE.md` waits for the key.

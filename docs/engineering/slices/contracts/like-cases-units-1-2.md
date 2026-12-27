@@ -1,12 +1,12 @@
 # Like cases, units 1 and 2: the contracts on paper
 
-Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (items 954 to 956, 973). Nothing is built, and nothing lands before Bob's word in item 954 is met. Read on `main` at `35262cf58`; the rebuild (items 990, 991, 995, 1018) governs where the page differs.
+Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (items 954 to 956, 973). Nothing is built, and nothing lands before Bob's word in item 954 is met. Read on `main` at `35262cf58`; the rebuild (items 990, 991, 995, 1018) governs where the page differs. Brought in line on 27 December 2026 with pull request 1089 (an occurrence rests on whether its source was in force on the day that sets it off, [`b8-force.md`](../port/owed/b8-force.md)); the diff is against `main` with it.
 
 | Contract | Bytes |
 |---|---|
-| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 34,044 |
-| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 33,120, then 40,446 |
-| `substrate/obligations`, by the same | 88,633, then 91,216; with what `claude/sm-b8-plans` adds, 93,481 (the diff applies there too) |
+| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 34,800 |
+| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 34,134, then 41,714 |
+| `substrate/obligations`, by the same | 90,246, then 93,470; `claude/sm-b8-plans` adds some 2,300 more, and the diff is then taken over onto that |
 
 A second reader has read both without the reasons below; what that changed is in them. The new contract type-checks. So does the diff with stand-ins for its three new functions; what broke then is named under "Who changes".
 
@@ -31,8 +31,8 @@ A second reader has read both without the reasons below; what that changed is in
 1. **A condition's limit is a money fact the obligation cites, not a number in it** (`0ek1dp`). The figure is read once, with its passage, currency and standing. *Tradeoff:* a member records the limit as a fact first.
 2. **It names which amount counts,** by kind, phase and stage. *Why:* an award's event has what was awarded and what was paid. *Tradeoff:* an amount recorded under another kind reads "not held"; the words must say of which kind. A stage that the kind never has is refused, since nothing would ever be held.
 3. **`conditionStands` alone judges,** by the table in its comment. Nothing is added, netted or converted. Several amounts settle it only where each by itself does.
-4. **Four new reasons** for `undetermined`, said before any other: `amount_not_held`, `currency_differs`, `amount_unsettled`, `limit_not_held`. A match doesn't turn such an occurrence to `met`: nothing may have been owed. Nor does one to an exception turn it to `discharged`; only a canceled event does. The match stays, and counts once the amount is held.
-5. **An event outside sets off no occurrence, and is listed** (`Occurrences.outside`) with the facts that put it there. *Why:* a case left out must not go unnoticed (956 (2)). *Turned down:* `discharged`, which would mix it with what an exception lawfully freed, and record a change for every small award.
+4. **Four new reasons** for `undetermined`, said before any other: `amount_not_held`, `currency_differs`, `amount_unsettled`, `limit_not_held`. A match doesn't turn such an occurrence to `met`: nothing may have been owed. Nor does one to an exception turn it to `discharged`; only a canceled event does. The match stays, and counts once the amount is held. Where the source is known not to have been in force on the day that sets it off there is no occurrence at all, whatever is known of the amount.
+5. **An event outside sets off no occurrence, and is listed** (`Occurrences.outside`) with the facts that put it there. *Why:* a case left out must not go unnoticed (956 (2)). *Turned down:* `discharged`, which would mix it with what an exception lawfully freed, and record a change for every small award. Such an event is there whether or not the source was in force that day, and never in `notOwed` as well, so each event has one place.
 6. **When an amount or the condition changes, everything is derived anew at the next read;** the key stays, so matches and recorded changes stay with it.
 
    | Then, now | The occurrence | What was recorded |
@@ -43,8 +43,10 @@ A second reader has read both without the reasons below; what that changed is in
    | within, undetermined | undetermined; `source_changed` is recorded | stays; leaves `overdueNoticed` |
    | outside, within | takes its state again, under the same key, with its old match | goes on from what it had |
 
+   *Beside `notOwed`:* of an occurrence that goes since its source was found not to have been in force, `main` records once that nothing is owed any more (`discharged`), and tells what was recorded in `notOwed`. Of one that comes to lie outside nothing is recorded: `outside` tells of it, with why, and `occurrenceAt` too.
+
 7. **An amended amount.** A corrected figure is another state of the same one: if the states lie on two sides, `amount_unsettled`, until the wrong fact is withdrawn. A later change to a contract, held as an adjustment that concerns the award, does the same; held on an event of its own, it moves nothing here. So a contract raised past the limit afterward is not caught by an award's duty: that is a duty with the amendment as its trigger.
-8. **A changed threshold** is a new version of the source, and an obligation of its own. The old one goes on giving occurrences for acts after its source ended, as every obligation does today: an occurrence's in-force answer is of the day it is read as of, and a withdrawal can't be dated back. `obligationOf` at the act's day answers it, and unit 3 must ask. *Not changed here,* since it is so of every duty on `main`.
+8. **A changed threshold** is a new version of the source, and an obligation of its own. The old one gives no occurrence for an act on whose day its source is known to have ended: a norm or an order is asked of the day that sets the occurrence off, the act's own or the due date where that comes first (1089). Where that isn't known the occurrence keeps the state that its dates and matches give it, and `derivation.sourceInForce` says so beside it. So no act is held to both versions, once the old one's end is recorded; until then an act may stand under each, and under the old one it is told that this isn't known.
 9. **`heldUses` can be asked by power** (`powers`, left out by those who ask today). *Why:* a member chooses a power or a provision; by office alone, one with over 5,000 uses is refused though the power has ten.
 10. **`substrate/obligations` passes 90,000 bytes.** It goes on, since what is added belongs to deriving an occurrence. Whatever comes next needs the second cut first, drawn in [`splits/obligations.md`](../splits/obligations.md).
 
@@ -64,9 +66,9 @@ Within `substrate/obligations`, five places read `performance.moneyFacts` for wh
 
 ## What units 3 and 4 may rest on
 
-- **A use:** `heldUses` (by `powers`, those whose source is the provision), then `saidOfActs` for up to 5,000 at once, without waiting. Columns: `reason` (each statement's words, joined by "; "), `decision` (`decided`; `differ` is undetermined). **An occurrence:** `occurrencesFor`, then `saidOfActs` for its reason.
+- **A use:** `heldUses` (by `powers`, those whose source is the provision), then `saidOfActs` for up to 5,000 at once, without waiting. Columns: `reason` (each statement's words, joined by "; "), `decision` (`decided`; `differ` is undetermined). **An occurrence:** `occurrencesFor`, then `saidOfActs` for its reason. An act on whose day the source is known not to have been in force is no occurrence: it is taken from the events themselves (unit 3, ruling 3).
 - **Three answers, never two:** stated, none stated, not looked for. Reasons missing are counted from the second alone, with the third beside them.
-- **Counted apart:** those on whose day the source wasn't in force (`obligationOf`, once for each day); `outside` (the rule asked nothing), `CONDITION_UNDETERMINED` (not known whether it asked), the other undetermined ones, `pending`, `discharged`.
+- **Counted apart:** those on whose day the source wasn't in force, or of which that isn't known (of a use by `obligationOf`, once for each day; of an occurrence by `derivation.sourceInForce`, and the first are none); `outside` (the rule asked nothing), `CONDITION_UNDETERMINED` (not known whether it asked), the other undetermined ones, `pending`, `discharged`.
 - **Sight:** each cell rests on `cites.document` of its statements, or `document` of a "none stated". Where one says `membersOnly`, the table is kept inside the team.
 - **The provision** is the power's or duty's own source (`obligationOf`), at its version.
 - **A stale table** is told by `frozenStands` (unit 3).
@@ -100,4 +102,5 @@ Within `substrate/obligations`, five places read `performance.moneyFacts` for wh
 - A use is looked up by `heldUses` with its power, one call for all the acts of a power; an occurrence by `occurrenceAt`. So unit 1's code needs `powers` of unit 2: 2 lands first, or 1 brings that line along.
 - What was said of an event merged since is found by `Event.aliases`, one `eventOf` for each act, as `freezeUses` asks one already. `inText` is asked before the transaction begins, and the rest judged again in it.
 - `packages/substrate/office-acts` has its contract, `package.json` and `tsconfig.json` alone, with its lines in `pnpm-lock.yaml`. Its `CLAUDE.md` waits for the key. Every item is `declare const` until it is bound to code.
-- First tests: the table of a part; the table of an event against a condition, line by line; each row of the table of what changes.
+- One order as an occurrence is derived: outside the condition, then `outside`; else the source known not to have been in force, then none; else whether the amount can be told; else the rest. `deriveAll` and `occurrenceAt` of `main` judge the second already (`isOwed`).
+- First tests: the table of a part; the table of an event against a condition, line by line, one of them on a day after the source ended; each row of the table of what changes.
