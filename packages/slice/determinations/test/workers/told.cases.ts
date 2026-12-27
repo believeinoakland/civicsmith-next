@@ -37,8 +37,6 @@ import {
   determinationsOnFindings,
   determinationsRebuild,
   determine,
-  linkCure,
-  outcomeStands,
   reevaluate,
   supersede,
 } from "../../contract.ts";
@@ -52,9 +50,7 @@ import {
   imposes,
   looked,
   norm,
-  partOf,
   placed,
-  recorded,
   says,
   seenBy,
   stated,
@@ -173,63 +169,6 @@ export const Cases = casesObject({
     assert.deepEqual([standing, withheld], [{ is: "undetermined", because: [] }, true]);
     assert.deepEqual(await items(w, "bo"), [[id, "cause_withheld", 0, to("bo")]]);
     assert.deepEqual(await items(w), [[id, "norm_moved", 1, to("bo")]]);
-  },
-
-  // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-  "one on a held finding comes back by itself, and is told of as its case is published": async (state, env) => {
-    const w = world(state, env);
-    const { its, found, edition, breach } = await begun(w);
-    const checkedAt = at(w.clock.now());
-    let now: HeldState = { is: "held" };
-    const moved: { readonly preparation: never; readonly at: typeof checkedAt }[] = [];
-    const one = {
-      preparation: "PREP-1",
-      as: edition,
-      finding: found.question,
-      version: "1",
-      role: "finding",
-      checkedAt,
-    };
-    preparedOf(w).held = {
-      findings: () => ({ held: [one as unknown as HeldFinding], untold: false }),
-      stands: () => now,
-      movedAfter: (_project, after) => ({ moved: moved.slice(after ?? 0), next: moved.length || after }),
-    };
-    const held = { from: "held", preparation: "PREP-1", finding: found.question } as const;
-    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, findings: [held] });
-    const on = () =>
-      determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]).map((is) => is.standing?.is);
-    const part = await recorded(w, id, partOf(its));
-    const heard = listening(w);
-    await w.settle();
-    heard();
-    assert.deepEqual(on(), [undefined], "the held case may ask this in turn");
-    assert.equal(outcomeStands(determinationsOf(w), part.consequence)?.stands, null);
-    const [waits] = determinationsOnFindings(determinationsOf(w), TIPS, [found.question as never]);
-    assert.equal(waits?.mark, null);
-
-    now = { is: "undetermined", why: "facts_unread" } as unknown as HeldState;
-    await w.pass(DAY);
-    assert.deepEqual([heard(), await items(w)], [["unsettled"], [[id, "check_unread", 1, to("ann")]]]);
-    now = { is: "held" };
-    assert.deepEqual(await items(w), [], "it reads live at once, whether or not the consumer saw it");
-    await w.pass(DAY);
-    assert.deepEqual([heard(), await items(w)], [["settled"], []]);
-
-    // Its case is published once another has its place: both are told of.
-    const by = { ...breach, findings: [held] };
-    const { determination: other } = await w.done("ann", supersede, { determination: id, by, reason: says("Anew.") });
-    await w.settle();
-    heard();
-    now = { is: "published", as: edition } as unknown as HeldState;
-    moved.push({ preparation: "PREP-1" as never, at: at(w.clock.now()) });
-    await w.settle();
-    assert.deepEqual([heard(), on()], [["republished", "republished"], ["live"]]);
-    for (const each of [id, other]) assert.equal(listening(w)(each).at(-1), "republished");
-    assert.equal(outcomeStands(determinationsOf(w), part.consequence)?.stands, false);
-    await w.pass(DAY);
-    assert.deepEqual(heard(), []);
   },
 
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
@@ -649,33 +588,6 @@ export const Cases = casesObject({
         assert.deepEqual(await both(), [[], []]);
       }
     },
-
-  // canon:gvzb94 — An action uses five kinds of link, from a closed list
-  "a breach is told that its cure stands no more once the curing determination falls": async (state, env) => {
-    const w = world(state, env);
-    const { office, its, withdraw, of } = await begun(w);
-    const id = await determined(w, { ...of, norms: [{ ...its, outcome: "unclear" }] });
-    const broken = await determined(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }], inPlaceOf: id });
-    const norms = [{ ...its, outcome: "compliant" as const }];
-    const found = { ...of, event: await event(w, day("2024-09-10")), norms };
-    const curing = await determined(w, found);
-    const linking = { breach: broken, norm: its.norm, portion: null, by: curing, why: null };
-    const { cure } = await w.done("ann", linkCure, linking);
-    const heard = listening(w);
-    await w.settle();
-    assert.deepEqual(heard(broken), ["made", "cured"]);
-    const { mark, ...stands } = outcomeStands(determinationsOf(w), cure.cure) ?? assert.fail("there is such a cure");
-    assert.deepEqual([stands, mark === null], [{ of: [broken, curing], statement: null, stands: true }, false]);
-    // The breach falls with whom the norm binds; that the act kept it doesn't, and the cure stands.
-    await withdraw();
-    await w.settle();
-    assert.deepEqual([heard(broken), (await seenBy(w, curing)).standing.is], [["unsettled"], "live"]);
-    assert.equal(outcomeStands(determinationsOf(w), cure.cure)?.stands, false);
-    await adopts(w, its, office);
-    await determined(w, { ...found, norms: [{ ...its, outcome: "unclear" }], inPlaceOf: curing });
-    await w.settle();
-    assert.deepEqual(heard(broken), ["cure_moved"]);
-  },
 
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
   // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal

@@ -25,10 +25,8 @@ type Met = Codes<
 >;
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  determinations: [
-    ...(["live", "superseded", "compliant", "noncompliant", "unclear", "expunged", "source"] as const),
-    ...(["addressed", "not_addressed", "none_recorded"] as const),
-  ],
+  determinations: ["live", "superseded", "compliant", "noncompliant", "unclear", "expunged", "source"],
+  "breach-effects": ["addressed", "not_addressed", "none_recorded"],
 } as const satisfies Elsewhere<Met>;
 
 export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
