@@ -289,13 +289,18 @@ export type ContactGiven = "contact_given";
  *  of a passage to be marked: it may stand where one part that was read has it whole, word for word, whatever it says,
  *  and is `quote_not_read` otherwise. Where it begins or ends within a sentence there, what it takes of that has to
  *  stand by itself as the document says it (rule: a part told alone): "accept the money" from "did not accept the money"
- *  is `rests_on_nothing`, by which the whole sentence is asked for. A text that isn't given so is the AI's own, though a
- *  document has the same. */
+ *  is `rests_on_nothing`, by which the whole sentence is asked for. One given as `repeats` is said to be sentences of a
+ *  text that an answer gave, such as a letter being prepared, and stands where one text there has them whole. A text that
+ *  isn't given so is the AI's own, though a document has the same.
+ *
+ *  A text of the AI's own that is a name alone, or names one thing with no verb, states nothing: it may stand where it
+ *  was read as it is ("Municipal Code § 3.04", "City of Port Ellery"), or where one sentence that was read names that
+ *  thing with all that is told of it here ("lease with Acme"). */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
-  words: readonly (string | { readonly quote: string })[],
+  words: readonly (string | { readonly quote: string } | { readonly repeats: string })[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 

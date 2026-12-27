@@ -111,17 +111,15 @@ function suggestedWhy(state: State, ctx: CallContext, run: AtWork, address: stri
   return stands.is === "in_confidence" || stands.is === "varied_spent" ? stands.is : "composed";
 }
 
-type Text = { readonly words: string; readonly isQuote: boolean };
-/** Every text in what is proposed, however short; and whether it stands in a field of a document's own words. */
-const textsIn = (value: JsonValue, quotes: readonly string[], isQuote = false): readonly Text[] =>
+type Text = { readonly words: string; readonly field: string | null };
+/** Every text in what is proposed, however short, with the field it stands in. */
+const textsIn = (value: JsonValue, field: string | null = null): readonly Text[] =>
   typeof value === "string"
-    ? [{ words: value, isQuote }]
+    ? [{ words: value, field }]
     : Array.isArray(value)
-      ? value.flatMap((one) => textsIn(one, quotes))
+      ? value.flatMap((one) => textsIn(one))
       : isObject(value)
-        ? Object.entries(value as Shape).flatMap(([name, one]) =>
-            textsIn(one as JsonValue, quotes, quotes.includes(name)),
-          )
+        ? Object.entries(value as Shape).flatMap(([name, one]) => textsIn(one as JsonValue, name))
         : [];
 
 /** The codes that a tool's form lists, any of which its owner gave the AI to say. */
@@ -143,10 +141,13 @@ const NOT_OF_ONE_WORD: ReadonlySet<ReturnType<typeof checkProposed>[number]> = n
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 function wrongIn(takes: JsonValue, tool: Proposing, against: CheckedAgainst): readonly string[] {
   const codes = new Set(codesIn(toldAs(tool).takes));
-  const wrong = textsIn(takes, tool.proposes.quotes ?? [])
+  const { quotes = [], repeats = [] } = tool.proposes;
+  const isIn = (fields: readonly string[], field: string | null) => field !== null && fields.includes(field);
+  const wrong = textsIn(takes)
     .filter(({ words }) => words.trim() !== "" && !codes.has(words))
-    .flatMap(({ words, isQuote }) => {
-      if (isQuote) return checkProposed([{ quote: words }], against);
+    .flatMap(({ words, field }) => {
+      if (isIn(quotes, field)) return checkProposed([{ quote: words }], against);
+      if (isIn(repeats, field)) return checkProposed([{ repeats: words }], against);
       const why = checkProposed([words], against);
       return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
     });

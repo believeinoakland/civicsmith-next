@@ -580,7 +580,8 @@ export const Cases = casesObject({
     await uses(run, look, "use-1");
     const compose = await ordered(run, did(look, NOTES));
     const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
-    const given = [of({ quote: said }), of({ why: said }), of({ quote: "The contract was awarded unlawfully." })];
+    assert.match(JSON.stringify(compose.answer), /\. Say it as an instruction\."/u);
+    const given = [of({ quote: said }), of({ why: said }), of({ sentence: "The contract was awarded unlawfully." })];
     const mend = await ordered(run, did(compose, composed([], given)));
     const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
     assert.deepEqual(

@@ -71,9 +71,12 @@ test("an answer's words are of what it names by id: held, just removed, and of w
 });
 
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
-test("a passage that a member had marked is no proposal of a run's", () => {
+test("what a member had done already is no proposal of a run's", () => {
   const made = (madeBy: string) => tool("propose_citable").proposes?.made({ madeBy, address: "CNT-1" }, {});
   assert.deepEqual([made("assistant"), made("member")], [{ thing: "CNT-1" }, null]);
+  const suggested = (takenUp: boolean) =>
+    tool("suggest_held_capture").proposes?.made({ suggestion: "SUG-1", takenUp }, {});
+  assert.deepEqual([suggested(false), suggested(true)], [{ thing: "SUG-1" }, null]);
 });
 
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number

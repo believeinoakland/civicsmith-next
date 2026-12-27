@@ -64,13 +64,13 @@ function isWhole(shape: unknown): boolean {
   }
   return [shape.items, shape.anyOf].every(isWhole);
 }
-/** A tool as an AI is told of it, in its owner's own words. */
-export function toldAs({ op }: ToolGiven): Tool {
+/** A tool as an AI is told of it, in its owner's own words, and how what it proposes by it is to be worded. */
+export function toldAs({ op, proposes: by }: Pick<ToolGiven, "op" | "proposes">): Tool {
   const { name, model } = described(op);
   if (model === null) throw new TypeError(`assistant: ${name} tells a model nothing`);
   return {
     name,
-    purpose: model.purpose,
+    purpose: by?.worded === undefined ? model.purpose : `${model.purpose} ${by.worded}`,
     takes: model.args as unknown as JsonValue,
     whole: isWhole(model.args),
   };

@@ -472,3 +472,26 @@ test("a document's own words given as such stand as it has them, whatever they s
   for (const quote of ["The mayor did not accept the money", "not final", turned])
     assert.deepEqual(cut(quote), [], quote);
 });
+
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+test("a name that was read may be proposed by itself, and so may one thing with what is told of it", () => {
+  const read = [
+    document(
+      "DOC-lease",
+      "The Council approved the lease with Acme Paving. There were no payments to the mayor. Municipal Code § 3.04 applies. The City shall publish the budget and shall not accept gifts.",
+    ),
+    answered({ label: "City of Port Ellery", words: "The Mayor broke the law. The clerk did not say who paid." }),
+  ];
+  const why = (one: Parameters<typeof checkProposed>[0][number]) =>
+    checkProposed([one], { read, contacts: finder, accuses });
+  for (const name of ["Acme Paving", "City of Port Ellery", "Municipal Code § 3.04", "lease with Acme Paving"])
+    assert.deepEqual(why(name), [], name);
+  // It wasn't read, is denied there, is two names in one, or says what nobody said.
+  for (const name of ["Dana Bell", "payments to the mayor", "Acme Port", "The lease ended"])
+    assert.notDeepEqual(why(name), [], name);
+  // What an answer gave is said again by the sentence, and is no document's words.
+  assert.deepEqual(why({ repeats: "The Mayor broke the law." }), []);
+  assert.deepEqual(why({ quote: "The Mayor broke the law." }), ["quote_not_read"]);
+  assert.deepEqual(why({ repeats: "The Council approved the lease with Acme Paving." }), ["quote_not_read"]);
+  assert.deepEqual(why({ repeats: "say who paid" }), ["rests_on_nothing"]);
+});

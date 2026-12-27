@@ -429,6 +429,16 @@ const madeFor =
     put(sent, ["proposal", ...place], project);
 const forProject = madeFor("project");
 
+/** What was suggested of a held document; none where a member had taken it up already. */
+const heldSuggested: ProposesOf["made"] = (answer) =>
+  at(answer, "takenUp") === true ? null : thingOf(textAt(answer, "suggestion"));
+
+/** How what is to be done, and a reason for it, is worded so that the check lets it pass, told with each tool by which
+ *  such words are proposed: what they name as known is held to what was read. */
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+const WORDED =
+  'Say what is to be done as an instruction: "Ask the clerk for any audit." Say "the audit" only of one you read about, else "any audit"; and where nothing you read says that a thing was done, "whether and when" it was. Give a reason as what it would show: "It would show whether the rent was paid."';
+
 type Proposal = readonly [
   op: unknown,
   use: Proposing["use"],
@@ -437,6 +447,8 @@ type Proposal = readonly [
     readonly made?: ProposesOf["made"];
     readonly ofProject?: OfProject;
     readonly quotes?: readonly string[];
+    readonly repeats?: readonly string[];
+    readonly worded?: string;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
     readonly parts?: readonly AiPart[];
@@ -458,14 +470,14 @@ const PROPOSALS: readonly Proposal[] = [
     },
   ],
   [proposeForTheme, "propose_connection", null],
-  [suggestHeldCapture, "propose_connection", null, { made: (answer) => thingOf(textAt(answer, "suggestion")) }],
+  [suggestHeldCapture, "propose_connection", null, { made: heldSuggested }],
   // It names a published case and its edition.
   [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"] }],
   [
     proposeReading,
     "propose_reading",
     listed(openReadingProposals, (reading) => ({ request: null, document: at(reading, "document") })),
-    { parts: [], ofProject: madeFor("proposes", "for", "project") },
+    { parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"] },
   ],
   [proposeStatements, "propose_reading", listed(openStatementProposals), { parts: [], ofProject: forProject }],
   [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"] }],
@@ -483,7 +495,11 @@ const PROPOSALS: readonly Proposal[] = [
     proposeToObligations,
     "propose_reading",
     listed(openObligationsProposals),
-    { parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause"] },
+    // An act that is owed is kept in the words of what makes it so.
+    {
+      ...{ parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause", "act"] },
+      worded: "Give the act in the clause's own words.",
+    },
   ],
   [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals), { parts: [] }],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
@@ -511,7 +527,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeStep,
     "propose_step",
     listed(openStepProposals, (proposal) => ({ question: questionOfStep(proposal) })),
-    { ofProject: madeFor("place", "project") },
+    { ofProject: madeFor("place", "project"), worded: WORDED },
   ],
   ...ofJudging<Proposal>(
     // Of a pair for members alone nothing is told but that; and a conflict that a member flagged came as no proposal.
@@ -526,23 +542,26 @@ const PROPOSALS: readonly Proposal[] = [
     { ofProject: forProject },
   ],
   [proposeForAction, "propose_for_action", listed(openActionProposals)],
-  [proposeForFilings, "propose_for_filing", listed(openFilingsProposals)],
+  [proposeForFilings, "propose_for_filing", listed(openFilingsProposals), { repeats: ["sentence"] }],
   [proposeTheory, "propose_for_filing", listed(openTheories), { ofProject: forProject }],
-  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject }],
-  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject }],
+  [proposeStanding, "propose_standing", listed(openStandingProposals), { ofProject: forProject, worded: WORDED }],
+  [proposeFollow, "propose_standing", listed(openFollowProposals), { ofProject: forProject, worded: WORDED }],
   ...ofRegisters<Proposal>([
     proposeForRegisters,
     "propose_standing",
     listed(openRegisterProposals),
     { ofProject: forProject },
   ]),
-  [proposeGuide, "propose_guide", listed(openGuideProposals)],
+  [proposeGuide, "propose_guide", listed(openGuideProposals), { worded: WORDED }],
   [
     flagForRedaction,
     "propose_redaction",
     null,
     // The places are in the document, and have no id of their own.
-    { made: (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)) },
+    {
+      worded: WORDED,
+      made: (answer, sent) => (at(answer, "flagged") === 0 ? null : ({ within: textAt(sent, "document") } as As)),
+    },
   ],
 ];
 
@@ -588,12 +607,12 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     { op: readWebPage as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
     { op: requestCapture as unknown as Of<"capture">["op"], parts: null, use: "capture", reads: null, proposes: null },
     ...PROPOSALS.map(
-      ([op, use, open, { made = held, ofProject = null, quotes = [], parts = null } = {}]): ToolGiven => ({
+      ([op, use, open, { made = held, ofProject = null, parts = null, ...worded } = {}]): ToolGiven => ({
         op: op as Proposing["op"],
         parts,
         use,
         reads: plainly(ofRecord),
-        proposes: { ofProject, made, quotes, names: (sent) => ofRecord(sent), open },
+        proposes: { ofProject, made, ...worded, names: (sent) => ofRecord(sent), open },
       }),
     ),
   ];

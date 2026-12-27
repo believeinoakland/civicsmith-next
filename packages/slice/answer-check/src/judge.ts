@@ -236,7 +236,9 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
     }
     // What is quoted is judged with the words it is quoted by (`quotingFails`), and a denied cause was judged whole.
     if (isDenialBorne || (quoting && as === "proposed")) return null;
-    return tiesOnly(rest, lists, asking, back) ? null : "rests_on_nothing";
+    return tiesOnly(rest, lists, asking, back) || (as === "proposed" && isThingRead(rest, lists, asking))
+      ? null
+      : "rests_on_nothing";
   }
   if (quoting || wordsOf(rest).length === 0) return null;
   return stands(sources, {}, rest) ? null : "rests_on_nothing";
@@ -316,6 +318,27 @@ function taskStands({ things, told, done, loose }: Taken, lists: WordLists, aski
       ),
     )
   );
+}
+
+/** A name alone, with the numbers and the words that names have in them: "Municipal Code § 3.04", "City of Port Ellery". */
+const NAME_ALONE =
+  /^(?=.*\p{Lu}\p{L})(?:\p{Lu}[\p{L}'.-]*,?|§+|&|\d[\d.,()/-]*|(?:of|the|and|for|de|la|del)(?! *$))(?: (?:\p{Lu}[\p{L}'.-]*,?|§+|&|\d[\d.,()/-]*|(?:of|the|and|for|de|la|del)(?! *$)))*$/u;
+/** Whether words that name one thing and say nothing of it were read as they stand. A heading says something, "Mayor
+ *  Took Bribes": it has a verb with words on either side. */
+function isNameRead(name: string, { ground }: Readings): boolean {
+  if (!NAME_ALONE.test(name)) return false;
+  const words = wordsOf(plainly(name)).map(({ word }) => word);
+  const lists = listsFor(words);
+  if (words.slice(1, -1).some((word) => lists?.grammar.isFinite(word) || lists?.grammar.isAux(word))) return false;
+  return ground.texts.some((text) => standsIn(name.toLowerCase(), formed(text)) !== null);
+}
+/** Whether words with no verb name a thing that was read, with all that they tell of it: "lease with Acme". */
+function isThingRead(words: string, lists: WordLists, { readings }: Asking): boolean {
+  const { grammar } = lists;
+  if (wordsOf(plainly(words)).some(({ word }) => grammar.isFinite(word) || grammar.isAux(word))) return false;
+  const how: How = { beside: lists.beside, cause: null, rule: false, names: true, asAsked: false };
+  const from = readings.all.map((one) => one.sources);
+  return borne(words, from, lists, how);
 }
 
 /** What ties others together says nothing of its own. Its words are those that do so, and of what was read or asked it
@@ -589,6 +612,9 @@ export function judge(
   };
 
   const accused = accuses === null ? openIn(text) : accusedIn(of.text, text, accuses);
+  // A name is of no language, and states nothing.
+  if (as === "proposed" && (accused?.says.length ?? 0) === 0 && isNameRead(of.text.trim(), readings))
+    return { words: shown, rests: found.rests, failed: [] };
   // What is left open is no verdict, by the lists here either.
   let left = text;
   for (const { start, end } of accused?.open ?? [])
