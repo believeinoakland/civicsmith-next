@@ -153,7 +153,7 @@ export class Font {
   private readonly widths: (code: number) => number | null;
   private readonly named: (code: number) => string | null;
 
-  private constructor(dict: Dict, parts: Omit<Font, "codes" | "cid" | "dict"> & Record<string, unknown>) {
+  private constructor(dict: Dict, parts: Omit<Font, "codes" | "told" | "cid" | "dict"> & Record<string, unknown>) {
     this.dict = dict;
     this.kind = parts.kind;
     this.unplaced = parts.unplaced;
@@ -255,19 +255,19 @@ export class Font {
     return this.encoding ? (this.encoding.cids.get(code) ?? 0) : code;
   }
 
+  /** How wide a code is, and the letters it shows. */
+  told(code: number): Pick<Code, "width" | "letters"> {
+    const letters = this.toUnicode ? lettersIn(this.toUnicode, code) : null;
+    return { width: this.widths(code), letters: letters ?? this.named(code) };
+  }
+
   /** The codes of a string shown. */
   *codes(raw: Uint8Array): Generator<Code> {
     for (let at = 0; at < raw.length; ) {
       const size = this.kind === "composite" ? (this.encoding?.size(raw, at) ?? 2) : 1;
       let code = 0;
       for (let k = 0; k < size; k++) code = code * 256 + (raw[at + k] ?? 0);
-      const letters = this.toUnicode ? lettersIn(this.toUnicode, code) : null;
-      yield {
-        code,
-        raw: raw.subarray(at, at + size),
-        width: this.widths(code),
-        letters: letters ?? this.named(code),
-      };
+      yield { code, raw: raw.subarray(at, at + size), ...this.told(code) };
       at += size;
     }
   }

@@ -13,19 +13,19 @@ import {
   pdfWeight,
 } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { bytesOf, concat, decodeAs, deflate, latin1, utf8 } from "../platform.ts";
+import { bytesOf, concat, decodeAs, deflate, inflate, latin1, utf8 } from "../platform.ts";
 import { Room, unreadable } from "../refusal.ts";
 
 export type { PdfValue };
 export type Dict = Record<string, PdfValue>;
 
 /** A stream for editing: its dictionary, its bytes as stored, the number of the file's stream whose bytes they are, or
- *  `null` for bytes made here, and those of such a one before they were compressed, where they are known. */
+ *  `null` for bytes made here, and whether such a one was compressed here, so that it can be read again. */
 export interface Stream {
   readonly t: "stream";
   readonly dict: Dict;
   readonly raw: Uint8Array;
-  readonly plain?: Uint8Array;
+  readonly isPacked?: true;
   readonly from: number | null;
 }
 
@@ -59,6 +59,8 @@ export const copyOf = (d: Readonly<Record<string, PdfValue>>): Dict => Object.as
 /** What the objects changed and added may weigh together: a fourth of a Worker's memory. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 const CHANGED_MOST = 2 * boundOf("pdf", "object_weight");
+/** The same of the bytes of the streams made for the copy. */
+const MADE_MOST = 32 * 1024 * 1024;
 /** The streams of the file kept as they are through their filters, in bytes. */
 const PLAIN_MOST = 16 * 1024 * 1024;
 
@@ -71,6 +73,9 @@ export function eachRef(v: Obj, take: (n: number) => void): void {
     for (const x of Object.values(v.t === "dict" ? v.map : v.dict)) eachRef(x, take);
 }
 
+/** How many bytes made for the copy an object holds. */
+const madeIn = (v: Obj): number => (isStream(v) && v.from === null ? v.raw.length : 0);
+
 /** The objects by number: the file's in their order, then those added in theirs. */
 export class Objects {
   private readonly read: (n: number) => Obj;
@@ -79,6 +84,7 @@ export class Objects {
   private readonly gone: Uint8Array;
   private readonly changed = new Map<number, { readonly value: Obj; readonly weight: number }>();
   private readonly room = new Room(CHANGED_MOST);
+  private readonly made = new Room(MADE_MOST);
 
   /** The file's objects of the numbers `file`, in ascending order, each read by `read`. */
   constructor(file: readonly number[], read: (n: number) => Obj) {
@@ -116,14 +122,22 @@ export class Objects {
   /** Holds `value` as the object `n` from here on. */
   set(n: number, value: Obj): void {
     const weight = isStream(value) ? pdfWeight(dict(value.dict)) : pdfWeight(value);
-    this.room.give(this.changed.get(n)?.weight ?? 0);
+    this.letGo(n);
     this.room.take(weight);
+    this.made.take(madeIn(value));
     this.changed.set(n, { value, weight });
   }
 
-  delete(n: number): void {
-    this.room.give(this.changed.get(n)?.weight ?? 0);
+  private letGo(n: number): void {
+    const was = this.changed.get(n);
+    if (!was) return;
+    this.room.give(was.weight);
+    this.made.give(madeIn(was.value));
     this.changed.delete(n);
+  }
+
+  delete(n: number): void {
+    this.letGo(n);
     const place = this.placeOf(n);
     if (place >= 0) this.gone[place] = 1;
   }
@@ -268,7 +282,7 @@ export class Graph {
 
   /** A stream's bytes through its filters, or null where one is not read. */
   async plain(s: Stream): Promise<Uint8Array | null> {
-    if (s.from === null) return s.plain ?? null;
+    if (s.from === null) return s.isPacked ? inflate(s.raw) : null;
     const had = this.plains.get(s.from);
     if (had !== undefined) {
       this.plains.delete(s.from);
@@ -355,8 +369,8 @@ export async function compressed(d: Readonly<Dict>, plain: Uint8Array): Promise<
     t: "stream",
     dict: copyOf({ ...rest, Filter: name("FlateDecode") }),
     raw: await deflate(plain, "deflate"),
-    plain,
     from: null,
+    isPacked: true,
   };
 }
 

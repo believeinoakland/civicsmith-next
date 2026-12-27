@@ -5,7 +5,7 @@
 import { type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
 import { bytesOf } from "../platform.ts";
 import { Room, unproven } from "../refusal.ts";
-import { type Code, Font } from "./fonts.ts";
+import { Font } from "./fonts.ts";
 import {
   compressed,
   copyOf,
@@ -39,19 +39,20 @@ export interface Area {
 /** What becomes of a picture that reaches into an area and beyond it: the stream that stands in its place. */
 export type PictureCut = (picture: Stream, toPage: Matrix, areas: readonly Area[]) => Promise<Stream>;
 
-/** The codes of a font shown before and after, whose difference a font left whole would tell, and the font read again. */
+/** The codes of a font shown before, each with the bytes it is written in, and after, whose difference a font left whole
+ *  would tell, and the font read again. */
 export interface FontUse {
   readonly font: () => Promise<Font>;
-  readonly before: Map<number, Code>;
+  readonly before: Map<number, number>;
   readonly after: Set<number>;
 }
 
-/** What a walk may hold of fonts at one time, and until its end of the codes shown in each: an eighth of a Worker's
- *  memory for either. */
+/** What a walk may hold of fonts to be met again, of those that what is being walked shows text in, and until its end of
+ *  the codes shown in each: an eighth of a Worker's memory for each. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 const FONTS_MOST = 16 * 1024 * 1024;
 const HELD_MOST = 16 * 1024 * 1024;
-export const CODE_WEIGHT = 250;
+const CODE_WEIGHT = 100;
 /** What the contents walked at one time, one in another, may hold together: their resources, and the states they saved. */
 const SCOPE_MOST = 16 * 1024 * 1024;
 const STATE_WEIGHT = 200;
@@ -89,6 +90,9 @@ export class Walk {
   /** The fonts read, let go together where the next has no room with them, and read anew as they are met again. */
   private readonly read = new Map<number | string, Font>();
   private fontsRoom = new Room(FONTS_MOST);
+  /** Those that a content being walked shows text in, or will once it restores a state, by how many states hold each. */
+  private readonly inHand = new Map<Font, number>();
+  private readonly handRoom = new Room(FONTS_MOST);
   private readonly said = new WeakMap<object, string>();
   /** The contents walked once, by their object, with the pictures in each. */
   private readonly drawn = new Map<number | Stream, number>();
@@ -119,14 +123,20 @@ export class Walk {
       const { partial } = this;
       this.partial = false;
       // Glyphs drawn by contents of their own may paint pictures and groups.
-      if (font.kind === "type3")
+      if (font.kind === "type3") {
+        this.hold(font);
         for (const p of Object.values(this.graph.dict(d.CharProcs) ?? {})) {
           const [shown, pictures] = [new Shown(), this.pictures];
           await this.once(p, d.Resources, shown);
-          if (shown.text.trim()) this.inGlyphs.push(shown.text);
+          if (shown.text.trim()) {
+            this.held.take(LETTER_WEIGHT + 2 * shown.text.length);
+            this.inGlyphs.push(shown.text);
+          }
           // A glyph kept as points is a letter, and read by the letter it stands for.
           this.pictures = pictures;
         }
+        this.letGo(font);
+      }
       if (this.partial) this.unread.add(key);
       this.partial = partial;
     }
@@ -139,6 +149,30 @@ export class Walk {
       this.fonts.set(key, (use = { font: again, before: new Map(), after: new Set() }));
     }
     return { font, use };
+  }
+
+  /** Counts a font as held by one state more. */
+  hold(font: Font): void {
+    const times = this.inHand.get(font) ?? 0;
+    if (times === 0) this.handRoom.take(font.weight);
+    this.inHand.set(font, times + 1);
+  }
+
+  /** Counts it as held by one state less. */
+  letGo(font: Font): void {
+    const times = (this.inHand.get(font) ?? 0) - 1;
+    if (times > 0) {
+      this.inHand.set(font, times);
+      return;
+    }
+    this.inHand.delete(font);
+    this.handRoom.give(font.weight);
+  }
+
+  /** Counts a code of a font as shown, written in so many bytes. */
+  note(use: FontUse, code: number, bytes: number): void {
+    if (!use.before.has(code)) this.held.take(CODE_WEIGHT);
+    use.before.set(code, bytes);
   }
 
   private saidBy(d: Readonly<Dict>): string {
@@ -243,7 +277,7 @@ const START: Omit<State, "ctm"> = {
 
 /** What the letters of one text may weigh, and what each does: one whose place is kept, and any other. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
-const SHOWN_MOST = 32 * 1024 * 1024;
+const SHOWN_MOST = 16 * 1024 * 1024;
 const PLACED_WEIGHT = 130;
 const LETTER_WEIGHT = 40;
 
@@ -393,6 +427,13 @@ class Content {
     this.objects = copyOf(walk.graph.dict(this.own.XObject) ?? {});
     this.weight = walk.weightOf(resources);
     walk.scope.take(this.weight);
+    if (state.font) walk.hold(state.font.font);
+  }
+
+  private setFont(font: State["font"]): void {
+    if (font) this.walk.hold(font.font);
+    if (this.state.font) this.walk.letGo(this.state.font.font);
+    this.state.font = font;
   }
 
   private resource(kind: string, key: PdfValue | undefined): PdfValue | undefined {
@@ -424,6 +465,7 @@ class Content {
   /** The content as written. A graphics state saved and never restored is restored, so that what follows is not in it. */
   end(): Rewritten {
     this.walk.scope.give(this.weight + STATE_WEIGHT * this.stack.length);
+    for (const { font } of [...this.stack, this.state]) if (font) this.walk.letGo(font.font);
     this.flushShapes(null);
     for (let i = this.stack.length; i > 0; i--) this.put("Q");
     if (this.changed) {
@@ -459,12 +501,14 @@ class Content {
       case "q":
         this.walk.scope.take(STATE_WEIGHT);
         this.stack.push({ ...s });
+        if (s.font) this.walk.hold(s.font.font);
         return this.keep(o);
       case "Q": {
         const was = this.stack.pop();
         // One restore too many would end what a caller's own content saved.
         if (!was) return;
         this.walk.scope.give(STATE_WEIGHT);
+        if (s.font) this.walk.letGo(s.font.font);
         this.state = was;
         return this.keep(o);
       }
@@ -476,7 +520,7 @@ class Content {
         this.placed = true;
         return this.keep(o);
       case "Tf":
-        s.font = await this.walk.font(this.resource("Font", o.args[0]));
+        this.setFont(await this.walk.font(this.resource("Font", o.args[0])));
         s.size = n(1);
         return this.keep(o);
       case "Tc":
@@ -585,8 +629,7 @@ class Content {
       }
       if (v === null || typeof v !== "object" || v.t !== "str") continue;
       for (const c of font.codes(v.raw)) {
-        if (!use.before.has(c.code)) this.walk.held.take(CODE_WEIGHT);
-        use.before.set(c.code, c);
+        this.walk.note(use, c.code, c.raw.length);
         const wordSpace = c.raw.length === 1 && c.raw[0] === 32 ? s.wordSpacing : 0;
         const em: Matrix = times([s.size * s.scale, 0, 0, s.size, 0, s.rise], times(this.pen, s.ctm));
         const width = c.width ?? 0;
@@ -700,7 +743,7 @@ class Content {
     const gs = graph.dict(this.resource("ExtGState", o.args[0]));
     const font = graph.array(gs?.Font);
     if (font) {
-      this.state.font = await this.walk.font(font[0]);
+      this.setFont(await this.walk.font(font[0]));
       this.state.size = graph.number(font[1]) ?? 0;
     }
     const group = graph.get(graph.dict(gs?.SMask)?.G);

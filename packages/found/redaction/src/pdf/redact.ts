@@ -7,12 +7,12 @@ import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
-import { bytesOf, concat, decodeAs, latin1 } from "../platform.ts";
+import { bytesOf, concat, decodeAs, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
 import { expand } from "../xml.ts";
-import { type Area, CODE_WEIGHT, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
+import { type Area, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { cutFonts, emptyText } from "./font-cut.ts";
 import {
   compressed,
@@ -204,6 +204,28 @@ const inAreas = (g: Graph, annotation: Entries, areas: readonly Area[]): Area[] 
 
 export const place = (page: number): Extent => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 
+/** How many pages a file has, and what each says to its reader, by a digest: a text as long as a file can hold isn't held
+ *  beside the copy's. */
+interface Original {
+  readonly pages: number;
+  readonly said: readonly string[];
+}
+
+async function saidBy(bytes: Uint8Array): Promise<Original> {
+  const read = await readPdf(bytes);
+  if (!read.ok) throw unreadable(read.code === "too-large-to-read" ? "too_large" : "damaged");
+  return { pages: read.pages, said: await digestsOf(read) };
+}
+async function digestsOf(read: PdfReading): Promise<readonly string[]> {
+  const said: string[] = [];
+  for (const { text } of read.text.pages) said.push(await digestOf(text));
+  return said;
+}
+
+/** What is looked for of all that was removed may weigh. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const SOUGHT_MOST = 32 * 1024 * 1024;
+
 /** A redacted copy of a PDF, proved. */
 export async function redactPdf(
   bytes: Uint8Array,
@@ -216,13 +238,15 @@ export async function redactPdf(
   const rest = (): Promise<void> => pause(yieldNow);
   const g = await Graph.open(bytes);
   g.release();
-  const original = await readPdf(bytes);
-  if (!original.ok) throw unreadable(original.code === "too-large-to-read" ? "too_large" : "damaged");
+  const original = await saidBy(bytes);
   const fields = new Map<number, string>();
   const cuts = cutsOf(g, asked, fields);
 
   const walk = new Walk(g, (s, m, areas) => cutPicture(g, s, m, areas));
   const gone = new Set<number>();
+  passages.within(new Room(SOUGHT_MOST));
+  const worded = new Set<number>();
+  let unknown: number | null = null;
   for (const [i, page] of g.pages.entries()) {
     await rest();
     const cut = cuts.get(i);
@@ -232,16 +256,20 @@ export async function redactPdf(
     }
     if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, gone, leftOut);
     else await cutAreas(walk, g, page, cut.areas, passages, gone, leftOut);
+    // A page's own words are let go once it is known what to look for of them.
+    for (const [at, shown] of walk.words) {
+      if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
+      passages.add(at, shown.text);
+      if (shown.text.trim()) worded.add(at);
+    }
+    walk.words.clear();
   }
-  for (const [at, shown] of walk.words) {
-    if (UNKNOWN_WORD.test(shown.text)) throw unproven("letters_unknown", at);
-    passages.add(at, shown.text);
-  }
+  if (unknown !== null) throw unproven("letters_unknown", unknown);
   for (const at of walk.pictured) passages.unread(at);
   for (const cut of cuts.values())
     for (const at of [...cut.areas.map((a) => a.place), ...(cut.whole === null ? [] : [cut.whole])]) {
       if (!walk.found.has(at)) throw noPlace("place_empty", at);
-      if (!walk.words.get(at)?.text.trim()) passages.unread(at);
+      if (!worded.has(at)) passages.unread(at);
     }
   // A page that could not be read may show or hide anything.
   if (walk.partial) throw unproven("page_unread");
@@ -321,9 +349,9 @@ async function cutWhole(
   const { text: words, again } = await walkPage(seen, g, page, []);
   for (const [key, use] of seen.fonts) {
     const held = walk.fonts.get(key);
-    walk.held.take(CODE_WEIGHT * use.before.size);
-    if (!held) walk.fonts.set(key, { ...use, after: new Set() });
-    else for (const [code, c] of use.before) held.before.set(code, c);
+    const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
+    if (!held) walk.fonts.set(key, into);
+    for (const [code, bytes] of use.before) walk.note(into, code, bytes);
   }
   const annotations = annotationsOf(g, page).length > 0;
   if (!again || again.isDrawn || annotations) walk.found.add(at);
@@ -504,6 +532,7 @@ const DROPPED: Readonly<Record<string, Parameters<LeftOuts["add"]>[0]>> = {
   EF: "attached_files",
   AA: "active_content",
 };
+const isDict = (v: PdfValue): boolean => typeof v === "object" && v?.t === "dict";
 /** Strings that are the format's own words. */
 const TECHNICAL = new Set(["Registry", "Ordering", "FontFamily"]);
 
@@ -711,19 +740,25 @@ function cleanObjects(
       if (k === "XObject") {
         // Pages often share one list of all that any of them paints. What none paints any longer goes from it: a picture
         // cut, a group cut, and one no page ever showed.
-        const painted = Object.entries(g.dict(v) ?? {}).filter(([, x]) => walk.painted.has(refOf(x) ?? -1));
-        out[k] = dict(copyOf(Object.fromEntries(painted.map(([key, x]) => [names.of(key), x]))));
+        const every = Object.entries(g.dict(v) ?? {});
+        const painted = every.flatMap(([key, x]) =>
+          walk.painted.has(refOf(x) ?? -1) ? [[names.of(key), x, key] as const] : [],
+        );
+        const isAll = painted.length === every.length && painted.every(([to, , key]) => to === key);
+        out[k] = isAll && isDict(v) ? v : dict(copyOf(Object.fromEntries(painted.map(([to, x]) => [to, x]))));
         continue;
       }
       // So with a pattern, a mask made of a drawing, and a font whose letters are drawings.
       if (k === "Pattern" || k === "Font") {
-        const used = Object.entries(g.dict(v) ?? {}).filter(([, x]) =>
+        const every = Object.entries(g.dict(v) ?? {});
+        const used = every.filter(([, x]) =>
           k === "Pattern"
             ? !isStream(g.get(x)) || walk.painted.has(refOf(x) ?? -1)
             : g.name(g.dict(x)?.Subtype) !== "Type3" || walk.fonts.has(refOf(x) ?? -1),
         );
         if (g.dict(v)) {
-          out[k] = clean(dict(copyOf(Object.fromEntries(used))), false, "") ?? null;
+          const left = used.length === every.length && isDict(v) ? v : dict(copyOf(Object.fromEntries(used)));
+          out[k] = clean(left, false, "") ?? null;
           continue;
         }
       }
@@ -775,7 +810,7 @@ const PROBE = "x-area:";
 
 async function provePdf(
   copy: Uint8Array,
-  original: PdfReading,
+  original: Original,
   cuts: ReadonlyMap<number, PageCut>,
   made: Walk,
   passages: Passages,
@@ -794,6 +829,8 @@ async function provePdf(
     await rest();
     const before = walk.pictures;
     const { text: words } = await walkPage(walk, g, page, []);
+    // What a page of the copy may show unread is not known to hold nothing of them.
+    if (walk.partial) throw unproven("page_unread");
     if (passages.inShown(words)) shownAt.add(i);
     if (walk.pictures > before || UNKNOWN_WORD.test(words)) unread.push(i);
     for (const a of annotationsOf(g, page))
@@ -888,24 +925,36 @@ const ENDS: ReadonlySet<string> = new Set(["limit.pdf.work_bytes", "limit.pdf.ob
 export const isCutShort = ({ notes }: PdfReading): boolean =>
   notes.some((note) => note.textLost || (note.code === "over-bound" && ENDS.has(note.key)));
 
-// The file as any reader of Civicsmith's reads it: every page not marked says what it said, and nothing it shows lies
-// in an area, which an annotation laid over each asks of it.
-async function proveReading(
-  g: Graph,
+// Every page not marked says what it said, to any reader of Civicsmith's.
+async function proveText(
   copy: Uint8Array,
-  original: PdfReading,
+  original: Original,
   cuts: ReadonlyMap<number, PageCut>,
   shownAt: Set<number>,
   passages: Passages,
 ): Promise<void> {
-  g.release();
   const read = await readPdf(copy);
   // What a reading didn't come to proves nothing.
   if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
   read.text.pages.forEach((p, i) => {
     if (passages.inShown(p.text)) shownAt.add(i);
-    if (!cuts.has(i) && p.text !== original.text.pages[i]?.text) throw unproven("copy_differs");
   });
+  const now = await digestsOf(read);
+  if (now.some((said, i) => !cuts.has(i) && said !== original.said[i])) throw unproven("copy_differs");
+}
+
+// The file as such a reader reads it: that, and nothing it shows lies in an area, which an annotation laid over each asks
+// of it.
+async function proveReading(
+  g: Graph,
+  copy: Uint8Array,
+  original: Original,
+  cuts: ReadonlyMap<number, PageCut>,
+  shownAt: Set<number>,
+  passages: Passages,
+): Promise<void> {
+  g.release();
+  await proveText(copy, original, cuts, shownAt, passages);
   const asks: { readonly page: number; readonly area: Area }[] = [];
   for (const [i, cut] of cuts) for (const area of cut.areas) asks.push({ page: i, area });
   if (!asks.length) return;

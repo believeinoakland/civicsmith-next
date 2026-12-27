@@ -9,11 +9,15 @@ import type { LeftOuts } from "../words.ts";
 import { nameOfLetter } from "./carried.ts";
 import type { FontUse } from "./content.ts";
 import { emptyCompactGlyphs, emptyGlyphs, readTrueType } from "./font-file.ts";
-import type { Font } from "./fonts.ts";
+import type { Code, Font } from "./fonts.ts";
 import { compressed, copyOf, type Dict, dict, type Graph, isStream, list, name, ref, text } from "./graph.ts";
 
-/** A font with the codes shown before and after. */
-type Cut = Omit<FontUse, "font"> & { readonly font: Font };
+/** A font with the codes shown before, and what it says of each, and after. */
+interface Cut {
+  readonly font: Font;
+  readonly before: ReadonlyMap<number, Pick<Code, "width" | "letters"> & { readonly bytes: number }>;
+  readonly after: ReadonlySet<number>;
+}
 
 /** Cuts down every font that shows fewer letters than it did. Answers the fonts that show none, to be left out whole. */
 export async function cutFonts(
@@ -24,7 +28,9 @@ export async function cutFonts(
   const gone = new Set<number>();
   for (const [key, held] of fonts) {
     if (held.after.size === held.before.size) continue;
-    const use: Cut = { ...held, font: await held.font() };
+    const font = await held.font();
+    const before = new Map([...held.before].map(([code, bytes]) => [code, { ...font.told(code), bytes }]));
+    const use: Cut = { font, before, after: held.after };
     const { dict: d, kind } = use.font;
     const descriptor = g.dict(
       kind === "composite" ? g.dict(g.array(d.DescendantFonts)?.[0])?.FontDescriptor : d.FontDescriptor,
@@ -55,10 +61,10 @@ function lettersMap(use: Cut): Uint8Array {
   const was = use.font.toUnicode;
   const lines: string[] = [];
   for (const code of [...use.after].sort((a, b) => a - b)) {
-    const { letters, raw } = use.before.get(code)!;
+    const { letters, bytes } = use.before.get(code)!;
     if (letters === null || (was && was.texts.get(code) === undefined && !was.runs.length)) continue;
     const to = [...Array(letters.length).keys()].map((i) => hex(letters.charCodeAt(i), 4)).join("");
-    lines.push(`<${hex(code, 2 * Math.max(raw.length, was?.written ?? 1))}> <${to}>`);
+    lines.push(`<${hex(code, 2 * Math.max(bytes, was?.written ?? 1))}> <${to}>`);
   }
   const spaces = (was?.spaces ?? []).map((r) => `<${hex(r.from, 2 * r.size)}> <${hex(r.to, 2 * r.size)}>`);
   const blocks: string[] = [];
