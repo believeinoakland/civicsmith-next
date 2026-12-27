@@ -135,7 +135,8 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     if (question === undefined || read === undefined) return [];
     const days = new Set(read.shown.map(({ day }) => day));
     if (days.size > 1) return [`The day that this is held against is given in two ways: ${question.asks}`];
-    if (days.size === 1 && read.why.every((code) => TOLD_APART.has(code))) return [];
+    // One day given, and nothing against it.
+    if (days.size === 1 && read.why.length === 0) return [];
     const said = `The day that this is held against isn't known: ${question.asks}`;
     if (read.why.includes("words_unknown")) return [said, unreadWords(question)];
     // What was laid for it answers but for something else, so none of its documents is what lacks.

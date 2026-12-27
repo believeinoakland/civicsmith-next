@@ -174,6 +174,12 @@ test("what is needed is what is lacking, and no document that is held", () => {
   const against = told(state(given("undetermined", told2, { list: chained }))).says;
   assert.ok(against.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), against);
   assert.ok(!against.includes("Needed to tell"));
+  // One sentence gives a day and another can't be read: the day isn't known, and nothing was counted in two ways.
+  const read = laid("x", "minutes 2026-02-10", "minutes", "Contract 24-118 was approved on February 10, 2026.");
+  const besides = [LARGE, answer("first", { laid: [read, unread] }), told2[2] as (typeof told2)[number]];
+  const beside = told(state(given("undetermined", besides, { list: chained }))).says;
+  assert.ok(beside.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), beside);
+  assert.ok(!beside.includes("in more ways than one"), beside);
   const two = answer("signed", {
     laid: [laid("s", "contract", "contract", "March 3, 2026"), laid("t", "copy", "contract", "February 1, 2026")],
   });
