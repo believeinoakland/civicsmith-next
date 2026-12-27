@@ -82,11 +82,10 @@ export const byWhom = (by: string | null, at: string): View =>
   joined([by === null ? said("screen.question.by-system") : member(by), moment(at)]);
 
 type Own = Answer<"ownProjects">;
-/** A project by its name, where the reader takes part in it, and else as one of which no more is known here. */
-export const projectNamed = (own: Reading<Own>, id: string): View => {
+/** A project's name, where the reader takes part in it, and else that it is one: no more is known here. */
+export const projectName = (own: Reading<Own>, id: string): View => {
   const name = valueIn(own)?.find(({ project }) => String(project) === id)?.name ?? null;
-  const shown = name === null ? said("screen.question.a-project") : called(asText(name));
-  return thing({ kind: "project", id, name: shown, card: [shown, said("screen.question.project-card")] });
+  return name === null ? said("screen.question.a-project") : called(asText(name));
 };
 /** Whether the reader takes part in a project: an act on what is a project's is offered to nobody else. */
 export const isIn = (own: Reading<Own>, project: string): boolean =>

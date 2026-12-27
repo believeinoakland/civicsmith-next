@@ -94,6 +94,9 @@ export function findingsToChoose(view: MatterView, name: string, held: readonly 
           held: held.filter((key) => all.some(({ rests }) => restedKey(rests) === key)),
         }),
         beside,
+        beside === null && held.some((key) => !all.some(({ rests }) => restedKey(rests) === key))
+          ? small(said("screen.matter.findings-gone"))
+          : null,
       );
 }
 export const findingsTicked = (view: MatterView, name: string, { ticked }: Given): readonly Rested[] => {

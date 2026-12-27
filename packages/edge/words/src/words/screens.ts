@@ -11181,5 +11181,7 @@ export const SCREEN_WORDS = {
   "screen.matter.removing-says": {
     en: "For words your team may not hold. Who wrote them and when stays, and so does every outcome.",
   },
+  "screen.matter.findings-gone": { en: "It rested on a finding that can't be chosen now, so that one isn't listed." },
+  "screen.matter.asked-in": { en: "The question was asked in" },
   ...OUTSIDE_SCREEN_WORDS,
 } as const satisfies Record<string, ScreenWord>;

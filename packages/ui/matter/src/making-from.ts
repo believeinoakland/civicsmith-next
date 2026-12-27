@@ -26,7 +26,7 @@ import { dateShown } from "./dates.ts";
 import { emptyRow, type Making, namedByComparisons, WHOLE } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, asText, byWhom, choosingAtOnce, line, small, space } from "./parts.ts";
+import { asked, asText, byWhom, choosingAtOnce, joined, line, small, space } from "./parts.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, type Things, thingsOf, whenIt } from "./things.ts";
 
 // ---- a contradiction ----
@@ -111,8 +111,12 @@ const compared = (things: Things, { proposal: { norms, unanswered } }: Waiting):
   layout(
     "stack",
     ...norms.flatMap(({ norm, portion, rows }) => [
-      strong(normNamed(things, norm)),
-      portion === null ? null : said({ key: "screen.standard.provision", values: { path: portion } }),
+      strong(
+        joined([
+          normNamed(things, norm),
+          portion === null ? null : said({ key: "screen.standard.provision", values: { path: portion } }),
+        ]),
+      ),
       ...rows.map(({ requires, did, reading }) =>
         layout(
           "box",

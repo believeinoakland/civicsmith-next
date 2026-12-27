@@ -1,0 +1,66 @@
+// A screen as a test draws it, from given readings.
+import { actsIn, keysIn, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { keysNamed, type Named } from "../src/things.ts";
+import { AT, THINGS, yes } from "./given.ts";
+
+const MEMBER = {
+  member: "ana",
+  active: true,
+  administrator: false,
+  founder: false,
+  capabilities: ["contribute"],
+  expertise: [],
+  cover: null,
+};
+const WAITING: Reading<never> = { is: "waiting" };
+
+type Given = {
+  readonly memory?: object;
+  readonly readings?: Readonly<Record<string, Reading<never>>>;
+  readonly subject?: string | null;
+  readonly within?: string | null;
+};
+/** A screen as it stands with what is given, by the words it says and the acts it offers. */
+export function drawn<R, M>(
+  screen: Screen<R, M>,
+  { memory, readings = {}, subject = null, within = null }: Given = {},
+) {
+  const view = screen.draw({
+    address: { subject, within, secret: null },
+    beside: null,
+    me: MEMBER,
+    // What a test doesn't give is still being asked for.
+    readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
+    memory: { ...screen.memory, ...memory },
+    remember: () => {},
+    offers: () => true,
+    go: () => {},
+    now: () => Date.parse(AT),
+  } as unknown as ScreenView<R, M>);
+  const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
+  return { keys, acts, says: (key: string) => keys.includes(key) };
+}
+
+/** Which op tells of a thing, by the first word of its key. */
+const TELLS: Readonly<Record<string, readonly [op: string, argument: string]>> = {
+  labels: ["labels_of", "ids"],
+  names: ["names_of_norms", "ids"],
+  event: ["read_event", "event"],
+  norm: ["read_norm", "norm"],
+  document: ["held_document", "document"],
+  question: ["read_question", "question"],
+};
+/** An answer with all that it names, each as its own op tells of it. */
+export const whole = <T>(given: unknown, namedBy: (answer: T) => Named): Reading<never> => {
+  const named = namedBy(given as T);
+  return yes({
+    given,
+    each: keysNamed(named).map((key) => {
+      const [of = "", id = "", address = ""] = key.split(" ");
+      if (of === "piece") return yes({ of, is: THINGS.read_content?.({ document: id, address }) });
+      const [op, argument] = TELLS[of] ?? ["", ""];
+      const about = of === "labels" ? named.labels : of === "names" ? named.norms : id;
+      return yes({ of, is: THINGS[op]?.({ [argument]: about }) });
+    }),
+  });
+};

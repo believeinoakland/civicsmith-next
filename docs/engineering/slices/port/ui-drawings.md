@@ -175,3 +175,10 @@ Each screen is made to its drawing in the approved design (harvest map §6 item 
 - Test an AI that isn't listed, the result: what a part passed without, or fell short in, is said by Civicsmith's own abilities, with its figures folded, and not by a sentence on that AI. In place of the grade "Reproduced" stands that the team reported it and nobody has confirmed it (`eesct0`). A way to connect an account for it is added.
 - Test an AI that isn't listed, "What would be sent": the text is the sealed results as they are, since that is exactly what is sent. They do hold what the test asked and what the AI answered, all of it invented, so the drawing's line that they don't is not said.
 - Results other teams sent: the parts stand as names with values, as on AI providers, since what stood behind each is Civicsmith's own abilities. Each test counted has a line, with its grade as the results give it in words and not as a tag at the right, since tests of one AI may differ in it. An AI that isn't listed says so. A name asked for and not checked yet reads as `npzxaq` has it.
+
+## `ui/matter`
+
+- Matter, the heading: the act is called by its kind, its office and its day, since no event has a title of its own; the drawing has a sentence. Each rule stands under it with its own outcome, where the drawing has one outcome and one rule.
+- Matter: what each rule asks beside what was done, whether it was in force and whom it binds, the act and what shows it, what it rests on, what moved and the published form are added, as `cyhzyr` asks; the drawing has none of them.
+- Matter, a determination being made: the drawing's parts in its order. The act, the rules and the passages are looked for and chosen, since they are things of the record, where the drawing has menus and typed words; "Role that acted" is left out, since who took part is read from the event. The cause is asked only once a rule was broken. What the drawing shows of refusals, folded, is said by each refusal as it comes.
+- Matter, a determination made from a contradiction, or from a comparison prepared already, has no drawing: two boxes and a choice, and the edge of machine work.

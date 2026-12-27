@@ -91,12 +91,15 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
 export const withThings = <T>(ask: Ask<T>, named: (answer: T) => Named): Ask<With<T>> =>
   each(ask, (answer) => asksOf(named(answer)).map(([, one]) => one));
 
+/** The key of each thing asked for, in the order it is asked. */
+export const keysNamed = (named: Named): readonly string[] => asksOf(named).map(([key]) => key);
+
 /** Finds what was read of a thing by its kind and its id. */
 export type Things = {
   readonly read: <Name extends Told["of"]>(of: Name, id?: string) => Reading<Of<Name>>;
 };
 export const thingsOf = <T>({ given, each: all }: With<T>, named: (answer: T) => Named): Things => {
-  const keys = asksOf(named(given)).map(([key]) => key);
+  const keys = keysNamed(named(given));
   return {
     read: (of, id) => {
       const told = all[keys.indexOf(id === undefined ? of : `${of} ${id}`)] ?? { is: "waiting" };

@@ -57,7 +57,7 @@ function theAct(view: MatterView, making: Making, remake: Remake): View {
     "screen.matter.the-act",
     layout(
       "stack",
-      strong(said("screen.matter.whose-duty")),
+      office === null ? null : strong(said("screen.matter.whose-duty")),
       office !== null
         ? isFixed
           ? layout("sheet", row({ words: office.shown }))
@@ -88,7 +88,7 @@ function theAct(view: MatterView, making: Making, remake: Remake): View {
                 : chosenRow("event", event.shown, () => remake({ event: null })),
             )
           : itsEvents(view, office.id, remake),
-      strong(said("screen.matter.act-shown-by")),
+      shownBy.length === 0 ? null : strong(said("screen.matter.act-shown-by")),
       pieces("act", shownBy, (all) => remake({ shownBy: all })),
       choosingPiece(view, making, remake, {
         slot: "act",

@@ -28,6 +28,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { dateShown } from "./dates.ts";
+import { figureText } from "./figures.ts";
 import { type Judged, type Known, questionOf, showsOf } from "./matter-seen.ts";
 import { AT, asText, byWhom, joined, line, matterAt, sentences, small, space, wordsOf } from "./parts.ts";
 import {
@@ -54,10 +55,14 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<NormJudged, "norm
 // ---- the heading ----
 
 /** The act: what kind of event it was, whose act, and when. */
-export const actNamed = ({ judged: { act }, things }: Known): View =>
-  act.event === null
-    ? line(gap("withheld"), entityNamed(things, String(act.office)))
-    : line(eventNamed(things, String(act.event)), entityNamed(things, String(act.office)));
+export const actNamed = ({ judged: { act }, things }: Known): View => {
+  const event = act.event === null ? null : things.read("event", String(act.event));
+  return line(
+    act.event === null ? gap("withheld") : eventNamed(things, String(act.event)),
+    entityNamed(things, String(act.office)),
+    event?.is === "read" ? whenIt(event.value) : null,
+  );
+};
 
 /** Each rule with its own outcome as it reads now, and never one for all. */
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
@@ -75,7 +80,7 @@ const outcomeOf = ({ outcome }: NormJudged): View =>
 /** What moved under it, by which it reads undetermined, or which changes no outcome but is worth a look; or that a later
  *  one took its place. */
 // canon:cyhzyr — Matter
-export function howItStands({ judged: { standing, stirred, norms } }: Known): View | null {
+export function howItStands({ judged: { standing, stirred } }: Known): View | null {
   if (standing.is === "superseded")
     return layout(
       "note",
@@ -96,14 +101,6 @@ export function howItStands({ judged: { standing, stirred, norms } }: Known): Vi
           : null
         : list(because.map((code) => said(codeWord("determinations", code)))),
       stirred.length === 0 ? null : list(stirred.map((code) => changed(codeWord("determinations", code)))),
-      standing.is !== "undetermined"
-        ? null
-        : small(
-            joined(
-              norms.map(({ determined }) => said(codeWord("determinations", determined))),
-              ", ",
-            ),
-          ),
     ),
   );
 }
@@ -191,14 +188,15 @@ function didShown(things: Things, did: Row["did"]): View {
     ),
   );
 }
-type Value = NonNullable<Extract<NonNullable<Row["did"]>, { readonly value: unknown }>["value"]>;
-/** A calculation's value as it came, with its unit where it has one. */
-export const valueShown = (value: Value): View => {
-  const { amount, unit } = value as { readonly amount?: unknown; readonly unit?: unknown };
-  const plain = typeof amount === "string" ? amount : JSON.stringify(value);
-  return together(called(plain), ...(typeof unit === "string" ? [space, called(unit)] : []));
-};
-
+type Value = NonNullable<Extract<Row["did"], { readonly value: unknown }>["value"]>;
+/** What a calculation came to, or why it came to nothing. */
+export function valueShown(value: Value): View {
+  if ("figure" in value) return called(figureText(value.figure));
+  if ("undetermined" in value) return undetermined(said(codeWord("calc", value.undetermined.why)));
+  return "comparison" in value
+    ? said(codeWord("analysis", value.comparison))
+    : said({ key: "screen.calculation.rows", values: { count: value.rows } });
+}
 /** One rule: its own words and whether it applied, beside what was done; the outcome; and what is left open. One that
  *  was kept is shown with the same care as one that was broken. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
@@ -259,7 +257,9 @@ export function theActShown({ judged: { act }, things }: Known): View {
         ...(actors.length === 0
           ? []
           : [
-              ["screen.matter.who-took-part",                 joined(
+              [
+                "screen.matter.who-took-part",
+                joined(
                   actors.map(({ entity, role }) =>
                     together(entityNamed(things, String(entity)), called(" – "), said(codeWord("time.role", role))),
                   ),

@@ -30,11 +30,13 @@ export type RuleMade = {
   readonly outcome: NormOutcome | null;
 };
 export const WHOLE = "whole";
-/** What is looked for, and for which choice: by words, or among the passages marked in a document. */
+/** What is looked for, and for which choice: by words, or among the passages marked in a document, with its name where
+ *  that is known. */
 export type Looking = {
   readonly slot: string;
   readonly words: string;
   readonly document: string | null;
+  readonly name: View | null;
 } | null;
 export type Making = {
   /** The determination this one takes the place of, `null` for none. */
@@ -115,16 +117,11 @@ export const namedByPrepared = ({ items }: Answer<"preparedCases">): Named => ({
 });
 export const namedByNames = (all: Answer<"namesOfNorms">): Named => ({ norms: all.map(({ id }) => id) });
 
-/** The project a determination is made for: the address's, else the one its question was asked in, else the one the
- *  member chose. */
-export const projectIn = (
-  address: Address,
-  making: Making | null,
-  from: Answer<"readQuestion"> | null,
-): string | null =>
+/** The project a determination is made for: the address's, or, from a question, the one the member chose. */
+export const projectIn = (address: Address, making: Making | null): string | null =>
   address.subject === NEW && address.within !== null && isProject(address.within)
     ? address.within
-    : (making?.project ?? (from?.askedIn === null || from === null ? null : String(from.askedIn)));
+    : (making?.project ?? null);
 
 /** What is asked while a determination is being made, and no more than is needed yet. */
 export function askMaking(address: Address, making: Making | null): object {
@@ -132,7 +129,7 @@ export function askMaking(address: Address, making: Making | null): object {
     address.subject === NEW && address.within !== null && isQuestion(address.within) ? address.within : null;
   const made = making ?? (address.subject === NEW ? NOTHING_YET : null);
   if (made === null) return {};
-  const project = projectIn(address, made, null);
+  const project = projectIn(address, made);
   const { looking } = made;
   const words = looking === null ? "" : looking.words;
   return {

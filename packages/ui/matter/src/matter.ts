@@ -6,8 +6,8 @@ import {
   heading,
   layout,
   type Phrase,
-  press,
   refusal,
+  row,
   type Screen,
   said,
   section,
@@ -17,6 +17,7 @@ import {
   together,
   undetermined,
   type View,
+  written,
 } from "@civicsmith/ui-shell";
 import { lookingAgain, removingWords, replacing } from "./again.ts";
 import {
@@ -41,8 +42,10 @@ import {
   choicesOf,
   choosingAtOnce,
   isIn,
+  isProject,
   isQuestion,
-  projectNamed,
+  line,
+  projectName,
   small,
   space,
   valueIn,
@@ -51,30 +54,37 @@ import {
 // ---- a determination being made ----
 
 const TITLE: Phrase = "screen.matter.title";
-/** The project it is for: the address's, or the question's; or one of the member's, which they choose. */
+/** The project it is for, which the member chooses among theirs, told in which the question was asked. */
 function whichProject(view: MatterView, making: Making): View {
   const own = asked(view.readings.own);
   const all = (valueIn(own) ?? []).filter(({ position }) => position === "joined" || position === "owner");
   const { instead } = choicesOf([own, false]);
+  const askedIn = valueIn(view.readings.from)?.askedIn ?? null;
   return section(
     "screen.matter.which-project",
-    all.length === 0
-      ? (instead ?? small(said("screen.matter.no-project")))
-      : choosingAtOnce({
-          name: "project",
-          label: "screen.matter.which-project-is",
-          all: all.map(({ project, name }) => ({ value: String(project), words: called(String(name)) })),
-          stands: making.project,
-          choose: (project) => view.remember({ making: { ...making, project } }),
-          menu: true,
-        }),
+    layout(
+      "stack",
+      askedIn === null
+        ? null
+        : small(together(said("screen.matter.asked-in"), space, projectName(own, String(askedIn)))),
+      all.length === 0
+        ? (instead ?? small(said("screen.matter.no-project")))
+        : choosingAtOnce({
+            name: "project",
+            label: "screen.matter.which-project-is",
+            all: all.map(({ project, name }) => ({ value: String(project), words: called(String(name)) })),
+            stands: making.project,
+            choose: (project) => view.remember({ making: { ...making, project } }),
+            menu: true,
+          }),
+    ),
   );
 }
 
 function made(view: MatterView): View {
   const { memory, readings, address } = view;
   const making = memory.making ?? NOTHING_YET;
-  const project = projectIn(address, making, valueIn(readings.from));
+  const project = projectIn(address, making);
   const from = address.within !== null && isQuestion(address.within) ? asked(readings.from) : null;
   const own = asked(readings.own);
   return layout(
@@ -85,19 +95,18 @@ function made(view: MatterView): View {
       : state(from, ({ question, words }) =>
           layout(
             "sheet",
-            thing({
-              kind: "question",
-              id: String(question),
-              name: called(words),
-              card: [called(words), said("screen.document.question-card")],
+            row({
+              words: thing({
+                kind: "question",
+                id: String(question),
+                name: written(words),
+                card: [written(words), said("screen.document.question-card")],
+              }),
             }),
           ),
         ),
     fromSides(view, making),
-    // Until the question is read, it isn't known whether it names a project already.
-    project === null && (from === null || from.is === "read" || from.is === "refused")
-      ? whichProject(view, making)
-      : null,
+    address.within !== null && isProject(address.within) ? null : whichProject(view, making),
     project === null
       ? null
       : state(own, () =>
@@ -114,9 +123,11 @@ function made(view: MatterView): View {
 /** Who judged it and when, and that it is the team's judgment and no court's. */
 const judgedBy = ({ judged: { by, at, comparison } }: Known): View =>
   small(
-    together(said("screen.matter.judged-by"), space, byWhom(String(by), at)),
-    said("screen.matter.not-a-court"),
-    comparison?.machine === true ? said("screen.matter.machine-compared") : null,
+    line(
+      together(said("screen.matter.judged-by"), space, byWhom(String(by), at)),
+      said("screen.matter.not-a-court"),
+      comparison?.machine === true ? said("screen.matter.machine-compared") : null,
+    ),
   );
 
 /** What is said of what the breach did where the finding stands in its published form: that none is recorded, which is
@@ -193,11 +204,16 @@ export const matter: Screen<Reads, Memory> = {
   named: (view) => (isNew(view) ? said("screen.matter.new-title") : null),
   path: (view) => {
     const project = isNew(view)
-      ? projectIn(view.address, view.memory.making, valueIn(view.readings.from))
+      ? projectIn(view.address, view.memory.making)
       : (valueIn(judgedOn(view))?.judged.project ?? null);
     return project === null
       ? []
-      : [{ words: projectNamed(asked(view.readings.own), String(project)), to: `/app/project/${encodeURIComponent(String(project))}` }];
+      : [
+          {
+            words: projectName(asked(view.readings.own), String(project)),
+            to: `/app/project/${encodeURIComponent(String(project))}`,
+          },
+        ];
   },
   memory: { making: null, naming: null, ground: null, others: null },
   asks: (address, memory) => asks(address, memory),

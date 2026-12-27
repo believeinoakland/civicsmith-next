@@ -14,13 +14,14 @@ import {
   searchBox,
   state,
   strong,
+  thing,
   together,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
 import type { Looking, Making, Picked } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
-import { AT, asked, asText, choicesOf, small } from "./parts.ts";
+import { AT, asked, asText, choicesOf, line, small } from "./parts.ts";
 import { pieceInLine } from "./things.ts";
 
 export type Remake = (change: Partial<Making>) => void;
@@ -66,6 +67,7 @@ export function lookingFor<T>(given: {
   const { slot, label, looking } = given;
   return layout(
     "stack",
+    strong(said(label)),
     searchBox(
       { name: `look-${slot}`, label, most: 200 },
       press({
@@ -74,7 +76,7 @@ export function lookingFor<T>(given: {
         means: "screen.find.look-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => given.look({ slot, words: typed(`look-${slot}`).trim(), document: null }),
+        does: ({ typed }) => given.look({ slot, words: typed(`look-${slot}`).trim(), document: null, name: null }),
       }),
     ),
     looking?.slot !== slot || looking.words === "" || looking.document !== null
@@ -126,7 +128,7 @@ export function choosingPiece(
 ): View {
   const { slot, label, near = [] } = given;
   const { looking } = making;
-  const open = (document: string): void => remake({ looking: { slot, words: "", document } });
+  const open = (document: string, name: View | null): void => remake({ looking: { slot, words: "", document, name } });
   const document = looking?.slot === slot ? looking.document : null;
   if (document === null)
     return layout(
@@ -136,7 +138,12 @@ export function choosingPiece(
         : layout(
             "acts",
             ...near.map(({ document: one, words }) =>
-              press({ key: `${slot}-${one}`, label: words, means: "screen.matter.near-means", does: () => open(one) }),
+              press({
+                key: `${slot}-${one}`,
+                label: words,
+                means: "screen.matter.near-means",
+                does: () => open(one, null),
+              }),
             ),
           ),
       lookingFor({
@@ -151,7 +158,7 @@ export function choosingPiece(
             return {
               key: asText(held.document),
               shown: strong(name === "" ? said("screen.intake.no-name") : called(name)),
-              take: () => open(asText(held.document)),
+              take: () => open(asText(held.document), name === "" ? null : called(name)),
             };
           }),
           isWhole: lanes.every((lane) =>
@@ -175,7 +182,13 @@ export function choosingPiece(
               slot,
               items.map((piece, at) => {
                 const shown = pieceInLine(asked(each[at]));
-                const chosen = { document: String(piece.document), address: String(piece.address), shown };
+                const name = looking?.name ?? said("screen.document.a-document");
+                const from = thing({ kind: "document", id: document, name, card: [name] });
+                const chosen = {
+                  document: String(piece.document),
+                  address: String(piece.address),
+                  shown: line(shown, from),
+                };
                 return {
                   key: chosen.address,
                   shown,
