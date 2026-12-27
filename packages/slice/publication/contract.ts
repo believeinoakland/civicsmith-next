@@ -8,6 +8,13 @@
 // what the one before it made: an act verified, then cleared of every refusal that can be known, then its files
 // carried, then found ready, then committed. So nothing is stored, a file's bytes included, but under a signed act.
 //
+// **The lists and calendars a case is worked out by.** For each rule of which a case states an outcome, its case file
+// holds the list of questions and the profile of its place, each whole. Both are Civicsmith's own, so nobody brings them:
+// they are read here from what this copy ships (`ruleFiles`), held to the digests the text states, and held with the
+// edition as texts. Published, they are never read from what is shipped again: a release that corrects a list or a
+// calendar leaves every edition's own files as they are, so an edition is worked out alike for good. A case not yet
+// published that names a version this copy ships no more is refused (`rule_files_outdated`), and is prepared again.
+//
 // **What goes.** What is published is only added to, and is changed by a signed entry alone; how far its archives and
 // the destruction of what was deleted have come is kept in place. Two kinds of entry take something from it, for
 // cause (`DeletionGround`), and no edition ever goes. One deletes a document from an edition: every file of it goes, by
@@ -66,10 +73,11 @@ import type {
   CasePageDiffers,
   CaseTooLarge,
   FindingRole,
+  JudgedRef,
   PreviousEdition,
 } from "@civicsmith/slice-case-document";
 import type { CaseMoment } from "@civicsmith/slice-case-facts";
-import type { CaseFileEntry, CheckFault, Manifest, RecordNamed } from "@civicsmith/slice-case-judging";
+import type { CaseFileEntry, CheckFault, Manifest, RecordNamed, StatedFault } from "@civicsmith/slice-case-judging";
 import type {
   BytesUnknown,
   CaptureReader,
@@ -356,18 +364,48 @@ export type FindingUnsigned = "finding_unsigned";
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 export type EvidenceUnsigned = "evidence_unsigned";
 
-/** The document fails a check it can be judged by alone; the detail lists every fault. */
+/** The document fails a check it can be judged by alone, or one of what it states of rules and of its members' own words
+ *  (`StatedCheck` of `slice/case-judging`); the detail lists every fault of the first, or, where there is none, every
+ *  fault of the second. */
 // canon:36t8tj — The checks before signing
 export type CaseChecksFailed = "case_checks_failed";
 
+/** The list by which a rule is stated, or the profile of its place, is not one this copy ships: a release has corrected
+ *  it since the case was prepared, or somebody altered it. The detail names each. The case is prepared again. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export type RuleFilesOutdated = "rule_files_outdated";
+
+/** The files of a case file that Civicsmith ships and a case names: each with its digest and its text, which is its
+ *  canonical JSON, once; and each rule whose list or place's profile isn't shipped here now under the digest stated. */
+export type RuleFiles = {
+  readonly files: readonly {
+    readonly as: Extract<CaseFileEntry, { readonly is: "rule_list" | "place_profile" }>;
+    readonly text: string;
+  }[];
+  readonly outdated: readonly { readonly at: JudgedRef; readonly what: "list" | "place" }[];
+};
+/** Takes a case document and returns the files its rules are worked out by, from the shipped lists (`ruleList`) and the
+ *  shipped profile alone (`get`, of `found/jurisdictions`), never a team's view or its corrections. It is the one place
+ *  that turns what is shipped into what a case file holds: `verifyEdition`, `foreseeEdition` and `publishEdition` go by
+ *  it, and so does `slice/case-checks` as it judges a case and as it asks whether a held one still stands. Pure. */
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+export declare const ruleFiles: (document: CaseDocument) => RuleFiles;
+
 /** Takes the handle, the call's context, an edition as signed and the member who signed it, and returns the edition
  *  verified, or refuses, storing nothing. It judges, in this order: the text is a case document, read exactly as
- *  written; it names this team; it passes every document check; the case's signature, then each finding's, then each
+ *  written; it names this team; it passes every document check; the lists and profiles it names are shipped here
+ *  (`ruleFiles`), and by them everything it states of a rule comes out as it states it, its members' own words accusing
+ *  nobody (`checkStated` of `slice/case-judging`); the case's signature, then each finding's, then each
  *  document's, is over what this text states and by one key; each member's signed account of a document is over
  *  `captureAccountStatement` of its digest and the account's words, by the key it carries, which the manifest will
  *  list (whose key that is, the text can't say, and is judged where the account is recorded); the case's key is
- *  accepted as the member's now; and the member owns the project the document names. The checks that need the record
- *  are `slice/case-preparation`'s, and are not repeated. */
+ *  accepted as the member's now; and the member owns the project the document names. Of an edition published already
+ *  with this very text neither the lists nor what is stated by them is asked again, whatever a release has changed
+ *  since. The checks that need the record are `slice/case-preparation`'s, and are not repeated; nor is that the words a
+ *  leg or a rule quotes stand in their document and that nothing asked was passed over there, which needs its text:
+ *  `slice/case-checks` judges it before, and anybody's checker after. */
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:ben2x2 — A case is committed only under an owner's signature
@@ -388,6 +426,7 @@ export const verifyEdition: (
     | CasePageDiffers
     | TeamDiffers
     | CaseChecksFailed
+    | RuleFilesOutdated
     | FindingUnsigned
     | EvidenceUnsigned
     | SignatureRefused
@@ -397,7 +436,8 @@ export const verifyEdition: (
     {
       readonly at?: string | null;
       readonly version?: string;
-      readonly faults?: readonly CheckFault[];
+      readonly faults?: readonly (CheckFault | StatedFault)[];
+      readonly outdated?: RuleFiles["outdated"];
       readonly finding?: string;
       readonly material?: Sha256Hex;
       readonly account?: number;
@@ -502,8 +542,14 @@ export const foreseeEdition: (
   | CaseMalformed
   | CasePageDiffers
   | TeamDiffers
-  | CaseChecksFailed,
-  { readonly at?: string | null; readonly version?: string; readonly faults?: readonly CheckFault[] }
+  | CaseChecksFailed
+  | RuleFilesOutdated,
+  {
+    readonly at?: string | null;
+    readonly version?: string;
+    readonly faults?: readonly (CheckFault | StatedFault)[];
+    readonly outdated?: RuleFiles["outdated"];
+  }
 > = foreseeEditionImpl;
 
 // ---- the files that cross ----
@@ -517,10 +563,11 @@ export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry 
 /** Takes a cleared edition or entry and returns every file it carries that its caller must bring: the documents and
  *  observations that travel whole, their texts, the copies carried in others' place, attestations, containers and the
  *  inputs of calculations with the readings of their identifiers, and a workbook's cleaned copy. The signed texts of
- *  the case and of every question of the chain, their signatures and those of the documents and observations, and the
- *  complete edition are not among them: this package holds or writes those itself. Of a standard whose text is not
- *  free to publish no file is owed: the signed text has its citation, its fingerprint and the passages relied on, and
- *  says that the rest is not included. Two may have one digest, which is brought once. */
+ *  the case and of every question of the chain, their signatures and those of the documents and observations, the
+ *  complete edition, and the lists and profiles its rules are worked out by (`ruleFiles`) are not among them: this
+ *  package holds or writes those itself. Of a standard whose text is not free to publish no file is owed: the signed
+ *  text has its citation, its fingerprint and the passages relied on, and says that the rest is not included. Two may
+ *  have one digest, which is brought once. */
 // canon:fp4kz9 — What the case file holds
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -642,7 +689,8 @@ export type PublishedReceipt = EditionRef & {
 
 /** Takes the handle and an edition ready to commit, and publishes it in one commit, or refuses and stores nothing. The
  *  commit holds the signed text, every signature, each finding's edition with its role and frozen strength, the files,
- *  the complete edition, the case file's manifest, which has the signature of every document, observation and question
+ *  the lists and profiles its rules are worked out by, as `verifyEdition` read them, the complete edition, the case
+ *  file's manifest, which has the signature of every document, observation and question
  *  of the chain, and the move others read; so no reader ever meets a case without its findings. The manifest and the
  *  complete edition also have the team's display name as it is read then, which no signature covers, as the complete
  *  edition says. An edition already published with this text and key is answered as it stands, before anything else is
