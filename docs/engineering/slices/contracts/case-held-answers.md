@@ -639,7 +639,7 @@ and its comment gains: "Where the reason, or the claim concluded, says in a memb
 | `nsn7qsa4e`, `n6g2acx6s` (`e2accy`) | D: `TELLS`, `outcomeRefused` by how a norm reads; C2: `determination_changed` |
 | `nt0hsqs9n` (`16nmcn`), `ndkzkbjm4` (`6yerxn`) | D: the head and the comments; no member's outcome is read any more |
 | `n8th21ahn` (`k1g17w`) | D: a norm shown since not to have been in force is stated with that and `asked_nothing`; the bridge refused it |
-| `ny2tzx20h` | D: §14, 2; B: the notice |
+| `ny2tzx20h`, two flaws in one: what a purge took, and what is said of the act by papers that may not go (`72kdx3`) | D: §14, 2; B: the notice |
 | `n4hkfp17e` | C2 |
 | `np3zwz5dp`, `njh17h8dw` | A; of the second, C1 opens by it |
 | `nv691neya` | in part: C1, D. It stays open for the uneven use of a policy |
