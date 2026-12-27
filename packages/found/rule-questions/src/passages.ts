@@ -15,7 +15,7 @@ import type {
   ValueRead,
   WordsRead,
 } from "../contract.ts";
-import { countDenies, type Own, ownOf, type Purpose, partOf, telling } from "./known.ts";
+import { countDenies, countsIn, mayTell, type Own, ownOf, type Purpose, partOf, telling, tellsCount } from "./known.ts";
 import { hits, termStands } from "./phrases.ts";
 import { figureKey, type Reader, type Value } from "./reader.ts";
 
@@ -123,6 +123,14 @@ type NotRead = { readonly why: NotReadCode; readonly sentences: readonly string[
 const not = (why: NotReadCode, sentences: readonly string[] = []): NotRead => ({ why, sentences });
 type DeedRead = Omit<Deed, "day">;
 
+/** The sentences elsewhere in a document of one act that hold none of the list's words, and may yet tell the opposite
+ *  of what was read: "the contract was rescinded", where the list has no such word. */
+const unreadBeside = (elsewhere: readonly string[], sets: ReturnType<typeof deedWords>, vote: boolean, did: boolean) =>
+  elsewhere.filter((t) => {
+    const may = mayTell(t, vote);
+    return !telling(t, sets).any && (did ? may.undid : may.did);
+  });
+
 /** Reads a deed by its words, those elsewhere in a document of one act beside it. */
 function byWords(
   takes: Extract<Takes, { kind: "done" | "vote" }>,
@@ -141,6 +149,10 @@ function byWords(
   if (sentences.length > 0) return not("words_unknown", sentences);
   const [way] = here.ways;
   if (!way) return not("says_nothing");
+  const unsaid = unreadBeside(elsewhere, sets, takes.kind === "vote", way.did);
+  if (unsaid.length > 0) return not("words_unknown", unsaid);
+  if (takes.kind === "vote" && way.did && elsewhere.some((t) => tellsCount(t) && countDenies(t, true)))
+    return not("says_both");
   if (told.some((x) => (way.did && x.loose) || x.ways.some((w) => w.did !== way.did))) return not("says_both");
   if (takes.kind === "vote" && told.some((x) => countDenies(x.t, way.did))) return not("says_both");
   return { did: way.did, value: { words: way.phrase } };
@@ -164,6 +176,7 @@ function byCounts(
   takes: Extract<Takes, { kind: "vote" }>,
   own: Own,
   { shows, votes }: Laid,
+  elsewhere: readonly string[],
   reader: Reader,
 ): DeedRead | NotRead {
   const share = takes.share as NonNullable<typeof takes.share>;
@@ -185,6 +198,18 @@ function byCounts(
   if (did && ways.some((w) => !w.did)) return not("says_both");
   // Nor was a thing carried by no more than were against it, whatever share is asked for.
   if (ways.some((w) => (w.did && inFavor <= against) || countDenies(shows.words, w.did))) return not("says_both");
+  // Elsewhere in a document of one act: another count, or words that tell otherwise or can't be read.
+  const sets = deedWords(takes);
+  const told = elsewhere.filter((t) => telling(t, sets).any);
+  const unread = [
+    ...told.flatMap((t) => unknownIn(t, "told", own, reader)),
+    ...unreadBeside(elsewhere, sets, true, did),
+  ];
+  if (unread.length > 0) return not("words_unknown", unread);
+  const other = (t: string) =>
+    tellsCount(t) && countsIn(t).some(([a, n]) => a !== inFavor || (n ?? against) !== against);
+  if (elsewhere.some(other) || told.some((t) => did && telling(t, sets).ways.some((w) => !w.did)))
+    return not("says_both");
   return { did, value: { votes: { inFavor, against, outOf } } };
 }
 
@@ -216,7 +241,7 @@ function found(q: RuleQuestion, kind: SettlingInTurn, laid: Laid, reader: Reader
     case "vote": {
       const read =
         takes.kind === "vote" && takes.share
-          ? byCounts(takes, own, laid, reader)
+          ? byCounts(takes, own, laid, elsewhere, reader)
           : byWords(takes, own, laid.shows.words, elsewhere, reader);
       if ("why" in read) return { ...none, ...read };
       const apart = laid.day ? unknownIn(laid.day.words, "dayOf", own, reader) : [];

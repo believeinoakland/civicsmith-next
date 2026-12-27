@@ -310,16 +310,64 @@ const NOES = labelled(
 );
 const PAIR =
   /(?<![\p{L}\p{N}/.–-]|items?\s+)(\p{N}{1,2})\s*(?:-|–|(?:votes?\s+)?to)\s*(\p{N}{1,2})(?![\p{L}\p{N}/]|\.\p{N}|\s*[-–]\s*\p{N}+\s*[-–])/giu;
-/** Whether a count of the vote that stands in a text can't be that of what its words tell: of a thing carried, where those
- *  for it aren't more than those against; of one lost, where nobody was against, since a rule may ask for more than most. */
-export function countDenies(text: string, did: boolean): boolean {
+/** Each count of a vote that stands in a text: those for, and those against, `null` where it doesn't say. */
+export function countsIn(text: string): readonly (readonly [ayes: number, noes: number | null])[] {
   const of = (r: RegExp) => [...text.matchAll(r)].map((m) => Number(m[1] ?? m[2]));
   const [ayes, noes] = [of(AYES), of(NOES)];
-  const pairs = [
+  return [
     ...ayes.map((a, i) => [a, noes[i] ?? (a === 0 ? 0 : null)] as const),
     ...[...text.matchAll(PAIR)].map((m) => [Number(m[1]), Number(m[2])] as const),
   ];
-  return pairs.some(([a, n]) => n !== null && (did ? a <= n : a > 0 && n === 0));
+}
+/** Whether a count of the vote that stands in a text can't be that of what its words tell: of a thing carried, where those
+ *  for it aren't more than those against; of one lost, where nobody was against, since a rule may ask for more than most. */
+export const countDenies = (text: string, did: boolean): boolean =>
+  countsIn(text).some(([a, n]) => n !== null && (did ? a <= n : a > 0 && n === 0));
+
+// ---- what may be told, though it can't be read ----
+
+const UNDONE = whole(
+  String.raw`(?:was|were|been|hereby)\s+(?:(?:not|then|later|duly|subsequently)\s+)*` +
+    "(?:rejected|denied|defeated|lost|vetoed|rescinded|revoked|repealed|withdrawn|cancell?ed|void|voided|annulled|tabled|postponed|reconsidered|superseded|reversed|overturned)",
+);
+const COUNTED = /(?<!\p{L})(?:ayes?|noes?|nays?|votes?|voted)(?!\p{L})/iu;
+const holds = (r: RegExp, text: string) => text.search(r) !== -1;
+/** Whether a sentence may tell of a thing done or carried, or of one undone or lost, though it holds none of the list's
+ *  words for it: by words that say so of anything. What can't be read isn't told as what isn't there. */
+export function mayTell(text: string, vote: boolean): { readonly did: boolean; readonly undid: boolean } {
+  const ends = [...text.matchAll(RESULT)];
+  return {
+    did: vote && (hits(text, { c: CARRYING }).length > 0 || ends.some((m) => m.groups?.carried)),
+    undid: holds(UNDONE, text) || (vote && ends.some((m) => m.groups?.lost)),
+  };
+}
+/** Whether a sentence gives a count of votes. */
+export const tellsCount = (text: string): boolean => COUNTED.test(text) && countsIn(text).length > 0;
+
+const MONTH_SHORT = `(?:${MONTH}|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\\.?`;
+/** What looks like a day and may not be read as one: a day without its year, a month without its day, one in digits. */
+const DAY_LIKE = whole(
+  String.raw`\p{N}{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?${MONTH_SHORT}(?:,?\s+\p{N}{4})?|${MONTH_SHORT}\s+\p{N}{1,4}(?:st|nd|rd|th)?(?:,?\s+\p{N}{4})?|\p{N}{1,4}/\p{N}{1,2}/\p{N}{1,4}|\p{N}{1,2}\.\p{N}{1,2}\.\p{N}{2,4}|\p{N}{4}-\p{N}{1,2}-\p{N}{1,2}|\p{N}{1,2}/\p{N}{1,2}`,
+);
+export const dayLike = (text: string): readonly Stretch[] =>
+  [...text.matchAll(DAY_LIKE)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+/** A day told by no date, beside a word that calls it so. */
+const DAY_TOLD =
+  /(?<!\p{L})(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|yesterday|tomorrow|tonight|(?:same|next|following|previous|preceding|first|last)\s+(?:\p{L}+\s+)?day|days?\s+(?:after|before|later|earlier|following)|\p{N}{1,2}(?:st|nd|rd|th)|(?:jan|febr)uary|march|april|june|july|august|(?:septem|octo|novem|decem)ber|(?:in|during)\s+\p{N}{4}|date\s+(?:below|above|stamped|shown))(?!\p{L})/iu;
+const MONEY =
+  /\p{Sc}|(?<!\p{L})(?:usd|eur|gbp|cad|aud|nzd|chf|jpy|mxn|inr|cny|euros?|pounds?|sterling|dollars?|francs?|pesos?|yen|rupees?|cents)(?!\p{L})/iu;
+const POINTS =
+  /_{3,}|\.{4,}|…|(?<!\p{L})(?:below|above|following|follows|schedules?|exhibits?|attach(?:ed|ments?)|appendix|annex|addendum|table|proposal|quotation|set\s+(?:out|forth)|specified|stated|shown|thousand|million|hundred)(?!\p{L})/iu;
+/** Whether a sentence in which no amount, or no day, was found may give one all the same: beside a word that calls it so
+ *  (`called`), any figure, blank or pointer elsewhere; without one, what is money or looks like a day. */
+export function mayGive(text: string, kind: "figure" | "day", called: boolean): boolean {
+  if (kind === "day") return dayLike(text).length > 0 || (called && DAY_TOLD.test(text));
+  if (MONEY.test(text)) return true;
+  // The number of a clause, first in its sentence, is no amount.
+  return (
+    called &&
+    (POINTS.test(text) || /\p{N}/u.test(text.replace(/^\s*\(?\p{N}{1,3}(?:\.\p{N}{1,3})*[.):]?(?=\s+\p{L})/u, "")))
+  );
 }
 
 // ---- sentences ----

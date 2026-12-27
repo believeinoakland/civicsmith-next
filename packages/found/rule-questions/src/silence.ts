@@ -85,6 +85,7 @@ function broughtHere(words: string, elsewise: readonly string[], day: Day | null
       return till === "by" ? d.value <= day : d.value < day;
     });
   // A day without its year is of the record's own, or, half a year back or more, of the next.
+  if (reader.dates(words.replace(DAY_BARE, (d) => " ".repeat(d.length))).some((d) => d.value === null)) return true;
   const bare = (text: string) =>
     (text.match(DAY_BARE) ?? []).map((d) => (/^\p{N}/u.test(d) ? `${d} ${year}` : `${d}, ${year}`)).join("; ");
   return [[words.slice(0, to), "before"] as const, [words.slice(to), "by"] as const].some(
@@ -206,7 +207,7 @@ export function silenceOf(a: Asked): Silence {
       }
       // "At its meeting of 24 February the council took no vote on it": of that meeting, and not of the others.
       else {
-        const all = a.reader.dates(k.shows.words);
+        const all = a.reader.daysSeen(k.shows.words);
         const days = all.map((d) => d.value);
         if (days.includes(null)) off = "day_unsettled";
         else if (ofOneDay(k.shows.words, all)) off = "other_day";
@@ -248,6 +249,8 @@ export function silenceOf(a: Asked): Silence {
       continue;
     }
     if (oneFile) files.add(l.of.document);
+    // A list of days in which none was found wasn't read: it doesn't tell of a year without a meeting.
+    else if (l.days.length === 0) continue;
     const year = absence.yearly && l.year && l.year.text !== "machine" ? yearIn(l.year.words) : null;
     const [from, to] = year ? [`${year}-01-01`, `${year}-12-31`] : [l.begins, l.reaches];
     // One that gives no day of its own was made by the day its copy was had, past which it never reaches.
