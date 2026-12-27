@@ -64,7 +64,7 @@ const forWhom = (project: string | null, standings: Standings): View =>
 
 const orphaned = ({ running }: Pick<Watch, "running">): boolean =>
   !running.runs && running.why.some((why) => why === "member_gone" || why === "browser_unread");
-const stoppedOr = ({ running }: Pick<Watch, "running">, ...over: readonly string[]): boolean =>
+export const stoppedOr = ({ running }: Pick<Watch, "running">, ...over: readonly string[]): boolean =>
   !running.runs && running.why.some((why) => over.includes(why));
 
 /** Stopping, with a reason where the member gives one. */
@@ -184,7 +184,7 @@ const lastDay = ({ watch }: Watch): View =>
   );
 
 export function watchShown(view: Watching, watch: Watch, standings: Standings): View {
-  const { address, against, project, basis, schedule, running, until, last, lastReached, failing } = watch;
+  const { address, against, project, basis, schedule, running, until, last, lastReached, failing, reliedOn } = watch;
   const on = watch.watch;
   const unread = failingTold(failing);
   return together(
@@ -217,7 +217,12 @@ export function watchShown(view: Watching, watch: Watch, standings: Standings): 
     ),
     howOften(view, watch),
     lastDay(watch),
-    stoppedOr(watch, "stopped") ? layout("small", said("screen.watched.again")) : stopping(on),
+    // canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+    stoppedOr(watch, "stopped")
+      ? layout("small", said("screen.watched.again"))
+      : reliedOn
+        ? layout("small", said("screen.watched.relied-on"))
+        : stopping(on),
     looks(view),
   );
 }

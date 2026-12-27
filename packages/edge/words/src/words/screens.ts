@@ -9662,6 +9662,7 @@ export const SCREEN_WORDS = {
   "screen.glossary.who-sees": { en: "Who can see it" },
   "screen.glossary.whose": { en: "Who made it" },
   "screen.help-records-requests.a-request": { en: "A records request" },
+  "screen.help-records-requests.answer-within": { en: "Days to answer: {days}" },
   "screen.help-records-requests.confirm-by": { en: "To be checked again by" },
   "screen.help-records-requests.current-means": {
     en: "What is here comes with Civicsmith, for the places your team chose. Where it is known when something was last read again at its source, that stands beside it. Civicsmith promises what it read on that day, not that the law is unchanged. New releases bring changes. This is not legal advice.",
@@ -9670,12 +9671,38 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.does-says": {
     en: "Civicsmith never sends a request: a member does, and records that it went out. Civicsmith then works out from the law when an answer is due and shows how it counted. The date counts once a member confirms it. If it passes and no answer was recorded, your queue says so.",
   },
+  "screen.help-records-requests.faster": { en: "A request that is answered faster" },
+  "screen.help-records-requests.faster-says": { en: "Under the {ordinance}, the office answers within {window}." },
+  "screen.help-records-requests.faster-suits": { en: "It suits a small set of records that you can describe exactly." },
   "screen.help-records-requests.follows": { en: "it follows a set procedure" },
   "screen.help-records-requests.follows-none": { en: "it follows no set procedure" },
   "screen.help-records-requests.law-untold": {
     en: "because when this was last read at its source is not told here",
   },
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
+  "screen.help-records-requests.longer": { en: "Take longer only for a reason that the law lists." },
+  "screen.help-records-requests.longer-most": { en: "The most days it may add: {days}" },
+  "screen.help-records-requests.longer-reasons": { en: "The reasons that the law lists:" },
+  "screen.help-records-requests.must": { en: "What the office must do" },
+  "screen.help-records-requests.must-assist": { en: "Help you word your request." },
+  "screen.help-records-requests.must-cost": {
+    en: "Charge no more for a copy than it costs to make, unless a law sets a fee for it.",
+  },
+  "screen.help-records-requests.must-cost-electronic": {
+    en: "Charge no more for an electronic copy than it costs to produce, unless it must compile or extract what you ask for, or write a program for that.",
+  },
+  "screen.help-records-requests.must-electronic": { en: "Give you electronic records electronically." },
+  "screen.help-records-requests.must-inspect": { en: "Let you look at records and photograph them." },
+  "screen.help-records-requests.must-purpose": {
+    en: "Leave aside what you want the records for: that can't limit what you get.",
+  },
+  "screen.help-records-requests.must-refuse": { en: "Refuse in writing." },
+  "screen.help-records-requests.must-segregate": {
+    en: "Give you the rest of a record of which only a part may be withheld.",
+  },
+  "screen.help-records-requests.must-under": {
+    en: "This holds for a request under the law named here. For one under another law, look in that law.",
+  },
   "screen.help-records-requests.no-guide": { en: "Your places give no steps for this, so they aren't known here." },
   "screen.help-records-requests.no-law": {
     en: "No records law for this can be told from what your places give, so the law it goes under isn't known here.",
@@ -9687,6 +9714,10 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.no-time": { en: "Your places give no time for this, so it isn't known here." },
   "screen.help-records-requests.nothing": {
     en: "The places your team chose give no records law, so what the law asks of an office isn't known here.",
+  },
+  "screen.help-records-requests.portal": { en: "The page that takes requests" },
+  "screen.help-records-requests.portal-says": {
+    en: "Look there first: records released for earlier requests may already be there. What you write there may be shown to anyone, so write only what anyone may read.",
   },
   "screen.help-records-requests.purpose": { en: "What the law asks of an office that you ask for its records." },
   "screen.help-records-requests.says": {
@@ -9700,10 +9731,12 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.title": { en: "How a records request works" },
   "screen.help-records-requests.unknown": { en: "What this page can't tell you" },
   "screen.help-records-requests.unknown-cost": { en: "What a copy may cost." },
+  "screen.help-records-requests.unknown-faster": { en: "Whether there is a request that the office answers faster." },
   "screen.help-records-requests.unknown-help": { en: "How far the office has to help you word your request." },
   "screen.help-records-requests.unknown-portal": {
     en: "Whether the office takes requests on a page of its own, and what anybody can read there.",
   },
+  "screen.help-records-requests.unknown-portal-shows": { en: "What anybody can read on the page that takes requests." },
   "screen.help-records-requests.unknown-says": { en: "Look in the law itself, or ask the office." },
   "screen.help-spot-checks.does": { en: "What a spot-check does" },
   "screen.help-spot-checks.not": { en: "What it does not say" },
