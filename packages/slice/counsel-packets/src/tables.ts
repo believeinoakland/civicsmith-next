@@ -101,13 +101,14 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 });
 
 /** The secret that how a pinned thing stood is kept under (`stood.ts`); no answer, log or refusal tells it. It goes along
- *  in the team's own copy, marked for administrators, or every packet of a copy put back would read as moved. */
+ *  in the team's own copy, marked for administrators, or every packet of a copy put back would read as moved. It is no
+ *  packet's: a purge of one leaves it, and a purge of all of them clears it with what it was for. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const MARK_KEY = table(
   "mark_key",
   (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
-  { key: ["one"], purge: "exempt", exportClass: "administrators_only" },
+  { key: ["one"], exportClass: "administrators_only" },
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

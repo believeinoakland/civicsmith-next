@@ -14,9 +14,10 @@ import type { State } from "./state.ts";
 import { keyOf } from "./values.ts";
 
 /** One part of how a thing stands: which part, a digest of how it is under this copy's secret, since a day may come from
- *  a document that is expunged later, and what tells of it (`by`), so that whoever may
- *  see all of that may know the part: nothing where whoever sees the thing knows it, and `null` where only its owner
- *  can say, by whether it withholds anything. No part holds a member's words, but at most the act that wrote them. */
+ *  a document that is expunged later, and what tells of it (`by`), so that whoever may see all of that may know the part:
+ *  nothing where whoever sees the thing knows it, and `null` where only its owner can say, by whether it withholds
+ *  anything. The digest is of what names the thing too, or two events of one day would have the same, and the one that is still
+ *  told would tell the other. No part holds a member's words, but at most the act that wrote them. */
 export type Part = { readonly part: string; readonly is: string; readonly by: readonly Id<string>[] | null };
 /** How a thing stands for one call: `whole` says that its owner withholds nothing of it from that call. */
 type Standing = { readonly whole: boolean; readonly parts: readonly Part[] };
@@ -24,8 +25,8 @@ type Standing = { readonly whole: boolean; readonly parts: readonly Part[] };
 type PartOf = (part: string, is: unknown, by?: Part["by"]) => Part;
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 const partUnder =
-  (secret: string): PartOf =>
-  (part, is, by = []) => ({ part, is: sha256(`${secret}\n${keyOf(is)}`), by });
+  (secret: string, named: Named): PartOf =>
+  (part, is, by = []) => ({ part, is: sha256(`${secret}\n${keyOf([named, part, is])}`), by });
 
 /** The documents that an event's day, or that it has none, is read from. */
 function documentsOfDay(state: State, ctx: CallContext, event: Event): readonly Id<string>[] {
@@ -63,7 +64,7 @@ function partsOfNorm(state: State, ctx: CallContext, partOf: PartOf, norm: NormI
 export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Promise<Standing | null> {
   const { state } = eyes;
   const { given } = state;
-  const partOf = partUnder(state.markSecret());
+  const partOf = partUnder(state.markSecret(), named);
   const all = (parts: readonly Part[] | null): Standing | null => (parts === null ? null : { whole: true, parts });
   switch (named.is) {
     case "action": {
