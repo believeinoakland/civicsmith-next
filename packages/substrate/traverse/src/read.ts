@@ -7,20 +7,24 @@ import {
   type NeighboursCursor,
   neighbours,
   type Relationship,
+  relationshipsRemoved,
 } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { PackageName } from "@civicsmith/kernel-store";
 import type { HubMet } from "../contract.ts";
 import { FANOUT_MAX } from "./bounds.ts";
 import type { KindEntry } from "./handle.ts";
 import { accept, refuse } from "./outcome.ts";
 
-/** What one node's reading met: the relationships to walk, the hubs, and the kinds cut by the fan-out bound. */
+/** What one node's reading met: the relationships to walk, the hubs, the kinds cut by the fan-out bound, and what the
+ *  call is told went of its relationships. */
 export type NodeRead = {
   readonly items: readonly Relationship[];
   readonly hubs: readonly HubMet[];
   readonly cut: readonly { readonly node: Id<string>; readonly kind: KindEntry["name"] }[];
+  readonly removed: readonly RemovedNote[];
 };
 
 type Pages = { readonly hub: number } | { readonly items: readonly Relationship[] };
@@ -93,6 +97,7 @@ export function readNode(
   const items: Relationship[] = [];
   const hubs: HubMet[] = [];
   const cut: { node: Id<string>; kind: KindEntry["name"] }[] = [];
+  const removed: RemovedNote[] = [];
   for (const [owner, kinds] of byOwner) {
     const together = pages(reader, ctx, owner, node, at, inquiry, kinds);
     if (!together.ok) return together;
@@ -108,6 +113,12 @@ export function readNode(
         else read.push(...alone.value.items);
       }
     }
+    // Where every kind asked is a hub nothing is listed, so nothing is missing from what is.
+    // canon:tnxf4b — The removal of cited material is never silent
+    if (hubs.filter((hub) => hub.owner === owner).length < kinds.length)
+      removed.push(
+        ...relationshipsRemoved(reader, ctx, owner, { node, kinds: kinds.map(({ name }) => name), inquiry }),
+      );
     // A kind's set past the fan-out bound is not walked at all, so no part of it passes for the whole.
     for (const kind of kinds) {
       const ofKind = read.filter((item) => item.kind === kind.name);
@@ -118,5 +129,5 @@ export function readNode(
     }
     items.push(...read);
   }
-  return accept({ items, hubs, cut });
+  return accept({ items, hubs, cut, removed });
 }

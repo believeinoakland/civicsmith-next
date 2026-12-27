@@ -2,6 +2,7 @@
 // duty that stays, from why it was proposed, from its recorded changes, or from the duties of an entity, and the day.
 // `kernel/passages` judges who is told and says it; here is what each rests on and where it is noted. A version keeps its
 // documents and its instant once the places are taken out; of what loses them, or goes whole, a mark is kept as it does.
+import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -19,11 +20,11 @@ import { factOf } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
-import type { ObligationFields, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
+import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, fieldsOf, type Held, passagesOf, seenBy, textsGone } from "./held.ts";
-import { matchedRemoved, oneEach } from "./matched.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone } from "./held.ts";
+import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
@@ -168,7 +169,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
 
 /** What the call is told went from what was recorded of the occurrences of an obligation it sees, whose days may have
  *  moved by it; from the events that set them running, one of which may start none any more; and from those that members
- *  matched to them, or paid them with, without which one is met no more. */
+ *  matched to them, or paid them with, and the calculations that measured them, without which one is met no more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
   const letters = gaveWayIn(state, ctx);
@@ -184,6 +185,10 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
   const meeting = state
     .rows(sql`SELECT DISTINCT event, payment FROM ${MATCH} WHERE obligation = ${text(row.id)}`)
     .flatMap((match) => matchedRemoved(state, ctx, match));
+  const measuring = [...state.slots.evidence.values()].flatMap((source) => {
+    const read = source(ctx, { obligation: text(row.id) as ObligationId, occurrence: null });
+    return read.ok ? read.value.removed : [];
+  });
   const texts = textsOf(row);
   const rests = state
     .rows(
@@ -194,6 +199,7 @@ export function occurrencesRemoved(state: ObligationsState, ctx: CallContext, he
     ...removedNotes(keeps(state), ctx, occurrencesNoted(row.id), { holds: "several", rests, about: "other" }),
     ...starting,
     ...meeting,
+    ...measuring,
   ]);
 }
 /** Marks that a recorded change of an obligation goes, given the obligation's row and the change's. */
@@ -202,8 +208,9 @@ export const keepChangeNote = (state: ObligationsState, tx: Transaction, row: Ro
 
 // ---- on the lists of an entity ----
 
-/** Each place an entity has in the obligations listed, which is also the column it stands in. */
-const LISTED_BY = ["obligor", "obligee", "enforcer"] as const satisfies readonly Place[];
+/** Each place an entity has in the obligations listed, or a norm that they commit to, which is also the column it stands
+ *  in. */
+const LISTED_BY = ["obligor", "obligee", "enforcer", "commits_to"] as const satisfies readonly (Place | "commits_to")[];
 
 /** What an obligation was read in, version by version, and what else it takes to see it, as `seenHeld` judges: every
  *  norm, document, clause, money fact and proceeding of each of its versions. Only a version read in a file that gave way
@@ -243,15 +250,15 @@ function dutyRead(state: ObligationsState, ctx: CallContext, row: Row): readonly
   return gone.map((one) => ({ ...one, seenBy: all }));
 }
 
-/** What the call is told went from the obligations that an entity owes, is owed or enforces: one that stood, whatever its
- *  modality. The note stands on an office, an organisation or a person, so of what went as confidential only whoever
+/** What the call is told went from the obligations that an entity owes, is owed or enforces, or that commit somebody to a
+ *  norm: one that stood, whatever its modality. The note stands on an office, an organisation or a person, so of what went as confidential only whoever
  *  could see the document removed is told. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function listRemoved(
   state: ObligationsState,
   ctx: CallContext,
-  as: Place,
+  as: (typeof LISTED_BY)[number],
   entity: string,
   rows: readonly Row[],
 ): readonly RemovedNote[] {
@@ -269,6 +276,46 @@ export function listRemoved(
   const rests = listed.filter(({ id }) => resting.has(text(id))).flatMap((row) => dutyRead(state, ctx, row));
   const place = { of: entity as Id<string>, field: as };
   return removedNotes(keeps(state), ctx, place, { holds: "several", rests, about: "party" });
+}
+/** What the call is told went of the relationships at a node: of a duty it sees, the events that met it and those by
+ *  which a power was used; of whoever owes duties or is owed them, those duties; each where its kind is asked. Whether one that
+ *  somebody bore was a duty or a power is known to nobody any more, so it is told of either. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: ObligationsState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (gaveWayIn(state, ctx) === null) return [];
+  const { owes, holdsPower, owedTo, metBy, usedIn } = state.names();
+  const isAsked = (...names: readonly RelationshipKindName[]) =>
+    kinds === null || names.some((one) => kinds.includes(one));
+  if (node.startsWith("DUT-")) {
+    if (seenHeld(state, ctx, node) === null) return [];
+    const met = isAsked(metBy)
+      ? state.rows(
+          sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence)`,
+        )
+      : [];
+    return [
+      ...met.flatMap((row) => matchedRemoved(state, ctx, row)),
+      ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),
+    ];
+  }
+  const rows = state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE obligor = ${node} OR obligee = ${node}`);
+  const places = [
+    ...(isAsked(owes, holdsPower) ? (["obligor"] as const) : []),
+    ...(isAsked(owedTo) ? (["obligee"] as const) : []),
+  ];
+  return places.flatMap((as) =>
+    listRemoved(
+      state,
+      ctx,
+      as,
+      node,
+      rows.filter((row) => row[as] === node),
+    ),
+  );
 }
 /** Marks that the obligations named go from the lists of whoever their current version names, before anything of them is
  *  taken out; one withdrawn was missed by nobody. */

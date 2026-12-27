@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type OutsideReader, outsideTogether, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside, moneyMoved } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
+import { staffingAt } from "@civicsmith/substrate-organisations";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -733,6 +734,64 @@ export const Cases = casesObject({
         [...["goes", "goes", "apart"]],
       );
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
+  "an office's staffing says that a roster read in a letter's old file went, or a crosswalk that matched one": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const follows = captured(w);
+    await expungeDocument(w, follows, { ground: "unlawful_to_hold" });
+    const town = await entity(w, "body", "Town of Harbor");
+    await identifier(w, town, "vendor", "V-500");
+    const declared = async (
+      text: string,
+      columns: readonly ReturnType<typeof column>[],
+      more: Record<string, unknown> = {},
+    ) => {
+      const address = capture(w, text, false);
+      const { key } = value(await table(w, text, columns, { capture: address, ...more })).written;
+      return { key, document: w.fakes.captures.get(address)?.document ?? "" };
+    };
+    const vintage = {
+      key: "staff",
+      valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+    };
+    const roster = (resolves: unknown) => [
+      column("unit", "string", { role: "roster_organisation", resolves }),
+      column("staff", "string", { role: "roster_person", resolves: { space: "vendor" } }),
+    ];
+    const letter = await declared("unit,staff\r\nV-500,V-501\r\n", roster({ space: "vendor" }), { vintage });
+    const hidden = await declared("unit,staff\r\nV-500,V-502\r\n", roster({ space: "vendor" }), {
+      vintage,
+      focus: PROJECT_A,
+    });
+    const crossing = await declared("from,to\r\nU-1,V-500\r\n", [
+      column("from", "string", { role: "crosswalk_from" }),
+      column("to", "string", { role: "crosswalk_to", resolves: { space: "vendor" } }),
+    ]);
+    const stays = await declared("unit,staff\r\nU-1,V-503\r\n", roster({ crosswalk: crossing.key }), { vintage });
+    const told = async (ctx: CallContext) => {
+      const read = await looked(w, staffingAt, { organisation: town, at: "2025-06-01" }, ctx);
+      const tables = read.rosters.flatMap((one) => ("table" in one ? [one.table as string] : []));
+      return [tables.sort(), read.removed.map(({ document }) => document as string).sort()];
+    };
+    assert.deepEqual(await told(w.ctx.ann), [[letter.key, hidden.key, stays.key].sort(), []]);
+    w.fakes.unawareOf.add(crossing.document);
+    later(w, 1);
+    for (const [i, { document }] of [letter, hidden, crossing].entries())
+      await givesWay(w, document, follows, `a copy ${i}`);
+    const gone = [
+      [[], [letter.document, hidden.document, crossing.document].sort()],
+      [[], [letter.document]],
+    ];
+    assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
+    later(w, 1);
+    await fireOnce(w);
+    assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
+  },
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default

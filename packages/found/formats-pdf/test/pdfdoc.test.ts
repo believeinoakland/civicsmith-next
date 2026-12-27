@@ -2,7 +2,7 @@
 // strings as their bytes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPdf, pageImages, pageShowsText, readPdf } from "./support/contract.ts";
+import { openPdf, pageImages, pageShowsText, pdfRevision, readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, doc, flate, flateRaw, notesOf } from "./support/pdf.ts";
 
@@ -621,4 +621,31 @@ test("streamDecoded answers a Promise and never rejects; streamRawBytes never th
   const p = ok.streamDecoded(ok.resolve(ref(5)));
   assert.ok(p instanceof Promise);
   assert.equal(Buffer.from(await p).toString("latin1"), "fine");
+});
+
+test("a revision for a rewrite names what a value leads to and answers each object, until what it may read is spent", async () => {
+  const packed = "10 0 << /Packed true >>";
+  const d = await openPdf(
+    build({
+      1: "<< /Type /Catalog /Next 5 0 R /Lost 99 0 R /List [10 0 R] >>",
+      5: "6 0 R",
+      6: { dict: "/A 1 0 R", data: "x" },
+      7: "<< /Orphan true >>",
+      // Ten million bytes that are inflated again wherever the object in them is.
+      9: { dict: "/Type /ObjStm /N 1 /First 5 /Filter /FlateDecode", data: flate(packed + " ".repeat(10_000_000)) },
+    }),
+  );
+  const r = pdfRevision(d);
+  assert.deepEqual(r.reached({ t: "dict", map: r.trailer }), { numbers: [1, 5, 6, 10], highest: 99, isWhole: true });
+  assert.deepEqual([r.object(6), r.object(5), r.object(99)], [d.resolve(ref(6)), d.resolve(ref(6)), null]);
+  let asked = 0;
+  for (; !r.isSpent() && asked < 100; asked++) {
+    r.release();
+    if (asked < 5) assert.deepEqual(plain(r.object(10).map), { Packed: true });
+    else r.object(10);
+  }
+  assert.ok(asked < 100);
+  assert.deepEqual([r.object(1), r.reached(ref(1)), await r.streamDecoded(d.resolve(ref(6)))], [null, null, null]);
+  // The document itself has no such bound.
+  assert.deepEqual(plain(d.dictOf(ref(10))), { Packed: true });
 });

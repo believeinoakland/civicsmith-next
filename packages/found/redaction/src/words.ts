@@ -6,7 +6,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { bytesOf, decodeAs, latin1 } from "./platform.ts";
-import { Refused } from "./refusal.ts";
+import { Refused, type Room } from "./refusal.ts";
 
 /** What stands where words were removed: of one length whatever stood there, so that it tells nothing. */
 export const MARK = "█████";
@@ -88,6 +88,9 @@ interface Needle {
   readonly figure: boolean;
 }
 
+/** What each weighs in memory beside its letters, in bytes about. */
+const NEEDLE = 150;
+
 const needleOf = (letters: string, words: number): Needle => ({
   letters,
   alone: words < 2 || letters.length < TELLS_ITSELF,
@@ -142,6 +145,12 @@ export class Passages {
   private readonly runs = new Map<string, Needle>();
   private readonly ownWords = new Map<string, Needle>();
   private readonly short = new Set<number>();
+  private room: Room | null = null;
+
+  /** Holds what is to be looked for to `room` from here on, for a file whose few bytes may say much. */
+  within(room: Room): void {
+    this.room = room;
+  }
 
   /** Adds a passage removed at `place`. One taken from the file's own properties is looked for in hidden parts alone:
    *  the same name on a page is not what the member asked to have removed. */
@@ -154,10 +163,13 @@ export class Passages {
     }
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
+    this.room?.take(NEEDLE + 2 * f.letters.length);
     (shown ? this.whole : this.ownWords).set(f.letters, needleOf(f.letters, starts.length));
     starts.push(f.letters.length);
     for (let i = 0; i + RUN < starts.length; i++) {
       const run = f.letters.slice(starts[i], starts[i + RUN]);
+      if (this.runs.has(run)) continue;
+      this.room?.take(NEEDLE + 2 * run.length);
       this.runs.set(run, needleOf(run, RUN));
     }
   }

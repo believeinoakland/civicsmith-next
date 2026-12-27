@@ -665,7 +665,7 @@ export const Cases = casesObject({
     const byFocus = (focus: string, ctx = w.ctx.bo) =>
       looked(w, calculationsOf, { focus, input: null, after: null, limit: 10 }, ctx);
     assert.deepEqual(await byFocus(PROJECT_A), await byFocus("PRJ-2026-0999"));
-    assert.deepEqual(await byFocus(PROJECT_A), { items: [], next: null });
+    assert.deepEqual(await byFocus(PROJECT_A), { items: [], next: null, removed: [] });
     assert.deepEqual(
       (await byFocus(PROJECT_A, w.ctx.ann)).items.map((one) => one.id),
       [made.id, shared.id],

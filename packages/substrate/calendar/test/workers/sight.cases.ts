@@ -1,7 +1,7 @@
 // Sight in what is placed and expected: an instance's stages are read from the items and dates the call may see, and an
 // item it may not see is as one never placed.
 import assert from "node:assert/strict";
-import { findIn, neighbours } from "@civicsmith/kernel-dimension";
+import { findIn, neighbours, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
@@ -486,6 +486,23 @@ export const Cases = casesObject({
       await wrote(w, chooseGoverning, { event: item, attestation: governs, reason: "It was moved." });
       const at = { progression: "meetings", entity: council };
       await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      const alone = { kind: "meeting", status: "scheduled", attestation, where: null, concerns: [], within: null };
+      const lone = (await wrote(w, holdEvent, alone)).id;
+      const board = { progression: "meetings", entity: await entity(w, "body", "Pilot Board") };
+      await wrote(w, placeInStage, { ...board, stage: "meeting", item: lone, reason: "It is too." });
+      /** How many placings are listed, and what is told of the rest: there, and of a walk from the board. */
+      const listed = async (ctx = w.ctx.ann) => {
+        const page = value(await act(w, placingsIn, { ...board, after: null, limit: 9 }, ctx));
+        const asked = { node: board.entity as Id<string>, kinds: null };
+        return [page.items.length, page.removed, relationshipsRemoved(w.reader, ctx, CALENDAR_PACKAGE.name, asked)];
+      };
+      assert.deepEqual(
+        [await listed(), await listed(w.ctx.bo)],
+        [
+          [1, [], []],
+          [0, [], []],
+        ],
+      );
       const lead = { basis: "dependency", precedes: item, lead: 3, why: "The agenda." };
       const told = async (ctx = w.ctx.ann) => {
         const [, minutes] = value(await act(w, readInstance, at, ctx)).stages;
@@ -504,6 +521,13 @@ export const Cases = casesObject({
       await fireOnce(w);
       const ofEvent = { went: "passage", document: letter, on: "2026-12-21" };
       assert.deepEqual(await told(), ["overdue", [ofEvent, ofNorm], [ofEvent], [[ofEvent, ofNorm]]]);
+      assert.deepEqual(
+        [await listed(), await listed(w.ctx.bo)],
+        [
+          [0, [ofEvent], [ofEvent]],
+          [0, [], []],
+        ],
+      );
       // What is raised is raised for everybody now, and Bo, who may not see the letter, is told nothing of it.
       assert.deepEqual(await told(w.ctx.bo), [...bos.slice(0, 3), [[]]]);
       const kept = value(read(heldApart(s), sql`SELECT * FROM ${RAISED}`));

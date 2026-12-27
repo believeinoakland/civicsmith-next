@@ -29,7 +29,7 @@ import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed } from "./registry.ts";
-import { toldOf } from "./removed.ts";
+import { citesRemoved } from "./removed.ts";
 import { citedIfSeen, memberReason, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, type Standing, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
@@ -45,7 +45,6 @@ function relationOf(state: EntitiesState, ctx: CallContext, stands: Standing, ro
     cited !== null && stands(cited.document, text(row.made_at) as Instant) && state.sees(ctx, cited.document)
       ? cited
       : null;
-  const rests = cited === null ? [] : [{ document: cited.document, at: text(row.made_at) }];
   return {
     id: text(row.id) as RelationId,
     from: text(row.from_entity) as EntityId,
@@ -56,7 +55,7 @@ function relationOf(state: EntitiesState, ctx: CallContext, stands: Standing, ro
     justification: text(row.justification),
     cites,
     ...(cites === null ? {} : uncheckedOf(row)),
-    removed: toldOf(state, ctx, text(row.id), "cites", rests),
+    removed: citesRemoved(state, ctx, row),
   };
 }
 

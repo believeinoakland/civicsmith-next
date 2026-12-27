@@ -100,6 +100,7 @@ test("a limit that is not a whole number from 1 to the page maximum, or a kind a
     registerDimension(otherHold, {
       recordTypes: [],
       relationshipKinds: [{ name: "within", graded: true, hubBound: 10 }],
+      removed: () => [],
       neighbours: answering(page([])),
     }),
   );
