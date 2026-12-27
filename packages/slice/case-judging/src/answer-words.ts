@@ -6,6 +6,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { canonicalExtent, contentAddress, type Extent, extentsBeside } from "@civicsmith/found-passages";
 import {
   daysIn,
+  mayBeDay,
   type RuleList,
   sameSum,
   standsIn,
@@ -358,7 +359,7 @@ class Asked {
   names = (day: string, place: Jurisdiction, key: string): boolean | null => {
     const all = this.days(place, key);
     if (all === null) return null;
-    const isIt = (one: DayRead): boolean => (typeof one === "string" ? one === day : mayBe(one.words, day, place));
+    const isIt = (one: DayRead): boolean => (typeof one === "string" ? one === day : mayBeDay(one.words, day, place));
     // What is asked of a day that can't be told is no longer than a line, and is asked again for each day.
     return this.#once(`names ${key} ${day}`, all.length * LINE, () => {
       if (all.some(isIt) || this.daysAcross(place, key).some(isIt)) return true;
@@ -371,22 +372,6 @@ class Asked {
 type DayRead = string | { readonly words: string };
 /** A sum of money as it stands in a text: the amount, `null` where none can be told, and its words. */
 type Sum = { readonly figure: Parameters<typeof sameSum>[0] | null; readonly words: string };
-
-/** Whether words for a day that can't be told may be for this one: with the year or the date that they lack they are
- *  read as it, or, where they can't be read so either, no number in them says otherwise. */
-function mayBe(words: string, day: string, place: Jurisdiction): boolean {
-  const [year, , date] = day.split("-").map(Number);
-  for (const whole of [words, `${words} ${year}`, `${words}, ${year}`, `${date} ${words}`]) {
-    const [read, ...more] = daysIn(whole, place);
-    if (read === undefined || read.day === null || more.length > 0) continue;
-    if (read.start === 0 && read.end === whole.length) return read.day === day;
-  }
-  const numbers = (words.match(/\d+/g) ?? []).map(Number);
-  const [years, others] = [numbers.filter((one) => one > 999), numbers.filter((one) => one <= 999)];
-  return (
-    (years.length === 0 || years.includes(year as number)) && (others.length === 0 || others.includes(date as number))
-  );
-}
 
 const isIn = (place: Stretch, given: Stretch): boolean =>
   [...place].every(([unit, { start, end }]) => {
@@ -449,14 +434,16 @@ function isRecordOtherwise(
   // What the list itself has a record searched by needs no passage.
   const own = takes !== undefined && "absence" in takes ? (takes.absence?.terms ?? []) : [];
   const phrases = own.flatMap((one) => ("words" in one ? one.words : []));
-  return looks.some(({ listed, held, terms }) => {
+  // By whichever look's terms a paper names the act, it does.
+  const terms = [...new Set([...looks.flatMap((one) => one.terms.map(({ read }) => read.words)), ...phrases])];
+  return looks.some(({ listed, held }) => {
     const hasDays = listed.some(({ days }) => days.length > 0);
     return held
       .filter(({ of }) => of.document === material)
       .some(({ day, through, named }) => {
         if (hasDays && asked.names(day, place, `${sha256}`) === false) return true;
         const given = named.filter(({ passage }) => passage.document === material).flatMap(asked.given.bind(asked));
-        return [...terms.map(({ read }) => read.words), ...phrases].some((term) => {
+        return terms.some((term) => {
           const { within, across } = asked.items(term);
           return [...within, ...(through === "whole" ? across : [])].some((unit) => !asked.isWhole(unit, given));
         });
