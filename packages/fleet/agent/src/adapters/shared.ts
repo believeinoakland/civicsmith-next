@@ -1,6 +1,6 @@
 // What the adapters share: the parts of an answer that all forms state alike, and a stream of events read whole.
 
-import type { JsonValue } from "@civicsmith/found-ai-gate";
+import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Answered, Asking, Incoming, Metered, OwnSearch, Tool } from "../../contract.ts";
 import { SAID } from "../instructions.ts";
 import { base64, count, type Fields, isFields, isShallow, isText, json, parsed, text } from "../values.ts";
@@ -55,7 +55,8 @@ export function takesOf(given: unknown): JsonValue {
 export const modelOf = (given: Fields): string | null =>
   isText(given.model) && given.model !== "" ? given.model : null;
 
-export const pngAddress = (png: Uint8Array): string => `data:image/png;base64,${base64(png)}`;
+export const pictureAddress = ({ bytes, mediaType }: Extract<Message, { readonly kind: "picture" }>): string =>
+  `data:${mediaType};base64,${base64(bytes)}`;
 
 /** What the AI is told, with the form of its answer in words, for a form that has no field for it. */
 export const toldWithForm = (told: string, answer: JsonValue | null): string =>
