@@ -21,6 +21,7 @@ import {
   no,
   not,
   nothing,
+  oneFile,
   open,
   ownWords,
   paper,
@@ -38,6 +39,12 @@ const CITED = "Cal. Gov. Code § 8630(c)";
 const RESOLUTION = plain("resolution", "the governing body's signed resolution");
 const PROCLAMATION = plain("proclamation", "the signed proclamation");
 const CLERK = plain("clerks_certificate", "the clerk's certificate", [], true);
+const ITS_PAPERS = plain(
+  "its_papers",
+  "the file of every proclamation and resolution on the emergency, each whole",
+  [],
+  true,
+);
 
 const proclaims = [
   "a local emergency is proclaimed",
@@ -69,7 +76,7 @@ const inMinutes = (from: rq.DayFrom, keeper: readonly string[]) =>
     ...ownWords(
       "emergency",
       "the emergency",
-      ["emergency", "proclamation", "proclaimed", "8630"],
+      ["emergency", "emergencies", "proclamation", "proclaimed", "disaster", "8630"],
       "Report on the local emergency, received.",
       "emergency",
     ),
@@ -112,6 +119,7 @@ const ordinary = {
   by_official: "no",
   first_stretch: "yes",
   ended: "no",
+  ends_by_itself: "no",
   reviewed: "yes",
   suspended: "no",
 } as const;
@@ -259,6 +267,54 @@ export const reviewOfALocalEmergency: rq.RuleList = {
       ],
       [yes("On 2 June 2026 the local emergency is terminated.")],
     ),
+    // 4.4, an end that the papers set themselves, which no later act of the body would show
+    asked(
+      "ends_by_itself",
+      "Does a paper that proclaimed, ratified or continued it set a day within the 60 on which it ends?",
+      [rule("until the governing body terminates the local emergency")],
+      done(["the local emergency expires", "the local emergency shall expire", "the local emergency ends"], {
+        test: { stands: "on_or_before", than: sixtyFrom("began") },
+        absence: oneFile(ITS_PAPERS, {
+          from: dayOf("began"),
+          keeper: { by: CLERK, words: ["no end was set for the local emergency"] },
+          ...ownWords(
+            "end",
+            "an end",
+            [
+              "expire",
+              "expires",
+              "expiration",
+              "until",
+              "unless",
+              "end",
+              "ends",
+              "remain in effect",
+              "remains in effect",
+            ],
+            "The local emergency expires on 11 February 2026.",
+            "expires",
+          ),
+        }),
+      }),
+      [paper(PROCLAMATION), paper(RESOLUTION)],
+      [
+        "By its own papers the emergency ended on {{day}}.",
+        "{{record}} set no end within the 60 days.",
+        "Whether its own papers set an end to the emergency within the 60 days is not known.",
+      ],
+      [yes("The local emergency expires on 11 February 2026."), nothing("The storm ended on 14 January 2026.")],
+    ),
+    open(
+      "what_its_own_end_does",
+      "Did the emergency end on the day that its own papers set?",
+      [rule("until the governing body terminates the local emergency")],
+      "readings",
+      [
+        "it ended on that day, and nothing was left to review",
+        "only an act of the governing body on that day or later ends it",
+      ],
+      "Whether an emergency ends on the day that its own papers set can be read in two ways.",
+    ),
     // "The stretches"
     asked(
       "began",
@@ -323,6 +379,7 @@ export const reviewOfALocalEmergency: rq.RuleList = {
     is("proclaimed"),
     any(not(is("by_official")), all(is("designated"), any(is("ratified"), is("not_ratified_in_time")))),
     not(is("ended")),
+    any(not(is("ends_by_itself")), is("what_its_own_end_does")),
   ),
   kept: all(
     any(
@@ -338,7 +395,7 @@ export const reviewOfALocalEmergency: rq.RuleList = {
         "(c) The governing body shall review",
         { by: ["reviewed", "reviewed_from_ratified", "began", "other_stretches"] },
       ],
-      [" until the governing body terminates", { by: ["ended"] }],
+      [" until the governing body terminates", { by: ["ended", "ends_by_itself", "what_its_own_end_does"] }],
     ]),
     ...parts({ law: PROCLAIMED }, EMERGENCY_PROCLAIMED, [
       ["(a) A local emergency", { by: ["proclaimed", "by_official", "designated"] }],
@@ -364,6 +421,11 @@ export const reviewOfALocalEmergency: rq.RuleList = {
       comes: "asked_nothing",
     },
     {
+      says: "Proclaimed on 12 January 2026 to expire on 11 February, and never taken up again.",
+      reads: { ...ordinary, ends_by_itself: "yes", reviewed: "no" },
+      comes: "undetermined",
+    },
+    {
       says: "Proclaimed by the City Administrator on 5 January and never ratified.",
       reads: { ...ordinary, by_official: "yes", designated: "yes", ratified: "no", reviewed: "no" },
       comes: "undetermined",
@@ -387,5 +449,5 @@ export const reviewOfALocalEmergency: rq.RuleList = {
     },
   ],
   disputed:
-    "What starts the first 60 days; what counts as a review; what a late ratification does; whether the days move for a holiday; whether § 8571 reaches this section.",
+    "What starts the first 60 days; what counts as a review; what a late ratification does; whether an emergency ends on a day that its own papers set; whether the days move for a holiday; whether § 8571 reaches this section.",
 };

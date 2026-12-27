@@ -213,12 +213,12 @@ Whether T applies to every one of these rules is for a lawyer. **So wherever a h
 
 **The stretches.** From the start to the first review; from each review to the next; from the last review to the termination, or to the last day the record covers. The text doesn't say what starts the first stretch, so where an official proclaimed it both the proclamation and the ratification are tried. The first day isn't counted. Where the sixtieth day is a Saturday, Sunday or holiday, it is tried both as it stands and moved to the next open day (T).
 
-**Outcome.** *Asked nothing:* S1 yes; 4.1 no; 4.3 never, for the days after the seventh, when by (b) no emergency was in effect; the first 60 days aren't over, or it ended within them. *Can't be told:* 4.3 gives a day after the seventh, since the text doesn't say whether a late ratification revives an emergency that had ended. *Not followed:* under every way of counting, some stretch is longer than 60 days, and the minutes for it are complete. *Followed:* under every way of counting, no stretch is. *Else* can't be told.
+**Outcome.** *Asked nothing:* S1 yes; 4.1 no; 4.3 never, for the days after the seventh, when by (b) no emergency was in effect; the first 60 days aren't over, or it ended within them. *Can't be told:* 4.3 gives a day after the seventh, since the text doesn't say whether a late ratification revives an emergency that had ended; a paper that proclaimed, ratified or continued it sets a day within the 60 on which it ends, since the text doesn't say whether that is the governing body's terminating it; or nobody has looked whether one does. *Not followed:* under every way of counting, some stretch is longer than 60 days, and the minutes for it are complete. *Followed:* under every way of counting, no stretch is. *Else* can't be told.
 **No measure:** (d), "the earliest possible date that conditions warrant". Civicsmith prints how long the emergency lasted.
 
 **Ask nothing of this act:** (a) and (b) say who may proclaim and how long it lasts; (b) sets a consequence, not a duty.
 **Exceptions elsewhere:** a local **health** emergency is under Health & Safety Code § 101080, which asks for a review "at least every 30 days": this list asks nothing of it. S1 matters most here: the Governor's orders in large emergencies should be looked through for § 8630 by name. **Oakland's own rule,** Mun. Code § 8.50.050(C)(3) (Ordinance 13729, 21 March 2023), says the same of "[t]he City Council and City Administrator" together; it isn't covered.
-**For a lawyer:** what starts the first 60 days; what counts as a review; what a late ratification does; whether T applies.
+**For a lawyer:** what starts the first 60 days; what counts as a review; what a late ratification does; whether an emergency ends on a day that its own papers set; whether T applies.
 
 | Example | Outcome |
 |---|---|

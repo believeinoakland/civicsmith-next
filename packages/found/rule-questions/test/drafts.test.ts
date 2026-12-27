@@ -244,10 +244,12 @@ test("4. the review of a local emergency", () => {
     const other = [
       says("proclaimed", "resolution", councils),
       says("by_official", "resolution", "Resolution of the City Council"),
+      noEnd,
       notSuspended,
     ].filter((m) => !answers.some((a) => a.question === m.question));
     return stated(list, "2026-03-03", [...other, ...answers]);
   };
+  const noEnd = keeper("ends_by_itself", "clerks_certificate", "No end was set for the local emergency.", "2026-06-30");
   const stretch = (words: string) => [says("began", "resolution", words), says("first_stretch", "resolution", words)];
   const days = ["2026-03-17", "2026-04-07", "2026-04-21", "2026-05-19"];
   const silent = (question: string, items: Record<string, string> = {}) =>
@@ -264,6 +266,12 @@ test("4. the review of a local emergency", () => {
   assert.deepEqual(of(...stretch(continued), silent("ended"), report), ["reviewed", "other_stretches"]);
   const ended = says("ended", "resolution", "On 21 April 2026 the local emergency is terminated.");
   assert.equal(of(...stretch(continued), ended, silent("reviewed")), "asked_nothing");
+  // Continued with an end of its own: whether that ends it can be read in two ways.
+  const itself = says("ends_by_itself", "resolution", "The local emergency expires on 2 April 2026.");
+  assert.deepEqual(of(...stretch(continued), silent("ended"), silent("reviewed"), itself), ["what_its_own_end_does"]);
+  // Nobody looked whether its papers set one.
+  const unasked = answer("ends_by_itself");
+  assert.ok(of(...stretch(continued), silent("ended"), silent("reviewed"), unasked).includes("ends_by_itself"));
   // An official's: 64 days from the proclamation, 57 from the ratification.
   const officials = "On 5 January 2026 a local emergency is proclaimed.";
   const first = "On 10 March 2026 the local emergency is continued.";
