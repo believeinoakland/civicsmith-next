@@ -124,10 +124,7 @@ export const Cases = casesObject({
     const untold = await w.bring("ann", await photo(9, 9));
     assert.equal(await refused([], untold), "document_not_in_use");
     const unknown = await w.done("ann", photoMarks, { document: untold });
-    assert.deepEqual(
-      [unknown.checked, unknown.copy],
-      ["unchecked", { is: "held", heldFrom: "awaiting_scan", passes: true }],
-    );
+    assert.deepEqual([unknown.checked, unknown.copy], ["unchecked", { is: "held", heldFrom: "awaiting_scan" }]);
     w.raw.down = true;
     assert.equal(await refused([]), "files_unavailable");
     w.raw.down = false;
