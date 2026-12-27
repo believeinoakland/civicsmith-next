@@ -54,7 +54,7 @@ export const RUN = table(
  *  chosen for. `asks` is what a step was given out with, and `short` the bound that a use of a tool met, each naming the
  *  step or the answer it is of, so that it says nothing of the next. */
 export const WORK = table("work", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, asks TEXT, short TEXT)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL, reads INTEGER, asks TEXT, short TEXT)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
 ]);
 /** Each answer that a run works or worked toward: 1, or each reading's in turn. It stays when its words go. `act` is the

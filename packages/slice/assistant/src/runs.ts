@@ -76,6 +76,8 @@ export type Work = {
   /** That the run began at a reply, and the project whose account it is chosen for, that of the action replied to. */
   readonly replyIn: { readonly project: Id<string> | null } | null;
   readonly chosenAgain: boolean;
+  /** The tokens that the step's next call sends, where the room it had was too little for it; `null` until one was. */
+  readonly reads: number | null;
   /** What the step was given out with; `null` for one that nobody was given yet. */
   readonly asks: Asks | null;
   /** The bound that a use of a tool met, for which the run ends once its pass does. */
@@ -136,6 +138,7 @@ const runFrom = (row: Row): Run => {
               : { at: asText(row.moves_at) as Instant, to: asText(row.moves_to) as AiAccountId },
           replyIn: orNothing(row.reply_in, readBack<Work["replyIn"]>),
           chosenAgain: Number(row.chosen_again) === 1,
+          reads: orNothing(row.reads, Number),
           asks: ofNow(orNothing(row.asks, readBack<Asks>), (asks) => asks.step === row.at_work),
           short: ofNow(
             orNothing(row.short, readBack<NonNullable<Work["short"]> & { readonly answer: number }>),
@@ -180,7 +183,7 @@ const runFrom = (row: Row): Run => {
 };
 const load = (state: State, by: { readonly n?: number; readonly run?: string }): Run | null => {
   const [row] = state.rows(
-    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.reply_in, w.chosen_again, w.asks, w.short FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
+    sql`SELECT r.*, w.state, w.since, w.answer, w.stretch, w.begun, w.bearer_ends, w.taken_up, w.step AS at_work, w.step_name, w.pass, w.did, w.done, w.silences, w.heard, w.wait, w.hold, w.attended, w.agreed, w.picked, w.moves_at, w.moves_to, w.reply_in, w.chosen_again, w.reads, w.asks, w.short FROM ${RUN} r LEFT JOIN ${WORK} w ON w.n = r.n WHERE r.n = ${by.n ?? null} OR r.run = ${by.run ?? null}`,
   );
   return row === undefined ? null : runFrom(row);
 };

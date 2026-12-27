@@ -187,6 +187,49 @@ export const Cases = casesObject({
       assert.deepEqual(value(fits(made)), { writes: 3_800, searches: 0 });
     },
 
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+  "a limit that leaves too little for what a step must send is reached for it, and the next account serves; room that others hold is waited for":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, OWN);
+      const needs = (reads: number) => w.choose(w.fay, w.asked("fay", { reads }));
+      const each = { covers: "all", counts: "everyone", per: "day" } as const;
+      const ends = "2026-12-23T00:00:00.000Z";
+      for (const [one, most] of [
+        [limit(500), { in: "tokens", most: 500 }],
+        // Five hundred tokens cost more than this.
+        [limit("0.0005"), { in: "money", most: dollars("0.0005") }],
+      ] as const) {
+        await set(w, account, one);
+        const refusal = refusedWith(await needs(500), "limit_reached");
+        assert.deepEqual([refusal.limit, refusal.leaves], [each, { most, ends }]);
+        const { hold } = value(await needs(0));
+        w.seam.end(hold);
+      }
+      await set(w, account, limit(1500));
+      const { hold } = value(await needs(800));
+      refusedWith(await needs(600), "room_taken");
+      w.seam.end(hold);
+      await set(w, account, limit(500));
+      const { account: other } = await w.account(w.fay, OWN);
+      const chosen = value(await needs(600));
+      assert.deepEqual([chosen.account, chosen.movedFrom], [other, { account, why: "limit" }]);
+    },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a call that took nothing counts as a call and nothing else, where nothing prices it too": async (state) => {
+    const w = await world(state, { list: withPlan(KEYS, { money: "reported" }) });
+    const { account } = await w.account(w.fay, OWN);
+    await set(w, account, limit("0.015"));
+    const { hold } = value(await choose(w));
+    const none = { cache_read: 0, cache_write: 0, cache_write_long: 0, search: 0 };
+    value(w.seam.count({ ...w.made(hold, metered(0, 0, none)), ended: "failed" }));
+    w.seam.end(hold);
+    const held = await standing(w);
+    assert.deepEqual([held?.used, held?.unstated], [{ in: "money", most: dollars("0") }, null]);
+  },
+
   // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
   "where nothing prices a call, the next waits for what the one before cost": async (state) => {
     const w = await world(state, { list: withPlan(FREE, { trainsOnContent: null }) });

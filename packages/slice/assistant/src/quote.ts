@@ -130,8 +130,10 @@ export const notServed = (choice: Choice): Extract<Choice, { readonly ok: false 
 
 /** What an act tells of a choice refused: the code, and from when the same may be asked again, where that is known. The
  *  rest is told by the quote. */
-export const unserved = ({ code, detail: { until } }: Extract<Choice, { readonly ok: false }>) =>
-  until == null ? refuse(code) : refuse(code, { askAgain: until });
+export const unserved = ({ code, detail: { until, leaves } }: Extract<Choice, { readonly ok: false }>) => {
+  const from = until ?? leaves?.ends;
+  return from === undefined ? refuse(code) : refuse(code, { askAgain: from });
+};
 
 const payerOf = (choice: Choice) => (choice.ok ? choice.chosen.payer : (choice.detail.payer ?? null));
 const recipientOf = (choice: Choice) => (choice.ok ? choice.chosen.recipient : (choice.detail.recipient ?? null));

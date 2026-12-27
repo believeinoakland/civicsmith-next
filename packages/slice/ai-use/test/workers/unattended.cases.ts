@@ -77,6 +77,7 @@ export const Cases = casesObject({
       const explored = await w.seam.chooseToExplore(await w.admit(w.scheduler), {
         ...{ account: own, act: "explore", question: QUESTION, asker: actor("fay"), project: null },
         room: { tokens: 100, calls: 1 },
+        reads: 0,
       });
       assert.deepEqual(refusedWith(explored, "unattended_ruled_out").ruledOut, said(own));
       const steps = [w.asked("fay"), w.asked("fay", AWAY)].map((asked) => ({ asked, times: 1 }));

@@ -59,6 +59,7 @@
 // | waiting | what it waited for | working: whether it may go on, and who pays, judged anew, and the step begun again |
 // | working | its bearer's hour over in the middle of a step | working, in a new stretch, the step begun again from what it found; it is no silence, and the run's bounds alone end it |
 // | working | what its AI was given may be read no more, or its account serves it no longer | working, in a new stretch, the step begun again |
+// | working | what is left of its step's room doesn't bear the next call | working, likewise, the account chosen anew by what that call sends; where that was done and the account bears it, the run has too little left itself, and ends for its bound of tokens |
 // | working | silence | working, in a new stretch, from what it found; the fourth time running, ended `no_sign_of_life` |
 // | working | a bound spent, or the end of its table | ended: what stands is checked and shown, and nothing more is proposed |
 // | not ended | `stopRun`, or its expunging | ended `stopped`: no answer of its AI's is taken from here |
@@ -98,7 +99,9 @@
 // searches it may take; once it is told of, each figure that was metered takes the place of what was held for it, and
 // where one is not stated what was held goes on counting, or a provider that states none would never spend the bound;
 // told of again only what was left unsaid counts. One that nobody tells of within an hour counts as made, with what
-// was held for it, and its cost is not known. A use of a tool counts before it goes to the door, one at a time, by
+// was held for it, and its cost is not known. Its account is told of each call: as it is told of here, first, so that
+// one it would not take is told again; and of one that nobody tells of, that what it took isn't known. While one may be
+// under way its step's room is not given back, whatever became of the run. A use of a tool counts before it goes to the door, one at a time, by
 // the worker's id for it, and the gate judges the bound without it. It is given back where a parser or the gate
 // refused it, its holder had the proposal, or the address was asked for before; not where the web refused or failed.
 // Pages count as they are read, so one answer may pass that bound.

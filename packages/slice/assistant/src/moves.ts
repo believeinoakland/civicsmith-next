@@ -118,7 +118,7 @@ export function move(state: State, tx: Transaction, n: number, did: RunEvent): O
   const stepId = at.step === "same" ? work.step : at.to === "between" ? null : state.drawn();
   runIn(
     tx,
-    sql`UPDATE ${WORK} SET state = ${at.to}, since = ${at.to === work.state ? work.since : now}, answer = ${answer}, stretch = ${begins ? state.drawn() : at.stretch === "goes_on" ? work.stretch : null}, begun = ${begins ? now : at.stretch === "goes_on" ? work.begun : null}, bearer_ends = ${at.stretch === "goes_on" ? work.bearerEnds : null}, taken_up = ${at.stretch === "goes_on" && work.takenUp ? 1 : 0}, step = ${stepId}, step_name = ${step?.step ?? work.stepName}, pass = ${step?.pass ?? work.pass}, did = ${did.event === "step_done" ? did.did : at.step === "first" ? null : work.did}, done = ${did.event === "step_done" ? work.step : begins ? null : work.done}, silences = ${at.silences === "none" ? 0 : at.silences === "kept" ? work.silences : work.silences + 1}, heard = ${now}, wait = ${did.event === "handed_over" ? written({ for: "estimate" }) : did.event === "waits" ? written(did.wait) : null}, hold = ${at.stretch === "goes_on" ? work.hold : null}, attended = ${did.event === "opened" ? now : work.attended}, moves_at = NULL, moves_to = NULL, chosen_again = 0 WHERE n = ${n}`,
+    sql`UPDATE ${WORK} SET state = ${at.to}, since = ${at.to === work.state ? work.since : now}, answer = ${answer}, stretch = ${begins ? state.drawn() : at.stretch === "goes_on" ? work.stretch : null}, begun = ${begins ? now : at.stretch === "goes_on" ? work.begun : null}, bearer_ends = ${at.stretch === "goes_on" ? work.bearerEnds : null}, taken_up = ${at.stretch === "goes_on" && work.takenUp ? 1 : 0}, step = ${stepId}, step_name = ${step?.step ?? work.stepName}, pass = ${step?.pass ?? work.pass}, did = ${did.event === "step_done" ? did.did : at.step === "first" ? null : work.did}, done = ${did.event === "step_done" ? work.step : begins ? null : work.done}, silences = ${at.silences === "none" ? 0 : at.silences === "kept" ? work.silences : work.silences + 1}, heard = ${now}, wait = ${did.event === "handed_over" ? written({ for: "estimate" }) : did.event === "waits" ? written(did.wait) : null}, hold = ${at.stretch === "goes_on" ? work.hold : null}, attended = ${did.event === "opened" ? now : work.attended}, moves_at = NULL, moves_to = NULL, chosen_again = 0, reads = ${at.step === "again" || at.step === "same" ? work.reads : null} WHERE n = ${n}`,
   );
   runIn(tx, sql`UPDATE ${RUN} SET moved = ${now} WHERE n = ${n}`);
   return accept(must(found(state, n), "a run that moved"));
@@ -196,7 +196,7 @@ function readingOver(state: State, tx: Transaction, run: Run, work: Work, end: C
   owe(tx, run, now, "proposals", null);
   runIn(
     tx,
-    sql`UPDATE ${WORK} SET state = 'between', since = ${now}, stretch = NULL, begun = NULL, bearer_ends = NULL, taken_up = 0, step = NULL, step_name = NULL, pass = 1, did = NULL, done = NULL, silences = 0, wait = NULL, hold = NULL, moves_at = NULL, moves_to = NULL, chosen_again = 0 WHERE n = ${run.n}`,
+    sql`UPDATE ${WORK} SET state = 'between', since = ${now}, stretch = NULL, begun = NULL, bearer_ends = NULL, taken_up = 0, step = NULL, step_name = NULL, pass = 1, did = NULL, done = NULL, silences = 0, wait = NULL, hold = NULL, moves_at = NULL, moves_to = NULL, chosen_again = 0, reads = NULL WHERE n = ${run.n}`,
   );
 }
 

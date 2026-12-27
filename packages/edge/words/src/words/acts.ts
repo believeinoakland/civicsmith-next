@@ -257,7 +257,7 @@ export const ACTS = {
   invite_through_website: ["Join through the website", "A link is made for you, which lets you join once."],
   invite_to_project: ["Invite to this project", "The member can join by their own act."],
   join_project: ["Join this project", "You take part from now on, and its members see you."],
-  leave_as_owner: ["Step down as owner", "You stay in the project as a member."],
+  leave_as_owner: ["Stand down as owner", "You leave the project too. An owner can invite you again."],
   propose_administrator: ["Propose an administrator", "Every administrator has to agree."],
   reactivate_member: [
     "Make active again",

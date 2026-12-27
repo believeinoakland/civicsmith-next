@@ -1,5 +1,5 @@
 // Imports and their readings as a call is told them, and the rows of one reading.
-import { holdersOf, type InformationId } from "@civicsmith/intake-capture";
+import type { InformationId } from "@civicsmith/intake-capture";
 import { keptFrom } from "@civicsmith/intake-text";
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
@@ -31,11 +31,14 @@ import { turnOf, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 
-/** Which documents the words of a reading's files can come from: each that a reading of the same part of the register, or
- *  of the same bytes, was read from or keeps rows in, whichever import it was for, and each that holds the bytes of one of
- *  these. What the package can't know of is told at `ImportReading`. */
-function wordsFrom(state: State): (run: Run) => Iterable<string> {
-  const { registers, capturing } = state.given;
+type Words = Parameters<ReturnType<typeof keptFrom>>;
+/** What `keptFrom` is asked of the words of a reading's files: each file that a reading of the same part of the register,
+ *  or of the same bytes, came to, whichever import it was for, by its digest, which stands for every document that has it
+ *  or had it; each that such a reading was read from, by itself and what it came out of, since it may have more in it than
+ *  the file and one that stopped has no digest; and each that keeps its rows. What the package can't know of is told at
+ *  `ImportReading`. */
+function wordsFrom(state: State): (run: Run) => Iterable<Words> {
+  const { registers } = state.given;
   const all = state
     .rows(
       sql`SELECT r.run, r.register, r.document, f.part, CASE WHEN json_extract(f.got, '$.bytes') > 0 THEN json_extract(f.got, '$.sha256') END AS sha256 FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run`,
@@ -46,8 +49,8 @@ function wordsFrom(state: State): (run: Run) => Iterable<string> {
       part: JSON.stringify([row.register, row.part]),
       sha256: textOrNull(row.sha256),
     }));
-  const known = new Map<string, readonly string[]>();
-  const once = (key: string, asks: () => readonly string[]): readonly string[] => {
+  const known = new Map<string, readonly Words[]>();
+  const once = (key: string, asks: () => readonly Words[]): readonly Words[] => {
     const found = known.get(key) ?? asks();
     known.set(key, found);
     return found;
@@ -58,12 +61,13 @@ function wordsFrom(state: State): (run: Run) => Iterable<string> {
     for (const one of all) {
       const { sha256 } = one;
       if (!parts.has(one.part) && (sha256 === null || !bytes.has(sha256))) continue;
-      if (one.from !== null) yield one.from;
+      if (one.from !== null) yield [one.from, "above"];
       yield* once(one.run, () =>
-        keptOf(registers, one.run as ReadingId).files.flatMap(({ document }) => (document === null ? [] : [document])),
+        keptOf(registers, one.run as ReadingId).files.flatMap(({ document }) =>
+          document === null ? [] : [[document] as const],
+        ),
       );
-      if (sha256 !== null)
-        yield* once(sha256, () => holdersOf(capturing, sha256 as Sha256Hex).map(({ document }) => document));
+      if (sha256 !== null) yield [{ file: sha256 as Sha256Hex }];
     }
   };
 }
@@ -77,7 +81,7 @@ function keptOfCall(state: State, ctx: CallContext): Kept {
   let from: ReturnType<typeof wordsFrom> | null = null;
   return (run) => {
     from ??= wordsFrom(state);
-    for (const document of from(run)) if (keptIn(document) !== null) return true;
+    for (const asked of from(run)) if (keptIn(...asked) !== null) return true;
     return false;
   };
 }

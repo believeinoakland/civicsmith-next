@@ -44,6 +44,7 @@ const explore = async (w: World, account: AiAccountId, change: object = {}) =>
     asker: null,
     project: null,
     room: { tokens: 100, calls: 1 },
+    reads: 0,
     ...change,
   });
 const setting = (w: World, session: string, account: AiAccountId, exploring: Exploring) =>

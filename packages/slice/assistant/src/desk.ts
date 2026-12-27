@@ -19,11 +19,11 @@ import { searchBy } from "@civicsmith/slice-run-web";
 import { recordProduct } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { tellable } from "./asking.ts";
-import { asHeld, calledAs, callsIn, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
+import { asHeld, calledAs, callsIn, givesBack, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
 import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
-import { choosesAgain, comes, type Entered, ends, enters, stillAt } from "./entering.ts";
+import { choosesAgain, comes, type Entered, ends, enters, hasNoRoom, stillAt } from "./entering.ts";
 import { move } from "./moves.ts";
 import { directed } from "./openings.ts";
 import { carryOn } from "./owed.ts";
@@ -151,7 +151,7 @@ async function orders(state: State, held: Held, { ctx, run }: Entered): Promise<
   }
   await bringsToStep(state, ctx, run);
   // The room of the step before is given back first, so that a run is not kept from its own.
-  if (work.hold !== null) state.given.accounts.end(work.hold);
+  if (work.hold !== null) givesBack(state, work.hold);
   const choice = await chooses(state, ctx, run, attended(state, run));
   if (!("chosen" in choice)) {
     await comes(state, ctx, held, step, choice);
@@ -330,16 +330,16 @@ async function leave(state: State, held: Held, call: Parameters<Desk["leave"]>[1
         ? Math.max(left.web, 0)
         : 0;
   // Weighed with nothing awaited before it is kept, so that two calls at once don't each take the last of the room.
-  const fitting = state.given.accounts.fits(
-    hold,
-    asks.room,
-    callsIn(state, run, call.step)
-      .filter(({ id }) => id !== call.id)
-      .map(asHeld),
-    { reads, writes: Math.min(MOST_WRITTEN, leaves), searches: wantsSearches, opens: opening !== null },
-  );
+  const others = callsIn(state, run, call.step).filter(({ id }) => id !== call.id);
+  const fitting = state.given.accounts.fits(hold, asks.room, others.map(asHeld), {
+    reads,
+    writes: Math.min(MOST_WRITTEN, leaves),
+    searches: wantsSearches,
+    opens: opening !== null,
+  });
   if (!fitting.ok) {
-    await choosesAgain(state, ctx, held, run, { code: "room_taken" });
+    if (fitting.code === "room_taken") await hasNoRoom(state, ctx, held, run, { reads, tookSome: others.length > 0 });
+    else await choosesAgain(state, ctx, held, run, { code: "room_taken" });
     return HALT;
   }
   const { writes: mostWritten, searches: mostSearches } = fitting.value;
