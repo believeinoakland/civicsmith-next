@@ -259,6 +259,9 @@ export const READ_AS: Readonly<
   "slice/contradiction": {
     refusal: ["QuoteAbsent", "SideUnknown", "SidesOne"],
   },
+  "slice/determinations": {
+    determinations: ["ComparisonShown", "DeterminationsSought"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",
@@ -612,7 +615,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/patterns",
   ],
-  not_an_office: ["slice/determinations", "slice/norm-answers", "substrate/obligations"],
+  not_an_office: ["slice/norm-answers", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_held: ["slice/determinations"],
@@ -704,7 +707,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/ties",
     "substrate/time",
   ],
-  question_not_open: ["slice/determinations", "slice/norm-answers"],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
   reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],

@@ -200,10 +200,19 @@ const working = (asked: Asked<Id<string>>): Worked | null => {
 
 /** What a thing proposed would add, for a trial that writes nothing. */
 export type Trial = (rows: Rows) => Rows;
-/** What the evidence shows now, by what counts in the project. */
+/** What the evidence shows now, by what counts in the project. It turns on nobody's sight, so it is found again whoever
+ *  asks (`Found`); by what may go, or with what is only tried, it is another. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
-  return workedNow(state, within, pair, trial ?? ((rows) => rows));
+  const call = within ?? state.within;
+  const alone = state.apart();
+  const own = call === null || call === state.given.whole() ? alone : state;
+  if (trial !== undefined || state.mayGo !== null) return workedNow(own, within, pair, trial ?? ((rows) => rows));
+  // It holds more than plain data, so `onceIn` can't take it.
+  const key = `held working ${canonicalJson(pair as unknown as JsonValue)}`;
+  const held = (alone.found?.get(key) as Working | undefined) ?? workedNow(own, within, pair, (rows) => rows);
+  alone.found?.set(key, held);
+  return held;
 }
 function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
   const rows = trial(rowsOf(state, pair));

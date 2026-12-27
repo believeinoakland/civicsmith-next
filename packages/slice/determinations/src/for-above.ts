@@ -3,11 +3,11 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { eyesOn, wholeEyes } from "./eyes.ts";
+import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
 import { determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
-import { markOf } from "./reading.ts";
+import { heldShown, markOf } from "./reading.ts";
 import { isOurs } from "./spelling.ts";
 import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -34,10 +34,21 @@ export const figureNow: typeof C.figureNow = (handle, ctx, project, from, stood)
     pin: figurePin(state, from),
   });
 };
-export const breachStands: typeof C.breachStands = (handle, determination: Id<string>) => {
+export const breachStands: typeof C.breachStands = (handle, determination: Id<string>, within) => {
   const state = State.of(handle);
   const kept = determinationKept(state, determination);
-  return kept === null ? null : breachStandsOf(state, kept);
+  return kept === null ? null : breachStandsOf(state, kept, within ?? null);
+};
+export const determinationsSeen: typeof C.determinationsSeen = (handle, ctx, ids) => {
+  const state = State.of(handle);
+  return ids.map((id) => determinationSeen(state, ctx, id) !== null);
+};
+export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids) => {
+  const state = State.of(handle);
+  return ids.map((id) => {
+    const seen = determinationSeen(state, ctx, id);
+    return seen === null ? null : heldShown(seen.eyes, seen.kept);
+  });
 };
 
 // ---- for a case, which may ask in turn ----

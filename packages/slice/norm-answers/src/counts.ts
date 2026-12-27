@@ -9,18 +9,18 @@ import { onceIn } from "./once.ts";
 import { idOf, type State } from "./state.ts";
 
 /** Whether a document counts in a project: it is held and in use, and every member may see it, or it is limited to
- *  projects of which this is one. What another project's limit is, or that there is one, is told to nobody. */
+ *  projects of which this is one. What another project's limit is, or that there is one, is told to nobody: so whoever says which
+ *  documents may go is asked last, and of none that doesn't count here. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 export const countsHere = (state: State, within: CallContext | null, project: string, document: string): boolean =>
-  state.mayGo?.(idOf(document)) !== false &&
   onceIn(state, within, `held counts ${project} ${document}`, () => {
     const { record, stances, text, whole } = state.given;
     const id = idOf(document);
     if (!heldAndVisible(record, whole(), id).ok) return false;
     if (textsHeld(text, whole(), [id])[0] === "held") return false;
     return openToAll(stances, id) || wholeRestriction(record, id)?.includes(idOf(project)) === true;
-  });
+  }) && state.mayGo?.(idOf(document)) !== false;
 /** Whether a document is gone for good, by an expunging or a purge, and not only held out of use or limited since. */
 export const isGone = (state: State, document: string): boolean =>
   !heldAndVisible(state.given.record, state.given.whole(), idOf(document)).ok;
@@ -31,6 +31,19 @@ export const allCount = (
   project: string,
   documents: readonly string[],
 ): boolean => documents.every((document) => countsHere(state, within, project, document));
+/** Whether whoever sees a project may be told of each of these, a document or a norm: it is open to every member, or
+ *  limited to that project alone. A member who sees one of the projects that a thing is limited to sees it; but the
+ *  assistant sees none that is limited to its own project and to another whose material is kept from AI, which may come to
+ *  be so at any time (`keptAway` of `kernel/ops`). */
+// canon:m3nb22 — A count is a disclosure
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export const tellsProject = (state: State, project: string, things: Iterable<string>): boolean =>
+  [...new Set(things)].every((thing) => {
+    const { record, stances } = state.given;
+    const limitedTo = wholeRestriction(record, idOf(thing));
+    return openToAll(stances, idOf(thing)) || (limitedTo?.length === 1 && limitedTo[0] === project);
+  });
 
 /** Who asks: the call, and how the project's gate lets it read. */
 export type Eyes = { readonly ctx: CallContext; readonly gate: ProjectGate };

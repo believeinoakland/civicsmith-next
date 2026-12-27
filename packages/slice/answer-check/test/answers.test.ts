@@ -501,6 +501,12 @@ test("a name that was read may be proposed by itself, and so may one thing with 
   for (const name of ["Mayor Took Bribes", "Corrupt Mayor Orr"]) assert.deepEqual(told(name), ["verdict_given"], name);
   for (const name of ["Mayor Tom Reed", "The Gift", "Payment To Lee Orr", "council lease"])
     assert.notDeepEqual(told(name), [], name);
+  // The words by which a question of a norm's list knows its answer answer nothing.
+  const form = { lookedFor: ["The motion was carried"] };
+  const list = [answered({ norm: { answers: [{ question: "vote", form, reads: null }] } })];
+  assert.deepEqual(checkProposed(["The motion was carried."], { read: list, contacts: finder, accuses }), [
+    "rests_on_nothing",
+  ]);
   // A cell is cut from its line, and is there or isn't.
   const table = document("DOC-table", "Police services 400,000 350,000\nPaid to Acme 9,000");
   const cell = (words: string) => checkProposed([{ cell: words }], { read: [table], contacts: finder, accuses });

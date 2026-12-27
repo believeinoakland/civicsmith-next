@@ -10,6 +10,10 @@ type Told =
   | "findings"
   | "norms"
   | "note"
+  | "not_live"
+  | "not_stated"
+  | "withheld"
+  | "not_publishable"
   | "question"
   | "questions"
   | "reason"
@@ -29,8 +33,8 @@ type Met = Codes<
   | At<Determinations.FindingAsked, "from">
   | Determinations.NormOutcome
   | At<Determinations.NormShown, "outcome">
-  | At<Determinations.RowAsked, "reading">
-  | At<Determinations.Row, "reading">
+  | At<Determinations.RowCompared, "reading">
+  | "below_benchmark"
   | Determinations.Unsettled
   | Determinations.Stirred
   | At<Determinations.Standing, "is">
@@ -42,15 +46,15 @@ export const determinations = vocabulary<Met | Told>()({
   held: "On a finding of a case being prepared",
   accepted: "On another team's finding that your team accepted",
 
-  compliant: "The rule was kept",
-  noncompliant: "The rule was broken",
-  unclear: "Unclear",
+  compliant: "The rule was followed",
+  noncompliant: "The rule was not followed",
+  unclear: "Undetermined",
   undetermined: "Undetermined",
 
   aligns: "What was done meets what is required.",
   diverges: "What was done departs from what is required.",
   open: "It isn't settled yet how the two sit.",
-  below_benchmark: "What was done falls short of a rule that a member declared a benchmark for the office.",
+  below_benchmark: "What was done differs from a rule that a member declared a benchmark for the office.",
 
   live: "Stands",
   superseded: "A later determination took its place",
@@ -60,13 +64,15 @@ export const determinations = vocabulary<Met | Told>()({
   acceptance_ended: "The acceptance of another team's finding ended, or began anew.",
   acceptance_unread: "The acceptance of another team's finding can't be read right now.",
   edition_withdrawn: "A published edition it rests on was withdrawn.",
-  norm_moved: "A rule it names was found not to apply to the act, or was changed more than once since.",
   finding_reopened: "A question it rests on was reopened, or something under it changed.",
   norm_reads_otherwise: "Something about whether a rule it names applies changed.",
   event_moved: "The act was placed at another date, or who took part in it was corrected.",
   piece_moved: "A passage it cites is no longer in the newest copy of its document.",
   figure_moved: "A figure it rests on has changed.",
   flagged: "Something it cites has changed.",
+  outcome_moved: "What the evidence shows of a rule changed.",
+  list_corrected: "A release corrected the list of questions of a rule.",
+  held_unread: "Your team holds a document on this act that nobody has looked at for a question.",
   expunged: "Removed for good",
   source: "Withheld, since it would tell of a source",
 
@@ -85,6 +91,11 @@ export const determinations = vocabulary<Met | Told>()({
   why: "Why",
   withdrawn: "The edition was withdrawn.",
   newer_edition: "The case has a newer edition.",
+
+  not_live: "The determination doesn't stand now.",
+  not_stated: "Civicsmith states no outcome of this rule.",
+  withheld: "Something it rests on is withheld from you.",
+  not_publishable: "It rests on something that can't be published here.",
 });
 
 /** Whether another state of a figure is held, beside the one that a member named. */

@@ -45,6 +45,7 @@ import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from
 import { importedFindings } from "@civicsmith/slice-import";
 import { surfaceQuestion } from "@civicsmith/slice-inquiry";
 import { type LookGiven, readFrontier } from "@civicsmith/slice-looks";
+import { readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { accounts, selection } from "@civicsmith/slice-project-journal";
 import { projectBar, readStance, stances } from "@civicsmith/slice-project-stances";
 import { gapsOf, progressOf, readProject } from "@civicsmith/slice-projects";
@@ -166,11 +167,12 @@ export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGIN
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
   // A plain question, answered from what is held; and, for what a member asks to have made, what there is of it already.
-  // What a law said on a day is for the part that explains a rule.
+  // What a law said on a day, and what a duty is in full, is for the part that explains a rule. A determination read has
+  // how each question of its norms reads.
   ask: [
     ...[search, readText, readContent, heldDocument, subjectsNamed, readEntity, concerns, holderAt],
     ...[questions, readQuestion, strengthOf, readStance, readProject, alikeSteps, readAction, guidesInForce],
-    ...[determinations, readDetermination, readNorm, bindsAt, readObligation],
+    ...[determinations, readDetermination, readNorm, bindsAt],
     ...[readEvent, readFact, moneyOf, registers],
   ],
   // Words for a member's field, from what is held of what they write about.
@@ -202,7 +204,7 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[search, readText, readContent, heldDocument, compareCaptures, readEntity, holderAt, readEvent],
     ...[questions, readQuestion, restingOn, strengthOf, reevaluationOf, noticedFindings, readCandidate, comparisonFrom],
     ...[readStance, readProject, gapsOf, progressOf, steps, alikeSteps, readCalculation, readFact],
-    ...[determinations, readDetermination, readNorm, normsIn, bindsAt, inForceAt, readProvision],
+    ...[determinations, readDetermination, readNormAnswers, readNorm, normsIn, bindsAt, readProvision],
     ...[readObligation, occurrencesOf, readAction, correspondence, clocks, readOutgoing, procedureGuides],
   ],
   // All that a project found and did, and what of it was published before.
@@ -220,7 +222,8 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ],
     ...[questions, readQuestion, restingOn, strengthOf, versionsOf, readVersion, stances, readStance, projectBar],
     ...[readProject, progressOf, gapsOf, selection, accounts, readLens, readDraft, readCandidate, reevaluationOf],
-    ...[determinations, readDetermination, readNorm, bindsAt, readProvision, readJudgment, readProceeding],
+    ...[determinations, readDetermination, readNormAnswers, readNorm, bindsAt, readProvision, readJudgment],
+    ...[readProceeding],
     ...[readObligation, occurrencesOf, readFact, readCalculation, calculationsOf, readEvent, timeline],
     ...[actions, readAction, correspondence, readOutgoing, listCases, readCase, importedFindings],
   ],

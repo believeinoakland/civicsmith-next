@@ -1558,8 +1558,8 @@ export const REFUSALS = {
     "Make it again, and choose the new one.",
   ],
   cause_of_no_breach: [
-    "A cause is given, and no rule is found broken for it to explain.",
-    "Leave the cause out, or look again at what you found.",
+    "A cause is given, and as far as you can see the evidence doesn't show of any rule that it was not followed.",
+    "Leave the cause out until it does.",
   ],
   already_carried: ["This waits for the case's next edition already.", "There is nothing more to do."],
   carried_unknown: [
@@ -1694,14 +1694,6 @@ export const REFUSALS = {
     "Judge the act anew first. A breach that was cured was one, and ends with the rules kept again.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
-  norm_binding_undetermined: [
-    "Whether this rule binds the office can't be told, so nothing can be found to break it.",
-    "Settle with the rule whether it binds the office, or find the outcome unclear.",
-  ],
-  norm_not_binding: [
-    "A member declared this rule a benchmark for the office, and nothing recorded says that it binds it: the office can be compared with it, and can't be found to break it.",
-    "If it does bind the office, first record what makes it so. Or choose a rule that binds it, or find another outcome.",
-  ],
   norm_not_in_force: [
     "This rule was not in force on the day of the act.",
     "Choose the version that was, or check the date of the act.",
@@ -1748,11 +1740,6 @@ export const REFUSALS = {
   question_not_open: [
     "This question is no longer open: it was answered, set aside or divided.",
     "Reopen it, or ask another.",
-  ],
-  questions_missing: ["The outcome is unclear, and no question is named that would settle it.", "Name or ask one."],
-  rows_missing: [
-    "Nothing sets what this rule requires beside what was done.",
-    "Add at least one comparison to each rule. One you find kept or broken needs a passage or a calculation that shows what was done.",
   ],
   unit_differs: [
     "This figure is in another unit or currency than the part, or says none.",

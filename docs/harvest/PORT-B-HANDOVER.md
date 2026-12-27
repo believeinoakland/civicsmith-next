@@ -1,47 +1,53 @@
-# Port B #9's page (27 December 2026, 14:10 UTC)
+# Port B: where it stands (27 December 2026, 15:00 UTC)
 
-Port B #9 is `session_018BhcefDbNabu8zzAyrveSu`. Arch #19 is `session_018BhceeGP2Sd29aP4oaY5Tx`: it assigns, orders the merges, makes the folds, gives the item numbers. Port #29 has the main chain. This page is brought up to date at each merge: it is enough to go on from GitHub alone.
+For a session that starts afresh with nothing but this repository. **No new work is begun; what is started is finished.** Port B #9 is `session_018BhcefDbNabu8zzAyrveSu`. Arch (#19, `session_018BhceeGP2Sd29aP4oaY5Tx`; Arch #20 follows it) assigns, orders the merges, makes the folds, gives the item numbers; the main chain's page is [`HANDOFF.md`](HANDOFF.md). What one needs of the other goes through Arch.
 
-**Bob is away** (since 05:20 UTC): go on by your own recommendation; what is his goes into the viewer with "Do you agree, Bob?". At half your context: take nothing new, push or merge all, write the handover, start the next session with its prompt and this rule in it, stop.
+Notes stand on branch **claude/port-b9-scratch**: `<x>` below is its folder `scratch/port-b9/units/<x>/`, and `left.md` there is read first. Heads are of 15:00 UTC: read them again with `git ls-remote origin 'refs/heads/claude/*'`.
 
-**On main** from Port B #8: 1079, 1081, 1085, 1094, 1089 (an occurrence rests on its source's force), 1096 and 1100 (what a run proposes is its project's). Of the main chain since: 1088, 1099. Questions raised, decided meanwhile as their text says: `qg10p41t7`, `qs9wxebng`, `qfahwq7eq`.
+On main from Port B #9: 1102, 1103; before it, 1097 (`substrate/analysis-proposals`) and all that Port B #8 had open.
 
-## Open
+## To be landed, in this order
 
-| What | Branch, notes | State |
-|---|---|---|
-| `substrate/analysis-proposals` cut out of substrate/analysis (`n58czv8kk`, `nwd92j0qk`) | claude/sm-b8-analysis, **1097** | **Port B #8 lands it: leave it alone** unless it hands it over. Then tell Arch: `vq7txc` and `fahg3b` go off substrate/analysis, `mm1ddk` stays with both |
-| The assistant (jobs J2 and J4) | claude/sm-b9-aide, its mends on claude/sm-b9-aide-mends; units/b9-aide | read blind (read-j1, read-j2). The mends go into sm-b9-aide, main in, then the pull request |
-| Its panel, `ui/ai` | claude/sm-b9-panel; units/b9-panel | written and read blind (read-new.md), mends on the branch; lands after the assistant |
-| Like cases and held-to, brought in line with 1089 | claude/sm-b9-like; units/b9-like | contracts and pages only, no pull request |
+Code waits until **1104 (3b-3) and then 8a are on main and Arch says so**. Tell Arch of each landing.
 
-## Yours, in this order
+| | Branch, head | Done and read | Left |
+|---|---|---|---|
+| 1. **The assistant,** without the tools for plans (`slice/assistant`, jobs J2, J4) | claude/sm-b9-aide, `b91b54347`; main `0aaa0eb79` and claude/sm-b9-aide-mends are in it. `b9-aide`, `b8-aide` | Written. Read blind by two; the mends read, and mended, by others, the check of answers by one more | The pull request, being made ready now: is one open for the branch? If not: `quotes` for `proposeReading`; how a step is worded so that it passes, in the purpose of `propose_step`, never in the 23 rules; no proposal by `suggestHeldCapture` where `takenUp` (`nw7skqnmt`); the description (b8-aide/pr.md, with b9-aide/mends-left.md); the notices of b8-aide/notices. When it opens, write to Arch for the fold of `thntxt`, which goes with it (b9-aide/fold.md, once written). **No real AI call, in no test** |
+| 2. **Its panel,** `ui/ai` | claude/sm-b9-panel, `6b09c7ecb`. `b9-panel` | Written. Read blind, then by a second pair of eyes; all mended: its reading is over | At its landing, as left.md lists: main with the assistant in (one conflict, `app/plane` src/tools.ts: the assistant's text); `later` lists the payer's other accounts too; no pair or candidate is offered to be handed over; `pnpm check` of ui/ai, ui/shell, ui/interface, edge/words. Closes `n5p8nhefa`, `ncskeafaj`, `nm4b11g1f` |
+| 3. **A reason takes no draft's mark,** in `slice/aspirations`, `understanding`, `litigation-holds`, `filing-templates`, `counsel-packets` | claude/sm-b9-marks, `9e25907b1`. `b9-marks` | Written, main in it; description in pr.md. **Read by nobody but its writer** | One blind reading, then the pull request. Closes `nbybnb9w6`, `nb87acfzv`, `np3apf9n9`, `nr4ttbx68`, `nh214thsc` |
 
-1. **The panel of the assistant, `ui/ai`:** merge claude/sm-b9-aide with its mends in; `later` lists the payer's other accounts too (units/b9-panel/account.md, for-assistant.md). Job 4 (paper.md) waits for claude/br-3b3 (`NormShown.says`) and ui/matter. Land once the assistant is on main, with the notices of paper.md D. The fold on `jyarfw` is made (`cqezpvp25`).
-2. **The assistant:** finish as units/b9-aide/left.md says. By Arch's word it lands first, without the tools for plans, on these conditions: it carries no open flaw of its own that day, what follows stands on it as notices naming their units, and the main chain goes first where both are ready. `thntxt` is folded by Arch with that pull request: write to it then. Paper: units/b8-assistant/paper.md; what every worker reads: runs/b8-assistant-common.md. **No real AI call, in no test.**
-3. **What follows the assistant:** the tool of substrate/analysis-proposals with its three kinds of work (units/b8-analysis/left.md; once 1097 is in, `proposeToAnalysis` takes `quotes: ["words"]`), job J6 after 3b-3, `nw7g5vgd9` after the assistant (Arch assigns it).
-4. **`slice/plans` job B, then `slice/plan-replies` job C2 with the assistant's plan parts** (claude/sm-b8-plans, -replies, -assistant, stacked; left.md in units/b8-plans and units/b8-replies; units/b8-aide/plan-parts.md): once 3b-3, 3b-4, 8a and 8b are on main; Arch tells when. Take main in first. 1089 changes what `limitsOf` must count (`Rests.force`): its description says how. Workers read runs/b8-plans-common.md.
-5. **`slice/counsel-packets`, units B and C:** `nzeddt6dh` once 3b-3 and 8a are on main (some 20 lines), `n78cx7s93` once 9b is (some 100). `ui/action` must pass on a theory's `proposal` and take `removed` and `words_accuse`.
-6. **The call of `registerSentLetters`** in app/plane, a small pull request of its own (`n3127b7gv`), once the main chain's job 8a is on main ([`b7-breach.md`](../engineering/slices/port/owed/b7-breach.md)). ui/action isn't on main and has its own four: `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`.
-7. **Like cases and held-to** (claude/sm-b9-like): contracts written, read and folded (items 1057, 1058); no code before the main chain's packages are in (item 954). Unit 2's builder adds a member's kept match to `EventOutside`, as `NotOwed` has it (decided). Each of the four new packages gets its CLAUDE.md at the start of its unit: until then `package-keys --check` fails. B9 of units/b8-like/arch-all.md goes with unit 13. When the units begin, tell Arch which package implements which of the ten rules (units/b9-like/left.md has the table).
-8. **`nnnrew9xp`,** closed days, waits for Bob's answer to `qanphsb1e` (units/b7-days/report.md).
+## Paused or not begun: they stay as they are
 
-The main chain's, not to be touched: slice/determinations, breach-effects, norm-answers, action-keeping, action, escalation, action-dates, filings, case-checks, success-records, substrate/organisations. Beyond the list, only what Arch assigns. Not Port B's now: `n7jbxzpjs`, `nw7g5vgd9`, `n33c4cax9`, `n72a0thfv`.
+Nothing here is begun without Arch's word. The order is that of the list.
+
+1. **The tool of `substrate/analysis-proposals`** with its three kinds of work (`b8-analysis`): not begun; `app/plane` alone. Waits for the assistant.
+2. **Job J6,** the rebuild's part of the assistant: `readNormAnswers`, `askForMissing`, what 3b-3 changed in a comparison (`b8-assistant`): not begun; `app/plane` alone. Waits for the assistant and 3b-3.
+3. **`nw7g5vgd9`:** what waits for the owner of an AI account is in no queue (`slice/ai-use` `aiAttention`; the notice says how to mend it): not begun. Waits for the assistant; Arch says whose it is.
+4. **`slice/counsel-packets`, units B and C** (`b8-packets`): not begun. B, `nzeddt6dh`, some 20 lines: waits for 3b-3 and 8a, and goes before plans if it can. C, `n78cx7s93`, some 100: waits for 9b. `ui/action` must pass on a theory's `proposal` and take `removed` and `words_accuse`.
+5. **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`). Job A is done, and read by nobody but its writer; what was there before it was read blind by two. Job B, one worker, waits for **3b-3, 3b-4, 8a and 8b**; then A and B are read blind together, in two halves. Main comes in first, with two conflicts in `substrate/obligations`: by 1089 `limitsOf` must count `Rests.force`. With B goes the flaw `n35xa0x9b`: a reason takes no draft's mark, as claude/sm-b9-marks does it.
+6. **`slice/plan-replies`,** claude/sm-b8-replies, `347977f77`, on top of plans (`b8-replies`). C1 is done; what was there before it was read blind by one. C2 is small, in the tests. Waits for plans on main.
+7. **The assistant's plan parts:** claude/sm-b8-assistant, `7feb300b0`, is never landed. Whoever lands plan-replies takes them from it by the list b8-aide/plan-parts.md, once the assistant is on main.
+8. **The call of `registerSentLetters`** in `app/plane` (`n3127b7gv`; `b7-breach`): not begun; a small pull request of its own. Waits for 8a, and for `nv6r4x9fw` in `slice/action-dates`, which HANDOFF.md gives to 8c: see that it and `n58w9e95y` are closed. `ui/action` isn't on main and has its own four: `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap`, `nnz21vspy`.
+9. **Like cases and what a government is held to:** claude/sm-b9-like, `f632a8ccf` (`b9-like`, `b8-like`): words only, contracts and pages, read and folded (items 1057, 1058), in line with 1089. No code before the main chain's packages are in (item 954). Each of its four new packages gets its CLAUDE.md as its unit begins: until then `package-keys --check` fails there. Unit 2 adds a member's kept match to `EventOutside`, as `NotOwed` has it. Then tell Arch which package implements which of the ten rules (the table in left.md). B9 of b8-like/arch-all.md goes with unit 13.
+10. **`nnnrew9xp`,** closed days of offices (`b7-days`): waits for Bob's answer to `qanphsb1e`.
+
+The main chain's, not to be touched: slice/determinations, breach-effects, norm-answers, action-keeping, action, escalation, action-dates, filings, case-checks, success-records, substrate/organisations. Not Port B's now: `n7jbxzpjs`, `n33c4cax9`, `n72a0thfv`.
+
+Questions of Port B that wait for Bob in the viewer, decided meanwhile as their text says: `qg10p41t7`, `qs9wxebng`, `qfahwq7eq`, `qvd0sm1xw`, `q3gmgt43r`, `qggegaq87`, `qanphsb1e`. What is his is raised there with "Do you agree, Bob?".
 
 ## How it is run
 
-- Take the runs over as [`HANDOFF.md`](HANDOFF.md) says, from **claude/port-b9-scratch**, folder scratch/port-b9/ (`units/` straight into `S/p19`, the rest into `S/p18`); replace `/tmp/claude-0/s/759362597751/scratchpad` and `session_018BhcefDbNabu8zzAyrveSu` by yours, but not in todo-*.md nor in this page; in save.sh the branch and folder; in push.sh and tree-new.sh `sm-b9-` by yours; saveloop.sh by setsid; pnpm-limit-b5.sh to /root/.local/bin/pnpm. What happened, newest last: runs/todo-port-b9.md.
-- **Arch's rule:** before a pull request with code merges, if code came onto main since its ci ran, main is taken in and ci runs again. `runs/land6.sh <pr> <ids>` does it, one at a time, in the background; `runs/after6.sh <first> <pr> <ids>` queues the next of our own; behind one of the main chain, `runs/behind6.sh <first> <pr> <ids>`, which lands nothing and says so if the first fails. Start land6.sh a minute after a push: at once, it reads the old commit's failure.
-- runs/worker.md is named first in every prompt. At most five workers at once. runs/ctx.sh tells the context of all.
-- Canon folds are asked of Arch, never made. Each pull request a worker opens subscribes this session: unsubscribe at once.
+- **Take the runs over** from claude/port-b9-scratch, folder scratch/port-b9/, into your scratch folder S: `units/` to `S/p19`, the rest to `S/p18`. Replace `/tmp/claude-0/s/759362597751/scratchpad` and `session_018BhcefDbNabu8zzAyrveSu` by yours, but not in todo-*.md; in save.sh the branch and folder; in push.sh and tree-new.sh `sm-b9-` by yours. Start saveloop.sh by setsid, and put pnpm-limit-b5.sh at /root/.local/bin/pnpm. What happened, newest last: runs/todo-port-b9.md. Not saved: files that end in .diff or .ts.
+- **Arch's rule of merges:** before a pull request with code merges, if code came onto main since its ci ran, main is taken in and ci runs again. `runs/land6.sh <pr> <notice ids>` does it, one at a time, in the background, and closes the notices; `runs/after6.sh <first> <pr> <ids>` queues the next of our own; behind one of the main chain, `runs/behind6.sh <first> <pr> <ids>`, which lands nothing, and says so, if the first fails. Start land6.sh a minute after a push: at once, it reads the old commit's failure.
+- runs/worker.md is named first in every worker's prompt. At most five at once. runs/ctx.sh tells the context of all.
+- Canon folds are asked of Arch, never made. A pull request that a worker opens may subscribe the session: unsubscribe at once.
 
 ## Learned here
 
 - **Redaction is mended by construction** (Arch): a copy holds only what the reader reached and judged; the rest is left out, or the file refused with its reason. A refusal is the lesser harm.
-- **The canon joins a new flaw notice into an open one on the same item:** look, before a notice is closed at a merge, whether others stand in it. So raise what waits for a later unit on another item than an open flaw.
-- Large mends after a blind reading need a second pair of eyes: in 1045 they found as much again.
-- **Where reader after reader finds faults in what is kept and what is taken, one rule and a table of states replace the patches,** and the code is held against it: it ended the series in 1085 and 1089, and ui/ai has such a table.
-- A slice's test world that doesn't store each call's writes before the next (`apart`, as in slice/escalation) runs past 30 s in `ci` alone.
-- A package whose contract stands at 99,9xx bytes (organisations, time, contradiction, money, norms, intake/text, datasets) takes no more words: shorten first.
-- The branches claude/six-counsel-packets, six-plans and six-plan-replies are history: the work goes on in claude/sm-b8-packets, -plans and -replies.
-- A branch stacked on packages that wait is landed without them by taking its files onto a new branch from main, not by a merge.
+- **The canon joins a new flaw notice into an open one on the same item:** before a notice is closed at a merge, look whether others stand in it; raise what waits for a later unit on another item.
+- Large mends after a blind reading need a second pair of eyes: they have found as much again.
+- **Where reader after reader finds faults in what is kept and what is taken, one rule and a table of states replace the patches,** and the code is held against it: so in 1085, 1089 and `ui/ai`.
+- A test world that doesn't store each call's writes before the next (`apart`, as in slice/escalation) runs past 30 s in `ci` alone.
+- A contract at 99,9xx bytes (organisations, time, contradiction, money, norms, intake/text, datasets) takes no more words: shorten first.
+- A branch stacked on packages that wait is landed without them by taking its files onto a new branch from main, not by a merge. The branches claude/six-* are history.

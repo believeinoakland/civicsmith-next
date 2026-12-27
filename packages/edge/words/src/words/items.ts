@@ -580,10 +580,14 @@ export const ITEMS = {
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
         "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
-      norm_moved:
-        "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
+  determination_outcome_moved: {
+    name: "What the evidence shows of a rule changed",
+    says: {
+      outcome_moved: "What the evidence shows of a rule has changed. Look at the determination again.",
     },
   },
   milestone_overdue: {
