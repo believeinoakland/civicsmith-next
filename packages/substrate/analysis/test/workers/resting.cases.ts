@@ -1019,8 +1019,8 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await read(w.ctx.ann), await read(w.ctx.bo)],
         [
-          [false, [minutes]],
-          [false, []],
+          ["undetermined", [minutes]],
+          ["undetermined", []],
         ],
       );
 
