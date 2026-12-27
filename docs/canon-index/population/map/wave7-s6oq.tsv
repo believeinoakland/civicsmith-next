@@ -119,7 +119,7 @@ docs/harvest/HARVEST-MAP.md	§6 item 53	Constrained endpoints	entered	9e8382,y34
 docs/harvest/HARVEST-MAP.md	§6 item 52	The producing team	entered	xvg0vd,vp9bes,km2fmf	Agrees; source rows recorded by earlier waves.
 docs/harvest/HARVEST-MAP.md	§6 item 51	The stewards	entered	y830vm,yqnja2,rj6nqb,2jatzk,d1nbkb,9p2ce6,dm1dw0	Agrees; source rows recorded by earlier waves.
 docs/harvest/HARVEST-MAP.md	§6 item 50	Gate 1	entered	nyh9e4,17dm6j,1rzmzs	Agrees; source rows recorded by earlier waves.
-docs/harvest/HARVEST-MAP.md	§6 item 49	The override and "send anyway"	entered	x4f8n3,wh5t51,5b700g	Agrees; source rows recorded by earlier waves.
+docs/harvest/HARVEST-MAP.md	§6 item 49	The override and "send anyway"	entered	x4f8n3,wh5t51	Agrees; source rows recorded by earlier waves. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/harvest/HARVEST-MAP.md	§6 item 48	Who takes part	entered	7bv7sp,n7m2m0,fbs21p,s58bp3,ce7cc6,w2wh7f,kd939c	Agrees: also recorded on DR12 (kd939c).
 docs/harvest/HARVEST-MAP.md	§6 item 47	How file safety is sequenced	same-as	fp0r7m,1a42tc	Not Bob's: settled by reading; restates item 7 (capture first, use gated on a verdict).
 docs/harvest/HARVEST-MAP.md	§6 item 46	Where the storage and scale design is	process		process: where the old storage design was found; not a ruling.
@@ -170,7 +170,7 @@ docs/harvest/HARVEST-MAP.md	§6 item 2	Declared bias	entered	07eemd	Agrees; sour
 docs/harvest/HARVEST-MAP.md	§6 item 1	The assistant	entered	4j877t,r615w4,b32evp	Agrees: recorded on the foundation principle and the two architecture rules.
 docs/specs/OPEN-QUESTIONS.md	part 1	Design Requirement 12: its two wordings, and the reading behind the new one	entered	kd939c,ce7cc6	Ruled by Bob through items 36 and 48; recorded on DR12 (kd939c). The old wording is recorded superseded on ce7cc6.
 docs/specs/OPEN-QUESTIONS.md	part 1	§1 Who takes part: administrators, project owners, sweeps	same-as	7bv7sp,s58bp3,ce7cc6,w2wh7f	Ruled "as recommended" as harvest map §6 item 48; the item is mapped and its entries carry it.
-docs/specs/OPEN-QUESTIONS.md	part 1	§2 The breach override and "send anyway"	same-as	x4f8n3,wh5t51,5b700g	Ruled "as recommended" as harvest map §6 item 49; the item is mapped and its entries carry it.
+docs/specs/OPEN-QUESTIONS.md	part 1	§2 The breach override and "send anyway"	same-as	x4f8n3,wh5t51	Ruled "as recommended" as harvest map §6 item 49; the item is mapped and its entries carry it. Superseded in part or whole by harvest map §6 item 995: the grounds for asserting a breach without a determination are retired.
 docs/specs/OPEN-QUESTIONS.md	part 1	§3 Gate 1's private answers and "transparent"	same-as	nyh9e4,17dm6j,1rzmzs	Ruled "as recommended" as harvest map §6 item 50; the item is mapped and its entries carry it.
 docs/specs/OPEN-QUESTIONS.md	part 1	§4 The stewards' power to withdraw shared services	same-as	yqnja2,rj6nqb,2jatzk,d1nbkb,9p2ce6,dm1dw0	Ruled "as recommended" as harvest map §6 item 51; the item is mapped and its entries carry it.
 docs/specs/OPEN-QUESTIONS.md	part 1	§5 The producing team	same-as	xvg0vd,vp9bes	Ruled "as recommended" as harvest map §6 item 52; the item is mapped and its entries carry it.

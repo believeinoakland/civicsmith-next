@@ -7,10 +7,6 @@ Mends the flaw notices `nvz918v73`, `nbh710tqp`, `nsrcm8z9f`, `n8rfyvhqh`, `naym
 - `ui/home`, "Owed by others", of `ui/feed`: an act that ends a to-do whose door is the general "resolve", and an item that tells a member of an invitation.
 - `ui/question`, "Owed by others": asking for the open suggestions of one question; an imported edition read by its own id; that a package of screens may import the types of `ui/feed`'s ops.
 
-## Owed by others
-
-- `slice/assistant`, not on `main` yet: its tools in `app/plane` (`src/tools.ts`) list `openSuggestedVersions` and `openStepProposals`, which now take `question` too. It gives the proposal's own `question` for the first, as it does for `openHypothesisProposals`, and `null` or the step's one question for the second.
-
 ## Must act
 
 - `ui/feed` `markItemsDone`, `takeBackDone`, `ResolvedShown`, `NotMarkedDone`, `ItemDone`, `ItemAnothers`, `ItemWith` -> none: new, and a new `item` on what was lately resolved; `ui/home` offers "Mark it done", "Mark them done" and "Bring back" here, and `edge/words` has their words.
