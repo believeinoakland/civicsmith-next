@@ -4,31 +4,34 @@ Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (
 
 | Contract | Bytes |
 |---|---|
-| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 33,086 |
-| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 33,120, then 40,022 |
-| `substrate/obligations`, by the same | 88,633, then 90,819; with what `claude/sm-b8-plans` adds, 93,084 (the diff applies there too) |
+| `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 35,783 |
+| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 33,120, then 40,446 |
+| `substrate/obligations`, by the same | 88,633, then 91,216; with what `claude/sm-b8-plans` adds, 93,481 (the diff applies there too) |
 
-The new contract type-checks. So does the diff with stand-ins for its three new functions; what broke then is named under "Who changes".
+A second reader has read both without the reasons below; what that changed is in them. The new contract type-checks. So does the diff with stand-ins for its three new functions; what broke then is named under "Who changes".
 
 ## Unit 1: rulings
 
 1. **One statement is one row: act, part, words, passage.** The parts are the reason, the decision, and a waiver's scope, conditions and end. *Why:* each needs its own passage, and "none stated" is wanted of each (a waiver with no end is a finding of its own).
-2. **What is said of a use is held of the event, not of the pair.** It is asked by power and event, and is there only while that link stands. *Why:* the reason belongs to the act; an act that uses two powers would hold it twice and be corrected once (rule 12), and `freezeUses` makes one row of it. *Tradeoff:* one letter that grants one thing and denies another needs two events.
+2. **What is said of a use is held of the event, not of the pair.** It is asked by power and event, and is there only while that link stands. *Why:* the reason belongs to the act; an act that uses two powers would hold it twice and be corrected once (rule 12), and `freezeUses` makes one row of it. *Tradeoff:* one letter that grants one thing and denies another needs two events, and so do two offices that each decide.
+   **What is said of an occurrence that an event set running is held of the duty and that event,** and not of the key alone (`ActHeld.startedBy`). *Why:* the key is made of the event's id, so a merge gives another, and the reason would read "not looked for" in silence.
 3. **An occurrence takes a reason, never a decision.** The page gave it both. *Why:* what came of an occurrence is its state, worked out from the record; a member who wrote an outcome there would say whether the rule was followed (990, 991). An office that excused somebody made a decision of its own, held as a use of that power. *Tradeoff:* such a decision must be linked as a use before its reason can be compared.
 4. **What the office did with a case is called its *decision*, not its outcome,** with codes of its own: granted, granted in part, denied, imposed, not imposed, other. The words stand beside it. *Why:* one word for both would sooner or later put them in one column.
-5. **"None stated" is a member's word on one document they read.** It gives way, at the read, to a statement from any document the call sees. "Not looked for" is what a part reads where nobody said either. The assistant can't propose "none stated" (`g666ab`).
+5. **"None stated" is a member's word on one document they read.** It gives way, at the read, to a statement from any document the call sees. A reason the office gave only later counts as stated; the date of its document stands beside it. "Not looked for" is what a part reads where nobody said either. The assistant can't propose "none stated" (`g666ab`).
 6. **No statement governs another.** Two reasons are both shown; two decisions that differ read `differ`. *Why:* choosing would be a judgment, and a later decision is another act (`reverses`). *Tradeoff:* a wrong one counts until somebody withdraws it.
-7. **It isn't checked that the passage has the words.** The substrate reads no text; whatever goes out is held to its quotations there (1018 (3)). Nor are telephone numbers or addresses looked for: the conditions of a permit name its property, and a quotation is no bulk copy (`vkn739`). *Tradeoff:* unit 6's look must cover these words too.
+7. **Whether the document's text holds the words is asked once, as they are given** (`registerTextReader`, filled with `textReader` of `intake/text`, as in `substrate/ties`), and kept with them (`inText`). The assistant's proposal is refused where it doesn't; a member's is taken and marked. *Why:* else a machine, or a member, could put a reason in the office's mouth (`g666ab`, 995). *Tradeoff:* a scan's text may be wrong, so a member's true quotation may be marked. Whatever goes out is still held to its quotations there (1018 (3)). Nor are telephone numbers or addresses looked for: the conditions of a permit name its property, and a quotation is no bulk copy (`vkn739`). *Tradeoff:* unit 6's look must cover these words too.
 8. **Expunged, purged or its file replaced:** the words, passage, decision and day go, and the statement is answered to nobody from that commit; who said something of which act and when stays, and `removed` tells that something went. Hold, export, limiting to projects: as `substrate/norm-binding` has them.
 9. **A statement is no row kind of the record, and is not searched for.** A finding cites the passage. *Tradeoff:* a statement has no page of its own.
-10. **It gives a feed** (`statementsChangedAfter`). *Why:* a frozen table stays as it was, and may say "none stated" of an act whose reason was found since.
+10. **Nothing tells that a statement was left out for want of sight,** not to a package that asks either. *Turned down:* a mark (`unseen`) by which whoever prints a figure leaves it out: the figure left out would tell of the document, and what a hidden project holds counts for nothing elsewhere, and nothing says so (1023 (3)). *Tradeoff:* a figure on reasons may be printed though somebody in the team holds one more; it says in which documents it looked.
+11. **Words kept inside the team are marked for a member too** (`membersOnly`), so a table made of them is kept as they are; to anybody else the statement names its document alone.
+12. **It gives a feed** (`statementsChangedAfter`). *Why:* a frozen table stays as it was, and may say "none stated" of an act whose reason was found since.
 
 ## Unit 2: rulings
 
 1. **A condition's limit is a money fact the obligation cites, not a number in it** (`0ek1dp`). The figure is read once, with its passage, currency and standing. *Tradeoff:* a member records the limit as a fact first.
-2. **It names which amount counts,** by kind, phase and stage. *Why:* an award's event has what was awarded and what was paid. *Tradeoff:* an amount recorded under another kind reads "not held"; the words must say of which kind.
+2. **It names which amount counts,** by kind, phase and stage. *Why:* an award's event has what was awarded and what was paid. *Tradeoff:* an amount recorded under another kind reads "not held"; the words must say of which kind. A stage that the kind never has is refused, since nothing would ever be held.
 3. **`conditionStands` alone judges,** by the table in its comment. Nothing is added, netted or converted. Several amounts settle it only where each by itself does.
-4. **Four new reasons** for `undetermined`, said before any other: `amount_not_held`, `currency_differs`, `amount_unsettled`, `limit_not_held`. A match doesn't turn such an occurrence to `met`: nothing may have been owed. It stays, and counts once the amount is held.
+4. **Four new reasons** for `undetermined`, said before any other: `amount_not_held`, `currency_differs`, `amount_unsettled`, `limit_not_held`. A match doesn't turn such an occurrence to `met`: nothing may have been owed. Nor does one to an exception turn it to `discharged`; only a canceled event does. The match stays, and counts once the amount is held.
 5. **An event outside sets off no occurrence, and is listed** (`Occurrences.outside`) with the facts that put it there. *Why:* a case left out must not go unnoticed (956 (2)). *Turned down:* `discharged`, which would mix it with what an exception lawfully freed, and record a change for every small award.
 6. **When an amount or the condition changes, everything is derived anew at the next read;** the key stays, so matches and recorded changes stay with it.
 
@@ -41,7 +44,9 @@ The new contract type-checks. So does the diff with stand-ins for its three new 
    | outside, within | takes its state again, under the same key, with its old match | goes on from what it had |
 
 7. **An amended amount.** A corrected figure is another state of the same one: if the states lie on two sides, `amount_unsettled`, until the wrong fact is withdrawn. A later change to a contract, held as an adjustment that concerns the award, does the same; held on an event of its own, it moves nothing here. So a contract raised past the limit afterward is not caught by an award's duty: that is a duty with the amendment as its trigger.
-8. **`substrate/obligations` passes 90,000 bytes.** It goes on, since what is added belongs to deriving an occurrence. Whatever comes next needs the second cut first, drawn in [`splits/obligations.md`](../splits/obligations.md).
+8. **A changed threshold** is a new version of the source, and an obligation of its own. The old one goes on giving occurrences for acts after its source ended, as every obligation does today: an occurrence's in-force answer is of the day it is read as of, and a withdrawal can't be dated back. `obligationOf` at the act's day answers it, and unit 3 must ask. *Not changed here,* since it is so of every duty on `main`.
+9. **`heldUses` can be asked by power** (`powers`, left out by those who ask today). *Why:* a member chooses a power or a provision; by office alone, one with over 5,000 uses is refused though the power has ten.
+10. **`substrate/obligations` passes 90,000 bytes.** It goes on, since what is added belongs to deriving an occurrence. Whatever comes next needs the second cut first, drawn in [`splits/obligations.md`](../splits/obligations.md).
 
 ## Who changes (unit 2)
 
@@ -59,29 +64,31 @@ Within `substrate/obligations`, five places read `performance.moneyFacts` for wh
 
 ## What units 3 and 4 may rest on
 
-- **A use:** `heldUses`, then `saidOfActs` for up to 5,000 at once, without waiting. Columns: `reason` (each statement's words, joined by "; "), `decision` (`decided`; `differ` is undetermined). **An occurrence:** `occurrencesFor`, then `saidOfActs` for its reason.
+- **A use:** `heldUses` (by `powers`, those whose source is the provision), then `saidOfActs` for up to 5,000 at once, without waiting. Columns: `reason` (each statement's words, joined by "; "), `decision` (`decided`; `differ` is undetermined). **An occurrence:** `occurrencesFor`, then `saidOfActs` for its reason.
 - **Three answers, never two:** stated, none stated, not looked for. Reasons missing are counted from the second alone, with the third beside them.
-- **Counted apart:** `outside` (the rule asked nothing), `CONDITION_UNDETERMINED` (not known whether it asked), the other undetermined ones, `pending`, `discharged`.
-- **Sight:** each cell rests on `cites.document` of its statements, or `document` of a "none stated". A cell that says "none stated" rests on what the member saw; `unseen` is for whoever prints the figure.
+- **Counted apart:** those on whose day the source wasn't in force (`obligationOf`, once for each day); `outside` (the rule asked nothing), `CONDITION_UNDETERMINED` (not known whether it asked), the other undetermined ones, `pending`, `discharged`.
+- **Sight:** each cell rests on `cites.document` of its statements, or `document` of a "none stated". Where one says `membersOnly`, the table is kept inside the team.
 - **The provision** is the power's or duty's own source (`obligationOf`), at its version.
 - **A stale table** is told by `statementsChangedAfter`; unit 3 decides who reads it.
+- **An act taken back** still reads as decided: the event that reverses it (`substrate/time`) is told beside it, and is an act of its own.
 - **Unit 4** asks nothing of these packages: it reads tables.
-- **To settle in unit 3, by the rebuild:** the page counts `met` as "followed" and `overdue` as "not followed". An overdue occurrence "never says a rule was broken" (`ssvp3f`), and `met` rests on a member's match. So the table should carry the state under its own name, and a share *followed* should come only from what Civicsmith states (`slice/norm-answers`). The two kinds of table also keep `decision` and `state` in columns of different names.
+- **Decided, by the rebuild:** the table carries a duty's `state` under its own name, never as "followed", and never in one column with `decision`. The page says so now.
 
 ## Canon, for Arch
 
 **New package key,** under `prhh8k`, tier substrate:
 
 - *Title:* `substrate/office-acts`: what an office said and decided on one act
-- *Text:* What documents state of one act of an office: the reason it gave, what it decided, and of a waiver its scope, conditions and end, each in the source's words with its passage; and a member's word that a document they read states none. An act is a use of a power or an occurrence of an obligation, both held by `substrate/obligations`. It lists no acts, measures nothing, and never says whether a rule was followed.
+- *Text:* What documents state of one act of an office: the reason it gave, what it decided, and of a waiver its scope, conditions and end, each in the source's words with its passage; and a member's word that a document they read states none. An assistant's proposal is refused where the document's text doesn't hold its words. An act is a use of a power or an occurrence of an obligation, both held by `substrate/obligations`. It lists no acts, measures nothing, and never says whether a rule was followed.
 - *Why:* Held with the obligations, it would pass the size that a contract is held to; and what an office says of its act has another source than the act.
-- *Implements:* `ka8qc0`, `g666ab`.
+- *Implements:* `ka8qc0`, `g666ab`, `5cajqx`.
 
 **New rules,** each with its reason:
 
 - Under `65y5rs`: *That an office stated no reason is a member's word on a document they read.* "It names the document. Where nobody has looked, that is what is shown, and never that no reason was given. A machine never says that none was." Why: silence of the record isn't silence of the office.
 - Under `65y5rs`: *What an office decided in a case is never told as whether a rule was followed.* "Granted or denied is what the office did, in its document's words. Whether that followed a rule is decided by the evidence (`mc3h9x`). The two never share a name, a column or a count." Why: a denial can follow a rule, and a grant can break one.
-- Under `2bd3mr`: *An event may set an obligation running only where an amount held of it lies within stated limits.* "Each limit is a money fact that the obligation cites. An event outside is listed apart and has no state; one of which it can't be told is undetermined, with why." Why: "over $50,000" is part of what a policy asks.
+- Under `2bd3mr`: *An event may set an obligation running only where an amount held of it lies within stated limits.* "Each limit is a money fact that the obligation cites. An event outside is listed apart and has no state; one of which it can't be told is undetermined, with why, whatever a member matched to it." Why: "over $50,000" is part of what a policy asks.
+- Under `4xbafs`: *A table of a duty's occurrences gives their states, and never says that the duty was followed.* "It says for how many acts one that meets the duty is held, in time or late, and for how many none. A match is a member's act, and an overdue occurrence raises a question. A share of acts that followed a rule counts only acts of which Civicsmith has stated it. An act on whose day the duty's source wasn't in force, or that lies outside its limits, is counted apart." Why: else a member's word would pass for what the evidence shows.
 
 **Reworded:** `q74d9r`, levels: 7 `office-acts`; 8 `datasets`; 9 `analysis`; 10 `like-cases`, `patterns`. `k7jj2s`: nothing. **Sent with it:** `ka8qc0` and `0ek1dp` stand as they are.
 
@@ -90,6 +97,7 @@ Within `substrate/obligations`, five places read `performance.moneyFacts` for wh
 ## For the builders
 
 - Two that meet: two members stating the same at once (the second is `already_said`); a document or its file going while a statement waits (judged again as it writes); a use unlinked meanwhile (`act_unknown`).
-- A use is looked up by `heldUses` with the power's office and the event's own day, so `substrate/obligations` needs no new item for unit 1; an occurrence by `occurrenceAt`.
+- A use is looked up by `heldUses` with its power, one call for all the acts of a power; an occurrence by `occurrenceAt`. So unit 1's code needs `powers` of unit 2: 2 lands first, or 1 brings that line along.
+- What was said of an event merged since is found by `Event.aliases`, one `eventOf` for each act, as `freezeUses` asks one already. `inText` is asked before the transaction begins, and the rest judged again in it.
 - `packages/substrate/office-acts` has its contract, `package.json` and `tsconfig.json` alone, with its lines in `pnpm-lock.yaml`. Its `CLAUDE.md` waits for the key. Every item is `declare const` until it is bound to code.
 - First tests: the table of a part; the table of an event against a condition, line by line; each row of the table of what changes.

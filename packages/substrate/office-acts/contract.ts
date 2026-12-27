@@ -21,11 +21,14 @@
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 //
 // Rule: which act it is. An act is named as `substrate/obligations` tells it: a use by the power and the event, an
-// occurrence by the obligation and its key. What is said of a use is held of the event, by the id it stands under, so
-// one act that uses two powers has one reason, whichever power it is asked by, and of two events merged what was said
-// of either is said of the one. After a split it stays with the event that keeps the id. Asked by a power, an act is
-// there while the event is linked to that power as its use; an occurrence, while the obligation gives it. What was said
-// of an act that is there no more is kept, answered to nobody meanwhile, and answered again once it is back.
+// occurrence by the obligation and its key. What is said of a use is held of the event, so one act that uses two powers
+// has one reason, whichever power it is asked by. What is said of an occurrence that an event set running is held of the
+// obligation and that event, since the key is made of the event's id and is another once that is merged; of any other,
+// of the obligation and the key. An event is known by the id it stands under: of two merged, what was said of either is
+// said of the one, and after a split it stays with the event that keeps the id. Two offices that each decide, or one that
+// grants a thing and denies another, are two acts, each with its event. Asked by a power, an act is there while the
+// event is linked to that power as its use; an occurrence, while the obligation gives it. What was said of an act that is
+// there no more is kept, answered to nobody meanwhile, and answered again once it is back.
 //
 // Rule: how a part of an act stands. Its parts are the reason, the decision, and a waiver's scope, conditions and end.
 // Each is worked out at the read, from the statements that stand and that the call may see:
@@ -37,7 +40,9 @@
 // | neither | `not_looked_for`: nobody has said that they looked, and it is no finding that none was stated |
 //
 // `none_stated` is of the documents named and no others: it never says that the office gave none anywhere. Where the
-// same document has a statement of the part standing, what was said of it before is left out.
+// same document has a statement of the part standing, what was said of it before is left out. A reason that the office
+// gave only later, as in answer to a complaint, is `stated` like any other: when it was said is its document's own date,
+// which whoever shows it puts beside it, and is not held here.
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:g666ab — The machine never names an unstated reason
 //
@@ -53,15 +58,24 @@
 // Rule: what the call may not see. A statement is answered to whoever may see its act, as `substrate/obligations`
 // answers that, and its document. For any other call it is as if never made: it is not named, counted or told of, and
 // each part is worked out without it. So a part may read `none_stated` or `not_looked_for` to one and `stated` to
-// another; `ActAsHeld.unseen` tells the package that asks so, which tells it to no caller.
+// another, and nothing here says so, not to a package that asks either: a figure left out for it would tell of the
+// document as surely as a count.
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 //
 // Rule: what is kept inside the team. The words of a statement are its source's own. Where they stand in a text kept
 // inside the team (`registerKeptReader`), they and their passage are given to members alone, signed in or away, and to
-// no other caller, the assistant and the scheduler's own call among them; `membersOnly` then says so. What the statement
-// says beside its words, that the part is stated, the decision and the day a waiver ends, is told to whoever sees it.
+// no other caller, the assistant and the scheduler's own call among them. `membersOnly` says so to both: to a call that
+// isn't given them, and to a member who is, so that whoever keeps them on, as in a table, keeps them from the others too.
+// What the statement says beside its words, that the part is stated, the decision and the day a waiver ends, and its
+// document, is told to whoever sees it.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+//
+// Rule: whose words they are. A statement's words are its document's and never a member's or a machine's. Whether the
+// document's text holds them exactly is asked as they are given (`registerTextReader`) and kept with them (`inText`). A
+// machine reads that text alone, so its proposal of words that aren't there is refused. A member may have read the page
+// itself, whose text a scan may give wrongly, so theirs are taken, and the statement goes on saying so.
+// canon:g666ab — The machine never names an unstated reason
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
@@ -189,6 +203,17 @@ export type SlotClosed = "slot_closed";
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
 
+/** Whether the text of a document's live version holds words exactly as written, as `textReader` of `intake/text` answers
+ *  it: `null` where it can't tell, its text not having been read whole. It is asked only of a document that the call may
+ *  see and that is released for use. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type TextReader = (ctx: CallContext, document: DocumentId, words: string) => Promise<boolean | null>;
+
+/** Takes the handle and that reader, and registers it. Filled once at startup by the composition root. Until it is, it is
+ *  told of no words whether a text holds them (`null`). */
+// canon:g666ab — The machine never names an unstated reason
+export declare const registerTextReader: (acts: OfficeActs, reader: TextReader) => Outcome<true, SlotClosed>;
+
 /** Takes the handle and the reader of what is kept inside the team, and registers it. Filled once at startup. Until it
  *  is, the words of every statement are kept from everybody but a member (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -203,9 +228,11 @@ export type ActAsked =
   | { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey };
 
 /** An act as a statement is held of it: the event, by the id it stands under, whichever power it was given by; or the
- *  occurrence. */
+ *  occurrence, with the event that set it running, by the id it stands under, or `null` where none did, as
+ *  `Occurrence.trigger` has it. */
 export type ActHeld =
-  { readonly event: EventId } | { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey };
+  | { readonly event: EventId }
+  | { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey; readonly startedBy: EventId | null };
 
 /** A part of an act that an office may have stated. The reason, of any act; the decision, of a use alone; and of a use
  *  whose event is a waiver, what it covers (`scope`), what it asks in return (`conditions`) and when it ends
@@ -236,13 +263,21 @@ export type StatedPart =
   | { readonly part: "decision"; readonly decided: Decided }
   | { readonly part: "expiry"; readonly on: AsJson<DateTime> | null };
 
-/** A source's own words, copied by a member, with the passage they stand in; or neither, where both are kept from the
- *  call (rule: what is kept inside the team). `unchecked` is of the passage. That the passage has these words isn't
- *  checked here: whatever leaves the team is held to that where it leaves. */
+/** A source's own words, as copied, with the passage they stand in, and `membersOnly` where both are kept inside the team;
+ *  or neither, where they are kept from the call, and then the document alone, on which all else that is told rests (rule:
+ *  what is kept inside the team). `unchecked` is of the passage. `inText` says whether the document's text held these
+ *  words exactly as they were given, `null` where that couldn't be told (rule: whose words they are). It is of the whole
+ *  text, not of the passage: whatever leaves the team is held to its quotations where it leaves. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type SourceWords =
-  | ({ readonly words: string; readonly cites: CitedPassage } & Unchecked)
-  | { readonly words: null; readonly cites: null; readonly membersOnly: true };
+  | ({
+      readonly words: string;
+      readonly cites: CitedPassage;
+      readonly inText: boolean | null;
+      readonly membersOnly?: true;
+    } & Unchecked)
+  | { readonly words: null; readonly cites: null; readonly document: DocumentId; readonly membersOnly: true };
 
 /** A statement's id, opaque: a count would tell of those that a caller may not see. Made only by this package. */
 // canon:m3nb22 — A count is a disclosure
@@ -338,6 +373,9 @@ export type AlreadySaid = "already_said";
 export type StatedThere = "stated_there";
 /** The passage lies in no document that the call may see, or, of a proposal, its words are kept from the caller. */
 export type PassageUnknown = "passage_unknown";
+/** The document's text doesn't hold the words that a machine proposes as its own (rule: whose words they are). */
+// canon:g666ab — The machine never names an unstated reason
+export type WordsNotThere = "words_not_there";
 /** No document of that id is held, or the call may not see it. */
 export type DocumentUnknown = "document_unknown";
 /** No statement has that id, or the call may not see it. */
@@ -367,7 +405,7 @@ export type StatementGiven = { readonly act: ActAsked; readonly says: StatedPart
 
 /** Takes an act, the part and what is said of it, the source's words and the passage they stand in, and holds them as a
  *  statement of the office, read by the caller. The passage's document must be released for use and hold it; one whose
- *  place the record can't tell is admitted and says so. Rung: reversible, by `withdrawStatement`. */
+ *  place the record can't tell is admitted and says so, as are words that its text doesn't hold as written. Rung: reversible, by `withdrawStatement`. */
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export declare const stateOfAct: Op<
@@ -417,21 +455,15 @@ export declare const readOfficeActs: Op<
   "look"
 >;
 
-/** What is answered to the package that asks: as `ActRead`, and `unseen`, whether a standing statement of the act, or a
- *  word that a document states none, was left out because the call may not see it. It is told to no caller of an op, and
- *  a member's own table says what that member sees. It is for whoever prints a figure for outside the team, who so
- *  learns that a "none stated" doesn't hold for the whole record, and leaves the figure out. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export type ActAsHeld = ActRead & { readonly unseen: boolean };
-
 /** Takes the handle, the call's context, of any class, and acts, up to 5,000, and answers of each, in the order given and
  *  at once, what the office said and decided, as the call may see it. It doesn't ask whether an act is there: whoever
  *  asks has it from `heldUses` or `occurrencesFor` of `substrate/obligations`, by the same context. A cell that shows
- *  any of it rests on the document of each statement it is made of. Read by `substrate/datasets`, for the reason and the
+ *  any of it rests on the document of each statement, or word that none is there, it is made of, and is kept inside the
+ *  team where one says `membersOnly`; a "none stated" is of the documents named, and is told with them. Read by `substrate/datasets`, for the reason and the
  *  decision in a frozen table. */
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export declare const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActAsHeld[];
+export declare const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActRead[];
 
 // ---- what the assistant proposes ----
 
@@ -449,7 +481,8 @@ export type StatementProposal = {
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id, labeled,
  *  until a member's act decides; it replaces no other, and the same sent twice is held twice. It is judged as
  *  `stateOfAct` judges a statement, but for whether the same is said already, which its uptake asks. Words that are kept
- *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`. A `why` that
+ *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`; and words of
+ *  its own finding that the text doesn't hold are `words_not_there` (rule: whose words they are). A `why` that
  *  a member gives in their own session and that begins with a web address is `text_malformed`; the assistant's own is
  *  taken. A proposal is in no read above, and counts for nothing: a part of which something is only proposed is
  *  `not_looked_for`. */
@@ -458,7 +491,7 @@ export type StatementProposal = {
 export declare const proposeToOfficeActs: Op<
   Proposed<StatementProposal>,
   { readonly proposal: WorkProposalId },
-  ArgumentsMalformed | Exclude<StatementRefused, NotAMember | AlreadySaid>,
+  ArgumentsMalformed | WordsNotThere | Exclude<StatementRefused, NotAMember | AlreadySaid>,
   "propose"
 >;
 
