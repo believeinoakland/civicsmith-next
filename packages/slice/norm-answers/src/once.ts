@@ -12,3 +12,7 @@ export function onceIn<T>(state: State, within: CallContext | null, key: string,
   found?.set(key, answer);
   return answer;
 }
+
+/** The same for what is so whoever asks, which every call finds again (`State.apart`). */
+export const onceHeld = <T>(state: State, key: string, work: () => T): T =>
+  onceIn(state.apart(), null, `held ${key}`, work);

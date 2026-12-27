@@ -45,6 +45,23 @@ const whyOf = async (w: World, who: Who, ...documents: readonly string[]) =>
   (await w.done(who, whyBroughtIn, { documents })).map((one) => one?.why ?? null);
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a suggestion made in a run over a project is told, answered and counted against only by those who see that project":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [document, question] = [await w.bring("ann", "a lease"), await w.question()];
+      const suggested = { document, question, reason: "Both name the lessee.", connects: ["the lessee"] };
+      const within = await w.done("assistant-dues", suggestHeldCapture, suggested);
+      assert.deepEqual(await w.done("bo", heldSuggestions, { question }), []);
+      const { suggestion } = within;
+      assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+      assert.deepEqual(await w.done("cy", heldSuggestions, { question }), [within]);
+      await w.done("cy", answerSuggestion, { suggestion, taken: false });
+      // To a run that sees no project it was never made, so nothing was dismissed.
+      const open = await w.done("assistant", suggestHeldCapture, suggested);
+      assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [open]);
+    },
+
   // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
   "a suggestion stands until a member answers it, and one dismissed comes back only for something new": async (
     state,
@@ -127,19 +144,19 @@ export const Cases = casesObject({
     const [open, hidden] = [await w.question(), await w.question([DUES])];
     const document = await w.bring("ann", "a lease", { limitedTo: [DUES] });
     const words = { reason: "Both name the lessee.", connects: [] };
-    const { suggestion } = await w.done("assistant", suggestHeldCapture, { document, question: open, ...words });
+    const { suggestion } = await w.done("assistant-dues", suggestHeldCapture, { document, question: open, ...words });
     assert.deepEqual(await w.done("bo", heldSuggestions, { question: open }), []);
     assert.equal(await w.refused("bo", heldSuggestions, { question: hidden }), "purpose_unknown");
     assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
     assert.equal((await w.done("cy", heldSuggestions, { question: open })).length, 1);
     const other = { document, question: document, ...words };
-    assert.equal(await w.refused("assistant", suggestHeldCapture, other), "purpose_unknown");
+    assert.equal(await w.refused("assistant-dues", suggestHeldCapture, other), "purpose_unknown");
     // Once released it is no held capture, and nothing more is suggested of it.
     const release = { documents: [{ document, seen: null }], reason: "I read it.", alike: null };
     assert.equal((await w.done("ann", releaseDocuments, release))[0]?.outcome.ok, true);
     assert.deepEqual(await w.done("cy", heldSuggestions, { question: open }), []);
     assert.equal(
-      await w.refused("assistant", suggestHeldCapture, { document, question: hidden, ...words }),
+      await w.refused("assistant-dues", suggestHeldCapture, { document, question: hidden, ...words }),
       "not_collected",
     );
   },

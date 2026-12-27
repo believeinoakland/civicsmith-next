@@ -59,7 +59,7 @@ export const Cases = casesObject({
     const { theirs, at, ref } = await accepted(w);
     const question = await asked(w, "Was the lease lawful?");
     await rest(w, question, { target: ref as unknown as JsonValue });
-    await concluded(w, question, "The lease was lawful");
+    await concluded(w, question, "The lease was put to a vote");
     assert.deepEqual((await told(w, question)).codes, []);
     const { flag } = await w.done("ann", flagImported, { at, finding: null, issue: "The minutes were amended." });
     const { codes, causes } = await told(w, question, "bo");

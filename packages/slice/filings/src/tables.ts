@@ -19,8 +19,8 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
       ...more,
+      migrations: [{ step: 1, statements: create }, ...(more.migrations ?? [])],
     }),
     `the table ${name}`,
   );
@@ -118,7 +118,8 @@ export const CITE = table(
   { key: ["outgoing", "version", "mark", "cite"], bundleColumn: "outgoing" },
 );
 /** A reason that stood as a sentence was resolved, by which it is told whether one came later. Its phrase is a slot of
- *  the version's act; `proposal` is the one it came by, which a copy put back holds no more. */
+ *  the version's act, but of a proposal that is one project's; `proposal` is the one it came by, which a copy put back
+ *  holds no more. */
 export const COVERED = table(
   "covered",
   (t) => [
@@ -269,7 +270,11 @@ export const PROPOSAL = table(
     sql`CREATE TABLE ${t} (proposal TEXT NOT NULL UNIQUE, outgoing TEXT NOT NULL, version INTEGER NOT NULL, request TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing)`,
   ],
-  { key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
+  {
+    ...{ key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
+    // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+    migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }],
+  },
 );
 /** What a proposal says: its sentences, each by its key and with why (`SentenceProposed`). */
 export const PROPOSED = table(

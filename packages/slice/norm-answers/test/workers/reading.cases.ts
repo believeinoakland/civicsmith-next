@@ -135,7 +135,7 @@ export const Cases = casesObject({
     assert.deepEqual([gone.reads, gone.removedSince], ["undetermined", null]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day":
     async (state, env) => {
       const w = world(state, env);

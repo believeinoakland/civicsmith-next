@@ -20,7 +20,7 @@ import { actionsOn } from "./courses.ts";
 import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
 import { curesSeen } from "./exit.ts";
 import { type Reader, readerOf, reasonShown, shownTo } from "./eyes.ts";
-import { firstOf, keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
+import { brokenNow, firstOf, keyOf, type Line, lastOf, lineFrom } from "./line.ts";
 import { breachRemoved } from "./removed.ts";
 import { standsOf } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
@@ -48,7 +48,7 @@ export function breachSeen(state: State, ctx: CallContext, asked: string): Breac
 /** What of a line stands in the way of opening an escalation of it, or of reopening the one named: another that is open
  *  or suspended, or one that ended on the determination that stands. */
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export function inTheWay(
   state: State,
   first: DeterminationId,
@@ -97,7 +97,7 @@ export const beforeEscalating: typeof C.beforeEscalating = look("before_escalati
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
 async function openingFacts(state: State, { reader, held, first, line }: Breach): Promise<C.OpeningFacts | null> {
   const [own] = line;
-  const broken = normsPursued([own]);
+  const broken = brokenNow(own);
   if (broken.size === 0) return null;
   const seen = new Set(held.norms.map(keyOf));
   const norms = [...broken].flatMap(([key, one]) => (seen.has(key) ? [one] : []));

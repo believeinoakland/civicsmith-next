@@ -6,7 +6,7 @@ import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
-import type { LegTarget, OfficeAnswer } from "@civicsmith/slice-basis";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
 import { cite, contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
@@ -293,7 +293,7 @@ type Concluding = {
   readonly version: string;
   readonly falsifier: { readonly stated: string } | { readonly none: true };
   readonly drafted: DraftMark | null;
-  readonly againstOffice: OfficeAnswer | null;
+  readonly againstOffice?: unknown;
   readonly acknowledged?: readonly string[];
   readonly limited?: boolean;
   readonly turnedOut: C.TurnedOut;
@@ -335,6 +335,14 @@ const evidenceIn = (leg: LegKey, target: LegTarget): Evidence =>
 
 /** Whether a source may say in the very passage that it differs so from another. */
 const isSaidInPlace = (respect: Respect): boolean => respect === "standing" || respect === "time_or_occasion";
+
+/** Every text a member says of a conflict as they conclude it: beside either side, or why one is wrong. */
+const saidOf = (turned: C.TurnedOut): readonly string[] =>
+  "said" in turned
+    ? [turned.said.a, turned.said.b].filter((one) => one !== null)
+    : turned.kind === "corrected"
+      ? [turned.reason]
+      : [];
 
 type ConcludeRefused =
   | C.NotAContradiction
@@ -399,7 +407,8 @@ export async function concludeRun(
   const { given } = state;
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const { turnedOut, ...concluding } = args;
+  const { turnedOut, againstOffice: _, ...said } = args;
+  const concluding = { ...said, beside: saidOf(turnedOut) };
   const of = { question: args.question };
   const one = candidateToActOn(given.acting, ctx, of);
   if (one === null || one.takenUp === null) return refuse("not_a_contradiction");

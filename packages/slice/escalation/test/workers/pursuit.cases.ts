@@ -109,36 +109,34 @@ export const Cases = casesObject({
         [{ publish: "compliant" }, ["vote"], ["compliant", "not_judged"]],
         [{ publish: "unclear", vote: "compliant" }, ["publish"], ["unclear", "compliant"]],
       ];
-      let voteFound = last;
       for (const [finds, open_, reads] of lines) {
         last = await judgedAnew(w, one, finds, "ann", last);
-        if (finds.vote === "noncompliant") voteFound = last;
         const { read, restored, noBreach } = await refusals();
         assert.deepEqual([read.determination, read.state], [last, "open"]);
         assert.deepEqual(restored, ["compliance_not_restored", ...open_]);
         assert.deepEqual(noBreach, ["breach_not_cleared", ...open_]);
         assert.deepEqual(read.exit?.norms.map(({ now }) => now).sort(), [...reads].sort());
       }
-      // Complied with now: what the breach did is asked for still, wherever in the line it was found.
+      // Complied with now: to end as restored, what the breach did is asked for still.
       last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "ann", last);
       const kept = await now();
       const unsettled = await w.ask("ann", endEscalation, ending(kept, "restored"));
       assert.ok(!unsettled.ok);
       assert.deepEqual([unsettled.code, unsettled.facts?.[0]?.code], ["consequences_not_addressed", "none_recorded"]);
-      await harmless(w, voteFound, one.vote);
-      const over = await ended(w, await now(), "restored");
       const shown = { shownBy: "determination", determination: last };
       assert.deepEqual(
-        over.exit?.norms.map(({ restoredBy }) => restoredBy),
+        kept.exit?.norms.map(({ restoredBy }) => restoredBy),
         [shown, shown],
       );
-      assert.equal(over.exit?.consequences, "addressed");
+      // The evidence shows no breach, so it ends as that, and nothing is asked of what one did.
+      const over = await ended(w, kept, "no_breach");
+      assert.equal(over.judgedAnew?.determination, last);
       // What takes its place then is a new breach, and changes nothing of the one that ended.
       const next = await judgedAnew(w, one, { publish: "noncompliant" }, "ann", last);
       const { items } = await w.done("ann", escalations, { ...all, determination: next });
       assert.deepEqual(
         items.map(({ determination, ended }) => [determination, ended]),
-        [[last, "restored"]],
+        [[last, "no_breach"]],
       );
       assert.equal((await open(w, next)).determination, next);
     },

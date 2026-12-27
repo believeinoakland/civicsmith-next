@@ -438,7 +438,10 @@ export const Cases = casesObject({
     const asked = { request: null, proposal: { ...bare, ...watch } as never };
     assert.equal(await w.refused(aiIn(TIPS), proposeForRegisters, asked), "no_answer_for_one");
     const follows = { ...bare, ...watch, is: "registration" } as never;
-    const { proposal: number } = await w.done(aiIn(TIPS), proposeForRegisters, { request: null, proposal: follows });
+    // The project is its run's, whatever it says.
+    // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+    const elsewhere = { ...(follows as object), project: "another" } as never;
+    const { proposal: number } = await w.done(aiIn(TIPS), proposeForRegisters, { request: null, proposal: elsewhere });
     assert.deepEqual([(await open("bo")).items.map(({ id }) => id), (await open("cy")).items], [[number], []]);
     const taken = await w.done("bo", acceptForRegisters, { proposal: number ?? assert.fail(), taken: asIs });
     assert.ok(taken.took === "watch" && taken.follow);
