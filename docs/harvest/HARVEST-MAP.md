@@ -1865,6 +1865,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **998** [A payment, a table's edition or a duty's match that went with a letter is told where an answer rested on it](rulings/998.md). 27 December, a session, under Bob's delegation
 - **999** [What a place's records law asks of an office is told, and a watch says that other work relies on it](rulings/999.md). 27 December, a session, under Bob's delegation
 - **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
+- **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; his answer is open
+- **1002** [What waits on a case's docket is read by its case, and a filing whose words are gone can be stated anew](rulings/1002.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
