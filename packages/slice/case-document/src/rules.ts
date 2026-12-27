@@ -144,7 +144,7 @@ function lookLines(
     ...lists.map((one) =>
       item(say("rule.looked_listed", { ...calledIn(teller, asked, one.of), from: one.begins, to: one.reaches }), [
         list([
-          ...(one.year === null ? [] : [readAt(teller, one.year)]),
+          ...readItem(teller, say("rule.looked_year"), one.year === null ? [] : [one.year]),
           ...one.days.map(({ read }) => readAt(teller, read)),
           ...documentLines(teller, asked, one.of),
           ...readThrough(teller, one.through),

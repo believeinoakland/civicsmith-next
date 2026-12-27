@@ -118,6 +118,10 @@ const TOLD_APART: ReadonlySet<NotReadCode> = new Set([
   "words_unknown",
 ] as const);
 
+/** That what would answer a question is held, in words that nothing is read from. */
+const unreadWords = ({ asks }: RuleQuestion): string =>
+  `A sentence that would answer this holds words that can't be read surely: ${asks}`;
+
 /** Why the day that a question is held against isn't known: a document for the question itself wouldn't tell it. */
 function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): readonly string[] {
   const absence = "absence" in takes ? takes.absence : null;
@@ -132,8 +136,12 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
     const days = new Set(read.shown.map(({ day }) => day));
     if (days.size > 1) return [`The day that this is held against is given in two ways: ${question.asks}`];
     if (days.size === 1 && read.why.every((code) => TOLD_APART.has(code))) return [];
+    const said = `The day that this is held against isn't known: ${question.asks}`;
+    if (read.why.includes("words_unknown")) return [said, unreadWords(question)];
+    // What was laid for it answers but for something else, so none of its documents is what lacks.
+    if (read.why.length > 0 && read.why.every((code) => TOLD_APART.has(code))) return [said];
     const calls = joined([...new Set(question.settledBy.map((one) => one.calls))], "or");
-    return [`The day that this is held against isn't known: ${question.asks} Needed to tell: ${calls}.`];
+    return [`${said} Needed to tell: ${calls}.`];
   });
   return said.length > 0 ? said : ["The day that this is held against can be counted in more ways than one."];
 }
@@ -142,7 +150,6 @@ function dayNeeded(list: RuleList, { reads }: Worked, { takes }: RuleQuestion): 
 const NO_DOCUMENT_FOR: Partial<Record<NotReadCode, string>> = {
   same_day: "The two days are one, and which came first isn't known.",
   calendar_unsettled: "The calendar doesn't settle the days to be counted.",
-  words_unknown: "A sentence that would answer this holds words that can't be read surely.",
 };
 
 /** What it would take to tell, for one thing missing; none where its question has said it. */
@@ -168,6 +175,7 @@ function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }
       ? [`The evidence answers this in two ways, which lead to different outcomes: ${question.asks}`]
       : []),
     ...(why.includes("against_unknown") ? dayNeeded(list, worked, question) : []),
+    ...(why.includes("words_unknown") ? [unreadWords(question)] : []),
     ...why.flatMap((code) => NO_DOCUMENT_FOR[code] ?? []),
     // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
     ...(!wanting

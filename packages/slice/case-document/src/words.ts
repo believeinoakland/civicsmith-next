@@ -396,6 +396,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.looked": "Looked through: {record}",
   "rule.looked_for": "Looked for: {term}",
   "rule.looked_listed": "{calls}, {document}, tells its days from {from} to {to}",
+  "rule.looked_year": "It names its year:",
   "rule.looked_day": "{day}: {calls}, {document}",
   "rule.looked_not_held": "Not held: {days}",
   "rule.looked_named": "It names the act there:",

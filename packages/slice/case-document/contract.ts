@@ -1354,6 +1354,7 @@ export type FixedWordKey =
   | "rule.looked"
   | "rule.looked_for"
   | "rule.looked_listed"
+  | "rule.looked_year"
   | "rule.looked_day"
   | "rule.looked_not_held"
   | "rule.looked_named"

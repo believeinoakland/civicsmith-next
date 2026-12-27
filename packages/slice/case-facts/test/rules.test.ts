@@ -156,6 +156,24 @@ test("what is needed is what is lacking, and no document that is held", () => {
     /The day that this is held against isn't known: When was it signed\? Needed to tell: the signed contract\./,
   );
   assert.ok(!says.includes("Needed to tell: the council's"));
+  // Words that nothing is read from are held, so it is they that are named, with their question, and no document.
+  const unread = laid(
+    "v",
+    "minutes 2026-02-10",
+    "minutes",
+    "Contract 24-118 was approved, zigzag, on February 10, 2026.",
+  );
+  const hidden = "A sentence that would answer this holds words that can't be read surely:";
+  const held = told(state(given("undetermined", [LARGE, answer("vote", { laid: [unread] })]))).says;
+  assert.ok(held.includes(`${hidden} Did the council approve it before it was signed? `));
+  assert.ok(!held.includes("Needed to tell"));
+  const first = { ...vote, question: "first", asks: "Was it approved before?", takes: { ...vote.takes, test: null } };
+  const after = { stands: "after", than: { the: "question", question: "first" } } as const;
+  const chained = { ...contracts, questions: [amount, first, { ...vote, takes: { ...vote.takes, test: after } }] };
+  const told2 = [LARGE, answer("first", { laid: [unread] }), answer("vote", { laid: [{ ...passage, laid: "w" }] })];
+  const against = told(state(given("undetermined", told2, { list: chained }))).says;
+  assert.ok(against.includes(`isn't known: Was it approved before? ${hidden} Was it approved before? `), against);
+  assert.ok(!against.includes("Needed to tell"));
   const two = answer("signed", {
     laid: [laid("s", "contract", "contract", "March 3, 2026"), laid("t", "copy", "contract", "February 1, 2026")],
   });

@@ -115,7 +115,7 @@ export const told = (
                   { day: "2026-02-10", read: read(CONTRACT, "meets on the 10th") },
                   { day: "2026-02-24", read: read(CONTRACT, "meets on the 24th") },
                 ],
-                year: null,
+                year: read(CONTRACT, "Calendar for 2026"),
                 begins: "2026-01-01",
                 reaches: "2026-03-31",
               },

@@ -163,6 +163,7 @@ test("the page of an outcome opens with Civicsmith's sentences and holds every p
     assert.ok(page.includes(passage), passage);
   for (const said of [
     "signed on the third",
+    `${words["rule.looked_year"]}\n`,
     "dated March 3, 2026",
     "it is on another berth",
     "by the seal",
@@ -354,13 +355,14 @@ test("what an earlier edition is said to have read is held to the editions", () 
   const both = [byRules([told()], other), byRules([told({ is: "followed" })])];
   assert.deepEqual(judge(editions(both, followed(was(1, "not_followed")))), wrong);
   // Another rule; and one whose record another took the place of, which its citation still tells.
+  const broken = { is: "not_followed" } as const;
   const norm = "LAW-2026-0002-contracts" as typeof named.norm;
   const cited = { norm, citedAs: "Code, section 13", words: "No bid, no contract." };
-  assert.deepEqual(judge(editions([byRules([told({}, cited)])], followed(was(1, "not_followed")))), wrong);
-  assert.deepEqual(judge(editions([byRules([told({}, { norm })])], followed(was(1, "not_followed")))), right);
+  assert.deepEqual(judge(editions([byRules([told(broken, cited)])], followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions([byRules([told(broken, { norm })])], followed(was(1, "not_followed")))), right);
   const portion = { portion: "(b)" };
-  assert.deepEqual(judge(editions([byRules([told({}, portion)])], followed(was(1, "not_followed")))), wrong);
-  assert.deepEqual(judge(editions([byRules([told({}, portion)])], followed())), right);
+  assert.deepEqual(judge(editions([byRules([told(broken, portion)])], followed(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions([byRules([told(broken, portion)])], followed())), right);
   // One that isn't at hand leaves it untold, and what is at hand is judged all the same.
   assert.deepEqual(judge(editions(broke, followed()), 1), { wrong: [], untold: true });
   assert.deepEqual(judge(editions(broke, since, followed(was(1, "not_followed"))), 2), { wrong: [], untold: true });
