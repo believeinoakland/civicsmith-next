@@ -16,6 +16,7 @@ import {
   standingOf,
   takes,
 } from "./candidate.ts";
+import { documentsRead, readAt, wentOf } from "./given-way.ts";
 import { TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
@@ -54,6 +55,12 @@ const isUndecided = (acts: readonly Act[], proposal: string): boolean =>
     (act) => takes(act, proposal) || (act.did === "recommendation_set_aside" && act.recommendation === proposal),
   );
 
+/** Whether what a recommendation says went with a letter's old file: the machine's reasons may repeat what was read there,
+ *  and a member's are their own. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const isWordless = (state: ContradictionState, row: Row): boolean =>
+  bit(row.machine) && wentOf(state, String(row.candidate), String(row.at));
+
 /** The recommendations on a candidate that no member has decided on and the call may see, in the order made. One whose
  *  words were expunged is gone. */
 export function recommendedOn(eyes: Eyes, one: Candidate): readonly Recommended[] {
@@ -62,7 +69,9 @@ export function recommendedOn(eyes: Eyes, one: Candidate): readonly Recommended[
   );
   const acts = rows.length === 0 ? [] : actsSeen(eyes, one.id);
   return rows
-    .filter((row) => seesRecommendation(eyes, row) && isUndecided(acts, String(row.proposal)))
+    .filter(
+      (row) => !isWordless(eyes.state, row) && seesRecommendation(eyes, row) && isUndecided(acts, String(row.proposal)),
+    )
     .map(recommendedRead);
 }
 
@@ -100,11 +109,13 @@ export function holdRecommendation(
   // One that only a hidden project sees gives no answer to a call outside it, whose own is held beside it.
   const held = state
     .rows(sql`SELECT * FROM ${RECOMMENDATION} WHERE candidate = ${one.id} AND respects = ${respects} ORDER BY n`)
-    .find((row) => seesRecommendation(eyes, row) && (run?.hides === true || !bit(row.hides)));
+    .find(
+      (row) => !isWordless(state, row) && seesRecommendation(eyes, row) && (run?.hides === true || !bit(row.hides)),
+    );
   if (held !== undefined) return accept({ proposal: String(held.proposal) as WorkProposalId });
   runIn(
     tx,
-    sql`INSERT INTO ${RECOMMENDATION} (proposal, candidate, request, respects, by_actor, machine, hides, at) VALUES (${proposal}, ${one.id}, ${request}, ${respects}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run?.hides === true ? 1 : 0}, ${state.instant()})`,
+    sql`INSERT INTO ${RECOMMENDATION} (proposal, candidate, request, respects, by_actor, machine, hides, at) VALUES (${proposal}, ${one.id}, ${request}, ${respects}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run?.hides === true ? 1 : 0}, ${readAt(state, documentsRead(state, one.id))})`,
   );
   runIn(
     tx,
@@ -141,7 +152,7 @@ export function recommendationsOpen(
   for (const row of rows) {
     if (found.length === most) break;
     const one = candidateSeen(eyes, row.candidate);
-    if (one === null || !seesRecommendation(eyes, row)) continue;
+    if (one === null || isWordless(state, row) || !seesRecommendation(eyes, row)) continue;
     const { acts, state: stands, taken } = standingOf(eyes, one);
     const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands);
     if (!isAsked || !isUndecided(acts, String(row.proposal))) continue;

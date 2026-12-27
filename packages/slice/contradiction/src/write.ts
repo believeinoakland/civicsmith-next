@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CandidateId, Evidence, JudgmentLabel, Respect, Side, SideName } from "../contract.ts";
 import { type Candidate, candidateHeld, type Joining, type Said, seesWhole, standingOf, stoodOn } from "./candidate.ts";
+import { readAt } from "./given-way.ts";
 import { noteLost } from "./gone.ts";
 import { CANDIDATE_ID, drawn } from "./ids.ts";
 import { must } from "./outcome.ts";
@@ -74,7 +75,8 @@ export function writeAct(
   { did, question = null, recommendation = null, said, wrote = null, shownBy = new Map(), undoes = null }: Kept,
 ): { readonly act: Sha256Hex; readonly at: Instant } {
   const act = drawn(state.given.randomness);
-  const at = state.instant();
+  const passages = [...shownBy.values()].flat().flatMap((one) => ("passage" in one ? [one.passage.document] : []));
+  const at = readAt(state, passages);
   const beside = said === undefined ? null : canonicalJson(plain(said));
   runIn(
     tx,
@@ -132,10 +134,11 @@ export type Raising = {
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export function raise(state: ContradictionState, tx: Transaction, ctx: CallContext, given: Raising): CandidateId {
   const { a, b, joined, label, machine, reason, quoted, proposal, run } = given;
-  const at = state.instant();
+  const whole = Eyes.whole(state);
+  const joining = joined !== null && "passage" in joined.through ? [joined.through.passage.document] : [];
+  const at = readAt(state, [...whole.documentsOf(a), ...whole.documentsOf(b), ...joining]);
   const hides = run?.hides ?? false;
   const pair = pairKey(a, b);
-  const whole = Eyes.whole(state);
   const id: CandidateId = must(allocateId(tx, CANDIDATE_ID, Number(at.slice(0, 4)), null), "a candidate's id");
   if (!hides) runIn(tx, sql`UPDATE ${CANDIDATE} SET gave_way = 1 WHERE pair = ${pair} AND hides = 1`);
   const on = new Set([...stoodOn(whole, a), ...stoodOn(whole, b)]);
@@ -176,7 +179,7 @@ export function openToAll(tx: Transaction, one: Candidate): void {
   runIn(tx, sql`UPDATE ${CANDIDATE} SET hides = 0 WHERE candidate = ${one.id}`);
   runIn(
     tx,
-    sql`UPDATE ${CANDIDATE} SET gave_way = 1 WHERE pair = ${pairKey(one.a, one.b)} AND hides = 1 AND candidate <> ${one.id}`,
+    sql`UPDATE ${CANDIDATE} SET gave_way = 1 WHERE pair = (SELECT pair FROM ${CANDIDATE} WHERE candidate = ${one.id}) AND hides = 1 AND candidate <> ${one.id}`,
   );
 }
 

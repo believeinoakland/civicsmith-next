@@ -20,6 +20,7 @@ import type {
   SideRole,
   Weight,
 } from "../contract.ts";
+import { isEvidenceGone, sideNamed, wentOf } from "./given-way.ts";
 import { candidateId } from "./ids.ts";
 import { isPlural, isTeams, pairKey } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
@@ -61,19 +62,21 @@ export type Candidate = {
   readonly told: { readonly a: boolean; readonly b: boolean; readonly state: CandidateState };
 };
 
-export const candidateRead = (row: Row): Candidate => ({
+/** What joined two sides, `null` where a member did, or where what did went with a letter's old file. */
+function joiningRead(row: Row): Joining | null {
+  if (row.join_key === null || row.through === null) return null;
+  const through = json<Joining["through"]>(row.through);
+  if ("passage" in through && through.passage.address === undefined) return null;
+  const roles = row.roles === null ? null : json<NonNullable<Joining["roles"]>>(row.roles);
+  return { key: String(row.join_key) as PairingKey, through, roles };
+}
+
+export const candidateRead = (state: ContradictionState, row: Row): Candidate => ({
   n: Number(row.n),
   id: String(row.candidate) as CandidateId,
-  a: json(row.a),
-  b: json(row.b),
-  joined:
-    row.join_key === null
-      ? null
-      : {
-          key: String(row.join_key) as PairingKey,
-          through: json(row.through),
-          roles: row.roles === null ? null : json(row.roles),
-        },
+  a: sideNamed(state, String(row.a), String(row.at)),
+  b: sideNamed(state, String(row.b), String(row.at)),
+  joined: joiningRead(row),
   label: textOrNull<JudgmentLabel>(row.label),
   by: String(row.raised_by) as Actor,
   machine: bit(row.machine),
@@ -176,7 +179,7 @@ export const seesWhole = (eyes: Eyes, one: Candidate): boolean =>
 /** A candidate of an id, whoever may see it; none that gave way to another. */
 export function candidateHeld(state: ContradictionState, id: string): Candidate | null {
   const row = state.row(sql`SELECT * FROM ${CANDIDATE} WHERE candidate = ${id} AND gave_way = 0`);
-  return row === null ? null : candidateRead(row);
+  return row === null ? null : candidateRead(state, row);
 }
 /** The conflict of an id given from outside, as the call may see it whole. */
 export function candidateSeen(eyes: Eyes, given: unknown): Candidate | null {
@@ -196,9 +199,10 @@ export function candidatesOver(
 ): { readonly conflict: Candidate | null; readonly none: Candidate | null } {
   const all = eyes.state
     .rows(sql`SELECT * FROM ${CANDIDATE} WHERE pair = ${pairKey(a, b)} AND gave_way = 0 ORDER BY hides, n`)
-    .map(candidateRead)
+    .map((row) => candidateRead(eyes.state, row))
     .filter((one) => sees(eyes, one));
-  const none = all.filter(isNoConflict);
+  // One given over words that went with a letter's old file says nothing of those that stand there now.
+  const none = all.filter((one) => isNoConflict(one) && !wentOf(eyes.state, one.id, one.at));
   return {
     conflict: all.find((one) => !isNoConflict(one)) ?? null,
     none: none.find(({ inPart }) => !inPart) ?? none[0] ?? null,
@@ -208,7 +212,7 @@ export const noConflictOf = (state: ContradictionState, one: Candidate): JudgedN
   judged: one.id,
   label: one.label === "precision" ? "precision" : "unrelated",
   by: one.machine ? "machine" : { member: one.by },
-  reason: textsOf(state, one.id).words,
+  reason: whyRaised(state, one),
   at: one.at,
   readInPart: one.inPart,
 });
@@ -219,11 +223,14 @@ export function seesThrough(eyes: Eyes, through: Joining["through"]): boolean {
   if ("question" in through) return eyes.thing(through.question);
   return "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
 }
-/** What joined two sides, `null` where a member did, or where the call may not see through what. */
+/** What joined two sides, `null` where a member did, or where the call may not see through what; or an entity did that a
+ *  letter named in a file that gave way since. */
 // canon:m3nb22 — A count is a disclosure
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
-export const joiningSeen = (eyes: Eyes, { joined }: Candidate): Joining | null =>
-  joined !== null && seesThrough(eyes, joined.through) ? joined : null;
+export const joiningSeen = (eyes: Eyes, { id, at, joined }: Candidate): Joining | null =>
+  joined !== null && seesThrough(eyes, joined.through) && !("entity" in joined.through && wentOf(eyes.state, id, at))
+    ? joined
+    : null;
 export const joinedShown = ({ key, through, roles }: Joining): JoinedBy => ({ key, through: asData(through), roles });
 
 // ---- what was done ----
@@ -305,6 +312,12 @@ export function textsOf(state: ContradictionState, act: string): Texts {
   return { words: text("own"), a: text("a"), b: text("b") };
 }
 
+/** Why a candidate was raised, or judged no conflict. The machine's own words on what was read in a file that gave way
+ *  went with it, since they may repeat it; a member's stay. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const whyRaised = (state: ContradictionState, { id, at, machine }: Candidate): string | null =>
+  machine && wentOf(state, id, at) ? null : textsOf(state, id).words;
+
 /** Whether an act where the sides stand is one that `reopened` takes back while it stands. */
 export const isUndoable = ({ did, question }: Act): boolean =>
   question === null && (WAYS[did].decides || WAYS[did].makesDuty);
@@ -334,10 +347,13 @@ export function takenUpAs(eyes: Eyes, id: string): TakenUp | null {
 }
 
 export type Shown = { readonly named: string | null; readonly evidence: Evidence };
-/** What was given to show each respect an act named, whoever may see it. */
+/** What was given to show each respect an act named, whoever may see it, but for what went with a letter's old file. */
 export const evidenceOf = (state: ContradictionState, act: string, respect: string): readonly Shown[] =>
   state
-    .rows(sql`SELECT * FROM ${EVIDENCE} WHERE act = ${act} AND respect = ${respect} ORDER BY n`)
+    .rows(
+      sql`SELECT e.*, a.at FROM ${EVIDENCE} e JOIN ${ACT} a ON a.act = e.act WHERE e.act = ${act} AND e.respect = ${respect} ORDER BY e.n`,
+    )
+    .filter((row) => !isEvidenceGone(state, row))
     .map((row) => ({ named: textOrNull(row.named), evidence: json<Evidence>(row.shown) }));
 
 /** Whether something still shows what it was given to show: the passage held, its document in use; the question's own

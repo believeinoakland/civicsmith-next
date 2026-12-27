@@ -146,5 +146,5 @@ function candidatesNamed(state: ContradictionState, named: readonly C.SideNamed[
     .rows(
       sql`SELECT * FROM ${CANDIDATE} WHERE gave_way = 0 AND candidate NOT IN (SELECT candidate FROM ${LOST} WHERE candidate IS NOT NULL) AND candidate IN (SELECT candidate FROM ${SIDE} WHERE question IN (SELECT value FROM json_each(${questions})) UNION SELECT candidate FROM ${SIDE} WHERE norm IN (SELECT value FROM json_each(${norms})) UNION SELECT candidate FROM ${SIDE} WHERE fact IN (SELECT value FROM json_each(${facts})) UNION SELECT value FROM json_each(${within})) ORDER BY n`,
     )
-    .map(candidateRead);
+    .map((row) => candidateRead(state, row));
 }

@@ -56,6 +56,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -234,7 +235,14 @@ export type RegistrationRefused = "registration_refused";
  *  leaving a tombstone for each table, all in one transaction. However late that comes, nobody is answered any of it
  *  from the moment the thing is gone, since no candidate is answered a side of which isn't there to be seen. Where it
  *  was confidential and a litigation hold stands by then, the removal waits for the hold's release. A document taken
- *  out of use, or an observation only withdrawn, removes nothing: its candidates stay, the side held no longer. */
+ *  out of use, or an observation only withdrawn, removes nothing: its candidates stay, the side held no longer.
+ *
+ *  **A letter that stays while its file gives way** (`originalsOf` of `kernel/record`): its candidates stay as they stood,
+ *  with all that members did and wrote. What was read in the old file is told to nobody from that commit on, and
+ *  `contradiction-expunged` removes it: the words quoted, what the machine wrote, what showed a difference, and the entity
+ *  or passage by which it joined two sides. Such a side is held no longer, a passage's address being a digest under a
+ *  secret, by which the marks of what cites the old one are found. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
@@ -344,7 +352,8 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
  *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
  *  never read from a date or a kind; `null` for a claim or a conclusion, which has none. It is `not_stated` only where
  *  somebody who looked, or whoever recorded the amount, found that the source says nothing; and `not_read` where
- *  nobody is known to have, or the call may not see the passage that says it. */
+ *  nobody is known to have, or the call may not see the passage that says it; `standingRemoved` is as `MoneyFact` has it,
+ *  and left out of a `ToDisclose`. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -366,6 +375,7 @@ export type SideShown = {
       }
     | Unstated
     | null;
+  readonly standingRemoved?: readonly RemovedNote[];
   readonly by: Actor | null;
 };
 
@@ -674,7 +684,8 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  resolution; the question it was taken up as, with who did so and when, `null` where nobody has or the caller may not
  *  see it; why it was dismissed, by whom and when; the recommendations open on it; what the record holds that bears on
  *  each respect; the projects a duty waits for that the caller may learn of, which says nothing of any other; for each
- *  of the caller's own projects that may ask the others to resolve it, how that asking stands; and whether a member's
+ *  of the caller's own projects that may ask the others to resolve it, how that asking stands; what the call is told
+ *  went that was read in a letter (`removed`; `removedNotes` of `kernel/passages`); and whether a member's
  *  first act on it opens it to everybody who sees both sides (`firstActOpens`), so that a screen says so first.
  *
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
@@ -720,6 +731,7 @@ export type CandidateShown = {
   readonly recommended: readonly RecommendationShown[];
   readonly facts: readonly RespectFact[];
   readonly waitsFor: readonly Id<string>[];
+  readonly removed: readonly RemovedNote[];
   readonly asking: readonly AskingOf[];
   readonly firstActOpens: boolean;
 };
@@ -848,8 +860,15 @@ export const MARKED_MAX: 200 = MARKED_MAXImpl;
 /** More sides were given than `MARKED_MAX`. */
 export type SidesOver = "sides_over";
 /** The marks of one side: at most 20, those a duty makes first; whether there are more; and `membersOnly`, as
- *  `CandidateShown` says, of a side in such a document, which has none for a caller that is no member. */
-export type SideMarks = { readonly marks: readonly SideMark[]; readonly more: boolean; readonly membersOnly?: true };
+ *  `CandidateShown` says, of a side in such a document, which has none for a caller that is no member. `removed` is what
+ *  went of the conflicts marked, left out where nothing did. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type SideMarks = {
+  readonly marks: readonly SideMark[];
+  readonly more: boolean;
+  readonly membersOnly?: true;
+  readonly removed?: readonly RemovedNote[];
+};
 
 /** Takes sides, and answers the marks of each, in the order given; none for one that has no mark, never was a side or
  *  may not be seen, which are not told apart. A passage has the marks of the passages it lies in and of those in it. */
@@ -1397,9 +1416,13 @@ export type ToDisclose = {
 /** One page of a finding's conflicts, at most 200, each a duty not resolved or a conflict held irreconcilable; the
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
  *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed,
- *  so no case is signed until it is. */
+ *  so no case is signed until it is. `removed` is what went of these conflicts, for whoever prepares: no item says it, and
+ *  no case may keep or state it. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
-export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: boolean };
+export type Disclosures = ContradictionPage<ToDisclose> & {
+  readonly whole: boolean;
+  readonly removed?: readonly RemovedNote[];
+};
 /** Takes the handle, the context of the publishing member's call, the project that publishes, a question and the
  *  version its case pins, and a position or `null`, and returns what of it must be disclosed: conflicts with a side
  *  that is the version's claim, the conclusion of that project standing on it, or what one of its legs names. A leg on

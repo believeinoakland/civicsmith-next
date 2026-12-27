@@ -3,9 +3,11 @@
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
+  actsSeen,
   type Candidate,
   candidateHeld,
   candidatesIn,
@@ -14,6 +16,7 @@ import {
   standingOf,
   textsOf,
 } from "./candidate.ts";
+import { removedOf, standsFor, togetherOf } from "./given-way.ts";
 import { holdersOf } from "./holders.ts";
 import { MARKED_MAX, MARKS_MOST } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -45,11 +48,16 @@ export function sidedBy(eyes: Eyes, side: C.Side): readonly Met[] {
   const keys = [sideKey(side)];
   if ("conclusion" in side) keys.push(sideKey(claimSide(side.conclusion.question, side.conclusion.version)));
   if ("passage" in side) {
-    const { document } = side.passage;
+    const { document, address } = side.passage;
+    // One that went with the letter's old file is known by what stands for its address, whether or not that is kept yet.
+    const its = new Set([address, standsFor(state, address)]);
     for (const row of state.rows(
       sql`SELECT DISTINCT side_key, address FROM ${SIDE} WHERE kind = 'passage' AND document = ${document}`,
-    ))
-      if (eyes.isWithin(passageSide(document, String(row.address)), side)) keys.push(String(row.side_key));
+    )) {
+      const held = String(row.address);
+      if (its.has(held as typeof address) || standsFor(state, held) === address) keys.push(String(row.side_key));
+      else if (eyes.isWithin(passageSide(document, held), side)) keys.push(String(row.side_key));
+    }
   }
   return withSides(eyes, keys);
 }
@@ -142,17 +150,22 @@ const RANK: Readonly<Record<C.SideMark["mark"], number>> = {
 function marksOf(eyes: Eyes, side: C.SideRestedOn | null, conflicts: readonly Met[]): C.SideMarks {
   const isWholeNorm = side !== null && "rule" in side && side.rule.portion === null;
   const isInKept = side !== null && !isWholeNorm && eyes.isInKept(side as C.Side);
+  const removed: (readonly RemovedNote[])[] = [];
   const met = conflicts.flatMap((one) => {
     if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
     const mark = markOf(eyes, one);
-    return mark === null ? [] : [mark];
+    if (mark === null) return [];
+    removed.push(removedOf(eyes, one.one.id, actsSeen(eyes, one.one.id)));
+    return [mark];
   });
+  const went = togetherOf(removed);
   // A passage in which both sides of one candidate lie has a mark that is the same of either once.
   const marks = [...new Map(met.map((mark) => [canonicalJson(plain(mark)), mark])).values()];
   marks.sort((one, other) => RANK[one.mark] - RANK[other.mark]);
   return {
     marks: marks.slice(0, MARKS_MOST),
     more: marks.length > MARKS_MOST,
+    ...(went.length > 0 && { removed: went }),
     ...(isInKept && { membersOnly: true }),
   };
 }

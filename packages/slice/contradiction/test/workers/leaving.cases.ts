@@ -1,7 +1,7 @@
 // What leaves for good: words expunged, a document or an observation that goes with all said of it, and what a purge
 // clears; and what the packages above are told of a side held no longer.
 import assert from "node:assert/strict";
-import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
+import { expungeDocument, limitToProjects, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { expungeObservation, recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { withdrawFact } from "@civicsmith/substrate-money";
@@ -258,6 +258,96 @@ export const Cases = casesObject({
     // What showed the difference went under the hold too, though its conflict stays.
     assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate, duty].sort());
     assert.deepEqual(changedAfter(w, start), [[duty, "explained"]]);
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a conflict stays as it stood where a letter's file gives way, without what was read there, and says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { withholding } = w.start;
+    const { one, other } = await w.apart();
+    const named = await w.entity("office", "the harbor master");
+    const source = await w.read(`It paid 90,000 dollars for ${LEAK}.\n`);
+    const letter = await w.read(`Dear clerk.\n\nIt paid 90,000 dollars for ${LEAK}.\n`);
+    value(registerSentLetters(withholding, (document) => document === letter));
+    const side = await w.passage(letter, 1);
+    const joined = { key: "same_entity", through: { entity: named }, roles: null } as never;
+    const lead = await w.judged(one.side, side, "world", { joined, reason: `The letter names ${LEAK}.` });
+    await w.recommend(lead, "scope", `It is of ${LEAK}.`, "run");
+    await w.recommend(lead, "meaning", "What is meant by paid?", "ann");
+    const payer = await w.entity("body", "Port Ellery");
+    const payee = await w.entity("source", "Marsh & Sons");
+    const amount = await w.flag({ amount: await w.paid(letter, "$90,000", payer, payee) }, other.side);
+    const ruled = await w.flag(await w.law(letter, "4.2", PARA(1)), other.side);
+    const duty = await w.flag(one.side, other.side);
+    const shownBy = [side] as unknown as readonly C.Evidence[];
+    value(await w.act(duty, { ...DIFFERS, respects: [{ respect: "scope", accepted: null, shownBy }] }));
+    assert.deepEqual([(await w.shown(duty)).state, (await w.shown(duty)).removed], ["resolved", []]);
+    const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
+
+    await w.done("ann", expungeDocument, { document: source, ground: CONFIDENTIAL, reason: "It is of her health." });
+    // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+    const words = ["Dear clerk.\n\n", { of: source }];
+    value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+    const removed = [{ went: "passage", document: letter, on: at(w.clock.now()).slice(0, 10) }];
+    const read = async () => {
+      const [first, paid, law, second] = [
+        await w.shown(lead),
+        await w.shown(amount),
+        await w.shown(ruled),
+        await w.shown(duty),
+      ];
+      const [name] = (["a", "b"] as const).filter((each) => first[each].document !== null);
+      const its = first[name ?? "a"];
+      assert.notEqual((its.side as unknown as typeof side).passage.address, side.passage.address);
+      const { raised, joined: by, recommended } = first;
+      assert.deepEqual([raised.reason, raised.quoted, by, its.words], [null, null, null, null]);
+      assert.deepEqual(
+        recommended.flatMap(({ respects }) => respects.map(({ reason }) => reason)),
+        ["What is meant by paid?"],
+      );
+      // What a member said of the two stays, and the law and the amount are in the letter still.
+      for (const each of [paid, law]) {
+        assert.equal(each.raised.reason, "They cannot both be so.");
+        assert.deepEqual(
+          [each.a, each.b].flatMap((one) => one.document?.id ?? []),
+          [letter],
+        );
+      }
+      assert.deepEqual([second.state, second.difference?.shown], ["explained", false]);
+      for (const each of [first, paid, law, second]) {
+        assert.deepEqual(each.removed, removed);
+        assert.equal(each.held.a && each.held.b, each === second);
+      }
+      assert.deepEqual([first.state, paid.state, law.state], ["open", "open", "open"]);
+      // Whoever cites the old passage has its mark still.
+      const [marked] = C.tensionsOn(w.contradictions, await w.as("ann"), [side as never]);
+      assert.deepEqual([marked?.marks.map((each) => each.candidate), marked?.removed], [[lead], removed]);
+      assert.deepEqual(await w.ids({ about: { entity: named } }), []);
+      return first;
+    };
+    // It is so from the very commit, and while a hold keeps the rows.
+    w.here.hold = true;
+    const at_once = await read();
+    await w.settle();
+    assert.notDeepEqual(w.keeps(LEAK), []);
+    assert.deepEqual(
+      changedAfter(w, start).sort(),
+      [
+        [amount, "open"],
+        [duty, "explained"],
+        [lead, "open"],
+        [ruled, "open"],
+      ].sort(),
+    );
+    w.here.hold = false;
+    await w.pass(2 * DAY);
+    assert.deepEqual((await read()).a.side, at_once.a.side);
+    assert.deepEqual([w.keeps(LEAK), w.keeps(side.passage.address)], [[], []]);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

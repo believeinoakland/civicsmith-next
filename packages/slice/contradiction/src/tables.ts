@@ -1,6 +1,7 @@
 // Contradiction's tables in the meaning scope. No statement applies a call's sight, so every read does. A row's bundle
 // column names the question, project or document it goes with when that is purged; what stands on several things has a
 // row for each in `STANDS_ON`, and is shown to nobody once one of them is gone.
+import { declareExpungedTables, type ExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -33,7 +34,8 @@ const OF_CANDIDATE = { key: ["candidate"] } as const;
  *  stood (`told`), `looked` being when that was looked at. `pair` is a digest of the two sides, which no answer tells. `hides` says that
  *  a run over a hidden project judged it and no member has acted on it since, that project being in `RUN` alone;
  *  `in_part`, that a side was read only in part when it was raised; `gave_way`, that one everybody sees took its
- *  place. */
+ *  place. A side whose passage went with a letter's old file has `went`, and a digest in the place of its address; and
+ *  what joined the two by that file keeps no more than the document. */
 // canon:y69pab — A candidate is append-only
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 export const CANDIDATE = table(
@@ -108,7 +110,8 @@ export const WORDS = table(
   { key: ["act", "candidate", "beside"], bundle: "question" },
 );
 /** What was given to show a difference, by the act that said it and the respect. `named` is the document or question it
- *  goes with, `null` for what is of neither. */
+ *  goes with, `null` for what is of neither. What went with a letter's old file is `gone` alone, and
+ *  names the letter. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export const EVIDENCE = table(
   "evidence",
@@ -276,6 +279,9 @@ export const SECRET = table("secret", (t) => [sql`CREATE TABLE ${t} (one INTEGER
   exportClass: "never",
 });
 
+/** The tables by which this package follows the files that give way under a letter that stays (`src/files-gone.ts`). */
+export const EXPUNGED: ExpungedTables = declareExpungedTables();
+
 /** The tables whose rows are one candidate's and go with it, each by its column `candidate`. */
 export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
   ...[STANDS_ON, SIDE, RUN, ACT, WORDS, EVIDENCE, TAKEN, RECOMMENDATION, REASONS],
@@ -290,4 +296,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HAND_BACK,
   REACHED,
   SECRET,
+  EXPUNGED.read,
+  EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

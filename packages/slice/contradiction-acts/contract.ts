@@ -39,6 +39,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -263,7 +264,9 @@ export const PAIRS_MAX: 50 = PAIRS_MAXImpl;
 /** Two assertions put side by side, as they are held now: what joined them; the two sides; the candidate made of them
  *  already, `null` for none the call may see; where they were judged to be no conflict, that judgment, or `null`; and
  *  `membersOnly` where neither would be told, since what is kept of the pair is for members alone (`CandidateShown` of
- *  `slice/contradiction`), whether or not there is one. */
+ *  `slice/contradiction`), whether or not there is one. `removed` is what went of all that may tell two amounts apart
+ *  (`StatesHeld` and the standing of `substrate/money`), left out where nothing did. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:2kffvd — Pairing and judging are separate
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 export type Pair = JoinedBy & {
@@ -272,6 +275,7 @@ export type Pair = JoinedBy & {
   readonly candidate: CandidateId | null;
   readonly noConflict: JudgedNoConflict | null;
   readonly membersOnly?: true;
+  readonly removed?: readonly RemovedNote[];
 };
 
 /** What one key found, worked out from what the call may see: whether it was asked to run; how many pairs it formed, at
@@ -284,7 +288,8 @@ export type Pair = JoinedBy & {
  *  `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a kind; `awaiting_test`:
  *  pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged by nobody, or only on
  *  text read in part, or are `membersOnly`; `none_in_conflict`: pairs, each judged on all that stands at its two places,
- *  and none said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not. A call with no
+ *  recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -307,6 +312,7 @@ export type KeyReport = {
     | "none_in_conflict"
     | "not_run"
     | null;
+  readonly removed?: readonly RemovedNote[];
 };
 
 /** Takes the keys to run (`null` for every one) and what the pairs must be of (`null` for the whole record), and

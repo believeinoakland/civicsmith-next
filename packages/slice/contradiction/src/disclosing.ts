@@ -3,12 +3,14 @@
 import type { ContestedReader } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { readVersion, versionStanding } from "@civicsmith/slice-citing";
 import { type LegKey } from "@civicsmith/slice-inquiry";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import {
+  actsSeen,
   type Candidate,
   candidateHeld,
   candidatesIn,
@@ -17,6 +19,7 @@ import {
   seesWhole,
   standingOf,
 } from "./candidate.ts";
+import { isGone, removedOf, togetherOf } from "./given-way.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
 import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -105,7 +108,7 @@ const isOwed = (standing: Standing): boolean =>
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Promise<C.ToDisclose> {
   const { eyes } = stated;
-  const held = { side: await stated.side(side), leg };
+  const held = { side: await stated.sideDisclosed(side), leg };
   if (!seesWhole(eyes, one)) return { candidate: one.id, held, standing: "unseen" };
   const standing = standingOf(eyes, one);
   const other = one[otherName(name)];
@@ -118,11 +121,22 @@ async function toDisclose(stated: Stated, { one, name, side, leg }: HeldIn): Pro
       : standing.state === "explained"
         ? "explained"
         : "in_tension",
-    other: await stated.side(other),
+    other: await stated.sideDisclosed(other),
     otherLimited: eyes.whole.limitedTo(other) !== null,
     difference: said === null ? null : differenceOf(eyes, said, standing.shown),
     question: standing.taken?.question ?? null,
   };
+}
+
+/** What went of a conflict that the call sees whole, and of the standing of its sides, for whoever prepares the case. No
+ *  item says it, since a case keeps a digest of each. */
+// canon:tnxf4b — The removal of cited material is never silent
+function removedFrom(eyes: Eyes, { one }: HeldIn): readonly RemovedNote[] {
+  if (!seesWhole(eyes, one)) return [];
+  return togetherOf([
+    removedOf(eyes, one.id, actsSeen(eyes, one.id)),
+    ...[one.a, one.b].map((side) => ("amount" in side ? (eyes.fact(side.amount)?.standingRemoved ?? []) : [])),
+  ]);
 }
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -166,7 +180,8 @@ export async function conflictsToDisclose(
   }
   const last = page.at(-1);
   const next = last === undefined || page.length === all.length ? null : positionAt(state, list, last.one.n);
-  return accept({ items, next, whole });
+  const removed = togetherOf(page.map((one) => removedFrom(eyes, one)));
+  return accept({ items, next, whole, ...(removed.length > 0 && { removed }) });
 }
 
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
@@ -181,7 +196,11 @@ export const contestedReader = (contradictions: C.Contradictions): ContestedRead
       if (eyes.keptIn(document) !== null) return null;
       return candidatesIn(state, [document]).some((id) => {
         const one = candidateHeld(state, id);
-        const isIn = (side: C.Side): boolean => !("rule" in side) && eyes.whole.documentsOf(side).includes(document);
+        // Nothing in the letter is in a conflict by what stood in the file it has no more.
+        const hasGone = (side: C.Side): boolean =>
+          one !== null && !eyes.whole.isHeld(side) && isGone(state, document, one.at);
+        const isIn = (side: C.Side): boolean =>
+          !("rule" in side) && eyes.whole.documentsOf(side).includes(document) && !hasGone(side);
         return one !== null && (isIn(one.a) || isIn(one.b)) && isContested(eyes, one);
       });
     } catch {

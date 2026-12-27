@@ -28,7 +28,9 @@ import {
   candidatesOn,
   seesRecommendation,
   seesWhole,
+  whyRaised,
 } from "./candidate.ts";
+import { wentOf } from "./given-way.ts";
 import { noteLost } from "./gone.ts";
 import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
@@ -64,7 +66,7 @@ function groundRefused(state: ContradictionState, ground: ExpungeGround): Ground
   return state.given.demandKinds().includes(ground.demandKind) ? null : "demand_kind_unlisted";
 }
 
-type Clearing = {
+export type Clearing = {
   readonly tx: Transaction;
   readonly by: Actor;
   readonly ground: ExpungeGround;
@@ -73,7 +75,7 @@ type Clearing = {
 /** Removes the rows of a key, a tombstone in their place; what is not there is gone already. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function clear(
+export function clear(
   { tx, by, ground, hold }: Clearing,
   table: TableDeclaration,
   key: Row,
@@ -88,7 +90,12 @@ function clear(
 /** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked, and what
  *  that was asked of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function keepHold(state: ContradictionState, tx: Transaction, { by, ground, hold }: Clearing, candidate: string): void {
+export function keepHold(
+  state: ContradictionState,
+  tx: Transaction,
+  { by, ground, hold }: Clearing,
+  candidate: string,
+): void {
   if (hold.stands === false) return;
   const over = hold.over.form === "bundle" ? hold.over.bundle : null;
   runIn(
@@ -177,10 +184,13 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
       sql`SELECT r.* FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.proposal = ${proposal} AND r.candidate = ${candidate}`,
     );
     if (held === null || !seesRecommendation(eyes, held)) return null;
+    // What went with a letter's old file is there for nobody, though a hold may keep its row.
+    if (Number(held.machine) === 1 && wentOf(state, candidate, String(held.at))) return null;
     const through = { question: null, recommendation: String(held.proposal) as WorkProposalId };
     return { table: REASONS, key: { proposal, candidate }, through };
   }
   const isRaising = "raised" in words || words.act === sha256(candidate);
+  if (isRaising && whyRaised(state, one) === null) return null;
   const act = isRaising ? candidate : "act" in words ? words.act : "";
   const through = isRaising ? OPEN : actsSeen(eyes, candidate).find((each) => each.act === act);
   const row = state.row(sql`SELECT 1 AS held FROM ${WORDS} WHERE act = ${act} AND candidate = ${candidate}`);

@@ -23,7 +23,7 @@ import { parser } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const DEPENDENCIES = [
-  ...["grammar", "store", "ops", "authority", "scheduler", "work", "notice", "dimension", "provenance"].map(
+  ...["grammar", "store", "ops", "authority", "scheduler", "work", "notice", "dimension", "passages", "provenance"].map(
     (name) => `kernel-${name}`,
   ),
   ...["file-safety", "review", "withholding"].map((name) => `intake-${name}`),

@@ -12,6 +12,7 @@ import { consumerOf } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { declarationOf } from "./dimension.ts";
 import { expungeRun } from "./expunge.ts";
+import { filesGone } from "./files-gone.ts";
 import { CANDIDATE_ID } from "./ids.ts";
 import { producer } from "./items.ts";
 import { marksRun } from "./marks.ts";
@@ -44,6 +45,7 @@ export const startContradiction: typeof C.startContradiction = (start) => {
     ],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, consumerOf(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, filesGone(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
