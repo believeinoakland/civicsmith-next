@@ -13,7 +13,8 @@ Unit 3b-3 of [`determinations-answers.md`](../../contracts/determinations-answer
 - `ui/matter`, not on `main` yet (unit 10a): `DeterminationHeld.causesSaid` of `slice/determinations` gives the acts that said a cause, to be removed for good though the page gives no cause now.
 
 - `slice/breach-effects` (unit 3b-4): while a norm reads otherwise no harm of its breach is read under any determination, so an escalation whose evidence came to show no breach, ended as "restored", is refused as though no consequence was recorded. It can end as "no breach", which is what the canon has it be (`v2vz12`).
-- `slice/escalation` (unit 8): a norm that once read "not followed" is pursued until the escalation ends, by `NormShown.had`; and one whose evidence comes to show it followed still counts as restored by the newest determination, which `v2vz12` no longer has.
+- `slice/escalation` (unit 8): a norm that once read "not followed" is pursued until the escalation ends, by `DeterminationInLine.wasBroken`, also where it read so before the opening alone; and one whose evidence comes to show it followed still counts as restored by the newest determination, which `v2vz12` no longer has.
+- `slice/escalation` (unit 8b), a flaw with its notice on `ExitShown`: `exit.norms[].now`, `OpeningFacts.norms`, `breach` and the refusal of an opening tell how a norm reads from the whole record. Whoever is let in only by a published case, and the assistant from which a paper is kept away, learn so what the determination's page withholds. The remedy is in `action-answers.md` (rule: what is withheld).
 
 ## Must act
 
