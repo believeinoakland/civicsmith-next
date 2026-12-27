@@ -28,7 +28,20 @@ import {
 import { dateShown } from "./dates.ts";
 import { figureText } from "./figures.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
-import { asText, firstOf, joined, line, sentences, small, space, theRest, untold, wentFrom, wordsOf } from "./parts.ts";
+import {
+  asText,
+  byWhom,
+  firstOf,
+  joined,
+  line,
+  sentences,
+  small,
+  space,
+  theRest,
+  untold,
+  wentFrom,
+  wordsOf,
+} from "./parts.ts";
 import { daysSaid, questionShown } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
 import { outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
@@ -90,12 +103,24 @@ function forceOf(things: Things, inForce: Rule["inForce"]): View {
 /** Whether it binds the office. One that is only compared with says that a member's declaration alone makes it so, which
  *  doesn't settle whether it binds. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-const bindsOf = (binds: Rule["binds"]): View =>
+const bindsOf = (things: Things, norm: string, binds: Rule["binds"]): View =>
   binds === null
     ? gap("withheld")
     : binds.answer === "undetermined"
       ? undetermined(said(codeWord("norm-binding", binds.why)))
-      : said(binds.answer === "binds" ? "screen.matter.binds" : "screen.matter.compared-only");
+      : binds.answer === "binds"
+        ? said("screen.matter.binds")
+        : line(said("screen.matter.compared-only"), ...declaredBy(things, norm, binds.restsOn));
+/** Who declared it a benchmark, and when. */
+function declaredBy(things: Things, norm: string, restsOn: NonNullable<Rule["binds"]>["restsOn"]): readonly View[] {
+  const read = things.read("norm", norm);
+  const ids = restsOn.flatMap((one) => ("benchmark" in one ? [String(one.benchmark)] : []));
+  return read.is !== "read"
+    ? []
+    : read.value.whom.benchmarks
+        .filter(({ id }) => ids.includes(String(id)))
+        .map(({ by, at }) => byWhom(String(by), at));
+}
 
 /** What was done, on one row: a passage; what a calculation came to and out of how many, with what stands behind it; or
  *  that the record doesn't show it. */
@@ -381,7 +406,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, beside: Vie
       rowsShown(view, things, one),
       facts([
         ["screen.matter.in-force-then", forceOf(things, inForce)],
-        ["screen.matter.whom-it-binds", bindsOf(binds)],
+        ["screen.matter.whom-it-binds", bindsOf(things, String(one.norm), binds)],
       ]),
       wentFrom(view, [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),
       ...(workedOut(one)?.stillPartOf ?? []).map((id) => stillPartOf(things, String(id))),

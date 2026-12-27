@@ -12889,7 +12889,7 @@ export const SCREEN_WORDS = {
   "screen.matter.asks": { en: "What the rule asks" },
   "screen.matter.look-asks": { en: "Look for the document with the rule's words" },
   "screen.matter.in-its-text": { en: "Its own words" },
-  "screen.matter.in-the-side": { en: "The document that conflicts" },
+  "screen.matter.in-the-side": { en: "The document that disagrees" },
   "screen.matter.near-means": { en: "Shows the passages marked in this document." },
   "screen.matter.asks-needed": { en: "Choose the words of the rule that say what is asked." },
   "screen.matter.did": { en: "What was done" },
@@ -12931,7 +12931,7 @@ export const SCREEN_WORDS = {
   "screen.matter.have-compared-says": {
     en: "The assistant can set out what each rule asks beside what was done, find passages for its questions, and name what is still unanswered. It never says whether a rule was followed. The request comes to you: do it yourself, or start the assistant on it.",
   },
-  "screen.matter.from-contradiction": { en: "The two that conflict" },
+  "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {
     en: "Both are from the record, in its own words. Say which of them states the rule. The other is then what was done.",
   },
@@ -12971,7 +12971,7 @@ export const SCREEN_WORDS = {
   "screen.matter.because-unshown": { en: "because the record doesn't show what was done" },
   "screen.matter.out-of": { en: "out of" },
   "screen.matter.stale-untold": { en: "because it can't be told whether what this was worked out from has changed" },
-  "screen.matter.figures-chosen": { en: "The figures were chosen among several states of the same data." },
+  "screen.matter.figures-chosen": { en: "The same figures are held in several states, and somebody chose among them." },
   "screen.matter.figures-stand": { en: "How settled its figures are:" },
   "screen.matter.note": { en: "Note:" },
   "screen.matter.published-form": { en: "As a case would publish it" },

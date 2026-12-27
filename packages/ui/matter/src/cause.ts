@@ -70,6 +70,7 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
       : act(OPS.stateCause, {
           key: "take-back",
           label: "screen.matter.take-cause-back",
+          ...court.after,
           args: ({ reason }) => ({
             determination: String(determination),
             cause: null,
@@ -79,14 +80,18 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
         });
   if (causing === null)
     return layout(
-      "acts",
-      press({
-        key: "cause",
-        label: cause === null ? "screen.matter.say-cause" : "screen.matter.say-other-cause",
-        means: "screen.matter.say-cause-means",
-        does: () => view.remember({ causing: { by: [], looking: null } }),
-      }),
-      takingBack,
+      "stack",
+      takingBack === null ? null : court.note,
+      layout(
+        "acts",
+        press({
+          key: "cause",
+          label: cause === null ? "screen.matter.say-cause" : "screen.matter.say-other-cause",
+          means: "screen.matter.say-cause-means",
+          does: () => view.remember({ causing: { by: [], looking: null } }),
+        }),
+        takingBack,
+      ),
     );
   const change = (to: Partial<typeof causing>): void => view.remember({ causing: { ...causing, ...to } });
   return subsection(

@@ -49,8 +49,12 @@ export const passageLaid = ({ asLaid }: Laid): Passage | null =>
   asLaid !== null && asLaid.lays !== "look" ? asLaid : null;
 export const lookLaid = ({ asLaid }: Laid): Look | null => (asLaid !== null && asLaid.lays === "look" ? asLaid : null);
 
+/** Whether something laid was removed for good, when nothing is told of it but that. */
+export const isGone = ({ is }: Laid): boolean => is === "removed";
+
 /** What one thing laid names. */
 function namedByLaid(laid: Laid, whole: Whole): Named {
+  if (isGone(laid)) return {};
   const [passage, look] = [passageLaid(laid), lookLaid(laid)];
   if (passage !== null) {
     const { of, shows, day, votes } = passage;

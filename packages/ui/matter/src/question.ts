@@ -26,6 +26,7 @@ import { figureText } from "./figures.ts";
 import type { Known, MatterView } from "./matter-seen.ts";
 import { byWhom, firstOf, joined, line, sentences, small, space, theRest, wordsOf } from "./parts.ts";
 import {
+  isGone,
   isWithheld,
   type Laid,
   laidIn,
@@ -193,8 +194,9 @@ export function laidShown(of: Of, laid: Laid): View {
   } = of;
   const { documents, pieces, by, at, drafted, brought } = laid;
   const [passage, look] = [passageLaid(laid), lookLaid(laid)];
-  const named = firstOf(documents, papersKey(laid), of.view.memory.whole).flatMap(({ document, as }) =>
-    document === null ? [] : [line(documentNamed(things, String(document)), calledAs(question, as))],
+  const named = firstOf(isGone(laid) ? [] : documents, papersKey(laid), of.view.memory.whole).flatMap(
+    ({ document, as }) =>
+      document === null ? [] : [line(documentNamed(things, String(document)), calledAs(question, as))],
   );
   return row({
     key: String(laid.laid),
@@ -220,7 +222,9 @@ export function laidShown(of: Of, laid: Laid): View {
         ? passageShown(of, passage)
         : look !== null
           ? lookShown(of, laid, look)
-          : layout("stack", ...pieces.map((piece) => pieceShown(things, plain(piece)))),
+          : isGone(laid)
+            ? null
+            : layout("stack", ...pieces.map((piece) => pieceShown(things, plain(piece)))),
     ),
   });
 }

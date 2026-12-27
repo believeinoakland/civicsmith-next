@@ -222,6 +222,7 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
     norm: { id, citation: "Coliseum lease", held: { state: "text", text: [{ document: "INFO-1" }] } },
     portions: [{ id: "NRF-1", path: "7.2", passage: { document: "INFO-1", extent: { kind: "pages", ref: "page 4" } } }],
     forces: [],
+    whom: { benchmarks: [{ id: "NBF-1", by: "dev", at: AT }] },
     knownThrough: [],
   }),
   read_content: ({ document, address }) =>
