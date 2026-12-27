@@ -13,6 +13,7 @@ import {
   REGISTER,
   REMOVAL_COUNT,
   REMOVALS_TOLD,
+  SOURCE_DIGEST,
 } from "./tables.ts";
 
 const names = (said: Partial<RowNames>): RowNames => ({
@@ -71,6 +72,7 @@ export const PROVENANCE_READINGS: OwnerReadings = Object.freeze({
     [PARTS.name]: PARTS_READING,
     [RECEIPTS.name]: SAYS_NOTHING,
     [DIRECTIONS.name]: SAYS_NOTHING,
+    [SOURCE_DIGEST.name]: SAYS_NOTHING,
     [DETERMINATIONS.name]: SAYS_NOTHING,
     [RAISED.name]: SAYS_NOTHING,
     [RECEIPT_COUNT.name]: SAYS_NOTHING,

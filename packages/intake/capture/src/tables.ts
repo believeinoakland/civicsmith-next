@@ -76,7 +76,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *  - `depth` is in how many archives, one in another, the file lies by the chain of its own receipt, `null` without one.
  *    That chain stays as it was built, whatever becomes of an archive.
  *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that is
- *    stated of it.
+ *    stated of it, but any digest of the document it was made from; empty where it was cut back.
  *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
  *    from a document that one says the first while it is held, and it is kept here as `letter` is.
  *  - `root_arrival` and the three after it are of a file cut from an archive: which arrival, of that archive or of one it
