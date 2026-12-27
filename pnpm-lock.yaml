@@ -5325,6 +5325,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -5338,6 +5341,9 @@ importers:
         specifier: workspace:*
         version: link:../case-facts
     devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -5776,6 +5782,9 @@ importers:
         specifier: workspace:*
         version: link:../basis
     devDependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
       '@types/node':
         specifier: ^22
         version: 22.20.8

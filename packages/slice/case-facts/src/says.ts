@@ -1,0 +1,175 @@
+// What Civicsmith says of a rule and an act, whole: the one place where an outcome is worded. Every word here stands
+// inside signed bytes, so it is versioned with the case's format.
+
+import type { Figure } from "@civicsmith/found-calc";
+import {
+  type AskedNothing,
+  type Missing,
+  type RuleList,
+  type RuleQuestion,
+  type Saying,
+  type Stated,
+  sayings,
+  type ValueRead,
+  type Worked,
+} from "@civicsmith/found-rule-questions";
+import type { ActSaid } from "../contract.ts";
+
+/** Words of somebody else's, in quotation marks that nothing in them can end. */
+const quoted = (words: string): string =>
+  `“${words
+    .replace(/["“”„‟«»＂]/gu, "'")
+    .replace(/\s+/gu, " ")
+    .trim()}”`;
+
+const MONTHS = "January February March April May June July August September October November December".split(" ");
+function dayWords(day: string): string {
+  const [year = "", month = "", date = ""] = day.split("-");
+  return `${Number(date)} ${MONTHS[Number(month) - 1]} ${year}`;
+}
+const joined = (all: readonly string[], last: "and" | "or"): string =>
+  all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${last} ${all.at(-1)}`;
+const daysWords = (days: readonly string[]): string => joined(days.map(dayWords), "and");
+
+/** An amount as a reader writes it: "$72,000", "EUR 72,000", "5%", "40 acres". */
+function amount(signed: string, { unit, currency }: Figure): string {
+  const [whole = "", part] = signed.replace("-", "").split(".");
+  const digits = `${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${part === undefined ? "" : `.${part}`}`;
+  const money = currency === undefined ? digits : currency === "USD" ? `$${digits}` : `${currency} ${digits}`;
+  const minus = signed.startsWith("-") ? "-" : "";
+  return `${minus}${money}${unit === undefined ? "" : unit === "percent" ? "%" : ` ${unit}`}`;
+}
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+function figureWords(figure: Figure): string {
+  if (figure.precision === "range") {
+    const range = `${amount(figure.low, figure)} to ${amount(figure.high, figure)}`;
+    return figure.approximate === true ? `about ${range}` : range;
+  }
+  const one = amount(`${figure.sign === "-" ? "-" : ""}${figure.value}`, figure);
+  return { exact: one, rounded: `${one}, rounded`, approximate: `about ${one}` }[figure.precision];
+}
+
+function valueWords(value: ValueRead): string {
+  if ("figure" in value) return figureWords(value.figure);
+  if ("day" in value) return dayWords(value.day);
+  if ("words" in value) return quoted(value.words);
+  const { inFavor, against, outOf } = value.votes;
+  return `${inFavor} in favor and ${against} against, of ${outOf}`;
+}
+
+const begun = (sentence: string): string => `${sentence.charAt(0).toUpperCase()}${sentence.slice(1)}`;
+
+/** A question's sentence with its blanks filled; or, where nothing was read for one of them, the question and how it
+ *  reads. */
+function questionSaid(question: RuleQuestion, { says, blanks }: Saying): string {
+  const { value, limit, day, than, record, missing } = blanks;
+  const fills: Readonly<Record<string, string | null>> = {
+    value: value === null ? null : valueWords(value),
+    limit: limit === null ? null : figureWords(limit),
+    day: day === null ? null : dayWords(day),
+    than: than === null ? null : dayWords(than),
+    record,
+    missing: missing.length === 0 ? null : daysWords(missing),
+  };
+  let lacks = false;
+  const said = says.replace(/\{\{([a-z]+)\}\}/g, (_, name: string) => {
+    const fill = fills[name] ?? null;
+    if (fill === null) lacks = true;
+    return fill ?? "";
+  });
+  if (!lacks) return begun(said);
+  const { notKnown, no } = question.says;
+  const reads =
+    says === notKnown ? "The evidence can't tell." : says === no ? "The evidence shows that it isn't so." : null;
+  return `${question.asks} ${reads ?? "The evidence shows that it is so."}`;
+}
+
+/** What it would take to tell, for one thing missing; `null` where its question has said it. */
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+function neededWords(list: RuleList, { needs, why, days, calls }: Missing): string | null {
+  if (why.includes("act_undated")) return "Needed to tell: a document that gives the day of the act.";
+  if (needs === "in_force") return "Whether the rule was in force on the day of the act isn't known.";
+  if (needs === "binds") return "Whether the rule binds the office isn't known.";
+  if (needs === "overridden") return "Whether another rule took the place of this one that day isn't known.";
+  if ("law" in needs) {
+    const law = list.laws.find((one) => one.law === needs.law);
+    return `Whether ${law?.citation ?? needs.law} was in force on the day of the act isn't known.`;
+  }
+  const question = list.questions.find((one) => one.question === needs.question);
+  // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+  if (why.length === 1 && why[0] === "shown_both_ways")
+    return `The evidence answers this in two ways, which lead to different outcomes: ${question?.asks}`;
+  const absence = question !== undefined && "absence" in question.takes ? question.takes.absence : null;
+  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+  if (days.length > 0 && absence !== null) return `Needed to tell: ${absence.each.calls} of ${daysWords(days)}.`;
+  return calls.length === 0 ? null : `Needed to tell: ${joined(calls, "or")}.`;
+}
+
+function nothingAsked(list: RuleList, because: AskedNothing): string {
+  if (because === "not_in_force") return "The rule was not in force on the day of the act.";
+  if (because === "not_bound") return "The rule doesn't bind the office.";
+  if (because === "not_covered") return "The act isn't one that the rule covers.";
+  const words = list.excepted.find((one) => one.exception === because.excepted)?.quotes.map((one) => one.words) ?? [];
+  return `An exception holds: ${joined(words.map(quoted), "and")}.`;
+}
+
+/** What leads to the outcome besides the sentences of the questions. */
+function reasons(list: RuleList, states: Stated): readonly (string | null)[] {
+  switch (states.is) {
+    case "undetermined":
+      return states.missing.map((one) => neededWords(list, one));
+    case "asked_nothing":
+      return states.because.map((one) => nothingAsked(list, one));
+    case "no_measure":
+      return states.judgments.map(({ days }) =>
+        days === null ? null : `Counted from the one day to the other: ${days} ${days === 1 ? "day" : "days"}.`,
+      );
+    default:
+      return [];
+  }
+}
+
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+const OUTCOMES: Readonly<Record<Stated["is"], string>> = {
+  followed: "The rule was followed.",
+  not_followed: "The rule was not followed.",
+  asked_nothing: "The rule asked nothing of this act.",
+  undetermined: "The evidence can't tell whether the rule was followed.",
+  no_measure: "The rule's words give nothing to measure this by, so whether it was followed isn't stated.",
+};
+
+/** How the act compares with a rule that doesn't bind the office, or of which that isn't known. */
+// canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+const COMPARED = {
+  as_it_asks: "Compared with what the rule asks, the act was as it asks.",
+  not_as_it_asks:
+    "Compared with what the rule asks, the act was not as it asks. That is a comparison, and not that the office had to follow the rule.",
+} as const;
+
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
+export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): string {
+  if (worked.list !== list.list || worked.version !== list.version)
+    throw new TypeError("the outcome was worked out by another list or version");
+  const { states } = worked;
+  const asked = new Map(list.questions.map((one) => [one.question, one]));
+  const said = [
+    `The act, in the team's words: ${quoted(act.what)}. The office, in the team's words: ${quoted(act.office)}.`,
+    ...sayings(list, worked).map((one) => {
+      const question = asked.get(one.question);
+      return question === undefined ? null : questionSaid(question, one);
+    }),
+    ...states.bothWays.map(
+      (key) => `The evidence answers this in two ways, and the outcome is the same by each: ${asked.get(key)?.asks}`,
+    ),
+    ...reasons(list, states),
+    states.compares === null ? null : COMPARED[states.compares],
+    // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+    ...act.reaches.map(({ record, to }) => `Looked through: ${record}, whose days are known up to ${dayWords(to)}.`),
+    act.leftOut === 0
+      ? null
+      : `The team left out ${act.leftOut} ${act.leftOut === 1 ? "document" : "documents"} as being about another act.`,
+    OUTCOMES[states.is],
+  ];
+  return [...new Set(said.filter((one) => one !== null))].join(" ");
+}

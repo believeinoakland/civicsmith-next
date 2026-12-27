@@ -70,6 +70,8 @@ import {
   officeTexts as officeTextsImpl,
 } from "./src/facts.ts";
 import { DATA_NESTING as DATA_NESTINGImpl } from "./src/json.ts";
+import { askedAgain as askedAgainImpl, stateRule as stateRuleImpl } from "./src/rules.ts";
+import { civicsmithSays as civicsmithSaysImpl } from "./src/says.ts";
 
 // ---- when ----
 
@@ -542,7 +544,7 @@ export type ActSaid = {
  *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
-export declare const civicsmithSays: (list: RuleList, worked: Worked, act: ActSaid) => string;
+export const civicsmithSays: (list: RuleList, worked: Worked, act: ActSaid) => string = civicsmithSaysImpl;
 
 /** What a rule's outcome is worked out from, each document by the record's own id: what `workOut` takes, the words as the
  *  case carries them; the outcome that the team's copy states from the same documents; the digests of the list and of its
@@ -571,16 +573,17 @@ export type RuleGiven = {
  *  of (`statementOf` of `slice/determinations`). */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:2gfktb — The same recipe over the same inputs gives the same result
-export declare const stateRule: (
+export const stateRule: (
   rule: RuleNamed,
   given: RuleGiven,
   act: Pick<ActSaid, "what" | "office">,
   listedAs: (document: string) => Sha256Hex | null,
-) => RuleStated;
+) => RuleStated = stateRuleImpl;
 /** Takes what a case states by a list, that list and the profile of its place, both read out of the case file, and returns
  *  what `workOut` takes: the one way from a case back to its outcome, for whoever writes a case and whoever checks it. */
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
-export declare const askedAgain: (stated: OutcomeTold, list: RuleList, place: ReadBy["place"]) => Asked<Sha256Hex>;
+export const askedAgain: (stated: OutcomeTold, list: RuleList, place: ReadBy["place"]) => Asked<Sha256Hex> =
+  askedAgainImpl;
 
 // ---- the evidence ----
 

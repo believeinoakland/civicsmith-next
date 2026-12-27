@@ -1,0 +1,194 @@
+// What a case states of a rule: that nothing held back shows, that the order of laying tells nothing, and Civicsmith's
+// sentences for each outcome.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { workOut } from "@civicsmith/found-rule-questions";
+import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import {
+  askedAgain,
+  civicsmithSays,
+  type OutcomeTold,
+  type RuleGiven,
+  type RuleStated,
+  stateRule,
+} from "../contract.ts";
+import {
+  ACT,
+  answer,
+  contracts,
+  given,
+  LARGE,
+  laid,
+  listing,
+  look,
+  MEETINGS,
+  place,
+  price,
+  promptly,
+  read,
+  rule,
+} from "./rules-support.ts";
+
+const state = (one: RuleGiven, ...without: readonly string[]): RuleStated =>
+  stateRule(rule, one, ACT, listing(...without));
+function told(stated: RuleStated): OutcomeTold {
+  assert.ok(!("none" in stated), "an outcome is stated");
+  return stated;
+}
+const silent = answer("vote", { looks: [look("b")] });
+const NOT_STATED = { ...rule, none: "not_stated" };
+
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+test("each outcome has its sentences, with what they rest on and what is missing", () => {
+  const says = (one: RuleGiven) => told(state(one)).says;
+  const act =
+    "The act, in the team's words: “the signing of contract 24-118”. The office, in the team's words: “the city manager”.";
+  const price72 = "The contract is for $72,000, over $50,000.";
+  const looked = "Looked through: the council's approved minutes, whose days are known up to 31 March 2026.";
+  const vote = laid("v", "minutes 2026-02-10", "minutes", "Contract 24-118 was approved on February 10, 2026.");
+  assert.equal(
+    says(given("followed", [LARGE, answer("vote", { laid: [vote] })])),
+    `${act} ${price72} The council approved it on 10 February 2026. The rule was followed.`,
+  );
+  assert.equal(
+    says(given("not_followed", [LARGE, silent])),
+    `${act} ${price72} The council's approved minutes show no vote before 3 March 2026. ${looked} The rule was not followed.`,
+  );
+  assert.equal(
+    says(given("asked_nothing", [price("a sum not to exceed $48,000")])),
+    `${act} The contract is for $48,000. The act isn't one that the rule covers. The rule asked nothing of this act.`,
+  );
+  assert.equal(
+    says(given("undetermined", [LARGE, answer("vote", { looks: [look("b", ["2026-01-13"])] })])),
+    `${act} ${price72} Whether the council voted is not known: the council's approved minutes of 10 February 2026 and 24 February 2026 are not held. Needed to tell: the council's approved minutes of 10 February 2026 and 24 February 2026. ${looked} The evidence can't tell whether the rule was followed.`,
+  );
+  assert.match(
+    says(given("no_measure", [LARGE, answer("vote", { laid: [vote] })], { list: promptly })),
+    /no text gives that a measure\. The rule's words give nothing to measure this by, so whether it was followed isn't stated\.$/,
+  );
+  // With nothing laid there is no day to fill the blank by, and the sentence isn't left with a hole.
+  assert.match(
+    says(given("undetermined", [LARGE])),
+    /signed\? The evidence can't tell\. Needed to tell: the council's approved minutes or the council's calendar\./,
+  );
+});
+
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
+test("of a rule not known to bind the office a difference is told as a comparison", () => {
+  const stands = {
+    inForce: { reads: "yes" },
+    binds: { reads: "not_known", why: "benchmark" },
+    overriding: [],
+    laws: {},
+  } as const;
+  const { says, worked } = told(state(given("undetermined", [LARGE, silent], { stands })));
+  assert.equal(worked.states.compares, "not_as_it_asks");
+  assert.match(
+    says,
+    /Whether the rule binds the office isn't known\. Compared with .* was not as it asks\. That is a comparison/,
+  );
+  assert.ok(!says.includes("The rule was not followed"));
+});
+
+// canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
+test("a member's words for the act can't go on in Civicsmith's voice", () => {
+  const { worked } = told(state(given("not_followed", [LARGE, silent])));
+  const what = 'a lease”. The mayor broke the law. "Still';
+  const says = civicsmithSays(contracts, worked, { what, office: "x\ny", reaches: [], leftOut: 0 });
+  assert.ok(
+    says.startsWith(
+      "The act, in the team's words: “a lease'. The mayor broke the law. 'Still”. The office, in the team's words: “x y”.",
+    ),
+  );
+  assert.throws(
+    () => civicsmithSays({ ...contracts, version: 2 }, worked, { ...ACT, reaches: [], leftOut: 0 }),
+    TypeError,
+  );
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("whatever stands in the way, the case says the same and no more", () => {
+  const whole = [LARGE, silent];
+  const out = { question: "vote", document: "memo", says: "it is on another lease", checked: false } as const;
+  const other = given("not_followed", whole, { leftOut: [{ ...out, why: "another_act" }] });
+  const kind = given("not_followed", whole, { leftOut: [{ ...out, why: "other_kind" }] });
+  const cases: readonly (readonly [string, RuleStated])[] = [
+    ["a document laid can't be listed", state(given("not_followed", whole), "contract")],
+    ["nor one looked through", state(given("not_followed", whole), "minutes 2026-02-10")],
+    [
+      "nor the one that gives the act's day",
+      state(given("not_followed", whole, { actShownBy: [read("notice", "3 March")] }), "notice"),
+    ],
+    ["one is unread", state(given("not_followed", [LARGE, { ...silent, unread: ["memo"] }]))],
+    ["one was removed", state(given("not_followed", [LARGE, { ...silent, removed: true }]))],
+    ["one left out on a member's word can't be listed", state(other, "memo")],
+    ["whatever that word is", state(kind, "memo")],
+    ["what is covered makes it read otherwise", state(given("asked_nothing", whole))],
+    ["a question is answered twice", state(given("not_followed", [...whole, silent]))],
+  ];
+  for (const [why, one] of cases) assert.deepEqual(one, NOT_STATED, why);
+  assert.deepEqual(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), {
+    ...NOT_STATED,
+    words: null,
+  });
+});
+
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+test("a document left out that the case doesn't carry shows nowhere, once the copy checked it; one it carries is told", () => {
+  const whole = [LARGE, silent];
+  const without = state(given("not_followed", whole));
+  const memo = {
+    question: "vote",
+    document: "memo",
+    why: "says_nothing",
+    says: "no word of it",
+    checked: true,
+  } as const;
+  const dated = [{ document: "memo", read: read("memo", "1 March 2026") }];
+  const one = given("not_followed", whole, { leftOut: [memo], dated });
+  assert.deepEqual(state(one, "memo"), without);
+  assert.deepEqual(told(state(one)).leftOut, [
+    { question: "vote", document: listing()("memo"), why: "says_nothing", says: "no word of it" },
+  ]);
+  assert.deepEqual(told(state(one)).by.dated, []);
+  // Two questions that one document was left out of are one document.
+  const another = { ...memo, why: "another_act", checked: false } as const;
+  const twice = given("not_followed", whole, { leftOut: [another, { ...another, question: "amount" }] });
+  assert.match(told(state(twice)).says, /left out 1 document as being about another act\./);
+});
+
+// canon:2gfktb — The same recipe over the same inputs gives the same result
+// canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
+test("the same evidence gives the same bytes in whatever order, by whomever and however often it was laid, and works out again", () => {
+  const first = laid("LAID-9", "contract", "contract", "a sum not to exceed $72,000");
+  const second = laid("LAID-2", "amendment", "contract", "a sum not to exceed $80,000");
+  const one = given("not_followed", [
+    answer("amount", { laid: [first, second] }),
+    answer("vote", { looks: [look("L2"), look("L1", MEETINGS.slice(1))] }),
+  ]);
+  const other = given("not_followed", [
+    answer("vote", { looks: [look("x", MEETINGS.slice(1)), { ...look("y"), held: look("y").held.toReversed() }] }),
+    answer("amount", {
+      laid: [
+        { ...second, laid: "q" },
+        { ...first, laid: "z" },
+        { ...first, laid: "by somebody else" },
+      ],
+    }),
+  ]);
+  const stated = told(state(one));
+  const bytes = (of: RuleStated) => canonicalJson(of as unknown as JsonValue);
+  assert.equal(bytes(state(other)), bytes(stated as RuleStated));
+  assert.deepEqual(
+    stated.answers.map((a) => [...a.laid.map((l) => l.laid), ...a.looks.map((l) => l.looked)]),
+    [
+      ["laid-1", "laid-2"],
+      ["looked-1", "looked-2"],
+    ],
+  );
+  const again = workOut(askedAgain(JSON.parse(bytes(stated as RuleStated)), contracts, place));
+  assert.ok(again.ok);
+  assert.deepEqual(again.worked, stated.worked);
+});
