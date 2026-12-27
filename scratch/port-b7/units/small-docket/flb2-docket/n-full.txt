@@ -1,0 +1,229 @@
+##### slice/case-checks
+nnp66pceb  flaw  composeCase  (open)
+  from: report by vm:12691 2026-12-26T17:41:32.647Z; report by vm:24173 2026-12-26T18:19:27.022Z; report by vm:13120 2026-12-26T21:21:42.305Z; report by vm:27293 2026-12-26T21:23:45.307Z
+      What goes wrong: every finding is stated with `againstOffice: null` (`src/chain.ts`, `findingStated`), which by `ChainFinding` of `slice/case-facts` says that it is against no office. A finding that an office didn't do what it had to is thus published as one against nobody: without its criteria, condition, cause (or "cause not established"), effect and recommendation. The owner who prepares the case isn't told. The office also has no standing as the case's subject on the docket, since `subjectsOf` of `slice/docket` takes it from this field (`ta9082`), unless it is among the persons named.
+      
+      What it breaks: `nh6ewp`; `bas156`, which has the published case show the five for a finding against an office.
+      
+      Why: no record holds them of a finding. A determination holds the like of an act, and can't stand in: it rests on findings already published, checked and held, or accepted (`zx7qjw`), so one on this case's finding waits for the next edition, while this form is part of the finding's own signed text from the first.
+      
+      How sure: read in the code and the contracts on `main`; no run was made.
+      
+      Mend: a member says it as the project concludes: that the finding is against an office, which of its legs state what the office had to do and which what it did, and in their own words the cause, the effect and the action recommended, each of the first two with the legs that show it. `slice/project-stances` keeps it with the conclusion, as it keeps the falsifier; `slice/basis` has its form; this package states it, the criteria and the condition filled from what those legs say.
+      
+      A case publishes the whole text of a standard that is sold where a leg cites a passage of the document that holds it, and no leg names the standard.
+      
+      `composeCase` lets a document travel as the passages relied on only where a leg names the standard (`standardStated`), or a duty or a power it names rests on it (`dutyBehind`, both in `src/cited.ts`). A leg on content of the same document marks nothing: composed over a standard of kind `standard` with access `paywalled`, whose text is a captured document, with one leg on a paragraph of that document, the case wants nothing and the material travels `whole`, with its text. It breaks z2ae71 and rjqgja, and a publication can't be taken back. Like it: a side, a calculation or a money fact read from such a document.
+      
+      What to do: ask of every document a case reaches which norms' text is held in it, and hold each to its access as `normBehind` does. Nothing answers that today: `normDocuments` of `substrate/norms` goes from a norm to its documents, and no item goes the other way, so `substrate/norms` first needs a read of the norms whose text a document holds.
+      
+      A case, and a draft's review copy, give out words of a text kept inside the team (a reading-room or paywalled standard), by a search that a sentence of the draft cites.
+      
+      What goes wrong: `looksNamed` (`src/searched.ts`) states each cited look by `askedFor`, and of a look at a reference that is `subject.reference`: the words of the document that mentions it. Where these lie in a text kept inside the team, they stand in the case's statement of what was searched, which is published, and in the draft's review copy, whose reader may be outside the team. `composeCase` runs in a member's session, so `readLook` of `slice/looks` rightly gives the words, and says nothing of their being kept. `mayShowCited` (`src/copied.ts`, case `look`) asks of such a document only whether it is open to the project.
+      
+      What it breaks: `5cajqx`, "It is answered to no caller that is not a member."; `z2ae71`, "A publication quotes no more of a copyrighted standard than the passages a finding relies on." A look is no evidence and no leg can rest on one, so its words are no passage that a finding relies on. A publication can't be taken back.
+      
+      What to do: before the words of a reference are stated, ask `keptFrom` of `intake/text` with `anyone`, as its contract has it for whoever writes in a call what others read later: `state.given.text` is at hand. A look holds no place, so the reference isn't stated where `keptFrom` answers anything but `null` for its document, unless the same words lie in a passage that a finding of the case relies on. Judge what the case then says of that search, and don't leave the owner without being told; and have `mayShowCited` answer by the same rule for a copy already taken. `slice/looks` needs no change for it. An address isn't the text (harvest map item 906, (8)). Judge too a look under an extraction or a derivation from such a document that names an entity, whose label `askedFor` gives: `slice/looks` withholds it from everybody but members.
+      
+      How sure: read in the code on claude/sm-b3-kept2, 26 December 2026, where it is as on `main`; no run was made. The fault is older than that branch.
+      
+      What goes wrong: a document that holds other files in it, an e-mail with attachments or a PDF with embedded files, is judged by its own text as read alone, when a case (`src/unfree.ts` of `slice/case-checks`) or `heldToPassages` asks whether it may be published whole. Intake opens neither, so nobody knows what is attached. One that was fetched and that holds a sold standard as an attachment goes out whole with it.
+      
+      What it breaks: `z2ae71`, `rjqgja`; and a publication can't be taken back. An archive (a zip and the like) is asked of file by file, and one that can't be told is held back; these are not.
+      
+      What to do: have it known that a file carries others within it (the parts of an e-mail that are attachments, the embedded files of a PDF), if not what they are, and hold such a document to its passages unless each attachment is known and free; or publish a copy without them, saying so. Which of the two is a session's to decide, by what intake can tell surely.
+      
+      How sure: read in the code of claude/sm-23-e, 26 December 2026; no run was made.
+
+njtd3tgv7  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change cfhh4ye3z: Harvest map §6 item 904 (Bob, 26 December 2026, "As recommended." on qwwyn573a): Civicsmith asks whether a conclusion is a finding against an office when the conclusion is written, wherever it rests on a rule, a duty or something an office did.
+    body before:
+      In the published form of an obligation-against-act finding, criteria and condition are filled as facts from the two sides. Cause is written by a member and published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Where the finding cites no rule or duty, the criteria say so. Cause, effect and recommendation are written by a member. Cause is published only when evidenced; otherwise the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+  cited at: packages/slice/case-checks/contract.ts (DeterminationsForCases)
+
+n9v8469zv  flaw  startCaseChecks  (open)
+  from: report by fl23-e3 2026-12-26T21:09:03.522Z; report by flb2-heads 2026-12-26T21:19:50.908Z
+      What a review copy rests on keeps a plain digest of each passage that the copy quotes: `quoted[].stood` of `restsMade` in `packages/slice/case-checks/src/copied.ts`, made by `readsAs` as the sha256 of the words read, beside the document's id and the place. `slice/review-copies` keeps it with the copy.
+      
+      What goes wrong: once the document is expunged, a plain fingerprint of a passage of it stays, which whoever has that row and a guess of the words can test.
+      
+      What it breaks: `qx9bnd`, as harvest map item 925 reads it.
+      
+      What to do: make it with the project's secret (`State.under` in `src/state.ts`, new on claude/sm-23-e). The secret never leaves, so a copy put back would show none of its review copies until they are taken anew: that has to be settled first, or the digest has to go once the document is expunged. Whether `slice/review-copies` already removes the row then is to be read there.
+      
+      How sure: read in the code of `slice/case-checks`, 26 December 2026; what `slice/review-copies` does with the row was not read, and no run was made.
+      
+      What goes wrong: `coveredByForm` (`src/copied.ts`) leaves the telephone numbers out of what a review copy quotes from a document that no member looked through yet, and searches each quotation by itself. Where a passage quoted is a table's cell or a row of one, "612 345 678" or "5550142" is told only by the heading over its column, which the quotation doesn't hold; so it is shown to the reader outside the team. Once a member has looked, the copy goes by what `printedDetails` found, and that is told the headings.
+      
+      What to do: leave out of such a quotation what `printedDetails` of `slice/renditions` finds at its place, as it does for a document's covered copy, in place of searching the words alone; or, where a file isn't to be read for a copy, leave out every figure of seven digits or more that is parted by blanks alone or run together, until a member has looked.
+      
+      How sure: read in the code, 26 December 2026.
+
+ng8hb8z2k  contract  slice/case-facts.AgainstOffice  (open)
+  from: report by ci 2026-12-26T21:31:03.541Z
+      In the contract of ds2vj8:
+      Its author says who must act, and how (merge 7bc09bf2051f): `slice/case-facts` `AgainstOffice` -> `slice/case-checks`: state `criteria` as `none_cited` where the member's answer names no leg for what the office had to do (with `nnp66pceb`; it states no finding against an office until then).
+      
+      AgainstOffice, changed.
+      Before:
+      /** The published form of a finding against an office: the office; what it was to do and what it did, each as its side * states it; why, or that the cause is not established; what came of it, or `null` where that is not stated; and what * the team recommends, which is an action and never a policy, or `null` for nothing. */ export type AgainstOffice = { readonly office: string; readonly criteria: OfficePart; readonly condition: OfficePart; readonly cause: OfficePart | "not_established"; readonly effect: OfficePart | null; readonly recommendation: string | null; };
+      After:
+      /** The published form of a finding against an office: the office; what it was to do and what it did, each as its side * states it, or for the first that the finding cites no rule or duty the office had to meet; why, or that the cause is * not established; what came of it, or `null` where that is not stated; and what the team recommends, which is an action * and never a policy, or `null` for nothing. */ export type AgainstOffice = { readonly office: string; readonly criteria: OfficePart | "none_cited"; readonly condition: OfficePart; readonly cause: OfficePart | "not_established"; readonly effect: OfficePart | null; readonly recommendation: string | null; };
+
+n320bd9m7  contract  slice/project-stances.conclude, ConclusionEntry  (open)
+  from: report by ci 2026-12-26T22:49:47.888Z
+      In the contract of 9hk1d7:
+      Its author says who must act, and how (merge 359c7cd3e706): `slice/project-stances` `conclude`, `ConclusionEntry` -> `slice/case-checks`: state the answer in `findingStated`, as said above.
+      
+      conclude, changed.
+      Before:
+      /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be * absent, with the mark of a machine's draft of that, a comment or `null`, whether something limited that the version * cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they * were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that * version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by * the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on * the same version or another, adds an entry, and is how a project judges anew under another lens. On another version * it ends the statements applied to the claim of before (`applyInProject`), which may be applied again to this one. It * settles the causes they were shown, and any other stays to be looked at. * * Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as * evidence what is now held as a hunch is refused. The question is not moved, nor its own conclusion. The version is * read, and its digest kept, before the entry is written: accepted by this act and then cut short, it stays accepted, * and the act is made again. Rung: reasoned; no machine concludes. */ export const conclude: Op< { readonly project: string; readonly question: string; readonly version: string; readonly falsifier: { readonly stated: string } | { readonly none: true }; readonly falsifierDrafted: DraftMark | null; readonly comment: Wording | null; readonly limited: boolean; readonly seen: string | null; readonly was: string; }, { readonly stance: StanceListed }, | ActRefused | QuestionUnknown | QuestionDivided | QuestionEarlier | NotDrawnOn | Moved | StanceAside | ConcludedElsewhere | VersionUnknown | VersionNotAccepted | ClaimMissing | VersionLegless | LegUncitable | HunchUncleared | QuestionOver | FalsifierUnaccounted | FalsifierMalformed | TextMalformed, "authored" >;
+      After:
+      /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be * absent, with the mark of a machine's draft of that, whether it is a finding against an office, or `null` where that * isn't asked (`againstOffice` of `slice/citing`, which shows what it is asked over), a comment or `null`, whether * something limited that the version cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they * were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that * version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by * the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on * the same version or another, adds an entry, and is how a project judges anew under another lens. On another version * it ends the statements applied to the claim of before (`applyInProject`), which may be applied again to this one. It * settles the causes they were shown, and any other stays to be looked at. * * Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as * evidence what is now held as a hunch is refused. The question is not moved, nor its own conclusion. The version is * read, and its digest kept, before the entry is written: accepted by this act and then cut short, it stays accepted, * and the act is made again. Rung: reasoned; no machine concludes. */ export const conclude: Op< { readonly project: string; readonly question: string; readonly version: string; readonly falsifier: { readonly stated: string } | { readonly none: true }; readonly falsifierDrafted: DraftMark | null; readonly againstOffice: OfficeAnswer | null; readonly comment: Wording | null; readonly limited: boolean; readonly seen: string | null; readonly was: string; }, { readonly stance: StanceListed }, | ActRefused | QuestionUnknown | QuestionDivided | QuestionEarlier | NotDrawnOn | Moved | StanceAside | ConcludedElsewhere | VersionUnknown | VersionNotAccepted | ClaimMissing | VersionLegless | LegUncitable | HunchUncleared | QuestionOver | FalsifierUnaccounted | FalsifierMalformed | OfficeAnswerRefused | TextMalformed, "authored" >;
+      
+      ConclusionEntry, changed.
+      Before:
+      /** One entry of a project's record of conclusions on a question. It is only ever added to, and the latest is the * project's stance. * - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds * it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated, * with who accepted that and when; and a comment, which is no evidence. * - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note. * - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & ( | { readonly did: "concluded"; readonly version: string; readonly digest: Sha256Hex; readonly claim: string | null; readonly falsifier: FalsifierKept; readonly falsifierDrafted: DraftMark | null; readonly comment: Written | null; readonly lens: LensStamp; } | { readonly did: "looked_again"; readonly note: Written; readonly lens: LensStamp } | { readonly did: "withdrawn"; readonly why: Written } );
+      After:
+      /** One entry of a project's record of conclusions on a question. It is only ever added to, and the latest is the * project's stance. * - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds * it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated, * with who accepted that and when; what its author answered when asked whether it is a finding against an office, * words that are gone being said so and never read as a no, and all of it `withheld` where a leg it names is kept * from the caller; and a comment, which is no evidence. * - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note. * - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & ( | { readonly did: "concluded"; readonly version: string; readonly digest: Sha256Hex; readonly claim: string | null; readonly falsifier: FalsifierKept; readonly falsifierDrafted: DraftMark | null; readonly againstOffice: OfficeKept<Written> | "withheld"; readonly comment: Written | null; readonly lens: LensStamp; } | { readonly did: "looked_again"; readonly note: Written; readonly lens: LensStamp } | { readonly did: "withdrawn"; readonly why: Written } );
+##### slice/case-evidence
+n81szma51  flaw  materialBehind  (open)
+  from: report by vm:23969 2026-12-26T22:24:04.540Z
+      What goes wrong: the comment of `materialBehind` in `packages/slice/case-evidence/contract.ts` ends "For `heldToPassages` of `slice/case-checks`, which is asked of a document in no case." Once claude/sm-b4-docket is merged there is no such item: what `slice/case-checks` answers of a document in no case goes through the slot of `slice/docket` (`registerSoldTexts`). Nothing in the code is wrong.
+      
+      What it breaks: `xh1y8s`, a comment that a user can rest on.
+      
+      What to do: end the comment with "For `slice/case-checks`, which answers `slice/docket` of a document in no case (`registerSoldTexts`)." With the package's next change.
+      
+      How sure: read in the code of claude/sm-b4-docket, 26 December 2026.
+##### slice/docket
+nqtfgkrv0  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is ever published  (open)
+  change cwg6mxpvw: Harvest map §6 item 881 (Bob, 26 December 2026, "As recommended." on qa6bjj7rd): a telephone number that looks just like figures stays readable where nobody has said what it is.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/docket/contract.ts (HomeDetails), packages/slice/docket/contract.ts (HomeDetailsPrinted), packages/slice/docket/contract.ts (PlacingBar), packages/slice/docket/contract.ts (CopyNotFitting), packages/slice/docket/src/bars.ts (printedBar), packages/slice/docket/test/workers/reading.cases.ts (Cases.a filing says everything that keeps it from being published for what it states)
+
+nteejx6fw  flaw  PlacingBar  (open)
+  from: report by vm:20729 2026-12-26T20:26:37.960Z
+      What goes wrong: a document that the team adds to the public docket (a filing of kind `statement`, `outcome` or `disclosure`) goes out whole, and nothing asks whether it is, or holds, the text of a standard whose text is not free to publish. `documentBars` and `COPY_BARS` (`packages/slice/docket/src/bars.ts`) take `carry` of `slice/renditions`, whose `whole` bars nothing: that is so of the standard's own file, of another file with the same text, and of an archive that has either in it. A `response` goes as it was sent, and isn't asked of either. `slice/docket-signing` and `slice/publication` don't ask later: `filesOwed` leaves out a standard's file for an edition, where the signed text says that the document is one, and an entry has no such statement.
+      
+      What it breaks: `z2ae71`, "a publication quotes no more of a copyrighted standard than the passages a finding relies on".
+      
+      What to do: the same judgment that `slice/case-checks` makes of a case's documents (on claude/sm-23-e it asks of every file in an archive, however deep, and one that can't be told stays behind), as a bar of its own in `PlacingBar`, asked when a filing is shown, prepared and signed. The judgment has one holder, that both packages ask. What to do with an outsider's response that has such a text in it is to be settled by the canon.
+      
+      How sure: read in the code on main, 26 December 2026; no run was made.
+
+nsf5fd8xc  requirement  86xy7f  An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it  (open)
+  change chwt3pngg: Harvest map §6 item 937 (Bob, 26 December 2026, "As recommended.", to qwaed3bzs): an outsider's reply that holds a whole standard that is sold.
+  new entry:
+    title:
+      An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A whole standard that is sold can't be taken back once it is published, and somebody accused must be free to quote the rule they are accused of breaking.
+    body:
+      Where what somebody outside the team sends to a case's docket has a whole standard that is sold in it, or attached, it is listed as received, without its text and with the reason, and the sender is asked to send it again without the standard. A reply that only quotes such a standard goes as they sent it. Where Civicsmith can't tell what a file holds, a member looks at it and decides. Senders are told so before they send.
+  cited at: (nowhere in this package)
+##### slice/docket-inbox
+nvdsjyjxf  requirement  86xy7f  An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it  (open)
+  change chwt3pngg: Harvest map §6 item 937 (Bob, 26 December 2026, "As recommended.", to qwaed3bzs): an outsider's reply that holds a whole standard that is sold.
+  new entry:
+    title:
+      An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A whole standard that is sold can't be taken back once it is published, and somebody accused must be free to quote the rule they are accused of breaking.
+    body:
+      Where what somebody outside the team sends to a case's docket has a whole standard that is sold in it, or attached, it is listed as received, without its text and with the reason, and the sender is asked to send it again without the standard. A reply that only quotes such a standard goes as they sent it. Where Civicsmith can't tell what a file holds, a member looks at it and decides. Senders are told so before they send.
+  cited at: (nowhere in this package)
+##### slice/docket-signing
+nja4j5qwd  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is ever published  (open)
+  change cwg6mxpvw: Harvest map §6 item 881 (Bob, 26 December 2026, "As recommended." on qa6bjj7rd): a telephone number that looks just like figures stays readable where nobody has said what it is.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: packages/slice/docket-signing/contract.ts (DocumentBarred), packages/slice/docket-signing/contract.ts (CarriedCopyTold), packages/slice/docket-signing/contract.ts (EntryTold), packages/slice/docket-signing/src/originals.ts (pointsToOriginal), packages/slice/docket-signing/src/prepare.ts (contactsIn), packages/slice/docket-signing/test/workers/preparing-filings.cases.ts (Cases.a document of the owner's own waits until somebody has looked for a home in it), packages/slice/docket-signing/test/workers/preparing.cases.ts (Cases.an owner is told which of their words read as a number or a street, and whom they may name)
+
+ng7ntepf8  requirement  86xy7f  An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it  (open)
+  change chwt3pngg: Harvest map §6 item 937 (Bob, 26 December 2026, "As recommended.", to qwaed3bzs): an outsider's reply that holds a whole standard that is sold.
+  new entry:
+    title:
+      An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A whole standard that is sold can't be taken back once it is published, and somebody accused must be free to quote the rule they are accused of breaking.
+    body:
+      Where what somebody outside the team sends to a case's docket has a whole standard that is sold in it, or attached, it is listed as received, without its text and with the reason, and the sender is asked to send it again without the standard. A reply that only quotes such a standard goes as they sent it. Where Civicsmith can't tell what a file holds, a member looks at it and decides. Senders are told so before they send.
+  cited at: (nowhere in this package)
+##### found/formats
+nqh5zx0ct  flaw  Unit  (open)
+  from: report by vm:10576 2026-12-26T20:49:34.936Z
+      What goes wrong: a slide's table (`pptx`, `odp`) is read as lines of the slide's text, a line a paragraph, with nothing that says which of them are cells, or of which row and column; and a web page's table row doesn't say that a cell is over several columns, so the cells after it count one too few. `findPlaces` of `found/redaction` tells whoever looks at a cell which headings it stands under (`CellBeside`), and can't for a slide; for a web page with such cells it tells those of another column. So a telephone number written just as a figure is, "612 345 678", which only the heading "Phone" over its column names, isn't found by `printedDetails` of `slice/renditions`, and stays readable in the copy that a case publishes unless a member notices it (`vkn739`).
+      
+      What to do: let a slide's text say its cells, for instance by a list beside the unit, as `numbers` is, of where each cell begins and ends with its table, row and column; and let a `table-row` of a web page keep a column for each that a cell is over. Then `besideIn` in `src/find.ts` of `found/redaction` takes them as it takes a word-processing document's cells.
+      
+      How sure: seen in what `openDocument` gives of a slide and of a web page, 26 December 2026.
+
+n7rk0wb7r  flaw  ActivePart  (open)
+  from: report by vm:27309 2026-12-26T22:45:20.669Z
+      What goes wrong: a web page may hold a whole file in an address of its own (`data:application/pdf;base64,...`, in a link, a frame, an `object` or an `embed`), and an office document written as one XML file (OpenDocument's flat form, Word's and Excel's of 2003) has its objects within. Neither is told as an active part: of a web page the list `active` says that it was not looked for, and of XML nothing is.
+      
+      What it breaks: `pkj8qz` (embedded files are recorded by their hash) and, through `slice/case-checks`, `86xy7f` and `z2ae71`: where the team holds a standard that is sold, a member is asked to look at a file with others in it. A web page with such a file goes out in a case or on a docket with nobody asked. Asking for every web page, since none was looked through, would put a look at each of them on the members, so `slice/case-checks` goes by what is told. Every XML file it has a member look at, until this is told.
+      
+      What to do: tell each such file as an active part `embedded-file`, with where it stands, and say of `html` and `xml` that the list was looked for. `slice/case-checks` counts it for a web page as it comes; for XML it then drops its own line (`holdsFiles` in `src/unfree.ts`), and it may ask whether the list was looked for in a web page too.
+      
+      How sure: read in the comments of `openDocument` and `ActivePart`; that a web page's active parts are said not to be looked for was seen in a test of `slice/case-checks`, 26 December 2026.
+##### found/formats-pdf
+n5ebpyxhx  flaw  readPdf  (open)
+  from: report by vm:27289 2026-12-26T22:45:20.185Z
+      What goes wrong: a file attached to a PDF isn't told where the PDF names it otherwise than by the catalog's list of embedded files (`/Names /EmbeddedFiles`) or a file attachment annotation. `readPdf` then gives no link, no active part and no note. Three ways are seen: a file named by `/AF` of the catalog or of a page alone; one that a `/GoToR` action names by a file specification with the file's own bytes in it (`/EF`), of which only `unsupported-action` is told; and bytes that follow the PDF's end, such as a ZIP archive joined to it.
+      
+      What it breaks: `pkj8qz` (embedded files are recorded by their hash) and, through `slice/case-checks`, `86xy7f` and `z2ae71`: where the team holds a standard that is sold, a member is asked to look at a PDF with files in it. One whose file isn't told goes out in a case or on a docket with nobody asked, and a whole copy of the standard may be that file.
+      
+      What to do: tell every stream that a file specification embeds, wherever the specification stands, as a link and an active part `embedded-file`; and tell that bytes follow the end of the last revision, by a part or a note that `intake/text` passes on. `slice/case-checks` goes by `embedded-file` and `intra` as they come, and needs no change for the first; for the second it takes what is told.
+      
+      How sure: run with `readPdf` over small PDFs made for it, 26 December 2026.

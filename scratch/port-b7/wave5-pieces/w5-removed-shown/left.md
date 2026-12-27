@@ -1,0 +1,1 @@
+The ci failure of 687 (slice/import, shares 1, 3, 4) is mended and committed, not pushed. Nothing is left but the push and ci. PulledPage and PulledStanding of slice/public-read are new or changed contract items: slice/import is brought into step in the same commit.

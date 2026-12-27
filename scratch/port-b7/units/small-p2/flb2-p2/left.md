@@ -1,0 +1,1 @@
+Landed as far as it goes: claude/sm-b4-p2 at 2b7b4b04e, pushed, main 3d75da316 in it, checks passed. pr.md is written for pull request 935. Left: the known faults it names, all in other packages. The merge with claude/sm-b4-docket leaves norms' contract at 99,508 bytes.

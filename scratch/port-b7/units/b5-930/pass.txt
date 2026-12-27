@@ -1,0 +1,34 @@
+(node:11767) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:11784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+cgroup working set is at least 90% of the memory limit (12602 of 13674 MiB) (CgroupV1("/sys/fs/cgroup/memory/process_api/01a2b52c-fd9f-7012-9604-f8bd5d40dd8e/claude-code-bash"))
+(node:11784) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ passages.cases.ts
+  ✔ a passage goes from a letter sent long before, which keeps its id, and then another; what came is told by its digest (921.894437ms)
+  ✔ once it turns out that nothing was sent, no plain digest of what came stays anywhere, and the same bytes are known yet, in a copy put back too (1728.067613ms)
+  ✔ while another document holds the very file that came, its digest is noted for that one alone, and goes with it (596.024018ms)
+  ✔ more of a document that a passage went of goes where it is said to, on a day of its own, and what a machine read keeps its notes (572.844588ms)
+  ✔ a hold on the letter keeps a confidential passage in it until it ends, and lets one of another ground go, told (591.443755ms)
+  ✔ of several acts in one call the one that no hold stops is followed, though a confidential one came first, and whoever holds the same bytes is told its ground (508.642037ms)
+  ✔ whoever holds the first bytes is told once something goes on another ground, though a passage went on a confidence first (978.864591ms)
+  ✔ words taken over from another letter go by the expunging of the document they were of, and no act on what stood beside them passes a hold (581.915675ms)
+  ✔ nothing is taken but from a letter that the team sent, and nothing at all while nobody says which those are (522.084554ms)
+  ✔ of a copy that gives way in its turn no digest stays, but while another document holds that very file, whose holder is told yet (884.465828ms)
+  ✔ a letter as it was sent, brought in again for whatever readers, isn't kept by whoever may see it, and to anyone else it is any new file (556.106162ms)
+  ✔ the team's own copy, brought in again, is a second sighting that nothing is asked over, and whoever brings in the letter itself has a receipt of their own (586.396018ms)
+  ✔ on a person, what went on a confidence is told to whoever could see the document it was of, and what went on another ground to whoever sees the letter (507.174599ms)
+  ✔ on a person, a confidence is told to nobody once its document was purged, nor in a copy put back, whenever its passage goes (1116.48267ms)
+  ✔ the place that a letter whose file gave way, or the team's copy of it, is fetched signed in at is kept with it (421.988898ms)
+  ✔ each time the documents that may hold the passage yet are told, and the letter counts as none of them (770.427812ms)
+  ✔ an archive of any kind loses its files with the passage, an approved redaction stays, and an address is cut yet (679.176611ms)
+✔ passages.cases.ts (14667.205114ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15515.872267

@@ -1,0 +1,17 @@
+(node:20330) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-pdftime
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/found/redaction packages/found/runtime-limits packages/edge/words packages/intake/file-safety
+
+Passed: 189 tasks in 4.0 minutes
+  44 had passed before (1 from the shared cache, 43 from this machine's)
+  145 ran, 0 failed
+  slowest: @civicsmith/found-formats-pdf#test 139 s, @civicsmith/edge-words#test 80 s, @civicsmith/found-redaction#test 75 s, @civicsmith/slice-bias#typecheck 14 s, @civicsmith/kernel-provenance#typecheck 13 s, @civicsmith/world-norms#typecheck 11 s, @civicsmith/substrate-people#typecheck 10 s, @civicsmith/substrate-interest-checks#typecheck 10 s
+  131 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 1 times (it answered 500): what it might have held ran as before
+  the whole output: .turbo/check-1798350533753.log
+
+real	4m17.677s
+user	6m48.537s
+sys	0m38.240s
