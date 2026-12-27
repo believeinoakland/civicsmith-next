@@ -16,8 +16,8 @@ import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substra
 import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
 import { type Line, linesOf, sectorRemovedFor, sectorsOf } from "@civicsmith/substrate-organisations";
 import type { DueBasis, Matter, ObligationFields, ObligationSource, ProposedSource } from "../contract.ts";
+import { oneEach } from "./matched.ts";
 import { accept, refuse } from "./outcome.ts";
-import { oneEach } from "./removed.ts";
 import { canonical, idText, isObject, LIST_MAX, stringsIn } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { fault, field, type ObligorFault, tells, timeFault, wentFrom } from "./told.ts";

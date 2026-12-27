@@ -29,6 +29,8 @@ export type ActsReads = {
   readonly stage?: Answer<"readEscalation">;
   /** What is followed and not being read, by which one tells whether other work relies on it. */
   readonly follows?: Answer<"follows">;
+  /** The watch that a member would stop, which tells whether other work relies on it. */
+  readonly watch?: Answer<"readWatch">;
   /** The persons in no public role whom an act was refused for. */
   readonly persons?: Answer<"personsNamed">;
   /** The members whose handle begins as was typed. */
@@ -39,7 +41,8 @@ export type ActsReads = {
 type Opened =
   | { readonly is: "compared"; readonly item: string; readonly question: string; readonly documents: readonly string[] }
   | { readonly is: "stage"; readonly item: string; readonly escalation: string }
-  | { readonly is: "follow"; readonly item: string };
+  | { readonly is: "follow"; readonly item: string }
+  | { readonly is: "watch"; readonly item: string; readonly watch: string };
 export type ActsMemory = {
   readonly opened: Opened | null;
   /** Whether the program refused to move a citation until the member says that they know the copy is limited to some. */
@@ -92,6 +95,7 @@ export const asksForActs = ({
       limit: FOLLOWS,
     }),
   }),
+  ...(opened?.is === "watch" && { watch: look(OPS.readWatch, { watch: opened.watch }) }),
   ...(naming !== null && {
     persons: look(OPS.personsNamed, { text: "", subjects: naming.about.map((entity) => ({ entity })) }),
   }),

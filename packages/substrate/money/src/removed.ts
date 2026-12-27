@@ -17,7 +17,7 @@ import {
 import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { eventsRemoved } from "@civicsmith/substrate-time";
-import { concernsOf, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
+import { concernsOf, factSight, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
 import { text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
@@ -120,6 +120,37 @@ export const askedRemoved = (state: MoneyState, ctx: CallContext, gone: readonly
     ? []
     : toldOf(state, ctx, text(first.id), "asked", "party", (gaveWay) => factsRead(state, ctx, gaveWay, gone));
 };
+
+/** What the call is told went of facts that count together, as one payment's do, and of the events by which those left
+ *  are dated: nothing where it doesn't see each of them, or didn't till the file it was read in gave way. A withdrawn
+ *  one counts, since whoever holds its id is answered it still. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:m3nb22 — A count is a disclosure
+export function togetherRemoved(state: MoneyState, ctx: CallContext, rows: readonly Row[]): readonly RemovedNote[] {
+  const stands = state.standing();
+  const [gone, left]: [Read[], Row[]] = [[], []];
+  for (const row of rows) {
+    const source = sourceSight(state, ctx, row);
+    const sight = factSight(state, ctx, row, stands, source);
+    if (sight === "seen") left.push(row);
+    else if (sight === "gone" && source.document !== null && state.sees(ctx, source.document))
+      gone.push({ document: source.document, at: text(row.made_at) as Instant });
+    else return [];
+  }
+  const [first] = rows;
+  if (first === undefined) return [];
+  return oneEach([
+    ...toldOf(state, ctx, text(first.id), "asked", "party", () => gone),
+    ...datesRemoved(state, ctx, left),
+  ]);
+}
+
+/** Each letter once, by its id, with the last day told of it. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
 
 /** What the call is told went of the events that these facts concern, by which each is dated. */
 export function datesRemoved(state: MoneyState, ctx: CallContext, facts: readonly Row[]): readonly RemovedNote[] {
