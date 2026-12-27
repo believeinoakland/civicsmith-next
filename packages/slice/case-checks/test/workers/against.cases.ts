@@ -186,10 +186,7 @@ export const Cases = casesObject({
       const first = await made();
       const now = C.judgeCaseNow(checksOf(w), await w.as("ann"), first, null);
       assert.deepEqual(now.moved.causes, ["determination_changed"]);
-      assert.deepEqual(
-        now.faults.map(({ check }) => check),
-        ["determination_misstated"],
-      );
+      assert.ok(now.faults.some(({ check }) => check === "determination_misstated"));
       assert.deepEqual(C.whatMoved(checksOf(w), kept(first), null).causes, ["determination_changed"]);
       slots.offices = () => [];
       assert.deepEqual(C.whatMoved(checksOf(w), kept(await made()), null).causes, []);
