@@ -8,8 +8,10 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import {
   armImportsHeld,
   documentInHand,
+  editionInHand,
   editionPage,
   editionsWith,
+  type FindingInHand,
   fileDocuments,
   type MoveNumber,
   moveNumbered,
@@ -21,6 +23,7 @@ import { Eyes, flagsNow } from "./flags.ts";
 import {
   type Edition,
   editionAsked,
+  findingHeld,
   findingsHeld,
   gapsShown,
   type Imported,
@@ -226,6 +229,23 @@ export async function fileRun(
 
 // ---- findings ----
 
+function findingShown(
+  state: ImportState,
+  edition: Edition,
+  { legs: _legs, ...shown }: FindingInHand,
+  flags: readonly C.Flag[],
+): C.ImportedFinding {
+  const { finding } = shown.ref;
+  const accepted = lastAccepted(state, edition.id, finding);
+  return {
+    ...shown,
+    shown: edition.shown,
+    gaps: gapsShown(state, edition.id, finding),
+    acceptance: accepted === null ? null : acceptanceRead(state, edition, accepted),
+    flags: flags.filter((flag) => flag.finding === finding),
+  };
+}
+
 export async function findingsRun(
   state: ImportState,
   ctx: CallContext,
@@ -240,20 +260,33 @@ export async function findingsRun(
   if (!from.ok) return from;
   const flags = flagsNow(state, ctx, edition.id, isCiting);
   const rows = placed(findingsHeld(state, edition), from.value);
-  return accept(
-    await pageOf(state, list, rows, limitOf(limit), ({ is }): C.ImportedFinding => {
-      const { legs: _legs, ...shown } = is;
-      const { finding } = is.ref;
-      const accepted = lastAccepted(state, edition.id, finding);
-      return {
-        ...shown,
-        shown: edition.shown,
-        gaps: gapsShown(state, edition.id, finding),
-        acceptance: accepted === null ? null : acceptanceRead(state, edition, accepted),
-        flags: flags.filter((flag) => flag.finding === finding),
-      };
-    }),
-  );
+  return accept(await pageOf(state, list, rows, limitOf(limit), ({ is }) => findingShown(state, edition, is, flags)));
+}
+
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+export async function editionNamedRun(
+  state: ImportState,
+  ctx: CallContext,
+  args: { readonly id: string; readonly finding: string | null },
+): Answer<C.EditionNamed, C.EditionRefused | C.ImportedFindingUnknown> {
+  const named = () => editionInHand(state.given.held, args.id as C.ImportedEditionId);
+  const first = named();
+  if (!first.ok) return first;
+  const isCiting = await new Eyes(state, ctx).citing(first.value.id);
+  // It may have been expunged meanwhile.
+  const asked = named();
+  if (!asked.ok) return asked;
+  const edition = asked.value;
+  const found = args.finding === null ? null : findingHeld(state, edition, args.finding);
+  if (args.finding !== null && found === null)
+    return refuse("imported_finding_unknown", { items: [args.finding as Id<string>] });
+  const flags = flagsNow(state, ctx, edition.id, isCiting);
+  return accept({
+    team: edition.team,
+    displayName: importedOf(state, edition.imported)?.displayName ?? null,
+    edition: listed(state, edition, flags),
+    finding: found === null ? null : findingShown(state, edition, found, flags),
+  });
 }
 
 // ---- what was done ----

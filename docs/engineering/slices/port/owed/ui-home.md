@@ -13,7 +13,6 @@
 
 - `slice/ai-use`: `aiAttention` answers what waits for an account's owners and raises no item, so neither the queue nor its count has it, against `h6zan6` (flaw notice `nw7g5vgd9`). "Let the assistant explore today" and "Add an API key for a project" wait for it.
 
-- `ui/feed`: a To-do whose door is the general "resolve" has no op that ends it (flaw notice on `readFeed`): "Mark it done" isn't drawn. And no item tells a member that they were invited to a project (flaw notice on `FEED_ITEMS`): "Join" is on the home alone.
 - `ui/projects`: agreeing to an owner, and voting to remove one, ask no reason on a project's dashboard, and so are refused (flaw notice on `dashboard`).
 - `kernel/instance`: what a profile's `records_help` states (the page where a city takes requests, what a copy may cost, how an office has to help, each cited) no op answers (flaw notice `nd7x99v6j`, on `deadlineRules`). The help on a records request says that it can't tell them; once an op does, `src/help-records-requests.ts` of `ui/home` draws them in place of its section "What this page can't tell you".
 - `slice/action-keeping`: `LawForOffice`, which `action_kinds` answers, gives a records law's name and citation and not what they rest on (flaw notice `nb711pwe9`). The help on a records request says of each law that when it was last read isn't told; once it is, `lawsOf` of `src/help-records-requests.ts` shows it by `howCurrent`.

@@ -1242,6 +1242,8 @@ export const ACTS = {
     "Set aside for this project",
     "It leaves this project's list, with your reason, and stays on the list of any other. You can bring it back.",
   ],
+  mark_items_done: ["Mark it done", "It leaves everybody's list. That you marked it stays readable."],
+  take_back_done: ["Bring back", "It is on every list it left again."],
   take_back_setting_aside: ["Bring back", "It is on this project's list again. That it was set aside stays readable."],
   forward_task: ["Pass on", "The member you choose is asked instead. That you passed it on stays readable."],
   put_task_aside: ["Put aside undecided", "It leaves the list with nothing decided, and says that you put it aside."],

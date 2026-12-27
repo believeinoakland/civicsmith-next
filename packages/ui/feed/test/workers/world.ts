@@ -64,6 +64,10 @@ export const OTHERS = {
   ),
   noticed: value(declareItemKind({ ...base, name: "thing_noticed", id: "others-2", class: "noticed", setAside: true })),
   status: value(declareItemKind({ ...base, name: "thing_status", id: "others-3", class: "status" })),
+  /** A to-do that names no act of its own. */
+  general: value(
+    declareItemKind({ ...base, name: "thing_to_end", id: "others-5", class: "to_do", resolves: "general_resolve" }),
+  ),
   noticedToo: value(
     declareItemKind({ ...base, name: "thing_noticed_too", id: "others-4", class: "noticed", setAside: true }),
   ),
@@ -110,6 +114,7 @@ const saying = () => ({
   failing: null as string | null,
   waiting: {
     requests: [],
+    invitations: [],
     administrators: [],
     ownerAdditions: [],
     ownerRemovals: [],

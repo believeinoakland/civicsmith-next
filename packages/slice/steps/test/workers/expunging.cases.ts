@@ -354,7 +354,7 @@ export const Cases = casesObject({
     );
     // Why they went is kept nowhere, since nobody could read it or take it away.
     assert.deepEqual(w.keeps(REASON), []);
-    const asked = { request: null, after: null, limit: 10 };
+    const asked = { question: null, request: null, after: null, limit: 10 };
     assert.deepEqual(await w.done("ann", C.openStepProposals, asked), []);
     // The step it became keeps its own words, which go by the step's act, and with them the proposal's.
     assert.equal((await w.shown(kept.step)).work.words, "Visit the Whitlocks");

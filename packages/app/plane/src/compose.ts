@@ -105,6 +105,7 @@ import {
   counselMatterReader,
   everyProjectReader,
   hiddenReader,
+  invitationsWaitingReader,
   joinedReader,
   joinedSinceReader,
   lastJoinedReader,
@@ -2759,6 +2760,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       provenance,
       waiting: {
         requests: requestsWaitingReader(projects),
+        invitations: invitationsWaitingReader(projects),
         administrators: administratorBallotsReader(members),
         ownerAdditions: ownerAdditionBallotsReader(projects),
         ownerRemovals: ownerRemovalBallotsReader(projects),
