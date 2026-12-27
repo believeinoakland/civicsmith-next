@@ -10,7 +10,7 @@ import { type Run, runAt } from "./runs.ts";
 import { spend } from "./spent.ts";
 import { runIn, type State } from "./state.ts";
 import { CALLED } from "./tables.ts";
-import { accept, asText, orNothing, readBack, written } from "./values.ts";
+import { accept, asText, must, orNothing, readBack, written } from "./values.ts";
 
 const MINUTE = 60_000;
 /** The worker is silent once it has asked nothing for so long, and no call is under way. */
@@ -137,7 +137,14 @@ export function tells(state: State, call: CallTold): Called | null {
   });
   const { accounts } = state.given;
   const { hold } = leave;
-  accounts.count({ ...call, hold, at: call.at as Instant, cost: call.cost as CallMade["cost"] } as CallMade);
+  // An account takes what its contract names and nothing more, so what else was told of the call is left out. One it
+  // would not count would be bounded by none of its limits, so that is a fault, and never passed over.
+  const { connecting, metered, answeredBy, ended, charged, opening } = call;
+  const made: CallMade = {
+    ...{ hold, call: call.call, connecting, at: call.at as Instant, metered },
+    ...{ cost: call.cost as CallMade["cost"], answeredBy, ended, charged, opening },
+  };
+  must(accounts.count(made), "what a call took");
   const { trouble } = call;
   // Told again, it would stand anew against what a call answered since has cleared.
   if (trouble !== null && !toldOfTrouble && trouble.what !== "too_long" && trouble.what !== "form_refused")
