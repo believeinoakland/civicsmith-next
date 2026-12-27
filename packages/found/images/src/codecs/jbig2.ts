@@ -17,12 +17,33 @@ const truncated = (detail: string, facts?: Facts) => refusedAt("truncated", deta
 const PIXELS_MAX = boundOf("image", "pixels");
 const EDGE_MAX = boundOf("image", "edge");
 const OBJECTS_MAX = boundOf("image", "retained_objects");
+const BITMAPS_MAX = boundOf("image", "bitmaps");
 
 const tooWide = (w: number, h: number) =>
   tooLarge(["image", "edge"], Math.max(w, h), "bitmap-edge", { width: w, height: h });
 const tooMany = (w: number, h: number) =>
   tooLarge(["image", "pixels"], w * h, "bitmap-pixels", { width: w, height: h });
 const tooManyObjects = (n: number, detail: string) => tooLarge(["image", "retained_objects"], n, detail);
+
+/** How many points a decode makes and places in all: a few times the largest picture, for one drawn in layers. */
+const POINTS_MOST = 4 * PIXELS_MAX;
+/** What a bitmap takes beside its points, or a line of a code's table; and an entry of a list. */
+const EACH_BYTES = 200;
+const ENTRY_BYTES = 8;
+
+/** What the decode in hand holds, in bytes, and how many points it made and placed. A decode never waits, so there is one
+ *  at a time; each begins them anew. */
+let held = 0;
+let points = 0;
+function hold(bytes: number): void {
+  held += bytes;
+  if (held > BITMAPS_MAX) throw tooLarge(["image", "bitmaps"], held, "bitmaps-held");
+}
+function draw(n: number): void {
+  points += n;
+  if (points > POINTS_MOST) throw tooLarge(["image", "pixels"], points, "points-drawn");
+}
+const sizeOf = (bm: Bitmap): number => bm.w * bm.h + EACH_BYTES;
 
 /** A bitmap, a byte a pixel, 1 black. */
 interface Bitmap {
@@ -35,10 +56,13 @@ const bitmap = (w: number, h: number, fill = 0): Bitmap => {
   if (!(Number.isInteger(w) && Number.isInteger(h)) || w < 0 || h < 0) throw corrupt("bitmap-size-x");
   if (Math.max(w, h) > EDGE_MAX) throw tooWide(w, h);
   if (w * h > PIXELS_MAX) throw tooMany(w, h);
+  hold(w * h + EACH_BYTES);
+  draw(w * h);
   const d = new Uint8Array(w * h);
   if (fill) d.fill(1);
   return { w, h, d };
 };
+const NO_POINTS = new Uint8Array(0);
 
 function compose(dst: Bitmap, src: Bitmap, x: number, y: number, op: number): void {
   const x0 = Math.max(0, x),
@@ -46,6 +70,7 @@ function compose(dst: Bitmap, src: Bitmap, x: number, y: number, op: number): vo
   const x1 = Math.min(dst.w, x + src.w),
     y1 = Math.min(dst.h, y + src.h);
   if (x0 >= x1 || y0 >= y1) return;
+  draw((x1 - x0) * (y1 - y0));
   const D = dst.d,
     S = src.d;
   for (let yy = y0; yy < y1; yy++) {
@@ -366,7 +391,7 @@ interface Table {
 }
 
 function table(lines: readonly Line[]): Table {
-  const maxLen = Math.max(0, ...lines.map((l) => l[0]));
+  const maxLen = lines.reduce((most, l) => Math.max(most, l[0]), 0);
   const count = new Array(maxLen + 1).fill(0);
   for (const l of lines) if (l[0]) count[l[0]]++;
   const byLen = new Map<number, Line>();
@@ -1036,7 +1061,8 @@ function decodeTextRegion(p: TextParams, syms: readonly (Bitmap | undefined)[], 
       let ib = syms[id];
       if (id < 0 || id >= syms.length || !ib) throw corrupt("symbol-id", { id, symbols: syms.length });
       const ri = p.refine ? ("bits" in dec ? dec.bits.read(1) : ar("RI", "refinement-flag")) : 0;
-      if (ri && !("bits" in dec)) {
+      const isRefined = ri === 1 && !("bits" in dec);
+      if (isRefined) {
         const rdw = ar("RDW", "RDW");
         const rdh = ar("RDH", "RDH");
         const rdx = ar("RDX", "RDX");
@@ -1080,6 +1106,7 @@ function decodeTextRegion(p: TextParams, syms: readonly (Bitmap | undefined)[], 
           break;
       }
       compose(reg, ib, x, y, p.combOp);
+      if (isRefined) held -= sizeOf(ib);
       if (!p.transposed && p.refCorner < 2) curs += ib.w - 1;
       else if (p.transposed && p.refCorner & 1) curs += ib.h - 1;
       n++;
@@ -1149,6 +1176,7 @@ interface Segment {
 function readSegments(d: Uint8Array, into: Segment[], limit = d.length): void {
   const r = new Reader(d, 0, limit);
   while (r.p < limit) {
+    if (into.length >= OBJECTS_MAX) throw tooManyObjects(into.length + 1, "segments");
     const number = r.u32("segment-number");
     const flags = r.u8("segment-flags");
     const type = flags & 63;
@@ -1198,9 +1226,17 @@ function unknownLengthGeneric(d: Uint8Array, start: number, limit: number): numb
 }
 
 type Result =
-  | { readonly kind: "symbols"; readonly exported: readonly Bitmap[] }
+  | { readonly kind: "symbols"; readonly exported: readonly Bitmap[]; readonly made: number }
   | { readonly kind: "region"; readonly bm: Bitmap; readonly info: RegionInfo }
   | { readonly kind: "patterns"; readonly patterns: readonly Bitmap[] };
+
+/** What a result takes that nothing before it holds. */
+const bytesOf = (it: Result): number =>
+  it.kind === "region"
+    ? sizeOf(it.bm)
+    : it.kind === "symbols"
+      ? it.made + ENTRY_BYTES * it.exported.length
+      : it.patterns.reduce((n, p) => n + sizeOf(p), 0);
 
 interface PageInfo {
   readonly w: number;
@@ -1213,6 +1249,8 @@ interface PageInfo {
 
 /** Decodes a stream and its globals; throws a refusal. */
 export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = null): DecodedBilevel {
+  held = 0;
+  points = 0;
   const segs: Segment[] = [];
   if (globals) readSegments(globals, segs);
   const nGlobal = segs.length;
@@ -1223,11 +1261,25 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
   let page: Bitmap | null = null;
   let pageInfo: PageInfo | null = null;
   const used = new Set<string>();
+  // What the results and the tables take.
+  let saved = 0;
+  const save = (seg: Segment, it: Result): void => {
+    results.set(seg.number, it);
+    saved += bytesOf(it);
+  };
+  // The page's points are made when something is first drawn on it: most often one picture is all of it.
+  const drawnOn = (it: Bitmap): Bitmap => {
+    if (it.d === NO_POINTS) it.d = bitmap(it.w, it.h, pageInfo?.defPixel).d;
+    return it;
+  };
 
   for (let si = 0; si < segs.length; si++) {
     const seg = segs[si]!;
     try {
       page = decodeSegment(seg, page);
+      // What it made and nothing keeps is let go.
+      held = 0;
+      hold(saved + (page ? page.d.length : 0));
     } catch (e) {
       if (e instanceof Refused)
         throw new Refused({ ...e.refusal, facts: { ...e.refusal.facts, segment_type: seg.type, segment: seg.number } });
@@ -1256,7 +1308,7 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
           op: (flags >> 3) & 3,
           maxStripe: striping & 0x7fff,
         };
-        page = bitmap(w, unknownHeight ? 0 : h, pageInfo.defPixel);
+        page = undrawn(w, unknownHeight ? 0 : h);
         used.add("page-information");
         break;
       }
@@ -1270,7 +1322,9 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
         break;
       }
       case 53: {
-        tables.set(seg.number, parseTableSegment(seg.data));
+        const lines = parseTableSegment(seg.data);
+        saved += EACH_BYTES * lines.byLen.size;
+        tables.set(seg.number, lines);
         used.add("custom-huffman-table");
         break;
       }
@@ -1280,7 +1334,7 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
         break;
       }
       case 0: {
-        results.set(seg.number, { kind: "symbols", ...decodeSymbolDict(seg, r, results, tables, used) });
+        save(seg, { kind: "symbols", ...decodeSymbolDict(seg, r, results, tables, used) });
         break;
       }
       case 4:
@@ -1301,18 +1355,21 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
         if (t <= 7) reg = decodeTextSegment(seg, r, info, results, tables, used);
         else if (t <= 23) reg = decodeHalftoneSegment(seg, r, info, results, used);
         else if (t <= 39) reg = decodeGenericSegment(seg, r, info, used);
-        else reg = decodeRefinementSegment(seg, r, info, results, page, used);
+        else reg = decodeRefinementSegment(seg, r, info, results, () => drawnOn(page!), used);
         if (t === 4 || t === 20 || t === 36 || t === 40) {
-          results.set(seg.number, { kind: "region", bm: reg, info });
+          save(seg, { kind: "region", bm: reg, info });
         } else {
           if (pageInfo?.unknownHeight && info.y + info.h > page.h)
             page = grow(page, info.y + info.h, pageInfo.defPixel);
-          compose(page, reg, info.x, info.y, info.op);
+          const isAll = info.x === 0 && info.y === 0 && reg.w === page.w && reg.h === page.h;
+          // On an empty page any of these leaves the region itself.
+          if (isAll && page.d === NO_POINTS && pageInfo?.defPixel === 0 && [0, 2, 4].includes(info.op)) page.d = reg.d;
+          else compose(drawnOn(page), reg, info.x, info.y, info.op);
         }
         break;
       }
       case 16: {
-        results.set(seg.number, { kind: "patterns", patterns: decodePatternDict(seg, r, used) });
+        save(seg, { kind: "patterns", patterns: decodePatternDict(seg, r, used) });
         break;
       }
       default:
@@ -1321,6 +1378,7 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
     return page;
   }
   if (!page) throw unsupported("no-page");
+  drawnOn(page);
   const rowBytes = Math.ceil(page.w / 8);
   const packed = new Uint8Array(rowBytes * page.h);
   for (let y = 0; y < page.h; y++) {
@@ -1337,7 +1395,15 @@ export function decodeJbig2Whole(data: Uint8Array, globals: Uint8Array | null = 
   };
 }
 
+// A page of which nothing is drawn yet, held to the same ceilings.
+function undrawn(w: number, h: number): Bitmap {
+  if (Math.max(w, h) > EDGE_MAX) throw tooWide(w, h);
+  if (w * h > PIXELS_MAX) throw tooMany(w, h);
+  return { w, h, d: NO_POINTS };
+}
+
 function grow(bm: Bitmap, h: number, fill: number): Bitmap {
+  if (bm.d === NO_POINTS) return undrawn(bm.w, h);
   const nb = bitmap(bm.w, h, fill);
   nb.d.set(bm.d.subarray(0, Math.min(bm.d.length, nb.d.length)));
   return nb;
@@ -1347,7 +1413,10 @@ function referredSymbols(seg: Segment, results: ReadonlyMap<number, Result>): Bi
   const out: Bitmap[] = [];
   for (const n of seg.refs) {
     const s = results.get(n);
-    if (s && s.kind === "symbols") out.push(...s.exported);
+    if (s?.kind !== "symbols") continue;
+    if (out.length + s.exported.length > OBJECTS_MAX)
+      throw tooManyObjects(out.length + s.exported.length, "symbols-referred-to");
+    for (const one of s.exported) out.push(one);
   }
   return out;
 }
@@ -1385,7 +1454,7 @@ function decodeRefinementSegment(
   r: Reader,
   info: RegionInfo,
   results: ReadonlyMap<number, Result>,
-  page: Bitmap,
+  page: () => Bitmap,
   used: Set<string>,
 ): Bitmap {
   const flags = r.u8("refinement-region-flags");
@@ -1399,7 +1468,7 @@ function decodeRefinementSegment(
   } else {
     // With no intermediate region referred to, the region refines the page's own pixels under it.
     ref = bitmap(info.w, info.h);
-    compose(ref, page, -info.x, -info.y, 4);
+    compose(ref, page(), -info.x, -info.y, 4);
   }
   used.add(`generic-refinement-region-template-${template}`);
   const mq = new MqDecoder(seg.data, r.p, seg.data.length, {
@@ -1417,7 +1486,7 @@ function decodeSymbolDict(
   results: ReadonlyMap<number, Result>,
   tables: ReadonlyMap<number, Table>,
   used: Set<string>,
-): { exported: Bitmap[] } {
+): { exported: Bitmap[]; made: number } {
   const flags = r.u16("symbol-dictionary-flags");
   const huff = flags & 1,
     refagg = (flags >> 1) & 1;
@@ -1459,7 +1528,8 @@ function decodeSymbolDict(
   if (total > OBJECTS_MAX) throw tooManyObjects(total, "the-symbol-dictionary-declares-n");
   let idLen = 0;
   while (2 ** idLen < total) idLen++;
-  const newSyms: Bitmap[] = [];
+  // The symbols referred to and, after them, those made here.
+  const syms = inSyms.slice();
   const d = seg.data;
   let mq: MqDecoder | null = null;
   let bits: Bits | null = null;
@@ -1494,7 +1564,7 @@ function decodeSymbolDict(
     return mq;
   };
   let hcHeight = 0;
-  while (newSyms.length < numNew) {
+  while (syms.length < total) {
     hcHeight += intOrThrow(num("DH", tDH), "a-height-class-delta");
     if (hcHeight < 0) throw corrupt("negative-height-class");
     let symWidth = 0,
@@ -1503,7 +1573,8 @@ function decodeSymbolDict(
     for (;;) {
       const dw = num("DW", tDW);
       if (dw === OOB) break;
-      if (newSyms.length + widths.length >= numNew && !huff) throw corrupt("more-symbols-than-sdnumnewsyms");
+      if (syms.length + widths.length >= (huff ? inSyms.length + OBJECTS_MAX : total))
+        throw corrupt("more-symbols-than-sdnumnewsyms");
       symWidth += dw;
       if (symWidth < 0) throw corrupt("negative-symbol-width");
       totWidth += symWidth;
@@ -1512,14 +1583,13 @@ function decodeSymbolDict(
         continue;
       }
       if (!refagg) {
-        newSyms.push(decodeGenericArith(arith(), gb, symWidth, hcHeight, template, 0, at));
+        syms.push(decodeGenericArith(arith(), gb, symWidth, hcHeight, template, 0, at));
         continue;
       }
       const nInst = intOrThrow(iaDecode(arith(), iaOf(ia, "AI")), "REFAGGNINST");
       if (nInst <= 0) throw corrupt("refinement-aggregate-symbol");
-      const syms = [...inSyms, ...newSyms];
       if (nInst > 1) {
-        newSyms.push(
+        syms.push(
           decodeTextRegion(
             {
               w: symWidth,
@@ -1547,7 +1617,7 @@ function decodeSymbolDict(
         const rdy = intOrThrow(iaDecode(m, iaOf(ia, "RDY")), "RDY");
         const refSym = syms[id];
         if (!refSym) throw corrupt("refinement-symbol-id", { id });
-        newSyms.push(decodeRefinement(m, gr, symWidth, hcHeight, rTemplate, refSym, rdx, rdy, false, rAt));
+        syms.push(decodeRefinement(m, gr, symWidth, hcHeight, rTemplate, refSym, rdx, rdy, false, rAt));
       }
     }
     if (bits && tBM) {
@@ -1572,25 +1642,30 @@ function decodeSymbolDict(
       for (const w of widths) {
         const s = bitmap(w, hcHeight);
         for (let y = 0; y < hcHeight; y++) s.d.set(coll.d.subarray(y * totWidth + x, y * totWidth + x + w), y * w);
-        newSyms.push(s);
+        syms.push(s);
         x += w;
       }
+      held -= sizeOf(coll);
     }
   }
 
-  const all = [...inSyms, ...newSyms];
   const exported: Bitmap[] = [];
   let exFlag = 0;
   let i = 0;
-  while (i < all.length) {
+  let made = 0;
+  while (i < syms.length) {
     const run = intOrThrow(bits ? bits.huff(standardTable(1)) : iaDecode(arith(), iaOf(ia, "EX")), "export-run");
-    if (run < 0 || i + run > all.length) throw corrupt("export-run-past");
-    if (exFlag) exported.push(...all.slice(i, i + run));
+    if (run < 0 || i + run > syms.length) throw corrupt("export-run-past");
+    if (exFlag)
+      for (let k = i; k < i + run; k++) {
+        exported.push(syms[k]!);
+        if (k >= inSyms.length) made += sizeOf(syms[k]!);
+      }
     i += run;
     exFlag ^= 1;
   }
   if (exported.length !== numEx) throw corrupt("length-symbols-exported-where-sdnumexsyms");
-  return { exported };
+  return { exported, made };
 }
 
 function decodeTextSegment(

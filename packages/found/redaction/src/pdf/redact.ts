@@ -146,9 +146,10 @@ export async function contentOf(g: Graph, page: number): Promise<Uint8Array | nu
     const plain = isStream(s) ? await g.plain(s) : null;
     if (!plain) return null;
     room.take(plain.length);
-    read.push(plain, NEWLINE);
+    read.push(plain);
   }
-  return concat(read);
+  // One alone as it is, so that a large one isn't held twice.
+  return read.length === 1 ? read[0]! : concat(read.flatMap((plain) => [plain, NEWLINE]));
 }
 const NEWLINE = Uint8Array.of(10);
 /** What the parts of a page's content may come to, one named again and again too, as in the reader. */

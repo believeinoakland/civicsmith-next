@@ -143,6 +143,8 @@ export interface PdfRevision {
   streamRawBytes(stream: PdfStream): Uint8Array | null;
   /** As `PdfDocument.streamDecoded`. */
   streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Whether the stream last asked for was not given since it comes to more than its ceiling. */
+  isOver(): boolean;
   /** Whether what it may read is spent. */
   isSpent(): boolean;
   /** Lets go of all that is kept to be asked for again, for a caller about to need the memory; it is read anew. */

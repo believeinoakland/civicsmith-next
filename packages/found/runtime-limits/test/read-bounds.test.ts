@@ -143,6 +143,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["archive", "window_bytes", 2 * gib, 32 * mib, 2 * gib],
     ["office", "decoded_chars", 64 * mib, 64 * mib, 64 * mib],
     ["image", "working_set", 61_300_000, 61_300_000, 61_300_000],
+    ["image", "bitmaps", 84 * mib, 84 * mib, 84 * mib],
     ["image", "retained_objects", 250_000, 250_000, 250_000],
     ["scan", "max_bytes", 524_288_000, 256 * mib, 524_288_000],
     ["scan", "time_ms", 900_000, 900_000, 900_000],

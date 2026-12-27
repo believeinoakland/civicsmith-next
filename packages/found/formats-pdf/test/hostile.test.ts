@@ -198,6 +198,23 @@ function fanOut(depth: number, leaf = "BT /F1 1 Tf (x) Tj ET", K = 10) {
 }
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("a cross-reference stream under no filter that states a predictor leaves the file's own bytes as they are", async () => {
+  const data = "\x02\x01\x01\x01".repeat(9);
+  const f = build({
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [] /Count 0 >>",
+    9: { dict: "/Type /XRef /W [1 1 1] /Root 1 0 R /Size 9 /DecodeParms << /Predictor 12 /Columns 3 >>", data },
+  });
+  const at = Buffer.from(f).toString("latin1").indexOf("9 0 obj");
+  const s = Buffer.from(f)
+    .toString("latin1")
+    .replace(/startxref\s+\d+/, `startxref\n${at}`);
+  const file = Uint8Array.from(s, (c) => c.charCodeAt(0));
+  const before = file.slice();
+  await openPdf(file);
+  assert.deepEqual(file, before);
+});
+
 test("forms fanned out past the page ceiling are stated over it, never expanded without end", {
   timeout: 120_000,
 }, async () => {

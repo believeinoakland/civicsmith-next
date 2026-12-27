@@ -98,7 +98,7 @@ export interface Predictor {
 }
 
 /** `data` with a PNG predictor (10 and above) undone, row by row and in its own place, so that a large one isn't held
- *  twice; any lower predictor leaves it as it is. Null for data that holds no whole row of the declared size: such a
+ *  twice, so `data` is never bytes of the file; any lower predictor leaves it as it is. Null for data that holds no whole row of the declared size: such a
  *  stream does not decode. */
 export function unpredict(data: Uint8Array, { predictor, colors, columns, bpc }: Predictor): Uint8Array | null {
   if (predictor < 10) return data;
