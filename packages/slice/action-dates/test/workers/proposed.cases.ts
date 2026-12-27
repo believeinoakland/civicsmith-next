@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { layOutReply } from "@civicsmith/slice-action";
 import { declareProgression } from "@civicsmith/substrate-calendar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, MINE, TIPS } from "@civicsmith/world";
+import { aiIn, TIPS } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
@@ -12,7 +12,6 @@ import {
   askAboutAction,
   beforeStarting,
   clocks,
-  expungeFromAction,
   openActionProposals,
   proposeForAction,
   recordReceived,
@@ -158,29 +157,6 @@ export const Cases = casesObject({
     assert.equal(await send({ propose: "seeks", seeks }), "progression_unknown");
     assert.equal(await send({ propose: "laws", laws: [{ law: "none" }] }), "law_missing");
     assert.equal(await send({ propose: "laws", laws: [], action: "none" }), "action_unknown");
-  },
-
-  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "what the assistant proposes in a run over a project is known to those who see that project alone": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"), { project: null });
-    const tier = { action, propose: "tier", tier: "file_with_caution", why: "Our quiet look says so." } as const;
-    const held = await w.done(aiIn(MINE), proposeForAction, { request: null, proposal: tier });
-    const proposal = held.proposal as never;
-    const told = async (who: string) => (await w.done(who, openActionProposals, OPEN)).length;
-    assert.deepEqual([await told("ann"), await told("bo")], [1, 0]);
-    const { seen } = await shown(w, action);
-    const take = { proposal, taken: AS_PROPOSED, seen, reason: words("A fine may follow.") };
-    assert.equal(await w.refused("bo", acceptForAction, take), "proposal_unknown");
-    assert.equal(await w.refused("bo", setActionProposalAside, { proposal, reason: null }), "proposal_unknown");
-    const what = [{ proposal: String(proposal) }];
-    const removes = { what, ground: { ground: "unlawful_to_hold" }, reason: "It may not be held." } as const;
-    assert.equal(await w.refused("bo", expungeFromAction, removes), "nothing_there");
-    assert.equal((await w.done("ann", acceptForAction, take)).action.tier.stated, "file_with_caution");
   },
 
   // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it

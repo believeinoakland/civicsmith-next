@@ -21,9 +21,9 @@ import {
 } from "@civicsmith/slice-action";
 import { Eyes } from "./eyes.ts";
 import { SLOTS } from "./held.ts";
-import { actRefused, isSession, type State, seesRunOf } from "./state.ts";
+import { actRefused, isSession, type State } from "./state.ts";
 import { DEED, PROPOSAL, PROPOSED, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, inField, must, refuse, textOf } from "./values.ts";
+import { accept, inField, must, refuse } from "./values.ts";
 import { did, put, wordsRefused } from "./write.ts";
 
 type Named = { readonly act: string } | { readonly proposal: string } | { readonly entry: string };
@@ -48,8 +48,8 @@ function located(eyes: Eyes, what: readonly Named[]): ReadonlyMap<string, Of> | 
     typeof action === "string" && eyes.sight(action) !== null ? action : null;
   for (const one of what) {
     if ("proposal" in one) {
-      const [row] = state.rows(sql`SELECT action, project FROM ${PROPOSAL} WHERE proposal = ${one.proposal}`);
-      const action = seesRunOf(ctx, textOf(row?.project)) ? seen(row?.action) : null;
+      const [row] = state.rows(sql`SELECT action FROM ${PROPOSAL} WHERE proposal = ${one.proposal}`);
+      const action = seen(row?.action);
       if (action === null) return { nothing: one.proposal };
       of(action).proposals.add(one.proposal);
     } else if ("entry" in one) {

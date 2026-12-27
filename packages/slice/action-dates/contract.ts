@@ -868,9 +868,7 @@ export const askAboutAction: Op<
 > = askAboutActionImpl;
 
 /** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. Nothing about the action
- *  changes by it. One that the assistant sends in a run over a project is told only to a call that sees that project, and
- *  decided on and removed by no other, whatever action it is for. Admitted to a member's session and to the assistant. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+ *  changes by it. Admitted to a member's session and to the assistant. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
@@ -892,8 +890,7 @@ export const proposeForAction: Op<
   "propose"
 > = proposeForActionImpl;
 
-/** Answers the proposals no member has decided on that name nothing the call may not see, and come of no run over a
- *  project that it doesn't see. */
+/** Answers the proposals no member has decided on that name nothing the call may not see. */
 // canon:3c03sk — Proposal
 export const openActionProposals: Op<
   OpenProposalsAsked,
@@ -902,8 +899,7 @@ export const openActionProposals: Op<
   "look"
 > = openActionProposalsImpl;
 
-/** The proposal is not held, was decided on already, names something the call may not see, or comes of a run over a
- *  project that it doesn't see; all alike. */
+/** The proposal is not held, was decided on already, or names something the call may not see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal, how it is taken up, how its action read, and the member's own reason, which the laws and the

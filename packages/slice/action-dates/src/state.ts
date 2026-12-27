@@ -16,7 +16,6 @@
 // | Whether a basis is one, and what it names | `basis.ts` |
 // | Which dates a place's rules give | `ruleDates` (`proposed.ts`) |
 // | Whether what somebody proposes could be done, and names nothing kept from the call | `judged` (`proposals.ts`) |
-// | Who is told of a proposal by the project of the run that sent it | `seesRunOf`, below |
 // | When a date is to be told as passed, and whether it was | `passing` (`consumer.ts`), by the last `date_passed` in `deed` |
 // | What a case's record of actions holds of this family | `ofFamily` (`outward.ts`) |
 // | What that record takes from the profile, and how often it has changed | `profile.ts` |
@@ -30,7 +29,7 @@
 // | `held` | `acceptForAction`: `taken`; `setActionProposalAside`: `aside` |
 // | `taken`, `aside` | nothing |
 //
-// One held that names a thing since gone, or kept from the call, or that comes of a run over a project kept from it, reads as unknown to that call, and stays held.
+// One held that names a thing since gone, or kept from the call, reads as unknown to that call, and stays held.
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -135,12 +134,6 @@ export function actRefused(
   if (!at.ok) return at.code;
   return at.value.acts.may ? null : at.value.acts.why;
 }
-
-/** Whether a call may know of what the assistant sent in a run over this project, or in one over none, `null`: its words
- *  may tell of that project, whatever action they are for. */
-// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export const seesRunOf = ({ sight }: CallContext, project: string | null): boolean =>
-  project === null || sight.projects === "all" || (sight.projects as readonly string[]).includes(project);
 
 // ---- positions of a page ----
 

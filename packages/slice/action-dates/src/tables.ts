@@ -99,19 +99,12 @@ export const REMINDER = kept("reminder", (t) => [
   sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
   sql`CREATE INDEX ${t}_by_day ON ${t} (on_day)`,
 ]);
-const proposalMade = (t: Creating): readonly Statement[] => [
+/** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
+ *  `aside`, the last two for good. */
+export const PROPOSAL = kept("proposal", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
-];
-/** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
- *  `aside`, the last two for good. `project` is that of the assistant's run by which it was sent, `NULL` for a run over
- *  none and for a member's own. */
-export const PROPOSAL = kept("proposal", proposalMade, {
-  migrations: [
-    { step: 1, statements: proposalMade },
-    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] },
-  ],
-});
+]);
 /** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
  *  proposal was taken up, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
