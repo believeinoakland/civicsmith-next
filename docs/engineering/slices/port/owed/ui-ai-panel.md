@@ -17,6 +17,7 @@
 
 ## Owes
 
+- Under an answer, the whole sentences of what Civicsmith states in place of the outcome's short name, once `slice/determinations` gives them (`NormShown.says`), and the way to the determination's page, once `ui/matter` stands. `readNormAnswers` is then asked no more by the panel.
 - "Help me write this" beside a field, handing the assistant a policy's reading, and asking in plain words on Ask with what turned up for a standing question: a unit of its own over the screens that stand.
 - Speech: waits for an op that puts it into words.
 - A wizard's steps in the panel: `ui/wizards`.

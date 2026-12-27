@@ -1,7 +1,9 @@
 // What the assistant's panel stands beside: the thing its screen is about, by the kind of its id; what a piece of work
 // begun there is over; what a member may ask for there; and how the things of the record it speaks of are named.
 
+import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { Event } from "@civicsmith/substrate-time";
 import {
   type Address,
   type Ask,
@@ -45,8 +47,18 @@ const UNNAMED: Readonly<Record<string, Phrase>> = {
   obligation: "screen.assistant.a-duty",
 };
 
-/** A document or a question that was read for its name. */
-export type Named = { readonly document: HeldDocument } | { readonly question: string; readonly words: string };
+/** Words for what a sentence may rest on though no screen opens its kind. */
+const UNOPENED: Readonly<Record<string, Phrase>> = {
+  EVT: "screen.assistant.an-event",
+  DETR: "screen.assistant.a-determination",
+};
+
+/** What was read for the name of a document, a question, a rule or an event. */
+export type Named =
+  | { readonly document: HeldDocument }
+  | { readonly question: string; readonly words: string }
+  | { readonly rule: string; readonly citation: string }
+  | { readonly event: string; readonly kind: Event["kind"] };
 /** What is known of the things named in the panel, by their ids. */
 export type Names = Readonly<Record<string, Named>>;
 /** Asks for the names of these things, of those that have one to ask for. */
@@ -55,18 +67,24 @@ export const askNames = (ids: readonly string[]): readonly Ask<Named>[] =>
     const kind = kindOf(id);
     if (kind === "document")
       return [taken(look(OPS.heldDocument, { document: id }), (document): Named => ({ document }))];
-    return kind === "question"
-      ? [taken(look(OPS.readQuestion, { question: id }), ({ words }): Named => ({ question: id, words }))]
+    if (kind === "question")
+      return [taken(look(OPS.readQuestion, { question: id }), ({ words }): Named => ({ question: id, words }))];
+    if (kind === "norm")
+      return [taken(look(OPS.readNorm, { norm: id }), ({ norm }): Named => ({ rule: id, citation: norm.citation }))];
+    return id.startsWith("EVT-")
+      ? [taken(look(OPS.readEvent, { event: id }), (event): Named => ({ event: id, kind: event.kind }))]
       : [];
   });
+const idOf = (one: Named): string =>
+  "document" in one
+    ? String(one.document.document)
+    : "question" in one
+      ? one.question
+      : "rule" in one
+        ? one.rule
+        : one.event;
 export const namesOf = (read: readonly Reading<Named>[]): Names =>
-  Object.fromEntries(
-    read.flatMap((one) =>
-      one.is === "read"
-        ? [["document" in one.value ? String(one.value.document.document) : one.value.question, one.value]]
-        : [],
-    ),
-  );
+  Object.fromEntries(read.flatMap((one) => (one.is === "read" ? [[idOf(one.value), one.value]] : [])));
 /** What a document is called: the name it came with, else its address, else how one not captured is described; `null`
  *  where its name isn't known. */
 export function documentCalled(id: string, names: Names): string | null {
@@ -81,17 +99,23 @@ export function documentCalled(id: string, names: Names): string | null {
 // canon:d6accz — Names of people, offices and documents carry a dotted underline and open a card
 export function named(id: string, names: Names, known: Known, words?: View): View {
   const kind = kindOf(id);
-  if (kind === null) return words ?? said("screen.assistant.a-thing");
+  if (kind === null) return words ?? unopened(id, names);
   if (kind === "project" && words === undefined) return projectNamed(id, known.projects);
   const name = words ?? nameOf(kind, id, names);
   const held = names[id];
   const address = held !== undefined && "document" in held ? held.document.address : null;
   return thing({ kind, id, name, card: [name, ...(address === null ? [] : [identifier(address)])] });
 }
+function unopened(id: string, names: Names): View {
+  const held = names[id];
+  if (held !== undefined && "event" in held) return said(codeWord("time", held.kind));
+  return said(UNOPENED[id.split("-")[0] ?? ""] ?? "screen.assistant.a-thing");
+}
 function nameOf(kind: string, id: string, names: Names): View {
   const held = names[id];
   const document = documentCalled(id, names);
   if (document !== null) return called(document);
+  if (held !== undefined && "rule" in held) return called(held.citation);
   return held !== undefined && "words" in held
     ? written(held.words)
     : said(UNNAMED[kind] ?? "screen.assistant.a-thing");

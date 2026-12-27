@@ -50,7 +50,13 @@
       "path": "../../slice/assistant"
     },
     {
+      "path": "../../slice/determinations"
+    },
+    {
       "path": "../../slice/litigation-holds"
+    },
+    {
+      "path": "../../slice/norm-answers"
     },
     {
       "path": "../../slice/public-read"
@@ -66,6 +72,15 @@
     },
     {
       "path": "../../slice/web-search"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../assets"

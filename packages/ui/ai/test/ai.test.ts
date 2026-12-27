@@ -9,11 +9,16 @@ import * as accounts from "@civicsmith/slice-ai-accounts";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as use from "@civicsmith/slice-ai-use";
 import * as slice from "@civicsmith/slice-assistant";
+import * as determinations from "@civicsmith/slice-determinations";
 import * as holds from "@civicsmith/slice-litigation-holds";
+import * as normAnswers from "@civicsmith/slice-norm-answers";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as stepsOf from "@civicsmith/slice-steps";
 import * as webSearch from "@civicsmith/slice-web-search";
+import * as entities from "@civicsmith/substrate-entities";
+import * as binding from "@civicsmith/substrate-norm-binding";
+import * as time from "@civicsmith/substrate-time";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { back } from "../src/back.ts";
 import { connect } from "../src/connect.ts";
@@ -98,6 +103,11 @@ test("each op is asked for by its own name", () => {
     ...publicRead,
     ...holds,
     ...stepsOf,
+    ...determinations,
+    ...normAnswers,
+    ...entities,
+    ...binding,
+    ...time,
     ...slice,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
@@ -1368,4 +1378,42 @@ test("a duty can be asked about, and an answer kept from saying whether a rule w
   assert.deepEqual([says("screen.assistant.about-duty"), says("screen.assistant.suggest")], [true, false]);
   const result = answered({ withheld: ["verdict_given"] });
   assert.ok(beside(followed(ENDED, { result, mark: "m1" })).says("screen.assistant.verdict-says"));
+});
+
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:jyarfw — The assistant panel
+test("under an answer stands what Civicsmith states of an act, and never what a member once found of it", () => {
+  const removed: readonly object[] = [];
+  const norm = { norm: "STD-1", portion: null, outcome: "noncompliant", determined: "noncompliant", disagrees: true };
+  const given = (over: object = {}) => ({
+    project: "PROJ-1",
+    act: { event: "EVT-1", office: "ENT-1", removed },
+    norms: [norm],
+    standing: { is: "live" },
+    ...over,
+  });
+  const parts = (answers: object) => [
+    yes({ is: "event", event: { kind: "meeting", when: null, putOff: false, removed, participantsRemoved: removed } }),
+    yes({ is: "office", office: { label: "Parks" } }),
+    yes({ is: "rule", rule: { norm: { citation: "Code 1.2" } } }),
+    yes({ is: "answers", answers: { inForce: null, binds: null, withheld: false, shows: {}, ...answers } }),
+  ];
+  const result = answered({ determinations: ["DETR-1"] });
+  const shown = (one: unknown) =>
+    beside(followed(ENDED, { result, mark: "m1" }), { stated: yes({ each: [one] }) }).says;
+  const outcomes = ["followed", "not_followed", "undetermined"] as const;
+  const stated = (answers: object, over: object = {}) => {
+    const says = shown(yes({ given: given(over), each: parts(answers) }));
+    assert.ok(says("screen.assistant.states"));
+    return outcomes.filter((one) => says(codeWord("rule-questions", one)));
+  };
+  assert.deepEqual(stated({ reads: "followed" }), ["followed"]);
+  assert.deepEqual(stated({ reads: null, shows: { none: "no_list" } }), []);
+  assert.deepEqual(stated({ reads: null, shows: { none: "withheld" } }), []);
+  const fell = { standing: { is: "undetermined", because: [] } };
+  assert.deepEqual(stated({ reads: "not_followed" }, fell), ["undetermined"]);
+  // One the reader may not see is not told of; one that can't be read is.
+  const hidden = { is: "refused", refusal: { code: "determination_unknown" }, op: OPS.readDetermination };
+  assert.ok(!shown(hidden)("screen.assistant.states"));
+  assert.ok(shown({ is: "unreached" })("screen.assistant.states"));
 });

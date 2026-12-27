@@ -16693,9 +16693,15 @@ importers:
       '@civicsmith/slice-assistant':
         specifier: workspace:*
         version: link:../../slice/assistant
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
       '@civicsmith/slice-litigation-holds':
         specifier: workspace:*
         version: link:../../slice/litigation-holds
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../../slice/norm-answers
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
@@ -16711,6 +16717,15 @@ importers:
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../substrate/norm-binding
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets

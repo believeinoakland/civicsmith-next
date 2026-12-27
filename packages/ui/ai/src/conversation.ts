@@ -51,6 +51,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
+import { type StatedRead, statedShown } from "./stated.ts";
 import { accountNamed, endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
 type Result = NonNullable<Progress["result"]>;
@@ -259,6 +260,8 @@ export type Speaking = {
   };
   /** The search engines there are, and which serves the reader. */
   readonly searching: Reading<Answer<"searchSettings">>;
+  /** What Civicsmith states, now, of each determination that an answer names. */
+  readonly stated: StatedRead;
   /** What the reader may do where the work can't go on. */
   readonly ways: Ways;
 };
@@ -314,6 +317,7 @@ export function turnShown(turn: Turn, at: Speaking): View {
     stands?.state === "ended" ? endShown(stands.end) : null,
     stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end, at.ways) : null,
     came?.result == null ? (goesOn(turn) ? null : answerMissing(turn)) : resultShown(came.result, turn, at),
+    statedShown(turn, at.stated, at.known.language),
     madeShown(shown, at),
     came === null ? null : lookedShown(turn, at),
     boundsShown(turn),

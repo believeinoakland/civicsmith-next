@@ -30,7 +30,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { ASKING, type Asking, composer, moreAsked, quoteShown, type StepsOpen } from "./asking.ts";
-import { askNames, isOver, itemOf, kindOf, type Named, namesOf, standsBeside } from "./beside.ts";
+import { askNames, isOver, itemOf, kindOf, type Named, namesOf, type OverAsked, standsBeside } from "./beside.ts";
 import {
   askedAbout,
   elsewhereShown,
@@ -38,6 +38,7 @@ import {
   namesIn,
   ofListed,
   type Speaking,
+  type Turn,
   teamsShown,
   turnShown,
   turnsOf,
@@ -47,6 +48,7 @@ import { HELD_NOTHING, type Held, Keeper, type Quote, type Quoted, type Shown } 
 import { type Answer, OPS } from "./ops.ts";
 import { AT, aiNamed, amountOf, type Catalog, type Known, line, ownerNamed, type Standings, space } from "./parts.ts";
 import { isMine } from "./serving.ts";
+import { determinationsIn, type Stated, type StatedRead, statedOf } from "./stated.ts";
 import { cannotBegin, ownerKey, servesNone, type Ways } from "./stopped.ts";
 
 type MyAi = Answer<"myAi">;
@@ -62,6 +64,8 @@ type Reads = {
   readonly finds: WithNames<Finds>;
   readonly steps: StepsOpen;
   readonly log: Answer<"runLog">;
+  /** What Civicsmith states of each determination that an answer shown here names. */
+  readonly stated: { readonly each: readonly Reading<Stated>[] };
   readonly engines: Answer<"searchSettings">;
   /** Who sets the accounts of the team, of each project that may pay here and of whoever's account stopped work: asked
    *  where something can't go on. */
@@ -116,12 +120,17 @@ const isStopped = (memory: Memory): boolean =>
     ({ state }) => state?.state === "waiting" || (state?.state === "ended" && state.end.why === "refused"),
   );
 
+/** The reader's turns over what the panel stands beside, as this page and their device hold them. */
+const hereOf = ({ held }: Memory, over: Shown["over"] | OverAsked): readonly Turn[] =>
+  turnsOf(held, []).filter(({ shown }) => isOver(shown.over, over));
+
 const asks = (address: PanelView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const { over, about, kind } = standsBeside(address);
   const { held, log } = memory;
   const project = over.kind === "project" ? over.item : null;
   const payer = cannotOf(memory)?.detail?.payer;
   const stoppers = [...stoppersIn(memory), ...(payer === undefined ? [] : [payer])];
+  const states = determinationsIn(hereOf(memory, over));
   const searches =
     (memory.quote?.came.is === "read" && memory.quote.came.value.uses.includes("web")) ||
     turnsOf(held, []).some(({ came }) => (came?.searches.length ?? 0) > 0);
@@ -155,6 +164,7 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
           ({ items, next }) => ({ items: items.filter(({ place }) => place.on !== "project"), isMore: next !== null }),
         ),
       }),
+    ...(states.length > 0 && { stated: each(look(OPS.courtNotice, {}), () => states.map(statedOf)) }),
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
     setters: each(look(OPS.myAi, { project }), ({ paying, serving }) => {
       if (serving.ask.served && !isStopped(memory)) return [];
@@ -224,6 +234,14 @@ function leftOver({ readings: { ai }, liking: { language } }: PanelView): View |
 
 // ---- the whole ----
 
+/** What was read of each determination that an answer here names, by its id. */
+function statedBy({ address, memory, readings: { stated } }: PanelView): StatedRead {
+  const ids = determinationsIn(hereOf(memory, standsBeside(address).over));
+  const none = { is: "waiting" } as const;
+  const read = stated ?? none;
+  return Object.fromEntries(ids.map((id, index) => [id, read.is === "read" ? (read.value.each[index] ?? none) : read]));
+}
+
 /** What the panel's parts are told of the reader and of the things they name. */
 function speakingOf(view: PanelView): Speaking {
   const { readings, memory, remember, me, now } = view;
@@ -255,6 +273,7 @@ function speakingOf(view: PanelView): Speaking {
         }),
     },
     searching: engines ?? { is: "waiting" },
+    stated: statedBy(view),
     ways: {
       known,
       paying,

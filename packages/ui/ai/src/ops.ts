@@ -8,11 +8,16 @@ import type * as accounts from "@civicsmith/slice-ai-accounts";
 import type * as catalog from "@civicsmith/slice-ai-catalog";
 import type * as use from "@civicsmith/slice-ai-use";
 import type * as assistant from "@civicsmith/slice-assistant";
+import type * as determinations from "@civicsmith/slice-determinations";
 import type * as litigationHolds from "@civicsmith/slice-litigation-holds";
+import type * as normAnswers from "@civicsmith/slice-norm-answers";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as stepsOf from "@civicsmith/slice-steps";
 import type * as webSearch from "@civicsmith/slice-web-search";
+import type * as entities from "@civicsmith/substrate-entities";
+import type * as binding from "@civicsmith/substrate-norm-binding";
+import type * as time from "@civicsmith/substrate-time";
 import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
@@ -35,6 +40,11 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "stopRun"
     | "testConnection"
   > &
+  Pick<typeof determinations, "readDetermination"> &
+  Pick<typeof normAnswers, "readNormAnswers"> &
+  Pick<typeof entities, "readEntity"> &
+  Pick<typeof binding, "readNorm"> &
+  Pick<typeof time, "readEvent"> &
   Pick<typeof litigationHolds, "litigationHolds"> &
   Pick<typeof publicRead, "listCases"> &
   Pick<typeof stepsOf, "steps"> &
@@ -139,6 +149,11 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   projectStanding: opRef("project_standing"),
   quoteRun: opRef("quote_run"),
   rankAccounts: opRef("rank_ai_accounts"),
+  readDetermination: opRef("read_determination"),
+  readEntity: opRef("read_entity"),
+  readEvent: opRef("read_event"),
+  readNorm: opRef("read_norm"),
+  readNormAnswers: opRef("read_norm_answers"),
   readQuestion: opRef("read_question"),
   readRun: opRef("read_run"),
   reconnectAccount: opRef("reconnect_ai_account"),

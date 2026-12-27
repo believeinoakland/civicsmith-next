@@ -99,10 +99,12 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  over; anything shown that is another by then is shown anew. While the work goes on it shows what was understood,
  *  each step in words and how much was looked at, with stopping it; and says to the program that the member is there,
  *  only while its page is the one in front of them. An answer is shown once Civicsmith's check has let it through, each
- *  sentence with what it rests on, with what was left out and why; work that gave none is said to have given none; what
- *  was proposed, with the way to where it is held, since nothing here takes up, concludes or sends anything; where it
- *  looked, with a way to make a search that brought nothing in one's own browser; and what it cost, by who paid.
- *  Whether an answer was right may be said, and is never asked.
+ *  sentence with what it rests on, with what was left out and why; under it, what Civicsmith itself states of each
+ *  determination that bears on it, as that reads then, and never a word of the assistant's on whether a rule was
+ *  followed; work that gave none is said to have given none; what was proposed, with the way to where it is held, since
+ *  nothing here takes up, concludes or sends anything; where it looked, with a way to make a search that brought
+ *  nothing in one's own browser; and what it cost, by who paid. Whether an answer was right may be said, and is never
+ *  asked.
  *
  *  When the AI can't go on it says so at once, one moment at a time: whose account it is and what stopped it, who could
  *  change that, by name, and each way on. Of work that waits or ended it names the one account that stopped it, or says
@@ -123,6 +125,7 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
 // canon:jyarfw — The assistant panel
 // canon:7h7gk4 — When the AI can't go on
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"

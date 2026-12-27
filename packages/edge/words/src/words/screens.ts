@@ -9,6 +9,7 @@ import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
 export const SCREEN_WORDS = {
+  "screen.assistant.a-determination": { en: "what Civicsmith states of an act" },
   "screen.assistant.a-duty": { en: "a duty" },
   "screen.assistant.a-proposal": { en: "A proposal" },
   "screen.assistant.a-question": { en: "a question" },
@@ -28,6 +29,9 @@ export const SCREEN_WORDS = {
   "screen.assistant.all-left-out": { en: "because everything it answered was left out" },
   "screen.assistant.an-account": { en: "an account that isn't named here" },
   "screen.assistant.an-account-of": { en: "an account of" },
+  "screen.assistant.an-act": { en: "An act that isn't named here" },
+  "screen.assistant.an-event": { en: "something that happened" },
+  "screen.assistant.an-office": { en: "an office that isn't named here" },
   "screen.assistant.answer": { en: "Answer" },
   "screen.assistant.answer-device-unread": {
     en: "It isn't known yet whether this device keeps what it answered: what is kept here hasn't been read, or can't be.",
@@ -229,6 +233,14 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.signal-untold": { en: "How it was worked out can't be shown." },
   "screen.assistant.so-far": { en: "Searches and reads: {looks}. Pages read: {pages}. Proposals: {proposals}." },
+  "screen.assistant.states": { en: "What Civicsmith states" },
+  "screen.assistant.states-more": { en: "There are more than these." },
+  "screen.assistant.states-none": { en: "No outcome is stated." },
+  "screen.assistant.states-says": {
+    en: "Civicsmith states this from the documents, by fixed steps, as it reads now. None of it is the assistant's.",
+  },
+  "screen.assistant.states-superseded": { en: "A later one took its place." },
+  "screen.assistant.states-withheld": { en: "Something more about this rule is withheld from you." },
   "screen.assistant.stay-here": { en: "It goes on while you are here. Keep this page open in front of you." },
   "screen.assistant.step": { en: "A step of this question that nobody has started" },
   "screen.assistant.step-hand": { en: "Hand this step over" },

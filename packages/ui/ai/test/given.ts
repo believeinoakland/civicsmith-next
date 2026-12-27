@@ -294,6 +294,7 @@ export const answered = (over: object = {}) => ({
     },
   ],
   asksBack: null,
+  determinations: [],
   offers: [],
   legal: false,
   withheld: [],
