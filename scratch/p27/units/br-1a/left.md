@@ -43,3 +43,17 @@ For 3b and br-4a:
 - New `wholeSentences(text, start, end, place)`: a passage laid is widened by it to whole sentences, so nobody can cut away what makes it doubtful; `standsIn` gives whole sentences too.
 - `AbsenceFrom.yearly: boolean`: the record's calendar (`listed`) is of one calendar year; `false` where `listed` is `null`. `RecordLooked.listed[].year: WordsRead | null`: the words in which it names its year. With both, it lists from 1 January to 31 December of that year (never past the day it was made), and consecutive years join; else from `begins` to `reaches`, `begins` being the first day it lists.
 - `AbsenceFrom.samples[]`: `{term, words, as}`: a sentence of such a record for each term, and what in it the term is. A `done` question, or a `vote` by words, needs a sample that reads "yes". `once` is never true of a `vote`.
+
+**What the names above ask of each** (all built; contract rules "known words", "silence", "what a list's second reader looks for")
+- br-3b, br-4a: whatever a member marks goes through `wholeSentences` before it is `Laid.shows` (the keeper's letter and `Laid.day` too); `Laid.elsewhere` is `standsIn` as it is, now whole sentences. `held[].named` takes every item in which a term stands, or one of the list's own `words`. `listed[].year` is a passage of the calendar; `begins` is the first day it lists. A `figure_unsettled`, `day_unsettled`, `words_unknown` or `named_unread` has its `sentences` to show.
+- br-4b: compare `listed[].year` and `wholeSentences` with the document's text as `standsIn` is.
+- An office is known in a passage only where the question's `asks` or `quotes` name it: a list whose rule speaks of "the Selectboard" says so in `asks`.
+**br-1b's two lists held to `readList`** (e71825770). Form, both absences of contracts-over-50000: `yearly` (true, if the clerk's calendar lists a whole year), `samples` with one sentence for `other_party` and for `contract_number` ("Item 7: contract 24-118 with Dray and Sons."). `listed[].year` in whatever is laid. With those, these samples read `null` now:
+  - "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0." and its "rejected" twin: what a contract is for isn't known words. Drop "for the quay" (reads yes, no), and keep the long one as a `null` sample.
+  - "Emergency Order 4: the contract with Dray and Sons for the quay.": likewise. "The order naming Dray and Sons was revoked.", "No emergency order was made for Dray and Sons.": write "The emergency order was revoked." with `revoked` alone in `undoneBy`, or name the whole phrase there; else `null`.
+  - "The Supplier is a public body of Marlow County.": end it at "public body".
+  - answers-to-complaints: "Complaint 14: closed, not withdrawn.": "Complaint 14: not withdrawn."
+  Everything else of both holds.
+- The nine silences of rule-lists.md: use `words`.
+
+- Pushed: 015c62479. Read by nobody but its writer: 4c3781c89, 015c62479.

@@ -6,9 +6,9 @@ This is unit 1b of `docs/engineering/slices/contracts/determinations-answers.md`
 
 **How a rule finds its list.** By its words, whole: letter for letter, but for spacing, a hyphen at a line's end, a PDF's joined letters and how a mark is drawn. One amount changed is `other_wording` where the citation names the same code and section, else `none`.
 
-**Decided here, technical.** Two places may pass one text with other exceptions and other calendars. So a citation given must have the numbers of the list's own, each whole: "Marlow Code § 4-21" isn't "§ 21". It may stop at the section ("Gov. Code § 54954.2" for "§ 54954.2(a)(1)"). Any other finds no list, and is told so: `other_citation`, new, with the lists that have these very words. *Tradeoff:* a rule cited only by its ordinance's number or a popular name, or by nothing, gets no outcome until its citation is mended; the other way, one city's calendar could judge another's act.
+**Decided here, technical.** Two places may pass one text with other exceptions and other calendars. So a citation given must have the numbers of the list's own, each whole: "Marlow Code § 4-21" isn't "§ 21", nor is "Bylaw 21, § 9". It may stop at the section ("Gov. Code § 54954.2" for "§ 54954.2(a)(1)"). Any other finds no list, and is told so: `other_citation`, new, with the lists that have these very words. *Tradeoff:* a rule cited only by its ordinance's number or a popular name, or by nothing, gets no outcome until its citation is mended; the other way, one city's calendar could judge another's act.
 
-**A list is for the bodies whose records it names.** A profile says so in `whose` beside each list. The question is asked with the office and each body it is part of, and for any other body the answer is `other_body`, with the lists that have these words. *Tradeoff:* a department that a team holds without its city gets no outcome until the team records that it is part of it; the other way, an outcome could rest on another place's minutes and closed days.
+**A list is for the bodies whose records it names.** The profile of the list's own place says so in `whose` beside each list; what another profile says of it counts for nothing. A body seeded from another place's profile is that place's, whatever its name, and a department's name tells only beside its city's. The question is asked with the office and each body it is part of, and for any other body the answer is `other_body`, with the lists that have these words. *Tradeoff:* a department that a team holds without its city gets no outcome until the team records that it is part of it; the other way, an outcome could rest on another place's minutes and closed days.
 
 **Accusing words in English** (`accusing_words`, canon `c02xkd`): exact words and phrases in all their forms, such as "violated", "in breach of", "broke the city's own rules", "failed to post", "did not comply", "the rule was not followed", "unlawful". Quotations stay free: `accusingWords` of `found/rule-questions` leaves them out.
 
@@ -18,7 +18,7 @@ This is unit 1b of `docs/engineering/slices/contracts/determinations-answers.md`
 
 **The two lists of Port Ellery,** both invented:
 
-- *Contracts over £50,000* need the Selectboard's vote before they are signed, unless an emergency order names them, or a statute of its own frees them. It needs the year's minutes, and a contract that stands in a consent calendar without a word of a vote is no silence there.
+- *Contracts over £50,000* need the Selectboard's vote before they are signed, unless an emergency order names them, or a statute of its own frees them. Its record is the minutes of the nine years before the signing, which reach back past the bylaw's making, since the rule doesn't say how long before a vote may be; the Town Clerk's certificate does instead. And a contract that stands in a consent calendar without a word of a vote is no silence there.
 - *Answers to complaints:* within 10 business days, and sent "promptly", for which nothing sets a measure.
 
 Port Ellery's amounts are in pounds, so its profile now holds "£" as a currency sign. Between them the two lists come to all five outcomes.

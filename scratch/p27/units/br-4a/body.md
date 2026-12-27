@@ -17,6 +17,8 @@ A published case can now say, for each rule set beside an act, what the evidence
 9. Words of a member or a document stand in one line on a rule's page, so that none after a line break reads as Civicsmith's. *Tradeoff:* the page doesn't keep their layout; the case's facts do.
 10. No version of the format, the checks or the method moves: no case is signed yet.
 
+11. Where there is a list for a rule's very words, a case says so when it isn't known to be for this office (`other_body`), or when the citation given doesn't lead to it (`other_citation`): both tell of the rule and not of the evidence.
+
 **Tests:** a document that can't be shown leaves no trace, in the form, its words, its counts or its order; the same evidence gives the same bytes in whatever order and by however many it was laid; the sentences of the five outcomes; the forms refused; and what a finding is held to be against an office by.
 
 What must still be done, and by whom: `docs/engineering/slices/port/owed/br-4a.md`.

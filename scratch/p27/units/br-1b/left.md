@@ -1,5 +1,16 @@
 # br-1b: what is left
 
+**The landing, once pull request 1028 (claude/br-1a) is on main** (this governs over what stands below):
+1. `git fetch origin main`, merge origin/main in. Don't merge claude/br-1a itself.
+2. Hold both lists of Port Ellery to the new `readList`, samples and examples among it (`pnpm check packages/found/jurisdictions packages/found/rule-questions`; the test there takes every shipped list). Only sentences made of known words are read then: a sample that no longer reads as it says is mended in the list, or its words changed; each new sample that must read null stays null ("hold insurance for a sum not exceeding"). After a change of the data, `node S/p19/br-1b/dg.mjs` writes the digests in src/lists/held.ts; version 1 stays, nothing has shipped.
+3. If 1028 brings `terms` with `words`, no list here needs it: both terms of the contracts list are named by a document.
+4. `canon package-keys --check --since origin/main`; biome on the changed files; push; open the pull request with body.md, ready, no auto-merge; unsubscribe from it.
+5. Close with it: nchv6b79j, ndzf3kc45, nwxac6e0a (`canon notices-done ... --by <pr>`). nnnrew9xp stays open.
+
+**For slice/case-judging (4b), test/rules-support.ts:** the contracts list needs both terms, so each look there must also give `contract_number` ("24-118"); and its silence now begins nine years before the signing, so the calendar's `begins` and its words must reach from 3 March 2017 or earlier. Else both looks read not known, and the case `undetermined`.
+
+**The three commits 6dff20d2c, 0a24c22a9, 51b258a36 are read;** what was found is in findings.md, second part.
+
 **For found/rule-questions (br-1a):**
 1. **A term that is the list's own words** (checked: a real need). `AbsenceFrom.terms` holds only what a document of the act calls the act by, so a member must lay a passage for each. In owed/rule-lists.md nine silences are about something that no document of the act names: 2.4 (no emergency determined at the meeting), 7.3 and 7.4 (no hearing on vacancies, no budget adopted), 8.2 and 8.4 (no hearing on the budget, none adopted), 9.9 (no motion that excuses the notice), 11.10 (no emergency in force), S1 and S2 (no order that suspends the section; lists 1 to 12). Today such a look either reads not known for ever (`term_missing`), or a member picks a word that finds nothing, which passes for silence: a false "not followed".
    *Exact:* in `packages/found/rule-questions/contract.ts`, an element of `AbsenceFrom.terms` is either `{term, calls, needed, most}` as now, or `{term, calls, words: readonly string[]}`: the list's own phrases, at least one, none empty (`field_invalid`), compared as every phrase is (`termStands`).
@@ -59,4 +70,4 @@ and "whom they bind" in the comment of `NormAnswersConsumer` gains "what the off
 **The pull request:** not opened; it waits for claude/br-1a's to merge. Then: merge origin/main in, `pnpm check packages/found/jurisdictions`, open it with body.md. `ci` will also run the packages that read Port Ellery's profile, which gained "£" and `rule_lists`; the checker ran them.
 
 **No test asked for:** none seemed needed beyond the package's own.
-**Read by nobody but its writer:** the commits after a7200e8db.
+**Read by nobody but its writer:** the newest commit alone, the mends of that reading.

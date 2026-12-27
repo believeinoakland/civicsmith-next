@@ -7,3 +7,13 @@
 6. Harmless ones stopped: "failed to appear", "failure to appear", "failed to agree on a date", "could not keep order", "red light violations".
 7. Two versions: an older copy reads a newer list as `not_known`, a copy with the newer reads the older as `corrected` with each change. As the contract says; the caller can see that the version named is above its own. No change.
 8. Correction chain, digests, validate, union of profiles, samples of the two lists: right as far as read. readList over every shipped list stands in rule-questions' tests.
+
+# Second reading: 6dff20d2c, 0a24c22a9, 51b258a36 (all mended, each with a test)
+1. FALSE "NOT FOLLOWED": the contracts list looked for a vote, and for an emergency order, in the 12 months before the signing alone, and the rule sets no such bound: one voted 13 months before read as no vote. Now nine years, past the bylaw's making.
+2. FALSE "NOT FOLLOWED": "not exceeding" alone named the contract's amount, so an insurance's "sum not exceeding £1,000,000" could put a £48,000 contract over the limit. Now "pay a sum not exceeding".
+3. WRONG PLACE: a body seeded from another place's profile was taken by its name alone.
+4. WRONG BODY: a `whose` that names a part ("Finance Department") matched any place's of that name. Now only beside its city.
+5. WRONG PLACE: any profile in the view could say whose a list is. Now its own place's alone. (`validate` can't refuse it: tests copy a profile under another id.)
+6. WRONG CITATION: "Bylaw 21, § 9" found § 21; "§ 54954.2, subdivision b" and "§ 54954.2.b" found (a)(1).
+7. Missed accusations: "the law is being broken"; "never kept the records law" (let through by the exception for records).
+No date is asked of the lookup: the list's own days (`stood`) are held against the act's in found/rule-questions, and can only take an outcome away.

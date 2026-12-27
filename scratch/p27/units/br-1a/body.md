@@ -1,7 +1,7 @@
 **What the evidence shows of a rule, worked out by fixed steps.** Unit 1a of [`determinations-answers.md`](docs/engineering/slices/contracts/determinations-answers.md) §8. It lands the contracts too: that paper, `found/rule-questions`, and the last section of `found/jurisdictions` (declared only; its code is unit 1b's).
 
 ## The contract
-`found/rule-questions`, new and pure: no store, no clock, no network. `readList` takes a rule's list of questions or names every fault of it. `readLaid`, `standsIn`, `termStands` and `daysIn` read a passage or a text. `workOut` gives one of the five outcomes with all it rests on, or what is missing. `sayings` gives the list's own sentences; `setBeside`, two teams' answers; `accusingWords`, where a member's words accuse.
+`found/rule-questions`, new and pure: no store, no clock, no network. `readList` takes a rule's list of questions or names every fault of it. `readLaid`, `standsIn`, `wholeSentences`, `termStands` and `daysIn` read a passage or a text. `workOut` gives one of the five outcomes with all it rests on, or what is missing. `sayings` gives the list's own sentences; `setBeside`, two teams' answers; `accusingWords`, where a member's words accuse.
 
 ## Who uses it
 Nobody yet. Next are `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker` and `slice/determinations`. `edge/words` gets the words of its codes here.
@@ -32,11 +32,36 @@ Each gave an outcome where the papers don't tell; each now reads not known, with
 - **A part taken for the sum,** so "it asked nothing": "$45,000 per year", "$48,000 plus $9,000", a row of a table, a digit misread as a letter.
 - **"Not yet approved" and "the motion to deny it was approved"** taken for an approval.
 
-*Tradeoff:* the words that make a phrase doubtful are this package's, for English alone; a language without them reads nothing. Some plain sentences now need the passage laid, or the clerk's letter.
+## A sentence answers only where all of it is known
+A list of doubtful words can't hold every way of not saying a thing, and a false "not followed" of a named office is the worst fault there is. So it is turned round. A passage gives a yes, a no, an amount or a day only where every word of it is known: the list's own phrases, amounts, days, numbers and names, and a set of harmless words. Any other word leaves the question not known (`words_unknown`), and the sentence is named. Silence goes by the same: an item that names the act and can't be read is no silence.
+- **A motion is told by how it ended.** "That this matter be adopted. The motion carried" is a yes; "the motion carried" alone says nothing. Oakland's minutes do record "be Not Adopted. The motion carried".
+- **What is laid is widened to whole sentences,** so nobody can cut "the motion to deny" away.
+- **An office counts only where the question speaks of it:** "approved by the clerk" is no approval by the council.
+
+**What it read of real papers** (fetched on 27 December 2026; no script is kept):
+
+| | Read | Left not known |
+|---|---|---|
+| Decisions in five of Oakland's council minutes, 2026 | 127 of 150 | "approved on introduction" (rightly: that isn't the last vote), "adopted as amended", page headings in between |
+| Hayward, five meetings | 16 of 36 | motions that retell the resolution; every plain consent approval but one was read |
+| Seattle, five meetings | 48 of 61 | minutes and calendars adopted, "as amended" |
+| Days (sentences that give one) in 29 letters of clerks and offices that answer a request | 20 of 32 | a second day in the sentence, broken scans |
+| Amounts in 32 titles of Oakland's award resolutions | **none** | a title is one long sentence with terms, options and raises in it |
+| Amounts in 10 contracts and forms | none of 3 | "per fiscal year"; most are blank forms |
+
+The readings made were looked through by eye, and none was found wrong. Letters are read by a few fixed forms ("received by this office on ..."), since hardly any is written in known words alone.
+
+*Tradeoff:* **amounts are the weak place.** A contract's plain clause ("the compensation under this Agreement shall not exceed $72,000") reads; an award's title never does, so that amount needs the signed contract. Too few filled-in contracts could be had to say how often theirs do. A list can name a longer phrase as its own ("adopted as amended").
+
+## A record searched by the list's own words
+A member could search a record by a word that finds nothing, and it passed for silence. A term can now be the list's own phrases, always looked for, with no passage; without one, silence needs two different names of the act. A calendar of a calendar year (`yearly`) that names its year reaches from 1 January to 31 December, never past the day it was made; any other begins with the first day it lists.
+
+`readList` now refuses a vote that "can be done but once", a search that begins no earlier than it ends, one chosen word as the only term, and a term or a thing done with no sample sentence.
 
 ## Limits
-- Such words are a list, and lists miss some: a turn of phrase nobody thought of can still be misread. The passage stands in the case, where anybody can check it.
-- A list that needs a term the record doesn't use (a contract's number, where minutes give a resolution's), or that looks from too late a day, reads a silence that is none. Its second reader is who catches that.
+- What a list's second reader must still catch, since no program can: a term the record doesn't use, a search that begins too late, `once` for what can be done again, and samples made up. The contract says how.
+- The words are for English alone; a place of another language reads nothing.
+- Known words can still be put together so that they mean something else. The passage stands in the case, where anybody can check it.
 - A member says which passage of a document on several acts is on this one; every reader of a case sees which.
 - Only currencies that the place's words hold are read; the English list holds the dollar.
 - `accusingWords` answers `null` until unit 1b brings the words.
