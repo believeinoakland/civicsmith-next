@@ -53,5 +53,7 @@ export function removedBeneath(state: State, ctx: CallContext, { of }: Carried):
   const cure = cureOf(effects, ctx, of.id);
   if (!cure.ok) return [];
   const { breach, by } = cure.value;
-  return oneEach([breach, by].flatMap((id) => removedUnder(state, ctx, id, cure.value)));
+  return oneEach(
+    ("undone" in by ? [breach] : [breach, by.followed]).flatMap((id) => removedUnder(state, ctx, id, cure.value)),
+  );
 }

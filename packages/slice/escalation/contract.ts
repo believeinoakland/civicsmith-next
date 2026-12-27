@@ -383,7 +383,7 @@ export type NotToEscalate =
  *  labeled its work: the draft's id, given back as the mark of a reason that began as this; the act, its event `null`
  *  where the call may not see it; the norms broken; each action resting on a determination of the line that the call
  *  may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did; and
- *  the cures that stand, each by the determination of the curing act. `removed` tells, in this member's own sight, what
+ *  the cures that stand, each by what cured it. `removed` tells, in this member's own sight, what
  *  went of when the act was, of whether a norm broken was in force and binds the office, or of a calculation of what was
  *  done, a passage of a letter, or a document, removed since; nothing keeps it. That an action or a cure is out of the call's
  *  sight is told by nothing (rule: what is withheld). It weighs nothing, and is no reason until a member sends it, as
@@ -727,7 +727,8 @@ export type JudgedAnew = Pick<DeterminationHeld, "determination" | "by" | "at"> 
   Pick<NonNullable<DeterminationHeld["supersedes"]>, "why">;
 /** What an escalation still wants before it may end. For each norm pursued: how the last determination of the line
  *  reads it, `not_judged` where that one leaves it out; and what shows it complied with again, `null` for nothing: that
- *  new determination, or a cure that stands, one from before the opening too, with the determination that shows it. A
+ *  new determination, or a cure that stands, one from before the opening too, with the determination that shows it, `null` for a cure
+ *  by which the office undid the act, which no determination shows and which is no norm followed. A
  *  promise to do better is neither, and a cure by a determination that the call may not see is as none. A norm that the
  *  call may not see is left out, and the ending asks it all the same. Then whether all that the breach did was put
  *  right, over the parts read under the determination the escalation was opened on or any that took its place since, as
@@ -748,7 +749,7 @@ export type ExitShown = {
     readonly now: NormShown["outcome"] | "not_judged";
     readonly restoredBy: {
       readonly shownBy: NonNullable<BreachRestored["by"]>;
-      readonly determination: DeterminationId;
+      readonly determination: DeterminationId | null;
     } | null;
   }[];
   readonly consequences: AllAddressed;

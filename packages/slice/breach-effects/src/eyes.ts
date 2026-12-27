@@ -17,6 +17,8 @@ import { type InLine, lineOf } from "./line.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
+type Sight = NonNullable<ReturnType<typeof determinationSight>>;
+type Named = { readonly norm: string; readonly portion: string | null };
 /** What one call sees of a determination's project's work. Made anew in each transaction, since sight
  *  is asked as it stands. */
 export class Eyes {
@@ -27,15 +29,27 @@ export class Eyes {
   readonly project: Id<string>;
   readonly gate: ProjectGate;
   readonly #seen = new Map<string, boolean>();
+  readonly #told = new Map<string, boolean>();
+  readonly #withholds: Sight["withholds"];
   /** `kept` are the documents of the determination's norms that are kept from the call, so each piece of one is too. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  constructor(state: State, ctx: CallContext, of: D.DeterminationId, given: ProjectGate, kept: readonly string[]) {
+  constructor(state: State, ctx: CallContext, { determination, gate, kept, withholds }: Sight) {
     this.state = state;
     this.ctx = ctx;
-    this.of = of;
-    this.project = given.project;
-    this.gate = given;
+    this.of = determination;
+    this.project = gate.project;
+    this.gate = gate;
+    this.#withholds = withholds;
     for (const document of kept) this.#seen.set(document, false);
+  }
+  /** Whether the call may be told that a norm of the determination wasn't followed, or once read so, as a part of a harm
+   *  and a cure tell by being there: nothing of how it reads, or read, is withheld from it. */
+  // canon:m3nb22 — A count is a disclosure
+  tellsOfBreach({ norm, portion }: Named): boolean {
+    const key = JSON.stringify([norm, portion]);
+    const tells = this.#told.get(key) ?? !this.#withholds({ norm, portion });
+    this.#told.set(key, tells);
+    return tells;
   }
   /** Whether what an act wrote, or a thing, would tell of a source to a caller let in by a published case alone. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -100,7 +114,7 @@ export class Showing {
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 function eyesOn(state: State, ctx: CallContext, determination: unknown, asked = state.during(ctx)): Eyes | null {
   const sight = determinationSight(state.given.determinations, ctx, determination);
-  return sight === null ? null : new Eyes(asked, ctx, sight.determination, sight.gate, sight.kept);
+  return sight === null ? null : new Eyes(asked, ctx, sight);
 }
 /** The whole record's own sight on a determination, for what is so. */
 export const wholeEyes = (state: State, determination: string): Eyes => {
@@ -126,15 +140,21 @@ export function consequenceSeen(
   const id = parseId(CONSEQUENCE_ID, asked);
   const kept = id.ok ? consequenceKept(state, id.value) : null;
   const of = kept === null ? null : determinationSeen(state, ctx, kept.determination);
-  return kept === null || of === null ? null : { kept, eyes: of.eyes, of: of.kept };
+  return kept === null || of === null || !of.eyes.tellsOfBreach(kept) ? null : { kept, eyes: of.eyes, of: of.kept };
 }
-/** A cure is seen by who sees both its determinations. To any other it is as none, so nothing tells that it is
- *  withheld. `eyes` are those on the breach's project, whose record it is. */
+/** The parts of these that a call may be told of, by its eyes on a determination of their line. */
+export const partsTold = (eyes: Eyes, parts: readonly ConsequenceKept[]): readonly ConsequenceKept[] =>
+  parts.filter((part) => eyes.tellsOfBreach(part));
+/** A cure is seen by who sees what it joins: both determinations, or the breach's and the office's document. To any other
+ *  it is as none, so nothing tells that it is withheld. `eyes` are those on the breach's project, whose record it is. */
 export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<CureKept> | null {
   const kept = typeof asked === "string" ? cureKept(state, asked) : null;
   const breach = kept === null ? null : determinationSeen(state, ctx, kept.breach);
-  const by = kept === null || breach === null ? null : determinationSeen(state, ctx, kept.by);
-  return kept === null || breach === null || by === null ? null : { kept, eyes: breach.eyes };
+  if (kept === null || breach === null || !breach.eyes.tellsOfBreach(kept)) return null;
+  const { by } = kept;
+  if ("undone" in by) return breach.eyes.sees(by.undone.document) ? { kept, eyes: breach.eyes } : null;
+  const later = determinationSeen(state, ctx, by.followed);
+  return later?.eyes.tellsOfBreach(kept) === true ? { kept, eyes: breach.eyes } : null;
 }
 
 // ---- who may act ----

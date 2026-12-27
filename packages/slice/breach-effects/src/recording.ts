@@ -18,8 +18,16 @@ import { acting, actOn, clearFlag, makeConsequence, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { type ArgsOf, act, BREACH_EFFECTS_PARTS_MAX, look, type RunOf } from "./declare.ts";
 import { allOf, evidenceAt, Pieces, piecesOf } from "./evidence.ts";
-import { consequenceSeen, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
-import { allAddressed, answerNow, consequenceShown, countedApart, partReadUnder, totalsOf } from "./harm.ts";
+import { consequenceSeen, determinationSeen, type Eyes, partsTold, wholeEyes } from "./eyes.ts";
+import {
+  allAddressed,
+  answerNow,
+  consequenceShown,
+  countedApart,
+  measuresZero,
+  partReadUnder,
+  totalsOf,
+} from "./harm.ts";
 import {
   type AffectedKept,
   type ConsequenceKept,
@@ -32,7 +40,15 @@ import {
   type Pinned,
   replacedBy,
 } from "./kept.ts";
-import { breachActedOn, harmEverUnder, harmReadUnder, type InLine, lineOf, type NormInLine } from "./line.ts";
+import {
+  breachActedOn,
+  breachRevised,
+  harmEverUnder,
+  harmReadUnder,
+  type InLine,
+  lineOf,
+  type NormInLine,
+} from "./line.ts";
 import { copiesTakenOver, figureName, figureNow, leftUnderFlag, piecesStated, settledFrom } from "./moved.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { STATEMENT } from "./tables.ts";
@@ -100,7 +116,7 @@ export const reviseConsequence: typeof C.reviseConsequence = act("revise_consequ
 export const stateAddressed: typeof C.stateAddressed = act("state_addressed", PARSE.state, "reasoned");
 export const consequencesOf: typeof C.consequencesOf = look("consequences_of", PARSE.read, {
   purpose:
-    "Reads what the breaches found by one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right. `removed` names a document from which something said of a figure's standing was removed, and the day: say so, and that the answer is what is left.",
+    "Reads what the breaches of one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right. `breachReads` says how the norm reads now: where that isn't `not_followed`, a part was recorded of a breach that isn't shown any more, so say that and never give it as harm done. `removed` names a document from which something said of a figure's standing was removed, and the day: say so, and that the answer is what is left.",
   args: {
     type: "object",
     description: "Which determination.",
@@ -364,7 +380,9 @@ function onPart(state: State, ctx: CallContext, consequence: string) {
   const under = lineOf(state, at).find(({ determination }) => determination === at) as InLine;
   return accept({ eyes, part, under });
 }
-/** The new part is recorded on the determination under which the one it replaces is read, and so of a breach of its. */
+/** The new part is recorded on the determination under which the one it replaces is read: of a breach of it, or, where the
+ *  norm is shown never to have been broken, of that norm and measuring zero, which settles what was recorded. */
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { consequence, states, reason }) =>
@@ -374,16 +392,18 @@ export const runRevise: RunOf<typeof C.reviseConsequence> = (state, ctx, { conse
     () => {
       const on = onPart(state, ctx, consequence);
       if (!on.ok) return on;
-      const breach = breachActedOn(on.value.eyes, on.value.under, states);
-      return breach.ok ? accept({ ...on.value, breach: breach.value }) : breach;
+      const { eyes, part, under } = on.value;
+      const revised = breachRevised(eyes, under, part, states);
+      return revised.ok ? accept({ ...on.value, ...revised.value }) : revised;
     },
     ({ eyes }) => prepare(eyes, states),
-    (tx, { eyes, part, under, breach }, pieces) => {
+    (tx, { eyes, part, under, breach, mustBeZero }, pieces) => {
       const why = textOf(reason, "reason", "statement");
       if (!why.ok) return why;
       const judged = judgePart(eyes, breach, states, pieces);
       if (!judged.ok) return judged;
       const { stated, texts } = judged.value;
+      if (mustBeZero && !measuresZero(eyes, stated.extent)) return refuse("not_a_breach", about(breach.norm));
       texts.set("reason", why.value);
       const inPlaceOf = part.consequence;
       const whole = wholeEyes(state, under.determination);
@@ -441,6 +461,12 @@ export const runState: RunOf<typeof C.stateAddressed> = (state, ctx, { consequen
 export const runRead: RunOf<typeof C.consequencesOf> = async (state, ctx, { determination }) => {
   const seen = determinationSeen(state, ctx, determination);
   if (seen === null) return refuse("determination_unknown");
-  const parts = harmEverUnder(state, seen.kept).map((part) => consequenceShown(seen.eyes, part));
-  return accept({ parts, totals: totalsOf(parts), ...countedApart(parts), addressed: allAddressed(parts) });
+  const { eyes, kept } = seen;
+  const parts = partsTold(eyes, harmEverUnder(state, kept)).map((part) => consequenceShown(eyes, part));
+  const addressed = allAddressed(parts);
+  // Where it is withheld how a norm reads, that nothing is recorded of it, or that all is put right, isn't told as so,
+  // whether or not anything is.
+  const isUntold = addressed !== "not_addressed" && !kept.norms.every((norm) => eyes.tellsOfBreach(norm));
+  const all = isUntold ? "undetermined" : addressed;
+  return accept({ parts, totals: totalsOf(parts), ...countedApart(parts), addressed: all });
 };

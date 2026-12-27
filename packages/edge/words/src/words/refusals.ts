@@ -1712,12 +1712,12 @@ export const REFUSALS = {
   ],
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
-    "This determination doesn't find that rule broken, so nothing followed from a breach of it.",
-    "Choose a rule that it finds broken.",
+    "The evidence doesn't show here that this act broke that rule, so nothing is recorded as done by it.",
+    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, say of that part that it measured zero.",
   ],
   not_a_cure: [
-    "That determination doesn't show that this breach was cured.",
-    "Choose one of a later act of the same office that kept the same rule. If the dates don't say which act came first, say so between the two events.",
+    "What you chose doesn't show that this breach was put right.",
+    "Choose the determination of a later act by which the same office followed the same rule; if the dates don't say which act came first, say so between the two events. Or choose the passage of the office's own document that shows the act undone; first record from that document who wrote, sent or signed it, and on what day.",
   ],
   person_not_named: [
     "This passage doesn't name that person, as the document is read now.",

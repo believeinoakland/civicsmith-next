@@ -62,15 +62,17 @@ export function exitNow(state: State, reader: Reader, line: Line): ExitNow {
   const last = lastOf(line);
   const judged = new Map(last.norms.map((one) => [keyOf(one), one.outcome]));
   const cures = curesSeen(line, shown);
-  const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination);
+  const pursued = normsPursued(line);
+  const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination, [...pursued.values()]);
   const restored = new Map(ended?.restored.map((one) => [keyOf(one), one.by]));
   const restoredBy = (key: string): NormExit["restoredBy"] => {
     const by = restored.get(key) ?? null;
     if (by === "determination") return { shownBy: by, determination: last.determination };
     const cure = by === "cure" ? cures.find((one) => one.key === key)?.cure : undefined;
-    return cure === undefined ? null : { shownBy: "cure", determination: cure.by };
+    if (cure === undefined) return null;
+    return { shownBy: "cure", determination: "followed" in cure.by ? cure.by.followed : null };
   };
-  const norms = [...normsPursued(line)].map(([key, { norm, portion }]) => ({
+  const norms = [...pursued].map(([key, { norm, portion }]) => ({
     norm,
     portion,
     now: judged.get(key) ?? ("not_judged" as const),
@@ -113,9 +115,10 @@ export async function exitShown(
   const norms = ended.norms.map((kept) => {
     const { norm, portion, now } = kept as unknown as Pick<NormExit, "norm" | "portion" | "now">;
     const { shownBy, determination } = kept;
-    // A cure by a determination that the call may not see, or that is held no more, is as none.
-    const held = determination !== null && determinationOf(state.given.determinations, reader.ctx, determination).ok;
-    const restoredBy = held && shownBy !== null ? { shownBy, determination: determination as DeterminationId } : null;
+    // A cure by a determination that the call may not see, or that is held no more, is as none. An act undone has none.
+    const held = determination === null || determinationOf(state.given.determinations, reader.ctx, determination).ok;
+    const restoredBy =
+      held && shownBy !== null ? { shownBy, determination: determination as DeterminationId | null } : null;
     return { norm, portion, now, restoredBy, seen: visible.has(keyOf({ norm, portion })) };
   });
   const seen = norms.filter((one) => one.seen).map(shownNorm);
