@@ -36,7 +36,7 @@ import {
 import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
 import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
-import { isAsNamed, saidIn, tellsIn, tellsPacked, withoutTags, wordsIn } from "./said.ts";
+import { isAsNamed, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 
 type Entries = Readonly<Record<string, PdfValue>>;
@@ -465,6 +465,8 @@ async function dropAnnotations(
       const field = copyOf(g.dict(ref(up)) ?? {});
       if (!("FT" in field || "Kids" in field) || nameOf(field.Type) === "Page") break;
       out.parted.add(up);
+      // Which of its choices were taken says as much as its value.
+      delete field.I;
       for (const k of ["V", "DV", "RV"]) {
         said.push(...(await wordsOf(g, k in field ? { [k]: field[k]! } : {}, STANDS)));
         delete field[k];
@@ -605,10 +607,10 @@ async function cleanStreams(
       }
       case "font":
       case "profile": {
-        // What one says of itself isn't looked through; what only stands in its place is.
+        // What one says of itself isn't looked through; what only stands in its place is, or can't be known for one.
         const plain = await g.plain(s);
-        if (plain && !isAsNamed(plain, use) && (await tellsIn(plain, passages))) throw unproven("still_hidden");
-        hold(n, s, plain ? await g.bare(s) : s);
+        if (!plain || (!isAsNamed(plain, use) && (await tellsIn(plain, passages)))) throw unproven("still_hidden");
+        hold(n, s, await g.bare(s));
         break;
       }
       case "map":
@@ -747,6 +749,7 @@ async function proveHidden(
     } else if (v.t === "str") {
       if (!TECHNICAL.has(key) && passages.inHidden(saidIn(v, key)) && !shown.has(textOf(v) ?? ""))
         throw unproven("still_hidden");
+      if (key === "DA" && withFonts(v, (one) => (names.tells(one) ? "" : one)) !== v) throw unproven("still_hidden");
     } else if (v.t === "name") {
       if (names.tells(v.v, key)) throw unproven("still_hidden");
     } else if (v.t === "arr") for (const x of v.items) check(x, key, within);
@@ -779,7 +782,6 @@ async function proveHidden(
     }
     const plain = await g.plain(s);
     const own = by?.startsWith("FontFile") ? "font" : s.dict.N === undefined ? null : "profile";
-    if (!plain && own) continue;
     // Nothing stands after a stream's own end.
     if (!plain || (await g.bare(s)) !== s) throw unproven("still_hidden");
     if (isShown && (await tellsPacked(plain, passages))) throw unproven("still_hidden");

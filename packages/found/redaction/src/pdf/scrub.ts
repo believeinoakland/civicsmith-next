@@ -16,7 +16,8 @@ const KNOWN = new Set(
     "S SC sc SCN scn sh T* Tc Td TD Tf Tj TJ TL Tm Tr Ts Tw Tz v w W W* y ' \""
   ).split(" "),
 );
-const SHOWS = /^(?:T[jJ]|['"])$/;
+/** By the operators that show text, which of their operands they show. */
+const SHOWN: Readonly<Record<string, number>> = { Tj: 0, TJ: 0, "'": 0, '"': 2 };
 
 /** What is gathered of one content before it is written again may weigh, and what each part does beside its letters. */
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
@@ -64,7 +65,9 @@ export async function scrubbed(plain: Uint8Array, passages: Passages, names: Nam
       edit(o.from, o.to, "");
       continue;
     }
-    const args = o.args.map((v) => unseen(v, o, passages, names));
+    const args = o.args.map((v, i) =>
+      Object.hasOwn(SHOWN, o.op) && SHOWN[o.op] === i ? unshown(v, o.op, passages, names) : unseen(v, passages, names),
+    );
     if ((within && remarked) || args.some((v, i) => v !== o.args[i]))
       edit(o.from, o.to, `${args.map((v) => valueText(v, () => null)).join(" ")} ${o.op}`);
   }
@@ -107,8 +110,17 @@ function fromHex(data: Uint8Array): Uint8Array {
   return Uint8Array.from({ length: digits.length >> 1 }, (_, i) => Number.parseInt(digits.slice(2 * i, 2 * i + 2), 16));
 }
 
-// An operand without what it repeats, itself where it repeats nothing. What a showing operator shows is not looked at.
-function unseen(v: PdfValue, o: Operation, passages: Passages, names: Names, depth = 0): PdfValue {
+// The operand that an operator shows: what it shows is not looked at, and all else in it is.
+function unshown(v: PdfValue, op: string, passages: Passages, names: Names): PdfValue {
+  const isText = (x: PdfValue): boolean => x !== null && typeof x === "object" && x.t === "str";
+  if (op !== "TJ") return isText(v) ? v : unseen(v, passages, names);
+  if (v === null || typeof v !== "object" || v.t !== "arr") return unseen(v, passages, names);
+  const items = v.items.map((x) => (isText(x) ? x : unseen(x, passages, names)));
+  return items.some((x, i) => x !== v.items[i]) ? list(items) : v;
+}
+
+// An operand without what it repeats, itself where it repeats nothing.
+function unseen(v: PdfValue, passages: Passages, names: Names): PdfValue {
   if (v === null || typeof v !== "object") return v;
   switch (v.t) {
     case "name": {
@@ -116,17 +128,16 @@ function unseen(v: PdfValue, o: Operation, passages: Passages, names: Names, dep
       return to === v.v ? v : name(to);
     }
     case "str":
-      if (SHOWS.test(o.op) && depth < 2) return v;
       return passages.inHidden(saidIn(v, "")) ? text(new Uint8Array(0)) : v;
     case "arr": {
-      const items = v.items.map((x) => unseen(x, o, passages, names, depth + 1));
+      const items = v.items.map((x) => unseen(x, passages, names));
       return items.some((x, i) => x !== v.items[i]) ? list(items) : v;
     }
     case "dict": {
       const out: Dict = copyOf({});
       let changed = false;
       for (const [k, x] of Object.entries(v.map)) {
-        const [key, left] = [names.of(k), unseen(x, o, passages, names, depth + 2)];
+        const [key, left] = [names.of(k), unseen(x, passages, names)];
         changed ||= key !== k || left !== x;
         // An empty text for those who cannot see the page would say that it holds nothing there.
         if (left === x || !DESCRIBES.includes(k)) out[key] = left;

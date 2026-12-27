@@ -1,10 +1,10 @@
 // What a string or a stream of a PDF says that is no page's content: read as the format writes a text, a rich one
 // without its tags, and what stands in codes read as letters.
 
-import { bytesOf, decodeAs, inflatedTo } from "../platform.ts";
+import { bytesOf, decodeAs, inflatedTo, latin1 } from "../platform.ts";
 import type { Passages } from "../words.ts";
 import { expand } from "../xml.ts";
-import { type Obj, text, textOf } from "./graph.ts";
+import { nameText, type Obj, type PdfValue, text, textOf } from "./graph.ts";
 
 const TAG = /<[^>]*>/g;
 
@@ -19,6 +19,18 @@ export function saidIn(v: Obj, key: string): string {
   if (/^(?:[0-9A-Fa-f]{2}\s*){4,}$/.test(said)) return `${said}\n${textOf(text(fromHex(said.replace(/\s/g, ""))))}`;
   if (key === "DA") return said.replace(/\/[^\s/]*/g, " ");
   return /<[^>]*>|&[#\w]/.test(said) ? `${said}\n${expand(said.replace(TAG, ""))}\n${withoutTags(said)}` : said;
+}
+
+/** A string that says how letters look, with the names it gives fonts by as `named` gives them, itself where none of
+ *  those is another: they are the same names by which a form's resources have the fonts. */
+export function withFonts(v: PdfValue, named: (name: string) => string): PdfValue {
+  const said = v !== null && typeof v === "object" && v.t === "str" ? latin1(v.raw) : "";
+  const now = said.replace(/\/([^\s/[\]()<>{}%]+)/g, (as, coded: string) => {
+    const is = coded.replace(/#([0-9A-Fa-f]{2})/g, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+    const to = named(is);
+    return to === is ? as : nameText(to);
+  });
+  return now === said ? v : text(bytesOf(now));
 }
 
 /** The words of a stream that holds a text, rich or plain. */
@@ -46,13 +58,33 @@ export async function tellsPacked(plain: Uint8Array, passages: Passages, depth =
   return depth > 2 || inside.length > UNPACKED_MOST || tellsIn(inside, passages, depth + 1);
 }
 
+/** The words that a map of a font's codes and a function are written in, and the names of the maps that every program
+ *  writes, by which a passage of nothing else isn't looked for there. */
+const OF_CODE =
+  /^(?:adobe|identity|ucs|registry|ordering|supplement|cid|init|procset|find|resource|define|dict|begin|end|cmap|name|type|code|space|range|bf|char|notdef|current|use|font|def|pop|abs|add|atan|ceiling|cos|cv[ir]|div|exp|floor|idiv|ln|log|mod|mul|neg|round|sin|sqrt|sub|truncate|and|bitshift|eq|false|g[et]|l[et]|ne|not|or|true|xor|if|else|copy|dup|exch|index|roll)+$/;
+const isOfCode = (letters: string): boolean => letters.length <= 40 && OF_CODE.test(letters);
+
+// Whether a removed passage stands in a map or a function: in its remarks and texts, or among its words. A figure, a
+// year or a part of a number, is among those in every other one, and is looked for in the former alone.
+function tellsInCode(said: string, passages: Passages): boolean {
+  const apart: string[] = [];
+  const words = said.replace(/%[^\r\n]*|\([^()]*\)/g, (one) => {
+    apart.push(one);
+    return " ";
+  });
+  return (
+    passages.inBytes(bytesOf(apart.join("\n")), true, isOfCode) || passages.inBytes(bytesOf(words), false, isOfCode)
+  );
+}
+
 /** Whether a removed passage stands in a stream that is no content, no picture and no program: in its bytes as they are,
  *  as a text with tags, in codes, or packed. */
 export async function tellsIn(plain: Uint8Array, passages: Passages, depth = 0): Promise<boolean> {
-  if (passages.inBytes(plain)) return true;
-  const said = decodeAs(plain, "latin1");
+  const said = latin1(plain);
+  const isCode = /^\s*\{|\bbegin(?:cmap|codespacerange|(?:bf|cid)(?:char|range))\b/.test(said);
+  if (isCode ? tellsInCode(said, passages) : passages.inBytes(plain)) return true;
   for (const [, codes] of said.matchAll(CODES)) if (passages.inBytes(fromHex(codes!.replace(/\s/g, "")))) return true;
-  if (said.includes("<") && passages.inHidden(wordsIn(plain))) return true;
+  if (said.includes("<") && passages.inHidden(wordsIn(plain), !isCode, isCode ? isOfCode : undefined)) return true;
   return tellsPacked(plain, passages, depth);
 }
 

@@ -430,6 +430,7 @@ test("a name a page holds and does not paint goes: stated for a screen reader, i
     "an unknown operator": "BX (Maria Gonzalez) frob EX",
     "unknown words": "BX Maria Gonzalez EX",
     "words with no operator": "(Maria Gonzalez)",
+    "words where an operator shows none": 'BT /F1 10 Tf (Maria Gonzalez) TJ (Maria Gonzalez) 0 () " ET',
     "a mark's own name": "/Maria#20Gonzalez BMC EMC",
   };
   for (const [how, content] of Object.entries(held)) {
@@ -634,12 +635,52 @@ test("a name is found in the letters of a bookmark's own encoding, between a tex
       "/Font <</F1 101 0 R>>",
       { 100: { dict: "", data: map }, 101: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 100 0 R>>" },
     ],
+    // What can't be read can't be known for a colour's profile, nor for a font's program.
+    ["/ColorSpace <</C [/ICCBased 100 0 R]>>", { 100: { dict: "/N 1 /Filter /Other", data: "Maria Gonzalez" } }],
+    [
+      "/Font <</F1 101 0 R>>",
+      {
+        100: { dict: "/Filter /Other", data: "Maria Gonzalez" },
+        101: "<</Type /Font /Subtype /TrueType /BaseFont /X /FontDescriptor <</Type /FontDescriptor /FontFile2 100 0 R>>>>",
+      },
+    ],
   ] as const)
     assert.equal(
       refused(await redactFile(beside("", { resources }, more), [NAME])),
       "removal_unproven/still_hidden/null",
       resources,
     );
+});
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("a year or a word that maps of codes and functions are written in refuses no file, and one hidden in them does", async () => {
+  const map = (more: string): string =>
+    `/CIDInit /ProcSet findresource begin 12 dict begin begincmap ${more} /CIDSystemInfo <</Registry (Adobe) /Ordering (UCS)>> ` +
+    "def 1 begincodespacerange <00> <ff> endcodespacerange 2 beginbfrange <20> <7e> <0020> <80> <80> <2019> endbfrange endcmap";
+  const spot = (more: string): string => `{dup 0.2019 mul ${more} exch dup 3 1 roll}`;
+  const file = (word: string, more = ""): Uint8Array =>
+    pages(
+      [
+        { content: line(100, 700, word) },
+        {
+          content: `BT /F2 10 Tf 100 700 Td (Page two) Tj ET /C cs 0.5 sc`,
+          resources: "/Font <</F2 100 0 R>> /ColorSpace <</C [/Separation /Spot /DeviceRGB 102 0 R]>>",
+        },
+      ],
+      {
+        100: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding /ToUnicode 101 0 R>>",
+        101: { dict: "", data: map(more) },
+        102: { dict: "/FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1]", data: spot(more) },
+      },
+    );
+  const all = area(0, 95, 91, 300, 103);
+  for (const word of ["2019", "Adobe UCS", "roll"]) copied(await redactFile(file(word), [all]));
+  for (const [word, more] of [
+    ["2019", "% 2019\n"],
+    ["John Begin", "John Begin"],
+    ["Maria Gonzalez", "(Maria Gonzalez)"],
+  ] as const)
+    assert.equal(refused(await redactFile(file(word, more), [all])), "removal_unproven/still_hidden/null", word);
 });
 
 test("an object that stands for two things keeps in each place what that place holds", async () => {
@@ -684,6 +725,10 @@ test("a form, a structure and bookmarks that lead to the pages stay whole", asyn
     /\/Nums \[0 <<\/S \/D>>\]/,
   ])
     assert.match(now, kept);
+  // The name a form's letters are set by is changed with the font's own.
+  const named = "/AcroForm <</DR <</Font <</Maria#20Gonzalez 90 0 R>>>> /DA (/Maria#20Gonzalez 0 Tf)>>";
+  const renamed = holds(copied(await redactFile(beside("", {}, {}, named), [NAME])).bytes);
+  assert.match(renamed, /\/Font <<\/Renamed1 \d+ 0 R>>>> \/DA \/Renamed1 0 Tf/);
 });
 
 test("a name an annotation nobody marked shows refuses the copy, however it holds it, and allowed, stays", async () => {

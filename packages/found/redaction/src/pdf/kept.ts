@@ -5,6 +5,7 @@
 // text in. What stands in the copy is looked through by its use (`Use`).
 
 import type { LeftOut } from "../../contract.ts";
+import { Room } from "../refusal.ts";
 import type { LeftOuts, Passages } from "../words.ts";
 import type { Walk } from "./content.ts";
 import { emptyText } from "./font-cut.ts";
@@ -22,7 +23,7 @@ import {
   refOf,
 } from "./graph.ts";
 import type { Names } from "./names.ts";
-import { saidIn } from "./said.ts";
+import { saidIn, withFonts } from "./said.ts";
 
 type PdfDict = Extract<PdfValue, { readonly t: "dict" }>;
 type PdfArray = Extract<PdfValue, { readonly t: "arr" }>;
@@ -605,6 +606,9 @@ const LEFT: Readonly<Record<string, Why>> = {
 /** Those that hold nothing of a file's: how it was signed is told by the signature. */
 const UNTOLD = new Set(["SigFlags", "NeedsRendering"]);
 
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const AGAIN_MOST = 32 * 1024 * 1024;
+
 /** What a copy keeps, gone through once from its catalog. */
 export class Kept {
   readonly g: Graph;
@@ -628,6 +632,8 @@ export class Kept {
   /** By an object's number and what else it stands for: the number of its other copy, and the first of each such. */
   private readonly twins = new Map<Sort, Map<number, number>>();
   private readonly first = new Map<number, number>();
+  /** What the streams written more than once may come to: a large one may stand for as many things as there are. */
+  private readonly again = new Room(AGAIN_MOST);
   private readonly waiting: number[] = [];
   /** The objects written again, and what those had been that weren't as the file has them. */
   private readonly rewritten = new Set<number>();
@@ -783,6 +789,7 @@ export class Kept {
     if (!twins) this.twins.set(sort, (twins = new Map()));
     let twin = twins.get(origin);
     if (twin === undefined) {
+      if (isStream(o)) this.again.take(o.raw.length);
       twin = this.g.add(o);
       twins.set(origin, twin);
       this.first.set(twin, origin);
@@ -796,7 +803,8 @@ export class Kept {
     if (o === null || typeof o !== "object") return o;
     switch (o.t) {
       case "str": {
-        if (sort.text !== undefined || !this.passages.inHidden(saidIn(o, key))) return o;
+        if (sort.text !== undefined || !this.passages.inHidden(saidIn(o, key)))
+          return key === "DA" ? withFonts(o, (one) => this.names.of(one)) : o;
         this.leftOut.add("hidden_words");
         return emptyText;
       }
