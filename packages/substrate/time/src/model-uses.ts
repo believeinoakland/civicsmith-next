@@ -41,6 +41,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "Read the dates a document states of itself, such as when it was adopted, issued or received.",
     args: record("The document.", { document: text("The document's id.") }),
   },
+  dates_removed: {
+    purpose:
+      "Read whether something read in a letter for its dates, or for what happened, was removed since, and the day.",
+    args: record("The document.", { document: text("The document's id.") }),
+  },
   read_event: {
     purpose: "Read an event: its kind, when it was, who took part and what the documents attest of it.",
     args: oneEvent,

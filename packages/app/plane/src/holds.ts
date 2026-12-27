@@ -54,6 +54,7 @@ import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations"
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
+import { timeExpungedUnderHold } from "@civicsmith/substrate-time";
 
 // ---- the cases ----
 
@@ -169,6 +170,7 @@ export type HoldFeedsGiven = {
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
   readonly ties: First<typeof tiesExpungedUnderHold>;
+  readonly time: First<typeof timeExpungedUnderHold>;
   readonly bindings: First<typeof bindingsExpungedUnderHold>;
   readonly obligations: First<typeof obligationsExpungedUnderHold>;
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
@@ -226,6 +228,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
   "substrate/ties": source(tiesExpungedUnderHold, given.ties),
+  "substrate/time": source(timeExpungedUnderHold, given.time),
   "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
   "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),

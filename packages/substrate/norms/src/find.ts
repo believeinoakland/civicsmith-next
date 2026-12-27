@@ -28,10 +28,10 @@ import { eventsNamed, passagesNamed } from "./declare-norm.ts";
 import { factSeen } from "./facts.ts";
 import { type HeldOver, heldOver } from "./inforce.ts";
 import { namedEvents, namedPassages, namesOf } from "./named.ts";
-import { textReadable, withdrawalOf } from "./norms.ts";
+import { periodSeen, textReadable, withdrawalOf } from "./norms.ts";
 import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
-import { type NormsState, placeOf } from "./state.ts";
+import { madeAt, type NormsState, placeOf } from "./state.ts";
 import { DETAIL_NAMES, FACT, FORCE, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
 
 export const FIND_SCAN_MAX = 1000 as const;
@@ -74,14 +74,19 @@ export function findDeclared(state: NormsState): FindDeclaration | null {
 
 // ---- the norms a call may be answered ----
 
-/** Every passage a norm rests on: its declaration's and its detail's. */
-export function restsOn(state: NormsState, row: Row): readonly CitedPassage[] {
+/** Every passage a norm was read from: its declaration's and its detail's, one read in a file that gave way among them. */
+function restsOn(state: NormsState, row: Row): readonly CitedPassage[] {
   const basis = row.basis === null ? null : json<C.VersionBasis>(row.basis);
   return [
     ...passagesNamed(json(row.held), json(row.copy), json(row.period), basis),
     ...namedPassages(namesOf(state, text(row.id))),
   ];
 }
+
+/** Those of them the norm still rests on. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const restsStanding = (state: NormsState, row: Row): readonly CitedPassage[] =>
+  restsOn(state, row).filter((one) => !state.wentBefore(one.document as Id<string>, madeAt(row)));
 
 /** Every event a norm names: its declaration's and its detail's. */
 export function eventsOf(state: NormsState, row: Row): readonly string[] {
@@ -90,7 +95,8 @@ export function eventsOf(state: NormsState, row: Row): readonly string[] {
 }
 
 /** Whether the call may see the norm and everything it rests on: each passage's document, each event, and its text
- *  where that is kept inside the team. */
+ *  where that is kept inside the team. One that was read in a file of a document that has another now is found by what
+ *  is left, by who sees that document alone, so that nobody else's answer moves. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -148,7 +154,7 @@ function issuerWords(state: NormsState, ctx: CallContext, row: Row): string {
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function heldIn(state: NormsState, ctx: CallContext, row: Row, field: string): Holding {
-  const period = json<C.Period>(row.period);
+  const period = () => periodSeen(state, ctx, row);
   const word = (one: string | null): Holding => keysHeld(one) ?? { holds: "undetermined", present: false };
   const words = (one: string): Holding => ({ holds: "text", texts: [one], order: one.toLowerCase() });
   switch (field) {
@@ -165,9 +171,9 @@ function heldIn(state: NormsState, ctx: CallContext, row: Row, field: string): H
     case "instrument":
       return word(textOrNull(row.instrument));
     case "starts":
-      return boundHeld(state, ctx, period.start);
+      return boundHeld(state, ctx, period().start);
     case "ends":
-      return boundHeld(state, ctx, period.end);
+      return boundHeld(state, ctx, period().end);
     case "declared":
       return instantHeld(text(row.declared_at));
     default:
@@ -237,8 +243,8 @@ function groundsOf(row: Row, cites: readonly CitedPassage[]): Grounds {
 }
 
 function itemOf(state: NormsState, ctx: CallContext, row: Row): ReturnType<FindRecord["item"]> {
-  const period = json<C.Period>(row.period);
-  const cites = restsOn(state, row);
+  const period = periodSeen(state, ctx, row);
+  const cites = restsStanding(state, row);
   const dated = (one: C.PeriodBound) => (one.stated ? (whenOf(state, ctx, one)?.value ?? null) : null);
   return {
     record: text(row.id) as Id<string>,
@@ -257,7 +263,7 @@ function itemOf(state: NormsState, ctx: CallContext, row: Row): ReturnType<FindR
     ],
     concerns: concerns(state, ctx, row),
     cites: cites.map((one) => ({ document: one.document as Id<string>, extent: one.extent as never })),
-    grounds: groundsOf(row, cites),
+    grounds: groundsOf(row, restsOn(state, row)),
     valid: validity(state, ctx, period),
   };
 }
@@ -274,7 +280,7 @@ function normsAsked(state: NormsState, ctx: CallContext, ask: CountAsk, onUnplac
         place: { at: "", id: text(row.id) },
         type: NORM_TYPE,
         concerns: () => concerns(state, ctx, row),
-        cites: () => restsOn(state, row),
+        cites: () => restsStanding(state, row),
         texts: () => wordsShown(state, ctx, row),
         field: (name) => heldIn(state, ctx, row, name),
         during: () => {
@@ -297,8 +303,8 @@ type Recorded = {
   readonly passages: readonly CitedPassage[];
 };
 
-/** Whether the call may see a fact and every passage and event its detail names; a read of the fact itself withholds
- *  those parts instead. */
+/** Whether the call may see a fact, and every passage's document and event its detail names; a read of the fact itself
+ *  withholds those parts instead. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function factWholeSeen(state: NormsState, ctx: CallContext, id: string): boolean {
@@ -337,7 +343,9 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
       passages: [
         json<CitedPassage>(row.cites),
         ...(row.requires === undefined ? [] : json<CitedPassage[]>(row.requires)),
-        ...namedPassages(namesOf(state, text(row.id))),
+        ...namedPassages(namesOf(state, text(row.id))).filter(
+          (one) => !state.wentBefore(one.document as Id<string>, madeAt(row)),
+        ),
       ],
     }));
 }
@@ -362,7 +370,7 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
   const own = state.rows(citing).flatMap((row): readonly Recorded[] => {
     const norm = normSeen(text(row.id));
     if (norm === null) return [];
-    return [{ norm: text(norm.id), by: text(norm.declared_by), at: null, passages: restsOn(state, norm) }];
+    return [{ norm: text(norm.id), by: text(norm.declared_by), at: null, passages: restsStanding(state, norm) }];
   });
   const beside = [...factsAt(state, ctx, document), ...(state.beside?.recordedOf(ctx, document) ?? [])].filter(
     (one) => normSeen(one.norm) !== null,

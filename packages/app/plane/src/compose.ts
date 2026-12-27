@@ -2402,7 +2402,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sources,
     },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, bindings, obligations, moneySums, datasets, analysis },
+    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{

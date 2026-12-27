@@ -16,3 +16,4 @@ workersSuite(new URL("./workers/find.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/beside.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/feed.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/gave-way.cases.ts", import.meta.url));
