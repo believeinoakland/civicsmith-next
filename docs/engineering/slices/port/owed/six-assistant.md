@@ -94,6 +94,6 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 ## Must act
 
 - `slice/run-kinds` `ToolGiven`, `ProposedAs` -> none: `slice/assistant` and `app/plane` are its only users, and both are brought into step here.
-- `app/plane` `Installed`, `MainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here.
+- `app/plane` `Installed`, `MainProgram`, `mainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here, and both new bindings may be left out.
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.
