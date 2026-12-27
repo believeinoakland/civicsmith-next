@@ -4,3 +4,34 @@
 > civicsmith@ check /home/user/sm-b8-boxes
 > node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats packages/found/redaction
 
+--- @civicsmith/found-redaction#test
+✖ failing tests:
+
+test at test/text.test.ts:157:1
+✖ a web page's copy holds only what the page shows, whatever way the rest is written (73.733053ms)
+  AssertionError [ERR_ASSERTION]: <i a=b="c>d words">x</i>
+  + actual - expected
+  
+  + '<html><head></head><body><main><p>We heard █████ on 4 May.</p><i >d words">x</i></main></body></html>'
+  - '<html><head></head><body><main><p>We heard █████ on 4 May.</p><i >x</i></main></body></html>'
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b8-boxes/packages/found/redaction/test/text.test.ts:195:12)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '<html><head></head><body><main><p>We heard █████ on 4 May.</p><i >d words">x</i></main></body></html>',
+    expected: '<html><head></head><body><main><p>We heard █████ on 4 May.</p><i >x</i></main></body></html>',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 17 tasks in 4.4 minutes
+  7 had passed before (0 from the shared cache, 7 from this machine's)
+  10 ran, 1 failed
+  failed: @civicsmith/found-redaction#test
+  slowest: @civicsmith/found-formats#test:pictures 220 s, @civicsmith/found-formats#test:many 202 s, @civicsmith/found-formats#test:stretches 190 s, @civicsmith/found-formats#test 116 s, @civicsmith/found-formats#test:many-sheets 86 s, @civicsmith/found-formats#test:long-bodies 77 s, @civicsmith/found-formats#test:docx 44 s, @civicsmith/found-redaction#test 39 s
+  9 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798371535968.log
+ ELIFECYCLE  Command failed with exit code 1.

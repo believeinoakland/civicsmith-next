@@ -21,3 +21,6 @@
 - Arch 11:37: PAPER ONLY (contracts, no code; nothing lands before the seven main-chain packages): (1) like-cases unit 1 (substrate/office-acts) + unit 2 (obligation-forms, obligations); (2) unit 4 (substrate/like-cases) + unit 3 (datasets); (3) held-to: 7, 8, and 9, 10 redrawn as Civicsmith's own statements. Each written, then read blind once against 954-961, 973, 976, 984 and main. New packages: send Arch key title, text, why. One or two workers at a time; 1081, nh1ktdvhv and what 3b-3, 3b-4, 8a, 8b set free go first
 - like-1 (sm-b8-like, p19/b8-like) and held (sm-b8-held, p19/b8-held) STARTED
 - packets-read DONE 17c90c245 (mends 3b0ce009c, 95 lines in src); second reader of the mends STARTED -> p19/b8-packets/read2.md; then ready + land6.sh with nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w
+- second reader DONE 7a8cce4cf: 1081 READY; land6.sh, main chain's ready PRs first
+- like-1 DONE f327eb6db (paper-1.md); like-1-read STARTED -> p19/b8-like/read-1.md; then: folds/key to Arch, like-2 (units 3, 4). 1081 lands by yield6.sh after 1060. Fault: question-reading/test/workers/world.ts:436 passes 3 args to registerEntitiesExpunged (takes 4): mend in the next PR
+- held DONE b2d08bfd4 (p19/b8-held/paper.md); held-read STARTED -> read.md, arch.md, question.md (xq8p37, uneven use of an allowed discretion) not raised yet
