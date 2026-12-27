@@ -193,6 +193,9 @@
     },
     {
       "path": "../../packages/substrate/norm-binding"
+    },
+    {
+      "path": "../../packages/slice/norm-answers"
     }
   ]
 }

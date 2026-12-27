@@ -1790,6 +1790,7 @@ export const portEllery: Profile = {
   },
   rule_lists: [
     { list: "port-ellery-contracts-over-50000", whose: ["City of Port Ellery"], basis: "TEST" },
+    { list: "port-ellery-contracts-harbour-board", whose: ["City of Port Ellery"], basis: "TEST" },
     { list: "port-ellery-answers-to-complaints", whose: ["City of Port Ellery"], basis: "TEST" },
   ],
 };

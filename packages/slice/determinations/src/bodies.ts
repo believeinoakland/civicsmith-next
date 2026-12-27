@@ -32,9 +32,9 @@ function readingsFrom(state: State, office: string, act: number): readonly Offic
 export const readSince = (state: State, office: string, act: number): readonly OfficeReading[] =>
   isAnySince(state, act) ? readingsFrom(state, office, act).slice(1) : [];
 
-/** A body that was the office for a part alone of the time since a look: `turns`, each act by which it came to be read
- *  as the office, or ceased to, of whichever of the two it was; and `acts`, those of them that weren't on the office. */
-export type Unsteady = BodyBound & { readonly turns: readonly number[]; readonly acts: readonly number[] };
+/** A body that was the office for a part alone of the time since a look, with each act on the body itself by which it came
+ *  to be read as the office, or ceased to. */
+export type Unsteady = BodyBound & { readonly acts: readonly number[] };
 /** Those of a norm, by the bodies pinned and those it has now. One that was read as the office all the while, whatever
  *  either was corrected to, or never, is none of them; and the office itself never is, by its own id. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
@@ -54,6 +54,6 @@ export function unsteadyBodies(state: State, office: string, norm: string, stood
     };
     const acts = [...new Set([...oursAt, ...its.slice(1).map(({ act }) => act)])].sort((a, b) => a - b);
     const turns = acts.filter((act, n) => isOffice(act) !== isOffice(acts[n - 1] ?? stood.act));
-    return turns.length === 0 ? [] : [{ ...one, turns, acts: turns.filter((act) => !oursAt.has(act)) }];
+    return turns.length === 0 ? [] : [{ ...one, acts: turns.filter((act) => !oursAt.has(act)) }];
   });
 }

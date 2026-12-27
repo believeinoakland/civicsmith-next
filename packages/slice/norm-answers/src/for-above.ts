@@ -1,33 +1,50 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { OffendingItems } from "@civicsmith/kernel-ops";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount } from "./counts.ts";
+import { allCount, tellsProject } from "./counts.ts";
 import { forceOn, forceTold, onBoth } from "./list.ts";
 import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
+import { onceHeld } from "./once.ts";
 import { outcomeOf, workingOf } from "./outcome.ts";
-import { normShown } from "./reading.ts";
-import { type Pair, pairNow, spellingsOf } from "./spelling.ts";
+import { bearingOnAny, normShown } from "./reading.ts";
+import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, refuse } from "./values.ts";
 
+/** What a call names; or a portion that was held here and that nobody finds in its norm any more, as where the text went: it
+ *  is read as one whose words can't be, for it is withheld from nobody. */
+// canon:tnxf4b — The removal of cited material is never silent
+function namedOrHeld(state: State, ctx: CallContext, of: C.ActAndNorm): ReturnType<typeof named> {
+  const read = named(state, ctx, of);
+  if (read.ok || read.code !== "portion_unknown") return read;
+  const whole = named(state, ctx, { ...of, portion: null });
+  const pair = pairFrom(state, of);
+  const { norms, whole: all } = state.given;
+  const isGone = pair.portion !== null && !portionOf(norms, all(), pair.norm, pair.portion).ok;
+  const isHeld = spellingsOf(state, pair).some((one) => pairNamed(state, one) !== null);
+  return whole.ok && isGone && isHeld ? accept({ eyes: whole.value.eyes, pair }) : read;
+}
 export const normsRead: typeof C.normsRead = (handle, ctx, of) => {
   const state = State.of(handle).during(ctx);
-  return of.map((one): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
-    const read = named(state, ctx, one);
+  const shown = (one: C.ActAndNorm): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
+    const read = namedOrHeld(state, ctx, one);
     return read.ok ? accept(normShown(state, read.value.eyes, read.value.pair)) : read;
-  });
+  };
+  // The packages above read the whole record's again and again for one page, and nothing is kept for that call.
+  if (ctx !== state.given.whole()) return of.map(shown);
+  return of.map((one) => onceHeld(state, `whole ${canonicalJson(one as unknown as JsonValue)}`, () => shown(one)));
 };
 /** A portion in its one spelling, `null` for the whole norm; one that isn't well formed is as it was given. */
 const pairFrom = (state: State, of: C.ActAndNorm): Pair => {
@@ -92,7 +109,7 @@ const wasBroken = (state: State, pair: Pair): boolean =>
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
   const { time, entities, norms, whole } = state.given;
-  return of.map((one) => {
+  const held = (one: C.ActAndNorm): C.NormHeld | null => {
     const isHeld =
       eventOf(time, whole(), one.event).ok &&
       entityOf(entities, whole(), one.office).ok &&
@@ -101,6 +118,12 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
     const reads = outcomeOf(working);
-    return { reads, wasBroken: reads === BROKEN || wasBroken(state, pair), mark: markOf(state, working) };
-  });
+    return {
+      reads,
+      wasBroken: reads === BROKEN || wasBroken(state, pair),
+      toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
+      mark: markOf(state, working),
+    };
+  };
+  return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
 };

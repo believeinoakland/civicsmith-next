@@ -12,7 +12,7 @@ import { MINE, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { entity } from "@civicsmith/world/substrate-entities";
+import { officeOf } from "@civicsmith/world-determinations/cases";
 import {
   type AccountabilityPurpose,
   attachAction,
@@ -58,7 +58,8 @@ export const Cases = casesObject({
       let at = await open(w, one.determination);
       await refused(w, at, notice, ["stage_takes_none"]);
       at = await answered(w, at, "notification");
-      const other = await entity(w, "office", "Harbour Authority", "ann");
+      // Of the same name, so that the rules' lists are for it too once it is read in the other's place.
+      const other = await officeOf(w);
       const elsewhere = await started(w, { ...one, office: other });
       await refused(w, at, elsewhere, ["not_the_office"]);
       await refused(w, at, notice, ["purpose_refused", "norm_not_pursued"], {

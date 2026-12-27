@@ -32,10 +32,19 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
 import { openToAll } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
+import { heldFor, isBroken } from "./answers.ts";
 import { DETERMINATION_ID } from "./declare.ts";
-import { type DeterminationStated, determinationKept, latestLook, type RowKept, restsAt } from "./kept.ts";
+import {
+  type DeterminationKept,
+  type DeterminationStated,
+  determinationKept,
+  latestLook,
+  type RowKept,
+  restsAt,
+} from "./kept.ts";
 import { notesKept } from "./noted.ts";
 import type { FindingNamed } from "./spelling.ts";
+import { standingOf } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, WORDS } from "./tables.ts";
 import { must } from "./values.ts";
@@ -155,8 +164,18 @@ export function determinationDocument(
   stated: DeterminationStated,
   rests: readonly FindingNamed[],
   wordsAt: WordsAt,
+  now: Pick<DeterminationKept, "cause"> | null = null,
+  isUndetermined = false,
 ): Document {
+  const causeBy = now === null ? stated.causeShownBy : (now.cause?.shownBy ?? null);
+  const said = now === null ? wordsAt : now.cause === null ? null : wordsKept(state, now.cause.act);
   const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
+  // A cause is found only while the page tells it to whoever sees the project: a norm of a determination that isn't
+  // undetermined reads that it wasn't followed, and rests on nothing that is kept from any of them. A search would else tell
+  // of a breach that isn't there, or of one that its reader is told only is withheld.
+  const held = heldFor(state, stated, stated.norms, null);
+  const isBreached = held.some((one) => isBroken(one?.reads) && one?.toldToAll === true);
+  const causeAt = isBreached && !isUndetermined ? (said?.("cause") ?? null) : null;
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   const isKept = notesKept(state, state.given.whole(), "anyone");
   const isForAll = (row: RowKept): boolean => rowNames(row).every(isOpen) && !isKept(row);
@@ -181,14 +200,10 @@ export function determinationDocument(
         stated.norms.flatMap(({ rows }) => rows.flatMap(rowNames)),
         "row",
       ),
-      ...all(
-        stated.norms.flatMap(({ questions }) => questions),
-        "open_question",
-      ),
-      ...all(evidenceNamed(stated.causeShownBy ?? []), "cause"),
+      ...all(evidenceNamed(causeBy ?? []), "cause"),
     ],
     shown: [
-      ...shownAs("cause", wordsAt("cause")),
+      ...shownAs("cause", causeAt),
       ...stated.norms.flatMap(({ norm, place, rows }) =>
         rows.flatMap((row, at) =>
           row.noted && isOpen(norm) && isForAll(row) ? shownAs("note", wordsAt(noteSlot(place, at))) : [],
@@ -207,6 +222,8 @@ function documentNow(state: State, bundle: string): Document {
     kept,
     restsAt(state, latestLook(state, kept.determination).act),
     wordsKept(state, kept.act),
+    kept,
+    standingOf(state, kept).is === "undetermined",
   );
 }
 
