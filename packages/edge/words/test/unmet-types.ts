@@ -1192,8 +1192,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LegByMachine",
       "LegOnItself",
       "LegReading",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "LetterByMachine",
       "RegroupUnattributed",
       "RowMalformed",
@@ -1610,6 +1608,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
+    starting: ["RegistrationRefused"],
+  },
+  "substrate/analysis-proposals": {
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

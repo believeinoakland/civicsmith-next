@@ -10,7 +10,7 @@ import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { TEXT_ID } from "./declare.ts";
-import { fillsHeld, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
+import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -112,6 +112,12 @@ export class Eyes {
     );
   }
 }
+
+/** Whether a call may be told of a proposal, by the project in whose run the assistant made it: why it proposes may tell of
+ *  that project. Nothing says to any other call that one is there. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = ({ sight }: CallContext, { project }: Pick<ProposalKept, "project">): boolean =>
+  project === null || sight.projects === "all" || sight.projects.includes(project);
 
 /** A text as a call reaches it: the only way to one, so that a text of an action it may not see is not there for it. */
 export type TextSeen = { readonly text: TextHeld; readonly eyes: Eyes };
