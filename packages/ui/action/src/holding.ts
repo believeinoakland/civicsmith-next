@@ -2,7 +2,7 @@
 // is chosen, and how it reads.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldAs } from "@civicsmith/slice-action";
+import type { Written } from "@civicsmith/slice-action";
 import {
   called,
   field,
@@ -17,7 +17,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import type { ActionView } from "./action-seen.ts";
+import type { ActionView, Memory } from "./action-seen.ts";
 import { choosingHeld, chosenShown } from "./choosing.ts";
 import type { Answer } from "./ops.ts";
 import { isUnread, maybe, small, valueOf, worded, wordsOf } from "./parts.ts";
@@ -39,7 +39,10 @@ export function documentNamed(id: string, reading: Reading<Answer<"heldDocument"
   return thing({ kind: "document", id, name: shown, card: [shown, said("screen.intake.document-card")] });
 }
 /** How something is held: by a document, which may be one the reader may not see, or by a member's own account. */
-export const heldSaid = (held: HeldAs, documents: (id: string) => Reading<Answer<"heldDocument">> | undefined): View =>
+export const heldSaid = (
+  held: { readonly document: string | null } | { readonly account: Pick<Written, "words"> },
+  documents: (id: string) => Reading<Answer<"heldDocument">> | undefined,
+): View =>
   "account" in held
     ? together(small(said("screen.action.by-account")), wordsOf(held.account))
     : held.document === null
@@ -51,17 +54,23 @@ const WORDS = {
   account: ["screen.action.held-account", "screen.action.held-account-means"],
 } as const satisfies Readonly<Record<string, readonly Phrase[]>>;
 
-/** Whether it is held by a document or an account, and which; `of` is the form it is for. What was found elsewhere is held
- *  by a document alone. */
+/** What a screen on which that is chosen reads and keeps. */
+export type HoldingView = {
+  readonly memory: Pick<Memory, "holding" | "looking">;
+  readonly remember: (some: Partial<Pick<Memory, "holding" | "looking">>) => void;
+  readonly readings: Pick<ActionView["readings"], "held">;
+};
+/** Whether it is held by a document or an account, and which; `of` is the form it is for. `onlyDocument`
+ *  says why, where a document alone will do, as for what was found elsewhere. */
 // canon:j7jxx2 — A response is recorded wherever it is found
-export function holdingFields(view: ActionView, of: string, documentOnly = false): View {
+export function holdingFields(view: HoldingView, of: string, onlyDocument: Phrase | null = null): View {
   const { memory, readings, remember } = view;
   const holding = memory.holding.of === of ? memory.holding : { of, by: "" as const, document: null };
-  const by = documentOnly ? "document" : holding.by;
+  const by = onlyDocument !== null ? "document" : holding.by;
   return layout(
     "stack",
-    documentOnly
-      ? small(said("screen.action.found-needs-document"))
+    onlyDocument !== null
+      ? small(said(onlyDocument))
       : field({
           name: `${of}-held`,
           label: "screen.action.held-by-what",
@@ -109,7 +118,7 @@ export function holdingFields(view: ActionView, of: string, documentOnly = false
   );
 }
 /** What those fields give, or what is missing of it. */
-export function heldGiven({ memory }: Pick<ActionView, "memory">, of: string, { typed }: Given, documentOnly = false) {
+export function heldGiven({ memory }: Pick<HoldingView, "memory">, of: string, { typed }: Given, documentOnly = false) {
   const holding = memory.holding.of === of ? memory.holding : null;
   const by = documentOnly ? "document" : (holding?.by ?? "");
   const missing = (key: Phrase): Missing => ({ missing: key });

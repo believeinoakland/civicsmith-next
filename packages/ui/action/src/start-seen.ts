@@ -157,10 +157,15 @@ function groundOf({ claims, ground }: Memory, text: Text): States["override"] {
 }
 /** What the action states so far, or `null` while something is lacking without which nothing can be asked of it. `given`
  *  is what stands in the fields as an act is pressed; without it, what stood there as the typing last paused. */
-export function statesOf(view: Pick<StartView, "address" | "memory">, given?: Given): States | null {
+export function statesOf(
+  view: Pick<StartView, "address" | "memory">,
+  given?: Given,
+  /** Whom it speaks to where that is known otherwise than by this screen's fields, as from an option of a plan. */
+  whom: States["to"] | null = null,
+): States | null {
   const { memory } = view;
   const text: Text = (name) => (given === undefined ? (memory.texts[name] ?? "") : given.typed(name)).trim();
-  const to = whomOf(memory, text);
+  const to = whom ?? whomOf(memory, text);
   if (memory.kind === "" || to === null || text("name") === "") return null;
   return {
     project: projectOf(view),
@@ -185,12 +190,16 @@ export function asks(
   _me: unknown,
   _beside: string | null,
   now: () => number,
+  /** Whom it speaks to where that is known otherwise, as `statesOf` takes it. */
+  whom: States["to"] | null = null,
 ) {
   const always = {
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
     zone: look(OPS.teamZone, {}),
-    kinds: look(OPS.actionKinds, { office: memory.whom === "office" ? (memory.to?.id ?? null) : null }),
+    kinds: look(OPS.actionKinds, {
+      office: memory.whom === "office" ? (memory.to?.id ?? null) : whom?.is === "office" ? whom.office : null,
+    }),
   };
   const { started } = memory;
   const passages = askHeld(memory.looking, "cites", ["passages"]);
@@ -207,10 +216,11 @@ export function asks(
       ...(passages !== null && { held: passages }),
     };
   const project = address.subject ?? memory.project;
-  const states = statesOf({ address, memory });
+  const states = statesOf({ address, memory }, undefined, whom);
   const subjects = askSubjects(memory.looking, "whom");
   const held = askHeld(memory.looking, "rests", ["team", "documents"]);
   const office = memory.whom === "office" ? memory.to : null;
+  const speaksTo = office?.id ?? (whom?.is === "office" ? whom.office : null);
   return {
     ...always,
     ...(subjects !== null && { subjects }),
@@ -244,11 +254,11 @@ export function asks(
     }),
     ...(states !== null && {
       judged: each(look(OPS.beforeStarting, { states, countedFrom: memory.from }), ({ openWithOffice }) =>
-        openWithOffice.length === 0 || office === null
+        openWithOffice.length === 0 || speaksTo === null
           ? []
           : [
               look(OPS.actions, {
-                ...{ project: null, kind: null, state: null, move: null, to: office.id, restsOn: null },
+                ...{ project: null, kind: null, state: null, move: null, to: speaksTo, restsOn: null },
                 ...{ basisMoved: false, after: null, limit: PAGE },
               }),
             ],

@@ -7,6 +7,7 @@ import type * as action from "@civicsmith/slice-action";
 import type * as dates from "@civicsmith/slice-action-dates";
 import type * as keeping from "@civicsmith/slice-action-keeping";
 import type * as determinationsOf from "@civicsmith/slice-determinations";
+import type * as filings from "@civicsmith/slice-filings";
 import type * as find from "@civicsmith/slice-find";
 import type * as guides from "@civicsmith/slice-guides";
 import type * as inquiry from "@civicsmith/slice-inquiry";
@@ -66,11 +67,33 @@ type Owned = Pick<typeof authority, "joinProject" | "ownProjects"> &
   > &
   Pick<typeof determinationsOf, "determinations" | "readDetermination"> &
   Pick<typeof find, "search"> &
+  Pick<
+    typeof filings,
+    | "approveText"
+    | "askForFilings"
+    | "beforeApproving"
+    | "beforePreparing"
+    | "compareCopy"
+    | "openFilingsProposals"
+    | "prepareText"
+    | "readOutgoing"
+    | "readTemplate"
+    | "recordSignatory"
+    | "recordTextSent"
+    | "retireTemplate"
+    | "reviewTemplate"
+    | "reviseText"
+    | "takeBackApproval"
+    | "templates"
+    | "texts"
+    | "useTemplate"
+    | "writeTemplate"
+  > &
   Pick<typeof guides, "procedureGuides"> &
   Pick<typeof holds, "litigationHolds"> &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof keeping, "correspondence" | "projectActions"> &
-  Pick<typeof plans, "readActionPlan"> &
+  Pick<typeof plans, "beforeStartingOption" | "readActionPlan" | "startOption"> &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<typeof replies, "beforeReply" | "startedByReply"> &
   Pick<typeof review, "heldDocument"> &
@@ -88,14 +111,20 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   actionKinds: opRef("action_kinds"),
   actions: opRef("actions"),
   actionsAtAGlance: opRef("actions_at_a_glance"),
+  approveText: opRef("approve_text"),
   askAboutAction: opRef("ask_about_action"),
+  askForFilings: opRef("ask_for_filings"),
   askFromAction: opRef("ask_from_action"),
+  beforeApproving: opRef("before_approving"),
+  beforePreparing: opRef("before_preparing"),
   beforeReply: opRef("before_reply"),
   beforeStarting: opRef("before_starting"),
+  beforeStartingOption: opRef("before_starting_option"),
   changeAction: opRef("change_action"),
   changeWithReason: opRef("change_with_reason"),
   clocks: opRef("clocks"),
   clocksProposed: opRef("clocks_proposed"),
+  compareCopy: opRef("compare_copy"),
   correspondence: opRef("correspondence"),
   courtNotice: opRef("court_notice"),
   createAction: opRef("create_action"),
@@ -115,8 +144,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   moveAction: opRef("move_action"),
   officesAsHeld: opRef("offices_as_held"),
   openActionProposals: opRef("open_action_proposals"),
+  openFilingsProposals: opRef("open_filings_proposals"),
   ownProjects: opRef("own_projects"),
   personsNamed: opRef("persons_named"),
+  prepareText: opRef("prepare_text"),
   procedureGuides: opRef("procedure_guides"),
   projectActions: opRef("project_actions"),
   proposeForAction: opRef("propose_for_action"),
@@ -124,27 +155,40 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   readActionPlan: opRef("read_action_plan"),
   readDetermination: opRef("read_determination"),
   readFeed: opRef("read_feed"),
+  readOutgoing: opRef("read_outgoing"),
   readQuestion: opRef("read_question"),
   readSuccess: opRef("read_success"),
+  readTemplate: opRef("read_template"),
   recordNoResponse: opRef("record_no_response"),
   recordPromise: opRef("record_promise"),
   recordReceipt: opRef("record_receipt"),
   recordReceived: opRef("record_received"),
   recordSent: opRef("record_sent"),
+  recordSignatory: opRef("record_signatory"),
+  recordTextSent: opRef("record_text_sent"),
   remindMe: opRef("remind_me"),
+  retireTemplate: opRef("retire_template"),
+  reviewTemplate: opRef("review_template"),
+  reviseText: opRef("revise_text"),
   sayNotQuotable: opRef("say_not_quotable"),
   search: opRef("search"),
   setActionProposalAside: opRef("set_action_proposal_aside"),
   settleClock: opRef("settle_clock"),
   startedByReply: opRef("started_by_reply"),
+  startOption: opRef("start_option"),
   stateClock: opRef("state_clock"),
   subjectsNamed: opRef("subjects_named"),
   successRecords: opRef("success_records"),
   suggestOffices: opRef("suggest_offices"),
+  takeBackApproval: opRef("take_back_approval"),
   takeBackEntry: opRef("take_back_entry"),
   teamZone: opRef("team_zone"),
+  templates: opRef("templates"),
+  texts: opRef("texts"),
   toldOfCourt: opRef("told_of_court"),
+  useTemplate: opRef("use_template"),
   whereEvidenceStands: opRef("where_evidence_stands"),
+  writeTemplate: opRef("write_template"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */

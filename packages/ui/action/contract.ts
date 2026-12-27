@@ -12,6 +12,7 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { action as actionImpl } from "./src/action.ts";
 import { actions as actionsImpl } from "./src/actions.ts";
+import { startAndSend as startAndSendImpl } from "./src/send.ts";
 import { startAction as startActionImpl } from "./src/start-action.ts";
 
 // ---- every action ----
@@ -41,3 +42,16 @@ export const startAction: AnyScreen = defineScreen(startActionImpl);
  *  invited to its project who has not joined finds it in short form, with joining. */
 // canon:xh9rrm — Action
 export const action: AnyScreen = defineScreen(actionImpl);
+
+// ---- what it sends ----
+
+/** Preparing what an action sends, approving it, and recording that a member sent it, at `/app/start-and-send/<action>`;
+ *  or, at `/app/start-and-send/<plan>/<option>`, starting the action of a plan's option, which leads there. What the action
+ *  will say, and what would stop it with each way on, stands before anything runs. A letter begins from a template, from
+ *  what the record says, or from the member's own words; each blank says what filled it or why nothing did, each sentence
+ *  whether what it cites bears it out, and each exhibit its grade beside what is accepted where the letter goes. The advice
+ *  to have it reviewed, the label of a template that no lawyer reviewed, and that it rests on nothing established stand
+ *  first. Whoever sends it approves it, takes away the stamped file, sends it by the venue's own means and records that here:
+ *  Civicsmith sends nothing. For an action that counsel files, nothing is prepared and no template is offered. */
+// canon:xqks2a — Start and send
+export const startAndSend: AnyScreen = defineScreen(startAndSendImpl);

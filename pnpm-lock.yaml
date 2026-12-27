@@ -15840,6 +15840,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
+      '@civicsmith/slice-filings':
+        specifier: workspace:*
+        version: link:../../slice/filings
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../../slice/find

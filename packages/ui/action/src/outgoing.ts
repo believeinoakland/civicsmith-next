@@ -1,0 +1,210 @@
+// A text as it leaves the team: what is printed with its words, before them, and the file that a member takes away to send
+// by hand, with the stamp and the words it is of. What is printed is put together once, here, for the page that shows it
+// and for the file, which holds plain text.
+
+import { codeWord, say } from "@civicsmith/edge-words";
+import type { FaceLine } from "@civicsmith/slice-filings";
+import { called, day, expunged, moment, type Phrase, said, together, type View, written } from "@civicsmith/ui-shell";
+import type { DueTold } from "./due.ts";
+import type { Approval, Exhibit } from "./text-seen.ts";
+
+/** A piece of a printed line: words of Civicsmith's; words that people wrote, `null` once they were removed for good; a
+ *  name or a code; a day; or an instant. */
+type Bit =
+  | { readonly word: Phrase }
+  | { readonly theirs: string | null }
+  | { readonly name: string }
+  | { readonly day: string }
+  | { readonly at: string };
+type Printed = readonly Bit[];
+
+const word = (given: Phrase): Bit => ({ word: given });
+const bitShown = (bit: Bit): View =>
+  "word" in bit
+    ? said(bit.word)
+    : "theirs" in bit
+      ? bit.theirs === null
+        ? expunged
+        : written(bit.theirs)
+      : "name" in bit
+        ? called(bit.name)
+        : "day" in bit
+          ? day(bit.day)
+          : moment(bit.at);
+/** A printed line on the page. */
+export const lineShown = (bits: Printed): View =>
+  together(...bits.flatMap((bit, nth) => (nth === 0 ? [bitShown(bit)] : [called(" "), bitShown(bit)])));
+const plain = (given: Phrase): string => say(typeof given === "string" ? { key: given } : given);
+const bitTold = (bit: Bit): string =>
+  "word" in bit
+    ? plain(bit.word)
+    : "theirs" in bit
+      ? (bit.theirs ?? plain("screen.letter.words-gone"))
+      : "name" in bit
+        ? bit.name
+        : "day" in bit
+          ? bit.day
+          : bit.at.slice(0, 10);
+const lineTold = (bits: Printed): string => bits.map(bitTold).join(" ");
+
+/** The day or days that a date falls on, or that it has none. */
+function dueBits(told: DueTold): Printed {
+  if (!("due" in told)) return [word("screen.letter.no-day")];
+  const { due } = told;
+  const all = "candidates" in due ? due.candidates : [due];
+  return all.flatMap((one, nth): Bit[] => [
+    ...(nth === 0 ? [] : [word("screen.letter.or")]),
+    { day: String((one as { readonly value: string }).value).slice(0, 10) },
+  ]);
+}
+
+/** What a document is called. */
+type Named = (document: string) => string;
+
+type Disclosed = Extract<FaceLine, { readonly line: "discloses" }>["what"];
+/** What a text says of what it rests on, in the words a reader outside the team meets. */
+// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+// canon:tytt9b — Everything prepared from an action resting on held findings says so
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function disclosed(what: Disclosed): Printed {
+  if (what.discloses === "override") {
+    const { ground } = what.ground;
+    return [
+      word("screen.letter.unestablished"),
+      word(codeWord("action", ground)),
+      ...(what.ground.ground === "legal_deadline"
+        ? [{ theirs: what.ground.cites.words }, { day: what.ground.day }]
+        : [{ theirs: what.ground.what.words }, { theirs: what.ground.when.words }]),
+      word("screen.letter.reason"),
+      { theirs: what.reason.words },
+    ];
+  }
+  if (what.discloses === "checked_not_published")
+    return [word("screen.letter.unpublished"), { at: String(what.checkedAt) }];
+  const { work } = what;
+  if (work === null) return [word("screen.letter.another-team-gone")];
+  const says = work.says;
+  const identity = says === null || !("team" in says.identity) ? null : says.identity;
+  const stakes = [identity?.stake ?? null, says?.matterStake ?? null].flatMap((one) =>
+    one !== null && typeof one === "object" && "says" in one ? [{ theirs: String(one.says) }] : [],
+  );
+  return [
+    word("screen.letter.another-team"),
+    { name: String(work.team) },
+    word({ key: "screen.letter.edition", values: { edition: Number(work.edition) } }),
+    word("screen.letter.accepted"),
+    { at: String(work.acceptedAt) },
+    ...(stakes.length === 0 ? [word("screen.letter.no-stake-read")] : [word("screen.letter.their-stake"), ...stakes]),
+  ];
+}
+
+/** One line printed with a text, in its order. */
+export function printed(line: FaceLine, named: Named): Printed {
+  const head = word(codeWord("filings.face-line.line", line.line));
+  switch (line.line) {
+    case "stake":
+      return [head, { name: ":" }, { theirs: line.says.words }];
+    case "advice":
+      return line.says === null ? [head] : [head, { name: line.says }];
+    case "discloses":
+      return disclosed(line.what);
+    case "may_be_quoted":
+      return [head];
+    case "press_terms":
+      return [
+        head,
+        ...(line.embargoUntil === null
+          ? []
+          : [word(codeWord("action", "embargo_until")), { day: line.embargoUntil.slice(0, 10) }]),
+        ...(line.releaseAt === null
+          ? []
+          : [word(codeWord("action", "release_at")), { day: line.releaseAt.slice(0, 10) }]),
+      ];
+    case "answer_by":
+      return [head, { name: ":" }, ...dueBits(line.due as DueTold)];
+    case "contestable":
+      return [
+        head,
+        ...line.exhibits.map(
+          ({ document }, nth): Bit => ({
+            name: `${nth === 0 ? "" : "· "}${named(String(document))}`,
+          }),
+        ),
+      ];
+  }
+}
+
+/** Who approved something, as they chose to be credited. */
+export const creditSaid = (credit: Approval["stamp"]["author"]): Bit =>
+  "name" in credit ? { name: credit.name } : word(codeWord("basis", credit.level));
+
+/** What the stamp says: the team and what it has at stake; who wrote it and when; the bar of its project; and the digest
+ *  by which anybody can check the bytes. */
+// canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+export function stamped({ stamp }: Pick<Approval, "stamp">): readonly Printed[] {
+  const { identity, matterStake, bar, author, date, sha256, bytes } = stamp;
+  const { team, domain, stake } = identity;
+  return [
+    [
+      word("screen.letter.from"),
+      typeof team === "string" ? word("screen.letter.no-team") : { name: team.displayName ?? String(team.slug) },
+      ...(domain === null ? [] : [{ name: `(${domain.host})` }]),
+    ],
+    stake === null ? [word("screen.letter.no-stake")] : [word("screen.letter.stake"), { theirs: stake.says }],
+    ...(matterStake === null
+      ? []
+      : [
+          [
+            word("screen.letter.stake-here"),
+            matterStake === "expunged" ? { theirs: null } : { theirs: matterStake.says },
+          ] as Printed,
+        ]),
+    [word("screen.letter.written-by"), creditSaid(author), { at: String(date) }],
+    bar === null
+      ? [word("screen.letter.no-bar")]
+      : [
+          word("screen.letter.bar"),
+          ...(["capture", "connection"] as const).flatMap((axis): Bit[] =>
+            bar[axis] === null ? [] : [word(codeWord("basis", axis)), { name: String(bar[axis]) }],
+          ),
+        ],
+    [
+      word("screen.letter.digest"),
+      sha256 === null ? word("screen.letter.digest-gone") : { name: `${String(sha256)} (${Number(bytes)})` },
+    ],
+  ];
+}
+
+/** An exhibit in a line, as the letter lists it: what it is, its grade, and how that stands where it goes. */
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+const exhibitLine = ({ piece, grade, borneOut, atVenue }: Exhibit, named: Named): Printed => [
+  { name: named(String(piece.document)) },
+  ...(grade?.letter == null ? [word("screen.letter.no-grade")] : [word("screen.letter.grade"), { name: grade.letter }]),
+  ...(borneOut === true ? [word("screen.send.borne-out")] : []),
+  ...(atVenue === "undetermined" ? [] : [word(codeWord("filings", atVenue))]),
+];
+
+/** The file a member sends: whose it is, what is printed before the words, the words, the exhibits, and at the foot the
+ *  exact text that the stamp is of, so that whoever gets it can check it. `null` where the approved file isn't there to
+ *  be read. `first` is what the law asks to stand above everything else, where it does. */
+export function fileText(approval: Approval, named: Named, first: string | null = null): string | null {
+  const { file, text } = approval;
+  if (file === null || text === null) return null;
+  const parts: readonly (readonly string[])[] = [
+    first === null ? [] : [first],
+    stamped(approval).slice(0, -1).map(lineTold),
+    file.lines.map((line) => lineTold(printed(line, named))),
+    ["—"],
+    [file.words],
+    ["—"],
+    file.exhibits.length === 0
+      ? []
+      : [plain("screen.letter.exhibits"), ...file.exhibits.map((one) => `- ${lineTold(exhibitLine(one, named))}`)],
+    [...stamped(approval).slice(-1).map(lineTold), plain("screen.letter.stamped-text"), text],
+  ];
+  return parts
+    .filter((one) => one.length > 0)
+    .map((one) => one.join("\n"))
+    .join("\n\n");
+}

@@ -19,6 +19,7 @@
     "@civicsmith/slice-action-dates": "workspace:*",
     "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",

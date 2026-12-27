@@ -1,0 +1,226 @@
+// What a text is made of, as its page shows it: what is shown once as it is prepared; its blanks, each with what filled it
+// or why nothing did; the exhibits beside the standard of where it goes; what is printed with it; and how it is named.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  called,
+  fold,
+  gap,
+  grade,
+  layout,
+  list,
+  type Phrase,
+  paragraph,
+  type Reading,
+  row,
+  said,
+  section,
+  strong,
+  thing,
+  together,
+  undetermined,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
+import { documentNamed } from "./holding.ts";
+import type { Answer } from "./ops.ts";
+import { lineShown, printed } from "./outgoing.ts";
+import { joined, type Labels, line, maybe, note, small, space, subjectNamed, valueOf } from "./parts.ts";
+import {
+  type Blank,
+  beforeOf,
+  isDocument,
+  isEntity,
+  shownText,
+  sourcesOf,
+  type Text,
+  type TextView,
+} from "./text-seen.ts";
+
+type Seen = Pick<TextView, "readings" | "memory">;
+type Around = {
+  readonly [document: `document:${string}`]: Reading<Answer<"heldDocument">> | undefined;
+} & { readonly labels?: Reading<Labels> };
+/** What is known by name of the things a text, or what the record gives for one, is made of. */
+const aroundOf = (view: Seen): Around =>
+  ({
+    ...valueOf(beforeOf(view))?.more,
+    ...(view.memory.anew ? null : valueOf(shownText(view))?.more),
+  }) as Around;
+export const documentHere = (view: Seen, id: string): View => documentNamed(id, aroundOf(view)[`document:${id}`]);
+/** What a document is called in the file that leaves the team, where no name is a link. */
+export const documentWords =
+  (view: Seen) =>
+  (id: string): string => {
+    const held = valueOf(aroundOf(view)[`document:${id}`]);
+    return held?.name?.trim() || held?.address || held?.uncaptured || id;
+  };
+
+// ---- what a text is for ----
+
+export const purposeSaid = (purpose: Text["purpose"]): View =>
+  purpose.for === "account"
+    ? line(said(codeWord("filings", "account")), said(codeWord("filings", purpose.audience)))
+    : said(purpose.for === "action" ? "screen.send.for-action" : codeWord("filings", purpose.for));
+
+/** That a template, or a text made from one, needs competent review before filing, wherever either stands. */
+// canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
+export const needsReview = (origin: "starter" | "team"): View =>
+  layout("box", strong(said(codeWord("filings", origin === "starter" ? "starter" : "needs_review"))));
+
+// ---- what is shown once ----
+
+/** What bears on the text and is no part of it. That the team is asked about a stake is drawn with its own field. */
+// canon:g620gz — Legal facts are shown with their citations at the moment they matter
+// canon:y8zgab — When an action's text names a pending measure or a candidate, the campaign-spending rule is shown once
+export function noticesShown(notices: Text["notices"]): View | null {
+  const shown = notices.flatMap((one) => {
+    switch (one.notice) {
+      case "stake_asked":
+        return [];
+      case "legal_fact":
+      case "campaign_rule":
+        return [
+          together(
+            strong(said(codeWord("filings", one.notice))),
+            called(": "),
+            called(one.says),
+            space,
+            small(called(one.citation)),
+          ),
+        ];
+      case "written_elsewhere":
+        return [
+          together(said(codeWord("filings", one.notice)), space, joined(one.profiles.map((name) => called(name)))),
+        ];
+      default:
+        return [said(codeWord("filings", one.notice))];
+    }
+  });
+  return shown.length === 0 ? null : layout("box", ...shown.map((one) => paragraph(one)));
+}
+
+// ---- blanks ----
+
+const kebab = (name: string): string => name.replaceAll("_", "-");
+/** What a blank is of. */
+export const blankSaid = (name: Blank["name"]): Phrase => `screen.send.blank-${kebab(name)}` as Phrase;
+/** What a source of a blank is, by the kind its id tells. */
+const SOURCES: Readonly<Record<string, readonly [kind: string, word: Phrase]>> = {
+  ACTN: ["action", "screen.find.kind-action"],
+  DETR: ["determination", "screen.start-action.a-determination"],
+};
+function sourceNamed(view: Seen, id: string): View {
+  if (isEntity(id)) return subjectNamed(maybe(aroundOf(view).labels), id);
+  if (isDocument(id)) return documentHere(view, id);
+  const known = SOURCES[id.split("-")[0] ?? ""];
+  if (known === undefined) return said("screen.send.from-record");
+  const name = said(known[1]);
+  return thing({ kind: known[0], id, name, card: [name] });
+}
+/** What filled a blank, or why nothing did. */
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+export function blankFilled(view: Seen, blank: Blank): View {
+  if (blank.value === null)
+    return blank.why === "withheld"
+      ? gap("withheld")
+      : blank.why === "undetermined"
+        ? undetermined(said("screen.send.blank-untold"))
+        : said(codeWord("filings", blank.why));
+  const { from } = blank;
+  const source =
+    typeof from === "string"
+      ? said(codeWord("filings.blank-filled.from", from))
+      : "changed" in from
+        ? together(
+            said("screen.send.from-changed"),
+            space,
+            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(view, id))),
+          )
+        : together(
+            said("screen.send.from"),
+            space,
+            joined([...new Set(sourcesOf(blank))].map((id) => sourceNamed(view, id))),
+          );
+  return together(written(blank.value), small(source));
+}
+/** The blanks that the record couldn't fill, first, and then the filled ones with what each was read from. */
+export function blanksShown(view: Seen, blanks: readonly Blank[]): View | null {
+  if (blanks.length === 0) return null;
+  const rows = (all: readonly Blank[]): View =>
+    layout(
+      "sheet",
+      ...all.map((one) =>
+        row({ key: one.name, words: strong(said(blankSaid(one.name))), says: blankFilled(view, one) }),
+      ),
+    );
+  const open = blanks.filter(({ value }) => value === null);
+  const filled = blanks.filter(({ value }) => value !== null);
+  return layout(
+    "stack",
+    open.length === 0 ? null : together(note(said("screen.send.blanks-open")), rows(open)),
+    filled.length === 0 ? null : fold("blanks-filled", "screen.send.blanks-filled", rows(filled)),
+  );
+}
+
+// ---- exhibits ----
+
+/** What the text rests on by its pieces: each one's grade and whether another party's copy bears it out, beside what is
+ *  accepted where it goes. None of it stops anything. */
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+// canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
+export const exhibitsShown = (view: Seen, { exhibits, standard }: Pick<Text, "exhibits" | "standard">): View | null =>
+  section(
+    "screen.send.exhibits",
+    layout(
+      "stack",
+      note(said("screen.send.exhibits-says")),
+      standard === null
+        ? small(undetermined(said("screen.send.standard-none")))
+        : paragraph(
+            said("screen.send.standard"),
+            space,
+            called(standard.says),
+            space,
+            small(said("screen.send.accepts"), space, called(standard.accepts.join(", "))),
+          ),
+      exhibits.length === 0
+        ? small(said("screen.send.exhibits-none"))
+        : layout(
+            "sheet",
+            ...exhibits.map(({ piece, grade: held, borneOut, atVenue }) =>
+              row({
+                key: `${piece.document}-${piece.address}`,
+                words: documentHere(view, String(piece.document)),
+                beneath: line(
+                  held?.letter == null
+                    ? undetermined(said("screen.send.grade-untold"))
+                    : grade({ scale: held.scale, letter: held.letter }),
+                  borneOut === "undetermined"
+                    ? undetermined(said("screen.send.borne-out-untold"))
+                    : said(borneOut ? "screen.send.borne-out" : "screen.send.not-borne-out"),
+                ),
+                says:
+                  atVenue === "undetermined"
+                    ? small(undetermined(said("screen.send.venue-untold")))
+                    : small(said(codeWord("filings", atVenue))),
+              }),
+            ),
+          ),
+    ),
+  );
+
+/** What is printed with the text before its words: its lines, in their order. */
+export const linesShown = (view: Seen, lines: Text["lines"]): View | null =>
+  lines.length === 0
+    ? null
+    : layout(
+        "box",
+        strong(said("screen.send.printed-with")),
+        list(lines.map((one) => lineShown(printed(one, documentWords(view))))),
+      );
+
+/** The advice to have it reviewed, which stands before anything else of a text that has it. */
+// canon:a99j6g — A tier 2 filing carries its advisory note recommending legal review before filing
+export const adviceFirst = (says: string | null): View =>
+  layout("box", strong(said(codeWord("filings.face-line.line", "advice"))), says === null ? null : called(says));

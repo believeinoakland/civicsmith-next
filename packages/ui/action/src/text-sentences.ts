@@ -1,0 +1,376 @@
+// The sentences of a text: each with how a member states it, what it cites and whether the record bears it out, and what was
+// pointed out in it; and saying more of one, which the next version keeps.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { PointedOut } from "@civicsmith/slice-filings";
+import {
+  called,
+  field,
+  form,
+  gap,
+  layout,
+  machineWork,
+  moment,
+  paragraph,
+  press,
+  row,
+  said,
+  strong,
+  tag,
+  thing,
+  together,
+  type View,
+  written,
+} from "@civicsmith/ui-shell";
+import { entriesOf, entryInLine } from "./action-letters.ts";
+import { moreOf } from "./action-says.ts";
+import { joined, sentences as many, note, small, space, subjectNamed, valueOf, wordsOf } from "./parts.ts";
+import {
+  actionOf,
+  beforeOf,
+  fieldKey,
+  type Mark,
+  type Said,
+  type Sentence,
+  type Text,
+  type TextMemory,
+  type TextView,
+} from "./text-seen.ts";
+
+type Cite = Sentence["cites"][number];
+type Asked = Mark["cites"][number];
+type Seen = Pick<TextView, "readings" | "memory">;
+
+/** What a sentence cites, as an act takes it back. */
+export function citeAsked(cite: Cite): Asked {
+  if (!("finding" in cite)) return cite as Asked;
+  const { finding } = cite;
+  switch (finding.from) {
+    case "published":
+      return {
+        finding: {
+          from: "published",
+          case: String(finding.at.case),
+          edition: finding.at.edition,
+          finding: String(finding.finding),
+        },
+      };
+    case "held":
+      return {
+        finding: { from: "held", preparation: String(finding.preparation), finding: String(finding.finding) },
+      };
+    case "accepted":
+      return {
+        finding: {
+          from: "accepted",
+          imported: String(finding.finding.imported),
+          edition: Number(finding.finding.edition),
+          finding: String(finding.finding.finding),
+        },
+      };
+  }
+}
+const keyOf = (cite: Cite): string => JSON.stringify(citeAsked(cite));
+
+/** What a member said of a sentence that stands, as the next version is given it: what they resolved goes on where it
+ *  covers every reason there is now, and else they are to look again. */
+// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+export const saidOf = ({ as, cites, resolved }: Sentence): Said => ({
+  as,
+  cites: cites.map(citeAsked),
+  resolved:
+    resolved === null || !resolved.covers
+      ? null
+      : "claimsBreach" in resolved
+        ? { claimsBreach: true }
+        : resolved.stands.words === null
+          ? null
+          : { stands: { words: resolved.stands.words, drafted: resolved.stands.drafted } },
+});
+
+const ENDS = /[.?!]["'”’)\]]*$/;
+/** Whether some words hold a sentence as one of their own: it begins where another ended, and nothing goes on after it.
+ *  The program judges it by the same rule and refuses where it differs, which `marksLost` then tells. */
+export function holdsSentence(words: string, sentence: string): boolean {
+  for (let at = words.indexOf(sentence); at >= 0; at = words.indexOf(sentence, at + 1)) {
+    const [before, after] = [words.slice(0, at), words.slice(at + sentence.length)];
+    const begins = /(^|\n)[ \t]*(?:[-*•]|\d+[.)])?[ \t]*$/.test(before) || ENDS.test(before.trimEnd());
+    const goesOn = /^[^\S\n]*[^\s]/.test(after) && !(ENDS.test(sentence) && /^\s+[^\s\p{Ll}]/u.test(after));
+    if (begins && !goesOn) return true;
+  }
+  return false;
+}
+const isPlain = ({ as, cites, resolved }: Said): boolean => as === "fact" && cites.length === 0 && resolved === null;
+/** Everything said of the sentences that some words still have, for the next version. */
+export function marksFor(text: Text | null, memory: Pick<TextMemory, "marks" | "marksLost">, words: string): Mark[] {
+  if (memory.marksLost) return [];
+  const all = new Map<string, Said>();
+  for (const one of text?.sentences ?? []) all.set(one.words, saidOf(one));
+  for (const [sentence, one] of Object.entries(memory.marks)) all.set(sentence, one);
+  return [...all]
+    .filter(([sentence, one]) => !isPlain(one) && holdsSentence(words, sentence))
+    .map(([sentence, one]) => ({ sentence, ...one }));
+}
+
+// ---- what a sentence cites ----
+
+/** Something a sentence cites, by what it is and what it says where that is known here. */
+function citeSaid(view: Seen, cite: Cite): View {
+  if ("withheld" in cite) return gap("withheld");
+  if ("entry" in cite) {
+    const entry = entriesOf(view).find((one) => one.entry === cite.entry);
+    return entry === undefined ? said("screen.send.a-letter") : entryInLine(entry);
+  }
+  if ("determination" in cite) {
+    const id = String(cite.determination);
+    const name = said("screen.start-action.a-determination");
+    const shown = thing({ kind: "determination", id, name, card: [name] });
+    const told = valueOf(moreOf(view)?.[`determination:${id}`]);
+    return told === null
+      ? shown
+      : together(shown, called(": "), subjectNamed(told.more.labels, String(told.given.determination.act.office)));
+  }
+  const { finding } = cite;
+  const claim = valueOf(beforeOf(view))?.given.points.find(
+    ({ point, cites }) => point === "finding" && cites.some((one) => keyOf(one) === keyOf(cite)),
+  );
+  const what =
+    finding.from === "held"
+      ? together(said("screen.send.finding-held"), space, moment(String(finding.checkedAt)))
+      : finding.from === "accepted"
+        ? together(
+            said("screen.send.finding-accepted"),
+            finding.work === null ? null : together(space, called(String(finding.work.team))),
+          )
+        : said({
+            key: "screen.send.finding-published",
+            values: { case: String(finding.at.case), edition: finding.at.edition },
+          });
+  return claim === undefined ? what : together(what, called(": "), written(claim.says));
+}
+/** What a sentence of this text may cite: what the record gives for the account, what its action rests on with the findings
+ *  beneath, what this text cites already, and the letters of the action that stand. */
+// canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
+export function citable(view: Seen, text: Text | null): readonly { readonly value: string; readonly words: View }[] {
+  const all = new Map<string, Cite>();
+  const add = (cite: Cite): void => {
+    if (!all.has(keyOf(cite))) all.set(keyOf(cite), cite);
+  };
+  for (const { on } of actionOf(view)?.rests ?? []) {
+    if (!("determination" in on)) continue;
+    add({ determination: on.determination });
+    const told = valueOf(moreOf(view)?.[`determination:${on.determination}`]);
+    for (const finding of told?.given.determination.rests ?? []) add({ finding } as Cite);
+  }
+  for (const { cites } of valueOf(beforeOf(view))?.given.points ?? []) for (const one of cites) add(one);
+  for (const { cites } of text?.sentences ?? []) for (const one of cites) if (!("withheld" in one)) add(one);
+  for (const { entry, stands } of entriesOf(view)) if (stands) add({ entry });
+  return [...all].map(([value, cite]) => ({ value, words: citeSaid(view, cite) }));
+}
+
+// ---- one sentence ----
+
+const pointedBy = (view: Seen, { by }: PointedOut): View => {
+  if (typeof by === "string") return said(codeWord("filings", by));
+  return said(by.machine ? "screen.action.proposed-machine" : "screen.action.proposed-member");
+};
+/** Why it was pointed out: what it reads as, by which words of it, and who or what says so. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function pointed(view: Seen, sentence: string, one: PointedOut): View {
+  const { by } = one;
+  const why =
+    typeof by === "string"
+      ? undefined
+      : valueOf(view.readings.pointed)
+          ?.find(({ id }) => id === by.proposal)
+          ?.proposal.sentences.find((told) => told.sentence === sentence && told.for === one.for)?.why;
+  const shown = together(
+    strong(said(codeWord("filings", one.for))),
+    space,
+    typeof by === "string" ? small(called("“"), called(one.phrase), called("” · "), pointedBy(view, one)) : null,
+    why === undefined ? null : written(why),
+  );
+  return typeof by !== "string" && by.machine
+    ? machineWork(pointedBy(view, one), shown)
+    : typeof by === "string"
+      ? shown
+      : together(shown, small(pointedBy(view, one)));
+}
+/** What the check against the record finds in it. */
+// canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+function faults({ faults: all, as }: Sentence): View | null {
+  if (all === null) return small(said("screen.send.unchecked"), space, gap("withheld"));
+  if (all.length === 0) return as === "fact" ? small(said("screen.send.borne")) : null;
+  return many(
+    ...all.map(({ code, said: words }) =>
+      together(
+        code === "sentence_contradicted"
+          ? strong(said("screen.send.contradicted"))
+          : code === "sentence_unsupported"
+            ? said("screen.send.unsupported")
+            : code === "sentence_fact_not_cited"
+              ? said("screen.send.not-cited")
+              : said(codeWord("filings", code)),
+        words === null ? null : together(space, called("“"), written(words), called("”")),
+      ),
+    ),
+  );
+}
+const STATED = ["fact", "opinion", "question", "own_doing"] as const;
+const isStated = (given: string | null): given is Said["as"] => (STATED as readonly (string | null)[]).includes(given);
+
+/** Saying more of a sentence: how it is stated, what it rests on, and what becomes of what was pointed out. */
+// canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+// canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+function saying(view: TextView, text: Text, one: Sentence, nth: string): View {
+  const { memory, remember } = view;
+  const now = memory.marks[one.words] ?? saidOf(one);
+  const cites = [
+    ...one.cites
+      .filter((cite) => "withheld" in cite)
+      .map((cite) => ({ value: keyOf(cite), words: citeSaid(view, cite) })),
+    ...citable(view, text),
+  ];
+  const missesWhy = memory.stands === "stands-needed";
+  const how = missesWhy ? "stands" : memory.stands;
+  return form(
+    field({
+      name: `as-${nth}`,
+      label: "screen.send.stated-as",
+      help: "screen.send.stated-as-help",
+      takes: {
+        one: STATED.filter((as) => as !== now.as).map((value) => ({ value, words: said(codeWord("filings", value)) })),
+      },
+      choices: "plain",
+    }),
+    cites.length === 0
+      ? small(said("screen.send.cites-none"))
+      : field({
+          name: `cites-${nth}`,
+          label: "screen.send.rests-on",
+          help: "screen.send.rests-on-help",
+          takes: { any: cites },
+          held: now.cites.map((cite) => JSON.stringify(cite)),
+        }),
+    one.pointed.length === 0
+      ? null
+      : together(
+          field({
+            name: `how-${nth}`,
+            label: "screen.send.resolve",
+            help: "screen.send.resolve-help",
+            takes: {
+              one: [
+                { value: "stands", words: said("screen.send.it-stands"), means: "screen.send.it-stands-means" },
+                { value: "breach", words: said("screen.send.it-claims"), means: "screen.send.it-claims-means" },
+              ],
+            },
+            atOnce: { stands: how, choose: (stands) => remember({ stands }) },
+          }),
+          how !== "stands"
+            ? null
+            : field({
+                name: `why-${nth}`,
+                label: codeWord("filings", "stands"),
+                help: "screen.send.why-stands-help",
+                takes: "lines",
+                most: 2_000,
+                ownWords: true,
+              }),
+          missesWhy ? small(said("screen.send.why-stands-needed")) : null,
+        ),
+    layout(
+      "acts",
+      press({
+        key: `keep-${nth}`,
+        label: "screen.send.put-on",
+        means: "screen.send.put-on-means",
+        does: ({ chosen, ticked, typed }) => {
+          const why = typed(`why-${nth}`).trim();
+          if (how === "stands" && why === "") return remember({ stands: "stands-needed" });
+          const as = chosen(`as-${nth}`);
+          const said: Said = {
+            as: isStated(as) ? as : now.as,
+            cites: ticked(`cites-${nth}`).map((cite) => JSON.parse(cite) as Asked),
+            resolved:
+              how === "stands"
+                ? { stands: { words: why, drafted: null } }
+                : how === "breach"
+                  ? { claimsBreach: true }
+                  : now.resolved,
+          };
+          return remember({
+            marks: { ...memory.marks, [one.words]: said },
+            ...{ sentence: null, stands: "", marksLost: false },
+          });
+        },
+      }),
+      press({
+        key: `leave-${nth}`,
+        label: "screen.project.remove-not",
+        means: "screen.send.leave-means",
+        tone: "quiet",
+        does: () => remember({ sentence: null, stands: "" }),
+      }),
+    ),
+  );
+}
+
+/** Every sentence of a text, each with what the check says of it. `may` tells whether more can be said of one here. */
+export function sentencesShown(view: TextView, text: Text, may: boolean): View | null {
+  const { memory, remember } = view;
+  if (text.sentences.length === 0) return null;
+  const seen = new Set<string>();
+  const each = text.sentences.filter(({ words }) => !seen.has(words) && seen.add(words));
+  return layout(
+    "stack",
+    note(said("screen.send.sentences-says")),
+    text.phrasingsHeld ? null : layout("box", said("screen.send.no-phrasings")),
+    layout(
+      "sheet",
+      ...each.map((one, nth) => {
+        const kept = memory.marks[one.words];
+        const { resolved } = one;
+        const isOpen = may && memory.sentence === one.words;
+        return row({
+          key: `sentence-${nth}`,
+          words: written(one.words),
+          beneath: joined(
+            [
+              one.as === "fact" ? null : tag(codeWord("filings", one.as)),
+              ...one.cites.map((cite) => small(citeSaid(view, cite))),
+              kept === undefined ? null : tag("screen.send.not-kept-yet", { as: "attention" }),
+            ],
+            " · ",
+          ),
+          says: layout(
+            "stack",
+            faults(one),
+            ...one.pointed.map((why) => paragraph(pointed(view, one.words, why))),
+            one.pointed.length === 0 && resolved === null
+              ? null
+              : resolved === null
+                ? small(said("screen.send.unresolved"))
+                : small(
+                    "claimsBreach" in resolved
+                      ? said("screen.send.resolved-claims")
+                      : together(said("screen.send.resolved-stands"), space, wordsOf(resolved.stands)),
+                    resolved.covers ? null : together(space, strong(said("screen.send.resolved-anew"))),
+                  ),
+            isOpen ? saying(view, text, one, `${fieldKey(text)}-${nth}`) : null,
+          ),
+          end:
+            !may || isOpen
+              ? null
+              : press({
+                  key: `say-${nth}`,
+                  label: "screen.send.say-of-it",
+                  means: "screen.send.say-of-it-means",
+                  tone: "quiet",
+                  does: () => remember({ sentence: one.words, stands: "", version: text.version }),
+                }),
+        });
+      }),
+    ),
+  );
+}

@@ -28,7 +28,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lettersCut, lettersToChoose } from "./action-letters.ts";
 import { isPressure, pressureFields } from "./action-pressure.ts";
-import { type Action, type ActionView, type Entry, mayHere } from "./action-seen.ts";
+import { type Action, type ActionView, type Entry, mayHere, type Seen } from "./action-seen.ts";
 import { choosingSubject, chosenShown } from "./choosing.ts";
 import { heldGiven, holdingFields } from "./holding.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
@@ -52,14 +52,14 @@ const RECEIVED: readonly ReceivedStage[] = [
   ...(["acknowledgment", "fee_estimate", "fee_waiver_decision", "extension", "production", "denial"] as const),
   "reconsideration_decision",
 ];
-const SENT: readonly SentStage[] = ["request", "fee_waiver_request", "reconsideration"];
+export const SENT: readonly SentStage[] = ["request", "fee_waiver_request", "reconsideration"];
 const OUTCOMES: readonly ReplyOutcome[] = ["granted", "denied", "partial", "reversed", "affirmed", "none_stated"];
-const oneOf = <T extends string>(all: readonly T[], given: string | null): T | null =>
+export const oneOf = <T extends string>(all: readonly T[], given: string | null): T | null =>
   all.find((one) => one === given) ?? null;
 const missing = (key: Phrase): Missing => ({ missing: key });
 
 /** Whether an action is a records request, whose letters have stages; `null` while its kind can't be told. */
-export const asksForRecords = ({ readings }: Pick<ActionView, "readings">, action: Action): boolean | null => {
+export const asksForRecords = ({ readings }: Seen, action: Action): boolean | null => {
   const kinds = valueOf(valueOf(readings.whole)?.more.kinds)?.kinds;
   const kind = kinds?.find((one) => one.kind === action.kind);
   return kind === undefined ? (String(action.kind) === "records_request" ? true : null) : isRecords(kind);
@@ -305,7 +305,7 @@ function received(view: ActionView, action: Action): View {
     }),
     field({ name: "came-day", label: "screen.action.came-day", takes: "day" }),
     whoseWords(view),
-    holdingFields(view, "received", elsewhere),
+    holdingFields(view, "received", elsewhere ? "screen.action.found-needs-document" : null),
     answering(view, "answers", "screen.action.which-letter", ({ is }) => is === "sent"),
     fold(
       "stands-where",

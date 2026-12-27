@@ -35,6 +35,9 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/filings"
+    },
+    {
       "path": "../../slice/find"
     },
     {

@@ -29,7 +29,7 @@ export type Around = {
   readonly [success: `success:${string}`]: Answer<"readSuccess">;
 };
 export type Whole = Bundle<Answer<"readAction">, Around>;
-type Letters = Bundle<
+export type Letters = Bundle<
   Answer<"correspondence">,
   { readonly labels?: Labels; readonly [document: `document:${string}`]: Answer<"heldDocument"> }
 >;
@@ -123,10 +123,18 @@ export const EMPTY: Memory = {
   ...{ claimGround: "", restsIn: null },
 };
 export type ActionView = ScreenView<Reads, Memory>;
+/** A screen that has the action with all it names, and one that has a page of its letters. */
+export type Seen = { readonly readings: Pick<ActionView["readings"], "whole"> };
+export type Lettered = {
+  readonly memory: Pick<Memory, "lettersOn">;
+  readonly readings: Pick<ActionView["readings"], "letters">;
+};
 
 /** Whether the reader may act on this action, as far as can be told. */
-export const mayHere = ({ me, readings }: ActionView, { project }: Pick<Action, "project">): boolean =>
-  mayAct(me, readings.own, project === null ? null : String(project));
+export const mayHere = (
+  { me, readings }: { readonly me: ActionView["me"]; readonly readings: Pick<ActionView["readings"], "own"> },
+  { project }: Pick<Action, "project">,
+): boolean => mayAct(me, readings.own, project === null ? null : String(project));
 /** Whether the reader may ask to be reminded of its dates: whoever takes part, whatever else they may do. */
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
 export const mayBeReminded = ({ me, readings }: ActionView, { project }: Pick<Action, "project">): boolean =>
@@ -156,7 +164,7 @@ const labelled = (ids: readonly string[]) => {
 const documentAsk = (id: string) => ({ [`document:${id}`]: look(OPS.heldDocument, { document: id }) });
 
 /** Everything an action names, so that each is called what the record calls it. */
-function around({ action }: Answer<"readAction">): { readonly [K in keyof Around]: Ask<Around[K]> } {
+export function around({ action }: Answer<"readAction">): { readonly [K in keyof Around]: Ask<Around[K]> } {
   const { to, copied, partners, seeks, rests, from, follows, followedBy, project } = action;
   const people = [...subjectsOf(to), ...copied, ...partners.map(({ of }) => of), ...seeks.map(({ of }) => of)];
   const others = [...(follows === null ? [] : [follows.action]), ...followedBy];
@@ -185,7 +193,7 @@ function around({ action }: Answer<"readAction">): { readonly [K in keyof Around
   };
   return all as { readonly [K in keyof Around]: Ask<Around[K]> };
 }
-const lettersAround = ({ items }: Answer<"correspondence">) => {
+export const lettersAround = ({ items }: Answer<"correspondence">) => {
   const documents = items.flatMap(({ held, receipt }) =>
     [held, receipt?.held].flatMap((one) =>
       one != null && "document" in one && one.document !== null ? [String(one.document)] : [],

@@ -24,7 +24,7 @@ import {
   type ViewPart,
 } from "@civicsmith/ui-shell";
 import { questionNamed } from "./action-letters.ts";
-import { type Action, type ActionView, type Around, keyOf } from "./action-seen.ts";
+import { type Action, type Around, keyOf, type Seen } from "./action-seen.ts";
 import { documentNamed } from "./holding.ts";
 import {
   byAndWhen,
@@ -46,10 +46,8 @@ import { breachSaid, strengthOf } from "./worth.ts";
 
 type More = { readonly [K in keyof Around]: Reading<Around[K]> };
 /** What is known of the things an action names. */
-export const moreOf = ({ readings }: Pick<ActionView, "readings">): More | null =>
-  valueOf(readings.whole)?.more ?? null;
-export const labelsHere = (view: Pick<ActionView, "readings">): Reading<Labels> | undefined =>
-  maybe(moreOf(view)?.labels);
+export const moreOf = ({ readings }: Seen): More | null => valueOf(readings.whole)?.more ?? null;
+export const labelsHere = (view: Seen): Reading<Labels> | undefined => maybe(moreOf(view)?.labels);
 
 /** That the action says a rule was broken with no determination behind it, on which ground, why, by whom and when. */
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
@@ -80,7 +78,7 @@ export function unestablished({ claimsBreach, override, basisMoved, state: stand
 }
 
 /** Something an action rests on by its name, and what it is worth. */
-function restOf(view: ActionView, { on, as }: Action["rests"][number]): View {
+function restOf(view: Seen, { on, as }: Action["rests"][number]): View {
   const more = moreOf(view);
   const key = keyOf(on);
   let [name, what, worth]: readonly [View, View, ViewPart] = [said("screen.find.kind-question"), null as never, null];
@@ -126,7 +124,7 @@ function restOf(view: ActionView, { on, as }: Action["rests"][number]): View {
 
 /** Everything it rests on or carries further, and what everything prepared from it would say of that. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-export const restsOn = (view: ActionView, action: Action): View =>
+export const restsOn = (view: Seen, action: Action): View =>
   section(
     "screen.start-action.rests",
     layout(
@@ -141,7 +139,7 @@ export const restsOn = (view: ActionView, action: Action): View =>
     ),
   );
 
-const otherAction = (view: ActionView, id: string): View => {
+const otherAction = (view: Seen, id: string): View => {
   const told = valueOf(moreOf(view)?.[`action:${id}`]);
   return told === null
     ? link(`/app/action/${encodeURIComponent(id)}`, said("screen.find.kind-action"))
@@ -149,7 +147,7 @@ const otherAction = (view: ActionView, id: string): View => {
 };
 
 /** The plan and the option of it that the action came from, as the plan reads now. */
-function cameFrom(view: ActionView, { from }: Action): View | null {
+function cameFrom(view: Seen, { from }: Action): View | null {
   if (from === null) return null;
   const plan = valueOf(maybe(moreOf(view)?.plan))?.plan;
   const title = plan === undefined ? said("screen.action.a-plan") : wordsOf(plan.title);
@@ -174,7 +172,7 @@ const pressSaid = ({ record, embargoUntil, releaseAt }: Press): View =>
 /** What it asks, of whom, for whom, and what it goes with, a line for each that something is held of. */
 // canon:xh9rrm — Action
 // canon:01a54q — An action is addressed to a role, never to a private individual
-export function says(view: ActionView, action: Action): View {
+export function says(view: Seen, action: Action): View {
   const labels = labelsHere(view);
   const { to, asks, contact, copied, partners, press, seeks, stake, follows, followedBy, step, replyOwed } = action;
   const reporter = to.is === "press" ? to.name : null;

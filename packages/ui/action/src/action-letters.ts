@@ -32,7 +32,7 @@ import {
 import { asking } from "./action-asking.ts";
 import { pressing } from "./action-pressure.ts";
 import { recording } from "./action-recording.ts";
-import { type Action, type ActionView, type Entry, mayHere } from "./action-seen.ts";
+import { type Action, type ActionView, type Entry, type Lettered, mayHere, type Seen } from "./action-seen.ts";
 import { dayTold } from "./due.ts";
 import { heldGiven, heldSaid, holdingFields } from "./holding.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -65,26 +65,26 @@ export const entryKind = ({ is, stage }: Pick<Entry, "is" | "stage">): View =>
       : said(codeWord("action-keeping", stage as "denial"));
 /** A letter in a line, by its day and what it is, wherever one is named or chosen. */
 export const entryInLine = (entry: Entry): View => line(dayTold(entry.at as never), entryKind(entry));
-export const entriesOf = ({ readings }: Pick<ActionView, "readings">): readonly Entry[] =>
+export const entriesOf = ({ readings }: Pick<Lettered, "readings">): readonly Entry[] =>
   valueOf(readings.letters)?.given.items ?? [];
 /** The letters that stand and are of one kind, as choices. */
-export const lettersToChoose = (view: ActionView, keeps: (entry: Entry) => boolean) =>
+export const lettersToChoose = (view: Pick<Lettered, "readings">, keeps: (entry: Entry) => boolean) =>
   entriesOf(view)
     .filter((entry) => entry.stands && keeps(entry))
     .map((entry) => ({ value: String(entry.entry), words: entryInLine(entry) }));
 /** That some letters may be missing among those to choose from, since not all of them are on this page. */
-export const lettersCut = ({ memory, readings }: ActionView): View | null =>
+export const lettersCut = ({ memory, readings }: Lettered): View | null =>
   memory.lettersOn.length > 0 || valueOf(readings.letters)?.given.next != null
     ? small(said("screen.project.choices-part"))
     : null;
 
 export const documentIn =
-  ({ readings }: Pick<ActionView, "readings">) =>
+  ({ readings }: Pick<Lettered, "readings">) =>
   (id: string): Reading<Answer<"heldDocument">> | undefined =>
     valueOf(readings.letters)?.more[`document:${id}`];
 
 /** A question that an action carries, by its words where they are known here. */
-export const questionNamed = ({ readings }: Pick<ActionView, "readings">, id: string): View => {
+export const questionNamed = ({ readings }: Seen, id: string): View => {
   const words = valueOf(valueOf(readings.whole)?.more[`question:${id}`])?.words;
   const shown = words === undefined ? said("screen.find.kind-question") : written(words);
   return thing({ kind: "question", id, name: shown, card: [shown, said("screen.find.kind-question")] });
