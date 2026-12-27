@@ -24,3 +24,8 @@
 - second reader DONE 7a8cce4cf: 1081 READY; land6.sh, main chain's ready PRs first
 - like-1 DONE f327eb6db (paper-1.md); like-1-read STARTED -> p19/b8-like/read-1.md; then: folds/key to Arch, like-2 (units 3, 4). 1081 lands by yield6.sh after 1060. Fault: question-reading/test/workers/world.ts:436 passes 3 args to registerEntitiesExpunged (takes 4): mend in the next PR
 - held DONE b2d08bfd4 (p19/b8-held/paper.md); held-read STARTED -> read.md, arch.md, question.md (xq8p37, uneven use of an allowed discretion) not raised yet
+- like-1-read DONE 25267ad9f; arch-1.md sent to Arch; like-2 (units 3, 4) STARTED on sm-b8-like -> paper-2.md
+- FLAW raised on substrate/obligations Occurrence (in force asked at the day of reading, not of the act); force STARTED sm-b8-force -> p19/b8-force
+- Arch 11:58: all folds of like cases + held-to at once, when units 3, 4 and held-to are read: ONE page (p19/b8-like/arch-all.md) with every ask; say which new rule contradicts a settled entry
+- boxes DONE 1085 (nh1ktdvhv; raised n2tx4f6wq on found/images cleanDocument); boxes-read STARTED: blind reading + mends n2tx4f6wq -> p19/b8-boxes/read.md; then land with nh1ktdvhv,n2tx4f6wq
+- held-read DONE a3797bbbc; arch.md final (p19/b8-held/arch.md), not Bob's; joins arch-all when units 3, 4 are read. In a merge of the two branches keep sm-b8-held's owed/held-to.md. Flaw againstOfficeStated to raise (arch.md s8)
