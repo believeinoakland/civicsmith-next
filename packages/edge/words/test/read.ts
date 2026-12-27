@@ -4,9 +4,11 @@
 
 import type { VocabularyName } from "../contract.ts";
 
-/** The packages whose codes are told as another's that stands above them, so that its vocabularies have their words. */
+/** The packages whose codes are told as another's that stands above them: its vocabularies have their words, and its ops
+ *  and kinds of item are those that refuse with them and say them. */
 export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/case-check-forms": "slice/case-checks",
+  "substrate/organisation-forms": "substrate/organisations",
 };
 
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
@@ -442,8 +444,10 @@ export const READ_AS: Readonly<
     ],
     refusal: ["ArgumentsMalformed", "DateMalformed", "TextMalformed", "VocabularyUnknown"],
   },
-  "substrate/organisations": {
+  "substrate/organisation-forms": {
     "civil-time": ["ValidityAsked"],
+  },
+  "substrate/organisations": {
     people: ["Binding"],
   },
   "substrate/time": {
