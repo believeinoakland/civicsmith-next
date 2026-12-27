@@ -147,6 +147,7 @@ test("of a rule whose answers are withheld the page tells no outcome, no reading
     );
   assert.ok(beside([]).says("screen.matter.effect"));
   assert.equal(beside([{ norm: "STD-2", portion: "7.2" }]).text, beside([]).text);
+  assert.ok(!beside([{ norm: "STD-1", portion: "7.2" }]).says(codeWord("breach-effects", "none_recorded")));
 });
 
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
@@ -166,13 +167,17 @@ test("a rule that came to read otherwise while the page stood open says so, and 
   } as never);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(asked, ["read_determination"]);
-  const isTold = (reads: string, known: object) =>
-    matterOn({ norms: [norm(reads)] }, OWN, known).says("screen.matter.changed-while-open");
-  assert.deepEqual([isTold("undetermined", memory), isTold("followed", memory)], [false, true]);
-  const now = { opened: alsoKnown({ memory: memory as Memory }, isRead([norm("followed")]).determination as never) };
+  const readAs = (reads: string) => whole(isRead([norm(reads)]), namedByJudged([]));
+  const isTold = (judged: ReturnType<typeof readAs>, known: object) =>
+    matterOn({}, OWN, known, HARM, { judged }).says("screen.matter.changed-while-open");
+  assert.deepEqual([isTold(readAs("undetermined"), memory), isTold(readAs("followed"), memory)], [false, true]);
+  // After an act of their own the page is drawn once as it was before it, and then anew.
+  const drawnNow = readAs("undetermined");
+  const view = { address: { subject: "DETR-1" }, memory: { whole: [], ...memory }, readings: { judged: drawnNow } };
+  const now = { opened: alsoKnown(view as never, { norms: [norm("followed")] } as never) };
   assert.deepEqual(
-    ["undetermined", "followed", "not_followed"].map((reads) => isTold(reads, now)),
-    [false, false, true],
+    [drawnNow, readAs("followed"), readAs("not_followed"), readAs("undetermined")].map((one) => isTold(one, now)),
+    [false, false, true, true],
   );
 });
 

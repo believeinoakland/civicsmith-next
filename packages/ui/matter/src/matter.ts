@@ -51,9 +51,9 @@ import {
   space,
   valueIn,
 } from "./parts.ts";
-import { againstBy, publishedForm } from "./published-form.ts";
+import { publishedForm } from "./published-form.ts";
 import { ruleShown } from "./rule.ts";
-import { ruleKey } from "./rule-seen.ts";
+import { isWithheld, ruleKey } from "./rule-seen.ts";
 import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
 
 // ---- an act being set beside its rules ----
@@ -127,16 +127,16 @@ function made(view: MatterView): View {
 
 /** What is said of what came of it where the published form stands: that no harm is recorded, which is no zero, or
  *  whether all of it was put right. That a part is recorded under a rule tells that the rule wasn't followed. So where
- *  anything is withheld, that is said whatever stands under another rule, and of the parts only that the rules in the form
- *  have none. */
+ *  anything is withheld, that is said whatever stands under such a rule, and of the parts only that the rules told to the
+ *  reader have none. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:m3nb22 — A count is a disclosure
 const effectOf = (view: MatterView, { judged }: Known): View =>
   state(harmOn(view), ({ harm: { addressed, parts } }) => {
-    const against = judged.norms.filter((one) => againstBy(judged, one) !== null).map(ruleKey);
+    const told = judged.norms.filter((one) => !isWithheld(one)).map(ruleKey);
     const own = !judged.withheld
       ? parts
-      : parts.filter(({ norm, portion }) => norm !== null && against.includes(ruleKey({ norm, portion })));
+      : parts.filter(({ norm, portion }) => norm !== null && told.includes(ruleKey({ norm, portion })));
     return sentences(
       own.length === 0
         ? said(codeWord("breach-effects", "none_recorded"))
