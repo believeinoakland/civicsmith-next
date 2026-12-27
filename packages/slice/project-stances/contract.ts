@@ -880,7 +880,7 @@ export const standOn: Op<
  *  settles the causes they were shown, and any other stays to be looked at.
  *
  *  Nothing is weighed against it: no strength, bar, hunch, gap or other project's conclusion. A version that has as
- *  evidence what is now held as a hunch is refused, and so are words that say that somebody broke a rule, in the
+ *  evidence what is now held as a hunch is refused, and so are words that say that somebody broke a rule or followed it, in the
  *  version, in what would overturn it or in the comment (`judgeConclusionWords` of `slice/citing`), before a version of
  *  the member's own is accepted. Whether a rule was followed is asked of no member: Civicsmith states it in a
  *  determination. `againstOffice` is read by nobody and kept nowhere: it may be left out, and goes once nothing sends

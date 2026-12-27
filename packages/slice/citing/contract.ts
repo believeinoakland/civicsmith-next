@@ -573,8 +573,9 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
  *  by whom, when and why; the mark of a machine's draft; for one that was suggested, its proposal, the run that
  *  made it, `null` where there is none or the caller may not learn of its project, and how a member took it up,
  *  `null` while none has; whether a leg was left behind, here or in a version it comes from, because its author
- *  might not see it, which is said to everybody alike, since the account may read stronger for it; and the digest by
- *  which a project pins it. */
+ *  might not see it, which is said to everybody alike, since the account may read stronger for it; the digest by
+ *  which a project pins it; and the words of its claim and its sets of reasons for which nobody can conclude on it as
+ *  the call reads it, none where nothing stands in the way (rule: words that accuse). */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
@@ -601,6 +602,7 @@ export type VersionListed = {
   } | null;
   readonly legLeftBehind: boolean;
   readonly digest: Sha256Hex;
+  readonly accuses: readonly { readonly in: "claim" | "reasons"; readonly words: string }[];
 };
 
 /** Takes a question, a position (or `null`) and a limit, and answers its versions, newest first, hidden and rejected
@@ -649,7 +651,8 @@ export type VersionLegless = "version_legless";
  *  what this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of
  *  reasons, why they are grouped otherwise than there, or `null` where they are not, the mark of a machine's draft,
  *  and whether something limited is cited knowingly, not said where it is left out; and writes the version, at
- *  `considering`. It is frozen from then on, and a member who would change it writes another. Each leg comes as it
+ *  `considering`. It is frozen from then on, and a member who would change it writes another. Words that say whether a
+ *  rule was followed are told (`accuses`) and not refused. Each leg comes as it
  *  stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a hunch, or
  *  withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
  *  machine's version becomes this member's, its role with it. What it takes word for word of what a machine drafted
@@ -1116,16 +1119,16 @@ export type LensUntold = "lens_untold";
 // their own, each with its evidence; what should be done is an action.
 //
 // Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
-// violated, broke or failed to follow a rule (`accusingUnlessGiven` of `found/rule-questions`), by the words of the
-// team's language; where none are held for it nothing is found. It is so whoever drafted them, and whether they are put
+// violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
+// `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so whoever drafted them, and whether they are put
 // as a fact, a denial or a question.
 //
 //   words                                                    judged
 //   the claim of the version concluded on, and the name and  yes
 //     the statement of each of its sets of reasons
 //   what would overturn it                                   yes
-//   what is said beside it in the same act: a project's      yes
-//     comment, and how the two sides of a conflict differ or
+//   what is said beside it in the same act: a project's      yes: nobody can change them afterwards, and a case may
+//     comment, and how the two sides of a conflict differ or   print them
 //     why one is wrong
 //   the question itself, which asks and says nothing         no
 //   a version's description, a note on a leg, a hunch, and   no: they are thinking, and no part of a conclusion
@@ -1134,20 +1137,25 @@ export type LensUntold = "lens_untold";
 // So whatever of a conclusion a case states is judged here as the case judges it (`words_accuse` of
 // `slice/case-judging`), but that the case is asked once more, over what it quotes itself.
 //
-// Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in a passage
-// that a leg of the version cites, of either role, as the call reads it. A member's own account is no such passage,
-// since "I saw them break the rule" is a member's word wherever it stands; nor is what another question, a calculation, a
-// connection or another case says. Where a leg is on a rule or a duty, whose words aren't read here, is withheld from
-// the caller, or is on a passage whose words can't all be read, it can't be told whether the words stand there, and no
-// quotation is held against the member.
+// Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in what a leg
+// of the version cites, of either role, as the call reads it: a passage of a document, or a portion of a law, a policy
+// or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none, since "I saw them break
+// the rule" is a member's word wherever it stands; nor does anything whose words can't be read, or that is withheld from
+// the caller, of which the refusal tells nothing. It is never let pass in doubt: the case would refuse the same words
+// later. Whoever quotes truly cites the passage itself, or leaves the conclusion to somebody who sees it.
+//
+// Rule: nobody is left with a version that can't be concluded on. A version is frozen once written, and writing one is
+// thinking, so it is never refused for its words. But each version tells whoever reads it which of them stand in the way
+// (`VersionListed.accuses`), in the answer of the very act that writes it. Another is then written from it
+// (`writeVersion`, `derivedFrom`) with its legs and other words, by any member who may write one, and concluded on.
 
 /** Which words of a conclusion accuse: the claim; the name or the statement of a set of reasons; what would overturn it;
  *  or what is said beside it. */
 export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
-/** Words of the conclusion say that somebody broke a rule (rule: words that accuse). For each such stretch, in the order
- *  of `AccusingIn`, two facts tell it: `in`, which words they are in, and `words`, themselves. The member says what
- *  happened instead, quotes a document that says it, or leaves it to Civicsmith's statement; a claim is changed by
- *  writing another version. */
+/** Words of the conclusion say that somebody broke a rule or followed it (rule: words that accuse). For each such
+ *  stretch, in the order of `AccusingIn`, two facts tell it: `in`, which words they are in, and `words`, themselves. The
+ *  member says what happened instead, or quotes a cited document that says it; whether the rule was followed is
+ *  Civicsmith's own statement, in a determination. A claim is changed by writing another version. */
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
 // canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
 export type WordsAccuse = "words_accuse";

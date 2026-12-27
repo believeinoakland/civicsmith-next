@@ -887,6 +887,21 @@ export const conclusionRead: (
   question: HeldQuestion,
 ) => Promise<OwnConclusion> = conclusionReadImpl;
 
+/** Takes the handle, the call's context and what legs name, and returns, at once, the words of others that these legs
+ *  give, each text by itself, in the order of the legs: of a passage of a document its words, as they are shown with the
+ *  piece (`contentNamed` of `slice/content`); of a portion of a law, policy or standard the document's own words there.
+ *  They are the texts a case quotes of the same legs. Nothing comes of any other: a document or a standard named whole,
+ *  which a case quotes nothing of; a passage whose words aren't held or are kept from the call; a member's own account,
+ *  which nobody else says; an occurrence, a calculation, a connection, a question, or another case. Nor is it told that
+ *  one was passed over. */
+// canon:gmhdxy — Everything a conclusion rests on must be presentable
+// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+export declare const wordsCited: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  targets: readonly LegTarget[],
+) => readonly string[];
+
 /** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
 // canon:bce683 — A machine may only add a suggested version

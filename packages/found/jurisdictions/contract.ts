@@ -631,7 +631,12 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  or digit right before or after it, and only outside quotation marks, which is for the reader to see
  *  (`accusingWords` of `found/rule-questions`, which is the one that others ask). A match says that the words are there,
  *  whoever they are said of, a denial or a question among them; that nothing matches says of no text that it accuses
- *  nobody. */
+ *  nobody.
+ *
+ *  And one more, `UNMEASURED` too, says of somebody that they followed a rule (`followed_words`): matched as those are,
+ *  by the same reader, which gives both alike. Each such word stands beside the name of a rule, a duty or the law, since
+ *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one. A language may lack this kind
+ *  and have the other. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar

@@ -629,7 +629,8 @@ export type StatedCheck =
   /** The list isn't one that Civicsmith shipped, as far as is known here (`ruleListKnown`). */
   // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
   | "list_not_ours"
-  /** Words that a member wrote say that somebody violated, broke or failed to follow a rule (`accusingWords`): in the
+  /** Words that a member wrote say that somebody violated, broke or failed to follow a rule, or that they followed one
+   *  (`accusingUnlessGiven`): in the
    *  title, whom the case is addressed to and for what, the area, a finding's claim, falsifier or a ground's statement, a
    *  member's form of a finding against an office, a sentence however it is stated, an exclusion, a reason, a stake, a tie, the publisher's words on a contradiction, a
    *  comment by a member, a calculation's question, terms or disclosure, an outward act, an item of the timeline,

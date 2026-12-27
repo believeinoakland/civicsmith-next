@@ -964,7 +964,7 @@ export type KindUnfit = "kind_unfit";
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A question
  *  reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation against an
  *  act says which side says what had to be done and which what was done, and nothing of whether it was: the evidence
- *  decides that in a determination. Words that say that somebody broke a rule are refused (`words_accuse`), in what
+ *  decides that in a determination. Words that say that somebody broke a rule or followed it are refused (`words_accuse`), in what
  *  `turnedOut` says of the two sides too. `againstOffice` is read by nobody and kept nowhere: it may be left out, and
  *  goes once nothing sends it. A wrong subject is reported on that document's resolutions just after, as the
  *  member's, with the claim concluded as the reason, or, where that begins with a web address, which nothing could cut

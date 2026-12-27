@@ -456,8 +456,9 @@ export type NotNamedInCase = "not_named_in_case";
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NoStanding = "no_standing";
 
-/** Takes the handle and an edition, and returns whom it names that a response can be from as its subject: each office a
- *  finding is against, and each person it names, in its own words, once each. It is no list of parties:
+/** Takes the handle and an edition, and returns whom it names that a response can be from as its subject: each office
+ *  whose act the case sets beside a rule, whatever was stated of it, or that a finding is against, and each person it
+ *  names, in its own words, once each. It is no list of parties:
  *  `NotNamedInCase` goes by the whole text. It asks for no caller, since a published case is public, so that
  *  `slice/docket-inbox` tells a stranger and a member the same by it. It waits for nothing. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
