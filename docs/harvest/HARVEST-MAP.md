@@ -1874,6 +1874,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1007** [Sixteen slices hand on that something read in a letter was removed](rulings/1007.md). 27 December, a session, under Bob's delegation
 - **1008** [Every open vote says who began it, why and who has voted, and whoever it is about votes too](rulings/1008.md). 27 December, a session, under Bob's delegation
 - **1009** [A PDF made to keep the reader at work, or to fill its memory, is read within bounds and says what it didn't come to](rulings/1009.md). 27 December, a session, under Bob's delegation
+- **1010** [An escalation ends as restored by a cure alone, and a new determination of the same act can only show that there was no breach; and `slice/norm-answers` has its entry in the canon](rulings/1010.md). 27 December, a session, under Bob's delegation
+- **1011** [A records law says what it rests on, and a kind of action what its place calls it](rulings/1011.md). 27 December, a session, under Bob's delegation
+- **1012** [An imported edition is read as its publisher laid it out, with what each finding rests on](rulings/1012.md). 27 December, a session, under Bob's delegation
+- **1013** [Whether a policy or a standard binds a body is undetermined where nothing is recorded](rulings/1013.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

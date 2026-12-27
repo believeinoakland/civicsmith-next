@@ -184,7 +184,7 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], at: At): St
   if (read === null) return null;
   const { restsOn } = read;
   // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
-  const isUnsure = read.answer === "benchmark" && restsOn.some(isAnotherDays);
+  const isUnsure = (read.answer === "benchmark" || isUnrecorded(read)) && restsOn.some(isAnotherDays);
   const answer = isUnsure ? "undetermined" : read.answer;
   const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
@@ -222,9 +222,12 @@ function bindingUnder(
   );
   if (answers.length < read.length) return null;
   const said = (answer: Binding["answer"]) => answers.find((one) => one.answer === answer);
+  const untold = answers.find((one) => one.answer === "undetermined" && !isUnrecorded(one));
   const other = answers.find(({ restsOn }) => restsOn.some(isAnotherDays));
-  return said("binds") ?? said("undetermined") ?? other ?? said("benchmark") ?? null;
+  return said("binds") ?? untold ?? other ?? said("benchmark") ?? said("undetermined") ?? null;
 }
+/** Whether nothing recorded puts a norm in force for the body on the day asked about, which its basis then says. */
+const isUnrecorded = (one: Binding): boolean => one.answer === "undetermined" && one.why === "not_recorded";
 /** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
  *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
 const isAnotherDays = (basis: BindingBasis): boolean =>
@@ -234,7 +237,7 @@ const isAnotherDays = (basis: BindingBasis): boolean =>
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
 function becauseOf(making: Making, binding: Binding): string {
   const rests = binding.restsOn.map((basis) => basisWords(making, basis));
-  const why = binding.answer === "undetermined" ? [BINDING_UNTOLD[binding.why]] : [];
+  const why = binding.answer === "undetermined" && binding.why !== "not_recorded" ? [BINDING_UNTOLD[binding.why]] : [];
   return [...new Set([...why, ...rests])].join("; ");
 }
 function basisWords(making: Making, basis: BindingBasis): string {

@@ -688,10 +688,13 @@ export const Cases = casesObject({
       await asked(own, "first");
       await does("correct_office", { office: former, to: board });
       for (const id of [former, board]) assert.equal(await measured(own, "first", id), "office_duty_unnamed");
-      // For another office it is a benchmark, which is never what that office had to do, cited by a passage alone too.
+      // Whether it binds another office is not recorded, so it may be. Declared a benchmark for that office it is never
+      // what it had to do, cited by a passage alone too.
       // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-      for (const question of [own, whose])
-        assert.equal(await measured(question, "first", attorney), "office_duty_benchmark");
+      const others = async () => [await measured(own, "first", attorney), await measured(whose, "first", attorney)];
+      assert.deepEqual(await others(), ["office_duty_unnamed", "office_duty_unnamed"]);
+      await does("declare_norm_benchmark", { norm: policy, body: attorney, reason: "We compare by it." });
+      assert.deepEqual(await others(), ["office_duty_benchmark", "office_duty_benchmark"]);
       assert.equal(await measured(whose, "first", board), "office_duty_unnamed");
     },
 
