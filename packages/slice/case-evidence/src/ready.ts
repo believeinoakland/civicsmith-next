@@ -10,6 +10,7 @@ import {
 import { documentFacts } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { isTeamsCopy } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow, sealedOriginal } from "@civicsmith/slice-case-facts";
 import { originalSeal } from "@civicsmith/slice-renditions";
@@ -50,7 +51,7 @@ const toldOf = (one: Material): Told => ({
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 async function askFor(state: State, ctx: CallContext, project: string, one: Material, days: readonly CaseDay[]) {
-  const { attesting, ops } = state.given;
+  const { attesting, ops, provenance } = state.given;
   const lacks = (what: C.Lacking) => one.confirmed.lacking.includes(what);
   const isToday = days.includes(dayOf(state.instant()));
   const ended = dayEnds(state);
@@ -63,7 +64,10 @@ async function askFor(state: State, ctx: CallContext, project: string, one: Mate
     else if (isWanted) await call(ops, ctx, requestArchiveSave, { capture: one.own });
   }
   let due: Instant | null = null;
-  if (lacks("timestamp")) {
+  // Over the team's own copy of a letter none is ever asked for, so none is promised: it is lacking, and acknowledged.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  const isCopy = !one.sealed && isTeamsCopy(provenance, one.material, one.own);
+  if (lacks("timestamp") && !isCopy) {
     const { timestamps } = one.source;
     if (!one.sealed && (timestamps === "day_end" || (timestamps === "any" && isToday))) {
       const owed = await oweDayEndTimestamp(attesting, ctx, one.own);

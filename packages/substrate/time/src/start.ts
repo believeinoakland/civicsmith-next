@@ -15,7 +15,7 @@ import {
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { RegistrationRefused, Time, TimeStart } from "../contract.ts";
-import { askForDateRun, datedFactsForRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
+import { askForDateRun, datedFactsForRun, datesRemovedRun, markStaleRun, recordDatedFactsRun } from "./dated-facts.ts";
 import * as D from "./declare.ts";
 import {
   addParticipantRun,
@@ -109,6 +109,7 @@ export function startTime(
     provide(D.askForDate, askForDateRun),
     provide(D.markDatedFactsStale, markStaleRun),
     provide(D.datedFactsFor, datedFactsForRun),
+    provide(D.datesRemoved, datesRemovedRun),
     provide(D.holdEvent, holdEventRun),
     provide(D.holdEventFound, holdEventFoundRun),
     provide(D.attest, attestRun),

@@ -13,6 +13,7 @@ import {
   passagesIn,
   said,
   signaturesHeld,
+  staysSlot,
   thingsOf,
   versionsHeld,
 } from "./held.ts";
@@ -59,9 +60,20 @@ function drawnFrom(state: State, text: string): readonly Drawn[] {
   }));
   const fills = versions.flatMap(({ version, fills }) =>
     fills.flatMap((one) =>
-      [...wordsIn(one), ...[...thingsOf(one), ...one.through].map((thing) => ["thing", thing] as const)].map(
-        ([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named],
-      ),
+      [
+        ...wordsIn(one),
+        ...[...thingsOf(one), ...passagesIn(one), ...one.through].map((thing) => ["thing", thing] as const),
+      ].map(([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named]),
+    ),
+  );
+  // What stays of a blank that was emptied for another's sake goes with its own document.
+  const stays = versions.flatMap(({ version }) =>
+    fillsKept(state, version).flatMap(({ blank, passages }) =>
+      passages.flatMap(({ place, of }): readonly Drawn[] => {
+        const slot = staysSlot(blank, place);
+        const isHeld = (said(state, version.act, slot)?.words ?? null) !== null;
+        return isHeld ? of.map((document) => [version.act, slot, "passage", document]) : [];
+      }),
     ),
   );
   // A file holds the words of its version whole, so what filled a blank of that stands in the file too.
@@ -76,7 +88,7 @@ function drawnFrom(state: State, text: string): readonly Drawn[] {
   const signatures = signaturesHeld(state, text).flatMap(({ act, document }): readonly Drawn[] =>
     document === null ? [] : [[act, "document", "thing", document]],
   );
-  return [...fills, ...files, ...signatures];
+  return [...fills, ...stays, ...files, ...signatures];
 }
 
 export function derive(state: State, tx: Transaction, text: string): void {

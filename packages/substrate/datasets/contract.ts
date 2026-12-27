@@ -15,7 +15,10 @@
 // which rests on what the caller sees: a table's document, or what `TableUnknown` says of a frozen table of uses; every
 // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
 // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
-// by a position.
+// by a position. The same holds for everybody of a declaration read in a document since deleted, or in a file of it that
+// has given way since to a copy without a passage (`readBefore` of `kernel/passages`), and of a standing read there, from
+// the commit in which it was: what is declared or said from the copy counts as any other, and a table whose cells the
+// copy has too is seen by that declaration.
 //
 // Rule: which of two tables is the later. Two tables with one vintage key and period are states of the same data, and
 // one supersedes the other only where the dates that their documents state of themselves put it after
@@ -77,7 +80,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DespiteHold, LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type {
+  DespiteHold,
+  LimitAsked,
+  OutsideReader,
+  RemovedNote,
+  RestingReader,
+  StandsOutside,
+} from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -120,6 +130,7 @@ import {
   spotCheck as spotCheckImpl,
   stateTableData as stateTableDataImpl,
   tablesHeld as tablesHeldImpl,
+  tablesRemoved as tablesRemovedImpl,
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
 } from "./src/declare.ts";
@@ -259,8 +270,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
  *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
- *  was read of a document goes once that is expunged, a table's rows and its key with the last document they were read
- *  from; provides every op below; and returns the
+ *  was read of a document goes once that is expunged, or in a file of it once that gave way, a table's rows and its key
+ *  with the last declaration of it that was read elsewhere, or in the copy; provides every op below; and returns the
  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
  *  `substrate/analysis`' `startAnalysis`. */
@@ -315,11 +326,12 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
- *  has said it, nor the first where the source says it row by row. `membersOnly` says that the table's words are kept from
- *  the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept inside the
- *  team), and money keeps those of its facts so too. Money's slot names a table and a binding by this package's own keys
- *  (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses to money as the
- *  decimal form of the row number its sheet gave it. */
+ *  has said it, nor the first where the source says it row by row; and what went of the first is told as money's slot
+ *  takes it (`standingRemoved`, as of the parties that a fact joins). `membersOnly` says that the table's words are
+ *  kept from the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept
+ *  inside the team), and money keeps those of its facts so too. Money's slot names a table and a binding by this
+ *  package's own keys (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses
+ *  to money as the decimal form of the row number its sheet gave it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
@@ -347,9 +359,9 @@ export type TableSource = { readonly passage: CitedPassage; readonly at: Instant
  *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
  *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
  *  internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no
- *  longer held among them, so that
- *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
- *  shows none of it to anybody. */
+ *  longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of
+ *  `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was
+ *  read from; whoever asks so shows none of it to anybody. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
 /** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
@@ -600,7 +612,11 @@ export type TableLeftOut = {
  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
  *  none), a frozen table of uses having none of the three; the project it names as its focus; who declared it and
- *  when. */
+ *  when. `standingRemoved` tells whoever may see a letter that something it said of how settled the data is went, a
+ *  passage of the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that `standing` is
+ *  what is left: till somebody says something later. It is empty for anybody else, for a caller that any of the
+ *  letter's words are kept from, and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -618,6 +634,7 @@ export type Table = {
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
   readonly standing: TableStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly resolution: TableResolution;
   readonly sourceDate: SourceDate | null;
   readonly focus: Id<string> | null;
@@ -766,6 +783,18 @@ export const tablesHeld: Op<
   ArgumentsMalformed | PositionMalformed | NotASession,
   "look"
 > = tablesHeldImpl;
+
+/** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
+ *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table
+ *  of uses, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
+ *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const tablesRemoved: Op<
+  { readonly document: string },
+  { readonly removed: readonly RemovedNote[] },
+  ArgumentsMalformed | DocumentUnknown,
+  "look"
+> = tablesRemovedImpl;
 
 /** Which version of a dataset is valid on a date: the table, or undetermined with why (no version's vintage settles
  *  the date, two do, or a vintage's bound is not stated) and the versions read. Never the latest by default. */
@@ -1353,8 +1382,9 @@ export type SeenThrough = {
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
  *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
- *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged
- *  is among them, so that `substrate/analysis` can tell who could see what went. Internal: it applies no sight. */
+ *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged,
+ *  or whose file gave way, is among them, so that `substrate/analysis` can tell who could see what went. Internal: it
+ *  applies no sight. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const countedThrough: (
   datasets: Datasets,

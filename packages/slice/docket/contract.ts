@@ -828,6 +828,7 @@ export type FilingSeen = Branded<string, "FilingSeen">;
  *  it and when; how it stands, and what keeps it from being placed; the documents that are public there and that a member opens with
  *  this one, to say of all of them together whether a whole standard is in them (`saySoldText` of `slice/renditions`),
  *  or, of the team's, of each by itself, none where nobody has to look at another, and none that the call may not see;
+ *  the mark of those public there that nobody can open, `null` for none, which that word is given with (`lacking`);
  *  what is told of that look (`LookTold`); the day its sender withdrew it, where a withdrawal
  *  stands, else `null`; whether it can't be told whether they did (rule: whether its sender withdrew a response), and
  *  `false` for anything but a response; whether the same document was sent as a response to the same case before and
@@ -853,6 +854,7 @@ export type FilingShown = {
   readonly stands: FilingStands;
   readonly bars: readonly PlacingBar[];
   readonly lookWith: readonly Id<string>[];
+  readonly lookLacking: Sha256Hex | null;
   readonly lookTold: readonly LookTold[];
   readonly withdrawn: EntryDay | null;
   readonly senderUntold: boolean;
@@ -1175,14 +1177,15 @@ export const receiptFits: (docket: Docket, ctx: CallContext, weighed: WeighedToP
  *  case would hold the document to the passages relied on, for what the team published of it already too; and `whole`,
  *  whether a whole copy of one is in it, or by a member's word is made up with what its sender has there. Each is `null`
  *  where it can't be told and no member's word answers, and `lookWith` then names what is opened with it, of what the
- *  sender has there, or, once a team's own file is answered for, of what the team published of the case; `lacking` says that something public there is left
- *  out, since nobody can open it. The first two are `false` where the team never held such a standard. */
+ *  sender has there, or, once a team's own file is answered for, of what the team published of the case; `lacking` is the
+ *  mark of what is public there and left out, since nobody can open it, the same for the same files, `null` for nothing.
+ *  The first two are `false` where the team never held such a standard. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type SoldTextKnown = {
   readonly heldBack: boolean | null;
   readonly whole: boolean | null;
   readonly lookWith: readonly Id<string>[];
-  readonly lacking: boolean;
+  readonly lacking: Sha256Hex | null;
 };
 
 /** Takes documents that are held, each with whether its own file would go, or a copy of it, and with whose it is: the
@@ -1215,8 +1218,8 @@ export const registerSoldTexts: (docket: Docket, reads: SoldTextReader) => Outco
  *  - `each_alone`: a word is wanted on each file of `lookWith` by itself, and none on this one;
  *  - `one_not_yours`: another file is to be opened too, public there, which the call may not see in the record, so that
  *    its word can't answer: a member who may see them all gives it. Which file it is isn't told;
- *  - `one_nobodys`: another file of theirs is public there that nobody can open now, so the word is of the others, and one
- *    given before that went out of use doesn't answer. */
+ *  - `one_nobodys`: another file of theirs is public there that nobody can open now, so the word is of the others, given
+ *    with `lookLacking`, and none that was given without just the same files answers. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LookTold = "said_before" | "each_alone" | "one_not_yours" | "one_nobodys";

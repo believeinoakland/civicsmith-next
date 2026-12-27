@@ -32,6 +32,7 @@ export const CALENDAR_READINGS: OwnerReadings = Object.freeze({
     [RAISED.name]: SAYS_NOTHING,
     [SCANNED.name]: SAYS_NOTHING,
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

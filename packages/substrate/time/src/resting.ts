@@ -14,7 +14,7 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { EventId, Time } from "../contract.ts";
-import { standing } from "./events.ts";
+import { isOutdated, standing } from "./events.ts";
 import { json, text } from "./shapes.ts";
 import { TimeState } from "./state.ts";
 import { ALIAS, ATTESTATION, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -34,10 +34,11 @@ class Outside {
     this.#document = documentOutside(state.record, asked);
   }
 
-  /** An attestation, by its form and what it cites. One whose document was purged is seen by nobody. */
+  /** An attestation, by its form and what it cites. One whose document was purged, or that
+   *  was read in a file that gave way, is seen by nobody. */
   attestation(row: Row): StandsOutside {
     if (row.form !== "dated_fact") return "apart";
-    if (row.fact_document === null) return "hidden";
+    if (row.fact_document === null || isOutdated(this.#state, row)) return "hidden";
     const cited = [text(row.fact_document)];
     if (row.passage !== null) cited.push(json<CitedPassage>(row.passage).document);
     return outsideTogether(cited.map((document) => this.#document(document as Id<string>)));
@@ -47,7 +48,7 @@ class Outside {
   seen(event: string): StandsOutside {
     const by = this.#state
       .rows(
-        sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
+        sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event}`,
       )
       .map((row) => this.attestation(row));
     if (by.length === 0) return "apart";
@@ -62,7 +63,7 @@ class Outside {
     const seen = this.seen(event);
     if (seen !== "apart") return seen;
     const parts = this.#state.rows(
-      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event}) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
+      sql`SELECT p.names, a.form, a.passage, f.document AS fact_document, a.made_at FROM (SELECT attestation, target AS names FROM ${CONCERN} WHERE event = ${event} UNION ALL SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} AND part <> 'kind' UNION ALL SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event}) p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact`,
     );
     const lost = parts.some((part) => {
       const stated = this.attestation(part);
@@ -89,7 +90,7 @@ export function eventsOutside(time: Time, asked: LimitAsked): (event: Id<string>
   const outside = new Outside(state, asked);
   return (id) => {
     const [part] = state.rows(
-      sql`SELECT a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.id = ${id}`,
+      sql`SELECT a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.id = ${id}`,
     );
     if (part !== undefined) return outside.attestation(part);
     const [act] = state.rows(sql`SELECT event FROM ${ALIAS} WHERE act = ${id}`);
@@ -126,11 +127,11 @@ export function eventsResting(time: Time): RestingReader {
     for (const event of new Set([...attested, ...naming]))
       if (outside.event(event) === "loses") kept.push({ id: event as Id<string>, on: LEFT_BEHIND });
     for (const part of state.rows(
-      sql`SELECT p.id, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.attestation IN (SELECT value FROM json_each(${citing}))`,
+      sql`SELECT p.id, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.attestation IN (SELECT value FROM json_each(${citing}))`,
     ))
       kept.push({ id: text(part.id) as Id<string>, on: [outside.attestation(part)] });
     for (const relation of state.rows(
-      sql`SELECT r.id, r.from_event, r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.attestation IN (SELECT value FROM json_each(${citing})) OR r.from_event IN (SELECT value FROM json_each(${going})) OR r.to_event IN (SELECT value FROM json_each(${going})))`,
+      sql`SELECT r.id, r.from_event, r.to_event, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND (r.attestation IN (SELECT value FROM json_each(${citing})) OR r.from_event IN (SELECT value FROM json_each(${going})) OR r.to_event IN (SELECT value FROM json_each(${going})))`,
     )) {
       const stated = outside.attestation(relation);
       const ends = [relation.from_event, relation.to_event].map((end) => outside.seen(text(end)));

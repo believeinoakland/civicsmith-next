@@ -121,7 +121,11 @@ test("what was sent before a stop is found among its owner's open ones by its co
   const isOurs = (_id: string, by: string | null) => by === "ai:ours";
   assert.deepEqual(step.same(listed, sent, RUN, isOurs), { as: { proposal: "new" } });
   assert.equal(step.same(listed.slice(2), sent, RUN, isOurs), null);
-  assert.deepEqual(step.args(sent, RUN), { request: null, after: null, limit: 200 });
+  const asked = (proposal: object) => step.args({ request: null, proposal: { ...sent.proposal, ...proposal } }, RUN);
+  const none = { request: null, after: null, limit: 200, question: null };
+  assert.deepEqual(asked({}), none);
+  assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1"] } }), { ...none, question: "Q-1" });
+  assert.deepEqual(asked({ place: { on: "questions", questions: ["Q-1", "Q-2"] } }), none);
 
   const option = opens("propose_option");
   const states = { plan: PLAN, why: "It is open." };

@@ -13,6 +13,7 @@ import type {
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
+import type { ProceedingFacet } from "@civicsmith/substrate-judgments";
 import type { Line, LineBasis } from "@civicsmith/substrate-organisations";
 import type { Event } from "@civicsmith/substrate-time";
 import {
@@ -26,6 +27,7 @@ import {
   identifier,
   itemClass,
   layout,
+  link,
   look,
   moment,
   type Phrase,
@@ -97,6 +99,26 @@ export const ELSEWHERE = {
   spotChecks: "/app/help/spot-checks",
   standards: "/app/standard",
 } as const;
+
+// ---- what went ----
+
+/** A day written out within a sentence, in the member's language. */
+export const writtenOut = (day: string, language: string): string =>
+  new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(day));
+/** That something read in a letter was removed, beside what may lack it: a line for each letter, which leads to it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const removedSaid = (removed: ProceedingFacet["removed"], language: string): View | null =>
+  removed.length === 0
+    ? null
+    : layout(
+        "note",
+        ...removed.map(({ document, on }) =>
+          link(
+            screenOfDocument(document),
+            said({ key: "screen.subject.removed-from-letter", values: { day: writtenOut(on, language) } }),
+          ),
+        ),
+      );
 
 // ---- asking ----
 

@@ -504,6 +504,14 @@ export const ACTS = {
     "Choose the case this belongs to",
     "The draft becomes a next edition of that case, or a new one. Its readers lose their link.",
   ],
+  ask_to_sign: [
+    "Ask an owner to sign",
+    "The project's owners are asked to prepare this draft's case and sign it. You can take it back.",
+  ],
+  judge_thinking: [
+    "Save what tells of a source",
+    "What you say tells of no withheld source can be read wherever the project's thinking is opened. The rest stays back. You can judge again.",
+  ],
   start_case_draft: ["Start a draft", "A new draft begins. Nothing is published."],
   take_up_case_draft: ["Take this draft up again", "It goes on as it was. Nobody outside is invited to it."],
   take_up_drafting: ["Take this up", "The part is yours from now on."],
@@ -1417,6 +1425,18 @@ export const ACTS = {
     "Point out these sentences",
     "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
   ],
+  assemble_packet: [
+    "Prepare this packet",
+    "It is kept for a lawyer to review, and leaves only when somebody takes a copy of it out. Every earlier version stays as it was.",
+  ],
+  ask_for_theories: [
+    "Ask for theories a lawyer might weigh",
+    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+  ],
+  propose_theory: [
+    "Suggest this theory",
+    "It waits for a member, who decides whether it goes into a packet. It is for a lawyer to weigh, and no claim.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1430,6 +1450,14 @@ export const WARNED_ACTS = {
   expunge_from_assistant: [
     "Remove these words for good",
     "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  sign_case: [
+    "Sign and publish",
+    "Your signature stands on this edition, its findings and its evidence for good, and everybody can read it from now on. It can never be taken back: a correction is a new edition.",
+  ],
+  go_on_publishing: [
+    "Go on publishing",
+    "The rest of the files of the case you signed are carried, and once all are, everybody can read it for good. It can never be taken back: a correction is a new edition.",
   ],
   set_action_proposal_aside: [
     "Set this proposal aside",
@@ -1822,5 +1850,10 @@ export const WARNED_ACTS = {
   expunge_from_filings: [
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
+  expunge_from_packets: [
+    "Remove these words for good",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

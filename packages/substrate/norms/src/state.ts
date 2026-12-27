@@ -5,14 +5,15 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHeld, heldAndVisible, type MechanicalOperation } from "@civicsmith/kernel-record";
+import { passageStands, readBefore } from "@civicsmith/kernel-passages";
+import { bundleHeld, heldAndVisible, type MechanicalOperation, originalsOf } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { AsJson } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { isObject } from "./shapes.ts";
-import { NORM } from "./tables.ts";
+import { EXPUNGED, NORM } from "./tables.ts";
 
 /** One layer as it registered. */
 export type Layer = {
@@ -82,6 +83,11 @@ export class NormsState {
     return this.given.record;
   }
 
+  /** The tables by which norms follow what was expunged, and what gave way. */
+  get expunged() {
+    return EXPUNGED;
+  }
+
   taking(): MechanicalOperation {
     if (this.operation === null) throw new TypeError("norms: the core was not started");
     return this.operation;
@@ -89,6 +95,14 @@ export class NormsState {
 
   now(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsOf(this.given.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    return instantAt(Math.max(this.given.clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The present's year in UTC, which a new id carries. Ids are hints; nothing reads the year back out of one. */
@@ -125,6 +139,27 @@ export class NormsState {
     if (ctx === NO_SIGHT) return bundleHeld(this.given.record, document as Id<string>);
     const held = heldAndVisible(this.given.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle";
+  }
+
+  /** Whether the call may see a passage kept by a row made at that instant: it sees the document, and the passage was
+   *  read in the file that the document has now. Every read that rests on a passage asks this, and none the passage's
+   *  place first, since one that was emptied has none. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  seesPassage(ctx: Asker, one: CitedPassage, at: Instant): boolean {
+    return this.sees(ctx, one.document) && this.stands(one, at);
+  }
+
+  /** Whether a passage kept by a row made at that instant was read in the file its document has now, whoever may see it;
+   *  one emptied wasn't. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  stands(one: CitedPassage, at: Instant): boolean {
+    return passageStands(this.given.record, one as unknown as Parameters<typeof passageStands>[1], at);
+  }
+
+  /** Whether a file of the document gave way since that instant. */
+  wentBefore(document: Id<string>, at: Instant): boolean {
+    return readBefore(this.given.record, document, at);
   }
 
   /** Whether `substrate/time` answers the event to the call: it is held and the call may see what attests it. With
@@ -175,6 +210,13 @@ export class NormsState {
 
 /** The place in which a norm, a force or a relation was written, one added again since included (`src/expunged.ts`). */
 export const placeOf = (row: Row): number => Number(row.place ?? row.write_order);
+
+/** Before any file could give way: when a portion was held whose instant wasn't kept. */
+const UNDATED = instantAt(0, "millisecond");
+
+/** When a norm was declared, or a fact beside one recorded, by which a passage that its row keeps is told from one read
+ *  in a file that the document has now. */
+export const madeAt = (row: Row): Instant => (row.declared_at ?? row.at ?? UNDATED) as Instant;
 
 /** Whether the caller is a member acting in their own session: the only caller that declares, adopts, confirms or
  *  records. */

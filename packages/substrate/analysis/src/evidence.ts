@@ -1,6 +1,6 @@
 // What a calculation is named as measured evidence of: judged as it is made, kept with what sets each occurrence
 // running, and named again only to who may see that too.
-import { type Id, instantAt } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, type Transaction } from "@civicsmith/kernel-store";
 import { type OccurrenceRead, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
@@ -79,12 +79,12 @@ export function keepEvidence(
   }
 }
 
-/** Whether the call may see what set an occurrence running: an event, as obligations finds it, only where the call sees
- *  it named as concerning the one the obligation waits on. */
+/** Whether the call may see what set an occurrence running, as it was read at that instant: an event, as obligations
+ *  finds it, only where the call sees it named as concerning the one the obligation waits on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function startedSeen(state: AnalysisState, ctx: CallContext, started: Started | null): boolean {
+export function startedSeen(state: AnalysisState, ctx: CallContext, started: Started | null, at: Instant): boolean {
   if (started === null) return false;
-  if ("rests" in started) return restsSeen(state, ctx, started.rests);
+  if ("rests" in started) return restsSeen(state, ctx, started.rests, at);
   const event = eventOf(state.time, ctx, started.event);
   if (!event.ok) return false;
   const day = event.value.when === null ? null : lastDay(event.value.when);

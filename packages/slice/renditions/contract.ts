@@ -518,7 +518,7 @@ export type SoldTextWord = {
 };
 
 /** A document, the digest of its file, `null` for a source never captured, and the word that stands on that, or on that
- *  and the files asked of beside it together, `null` for none that the call is told of. */
+ *  and the files asked of beside it together, without the same `lacking`, `null` for none that the call is told of. */
 export type SoldTextSaid = {
   readonly document: Id<string>;
   readonly capture: Sha256Hex | null;
@@ -526,14 +526,14 @@ export type SoldTextSaid = {
 };
 
 /** Takes a document and those `beside` it, none for its file alone, and answers the word that stands on it, or on all of
- *  these together: one on several is none on any of them. It is told to members alone, and says nothing of whether the
- *  team holds such a standard. A word given on another document of the same file is told only to who may see that one,
+ *  these together: one on several is none on any of them, and one given without some (`lacking`, `saySoldText`) is none
+ *  on what it was given on. It is told to members alone, and says nothing of whether the team holds such a standard. A word given on another document of the same file is told only to who may see that one,
  *  and yet answers for this one (`soldTextWords`). So a member may find what barred a document gone, or its document
  *  held back, with no word shown: they learn that somebody looked at the same bytes, and nothing of who, when or in
  *  which document. Admitted to a member's session. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const soldTextSaid: Op<
-  { readonly document: string; readonly beside: readonly string[] },
+  { readonly document: string; readonly beside: readonly string[]; readonly lacking: string | null },
   SoldTextSaid,
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
@@ -545,33 +545,43 @@ export type FileReplaced = "file_replaced";
 /** A document, and the digest of its file as the member opened it. */
 export type FileOpened = { readonly document: string; readonly capture: string };
 
-/** Takes a file as the member opened it, those they opened `beside` it, none for that file alone, and what they say, and
- *  records their word. By it the member vouches that they opened each and everything attached to it or within it, every
- *  file of an archive too, and that what they say is so of all of it together. It is asked where Civicsmith can't tell:
- *  of a file whose words nobody read, or that has others in it which nothing here opens; and of files that one sender
- *  sent one after another (`FilingShown` of `slice/docket`). On one file it answers for every document with the same
+/** A file as the member opened it; those they opened `beside` it, none for that file alone; the mark of what they were told
+ *  is `lacking`, since nobody can open it (`lookLacking` of `FilingShown` of `slice/docket`), `null` for nothing; and what
+ *  they say. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export type SoldTextGiven = FileOpened & {
+  readonly beside: readonly FileOpened[];
+  readonly lacking: string | null;
+  readonly says: SoldText;
+};
+
+/** Takes what a member opened and what they say of it, and records their word. By it the member vouches that they opened
+ *  each and everything attached to it or within it, every file of an archive too, and that what they say is so of all of
+ *  it together. It is asked where Civicsmith can't tell: of a file whose words nobody read, or that has others in it
+ *  which nothing here opens; and of files that one sender sent one after another (`FilingShown` of `slice/docket`). On one file it answers for every document with the same
  *  bytes, in every case and on every docket. On several it answers for just these files together, and never says of one
- *  that a whole standard is in it. It undoes nothing that is known of a file's own words. A later word on the same takes
+ *  that a whole standard is in it; and so does one given without some, on one file too, which answers again only where
+ *  just the same are lacking. It undoes nothing that is known of a file's own words. A later word on the same takes
  *  its place, and none is erased but with a document it was given on. A redacted copy is another document, and wants a
  *  word of its own. Admitted to a session of any member who may see each document, never to a machine, at the reversible
  *  rung. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const saySoldText: Op<
-  FileOpened & { readonly beside: readonly FileOpened[]; readonly says: SoldText },
+  SoldTextGiven,
   SoldTextSaid,
   ArgumentsMalformed | NotASession | DocumentUnknown | NothingCaptured | DocumentNotInUse | FileReplaced,
   "authored"
 > = saySoldTextImpl;
 
-/** Takes the handle, a context and documents, each alone or several together, and returns the word that stands on each of
- *  these, in the order asked, `null` for none and where the call may not see a document. It answers at once, for the
- *  package that judges what may be published: in the scheduler's call, by a word on any document of the same file, and
+/** Takes the handle, a context and documents, each alone or several together, with the mark of what is
+ *  `lacking` with them, and returns the word that stands on each of these, in the order asked, `null` for none and where
+ *  the call may not see a document. It answers at once, for the package that judges what may be published: in the scheduler's call, by a word on any document of the same file, and
  *  that package tells nobody of whose. */
 export const soldTextWords: (
   renditions: Renditions,
   ctx: CallContext,
-  asked: readonly (readonly Id<string>[])[],
+  asked: readonly { readonly documents: readonly Id<string>[]; readonly lacking: string | null }[],
 ) => readonly (SoldTextWord | null)[] = soldTextWordsImpl;
 
 /** Takes the handle, a context and a document, and answers whether a member ever gave a word on its file, alone or with

@@ -879,7 +879,9 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *  A timestamp is asked for at once, but where it would tell the hour: for material from an unnamed source; and for
  *  every document of a case in which such material came in on this very day, by UTC. There it is owed, to be asked for
  *  after the day has ended, and `waits`. So nothing asked here is a cause of `hour_told`, unless such material comes in
- *  later that same day, when it can be left out (`leaveOutOfCase`). An archive is not asked on such a day either. A
+ *  later that same day, when it can be left out (`leaveOutOfCase`). An archive is not asked on such a day either. None
+ *  is asked for over the team's own copy of a letter that a passage went from (`TeamsOwnCopy` of
+ *  `intake/attestations`): there it is lacking at once, on any day, and doesn't wait. A
  *  timestamp of a day's end over a document's own file is asked for by itself; an archive's copy, and any other
  *  timestamp, by the next call once the day has ended, and from then until that call the document reads as `not asked`.
  *

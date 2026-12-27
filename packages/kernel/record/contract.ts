@@ -11,7 +11,15 @@
 // Whether a passage can be cited is said by `kernel/passages`, which stands above: `readPassage`, `NotCitable` and the
 // readers that answer them are its items.
 
-import type { AnnotationId, FrontMatterFinding, Id, Outcome, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
+import type {
+  AnnotationId,
+  FrontMatterFinding,
+  Id,
+  Instant,
+  Outcome,
+  Sha256Hex,
+  TeamSlugMalformed,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
   BaseUnknown,
@@ -41,6 +49,8 @@ import type {
   IdUnallocated,
   InlineFile,
   KindNotDeclared,
+  LargeFile,
+  MechanicalOperation,
   NotAccretive,
   PathMalformed,
   Projector,
@@ -128,11 +138,14 @@ import type {
   VersionView,
 } from "@civicsmith/kernel-record-forms";
 import type {
+  Actor,
   BoundStore,
   Clock,
   EveryScopeDeclaration,
   EveryScopeStores,
+  ExpungeGround,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   OwnerReadings,
@@ -177,6 +190,7 @@ import {
 } from "./src/reads.ts";
 import { recordRebuild as recordRebuildImpl } from "./src/rebuild.ts";
 import { releaseRestriction as releaseRestrictionImpl } from "./src/release.ts";
+import { originalsOf as originalsOfImpl, replaceOriginal as replaceOriginalImpl } from "./src/replace.ts";
 import {
   citedOutside as citedOutsideImpl,
   restrictBundles as restrictBundlesImpl,
@@ -454,8 +468,8 @@ export const createRecord: (clock: Clock, randomness: Randomness) => RecordKerne
  *  positions are read under, the cascades set off, the restrictions of team-wide bundles and their releases, and the
  *  ids of the bundles a gated deletion removed and of those a purge cleared), kept in each scope, and no id kind. A
  *  purge clears them all but the key and the ids it cleared, which hold no content: a reader of the feed then keeps its
- *  place, and a projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, which
- *  name it alone, for the scopes still to replay them. The key and the last position given travel with an export, for
+ *  place, and a projection learns what to drop. A purge of one bundle leaves the cascades it was the source of, and
+ *  when an original of it gave way (`originalsOf`), which name it alone, for the scopes still to replay them. The key and the last position given travel with an export, for
  *  administrators only, so that in a copy put back a place kept in a feed is read as it was and no position is given
  *  again; the ids a purge cleared never leave, and a copy put back does not tell what was purged from what was never
  *  held (`purgedBundle`). The handles that binding returns are the ones
@@ -558,10 +572,18 @@ export const readOwnFile: (
   BundleUnknown | FileUnknown | FileLarge | TypeNotOwned | FilesUndeclared
 > = readOwnFileImpl;
 
+/** A version of a bundle that went as another file took the place of its captured original (`replaceOriginal`), and the
+ *  day, `YYYY-MM-DD` by UTC. Its tombstone holds the act, which expunged another bundle: that is told to no reader of
+ *  this one, who may have been unable to see the other. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type VersionReplaced = { readonly version: VersionKey; readonly on: string };
+
 /** Takes a package's hold, the call's context, a bundle's id, a position to read after (0 for the newest) and a limit,
  *  and returns, newest first, the bundle's revisions, its state history, its kept branches, its deletion entry (or
  *  `null` while it is live), its releases, each time it was restricted after its creation, what an expunging removed of
- *  its history, each version of which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
+ *  its history, each version that went as another file took the original's place (`VersionReplaced`), each version of
+ *  which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
  *  or refuses as `readBundle` does, except that a deleted bundle the context may see is answered, its versions expunged
  *  or not: a restricted bundle's history, after its deletion too, is seen only as the bundle was. A release and a
  *  restriction name only the projects the reader sees. Facts only: why the team has the bundle is answered from what it
@@ -584,6 +606,7 @@ export const bundleHistory: (
     readonly releases: readonly ReleaseEntry[];
     readonly restrictions: readonly RestrictionEntry[];
     readonly expunged: readonly ExpungedEntry[];
+    readonly replaced: readonly VersionReplaced[];
     readonly cut: readonly VersionCut[];
     readonly next: number;
   },
@@ -880,6 +903,83 @@ export const expungeHistory: (
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const wholeExpunging: (hold: RecordHold, bundle: Id<string>) => ExpungedEntry | null = wholeExpungingImpl;
+
+/** Another file to put in the place of a live bundle's captured original, since a passage of a bundle expunged stood in
+ *  it: the bundle; the one expunged, whose act this one follows; the file; the mechanical operation the write is; and
+ *  what the litigation hold's check answered of the bundle written (`kernel/store`'s `askHold`). */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type OriginalReplacing = {
+  readonly bundle: Id<string>;
+  readonly follows: Id<string>;
+  readonly file: LargeFile;
+  readonly operation: MechanicalOperation;
+  readonly hold: HoldAnswer;
+};
+
+/** The file stands in the original's place, in the version named, the only one of the bundle that is left. */
+export type OriginalReplaced = {
+  readonly landed: "original_replaced";
+  readonly bundle: Id<string>;
+  readonly version: VersionKey;
+};
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a replacing, and writes the live bundle anew with the file in the place of its captured original,
+ *  all else as it was, and its id too; and removes every version before that one, kept branches included, with the
+ *  texts only they held, each removal leaving its tombstone; or refuses, and writes nothing. The ground and the member
+ *  are those of the act that expunged the whole history of the bundle named by `follows`, as `wholeExpunging` tells
+ *  them, so that no machine names a member: while there is none, or in a call that is neither the interface's nor the
+ *  scheduler's, it is `expunging_unauthored`. The write itself is mechanical, made by the caller, and the feed tells it
+ *  as a revision. Under a hold, or where it can't be told whether one stands, the confidential ground is refused; the
+ *  other three proceed, and each tombstone says what was answered. The bundle's history tells which versions went and
+ *  the day, and neither the ground nor the member, which are another bundle's (`VersionReplaced`).
+ *
+ *  It is for the package that owns the bundle's type, in an act of its own that it has judged, and that sees to the
+ *  bytes, both the new and the old. This sets off no cascade: that package sets one off from the bundle itself, with the
+ *  cause `source_status` (`cascade`), in the same transaction, since by that alone the packages of other scopes learn to
+ *  look (`originalsOf`). A bundle with no captured
+ *  original is `capture_unknown`. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const replaceOriginal: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  replacing: OriginalReplacing,
+) => Outcome<
+  OriginalReplaced,
+  | BundleUnknown
+  | TypeNotOwned
+  | ExpungingUnauthored
+  | EditionsStand
+  | CaptureUnknown
+  | ChecksFailed
+  | HoldInPlace
+  | HoldUnknown,
+  { readonly findings?: readonly Finding[] }
+> = replaceOriginalImpl;
+
+/** The digest of a bundle's captured original as it stands now, `null` where the bundle isn't live or states none; and
+ *  each time an original of it gave way to another file (`replaceOriginal`), oldest first: when, and the ground and the
+ *  member of the act it followed. No two are given the same instant: one in the millisecond of the last, or before it by
+ *  the clock, is given the next. */
+export type OriginalsOf = {
+  readonly now: Sha256Hex | null;
+  readonly gone: readonly { readonly at: Instant; readonly ground: ExpungeGround; readonly by: Actor }[];
+};
+
+/** Takes a package's hold and a bundle's id, and answers which original it holds and when each before it gave way. What
+ *  was made of the bundle's file at or before one of those instants was made of a file that is gone. It answers the
+ *  same once the bundle was deleted, expunged or, alone, purged, and in a copy put back; a purge of the whole store
+ *  takes it. It is looked for where the hold is and then in each team-wide scope. Internal: it takes no context and
+ *  applies no sight, and the act is another bundle's, so it is told to no reader. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const originalsOf: (hold: RecordHold, bundle: Id<string>) => OriginalsOf = originalsOfImpl;
 
 // ---- annotations ----
 

@@ -21,9 +21,13 @@ export function takeUp(
   taking: Taking,
   made: string | null,
 ): Outcome<true, "proposal_unknown"> {
+  const uptake = canonicalJson(taking.uptake);
+  // What was taken up in the proposal's place was read as it was.
+  const read = runIn(tx, sql`SELECT atom FROM json_tree(${uptake}) WHERE key = 'document' AND atom IS NOT NULL`);
+  const at = state.readAt(...read.map(({ atom }) => String(atom)));
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET uptake = ${uptake}, taken_by = ${ctx.caller}, taken_at = ${at}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
   );
   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
 }

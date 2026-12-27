@@ -108,7 +108,12 @@ export const Cases = casesObject({
       ],
       "a list refuses no one item: it shows the when derived afresh",
     );
-    assert.deepEqual(value(await act(w, whoWasSent, { event: held.id })), { sentTo: [], copied: [], present: [] });
+    assert.deepEqual(value(await act(w, whoWasSent, { event: held.id })), {
+      sentTo: [],
+      copied: [],
+      present: [],
+      removed: [],
+    });
     const report = await fireOnce(w);
     assert.ok(report.ran.includes("when-rebuild" as never));
     const rebuilt = value(await act(w, readEvent, { event: held.id }));

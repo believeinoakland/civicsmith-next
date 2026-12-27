@@ -441,17 +441,18 @@ export type FalseAlarms = {
   readonly tested: NonNullable<PartResult["tested"]>;
 };
 
-/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; the AI, by the name to send, the adapter that asks it
- *  where the account is connected as it is, with the settings to hand it, by which whoever asks knows whether the AI
- *  searches by itself, and the address, `null` for a listed AI, which `door` or its adapter knows; the door at which
- *  its provider takes the account's key, a team's own AI's being an `OwnDoor`, `null` where the gateway holds none for
- *  it, whatever else its plan takes, or the list names no door; who receives it; the name the member goes by with that provider, `null` for work of no one
- *  member's; what the part passed without, and how often the AI raised a false alarm at that part asked in that form,
- *  `null` where no test counted any, both to be kept with what the step makes, since a later test measures anew; the
- *  room the step may take, at most what was asked and what the limits leave; and, where this is not the account the
- *  work, or the act's step before, was first given, which one it moved from and why, to be shown and stoppable: that
- *  one was at a limit, had used its free amount, had no credit, served no AI offered, may not serve while its person is
- *  away, or was down, or its owners, the member or an administrator changed what pays. */
+/** The account and AI a step may use, until `lapses`, or later where a call is allowed (`UseHoldId`): who pays; the AI,
+ *  by the name to send, the adapter that asks it where the account is connected as it is, with the settings to hand it,
+ *  by which whoever asks knows whether the AI searches by itself, and the address, `null` for a listed AI, which `door`
+ *  or its adapter knows; the door at which its provider takes the account's key, a team's own AI's being an `OwnDoor`,
+ *  `null` where the gateway holds none for it, whatever else its plan takes, or the list names no door; who receives
+ *  it; the name the member goes by with that provider, `null` for work of no one member's; what the part passed
+ *  without, and how often the AI raised a false alarm at that part asked in that form, `null` where no test counted
+ *  any, both to be kept with what the step makes, since a later test measures anew; the room the step may take, at most
+ *  what was asked and what the limits leave; and, where this is not the account the work, or the act's step before, was
+ *  first given, which one it moved from and why, to be shown and stoppable: that one was at a limit, had used its free
+ *  amount, had no credit, served no AI offered, may not serve while its person is away, or was down, or its owners, the
+ *  member or an administrator changed what pays. */
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type Chosen = {

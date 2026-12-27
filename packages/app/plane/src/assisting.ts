@@ -59,6 +59,7 @@ import {
   RECOMMENDATION_WORK,
   registerMeasured,
 } from "@civicsmith/slice-contradiction-acts";
+import { askForTheories, assemblePacket, THEORIES_WORK } from "@civicsmith/slice-counsel-packets";
 import { askForComparison, COMPARISON_WORK } from "@civicsmith/slice-determinations";
 import { askForResponses, RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
 import {
@@ -125,7 +126,7 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("extract", ...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, THEME_PLACEMENT_WORK, RESPONSE_WORK),
   ...work("investigate", VERSION_WORK, HYPOTHESIS_WORK),
   ...work("ask", FOLLOW_WORK, STANDING_WORK, REGISTER_WORK, ...GUIDE_WORK_KINDS),
-  ...work("check", STEP_WORK, COMPARISON_WORK, PLAN_WORK, ACTION_WORK, FILINGS_WORK),
+  ...work("check", STEP_WORK, COMPARISON_WORK, PLAN_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
   judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
   judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
@@ -156,6 +157,7 @@ export const DRAFTED: readonly DraftField[] = (
     [writeTemplate, "words"],
     [writeTemplate, "notes"],
     [holdNotice, "words"],
+    [assemblePacket, "brief"],
     [writeOption, "states"],
     [saveReport, "says"],
     [writeDraft, "parts", "case_account"],
@@ -170,8 +172,8 @@ export const OFFERED = [
   ...[markCitable, openQuestion, citeLeg, setWait, planStep, setStepWait, drawOn, holdHypothesis, writeNote],
   ...[startDraft, createAction, openPlan],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
-  ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForOptions],
-  ...[askForFollow, askForStanding, askForRegisters],
+  ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForTheories],
+  ...[askForOptions, askForFollow, askForStanding, askForRegisters],
 ] as unknown as AssistantStart["offers"];
 
 type Read = {

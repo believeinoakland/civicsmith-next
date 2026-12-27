@@ -10,6 +10,7 @@ export const JUDGMENTS_READINGS: OwnerReadings = Object.freeze({
   tables: Object.freeze({
     [FACET.name]: versionsReading("proceeding", "proceeding", "version"),
     [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [EXPUNGED.notes.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

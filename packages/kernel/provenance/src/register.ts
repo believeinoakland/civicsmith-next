@@ -31,6 +31,7 @@ import type {
   SameHome,
   Unregistered,
 } from "../contract.ts";
+import { holdsBytes, isHolding, refusesAnother } from "./holding.ts";
 import { documentProject, Kernel, limitedNow, must, openNow, rows, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf } from "./rows.ts";
@@ -136,7 +137,7 @@ export function registerBytes(
   if (!known) {
     const limited = seen.project === null ? limitedNow(kernel, document) : [seen.project];
     const member = limited === null ? null : broughtInBy(ctx, broughtBy);
-    const held = homes.find((row) => ofSight(kernel, own, ctx, row, limited, member));
+    const held = homes.find((row) => refusesAnother(kernel, row) && ofSight(kernel, own, ctx, row, limited, member));
     if (held !== undefined) return homeHeld(kernel, ctx, held);
     must(
       append(own, REGISTER, {
@@ -177,6 +178,12 @@ function homeHeld(
 
 const textOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
 
+/** The homes found, and which of them hold the bytes no more. */
+const homed = (kernel: Kernel, capture: Sha256Hex, documents: Homed["documents"], unresolved: number): Homed => ({
+  ...{ home: "held", documents, unresolved },
+  emptied: documents.filter((document) => !holdsBytes(kernel, document, capture)),
+});
+
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -204,7 +211,7 @@ export function homesOf(
     }
   }
   const [first, ...rest] = documents;
-  if (first !== undefined) return { home: "held", documents: [first, ...rest], unresolved: unresolved.length };
+  if (first !== undefined) return homed(kernel, capture, [first, ...rest], unresolved.length);
   const [reason] = unresolved;
   return reason === undefined ? { home: "unregistered" } : { home: "undetermined", reason };
 }
@@ -215,8 +222,11 @@ export function registeredHomes(
   provenance: Provenance,
   capture: Sha256Hex,
 ): Homed | Unregistered | RegisteredHomesUnread {
-  const { store } = Kernel.of(provenance);
-  const found = read(store, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`);
+  const kernel = Kernel.of(provenance);
+  const found = read(
+    kernel.store,
+    sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture} ORDER BY write_order`,
+  );
   if (!found.ok) return { home: "undetermined", reason: "row_unreadable" };
   if (found.value.length === 0) return { home: "unregistered" };
   const [first, ...rest] = found.value.flatMap(({ document }) =>
@@ -224,7 +234,7 @@ export function registeredHomes(
   );
   return first === undefined
     ? { home: "undetermined", reason: "row_unreadable" }
-    : { home: "held", documents: [first, ...rest], unresolved: found.value.length - rest.length - 1 };
+    : homed(kernel, capture, [first, ...rest], found.value.length - rest.length - 1);
 }
 
 // What one part's read through the reader shows: present when the bytes read are its own, missing when none are held
@@ -253,8 +263,8 @@ async function listHeld(
   return undetermined > 0 ? { parts: "undetermined", undetermined } : { parts: "sound" };
 }
 
-// The lists of parts the capture's homes last stated, each once, the last stated first; none from a home that holds the
-// bytes whole.
+// The lists of parts that the homes which hold the capture last stated, each once, the last stated first; none from a home
+// that holds the bytes whole.
 function partsStated(kernel: Kernel, capture: Sha256Hex): readonly (readonly Part[])[] {
   const lists = new Map<string, readonly Part[]>();
   for (const row of rows(
@@ -262,7 +272,7 @@ function partsStated(kernel: Kernel, capture: Sha256Hex): readonly (readonly Par
     sql`SELECT * FROM ${PARTS} AS p WHERE capture = ${capture} AND listing = (SELECT max(listing) FROM ${PARTS} AS q WHERE q.capture = p.capture AND q.document = p.document) ORDER BY listing DESC`,
   )) {
     const { parts } = listingOf(row);
-    if (parts.length > 0) lists.set(listed(parts), parts);
+    if (parts.length > 0 && isHolding(kernel, row)) lists.set(listed(parts), parts);
   }
   return [...lists.values()];
 }

@@ -50,11 +50,12 @@ export const MARK_WITHDRAWN = table("mark_withdrawn", { key: ["mark"] }, (t) => 
 ]);
 /** Each word a member gave of the text of standards that are sold in a document's file, or in several files together:
  *  a row for each of them, with its digest and how many they are (`files`), so that one gone since leaves a word on
- *  several that is of no files any more. The newest stands, on every document with the same file, and those before it
+ *  several that is of no files any more; and the mark of the files it was given without, since nobody could open them
+ *  (`lacking`), `NULL` for none. The newest stands, on every document with the same file, and those before it
  *  stay. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export const SOLD_TEXT_WORD = table("sold_text_word", { key: ["word", "document"] }, (t) => [
-  sql`CREATE TABLE ${t} (word TEXT NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, files INTEGER NOT NULL, says TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (word TEXT NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, files INTEGER NOT NULL, lacking TEXT, says TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
 ]);

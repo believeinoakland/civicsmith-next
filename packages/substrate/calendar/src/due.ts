@@ -26,6 +26,7 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type CitedPassage, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -233,6 +234,7 @@ function eventWhen(
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
 // canon:f1g411 — Every due date carries its basis kind from the start
+// canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
 export function dueDateRun(
   state: CalendarState,
   ctx: CallContext,
@@ -361,7 +363,15 @@ export function dueAskOf(
   return "arguments_malformed";
 }
 
-/** The due date as a look: proposed from what it is asked from, written nowhere. */
+/** What the call is told went from the event that a due date is counted from, or that a lead comes before. */
+// canon:tnxf4b — The removal of cited material is never silent
+function eventGone(state: CalendarState, ctx: CallContext, ask: DueAsk): readonly RemovedNote[] {
+  const event = "precedes" in ask ? ask.precedes : "anchor" in ask && "event" in ask.anchor ? ask.anchor.event : null;
+  const read = event === null ? null : eventOf(state.time, ctx, event);
+  return read?.ok === true ? read.value.removed : [];
+}
+
+/** The due date as a look: proposed from what it is asked from, with what went from its event, written nowhere. */
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export async function proposeDeadlineRun(
   state: CalendarState,
@@ -385,7 +395,8 @@ export async function proposeDeadlineRun(
   const ask = dueAskOf(state, ctx, args.value.ask);
   if (typeof ask === "string") return refuse(ask);
   const answer = dueDateRun(state, ctx, ask);
-  return answer.ok ? accept(JSON.parse(JSON.stringify(answer.value)) as JsonValue) : answer;
+  if (!answer.ok) return answer;
+  return accept(JSON.parse(JSON.stringify({ ...answer.value, removed: eventGone(state, ctx, ask) })) as JsonValue);
 }
 
 // ---- reads over the live deadlines ----

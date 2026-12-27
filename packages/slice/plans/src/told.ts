@@ -4,8 +4,9 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { Addressed } from "@civicsmith/kernel-notice";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
+import { changeLimits } from "@civicsmith/substrate-obligations";
 import type { MatterHeld, Named, PlanRows } from "./rows.ts";
-import { type Door, type Eyes, wholeEyes } from "./sight.ts";
+import { changeNamed, type Door, type Eyes, wholeEyes } from "./sight.ts";
 
 type Projects = readonly Id<string>[];
 
@@ -36,8 +37,13 @@ function limitsOn(rows: PlanRows, eyes: Eyes, { kind, id }: Named): readonly (Pr
     return held === null ? NOWHERE : [[held.project]];
   }
   // It is of the project of the determination it pursues, which the matter named beside it is limited to.
-  // A change is of a duty, and what set that running is named beside it too.
-  if (kind === "escalation" || kind === "change") return [];
+  if (kind === "escalation") return [];
+  // It tells for its duty and what set that running too: the event, which is no bundle of the record, or the request,
+  // which nothing else names once the duty, written again, gives that occurrence no more.
+  if (kind === "change") {
+    const { limitedTo, item } = changeLimits(eyes.state.given.obligations, eyes.ctx, changeNamed(id));
+    return [...limitedTo, ...(item === null ? [] : limitsOn(rows, eyes, { kind: "reply", id: item }))];
+  }
   if (kind === "reply" || kind === "action") {
     const action = eyes.action(kind === "action" ? id : (eyes.entry(id)?.action ?? ""));
     return action === null ? NOWHERE : [action.project === null ? null : [action.project]];

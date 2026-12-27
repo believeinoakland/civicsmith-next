@@ -42,11 +42,12 @@ export type Lists = { readonly modalities: readonly string[]; readonly places: r
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_obligation: {
     purpose:
-      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when.",
+      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved` and `whyRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
     args: record("The obligation and the date.", { obligation, at: day("The date it is read on") }),
   },
   obligations_of: {
-    purpose: "List the obligations and powers of an entity, as read on a date.",
+    purpose:
+      "List the obligations and powers of an entity, as read on a date. `removed` names a letter from which one of them was removed, and the day: say so.",
     args: record("Whose, and in which place.", {
       entity: text("The entity's id."),
       as: word("The place it has in them.", lists.places),
@@ -63,7 +64,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     args: record("Which.", { ids: list("Their ids, or ids of any kind.", text("An id."), { most: 500 }) }),
   },
   occurrences_of: {
-    purpose: "Read each time an obligation fell due and whether it was met, met late, or not met on what is held.",
+    purpose:
+      "Read each time an obligation fell due and whether it was met, met late, or not met on what is held. `removed`, and `triggerRemoved` of one that an event set running, name a letter from which a day of one or something of the event was removed, and when: say so.",
     args: record("The obligation and the window.", {
       obligation,
       asOf: text("The instant it is read as of, as YYYY-MM-DDTHH:MM:SSZ."),
@@ -82,7 +84,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   obligations_arising_in: {
-    purpose: "Read the obligations arising in some documents or proceedings, and whether all are met.",
+    purpose:
+      "Read the obligations arising in some documents or proceedings, and whether all are met. `triggerRemoved` names a letter from which something of the event that a day is counted from was removed, and when: say so.",
     args: record("The matters and the instant.", {
       matters: list(
         "The matters.",

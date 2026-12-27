@@ -8,12 +8,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
-  Clause,
   ClauseRef,
-  ClauseUnknown,
   ContractMoney,
   ContractRead,
   ContractRecord,
+  clauseAt,
   DebtService,
   KindUnknown,
   MoneyChosenAsked,
@@ -25,10 +24,11 @@ import type {
   RecordAbsent,
 } from "../contract.ts";
 import { contractOf } from "./acts.ts";
-import { clauseOf, heldVersion, indexed, recordOf, versionCount } from "./bundle.ts";
+import { clauseOf, heldVersion, indexed, recordOf, versionMade } from "./bundle.ts";
 import { isKind, parseContract, parseMoney, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
+import { clauseRemoved, joinsRemoved } from "./removed.ts";
 import { seen } from "./sight.ts";
 import { type ContractsState, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
@@ -46,10 +46,14 @@ function partiesOf(state: ContractsState, ctx: CallContext, contract: EntityId):
   if (reader === null) return { parties: "unread", refused: null };
   const read = reader(ctx, contract);
   if (!read.ok) return { parties: "unread", refused: read.code };
-  return read.value ? { parties: "recorded" } : { parties: "none_recorded" };
+  const { recorded, removed } = read.value;
+  return recorded ? { parties: "recorded" } : { parties: "none_recorded", removed };
 }
 
-/** The contract's record, with whether any party is recorded. */
+/** The contract's record, with whether any party is recorded; or, where it has none, that, with what the call is told
+ *  went from its joins, which need no record. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export async function readContractRun(
   state: ContractsState,
   ctx: CallContext,
@@ -60,10 +64,19 @@ export async function readContractRun(
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   const index = indexed(state, contract);
-  if (index === null) return refuse("record_absent");
+  if (index === null) {
+    const removed = joinsRemoved(state, ctx, contract);
+    if (removed.length === 0) return refuse("record_absent");
+    const facts = removed.flatMap(({ document, on }) => [
+      { name: "removed_from", value: document },
+      { name: "removed_on", value: on },
+    ]);
+    return refuse("record_absent", { facts });
+  }
   return accept({
     ...seen(state, ctx, recordOf(state, ctx, contract, index)),
     parties: partiesOf(state, ctx, contract),
+    joinsRemoved: joinsRemoved(state, ctx, contract),
   });
 }
 
@@ -128,27 +141,30 @@ function instrumentRow(state: ContractsState, instrument: unknown) {
   )[0];
 }
 
-/** The clause held at the reference, with its contract, where the call may see its passage. */
+/** The clause held at the reference, with its contract, where the call may see its passage; and what the call is told went
+ *  from it. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:qy39an — A clause is identified as the contracts dimension fixes it, and that identity is fixed before obligations are adopted from contracts
-export function clauseAtRun(
-  state: ContractsState,
-  ctx: CallContext,
-  ref: ClauseRef,
-): Outcome<{ readonly contract: EntityId; readonly clause: Clause }, ClauseUnknown> {
+export function clauseAtRun(state: ContractsState, ctx: CallContext, ref: ClauseRef): ReturnType<typeof clauseAt> {
   state.serve();
   const row = instrumentRow(state, ref.instrument);
-  if (row === undefined) return refuse("clause_unknown");
+  if (row === undefined) return refuse("clause_unknown", { removed: [] });
   const contract = text(row.entity) as EntityId;
   const number = Number(ref.version);
-  if (!Number.isSafeInteger(number) || number < 1 || number > versionCount(state, contract))
-    return refuse("clause_unknown");
+  const made = Number.isSafeInteger(number) ? versionMade(state, contract, number) : null;
+  if (made === null) return refuse("clause_unknown", { removed: [] });
   const version = heldVersion(state, ctx, text(row.bundle) as Id<string>, number);
   const clause = version.clauses.find((one) => one.path === ref.path);
-  if (clause === undefined || !state.sees(ctx, clause.passage.document)) return refuse("clause_unknown");
+  if (clause === undefined) return refuse("clause_unknown", { removed: [] });
+  const removed = clauseRemoved(state, ctx, contract, number, clause, made);
+  if (!state.seesPassage(ctx, clause.passage, made)) return refuse("clause_unknown", { removed });
   return accept({
     contract,
-    clause: { ...clauseOf(clause), requires: clause.requires.filter((one) => state.sees(ctx, one.quoted.document)) },
+    removed,
+    clause: {
+      ...clauseOf(clause),
+      requires: clause.requires.filter((one) => state.seesPassage(ctx, one.quoted, made)),
+    },
   });
 }
 

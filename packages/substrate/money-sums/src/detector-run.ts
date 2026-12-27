@@ -11,9 +11,8 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { factsListed, type MoneyFact, type MoneyFactId, moneyMoved, setsIncluding } from "@civicsmith/substrate-money";
 import type { Noticed, Population } from "../contract.ts";
 import { NOTHING_CHOSEN } from "./chosen.ts";
-import { isSourceGone } from "./citations.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { currentVersions, type HeldParameter } from "./detectors.ts";
+import { currentVersions, type HeldParameter, isStatedWhole } from "./detectors.ts";
 import { accept, must } from "./outcome.ts";
 import { Reading, type Stated } from "./reading.ts";
 import { asJson, json, text } from "./shapes.ts";
@@ -216,12 +215,12 @@ type Result = {
   readonly rests: readonly MoneyFactId[];
 };
 
-/** A version's parameters by name, or `null` where the document that one was read from is expunged, so that the version
- *  states no threshold. */
+/** A version's parameters by name, or `null` where one states nothing any more, so that the version states no
+ *  threshold. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 function statedIn(state: SumsState, version: Row): Readonly<Record<string, Figure>> | null {
+  if (!isStatedWhole(state, version)) return null;
   const parameters = json<readonly HeldParameter[]>(version.parameters);
-  if (parameters.some(({ cites }) => isSourceGone(state, cites))) return null;
   return Object.fromEntries(parameters.map(({ name, value }) => [name, value as Figure]));
 }
 
