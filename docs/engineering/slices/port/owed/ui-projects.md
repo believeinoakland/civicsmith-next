@@ -22,15 +22,12 @@
 
 ## Owes
 
-- Projects: the way to cases other teams published that the team brought in (`ui/case`).
 - Themes: "Taken out", once `substrate/ties` answers it.
 - Project: "Plan what to do", each plan's title, matters and next checkpoint, and the way to the action plan (`slice/plans`, then `ui/matter`); records requests, matters and actions (`ui/action`, `ui/matter`).
-- Project: preparing, signing and publishing a case, its drafts, review copies and docket (`slice/case-signing`, `ui/case`). Readiness is shown, and a published case leads to its public page.
 - Project: "Help me write this" beside its stake (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 - Project: "Preview the notice" and "Sign and publish the notice" (`7wf9m2`): `slice/network` implements it and has no op for it yet.
 - Project: a member's own words with their check (`rdj7v6`, `keepOwnWords`): refused, `own_words_unchecked`, until `slice/filings` fills `registerOwnWordsChecker`.
-- Project: doing another team's case again is begun on that case's own page (`ui/case`); here it is compared and paired.
-- The dashboard: "Prepare Edition 3" and what else waits of a case (`slice/case-signing`, `ui/case`); whose move an action is and by when (`ui/action`); the way to the rest of a member's queue (`ui/home`).
+- The dashboard: whose move an action is and by when (`ui/action`); the way to the rest of a member's queue (`ui/home`).
 - Objective: "Help me write this" (`slice/assistant`, `ui/ai`).
 
 ## What an op offers that the canon gives to no screen

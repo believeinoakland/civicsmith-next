@@ -25,7 +25,8 @@ import { asks, type DashboardView, isUnread, type Memory, NOTHING, type Reads, v
 import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
 import { AT, line, questionsIn, wordsOf } from "./parts.ts";
-import { isClosedTo, projectOf } from "./project-seen.ts";
+import { caseAt } from "./project-cases.ts";
+import { isClosedTo, isIn, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
 
 // ---- what can't wait ----
@@ -247,7 +248,11 @@ const working = (view: DashboardView): View =>
   });
 
 /** The project by its name, with what it is to establish. */
-function top({ address, readings: { standing, work } }: DashboardView): View {
+function top(view: DashboardView): View {
+  const {
+    address,
+    readings: { standing, work },
+  } = view;
   const name = standing.is === "read" ? called(standing.value.name) : null;
   const objective = valueOf(work)?.objective ?? null;
   return together(
@@ -257,6 +262,7 @@ function top({ address, readings: { standing, work } }: DashboardView): View {
       line(
         objective === null ? null : wordsOf(objective.statement),
         link(screenAddress(AT.project, { subject: projectOf(address) }), said("screen.project-dashboard.to-project")),
+        isIn(view) ? link(caseAt(projectOf(address)), said("screen.project.case-prepare")) : null,
       ),
     ),
   );

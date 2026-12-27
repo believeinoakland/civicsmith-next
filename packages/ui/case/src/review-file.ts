@@ -1,0 +1,201 @@
+// A review copy as a file somebody can keep: one page of the web that holds everything itself, with its stamp repeated on
+// every page it prints to, and at its end the very text that the stamp is over, so that anybody can check it.
+
+import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
+import { type StatementKind } from "@civicsmith/slice-case-document";
+import { type Evidence, factsOf } from "./case-seen.ts";
+import type { Answer } from "./ops.ts";
+
+type Exported = Answer<"exportReviewCopy">;
+type Copy = Exported["file"]["copy"];
+type Sentence = NonNullable<Exported["file"]["copy"]["statement"]>["sentences"][number];
+
+const ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+/** Words of anybody's as they are read, never as the page's own. */
+const safe = (text: string): string => text.replace(/[&<>"]/g, (one) => ESCAPES[one] ?? one);
+const word = (key: WordKey, values?: Readonly<Record<string, string | number>>): string =>
+  safe(say(values === undefined ? { key } : { key, values }, null));
+const whenSaid = (at: string): string => `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
+const listed = (all: readonly string[]): string =>
+  all.length === 0 ? "" : `<ul>${all.map((one) => `<li>${one}</li>`).join("")}</ul>`;
+const part = (title: string, body: string): string => (body === "" ? "" : `<h2>${title}</h2>${body}`);
+const saidIn = (all: readonly Sentence[] | null | undefined): string =>
+  (all ?? [])
+    .map(({ text, as, framed }) => {
+      const how = [
+        ...(as === "fact" ? [] : [word(codeWord("case-drafts", as))]),
+        ...(framed ? [word("screen.case.framed")] : []),
+      ];
+      return `<p>${safe(text)}${how.length === 0 ? "" : ` ${small(`(${how.join(", ")})`)}`}</p>`;
+    })
+    .join("");
+const small = (text: string): string => `<small>${text}</small>`;
+const para = (text: string): string => `<p>${text}</p>`;
+
+/** The stamp: the fingerprint of the text, its date, its author, the project's bar on both axes, and who the team is. */
+// canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+function stampOf({ stamp }: Exported): string {
+  const { sha256, date, author, bar, identity, matterStake } = stamp;
+  const { team, stake } = identity;
+  const teamName =
+    typeof team === "string"
+      ? word("screen.review-copy.file-team-untold")
+      : [...(team.displayName === null ? [] : [team.displayName]), team.slug].join(" · ");
+  const axes = (["capture", "connection"] as const).map(
+    (axis) => `${word(codeWord("basis", axis))} ${safe(bar?.[axis] ?? word("screen.published.bar-unset"))}`,
+  );
+  const credit = "name" in author ? safe(author.name) : word("screen.published.credit-team");
+  return [
+    `<strong>${word("screen.review-copy.mark")}</strong>`,
+    `${word("screen.review-copy.stamp-fingerprint")} <code>${safe(sha256)}</code>`,
+    `${word("screen.review-outside.changed")} ${whenSaid(date)}`,
+    `${word("screen.review-copy.stamp-author")} ${credit}, ${safe(teamName)}`,
+    bar === null ? word("screen.published.bar-none") : `${word("screen.published.bar")} ${axes.join(", ")}`,
+    ...[stake, matterStake].flatMap((one) =>
+      one === null ? [] : [`${word("screen.review-copy.stamp-stake")} ${safe(one.says)}`],
+    ),
+  ].join("<br>");
+}
+
+/** A finding of the evidence by what it claims. */
+const findingNamed = (facts: Evidence | null, key: string): string =>
+  safe(facts?.chain?.find((one) => one.key === key)?.claim ?? word("screen.case.a-finding"));
+/** Each contradiction the case would disclose, with both sides as the evidence states them. */
+// canon:kz6rn4 — The disclosure is stated and attributed
+const tensionsIn = (facts: Evidence | null): string =>
+  listed(
+    (facts?.contradictions ?? []).map(({ findings, standing, sides: [first, second], publisherSays, acknowledged }) =>
+      [
+        findings.map((key) => findingNamed(facts, key)).join(", "),
+        word(codeWord("case-document", standing)),
+        `${word("screen.published.side-one")}: ${safe(first.says)}`,
+        ...(second === undefined
+          ? []
+          : [
+              `${word("screen.published.side-other")}: ${
+                "says" in second ? safe(second.says) : word("screen.published.side-not-carried")
+              }`,
+            ]),
+        ...(publisherSays === null ? [] : [`${word("screen.published.publisher-says")}: ${safe(publisherSays)}`]),
+        ...(acknowledged === null ? [word("screen.case.not-acknowledged")] : []),
+      ].join("<br>"),
+    ),
+  );
+const peopleIn = (facts: Evidence | null): string =>
+  listed((facts?.people ?? []).map(({ name, basis }) => `${safe(name)} · ${word(codeWord("case-document", basis))}`));
+
+/** What isn't in the copy, so that nothing left out is taken for nothing there. */
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:8ghvb1 — Undetermined is a first-class answer
+const goneFrom = ({ drawn, absent, unshown, covered, evidence }: Copy): string => {
+  const undrawn = evidence?.undrawn ?? [];
+  return listed([
+    ...(drawn.drawn ? [] : [word(codeWord("review-copies", drawn.why))]),
+    ...(drawn.drawn && drawn.moved.length > 0 ? [word("screen.case.drawn-moved")] : []),
+    ...(absent.length === 0 ? [] : [word("screen.review-copy.absent", { count: absent.length })]),
+    ...(undrawn.length === 0
+      ? []
+      : [
+          `${word("screen.review-copy.undrawn")} ${undrawn
+            .map((one) => word(codeWord("review-copies.evidence-part", one)))
+            .join(", ")}`,
+        ]),
+    ...unshown.map((one) => word(codeWord("review-copies", one))),
+    ...covered.map(
+      ({ part: of, why }) => `${word(codeWord("case-drafts", of))}: ${word(codeWord("review-copies", why))}`,
+    ),
+  ]);
+};
+
+function findingsIn(facts: Evidence | null): string {
+  return listed(
+    (facts?.findings ?? []).map(({ key, role, strength }) => {
+      const grades = (["capture", "connection", "testimony"] as const).flatMap((axis) => {
+        const one = strength[axis];
+        // Testimony stands only where there is any; of the two others it is said that one isn't known.
+        if (one.state === "unrated" && axis === "testimony") return [];
+        const how =
+          one.state === "graded"
+            ? safe(one.letter) + (one.sourceWithheld ? ` (${word("screen.published.source-withheld")})` : "")
+            : word(one.state === "unrated" ? "screen.case.axis-unrated" : "screen.published.axis-undetermined");
+        return [`${word(codeWord("basis", axis))} ${how}`];
+      });
+      return [findingNamed(facts, key), word(codeWord("case-document", role)), ...grades].join(" · ");
+    }),
+  );
+}
+
+const STYLE =
+  "body{font:16px/1.5 serif;max-width:46em;margin:0 auto;padding:1em}table{width:100%;border-collapse:collapse}" +
+  "td{padding:0}thead td{font:12px/1.4 sans-serif;border-bottom:1px solid;padding:0 0 .5em}" +
+  "pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}code{overflow-wrap:anywhere}";
+
+/** The file of a review copy, and what it is called. The head of a table is printed again on every page, so the stamp
+ *  stands in one that holds the whole. */
+// canon:5fbtte — Only a member may export a review copy to a file, stamped on every page, without the recipients or their comments
+// canon:zds795 — The statement of what was left out leads the review copy
+export function fileOf(given: Exported): { readonly name: string; readonly text: string } {
+  const { copy } = given.file;
+  const { statement, words, missing, edition } = copy;
+  const facts = factsOf(copy);
+  const title = words.title === null ? word("screen.case.untitled") : safe(words.title);
+  /** A part's words; that it began as the assistant's draft; or that it was removed for good, or nobody wrote it. */
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  const written = (name: "account" | StatementKind, all: readonly Sentence[] | null | undefined) =>
+    (copy.removed.includes(name)
+      ? para(word("screen.shell.expunged"))
+      : all == null
+        ? para(word("screen.case.not-written"))
+        : saidIn(all)) +
+    (copy.began.some((one) => one.part === name) ? para(small(word("screen.case.began-machine"))) : "");
+  const heading = (name: Parameters<typeof codeWord<"case-document">>[1]): string =>
+    word(codeWord("case-document", name));
+  const body = [
+    `<h1>${title}</h1>`,
+    `<p>${word("screen.review-copy.marking")}</p>`,
+    part(
+      heading("left_out"),
+      statement === null
+        ? para(word(copy.removed.includes("left_out") ? "screen.shell.expunged" : "screen.case.left-out-none"))
+        : saidIn(statement.sentences) +
+            listed(statement.exclusions.map(({ what, why }) => `${safe(what)}: ${safe(why)}`)),
+    ),
+    part(
+      word("screen.review-copy.missing"),
+      listed(missing.missing.map(({ check }) => word(codeWord("review-copies", check)))) +
+        (missing.judged === "undetermined" ? `<p>${word("screen.case.needs-untold")}</p>` : "") +
+        (missing.more ? `<p>${word("screen.review-outside.missing-more")}</p>` : "") +
+        (missing.judged === "whole" && !missing.more && missing.missing.length === 0
+          ? `<p>${word("screen.case.needs-nothing")}</p>`
+          : ""),
+    ),
+    part(word("screen.review-copy.file-gone"), goneFrom(copy)),
+    part(heading("scope"), written("scope", words.statements.scope)),
+    part(heading("says"), written("says", words.statements.says)),
+    part(heading("why_this_subject"), written("why_this_subject", words.statements.why_this_subject)),
+    part(
+      heading("findings"),
+      facts?.findings == null ? para(word("screen.review-outside.evidence-none")) : findingsIn(facts),
+    ),
+    part(heading("account"), written("account", words.account)),
+    part(heading("acknowledgment"), written("acknowledgment", words.statements.acknowledgment)),
+    edition === "first" ? "" : part(heading("what_changed"), written("what_changed", words.statements.what_changed)),
+    part(word("screen.case.tensions"), tensionsIn(facts)),
+    part(heading("people"), peopleIn(facts)),
+    `<p>${word(codeWord("review-copies", given.file.leftOut))}</p>`,
+    part(
+      word("screen.review-copy.file-whole"),
+      `<p>${word("screen.review-copy.file-whole-says")}</p><pre>${safe(given.text)}</pre>`,
+    ),
+  ].join("");
+  const of = edition === "first" ? "" : `-${edition.case}-${edition.edition}`;
+  return {
+    name: `review-copy${of}-${given.stamp.sha256.slice(0, 8)}.html`,
+    text:
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><style>${STYLE}</style></head>` +
+      `<body><table><thead><tr><td>${stampOf(given)}</td></tr></thead><tbody><tr><td>${body}</td></tr></tbody></table>` +
+      "</body></html>",
+  };
+}

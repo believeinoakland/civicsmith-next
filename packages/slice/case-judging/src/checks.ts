@@ -1053,12 +1053,13 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   hour_told: ({ doc }) => hourTold(doc),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
-    reliedOn
-      .filter(({ leg: { target } }) => {
-        const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
-        return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "");
-      })
-      .map((one) => at(one)),
+    reliedOn.flatMap((one) => {
+      const { target } = one.leg;
+      const calculation = target.kind === "calculation" ? lists.calculations.get(target.calculation) : undefined;
+      return calculation !== undefined && departs(calculation) && blank(calculation.disclosed ?? "")
+        ? [{ ...at(one), calculation: calculation.calculation }]
+        : [];
+    }),
 
   searched_inconsistent: ({ doc }) =>
     Object.entries(doc.searched.levels).every(([level, counts]) => {
