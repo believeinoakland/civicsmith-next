@@ -106,7 +106,26 @@ function capturesOf(document: CaseDocument, leg: CaseLeg): readonly Sha256Hex[] 
     : [];
 }
 
-/** The documents and observations each finding of the case rests on, through every question beneath it. */
+/** The documents that an outcome stated on a finding was worked out from: those laid before its questions or looked
+ *  through, those that give a day, and those that hold the rule's words; one left out as saying nothing is none. Each
+ *  stands under the one name wherever a rule gives it. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+function outcomesRestOn({ determinations }: CaseDocument, finding: string): ReadonlySet<Sha256Hex> {
+  const found = new Set<Sha256Hex>();
+  const gather = (value: unknown): void => {
+    if (typeof value !== "object" || value === null) return;
+    for (const [name, one] of Object.entries(value))
+      if (name === "document" && typeof one === "string") found.add(one as Sha256Hex);
+      else gather(one);
+  };
+  for (const { rests, rules = [] } of determinations)
+    if (rests.some((on) => on.from === "this_case" && on.finding === finding))
+      for (const rule of rules) if (!("none" in rule)) gather([rule.heldIn, rule.answers, rule.by]);
+  return found;
+}
+
+/** The documents and observations each finding of the case rests on, through every question beneath it, those that an
+ *  outcome stated on one was worked out from among them. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export function restsOf(
   document: CaseDocument,
@@ -120,12 +139,14 @@ export function restsOf(
     const reached = new Set([member]);
     const captures = new Set<Sha256Hex>();
     // A set is walked in the order it is added to, so what is found on the way is walked too, and once.
-    for (const finding of reached)
+    for (const finding of reached) {
+      for (const capture of outcomesRestOn(document, finding.key)) captures.add(capture);
       for (const leg of finding.legs) {
         for (const capture of capturesOf(document, leg)) captures.add(capture);
         const beneath = leg.target.kind === "inquiry" ? byInquiry.get(leg.target.inquiry) : undefined;
         if (beneath !== undefined) reached.add(beneath);
       }
+    }
     return [...captures].flatMap((capture) => {
       const material = materials.get(capture);
       return material === undefined ? [] : [{ inquiry: member.inquiry, document: material.document, capture }];

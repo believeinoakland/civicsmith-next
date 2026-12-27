@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",

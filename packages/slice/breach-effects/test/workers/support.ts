@@ -1,26 +1,16 @@
-// What the cases do again and again: an event, a norm that binds an office, a published finding; and a determination,
-// as a member states one.
+// What the cases do again and again: an event, a published finding, and what a breach is judged on.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import {
-  type DeterminationAsked,
-  determine,
-  type FindingAsked,
-  type NormAsked,
-  type RowAsked,
-  readDetermination,
-  reevaluate,
-  supersede,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationAsked, readDetermination, reevaluate } from "@civicsmith/slice-determinations";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { type ConsequenceAsked, recordConsequence, reviseConsequence } from "../../contract.ts";
 
 /** The zone of the world's team. */
@@ -39,14 +29,6 @@ export const event = async (w: World, date: JsonValue) =>
       within: null,
     })
   ).id as string;
-/** An event that a paper states, on the day it gives. */
-export const eventOn = (w: World, document: string, date: string) => {
-  const passage = { document, extent: paragraph(0) };
-  return w.done("ann", holdEventFound, {
-    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [], within: null },
-    date: { passage, kind: "meeting", value: day(date), method: "read" },
-  } as never);
-};
 /** Places an event at another day, which a member says governs. */
 export async function placed(w: World, its: string, date: JsonValue): Promise<void> {
   const before = await w.done("ann", readEvent, { event: its });
@@ -55,79 +37,24 @@ export async function placed(w: World, its: string, date: JsonValue): Promise<vo
   const added = held.attestations.find(({ id }) => !known.includes(id));
   await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
 }
-/** Says how an event stands now: put off, canceled, or to be held as it was. */
-export const stated = (w: World, its: string, status: "scheduled" | "canceled" | "postponed") =>
-  w.done("ann", setStatus, { event: its, status, attestation: { testimony: { basis: "The clerk.", date: null } } });
-
-const bound = (date: string | null, document: string) =>
-  date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
-/** The one edition there is of each standard. */
-const EDITION = "2000";
-/** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
- *  given; limited to a project where one is named, and with a text in further documents too where they are. A standard is
- *  one that is paid for, whose text is kept inside the team. */
-export async function norm(
-  w: World,
-  citation: string,
-  [from, to]: readonly [string | null, string | null] = ["2000-01-01", "2030-12-31"],
-  office: string | null = null,
-  only: typeof DUES | null = null,
-  kind: "policy" | "standard" = "policy",
-  beside: readonly string[] = [],
-) {
+/** A policy of an office's whose text is a document of the team's, and further documents besides, and by which nothing is
+ *  judged. */
+export async function norm(w: World, citation: string, office: string, beside: readonly string[] = []) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
-  if (only !== null) await limit(w, document, [only]);
+  const bound = (date: string) => ({
+    stated: true,
+    date: day(date),
+    cites: { document, extent: paragraph(0) },
+  });
   const { id } = await w.done("ann", declareNorm, {
-    citation,
-    kind,
-    issuer: office === null ? { name: "The League of Ports" } : { entity: office },
+    ...{ citation, kind: "policy", issuer: { entity: office } },
     held: { state: "text", text: [document, ...beside].map((one) => ({ document: one, extent: paragraph(0) })) },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: bound(from, document), end: bound(to, document) },
-    basis: null,
-    supersedes: null,
-    reason: "The port measures itself by it.",
-    inquiry: null,
-    restrictedTo: only === null ? null : [only],
-    detail:
-      kind === "policy"
-        ? null
-        : { designation: citation, edition: EDITION, editionDate: null, access: "paywalled", target: null },
-  } as never);
-  return { norm: id as string, document: document as string, kind };
-}
-/** A policy of the league's that begins at an event, and whose end a paper states. */
-export async function begins(w: World, citation: string, start: string, document: string) {
-  const text = await bring(w, `${citation}: a lease is put to a vote.`);
-  const { id } = await w.done("ann", declareNorm, {
-    ...{ citation, kind: "policy", issuer: { name: "The League of Ports" } },
-    held: { state: "text", text: [{ document: text.document, extent: paragraph(0) }] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: true, event: start }, end: bound("2030-12-31", document) },
-    ...{ basis: null, supersedes: null, reason: "The league revised it.", inquiry: null, restrictedTo: null },
+    period: { start: bound("2000-01-01"), end: bound("2030-12-31") },
+    ...{ basis: null, supersedes: null, reason: "The port measures itself by it.", inquiry: null, restrictedTo: null },
     detail: null,
   } as never);
-  return { norm: id as string, document: text.document as string, kind: "policy" as const };
-}
-/** Has an office adopt a policy or a standard, by a resolution of its own, from a day or an event on, and answers what
- *  withdraws that. */
-export async function adopts(
-  w: World,
-  its: { readonly norm: string; readonly kind: "policy" | "standard" },
-  office: string,
-  from: { readonly date: string } | { readonly event: string } = { date: "2020-01-01" },
-) {
-  const by = await norm(w, "Resolution 7", undefined, office);
-  const { id } = await w.done("ann", recordAdoption, {
-    norm: its.norm,
-    body: null,
-    act: { norm: by.norm },
-    cites: { document: by.document, extent: paragraph(0) },
-    from,
-    detail: its.kind === "policy" ? null : { edition: EDITION, localAmendments: [], mode: "voluntary" },
-    reason: "The board adopted it.",
-  });
-  return () => w.done("ann", withdrawBinding, { fact: id, reason: "It was read wrong." });
+  return { norm: id as string };
 }
 
 /** A question the team concluded, in a published case of the project's. */
@@ -140,44 +67,6 @@ export async function finding(w: World, words = "Was the lease put to a vote?") 
 }
 export { entity };
 
-type Asked = Omit<DeterminationAsked, "project">;
-/** What a determination is made of here: each norm shown by one row of its own document beside what shows the act, and an
- *  unclear one leaving a question open, where nothing else is said. */
-export type Stating = {
-  readonly event: string;
-  readonly office: string;
-  readonly findings: readonly FindingAsked[];
-  readonly norms: readonly (Pick<NormAsked, "norm" | "outcome"> & {
-    readonly document: string;
-    readonly rows?: readonly RowAsked[];
-  })[];
-};
-export async function stating(w: World, { event, office, findings, norms }: Stating): Promise<Asked> {
-  const minutes = await passage(w, (await bring(w, `The minutes of ${event}: the lease was signed.`)).document);
-  const asked: NormAsked[] = [];
-  for (const { norm, document, outcome, rows } of norms) {
-    const aligned = {
-      requires: await passage(w, document, 0),
-      did: { piece: minutes },
-      reading: "aligns",
-      note: null,
-    } as const;
-    const ask = { ask: { words: "Was there a quorum that day?", drafted: null }, acknowledged: [] };
-    const questions = outcome === "unclear" ? [ask] : [];
-    asked.push({ norm, portion: null, outcome, rows: rows ?? [aligned], questions });
-  }
-  return { act: { event, office, shownBy: [minutes] }, findings, norms: asked, cause: null, comparison: null };
-}
-/** Has a member determine it, or determine it anew in another's place, and answers its id. */
-export async function determined(w: World, its: Stating & { readonly inPlaceOf?: string }, who: Who = "ann") {
-  const asked = await stating(w, its);
-  const { inPlaceOf } = its;
-  const { determination } =
-    inPlaceOf === undefined
-      ? await w.done(who, determine, { project: TIPS, ...asked })
-      : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason: says("Anew.") });
-  return determination as string;
-}
 export const says = (words: string) => ({ words, drafted: null });
 
 export const seenBy = async (w: World, id: string, who: Who = "ann") =>
@@ -222,18 +111,16 @@ export async function paid(w: World, amount: string, sides: Sides, standing: str
   return fact as string;
 }
 
-/** A board that adopted a standard, an act of its, and a published finding, with what a breach of the standard states. */
+/** An office that adopted a rule, an act of its, and a published finding: what a breach of the rule is judged on. */
 export async function begun(w: World) {
-  const office = await entity(w, "office", "Port Ellery Board");
-  const its = await norm(w, "LP 101");
-  const withdraw = await adopts(w, its, office);
+  const office = await officeOf(w);
+  const { withdraw, ...its } = await ruleOf(w, "contracts", office);
   const act = await event(w, day("2024-06-03"));
   const found = await finding(w);
   const edition = await found.publish();
   const asked = { from: "published", ...edition, finding: found.question } as const;
-  const of = { event: act, office, findings: [asked] };
-  const breach = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
-  return { office, its, withdraw, act, found, edition, of, breach };
+  const of = { event: act, office, findings: [asked], rule: its };
+  return { office, its, withdraw, act, found, edition, of };
 }
 
 /** A part of a harm as a member states it: some 1,000 to 2,500 dollars, over June, of the tenants, and of a cause that
