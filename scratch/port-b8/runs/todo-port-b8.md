@@ -73,3 +73,10 @@
 - J5 DONE 1097 d91c13892 (n58czv8kk,nwd92j0qk); analysis-read STARTED -> p19/b8-analysis/read.md. After landing tell Arch: vq7txc, fahg3b off substrate/analysis; mm1ddk stays
 - theories-read DONE 1096 72dd9e2b7 (+n914btns7, ten packages); second reader of ties + obligations' held.ts STARTED -> read2.md; then land 1096 nqnbs4njf,nyvshhzwr,n914btns7. REFRESH begins: Port B #9
 - 27 Dec 13:4x: handover 1098 lands; PROMPT-PORT-B9.md written; then create_session Port B #9
+- 1098 MERGED; Port B #9 = session_018BhcefDbNabu8zzAyrveSu STARTED 13:25. Left to me: 1089, 1096, runs, 1097, J2 (hand over to #9 when done), then stop
+- 1096 second reader DONE 5c70e19dc: READY, after6.sh 1089 1096 nqnbs4njf,nyvshhzwr,n914btns7. Port B #9 wrote: ui/ai on sm-b9-panel; tell it when J2 is done
+- 1100 = runs (action-dates, filings), draft; unsubscribed
+- runs DONE 1100 c1e62f584 (n9j6hn2zq,nj55g00nr); runs-read STARTED -> p19/b8-runs/read.md; land right after 1096
+- analysis-read DONE 1097 b9fdf9aa5 READY; after6.sh 1100 1097 n58czv8kk,nwd92j0qk. Then tell Arch: vq7txc, fahg3b off substrate/analysis
+- 1089 MERGED (nqj22ch0p)
+- #9's three findings on sm-b8-aide passed to J2's worker

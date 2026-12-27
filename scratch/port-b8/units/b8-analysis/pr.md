@@ -22,7 +22,12 @@ What is proposed in analysis, and how a member takes it up or sets it aside, lea
 
 **Mended beside it:** the tests' world of `slice/question-reading` called `registerEntitiesExpunged` without its randomness, which its type check doesn't look at.
 
-**Checked:** `pnpm check` of the five changed packages and of `slice/question-reading`.
+**Mended by the blind reading,** both older than the cut:
+- What names a document that is deleted while the proposal is being judged is refused. It was written with nothing noted behind it, after the pass on the deletion had run, so its words would never have gone.
+- Reading on after a proposal since decided, whose words went with a document, is refused as a wrong position; it failed as a defect.
+- A model is told that the list holds what it sent itself.
+
+**Checked:** `pnpm check` of the five changed packages and of `slice/question-reading`, with `main` merged in.
 
 **Not in this:** the assistant's tool `proposeToAnalysis` and its three kinds of work, since the assistant isn't on `main`.
 
