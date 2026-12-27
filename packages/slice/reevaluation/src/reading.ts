@@ -36,10 +36,11 @@ import { type EventKey, eventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
 import { actsSince, contestsOf } from "./heard.ts";
-import { actedAt, heldBackAtLastLook, metSince, seenByNobody, timesMet } from "./met.ts";
+import { actedAt, heldBackAtLastLook, metSince, seenByNobody } from "./met.ts";
 import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, fallsKept, isWeaker, type KeptFalls, type StrengthRead, strongestOf } from "./strengths.ts";
+import { unseenIdHeld, unseenMove } from "./unseen.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
 
 /** Something that couldn't be read: a leg, by the version it is in; or a published edition, by the version it pins. */
@@ -437,7 +438,8 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
       );
     const marked = markedFor(ctx);
     let whole: ReturnType<typeof markedFor> | null = null;
-    /** When a side was found wrong, by the whole record: it says which time this is, and is told to nobody by it. */
+    /** When a side was found wrong, by the whole record: it says which time this is, and is told to nobody by it.
+     *  `null` where the side has more marks than are given. */
     const foundAt = (n: number, candidate: string): Instant | null => {
       whole ??= markedFor(state.given.whole());
       const its = whole[n]?.marks.find((one) => one.candidate === candidate && one.mark === "stale");
@@ -453,10 +455,15 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
           const says = { candidate, by, reason };
           const cause = held(question, "found_wrong", { thing, move: at, since: at, says, legs: [leg] });
           causes.push(cause);
-          const { last } = closings.of("found_wrong_unseen", thing);
-          if (last === null || isAfter(at, last)) unseen.push(cause);
+          const other = unseenIdHeld(state, question, "found_wrong_unseen", { thing, since: at });
+          if (other === null || !closings.has(other)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
-          const move = timesFoundWrong(state, question, thing, closings, foundAt(n, thing));
+          const since = foundAt(n, thing);
+          if (since === null) {
+            unread.push({ of: "leg", leg });
+            continue;
+          }
+          const move = unseenMove(state, question, { thing, since });
           const says = { project: one.project };
           causes.push(held(question, "found_wrong_unseen", { thing, move, since: null, says, legs: [leg] }));
         }
@@ -465,28 +472,6 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   }
   return { causes, unread, unseen };
 }
-/** Which time a side was found wrong, for whoever is told no instant: as many as the consumer met, though nobody closed
- *  the one before; and never the number of one that was closed, where it met another since. `next` is the instant of
- *  the one that stands, which it may not have met yet: it is counted all the same, so that its number is one and the
- *  same before and after. */
-// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
-function timesFoundWrong(
-  state: State,
-  question: string,
-  candidate: string,
-  closings: AllClosings,
-  next: Instant | null,
-): number {
-  const { times, last } = closings.of("found_wrong_unseen", candidate);
-  const met = metSince(state, question, "found_wrong", candidate);
-  const isUnmet = next !== null && (met === null || isAfter(next, met));
-  const latest = isUnmet ? next : met;
-  const count = timesMet(state, question, "found_wrong", candidate) + (isUnmet ? 1 : 0);
-  return Math.max(1, count, times + (latest !== null && last !== null && isAfter(latest, last) ? 1 : 0));
-}
-/** The id by which a side found wrong is told to whoever sees one side alone. */
-export const unseenId = (state: State, question: string, { thing, since }: HeldCause, closings: AllClosings) =>
-  causeId(question, "found_wrong_unseen", thing, timesFoundWrong(state, question, thing, closings, since));
 
 /** The open flags on the editions of other teams that a leg cites. The scheduler reads none: import's feed tells it. */
 async function flagged({ state, ctx }: Reading, question: string, { legs }: Moved) {
@@ -596,25 +581,31 @@ async function conflicted(
     let isInDoubt = false;
     for (const { candidate, since, isSure, over } of found ?? []) {
       const thing = thingOfConflict(candidate, edition);
-      const isClosed = (code: C.CauseCode) =>
-        [since, ...over].some((from) => closings.has(causeId(question, code, thing, from)));
+      const isClosed = (code: "conflict_found" | "conflict_found_unseen") =>
+        [since, ...over].some((from) => {
+          const id =
+            code === "conflict_found"
+              ? causeId(question, code, thing, from)
+              : unseenIdHeld(state, question, code, { thing, since: from });
+          return id !== null && closings.has(id);
+        });
       const add = (one: HeldCause) => {
-        if (isClosed(one.code)) return;
-        if (isSure || closings.of(one.code, thing).times === 0) causes.push(one);
+        if (isSure || closings.timesOf(one.code, thing) === 0) causes.push(one);
         else isInDoubt = true;
       };
       if (isSystem(ctx) || (await seesBoth(state, ctx, candidate))) {
         const says = { edition, candidate };
         const cause = held(question, "conflict_found", { thing, move: since, since, says, about });
-        add(cause);
+        if (!isClosed("conflict_found")) add(cause);
         if (!isClosed("conflict_found_unseen")) unseen.push(cause);
         continue;
       }
       const theirProject = isTheirs ? project : theirs?.projects.get(candidate);
-      if (theirProject === undefined) continue;
+      if (theirProject === undefined || isClosed("conflict_found_unseen")) continue;
       // When it began says something of the other side.
       const says = { edition, project: theirProject };
-      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }));
+      const move = unseenMove(state, question, { thing, since });
+      add(held(question, "conflict_found_unseen", { thing, move, since: null, says, about }));
     }
     if (isInDoubt) unread.push({ of: "edition", edition, about });
   }

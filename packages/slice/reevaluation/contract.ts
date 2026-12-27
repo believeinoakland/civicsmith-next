@@ -123,7 +123,8 @@ import {
 export const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope> = REEVALUATION_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Re-evaluations, the causes they closed, and when each cause was first
- *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it.
+ *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it;
+ *  so do, to administrators alone, the names drawn for the causes that end in `_unseen`, each with the instant it is of.
  *  Which questions rest on what, when each was last looked at, the feeds and how far the consumer has read never leave.
  *  None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -267,8 +268,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
  *  version or a role, so that one move reached by three legs is one cause; and it is the same whoever asks, since whether
  *  a call is told of a cause is judged by what it may see, and the id never is. For a strength, each fall is counted by
- *  the letters everybody is given, as `reevaluation-moves` meets it, and so is each time a side was found wrong, for who is told no instant of it
- *  (`found_wrong_unseen`); one that came and went between two of its looks isn't known. */
+ *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks isn't known. Of the two causes that
+ *  end in `_unseen` the move is a name drawn at random for it, so that by its id nobody finds, by trying, when or how
+ *  often a conflict began whose other side they may not see. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseId = Branded<string, "CauseId">;
 
