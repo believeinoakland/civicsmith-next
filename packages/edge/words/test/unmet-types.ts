@@ -849,6 +849,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResolverRegistered",
       "SourceKeyMalformed",
       "SourceKeyRegistered",
+      "WriteCountRegistered",
       "StandingCheckMismatch",
       "TargetKindMalformed",
     ],

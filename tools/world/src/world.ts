@@ -35,6 +35,7 @@ import {
   registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
+  registerWriteCount,
   type SessionId,
   type Sight,
   serve,
@@ -73,6 +74,7 @@ import {
   purge,
   registerHoldCheck,
   type Scope,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -337,6 +339,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   // ---- the kernel ----
 
   const ops = createOps<string, string>(clock);
+  value(registerWriteCount(ops, () => writesSoFar(store)));
   value(
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       const caller = resolved(presented as Who);
