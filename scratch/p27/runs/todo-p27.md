@@ -83,3 +83,5 @@
 - 10:34 1071 = claude/br-7a0 (7a-0); fcfab377b, bead2441e, a6e9871b9 read by me, no fault; merge26.sh runs, closes n38v5nvnb. After it 7a-2 is free (7a-1a is in).
 - 10:35 1068 all read (f3aadf4a8 by me), merges after 1071; no ids. Left with me then: 1060.
 - 10:52 MERGED: 1071 (claude/br-7a0: 7a-0). 7a-2 is free for Port #28.
+- 10:56 1060: third check done (head 7b4ff4963; one more false 'not followed' mended; filters.md lists every place that drops something). One SHORT reading of c6d3b7927..eb0661cc5 STARTED, then merge26.sh 1060 (no ids).
+- 10:56 MERGED: 1068 (claude/br-3b2-b: 3b-2 whole). Only 1060 (claude/br-3b) is still with Port #27; 3b-3 waits for it alone.
