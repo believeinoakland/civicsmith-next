@@ -223,6 +223,7 @@ export const servedAi = (over: object = {}): Answer<"myAi"> => {
     ranking: null,
     budgets: [],
     accounts: [],
+    prefers: null,
     suggestions: true,
     ...over,
   });

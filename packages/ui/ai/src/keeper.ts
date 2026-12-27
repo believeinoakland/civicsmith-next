@@ -42,8 +42,14 @@ export type Held = {
 };
 export const HELD_NOTHING: Held = { kept: null, followed: {} };
 
-/** What the reader is about to ask, with what it would take; and how many of the oldest turns this page left out. */
-export type Quote = { readonly asked: Asked; readonly cut: number; readonly came: Reading<Quoted> };
+/** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out; and the
+ *  piece of work that waits for them to accept it, or `null` where it is still to be begun. */
+export type Quote = {
+  readonly asked: Asked;
+  readonly cut: number;
+  readonly run: string | null;
+  readonly came: Reading<Quoted>;
+};
 /** What of the panel's memory the keeper sets. */
 export type Told = { readonly held: Held; readonly quote: Quote | null };
 
@@ -85,13 +91,13 @@ export class Keeper {
 
   /** Asks what a piece of work would take, anew each time. */
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-  async quote(asked: Asked, cut: number): Promise<void> {
-    const waiting: Quote = { asked, cut, came: { is: "waiting" } };
+  async quote(asked: Asked, cut: number, run: string | null = null): Promise<void> {
+    const waiting: Quote = { asked, cut, run, came: { is: "waiting" } };
     this.#quoting = waiting;
     this.#desk.remember({ quote: waiting });
     const came = await this.#desk.ask(look(OPS.quoteRun, asked));
     // One asked for since, or put away, is not overtaken by an answer that comes late.
-    if (this.#quoting === waiting && !this.#ended) this.#desk.remember({ quote: { asked, cut, came } });
+    if (this.#quoting === waiting && !this.#ended) this.#desk.remember({ quote: { ...waiting, came } });
   }
   putAway(): void {
     this.#quoting = null;
@@ -140,6 +146,8 @@ export class Keeper {
     await Promise.all(
       open.map(async ({ shown: { run }, progress }) => {
         const works = progress.is === "read" && progress.value.state.state === "working";
+        // How far it is doesn't tell that it moved to another account, or what it cost so far.
+        if (this.#isDue(`shown ${run}`, WAITING)) await this.#readAnew(run);
         // What is under way is asked about at every turn, and what waits less often.
         if (works || this.#isDue(`progress ${run}`, WAITING)) await this.#progress(run);
         await this.#attend(run);

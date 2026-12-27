@@ -120,3 +120,15 @@ test("the page says that its member is there only while it is the one in front o
   assert.deepEqual((await turned({ answers, device: null })).told, [OPS.attendRun.name]);
   assert.deepEqual((await turned({ answers, device: null, focused: false })).told, []);
 });
+
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+test("a move to another account is read while the work goes on, though how far it is doesn't tell it", async () => {
+  const working = { state: "working", step: "look", pass: 1 };
+  const before = run("INQ-1", working);
+  const moves = [{ at: AT, from: "AIACCT-1", to: "AIACCT-2", why: "limit" }];
+  const { held } = await turned({
+    answers: { runs: { items: [before], next: null }, read_run: { ...before, own: { ...before.own, moves } } },
+    device: null,
+  });
+  assert.deepEqual(held?.followed["RUN-1"]?.shown.own?.moves, moves);
+});

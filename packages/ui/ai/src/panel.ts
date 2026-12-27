@@ -1,6 +1,7 @@
 // The assistant's panel, as a whole: which account serves its reader, what they asked over the thing beside it and what
 // that came to, what they are about to ask with what it would take, and what teammates and exploring brought there.
 
+import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
 import type { StepListed } from "@civicsmith/slice-steps";
 import {
   type Ask,
@@ -60,6 +61,9 @@ type Reads = {
   readonly steps: readonly StepListed[];
   readonly log: Answer<"runLog">;
   readonly engines: Answer<"searchSettings">;
+  /** Who sets the team's accounts, and those of the project whose account can't go on: asked where something can't. */
+  readonly admins: Answer<"ownersAi">["decide"];
+  readonly owners: Answer<"ownersAi">["decide"];
 };
 export type Memory = {
   readonly keeper: Keeper | null;
@@ -80,10 +84,20 @@ const LOOKS = 100;
 /** The things named in what the reader's own work asked and said. */
 const inTurns = ({ held }: Memory): readonly string[] => turnsOf(held, []).flatMap(namesIn);
 
+const cannotOf = ({ quote }: Memory): Quoted["cannot"] => (quote?.came.is === "read" ? quote.came.value.cannot : null);
+/** Whether something can't go on, by which who could change that is asked. */
+const isStopped = (memory: Memory): boolean =>
+  cannotOf(memory) !== null ||
+  turnsOf(memory.held, []).some(
+    ({ state }) => state?.state === "waiting" || (state?.state === "ended" && state.end.why === "refused"),
+  );
+const decidersOf = (of: OwnerGiven): Ask<Reads["admins"]> => taken(look(OPS.ownersAi, { of }), ({ decide }) => decide);
+
 const asks = (address: PanelView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const { over, about, kind } = standsBeside(address);
   const { held, log } = memory;
   const project = over.kind === "project" ? over.item : null;
+  const payer = cannotOf(memory)?.detail?.payer;
   const engine = turnsOf(held, []).some(({ came }) =>
     came?.searches.some(({ by, others }) => by.by === "engine" || others.length > 0),
   );
@@ -115,6 +129,8 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
         ),
       }),
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
+    ...(isStopped(memory) && { admins: decidersOf({ kind: "team" }) }),
+    ...(payer?.kind === "project" && { owners: decidersOf({ kind: "project", project: payer.project }) }),
     ...(engine && { engines: look(OPS.searchSettings, {}) }),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
@@ -167,16 +183,19 @@ function leftOver({ readings: { ai }, liking: { language } }: PanelView): View |
 // ---- the whole ----
 
 /** What the panel's parts are told of the reader and of the things they name. */
-function speakingOf({ readings, memory, remember, liking: { language } }: PanelView): Speaking {
+function speakingOf({ readings, memory, remember, me, now, liking: { language } }: PanelView): Speaking {
   const { ai, catalog, engines, log } = readings;
-  const { runs, finds } = readings;
+  const { runs, finds, admins, owners } = readings;
+  const known: Known = {
+    catalog: catalog.is === "read" ? catalog.value : null,
+    language,
+    projects: ai.is === "read" ? ai.value.each : [],
+  };
+  const accounts: Speaking["accounts"] =
+    ai.is === "read" ? Object.fromEntries(ai.value.given.paying.map(({ account, name }) => [account, name])) : {};
   const names = namesOf([runs, finds].flatMap((one) => (one?.is === "read" ? one.value.each : [])));
   return {
-    known: {
-      catalog: catalog.is === "read" ? catalog.value : null,
-      language,
-      projects: ai.is === "read" ? ai.value.each : [],
-    },
+    known,
     names,
     log: {
       run: memory.log,
@@ -192,8 +211,19 @@ function speakingOf({ readings, memory, remember, liking: { language } }: PanelV
     },
     engines:
       engines?.is === "read" ? Object.fromEntries(engines.value.engines.map(({ engine, name }) => [engine, name])) : {},
-    accounts:
-      ai.is === "read" ? Object.fromEntries(ai.value.given.paying.map(({ account, name }) => [account, name])) : {},
+    accounts,
+    ways: {
+      known,
+      accounts,
+      keeper: memory.keeper,
+      me: me === null ? null : String(me.member),
+      administers: me?.administrator === true,
+      decide: {
+        team: admins?.is === "read" ? admins.value : null,
+        project: owners?.is === "read" ? owners.value : null,
+      },
+      now,
+    },
   };
 }
 
@@ -225,6 +255,7 @@ function draw(view: PanelView): View {
     lacks: memory.lacks,
     lack: (lacks) => remember({ lacks }),
     suggestions: readings.ai.is === "read" && readings.ai.value.given.suggestions,
+    serving: readings.ai.is === "read" ? readings.ai.value.given : null,
     steps: readings.steps ?? { is: "waiting" },
     tellsOfCourt:
       court.is === "read" && court.value.tell === true && !court.value.told.some(({ occasion }) => occasion === ASKING),
@@ -234,7 +265,7 @@ function draw(view: PanelView): View {
     beside: leftOver(view),
     body: [
       servedBy(view, speaking.known),
-      unable === null ? null : cannotBegin(unable),
+      unable === null ? null : cannotBegin(unable, speaking.ways),
       unable !== null || memory.quote === null ? null : quoteShown(memory.quote, asking),
       newest === undefined ? null : turnShown(newest, speaking),
       elsewhere.length === 0 ? null : section("screen.assistant.elsewhere", elsewhereShown(elsewhere, speaking)),

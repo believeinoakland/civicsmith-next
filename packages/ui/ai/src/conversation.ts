@@ -47,7 +47,7 @@ import {
 } from "./keeper.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { aiNamed, type Known, line, listing, ownerNamed, sentences, space, totalsSaid } from "./parts.ts";
-import { waitShown } from "./stopped.ts";
+import { endedRefused, stopCalled, type Ways, waitShown } from "./stopped.ts";
 
 type Result = NonNullable<Progress["result"]>;
 type Sentence = Extract<Result, { readonly is: "answer" }>["sentences"][number];
@@ -210,6 +210,8 @@ export type Speaking = {
   /** The names of the search engines and of the accounts that pay, by their ids. */
   readonly engines: Readonly<Record<string, string>>;
   readonly accounts: Readonly<Record<string, string>>;
+  /** What the reader may do where the work can't go on. */
+  readonly ways: Ways;
 };
 
 /** What was asked for, where it is of a thing: that thing. */
@@ -253,8 +255,9 @@ export function turnShown(turn: Turn, at: Speaking): View {
     came?.understood == null
       ? null
       : layout("small", strong(said("screen.assistant.understood")), space, spoken(came.understood)),
-    stands === null || stands.state === "ended" ? null : underWay(turn, stands),
+    stands === null || stands.state === "ended" ? null : underWay(turn, stands, at),
     stands?.state === "ended" ? endShown(stands.end) : null,
+    stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end.code, at.ways) : null,
     came?.result == null ? (goesOn(turn) ? null : answerGone(turn)) : resultShown(came.result, turn, at),
     madeShown(shown, at),
     came === null ? null : lookedShown(turn, at),
@@ -265,17 +268,39 @@ export function turnShown(turn: Turn, at: Speaking): View {
 }
 
 /** How far a piece of work is: its step in words, what it has looked at, and stopping it. */
-export function underWay({ shown: { run }, counts }: Turn, stands: Exclude<State, { readonly state: "ended" }>): View {
-  return layout(
-    "stack",
-    stands.state === "working"
-      ? paragraph(withIcon("machine", strong(said(codeWord("agent", stands.step)))))
-      : stands.state === "waiting"
-        ? waitShown(stands)
-        : paragraph(withIcon("clock", said(codeWord("assistant", stands.state)))),
-    counts === null ? null : layout("small", countsShown(counts)),
-    layout("acts", act(OPS.stopRun, { key: run, reason: "none", tone: "quiet", args: () => ({ run }) })),
-  );
+export function underWay(
+  { shown, asked, counts }: Turn,
+  stands: Exclude<State, { readonly state: "ended" }>,
+  { ways }: Speaking,
+): View {
+  const { run, over } = shown;
+  const label = stands.state === "waiting" ? stopCalled(stands.wait) : null;
+  const stop = act(OPS.stopRun, {
+    key: run,
+    ...(label === null ? { tone: "quiet" } : { label }),
+    reason: "none",
+    args: () => ({ run }),
+    then: () => void ways.keeper?.follow(run),
+  });
+  const counted = counts === null ? null : layout("small", countsShown(counts));
+  if (stands.state !== "waiting")
+    return layout(
+      "stack",
+      paragraph(
+        stands.state === "working"
+          ? withIcon("machine", strong(said(codeWord("agent", stands.step))))
+          : withIcon("clock", said(codeWord("assistant", stands.state))),
+      ),
+      counted,
+      layout("acts", stop),
+    );
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  const estimate = (): void => {
+    if (asked === null) return;
+    const what = { over: { kind: over.kind, item: itemOf(over) }, asked, bounds: null, remakes: null, agreed: [] };
+    void ways.keeper?.quote(what, 0, run);
+  };
+  return layout("stack", waitShown(stands, shown, ways, estimate, stop), counted);
 }
 const countsShown = ({ looks, pages, proposals }: Pick<Progress, "looks" | "pages" | "proposals">): View =>
   said({ key: "screen.assistant.so-far", values: { looks, pages, proposals } });
@@ -719,7 +744,7 @@ export const elsewhereShown = (turns: readonly Turn[], at: Speaking): View =>
         ),
         turn.state === null || turn.state.state === "ended"
           ? layout("small", withIcon("accepted", said("screen.assistant.ended-elsewhere")))
-          : underWay(turn, turn.state),
+          : underWay(turn, turn.state, at),
       );
     }),
   );

@@ -1,4 +1,4 @@
-# `ui/ai`, the assistant's panel
+# `ui/ai`, the assistant's panel, what it shows when the AI can't go on, and the test of a connection
 
 ## Met
 
@@ -7,6 +7,7 @@
 - `OWED.md`, "The screens", "To be drawn, each in its place": that the assistant's searches may use words from confidential material, before work that searches the web begins; and a search of the web by how it came out.
 - `OWED.md`, `ui/shell`, "or each screen that draws a non-public act": the court notice, by `told_of_court`, before the first thing a member asks.
 - `owed/ui-question.md`, "Help me write this, Ask the assistant and Stop the assistant": the last two, by the panel beside a question.
+- `OWED.md` and `owed/six-assistant-contracts.md`, the rows on screens of `slice/assistant`: what a run waits for and answering it, why one can't begin or ended, and the test of a connection. A run's sign-in at a source is told, and stands under "Owes".
 
 ## Owed by others
 
@@ -18,6 +19,7 @@
 - "Help me write this" beside a field, handing the assistant a policy's reading, and asking in plain words on Ask with what turned up for a standing question: a unit of its own over the screens that stand.
 - Speech: waits for an op that puts it into words.
 - A wizard's steps in the panel: `ui/wizards`.
+- Letting a run use a sign-in at a source (`directRunLogin`) and opening it for the run from the member's page (`openRunLogin`): both wait for `ui/intake` to begin a sign-in and keep its secret on the page, which it can't yet (`src/came.ts` there). Until then the panel tells of the wait, with the address and how to add the page oneself.
 
 ## What no screen gives
 
@@ -30,3 +32,5 @@
 - `ui/shell` `each`, `startInterface` -> none: their comments say so.
 - `ui/shell` `message` -> none: new, for what a member said in a conversation.
 - `ui/ai` `assistant` -> none: new, and joined to `ui/interface` in the same change.
+- `ui/ai` `connectAi` -> none: its comment has the test of a connection.
+- `edge/words` * -> none: words of these screens, and what a run waits for at a site is said anew.

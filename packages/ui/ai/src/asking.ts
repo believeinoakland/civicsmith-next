@@ -18,6 +18,7 @@ import {
   paragraph,
   press,
   type Reading,
+  type SendStep,
   said,
   state,
   strong,
@@ -30,7 +31,8 @@ import { askedShown, MOST, type Speaking, saidBefore, type Turn } from "./conver
 import type { Asked, Keeper, Quote, Quoted } from "./keeper.ts";
 import { OPS } from "./ops.ts";
 import { aiNamed, estimateShown, line, ownerNamed, receiversOf, recipientKey, recipientSaid } from "./parts.ts";
-import { cannotBegin } from "./stopped.ts";
+import { choosing, type MyAi } from "./serving.ts";
+import { agreeing, cannotBegin } from "./stopped.ts";
 
 export type Asking = {
   readonly beside: Beside;
@@ -47,6 +49,8 @@ export type Asking = {
   readonly lacks: Phrase | null;
   readonly lack: (what: Phrase | null) => void;
   readonly suggestions: boolean;
+  /** Which accounts pay for the reader's work, and the AI they would rather have, `null` while that isn't known. */
+  readonly serving: Pick<MyAi, "paying" | "prefers"> | null;
   readonly steps: Reading<readonly StepListed[]>;
   /** Whether the reader is told now what a court can reach, once, before the first thing they ask. */
   readonly tellsOfCourt: boolean;
@@ -264,33 +268,52 @@ function stepHanded(steps: Reading<readonly StepListed[]>, quote: (asked: AskedF
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 // canon:agmh6r — One act may start several AI steps under one estimate, each within the limits
 // canon:jyarfw — The assistant panel
-export const quoteShown = ({ asked, cut, came }: Quote, at: Asking): View =>
-  layout(
+export function quoteShown(quote: Quote, at: Asking): View {
+  const { asked, cut, came, run } = quote;
+  const { ways } = at.speaking;
+  const anew = (changed: Asked = asked): void => void at.keeper?.quote(changed, cut, run);
+  const cannot = came.is === "read" ? came.value.cannot : null;
+  const detail = cannot?.detail ?? null;
+  const next = cannot?.code === "payer_not_agreed" ? detail?.next : undefined;
+  // What only waits for the reader to agree, or to be told, is no refusal.
+  const isRefused = cannot !== null && next === undefined && cannot.code !== "recipient_not_told";
+  return layout(
     "stack",
     message(askedShown(asked.asked as Parameters<typeof askedShown>[0], at.speaking)),
     state(came, (quoted) => [
-      paragraph(strong(said(quoted.cannot === null ? "screen.assistant.before" : "screen.assistant.cannot"))),
-      quoted.cannot === null ? null : cannotBegin(quoted.cannot),
+      paragraph(strong(said(isRefused ? "screen.assistant.cannot" : "screen.assistant.before"))),
+      quoted.cannot !== null && isRefused ? cannotBegin(quoted.cannot, ways) : null,
+      next === undefined || detail === null
+        ? null
+        : agreeing({ ...detail, next }, ways, () => anew({ ...asked, agreed: [...asked.agreed, next.payer] })),
+      quoted.cannot?.code !== "no_ai_offered" || at.serving === null
+        ? null
+        : fold(
+            "choose-ai",
+            "screen.assistant.choose-ai",
+            choosing(at.serving, at.speaking.known, () => anew()),
+          ),
       whatItTakes(quoted, cut, at),
-      quoted.recipientToTell === null ? null : toldOf(quoted.recipientToTell, asked, cut, at),
+      quoted.recipientToTell === null ? null : toldOf(quoted.recipientToTell, at, anew),
       quoted.cannot === null && at.tellsOfCourt ? layout("note", said("screen.setup.court-says")) : null,
     ]),
     layout(
       "acts",
-      came.is === "read" && came.value.cannot === null ? begin(asked, cut, came.value.shown, at) : null,
+      came.is === "read" && came.value.cannot === null ? begin(quote, came.value.shown, at, anew) : null,
       press({
-        label: "screen.assistant.not-now",
+        label: cannot === null ? "screen.assistant.not-now" : "screen.assistant.without",
         means: "screen.assistant.not-now-means",
         tone: "quiet",
         does: () => at.keeper?.putAway(),
       }),
     ),
   );
+}
 
 function whatItTakes(
   { uses, bounds, serves, takes, leavesOut, part }: Quoted,
   cut: number,
-  { speaking: { known } }: Asking,
+  { speaking: { known, ways } }: Asking,
 ): View {
   const left = leavesOut + cut;
   return layout(
@@ -319,7 +342,11 @@ function whatItTakes(
       : layout(
           "stack",
           paragraph(said("screen.assistant.not-served")),
-          ...takes.notServed.map((one) => cannotBegin({ ...one, detail: null })),
+          ...takes.notServed.map((one) => cannotBegin({ code: one.code, detail: one }, ways)),
+          // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+          takes.notServed.some(({ code }) => code === "provider_down")
+            ? layout("small", said("screen.assistant.begins-waiting"))
+            : null,
         ),
     serves === null ? null : layout("small", receiversOf(known, [serves.ai])),
     // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
@@ -352,12 +379,7 @@ const BOUNDS = [
 
 /** Who would receive what is sent, whom the reader was never told of; and agreeing to that. */
 // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host
-const toldOf = (
-  to: NonNullable<Quoted["recipientToTell"]>,
-  asked: Asked,
-  cut: number,
-  { speaking: { known }, keeper }: Asking,
-): View =>
+const toldOf = (to: NonNullable<Quoted["recipientToTell"]>, { speaking: { known } }: Asking, anew: () => void): View =>
   layout(
     "stack",
     paragraph(withIcon("noticed", strong(recipientSaid(known, to)))),
@@ -369,28 +391,49 @@ const toldOf = (
         label: "screen.your-ai.told-agree",
         reason: "none",
         args: () => ({ provider: to.provider, host: to.host }),
-        then: () => void keeper?.quote(asked, cut),
+        then: () => anew(),
       }),
     ),
   );
 
-/** Beginning it, as it was shown. Where that is another now, it is shown anew. */
-const begin = (asked: Asked, cut: number, shown: string, { keeper, hasBegun, tellsOfCourt }: Asking): View =>
-  act(OPS.startRun, {
+/** Beginning it, as it was shown; or, for work already handed over, going on with it. Where that is another now, it is
+ *  shown anew. */
+function begin(
+  { asked, run: waits }: Quote,
+  shown: string,
+  { keeper, hasBegun, tellsOfCourt }: Asking,
+  anew: () => void,
+): View {
+  const begun = (run: string): void => {
+    keeper?.putAway();
+    void keeper?.follow(run);
+  };
+  const refused = ({ code }: { readonly code: string }): void => {
+    if (code === "shown_changed") anew();
+  };
+  const told = tellsOfCourt && {
+    next: async (_answer: unknown, _given: unknown, send: SendStep) => {
+      await send(OPS.toldOfCourt, { occasion: ASKING });
+    },
+  };
+  if (waits !== null)
+    return act(OPS.answerRunWait, {
+      tone: "primary",
+      reason: "none",
+      args: () => ({ run: waits, answer: { accept: shown } }),
+      ...told,
+      then: () => begun(waits),
+      refused,
+    });
+  return act(OPS.startRun, {
     tone: "primary",
     reason: "none",
     args: () => ({ ...asked, shown }),
-    ...(tellsOfCourt && {
-      next: async (_answer, _given, send) => {
-        await send(OPS.toldOfCourt, { occasion: ASKING });
-      },
-    }),
+    ...told,
     then: ({ written: { run } }) => {
-      keeper?.putAway();
       hasBegun();
-      void keeper?.follow(run);
+      begun(run);
     },
-    refused: ({ code }) => {
-      if (code === "shown_changed") void keeper?.quote(asked, cut);
-    },
+    refused,
   });
+}

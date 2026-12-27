@@ -43,7 +43,7 @@ export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
  *  project's id; or, with an account's id in the plan's place, by which that one is connected again: who receives what is
  *  sent, with the provider's terms to read or not; signing up with the provider; each way the plan offers of giving its
  *  key or signing in, with the keyholder's limits told first; the warning to accept, where the provider may train on what
- *  is sent; and turning it on in its place. A key, a token or a code goes from the browser straight to the program that
+ *  is sent; a harmless test of the connection, which may be left out; and turning it on in its place. A key, a token or a code goes from the browser straight to the program that
  *  keeps it. Whoever may not set that owner's accounts is told who does, with no act. */
 // canon:7gsw18 — Connect an AI
 export const connectAi: AnyScreen = defineScreen(connectImpl);
@@ -100,6 +100,12 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  proposed, with the way to where it is held, since nothing here takes up, concludes or sends anything; where it
  *  looked; and what it cost, by who paid. Whether an answer was right may be said, and is never asked.
  *
+ *  When the AI can't go on it says so at once, one moment at a time: whose account it is and what stopped it, who could
+ *  change that, by name, and each way on. Another owner's account that would pay, whoever is still to be told of, and
+ *  going to another account while a provider is down are each the member's own choice, with what it would add; a move
+ *  among one owner's accounts is shown as it happens, and can be stopped. A source that asks for a sign-in is told of
+ *  with its address, and how to go on without one.
+ *
  *  Of teammates' work over the same thing it shows at whose request it was done, how it stands and what it proposed;
  *  and of a question what exploring found, each with a signal and no grade.
  *
@@ -108,6 +114,7 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  a litigation hold covers, or of which that can't be told, the device deletes nothing. On a shared device nothing is
  *  kept, and the team's copy goes when it would have gone. */
 // canon:jyarfw — The assistant panel
+// canon:7h7gk4 — When the AI can't go on
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
 export const assistant: Panel = assistantImpl;
