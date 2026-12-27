@@ -36,3 +36,5 @@
 - 14:49 3b-4: 010cfaa02 read by me, no fault: all read. LANDER of 3b-4, 8c, 10a, 10b STARTED (stacks and checks them in that order; opens each PR as the one before is in). HANDOFF worker STARTED (claude/p29-handoff). 1104's list closes nxwtyatjb, nytj0r2hv, nn1knshbb, n06b9qf4c already, which 3b-4 and 8c mend.
 - 14:51 6b-2 D STOPPED part way (claude/br-6b2-d 86eb7c121; left: scratch/p29/units/br-6b2/d/left.md; for-cases 3 of 7).
 - 14:54 HANDOFF = 1107 (documents), read by me; merge26.sh runs. Rows of 8b, C2, 10e, 10b and what lands are brought up to date at the end (branch claude/p29-handoff-2).
+- 15:01 1107 MERGED (handoff). 1104 (3b-3) on main. ARCH's order after 8a, each on its word: 1014 (not by us: no word of Bob's seen), 3b-4, 1108 (assistant), 8c, 10a, ui/ai, 10b if read, 1106.
+- 15:04 6b-2 C2 STOPPED: code all written (382f8a8a9), suite of slice/case-checks not run; unread 545d0f623, 9f2d98a9b, 382f8a8a9. left: units/br-6b2/c2/left.md.
