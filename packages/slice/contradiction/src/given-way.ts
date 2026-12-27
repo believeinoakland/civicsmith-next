@@ -123,9 +123,15 @@ export function isOld(whole: Eyes, candidate: string, evidence: C.Evidence, asOf
 // ---- what is told ----
 
 const readThen = ({ document, at }: ReadIn): ReadThen => ({ readIn: [document], seenBy: [], at });
+/** Whether a note on a candidate stands on a person or an organisation: an amount is a payment between two, and an entity
+ *  joins two sides by whom they concern. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const isOfParty = (state: ContradictionState, candidate: string): boolean =>
+  state.row(
+    sql`SELECT 1 AS held FROM ${CANDIDATE} WHERE candidate = ${candidate} AND join_key IN ('same_entity', 'same_subject', 'same_payment') UNION SELECT 1 FROM ${SIDE} WHERE candidate = ${candidate} AND kind = 'amount'`,
+  ) !== null;
 /** What the call, which sees a candidate, is told went from it: the words of a side, the machine's own on them, or what
- *  showed a difference. An amount is a payment between two and an entity joins two sides by whom they concern, so a note
- *  on such a one stands on a person or an organisation. `acts` and `recommended`, the rows, are those the call may see. */
+ *  showed a difference. `acts` and `recommended`, the rows, are those the call may see. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function removedOf(
@@ -135,7 +141,7 @@ export function removedOf(
   recommended: readonly Row[],
 ) {
   const { state, ctx } = eyes;
-  const row = state.row(sql`SELECT at, join_key FROM ${CANDIDATE} WHERE candidate = ${candidate}`);
+  const row = state.row(sql`SELECT at FROM ${CANDIDATE} WHERE candidate = ${candidate}`);
   if (row === null) return [];
   const read: ReadIn[] = [];
   const documents = documentsRead(state, candidate);
@@ -152,14 +158,11 @@ export function removedOf(
   for (const one of shown)
     if (seen.has(String(one.act)))
       read.push(...evidenceReadIn(state, one).map((document) => ({ document, at: String(one.at) as Instant })));
-  const isOfParty =
-    ["same_entity", "same_subject", "same_payment"].includes(String(row.join_key)) ||
-    state.row(sql`SELECT 1 AS held FROM ${SIDE} WHERE candidate = ${candidate} AND kind = 'amount'`) !== null;
   return removedNotes(
     { store: state.given.store, record: state.given.record, tables: EXPUNGED },
     ctx,
     { of: idOf(candidate), field: "read" },
-    { holds: "several", rests: read.map(readThen), about: isOfParty ? "party" : "other" },
+    { holds: "several", rests: read.map(readThen), about: isOfParty(state, candidate) ? "party" : "other" },
   );
 }
 

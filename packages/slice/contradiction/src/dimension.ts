@@ -18,6 +18,7 @@ import { orderAfter, positionAt } from "./positions.ts";
 import { thingOf } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import type { ContradictionState } from "./state.ts";
+import { stoodAt } from "./stood.ts";
 import { CANDIDATE, SIDE } from "./tables.ts";
 
 export const TENSION = { name: "in_tension_with", graded: true, hubBound: 1000, class: "derived" } as const;
@@ -62,17 +63,14 @@ function relationshipOf(state: ContradictionState, one: Candidate, isAt: boolean
 }
 
 /** What the call is told went of the conflicts at a thing that join it to nothing any more, a side having gone with a
- *  letter's file. */
+ *  letter's file or with a document that is gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function tensionsRemoved(state: ContradictionState, ctx: CallContext, node: string): readonly RemovedNote[] {
   if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
   const eyes = new Eyes(state, ctx);
-  return togetherOf(
-    [...walked(eyes, node, true)]
-      .filter(({ id, at }) => sidesWent(state, id, at))
-      .map(({ id }) => removedSeen(eyes, id)),
-  );
+  const byFile = [...walked(eyes, node, true)].filter(({ id, at }) => sidesWent(state, id, at));
+  return togetherOf([...byFile.map(({ id }) => removedSeen(eyes, id)), stoodAt(eyes, node)]);
 }
 
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date

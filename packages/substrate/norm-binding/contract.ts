@@ -243,7 +243,7 @@ export type Commitment = {
   readonly cites: CitedPassage;
 };
 
-/** The commitments made to a norm, and `removed`, what the call is told went with a letter's file: of one that is listed
+/** The commitments made to a norm, and `removed`, what the call is told went with a letter's file or a document: of one that is listed
  *  no more, or of the clause of one that is. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type CommitmentsRead = {
@@ -451,11 +451,11 @@ export type Binding =
 /** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
  *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that
  *  an adoption or an imposition of the norm, or, where it doesn't bind by a ground of its own, of one that leads to
- *  it, was read in a letter a passage of which was removed since, and the day. It is told till a later adoption or
+ *  it, was read in a letter a passage of which was removed since, or in a document that was, and the day. It is told till a later adoption or
  *  imposition of that same norm for the body, which the call may see, stands. Since it is asked of a body, what went
  *  as confidential is told only to whoever could see the document that was removed too. And that something which bore
  *  on whether the norm, one that leads to it or a law that imposes one of them was in force went so, as
- *  `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, since it is of a law. Each letter is
+ *  `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, or could see the document, since it is of a law. Each is
  *  named once, with the last day. It is empty for anybody else,
  *  and wherever nothing went; what is answered as the premise of something else is handed on with it. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -492,9 +492,11 @@ export const bindsAt: Op<
 
 /** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
  *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. Each names the
- *  body it was recorded for, though that office was corrected since (rule: one body). What the call may not see is neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they
- *  are read, `commitmentsRemoved` tell whoever may see a letter that something read in it went from that list, a passage of the letter having been removed, and the
- *  day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom it was about. */
+ *  body it was recorded for, though that office was corrected since (rule: one body). What the call may not see is
+ *  neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they are read,
+ *  `commitmentsRemoved` tell whoever may see a letter, or could see a document since gone, that something read in it went
+ *  from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom
+ *  it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions

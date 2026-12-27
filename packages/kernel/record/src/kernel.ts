@@ -52,8 +52,8 @@ export class Kernel {
   /** The rows a resolver is judging now: resolvers answer synchronously, so the set holds only the ids of the one chain
    *  of resolvers running, and is empty again before the call goes on: no call leaves it changed. */
   readonly judging = new Set<string>();
-  /** Of which bundles an original gave way, as each call was told of it, by the place it asked from: the answer holds for
-   *  that call alone, and for none once another gives way (`replaceOriginal`). */
+  /** Of which bundles an original gave way or nothing is left, as each call was told of it, by the place it asked from:
+   *  the answer holds for that call alone, and for none once another goes (`replaceOriginal`, `expungeHistory`). */
   gaveWay = new WeakMap<CallContext, Map<string, ReadonlySet<Id<string>>>>();
 
   constructor(record: RecordKernel, clock: Clock, randomness: Randomness) {

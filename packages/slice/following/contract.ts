@@ -721,7 +721,7 @@ export type PolicyUnknown = "policy_unknown";
  *  call may see is held in force from a day between the two, `null` where a date needed is not stated. One the call may
  *  not see answers exactly as one not held. Neither text is changed.
  *
- *  `removed` names each letter from which something read was removed that bore on `heldChange`, as `Norm` and
+ *  `removed` names each document from which something read was removed that bore on `heldChange`, as `Norm` and
  *  `InForceAnswer` of `substrate/norms` tell it: where no change is held, what said of one may have gone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act

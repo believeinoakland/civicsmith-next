@@ -1283,8 +1283,8 @@ export const earnedBy: (
  *  no place the record can name, or the answer would rest on the machine's choice among several. It is never taken from
  *  the document as a whole.
  *
- *  `removed`, in each: at either end, the mention that a member chose went with a passage removed from a letter since, so
- *  that this is said by the machine's: which letter, and the day (`EndMentions` of `substrate/ties`). It is this call's
+ *  `removed`, in each: at either end, the mention that a member chose went with a passage removed from a letter since, or
+ *  with its document, so that this is said by the machine's: which, and the day (`EndMentions` of `substrate/ties`). It is this call's
  *  alone, and empty where nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:1y83f5 — A portion's connection grade is answered from the mention inside it

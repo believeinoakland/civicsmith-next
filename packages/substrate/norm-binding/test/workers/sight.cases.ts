@@ -257,8 +257,9 @@ export const Cases = casesObject({
       assert.deepEqual([answer(), await counts(last)], ["binds", shown]);
       await expunged(w, letter, { ground: "unlawful_to_hold" });
       assert.deepEqual([answer(), await counts(last), kept("2025-03-04")], ["undetermined", hidden, true]);
-      assert.deepEqual(await noted(), [[], []], "of a letter held no more nothing is told");
+      assert.deepEqual([await noted(), await noted(w.ctx.bo)], [both, both], "as a document that is gone");
       await fireOnce(w);
+      assert.deepEqual(await noted(), both, "told alike once it is removed");
       assert.deepEqual(
         [kept("2025-03-04"), kept("page 7"), told().at(-1)],
         [false, false, [last.adoption.id, "withdrawn"]],

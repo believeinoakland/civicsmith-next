@@ -2,13 +2,12 @@
 // the litigation holds, that an expunging went on under one.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
+import { expungedSeen } from "@civicsmith/kernel-record";
 import { type ExpungeGround, sql, tombstones, tombstonesFor } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
 import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
 import type { ExpungedDespiteHold, Organisations, RemovedForGood, UnderHoldPosition } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
-import { seesProject } from "./acts.ts";
 import { PACKAGE_NAME, parseLinesRemovedOf } from "./declare.ts";
 import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -20,15 +19,8 @@ import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE } from "./tables.ts";
  *  have by its limits as it went; one purged is seen by nobody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-function mightSee(state: OrgState, ctx: CallContext, document: Id<string>): boolean {
-  if (state.sees(ctx, document)) return true;
-  if (purgedBundle(state.record, document)) return false;
-  const limits = wholeRestriction(state.record, document);
-  if (limits === null || ctx.sight.projects === "all") return true;
-  // As the record judges a bundle still held: one of its projects is seen, and the material of none is kept away.
-  const keptAway = ctx.sight.keptAway ?? [];
-  return limits.some((one) => seesProject(ctx, one)) && !limits.some((one) => keptAway.includes(one));
-}
+const mightSee = (state: OrgState, ctx: CallContext, document: Id<string>): boolean =>
+  state.sees(ctx, document) || expungedSeen(state.record, ctx, document) !== null;
 
 /** Whether the call sees an event; one whose day is to be worked out again is seen still. */
 function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
@@ -37,10 +29,10 @@ function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolea
 }
 
 /** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
- *  attestation of it still. */
+ *  attestation of it still, or could as they went. */
 export const sawEvent = (state: OrgState, ctx: CallContext, event: Id<string>): boolean =>
   seesEvent(state, ctx, event) ||
-  eventAttestedOnce(state.time, event).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
+  eventAttestedOnce(state.time, event).some((on) => on.length > 0 && on.every((one) => mightSee(state, ctx, one)));
 
 /** What a ground names: the court order, or the kind of demand. */
 const namedBy = (ground: ExpungeGround): string | null =>

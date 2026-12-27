@@ -167,7 +167,12 @@ import {
 import { cascadesSetOff as cascadesSetOffImpl, replayCascade as replayCascadeImpl } from "./src/cascade-feed.ts";
 import { cutEdgeNotes as cutEdgeNotesImpl } from "./src/cut.ts";
 import { deleteBundle as deleteBundleImpl } from "./src/deletion.ts";
-import { expungeHistory as expungeHistoryImpl, wholeExpunging as wholeExpungingImpl } from "./src/expunge.ts";
+import {
+  expungedAt as expungedAtImpl,
+  expungedSeen as expungedSeenImpl,
+  expungeHistory as expungeHistoryImpl,
+  wholeExpunging as wholeExpungingImpl,
+} from "./src/expunge.ts";
 import { readFile as readFileImpl, readOwnFile as readOwnFileImpl } from "./src/file-references.ts";
 import { focusOf as focusOfImpl } from "./src/focus.ts";
 import { bundleHeld as bundleHeldImpl, heldAndVisible as heldAndVisibleImpl } from "./src/held.ts";
@@ -909,6 +914,24 @@ export const expungeHistory: (
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const wholeExpunging: (hold: RecordHold, bundle: Id<string>) => ExpungedEntry | null = wholeExpungingImpl;
 
+/** Takes a package's hold and a bundle's id, and answers when the bundle went that is expunged whole: the instant of its
+ *  deletion, once no version of it is left. `null` for one held, one deleted whose history is kept, one of which some
+ *  versions alone were expunged, one purged, whether after it was expunged or not, and one never held; and in a copy put
+ *  back each the same. It is looked for where the hold is and then in each team-wide scope. Internal: it takes no
+ *  context and applies no sight; whether a call may be told is `expungedSeen`'s. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const expungedAt: (hold: RecordHold, bundle: Id<string>) => Instant | null = expungedAtImpl;
+/** The same, only where the call could see the bundle as it went, judged as `heldAndVisible` judges one held, by the
+ *  projects it was limited to then and the call's sight now; to any other call `null`, as for one never held. The ground
+ *  plays no part: whoever could see the bundle could see what was read in it, and to anybody else the answer would tell
+ *  of one they were never shown. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const expungedSeen: (hold: RecordHold, ctx: CallContext, bundle: Id<string>) => Instant | null =
+  expungedSeenImpl;
+
 /** Another file to put in the place of a live bundle's captured original, since a passage of a bundle expunged stood in
  *  it: the bundle; the one expunged, whose act this one follows; the file; the mechanical operation the write is; and
  *  what the litigation hold's check answered of the bundle written (`kernel/store`'s `askHold`). */
@@ -989,10 +1012,11 @@ export const originalsOf: (hold: RecordHold, bundle: Id<string>) => OriginalsOf 
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const originalsGone: (hold: RecordHold, bundle: Id<string>) => OriginalsOf["gone"] = originalsGoneImpl;
 /** Takes a package's hold and the call's context, and answers the bundles of which an original ever gave way, those
- *  that `originalsOf` tells it of: in most records none. Whoever would look through what it holds for something read in
- *  a file that is gone asks this first, and looks only at what rests on one of these. It is read from storage once for
- *  each call, and again once another gives way. Internal: it applies no sight, and names bundles that the call may not
- *  see, so nothing in an answer tells what is in it, how many, or in what order. */
+ *  that `originalsOf` tells it of, and those expunged whole (`expungedAt`): none till a team first expunges something.
+ *  Whoever would look through what it holds for something read in a file or a bundle that is gone asks this first, and
+ *  looks only at what rests on one of these. It is read from storage once for each call, and again once another goes.
+ *  One purged since is among them where an original of it gave way. Internal: it applies no sight, and names bundles that
+ *  the call may not see, so nothing in an answer tells what is in it, how many, or in what order. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const bundlesGaveWay: (hold: RecordHold, ctx: CallContext) => ReadonlySet<Id<string>> = bundlesGaveWayImpl;

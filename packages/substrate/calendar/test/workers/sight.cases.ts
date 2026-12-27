@@ -462,6 +462,45 @@ export const Cases = casesObject({
     },
 
   // canon:tnxf4b — The removal of cited material is never silent
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "what went with a document that is gone, or stood in a stage as that document, is told to whoever could see it, before it is removed and after, until it is purged":
+    async (s) => {
+      const w = await world(s);
+      const [doc, council] = [document(w, true), await entity(w, "body", "Harbor Council")];
+      const basis = { statement: "The rules on their fourth page.", cites: onPage(doc, 4) };
+      await wrote(w, declareProgression, { ...MEETINGS, basis });
+      const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
+      await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(doc, 6) } });
+      const at = { progression: "meetings", entity: council };
+      await wrote(w, placeInStage, { ...at, stage: "minutes", item: doc, reason: "It is so." });
+      const told = async (ctx = w.ctx.ann) => {
+        const days = { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" };
+        const found = findIn(w.reader, ctx, CALENDAR_PACKAGE.name, {
+          ...{ types: ["progression" as never], terms: null, entities: null, documents: null, fields: [], on: null },
+          ...{ order: null, after: null, limit: 10 },
+        });
+        return [
+          value(await act(w, readProgression, { key: "meetings", version: null }, ctx)).removed,
+          value(await act(w, expectedMeetings, days, ctx)).removed,
+          value(await act(w, readInstance, at, ctx)).stages[1]?.removed,
+          value(await act(w, placingsIn, { ...at, after: null, limit: 9 }, ctx)).removed,
+          value(found).items.length,
+        ];
+      };
+      const nothing = [[], [], [], [], 0];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [[[], [], [], [], 1], nothing]);
+      await expungeDocument(w, doc, { ground: "confidential" });
+      const note = [{ went: "document", document: doc, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      const each = [[note, note, note, note, 0], nothing];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], each);
+      await fireOnce(w);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], each);
+      await w.purgeBundle(doc);
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [nothing, nothing]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
   // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
   "a stage timed from the older day that is left of an event, by a norm of which something went, says so, and what the scan keeps doesn't":
     async (s) => {
