@@ -586,6 +586,7 @@ const fromNamed = object({
   selfAttested: orNull(object<SelfAttested>({ by: credit, at: moment, reason: text })),
   source: namedSource,
   origin: orNull(text),
+  cutFromServed: flag,
   archivedCopy: orNull(text),
 });
 const accountFields = { ...materialFields, is: word("observation"), author: none, origin: none, archivedCopy: none };

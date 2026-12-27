@@ -332,9 +332,11 @@ export type PacketSeen = Branded<string, "PacketSeen">;
  *  which for a next version are the packet's own; whether it is for a claim or for the team's own defense; what it is
  *  about; for a defense, each statement challenged with the findings it rests on, and the pressure received, wherever
  *  it came; counsel, or `null`; the theories; a briefing in the member's own words, kept as written, or by a template's
- *  version, or `null`; and why it is made. */
+ *  version, or `null`; and why this version is made. No machine drafts that reason, so a mark of a draft on it is refused
+ *  (`arguments_malformed`); one kept from before is read with it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type PacketAsked = {
   readonly packet: string | null;
   readonly seen: string | null;
@@ -347,7 +349,7 @@ export type PacketAsked = {
   readonly counsel: Counsel | null;
   readonly theories: readonly TheoryAsked[];
   readonly brief: Wording | { readonly template: string; readonly version: number } | null;
-  readonly reason: Wording;
+  readonly reason: Wording & { readonly drafted: null };
 };
 /** The action's risk is the highest, and no counsel is named. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
