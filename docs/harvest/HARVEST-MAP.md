@@ -1857,6 +1857,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **990** [A member never claims that anybody broke a rule; only Civicsmith states it](rulings/990.md). 27 December, Bob
 - **991** [Two cases on the same issue never contradict each other, so Civicsmith itself states whether a rule was followed](rulings/991.md). 27 December, Bob
 - **992** [No check is repeated without need](rulings/992.md). 27 December, Bob
+- **993** [Each thing is worked out once while Civicsmith answers a member](rulings/993.md). 27 December, a session, under Bob's delegation
+- **994** [Only a list that Civicsmith publishes, the same for everybody, gives a verdict on whether a rule was followed](rulings/994.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
