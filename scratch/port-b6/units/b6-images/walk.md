@@ -12,8 +12,8 @@ Raised
 - found/redaction/src/package.ts `openParts`, `setText` (redactFile of office files): njx2k57rv.
 
 Run or read, nothing found
-- found/redaction `findPlaces` and found/formats `openDocument` on Word, Excel, OpenDocument (14 files, $W/office.txt): bounded.
-- found/images `cleanDocument` on the same: bounded. `decodePng`, `stripMetadata`: judged from the header (limit.image.working_set). JPEG, JPEG 2000, JBIG2, `coverAreas`, `picturePixels`: NOT run here; not looked at beyond their limits.
+- found/redaction `findPlaces` and found/formats `openDocument` on Word, Excel, OpenDocument (14 files, office.txt here): bounded.
+- found/images `cleanDocument` on the same: bounded. PNG and JPEG of 4,500 and 10,000 pixels a side through `decodePng`, `decodeJpeg`, `picturePixels`, `coverAreas`: judged from the header or read by rows (the JPEGs' data was short, so their last step wasn't reached). JPEG 2000 and JBIG2: NOT run; they have limits (limit.image.working_set, retained_objects) that nobody tried here.
 - intake/file-safety/src/structure.ts:135 `pdf`: `openPdf` and `readActive`, bounded since 1002 (read only).
 - slice/renditions/src/copies.ts:178, covering.ts:317, pictures.ts:61: `cleanDocument`, `redactFile`, `openPdf`: hold the file and its copy, nothing of their own.
 - fleet/pdf-worker/src/repair.ts:79,133: `objects()` for a trailer alone, now `revision()`.
