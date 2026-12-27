@@ -33,6 +33,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -226,6 +227,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -236,7 +245,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant" | "inRun", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -618,6 +629,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     sessionless: value(await admitCaller(ops, "sessionless")),
     away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
   };
   return {
     clock,

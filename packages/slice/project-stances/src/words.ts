@@ -10,7 +10,6 @@ import {
   type HoldUnknown,
   sql,
 } from "@civicsmith/kernel-store";
-import type { OfficeAnswer } from "@civicsmith/slice-basis";
 import { versionStanding } from "@civicsmith/slice-citing";
 import type * as C from "../contract.ts";
 import {
@@ -53,26 +52,6 @@ export function written(eyes: Eyes | null, act: C.ActId, { words, drafted }: Wor
     : { act, drafted, words, gone: null };
 }
 
-type Answered = Extract<ActKept, { readonly did: "concluded" }>["againstOffice"];
-/** The texts of an answer on an office. */
-const officeWords = (answer: Answered): readonly Words[] =>
-  answer == null || !answer.against
-    ? []
-    : [answer.cause, answer.effect].flatMap((said) => (said === null ? [] : [said.says])).concat(answer.action);
-/** An answer on an office with each of its texts made another way. What it says beside them stands, so that a yes whose
- *  words are gone is a yes. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export function officeWith<A, B>(answer: OfficeAnswer<A>, text: (one: A) => B): OfficeAnswer<B> {
-  if (!answer.against) return answer;
-  const { cause, effect, action } = answer;
-  return {
-    ...answer,
-    cause: cause === null ? null : { ...cause, says: text(cause.says) },
-    effect: effect === null ? null : { ...effect, says: text(effect.says) },
-    action: text(action),
-  };
-}
-
 /** Every text an act has, whether or not its words are gone. No reading or removal finds them another way. */
 export function textsOf(act: ActKept): readonly Words[] {
   switch (act.did) {
@@ -87,7 +66,6 @@ export function textsOf(act: ActKept): readonly Words[] {
     case "concluded":
       return [
         ...("stated" in act.falsifier ? [act.falsifier.stated] : []),
-        ...officeWords(act.againstOffice),
         ...(act.comment === null ? [] : [act.comment]),
       ];
     default:
@@ -118,7 +96,6 @@ function without(act: ActKept, nameToo: boolean): ActKept {
         ...act,
         version: unnamed(act.version),
         falsifier: "stated" in act.falsifier ? { stated: cut(act.falsifier.stated) } : act.falsifier,
-        ...(act.againstOffice == null ? {} : { againstOffice: officeWith(act.againstOffice, cut) }),
         comment: act.comment === null ? null : cut(act.comment),
       };
     default:

@@ -1263,7 +1263,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotFilled"],
   },
   "slice/citing": {
-    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
+    starting: ["OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [

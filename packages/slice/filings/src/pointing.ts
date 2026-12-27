@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { type CiteHeld, proposalsHeld, type ReasonHeld } from "./held.ts";
 import { PHRASINGS } from "./phrasings.ts";
 import { actionWhole, determinationRead, determinationsUnder, determinationWhole } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
+import { type Eyes, isToldOf } from "./sight.ts";
 import { primaryOf } from "./splitting.ts";
 import type { State } from "./state.ts";
 import { asJson, sentenceKey } from "./values.ts";
@@ -103,8 +103,8 @@ export function pointedIn(
   const cited = of.cites.flatMap((one) => ("determination" in one ? [one.determination] : []));
   const finds = [...phrasesFor(eyes.state, of.language), ...staffNamed(eyes, cited)];
   const proposals = of.text === null ? [] : proposalsHeld(eyes.state, of.text);
-  const proposed = proposals.flatMap(({ proposal, machine, says }) =>
-    says === null || eyes.tells(proposal)
+  const proposed = proposals.flatMap(({ proposal, machine, project, says }) =>
+    says === null || !isToldOf(eyes.ctx, { project }) || eyes.tells(proposal)
       ? []
       : says.sentences.map((one) => ({ key: one.sentence, for: one.for, phrase: one.why, by: { proposal, machine } })),
   );

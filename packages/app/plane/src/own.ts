@@ -548,6 +548,7 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
@@ -557,7 +558,7 @@ export const RESTING: readonly Declared[] = [
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
- *  feed is told of things (`above.ts`) and whom a norm binds (`offices.ts`). It keeps nothing. */
+ *  feed is told of things (`above.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",

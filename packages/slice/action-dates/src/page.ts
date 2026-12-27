@@ -18,7 +18,7 @@ import { holdsOver } from "@civicsmith/slice-litigation-holds";
 import type * as C from "../contract.ts";
 import { goesOn, inOrder, projectRefused } from "./dates.ts";
 import { PAGE_MAX } from "./declare.ts";
-import { Eyes } from "./eyes.ts";
+import { Eyes, isToldOf } from "./eyes.ts";
 import { clockById } from "./held.ts";
 import { clockHeld, clockShown } from "./shown.ts";
 import { placeAfter, positionAt, type State } from "./state.ts";
@@ -215,9 +215,11 @@ function datesDone(
 ): readonly C.ActionAct[] {
   const { state } = eyes;
   return state
-    .rows(sql`SELECT act, clock, did, by_actor, at, wrote FROM ${DEED} WHERE action = ${action}`)
+    .rows(sql`SELECT act, clock, did, by_actor, at, wrote, project FROM ${DEED} WHERE action = ${action}`)
     .filter(
-      (row) => before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at),
+      (row) =>
+        isToldOf(eyes.ctx, row) &&
+        (before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at)),
     )
     .flatMap((row) => {
       const on = textOf(row.clock) as C.ClockId | null;

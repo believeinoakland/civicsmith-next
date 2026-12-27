@@ -5,7 +5,6 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { compareVersions, compositionDigest } from "@civicsmith/slice-basis";
 import {
   type HeldBasis,
-  type HeldLeg,
   type HeldQuestion,
   type HeldVersion,
   heldQuestion,
@@ -13,6 +12,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import { basisRead, INQUIRY_PAGE_MAX, type SuggestedAccount } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
+import { accusesOf } from "./accusing.ts";
 import type { ArgsOf } from "./declare.ts";
 import { composed } from "./forms.ts";
 import { orderAfter, positionAt, State, seenIn } from "./state.ts";
@@ -32,11 +32,8 @@ export function versionNamed(state: State, ctx: CallContext, question: HeldQuest
 }
 
 /** An account as `basisRead` takes one: its legs and sets of reasons, and what it is. */
-const readAs = (question: HeldQuestion, found: Found): HeldVersion | SuggestedAccount =>
+export const readAs = (question: HeldQuestion, found: Found): HeldVersion | SuggestedAccount =>
   "held" in found ? found.held : accountOf(question, found.suggested);
-
-/** The legs of an account. */
-export const legsOf = (question: HeldQuestion, found: Found): readonly HeldLeg[] => readAs(question, found).legs;
 
 /** An account suggested, told as the version it would be as proposed. */
 export const suggestedAs = (one: Suggested) => {
@@ -49,8 +46,18 @@ export const isShortOf = (question: HeldQuestion, derivedFrom: string | null): b
   question.versions.some((one) => one.name === derivedFrom && one.legLeftBehind);
 
 /** An account as it is listed for a call that sees it. */
+export const listed = (state: State, ctx: CallContext, question: HeldQuestion, found: Found): C.VersionListed => ({
+  ...toldOf(state, ctx, question, found),
+  accuses: accusesOf(state, ctx, readAs(question, found)),
+});
+/** All that is listed of it but which of its words stand in the way of a conclusion. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export function listed(state: State, ctx: CallContext, question: HeldQuestion, found: Found): C.VersionListed {
+function toldOf(
+  state: State,
+  ctx: CallContext,
+  question: HeldQuestion,
+  found: Found,
+): Omit<C.VersionListed, "accuses"> {
   /** The run, where the call may learn of the project that was over. */
   const runOf = ({ run, over }: Pick<Suggested, "run" | "over">) =>
     over !== null && state.given.fence(ctx, over) === "fenced" ? null : run;
@@ -183,7 +190,7 @@ export const unmarkedIn = (question: HeldQuestion, { legs }: HeldBasis) =>
 /** A version as a project that would stand on it is given it. */
 // canon:m3nb22 — A count is a disclosure
 export function standingOf(state: State, ctx: CallContext, question: HeldQuestion, found: Found): C.VersionStanding {
-  const { state: stands, by, claim, legLeftBehind, digest } = listed(state, ctx, question, found);
+  const { state: stands, by, claim, legLeftBehind, digest } = toldOf(state, ctx, question, found);
   const basis = readAs(question, found);
   const legs = seenIn(state, ctx, basis.legs).length;
   return {

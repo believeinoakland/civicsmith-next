@@ -1,6 +1,7 @@
 // The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the packages
 // of actions over it, and this one.
 import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import type { CustodyReader } from "@civicsmith/kernel-authority";
 import {
   ACTION_ITEMS,
@@ -10,10 +11,12 @@ import {
   actionOf,
   changeWithReason,
   createAction,
+  judgeStated,
   type LawAsked,
   type MoveAsked,
   moveAction,
   type ReasonedChange,
+  type StatesAsked,
   startActions,
   takeBackEntry,
 } from "@civicsmith/slice-action";
@@ -40,6 +43,8 @@ import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import { seedOffices } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { arrivedAt } from "@civicsmith/world/intake-capture";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -50,6 +55,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import type { OneOfEach } from "@civicsmith/world-actions/cases";
 import {
   ACTION_DATES_ITEMS,
   ACTION_DATES_PACKAGE,
@@ -77,6 +83,7 @@ const kept = starter("slice-action-keeping", (w) => {
       obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
+      sources: sourcesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
@@ -250,6 +257,22 @@ export async function opened(
   const { action } = (await w.done(who, createAction, states(office, given))).action;
   if (laws.length > 0) await changed(w, action, { set: "laws", laws }, who);
   return action;
+}
+/** Lets the runtime write what was stored: it gives up a write that waits half a minute for the end of one event. */
+export const rested = (state: DurableObjectState) => state.storage.sync();
+/** Civicsmith's statement of what the evidence shows of one of each, with nothing in the way of its going to an office: of
+ *  every paper that it rests on somebody says that no one gave it. */
+export async function statementOn(w: World, { office, determination, norm }: OneOfEach): Promise<StatesAsked> {
+  const of = { determination, norm, portion: null };
+  const ann = await w.as("ann");
+  const [refused] = value(judgeStated(actionsOf(w), ann, states(office, { states: [of] }))).refusedFor;
+  const { items = [] } = (refused ?? {}) as { readonly items?: readonly string[] };
+  for (const document of items.filter((one) => one.startsWith("INFO-"))) {
+    await w.state.storage.sync();
+    const arrived = arrivedAt(w, document);
+    await w.done("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay on the counter." });
+  }
+  return of;
 }
 export const shown = async (w: World, action: string, who: Who = "ann") =>
   value(actionOf(actionsOf(w), await w.as(who), action));

@@ -4,7 +4,7 @@ import { daysIn, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { countsHere, type Eyes, toldOf } from "./counts.ts";
+import { countsHere, type Eyes, isElsewhere, toldOf } from "./counts.ts";
 import { wentAt } from "./gone.ts";
 import { datedBy } from "./laid.ts";
 import { named } from "./named.ts";
@@ -36,7 +36,10 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
   const went = documents.filter((id) => !counts(id)).map((id) => ({ document: id, at: wentAt(state, id), place }));
   const known = went.flatMap(({ at, ...one }) => (at === null ? [] : [{ ...one, at }]));
   const { tells = [], says = [] } = working.parts.get(one.question) ?? {};
-  const given = { key: one.question, all: [], tells, says, counts, rows: working.rows, list: working.list };
+  const given = {
+    ...{ key: one.question, all: [], tells, says, counts, rows: working.rows, list: working.list },
+    isElsewhere: (document: string) => isElsewhere(state, working.pair.project, document),
+  };
   return known.length < went.length || endersOf(state, given, known).length === 0;
 }
 
