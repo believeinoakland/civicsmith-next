@@ -16,8 +16,6 @@
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
-    "@civicsmith/substrate-norm-binding": "workspace:*",
-    "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/world": "workspace:*",
     "@civicsmith/world-determinations": "workspace:*",

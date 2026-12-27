@@ -70,11 +70,11 @@ export const Cases = casesObject({
     const { determination } = its;
     const said: readonly (readonly [string, SentenceMark["cites"], readonly string[]])[] = [
       ["The lease was approved without a vote.", [{ finding: asked }], []],
-      ["The Harbour Master did not comply with Harbour Ordinance 4 on May 1, 2026.", [{ determination }], []],
-      ["The Harbour Master complied with Harbour Ordinance 4.", [{ determination }], ["sentence_contradicted"]],
-      ["The Harbour Master did not comply with it.", [{ finding: asked }], []],
-      ["The Harbour Master asked for $120 on May 20, 2026.", [{ entry: reply }], []],
-      ["The Harbour Master asked for $130.", [{ entry: reply }], ["sentence_fact_not_cited"]],
+      ["The City of Port Ellery did not comply with P.E.B.L. § 21 on May 1, 2026.", [{ determination }], []],
+      ["The City of Port Ellery complied with P.E.B.L. § 21.", [{ determination }], ["sentence_contradicted"]],
+      ["The City of Port Ellery did not comply with it.", [{ finding: asked }], []],
+      ["The City of Port Ellery asked for $120 on May 20, 2026.", [{ entry: reply }], []],
+      ["The City of Port Ellery asked for $130.", [{ entry: reply }], ["sentence_fact_not_cited"]],
       ["No lease was signed.", [], ["sentence_unsupported"]],
     ];
     const text = await stating(w, action, joined(said), {
