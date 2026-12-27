@@ -71,7 +71,8 @@ function parmsOf(doc: PdfDoc, p: PdfDictMap | null): DecodeParms | null {
 
 const present = (doc: PdfDoc, v: Obj | undefined): boolean => v !== undefined && doc.resolve(v) !== null;
 
-function paintedOf(doc: PdfDoc, pl: Placement): PaintedImage {
+// `doc` is held to what a part of a reading may cost; the streams are read when they are asked for, from the `whole`.
+function paintedOf(doc: PdfDoc, whole: PdfDoc, pl: Placement): PaintedImage {
   const st = pl.stream;
   const dict: PdfDictMap = st ? st.dict : newDict();
   const filters = pl.image.filters;
@@ -81,15 +82,15 @@ function paintedOf(doc: PdfDoc, pl: Placement): PaintedImage {
   const globals = p ? doc.resolve(p.JBIG2Globals) : null;
   const stream: ImageStream | null = st
     ? {
-        raw: () => doc.streamRawBytes(st),
-        decoded: () => doc.streamDecoded(st),
+        raw: () => whole.streamRawBytes(st),
+        decoded: () => whole.streamDecoded(st),
         inflated: () => {
           const d: MutableDict = Object.assign(newDict(), st.dict);
           d.Filter = { t: "name", v: "FlateDecode" };
           d.DecodeParms = null;
-          return doc.streamDecoded({ ...st, dict: d });
+          return whole.streamDecoded({ ...st, dict: d });
         },
-        jbig2Globals: async () => (isStream(globals) ? doc.streamDecoded(globals) : null),
+        jbig2Globals: async () => (isStream(globals) ? whole.streamDecoded(globals) : null),
       }
     : null;
   return {
@@ -123,17 +124,17 @@ export async function pageFacts(doc: PdfDocument, pageIndex: number): Promise<Pa
   const pageMap = d.pageDict(pageIndex);
   // A page of the document is stated whatever fails inside it: each part answers on its own, undetermined when it
   // cannot be read, and the page is never answered as not the document's.
-  const painted = await placementsOf(d, pageIndex);
+  const painted = await placementsOf(d.within(), pageIndex);
   let textShown: boolean | null;
   try {
-    textShown = await showsText(d, pageMap);
+    textShown = await showsText(d.within(), pageMap);
   } catch {
     textShown = null;
   }
   let vectorMarks = false;
   let inlineImage = false;
   try {
-    const content = pageMap ? await decodeContentStreams(d, pageMap.Contents) : { data: null };
+    const content = pageMap ? await decodeContentStreams(d.within(), pageMap.Contents) : { data: null };
     if (content.data) {
       for (const tk of tokenize(content.data, true)) {
         if (tk.t !== "op") continue;
@@ -164,7 +165,8 @@ export async function pageFacts(doc: PdfDocument, pageIndex: number): Promise<Pa
   if (!painted.placements) return { ...base, images: null, imagesUnread: painted.why.code };
   const images: PaintedImage[] = [];
   try {
-    for (const pl of painted.placements) images.push(paintedOf(d, pl));
+    const doc = d.within();
+    for (const pl of painted.placements) images.push(paintedOf(doc, d, pl));
   } catch {
     return { ...base, images: null, imagesUnread: "images-unreadable" };
   }

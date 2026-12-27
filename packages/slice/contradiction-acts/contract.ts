@@ -39,6 +39,8 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -195,6 +197,7 @@ export type ContradictionActs = Branded<object, "ContradictionActs">;
 export type ContradictionActsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
+  readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
   readonly work: WorkHold;
   readonly items: ItemHold;
@@ -214,7 +217,7 @@ export type ContradictionActsStart = {
 };
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
-/** Takes what this package is given; registers its producer of items and its consumer; provides every op below; and
+/** Takes what this package is given; registers its producer of items and its consumers; provides every op below; and
  *  returns the handle, or refuses. Called once by the composition root, at startup, after `startContradiction` of
  *  `slice/contradiction`. Every op that looks admits a member's session and the assistant; both that propose admit the
  *  two; every authored op admits a session of a member who holds contribute; and none admits a caller with no
@@ -223,7 +226,8 @@ export type RegistrationRefused = "registration_refused";
  *  **Consumer.** `contradiction-pairs` keeps what pairs are formed from in step with what is held, in bounded batches,
  *  by the feeds of the packages the sides are of: questions and what projects make of them, whom a document concerns,
  *  money facts (`factsChangedAfter` of `substrate/money`), and documents and observations expunged (`documentsGone` of
- *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. It keeps its own
+ *  `intake/withholding`, `observationsChangedAfter` of `slice/content`), of which it drops every row. `contradiction-pairs-expunged` makes anew each row made
+ *  from a letter whose file gave way, so that none keeps what was read in the old one. It keeps its own
  *  position in each, does its work before it marks it done, and wants no wake with nothing to do. It looks at nothing
  *  once a day: a pair is judged as its sides stand when it is asked for, so what no feed tells can make it miss a pair
  *  for a while, and never show a wrong one. It hands back each question that `questionsToHandBack` of
@@ -263,7 +267,9 @@ export const PAIRS_MAX: 50 = PAIRS_MAXImpl;
 /** Two assertions put side by side, as they are held now: what joined them; the two sides; the candidate made of them
  *  already, `null` for none the call may see; where they were judged to be no conflict, that judgment, or `null`; and
  *  `membersOnly` where neither would be told, since what is kept of the pair is for members alone (`CandidateShown` of
- *  `slice/contradiction`), whether or not there is one. */
+ *  `slice/contradiction`), whether or not there is one. `removed` is what went of all that may tell two amounts apart
+ *  (`StatesHeld` and the standing of `substrate/money`), left out where nothing did. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:2kffvd — Pairing and judging are separate
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 export type Pair = JoinedBy & {
@@ -272,6 +278,7 @@ export type Pair = JoinedBy & {
   readonly candidate: CandidateId | null;
   readonly noConflict: JudgedNoConflict | null;
   readonly membersOnly?: true;
+  readonly removed?: readonly RemovedNote[];
 };
 
 /** What one key found, worked out from what the call may see: whether it was asked to run; how many pairs it formed, at
@@ -284,7 +291,8 @@ export type Pair = JoinedBy & {
  *  `told_apart`: only pairs it set aside so; `not_formed`: only pairs that want a date or a kind; `awaiting_test`:
  *  pairs, of a key in `KEYS_AWAITING_TEST`; `not_judged`: pairs, of which some have been judged by nobody, or only on
  *  text read in part, or are `membersOnly`; `none_in_conflict`: pairs, each judged on all that stands at its two places,
- *  and none said to conflict; `not_run`. A call with no recognized viewer is refused before it is answered. */
+ *  and none said to conflict; `not_run`. `removed` is as `Pair` has it, of the pairs formed, shown or not. A call with no
+ *  recognized viewer is refused before it is answered. */
 // canon:6yqdpr — "No candidates" is never printed bare
 // canon:hsjr9n — Pairing is bounded, and the bound and whether it truncated are stated
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
@@ -307,6 +315,7 @@ export type KeyReport = {
     | "none_in_conflict"
     | "not_run"
     | null;
+  readonly removed?: readonly RemovedNote[];
 };
 
 /** Takes the keys to run (`null` for every one) and what the pairs must be of (`null` for the whole record), and
@@ -708,7 +717,7 @@ export type EvidenceAsked =
 
 /** What was named to show a difference is not held, or the call may not see it; is a question with no conclusion of
  *  its own that stands, or the question one of the two sides is of; or is a fact the record does not state for both
- *  sides, or that is the same on both. */
+ *  sides, or that is the same on both; or its file or document went while the act was made. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type ShowsNothing = "shows_nothing";
 
@@ -931,7 +940,7 @@ export type TurnedOut =
       readonly reason: string;
       readonly error: "misquoted" | "misread" | null;
     };
-/** A leg named to show a difference is not in the version, or is one of the two sides, or rests on the same as one,
+/** A leg named to show a difference is not in the version, names a passage that is held no more, or is one of the two sides, or rests on the same as one,
  *  where the respect is neither `standing` nor `time_or_occasion`. A fact names each `leg`. */
 // canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
 export type LegShowsNothing = "leg_shows_nothing";

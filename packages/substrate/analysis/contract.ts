@@ -1167,8 +1167,7 @@ export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the
- *  day (`removedNotes` of `kernel/passages`); it is empty for any other. */
+ *  are. Of one that went with a letter's old file, `removed` tells of the letter; it is empty for others. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;
@@ -1184,7 +1183,7 @@ export type Staled = {
  *  all it rested on. The hourly pass that marks lifts a mark too, where the table that superseded an input no longer does, as
  *  when a document's date is marked stale; until then the calculation reads as stale. With the position to read after:
  *  the one given where nothing it may see was marked since. A position must be one this package made, and the limit
- *  within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
+ *  within its range. Stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
@@ -1195,6 +1194,11 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = handle.staleSince;
+/** Takes a calculation, and answers what the call is told went of it, each letter once: as `Calculation` tells
+ *  it, or `staleSince` of one that went. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: string) => readonly RemovedNote[] =
+  handle.calculationRemoved;
 
 /** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
  *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;

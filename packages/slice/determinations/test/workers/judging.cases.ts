@@ -276,7 +276,7 @@ export const Cases = casesObject({
     const dayless = await w.done("ann", determine, { ...asked, act: { ...act, event: undated }, norms: unclear });
     const nothing = [
       { answer: "undetermined", reason: { eventUndated: undated }, version: null },
-      { answer: "undetermined", why: "date_undetermined", restsOn: [] },
+      { answer: "undetermined", why: "date_undetermined", restsOn: [], removed: [] },
     ];
     for (const who of ["ann", assistant]) assert.deepEqual(await said(who, dayless.determination), [nothing, nothing]);
 

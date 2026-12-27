@@ -142,7 +142,9 @@ export const Cases = casesObject({
     await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: why("bea") });
     const removal = async () => ownerRemovalBallotsReader(w.root)(await w.admit("session:bea"))[0];
     assert.equal((await removal())?.reason, why("bea"));
-    value(await wipe("bea", { project, votesOn: actor("bea") }));
+    const onBea = { project, votesOn: actor("bea") };
+    refusedWith(await wipe("bea", onBea), "own_removal_vote_open", "another owner has to, while the vote is open");
+    value(await wipe("ann", onBea));
     const { reason, tally } = (await removal()) ?? {};
     assert.deepEqual([reason, tally?.acted], [null, ["ann"]], "the reason is told no longer, and the vote counts");
     const agreed = await w.done("session:bea", agreeOwner, { project, member: actor("dan"), reason: "yes" as Remark });
