@@ -122,7 +122,7 @@ export const Cases = casesObject({
       assert.deepEqual(
         acts?.map(({ determination, office, findings: on }) => [determination, office, on]),
         read.determinations.map(({ determination }) => [
-          ...[determination, act.office],
+          ...[determination, its.office],
           determination === both ? [mine, other.question] : [mine],
         ]),
       );

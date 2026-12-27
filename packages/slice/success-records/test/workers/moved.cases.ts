@@ -71,10 +71,7 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false]);
   },
 
-  "a determination made between the two times a case asks is told as moved, though it asks both after it": async (
-    state,
-    env,
-  ) => {
+  "a determination made between the two times a case asks is told as moved": async (state, env) => {
     const w = world(state, env);
     const its = await breach(w);
     const { moved, offices, read } = caseOf(w, its.found);

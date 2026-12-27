@@ -170,6 +170,7 @@ export async function breach(w: World, datedIn: string | null = null) {
   /** The norm that adopts the rule, and the documents that show the breach by it. */
   const shown = { adopting: its.by.norm, documents: [its.document, its.by.document, minutes.document as string] };
   return {
+    office,
     ...{ id, act, findings, determined, kept, shown, found, minutes },
     ...{ norm: its.norm, citation: its.citation, case: found.edition.case as string },
   };
