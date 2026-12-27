@@ -113,6 +113,64 @@ test("each place of a passage goes whole, though breaks part several of them, or
   const again = `${before}${PASSAGE}${after}\n\nThe clerk: ${PASSAGE.replace("Records", "Recrds").replace("meeting", "meting")} So it stands.`;
   assert.equal(left(again, LETTER), `${before}<gone>${after}\n\nThe clerk: <gone> So it stands.`);
 });
+test("a passage goes from where it stands once more too, changed, misread or parted there, and nothing beside it does", () => {
+  const notes = `\n${Array.from({ length: 30 }, (_, one) => `Note ${one}: what the City said of seat ${one * 7919}`).join("\n")}\n`;
+  const said = "The lease was never put out to bid, we were told in May.";
+  const cases: readonly (readonly [says: string, again: string, left?: string])[] = [
+    // One of a few lines, with a letter changed, gone or put in on each.
+    [
+      PASSAGE,
+      PASSAGE.replace("clerk", "clark").replace("Code", "Coed").replace("called", "caled").replace("asked", "askked"),
+    ],
+    // One of a line, and one with a letter more in a word near its end.
+    [said, said.replace("lease", "leese")],
+    [said, said.replace("told", "tolled")],
+    // One of under 32 letters, parted by more than a page's foot.
+    ["No lease was published in May.", `No lease was${notes}published in May.`, `<gone>${notes}`],
+  ];
+  for (const [says, again, rest = "<gone>"] of cases) {
+    const text = (one: string, two: string) => `${before}${one}${after}\n\nThe clerk wrote to us: ${two} So it stands.`;
+    assert.equal(left(text(says, again), { before, places: [placed(says)], after }), text("<gone>", rest), again);
+  }
+  // Twice within a few lines, the first with a letter gone near its end and the second changed near its beginning.
+  const near = (one: string, two: string) => `${before}${one}${after}\nIt was so: ${two} Yours`;
+  const blank: Blank = { before, places: [placed(said)], after };
+  assert.equal(
+    left(near(said.replace("told", "tld"), said.replace("lease", "leases")), blank),
+    near("<gone>", "<gone>"),
+  );
+  // A page's head before it stays, though something is written into its first line.
+  const head = "\nPage 2 of 3, The Port Watch\n";
+  const written = PASSAGE.replace("the clerk", "the clerk (or somebody of the office)");
+  assert.equal(left(`${before}${head}${written}${after}`, LETTER), `${before}${head}<gone>${after}`);
+});
+test("of what a machine read it is said where some of a passage may stand misread, and a text that repeats without end is given up", () => {
+  const said = "The lease was never put out to bid, we were told in May.";
+  const place = placed(said);
+  const read = (text: string, isRead: boolean) =>
+    located(bared(text), [{ before, places: [place], after }], [before, after], [], isRead);
+  const exhibit = Array.from({ length: 12 }, (_, one) => `Seat ${one * 7919} was let that year`).join(". ");
+  const clean = `${before}${said}${after}\n\n${exhibit}`;
+  assert.deepEqual(read(clean, true)?.unsure, []);
+  // Its own words were read badly, and there is more than those say.
+  const poor = clean.replace("Dear Clerk", "Daer C1erk").replace("answer", "answar").replace("follows", "fo11ows");
+  assert.deepEqual([read(poor, true)?.unsure, read(poor, false)?.unsure], [[place], []]);
+  // The first line of it once more, the rest being lost at the foot of a page: in typed text that may be a name alone.
+  const cut = `${before}${PASSAGE}${after}\n\n${exhibit}\n${PASSAGE.slice(0, 45)}`;
+  const once = (isRead: boolean) => {
+    const got = located(bared(cut), [LETTER], [before, after], [], isRead);
+    return [got?.found.length, got?.isSomeLeft];
+  };
+  assert.deepEqual(
+    [once(true), once(false)],
+    [
+      [2, false],
+      [1, true],
+    ],
+  );
+  const same: Blank = { before, places: [placed("a".repeat(300))], after };
+  assert.equal(located(bared(`${before}${"a".repeat(200_000)}${after}`), [same], [before, after], []), null);
+});
 test("where a passage was taken out by hand, or cut short, a line it shares with each page stays on them all", () => {
   const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council held at the Hall";
   const passage = `${PASSAGE} ${foot} and nothing more would be said of it by anybody at the desk in all the years to come.`;
