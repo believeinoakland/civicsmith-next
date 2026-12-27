@@ -89,6 +89,7 @@ export const Cases = casesObject({
     await eventAlso(w, of.event, note, "2026-03-03");
     const { document: other } = await bring(w, "Signed again.\n\nThe total price is £72,000.");
     for (const one of [of, dues]) {
+      await rested();
       await laid(w, one, "over_limit", await price(w, paper));
       await laid(w, one, "over_limit", await price(w, other));
       await w.done("ann", leaveOut, leaving(one, "over_limit", { document: note }, "says_nothing"));
@@ -123,6 +124,16 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { of, contract: paper } = await begun(w, contract("£48,000"));
+      const asks = (n: number) => ({
+        ...{ ...of, needs: { question: "over_limit" } },
+        by: { ask: says(`Where is paper ${n}?`), acknowledged: [] },
+      });
+      for (let n = 0; n < NORM_ANSWERS_MAX.asked; n++) {
+        await rested();
+        await w.done("ann", askForMissing, asks(n));
+      }
+      assert.equal(await w.refused("ann", askForMissing, asks(99)), "too_many");
+
       const lays = await price(w, paper);
       await laid(w, of, "over_limit", lays);
       const { document: other } = await bring(w, "Signed again.\n\nThe total price is £48,000.");
@@ -151,6 +162,7 @@ export const Cases = casesObject({
       const isAll = questionOf(memo.norm, "over_limit")?.laid.map(({ is }) => is) ?? [];
       assert.deepEqual([isAll.length, isAll.filter((one) => one === "stands").length], [most + 1, 1]);
 
+      await rested();
       const { document: note } = await bring(w, "The signed page was filed on 3 March 2026.");
       await eventAlso(w, of.event, note, "2026-03-03");
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
@@ -158,15 +170,9 @@ export const Cases = casesObject({
       copied("answers_left_out", `act, ${left}`, `act || k, ${left}`, out - 1);
       const { document: second } = await bring(w, "The signed page was bound on 3 March 2026.");
       await eventAlso(w, of.event, second, "2026-03-03");
+      await rested();
       const leaves = leaving(of, "over_limit", { document: second }, "says_nothing");
       assert.equal(await w.refused("ann", leaveOut, leaves), "too_many");
       await rested();
-
-      const asks = (n: number) => ({
-        ...{ ...of, needs: { question: "over_limit" } },
-        by: { ask: says(`Where is paper ${n}?`), acknowledged: [] },
-      });
-      for (let n = 0; n < NORM_ANSWERS_MAX.asked; n++) await w.done("ann", askForMissing, asks(n));
-      assert.equal(await w.refused("ann", askForMissing, asks(99)), "too_many");
     },
 });
