@@ -60,7 +60,7 @@ test("before a member concludes they are told what in the reading is still held 
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 test("a reading that says whether a rule was followed isn't chosen to conclude on, and another is written from it", () => {
   const over = {
-    claim: "The clerk failed to post the agenda.",
+    claim: "The clerk failed to post “the agenda … for May”.",
     accuses: [{ in: "claim", words: "failed to post" }],
   };
   const chosen = naming({ ...listed(over), legLeftBehind: false, basis: BASIS });
@@ -86,8 +86,10 @@ test("a reading that says whether a rule was followed isn't chosen to conclude o
       ticked: (name: string) => (name.startsWith("reading-legs") ? ["1"] : []),
       chosen: () => null,
     });
-  assert.equal(sent("The clerk … the agenda.").missing, "screen.question.reword-needed");
-  assert.equal(sent("The clerk did not post the agenda.").claim, "The clerk did not post the agenda.");
+  assert.equal(sent("The clerk … “the agenda … for May”.").missing, "screen.question.reword-needed");
+  // What the quotation itself leaves out is no gap.
+  const reworded = "The clerk did not post “the agenda … for May”.";
+  assert.equal(sent(reworded).claim, reworded);
 });
 
 const CONCLUDED = {

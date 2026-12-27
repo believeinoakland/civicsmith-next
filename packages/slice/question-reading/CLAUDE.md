@@ -47,7 +47,7 @@ Which one place answers each fact, and what goes through states here, stands at 
 - `src/chain.ts`: `chainRead`, the one resolving of a chain, by which `chainOf` and every strength answer.
 - `src/marks.ts`: `originsMark`, read at once: the steps of the walk (`steps` of `src/walk.ts`) and the two answers of `src/origins.ts`, over what each leg names and never what it earns; and `movesOf` there, by which an issuer, a calculation or a line over an issuing body, changed and changed back, leaves another mark.
 - `src/strength.ts`: what a call is given of a chain. The answer on an axis is the method's over everything. The sets beside it are the method's too, over the legs the call may see, each at what it was read to count for among all of them.
-- `src/words-cited.ts`: the words that a member who concludes on these legs may quote, read in the call's own context and never in the scheduler's.
+- `src/words-cited.ts`: the words that a member who concludes on these legs may quote, read in the context given alone: the call's own for whatever it is told of.
 - `src/drawings.ts`: the projects that draw on a question. A page's position is sealed by `positionAt` and read by `placeAfter` (`src/state.ts`), which serve every list here; what it seals is filled up to one length.
 - `src/judge.ts`: `judgeLeg`, `citableStill`, `lettersJudged`.
 - `src/show.ts`: what a call is shown of a leg and of a basis: the one filter. `sightOf` goes by the way down from the question asked for, so that nothing is told of a finding that only a withheld leg leads to; `isWithheld` counts a document that a passage's connection came through as well as a leg. Everything before it is read under the scheduler's context.

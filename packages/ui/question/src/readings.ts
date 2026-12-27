@@ -54,7 +54,7 @@ export function readingChosen(view: QuestionView, shown: Shown): View | null {
       choose: (chosen) =>
         view.remember({
           reading: { version: here.find(({ name }) => valueOf(name) === chosen)?.name ?? null },
-          without: null,
+          ...{ without: null, rewording: null },
         }),
     },
   });

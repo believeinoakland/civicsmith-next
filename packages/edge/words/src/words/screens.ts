@@ -2800,7 +2800,7 @@ export const SCREEN_WORDS = {
   "screen.question.account-by": { en: "what {member} saw" },
   "screen.question.account-of": { en: "What a member saw, told by" },
   "screen.question.accuses": {
-    en: "Nobody can conclude on this reading as it is worded, since it says whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this reading as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
   },
   "screen.question.acts-stay": { en: "each act stays on the record" },
   "screen.question.add-document": { en: "Add a document" },
@@ -3002,7 +3002,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.conclude-reading-needed": { en: "Choose the reading you conclude on first." },
   "screen.question.conclude-takes": {
-    en: "These words become the answer, as they stand. An answer says what happened and what shows it, not whether a rule was followed or broken:",
+    en: "An answer says what happened and what shows it, not whether a rule was followed or broken. These words become the answer, as they stand:",
   },
   "screen.question.concluded": { en: "Concluded" },
   "screen.question.concluded-by": { en: "Concluded by" },
@@ -4582,7 +4582,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.a-rule": { en: "A rule in the record" },
   "screen.contradiction.accept": { en: "Take what is recommended" },
   "screen.contradiction.accuses": {
-    en: "Nobody can conclude on this version as it is worded, since it says whether somebody followed a rule: {words}.",
+    en: "Nobody can conclude on this version as it is worded, since these words can be read as saying whether somebody followed a rule: {words}.",
   },
   "screen.contradiction.an-amount": { en: "An amount in the record" },
   "screen.contradiction.around": { en: "Ask it around" },

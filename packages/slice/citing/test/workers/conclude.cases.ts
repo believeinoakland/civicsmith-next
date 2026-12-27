@@ -332,31 +332,39 @@ export const Cases = casesObject({
 
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
-  "words of a set of reasons that a member may not see stop them, and are told to them by nobody": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const document = await w.document(LETTER);
-    const secret = await w.document("Told in confidence.", { limitedTo: [MINE] });
-    const question = await asked(w, "Was the port billed once?");
-    const open = await cited(w, question, { document, place: paragraph(1) });
-    const hidden = await cited(w, question, { document: secret, place: null }, { limited: true });
-    const set = (label: string, legs: readonly string[], statement: string | null) => ({
-      ...{ label, legs, statement, drafted: null },
-    });
-    const grounds = [set("Letter", [open], null), set("Source", [hidden], "It broke the law.")] as never;
-    const { version } = await w.done("ann", writeVersion, {
-      ...(await writing(w, question, "One", [open, hidden], { grounds })),
-      limited: true,
-    });
-    assert.equal(version.accuses.length, 1);
-    await w.done("ann", moveVersion, { question, version: "One", to: "accepted", reason: null, limited: true });
-    assert.deepEqual((await w.done("bo", readVersion, { question, version: "One" })).accuses, []);
-    const { seen } = await w.read(question, "bo");
-    const byBo = { ...(await concluding(w, question, "One", { limited: true })), seen };
-    assert.equal(await w.refused("bo", concludeQuestion, byBo), "words_accuse");
-  },
+  "of a set of reasons that a member may not see they learn only that something withheld stops them, where it does":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.document(LETTER);
+      const secret = await w.document("The clerk wrote that it broke the law.", { limitedTo: [MINE] });
+      const question = await asked(w, "Was the port billed once?");
+      const open = await cited(w, question, { document, place: paragraph(1) });
+      const hidden = await cited(w, question, { document: secret, place: paragraph(0) }, { limited: true });
+      const set = (label: string, legs: readonly string[], statement: string | null) => ({
+        ...{ label, legs, statement, drafted: null },
+      });
+      /** Which words of a version that says so of the source stand in the way, for ann and for bo; and how bo concludes. */
+      const saying = async (name: string, statement: string) => {
+        const grounds = [set("Letter", [open], null), set("Source", [hidden], statement)] as never;
+        const asks = { ...(await writing(w, question, name, [open, hidden], { grounds })), limited: true };
+        const { version } = await w.done("ann", writeVersion, asks);
+        await w.done("ann", moveVersion, { question, version: name, to: "accepted", reason: null, limited: true });
+        const { accuses } = await w.done("bo", readVersion, { question, version: name });
+        const { seen } = await w.read(question, "bo");
+        const byBo = { ...(await concluding(w, question, name, { limited: true })), seen };
+        return { told: [version.accuses.length, accuses.length], byBo };
+      };
+      const own = await saying("One", "It broke the law.");
+      assert.deepEqual(own.told, [1, 0]);
+      assert.equal(await w.refused("bo", concludeQuestion, own.byBo), "reasons_withheld");
+      // What they can see is told as ever, and then nothing of the rest.
+      const stated = { ...own.byBo, falsifier: { stated: "That the port broke the law." } };
+      assert.match(await w.refused("bo", concludeQuestion, stated), /^words_accuse, in falsifier, words [^,]+$/);
+      // A true quotation from what is withheld doesn't stop them, which would tell what stands there.
+      const quoted = await saying("Two", "The clerk wrote that “it broke the law”.");
+      assert.deepEqual(quoted.told, [0, 0]);
+      await w.done("bo", concludeQuestion, quoted.byBo);
+    },
 
   // canon:crekvg — Clearing a hunch means the case still holds without it
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

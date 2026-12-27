@@ -32,7 +32,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { accusesShown, hasGap, hasWords, lessWords } from "./accusing.ts";
+import { accusesShown, hasGap, hasWords, lessWords, rewordingHead } from "./accusing.ts";
 import {
   changedAs,
   courtOver,
@@ -430,19 +430,21 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
   const known = knowingly(view, `reading-${shown.version ?? ""}`);
   // What accuses in the reading shown is left out of what the form begins with, for the member to say there what happened.
   const accuses = shown.account?.accuses ?? [];
+  const inClaim = accuses.filter((one) => one.in === "claim");
+  const inReasons = accuses.filter((one) => one.in === "reasons");
   const isReworded = ({ label, statement }: (typeof grounds)[number]): boolean =>
-    hasWords(label, accuses) || hasWords(statement ?? "", accuses);
+    hasWords(label, inReasons) || hasWords(statement ?? "", inReasons);
   const ofSet = (part: string, label: string): string =>
     of(`${part}-${grounds.findIndex((one) => one.label === label)}`);
   const starts =
     accuses.length === 0 || shown.account === null
       ? null
-      : { ...shown.account, name: "", claim: lessWords(shown.account.claim ?? "", accuses) || null };
+      : { ...shown.account, name: "", claim: lessWords(shown.account.claim ?? "", inClaim) || null };
   /** A set of reasons as the new reading has it: one that accuses, in the member's other words. */
   const setSaid = (given: Given, set: (typeof grounds)[number]) =>
     isReworded(set)
       ? {
-          label: hasWords(set.label, accuses) ? typedIn(given, ofSet("set-name", set.label)) : set.label,
+          label: hasWords(set.label, inReasons) ? typedIn(given, ofSet("set-name", set.label)) : set.label,
           statement: typedIn(given, ofSet("set-why", set.label)),
           drafted: null,
         }
@@ -475,7 +477,7 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
             }),
             ...nameFields(of, starts),
             ...grounds.filter(isReworded).flatMap(({ label, statement }) => [
-              hasWords(label, accuses)
+              hasWords(label, inReasons)
                 ? field({
                     name: ofSet("set-name", label),
                     label: "screen.question.set-name",
@@ -488,7 +490,7 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                 label: "screen.question.set-why",
                 takes: "lines",
                 ownWords: true,
-                ...(statement !== null && { starts: lessWords(statement, accuses) }),
+                ...(statement !== null && { starts: lessWords(statement, inReasons) }),
               }),
             ]),
             grounds.length === 0
@@ -512,12 +514,15 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                   if (taken.length === 0) return missing("screen.question.reading-takes-needed");
                   const sets = grounds.flatMap((set) => {
                     const here = legs.filter(({ leg, ground }) => ground === set.label && taken.includes(leg));
-                    return here.length === 0 ? [] : [{ ...setSaid(given, set), legs: here.map(({ leg }) => leg) }];
+                    return here.length === 0 ? [] : [{ ...setSaid(given, set), was: set.statement, cites: here }];
                   });
-                  if ([words.claim, ...sets.map(({ statement }) => statement)].some((text) => hasGap(text, accuses)))
-                    return missing("screen.question.reword-needed");
-                  const named = sets.flatMap(({ label, statement, drafted, legs }) =>
-                    label === null ? [] : [{ label, legs, statement, drafted }],
+                  const hasLeft =
+                    starts !== null &&
+                    (hasGap(words.claim, shown.account?.claim ?? null) ||
+                      sets.some(({ statement, was }) => hasGap(statement, was)));
+                  if (hasLeft) return missing("screen.question.reword-needed");
+                  const named = sets.flatMap(({ label, statement, drafted, cites }) =>
+                    label === null ? [] : [{ label, legs: cites.map(({ leg }) => leg), statement, drafted }],
                   );
                   if (named.length < sets.length) return missing("screen.question.set-name-needed");
                   return {
@@ -538,7 +543,7 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
                   remember({
                     reading: { version: version.name },
                     without: null,
-                    rewording: null,
+                    ...{ rewording: null, lit: null },
                     done: memory.done + 1,
                   }),
               }),
@@ -546,7 +551,7 @@ function writing(view: QuestionView, question: Question, shown: Shown): View | n
           );
   // The form stands open for a member who pressed for it.
   return shown.version !== null && memory.rewording === shown.version
-    ? subsection("screen.question.reword", body)
+    ? subsection("screen.question.reword", rewordingHead(view, shown.version, accuses), body)
     : fold("write-reading", accuses.length === 0 ? "screen.question.write-reading" : "screen.question.reword", body);
 }
 
