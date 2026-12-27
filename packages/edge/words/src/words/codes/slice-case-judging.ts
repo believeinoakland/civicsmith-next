@@ -140,7 +140,8 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     answer_words_differ:
       "A document doesn't say what the case quotes, or says something else that the case leaves out.",
     list_not_ours: "The questions the rule was worked out by are not any that Civicsmith published.",
-    words_accuse: "A member's own words say that somebody broke a rule. Only Civicsmith says that, from the evidence.",
+    words_accuse:
+      "A member's own words say whether somebody followed or broke a rule. Only Civicsmith says that, from the evidence.",
     passage_text_not_carried: "The case does not carry the text this passage stands in.",
   },
   ELSEWHERE,

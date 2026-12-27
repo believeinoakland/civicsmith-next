@@ -467,7 +467,7 @@ test("words that aren't where they are said to be are found, and how far a text 
   assert.equal(far(doc, "not a text").faults.length, 5);
 });
 
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 test("a member's words that accuse are found wherever they stand, and quotation marks spare only what the case quotes", () => {
   const doc = ruled();
   const accused = (over: Partial<CaseDocument>) =>

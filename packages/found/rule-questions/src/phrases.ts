@@ -118,6 +118,17 @@ export function othersAlike(text: string, term: string): boolean {
     });
 }
 
+/** Texts already folded, by the list they were given in: a caller who asks of many sentences gives the same list each
+ *  time, and holds it no longer than it asks. */
+const foldedTexts = new WeakMap<readonly string[], readonly string[]>();
+function foldedOf(texts: readonly string[]): readonly string[] {
+  const held =
+    foldedTexts.get(texts) ??
+    texts.flatMap((text) => [...new Set((["joined", "kept"] as const).map((breaks) => fold(text, breaks).text))]);
+  foldedTexts.set(texts, held);
+  return held;
+}
+
 /** Which of the phrases stand whole in one of the texts. All are looked for in one reading of each text (Aho and
  *  Corasick), so many phrases take no longer than one. */
 export function standAmong(phrases: readonly string[], texts: readonly string[]): ReadonlySet<string> {
@@ -166,17 +177,15 @@ export function standAmong(phrases: readonly string[], texts: readonly string[])
       order.push(to);
     }
   const found = new Set<string>();
-  for (const text of texts)
-    for (const breaks of ["joined", "kept"] as const) {
-      const { text: folded } = fold(text, breaks);
-      let at = 0;
-      for (let k = 0; k < folded.length && found.size < sought.size; k++) {
-        at = step(at, folded.charAt(k));
-        for (let of = ends[at] === null ? (shorter[at] as number) : at; of !== 0; of = shorter[of] as number) {
-          const form = ends[of] as string;
-          if (!found.has(form) && whole(folded, k + 1 - form.length, k + 1)) found.add(form);
-        }
+  for (const text of foldedOf(texts)) {
+    let at = 0;
+    for (let k = 0; k < text.length && found.size < sought.size; k++) {
+      at = step(at, text.charAt(k));
+      for (let of = ends[at] === null ? (shorter[at] as number) : at; of !== 0; of = shorter[of] as number) {
+        const form = ends[of] as string;
+        if (!found.has(form) && whole(text, k + 1 - form.length, k + 1)) found.add(form);
       }
     }
+  }
   return new Set([...found].flatMap((form) => sought.get(form) ?? []));
 }
