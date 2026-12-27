@@ -14,15 +14,16 @@ import {
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type EntryBody, letInAgain } from "@civicsmith/slice-public-docket";
-import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
+import { markPhoto, originalShown, saySoldText, soldTextSaid } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { actor, bytesOf, type CallerName, TIPS, value } from "@civicsmith/world-docket";
+import { actor, bytesOf, type CallerName, DUES, TIPS, value } from "@civicsmith/world-docket";
 import { held } from "@civicsmith/world-published/publishers";
 import {
   arrivalsToName,
   filingsFitting,
   type MayPublish,
   mayPublish,
+  readFiling,
   receiptFits,
   restateFiling,
   type ToPublish,
@@ -246,7 +247,7 @@ export const Cases = casesObject({
       );
       w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
-      const owners = { document: photo, origin: null, printed: none };
+      const owners = { document: photo, case: w.edition.case, origin: null, printed: none };
       assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
       await w.done("ann", markPhoto, { document: photo, areas: [] });
       await w.pass(1000);
@@ -316,7 +317,7 @@ export const Cases = casesObject({
         await weighing(w, { filing: other, as: "receipt" }),
       ];
       const page = await w.fetched("stake", w.letter());
-      const owners = await weighing(w, { document: page, origin: null, printed: none });
+      const owners = await weighing(w, { document: page, case: w.edition.case, origin: null, printed: none });
       const now = async () => [
         ...[whole, receipt, owners].map(async (one) => whyNot(await judging(w, one)).join()),
         receiptFits(w.docket, await w.as("bo"), receipt),
@@ -337,6 +338,84 @@ export const Cases = casesObject({
       const { fit } = filingsFitting(w.docket, await w.as("bo"), w.edition.case, entry);
       const as = (one: string) => ({ filing: one, fits: "as_far_as_held" });
       assert.deepEqual(fit, [as(filing), as(other)]);
+    },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a document is judged beside what its sender has in public on that docket, by whichever part they are named, and the team's beside what it published of the case; and a member is shown which to open together":
+    async (state, env) => {
+      const w = await world(state, env);
+      let pages = 0;
+      const sent = async (kind: "response" | "outcome", over: object = {}) => {
+        const text = w.letter();
+        held(text);
+        const document = await w.fetched(`page-${++pages}`, text);
+        const { filing } = await w.file(w.states(kind, over), w.on(document));
+        return { document, filing };
+      };
+      const { from: subject, received } = w.states("response");
+      const other = { who: "other", name: subject.name } as const;
+      const listed = async (from: typeof subject | typeof other) => {
+        const { document, filing } = await sent("response", { from });
+        const { captured } = goes(await judge(w, { filing, as: "whole" }));
+        await w.placed({ kind: "response", shelf: "listed", from, received, captured } as EntryBody, document);
+        return document;
+      };
+      const [asSubject, asOther] = [await listed(subject), await listed(other)];
+      const last = await sent("response", { from: other });
+      await sent("response", { from: other });
+      const stranger = await sent("response", { from: { who: "other", name: "Kim Lee" } });
+      const came = await sent("outcome");
+      const page = await w.fetched("own", w.letter());
+      for (const { filing } of [last, stranger, came]) await judge(w, { filing, as: "whole" });
+      await judge(w, { document: page, case: w.edition.case, origin: null, printed: none });
+      assert.deepEqual(
+        [last, stranger, came, { document: page }].map(({ document }) => w.whose(document)),
+        [[asSubject, asOther], [], w.edition.case, w.edition.case],
+      );
+      w.sold(last.document, { heldBack: null, whole: null }, [asSubject, asOther]);
+      const shown = await w.done("ann", readFiling, { filing: last.filing });
+      assert.deepEqual([shown.bars, shown.lookWith], [["standard_not_looked_for"], [asSubject, asOther]]);
+    },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a member is told why a word given before doesn't answer, and that another has to look where they can't see all of it, and one expunged is among what is public":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { from, received } = w.states("response");
+      const sent = async (name: string) => {
+        const text = w.letter();
+        held(text);
+        const document = await w.fetched(name, text);
+        return { document, filing: (await w.file(w.states("response"), w.on(document))).filing };
+      };
+      const listed = async (name: string) => {
+        const { document, filing } = await sent(name);
+        const { captured } = goes(await judge(w, { filing, as: "whole" }));
+        await w.placed({ kind: "response", shelf: "listed", from, received, captured } as EntryBody, document);
+        return document;
+      };
+      const [first, second] = [await listed("first"), await listed("second")];
+      const last = await sent("last");
+      const told = async (who: CallerName) => {
+        const { lookWith, lookTold } = await w.done(who, readFiling, { filing: last.filing });
+        return [lookWith, lookTold];
+      };
+      w.sold(last.document, { heldBack: null, whole: null }, [first, second]);
+      assert.deepEqual(await told("ann"), [[first, second], []]);
+      const { capture } = await w.done("ann", soldTextSaid, { document: last.document, beside: [] });
+      await w.done("ann", saySoldText, { document: last.document, capture: capture ?? "", beside: [], says: "quoted" });
+      assert.deepEqual(await told("ann"), [[first, second], ["said_before"]]);
+      await w.limit(first, [DUES]);
+      assert.deepEqual(await told("bo"), [[second], ["said_before", "one_not_yours"]]);
+      assert.deepEqual(await told("ann"), [[first, second], ["said_before"]]);
+      await w.purged(first);
+      await told("ann");
+      assert.deepEqual(w.whose(last.document), [first, second]);
+      w.sold(last.document, { heldBack: false, whole: false }, [first, second]);
+      assert.deepEqual(await told("ann"), [[], []]);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
@@ -369,7 +448,7 @@ export const Cases = casesObject({
     const photo = await w.fetchedAt(PHOTO);
     await w.done("ann", markPhoto, { document: photo, areas: [] });
     await w.pass(1000);
-    const pictured = await weighing(w, { document: photo, origin: null, printed: none });
+    const pictured = await weighing(w, { document: photo, case: w.edition.case, origin: null, printed: none });
     assert.deepEqual(whyNot(await judging(w, pictured)), []);
     await w.pass(1000);
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
@@ -388,7 +467,9 @@ export const Cases = casesObject({
     const by = await w.placed({ kind: "copy_deletion", shelf: "listed", entry, ground, reason: "It may not be held." });
     const now = await judge(w, what);
     assert.deepEqual(now, { may: false, why: [{ unlawful: { case: w.edition.case, entry: by } }] });
-    assert.deepEqual(whyNot(await judge(w, { document, origin: null, printed: none })), ["unlawful"]);
+    assert.deepEqual(whyNot(await judge(w, { document, case: w.edition.case, origin: null, printed: none })), [
+      "unlawful",
+    ]);
     assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), []);
     value(letInAgain(w.gives.publicDocket, { case: w.edition.case, entry: by }, actor("bo")));
     const again = await weighing(w, what);
@@ -404,7 +485,7 @@ export const Cases = casesObject({
     await w.done("ann", expungeDocument, { document, ground: unlawful, reason: "it may not be held" } as never);
     assert.deepEqual(whyNot(await judging(w, again)), ["document_gone"]);
     assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), ["document_gone"]);
-    const owners = { document, origin: null, printed: none };
+    const owners = { document, case: w.edition.case, origin: null, printed: none };
     assert.deepEqual(await weigh(w.docket, await w.as("bo"), owners), {
       ok: false,
       code: "document_unknown",

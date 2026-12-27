@@ -15,7 +15,7 @@
 //   | what is left to do of a signing | its row of `owing`, through `owe` and `settled` of `signings.ts` |
 //   | by what something withheld is known again | `marks.ts` |
 //   | what was judged of a project's thinking, and what its published cases withhold | `thinking.ts` |
-//   | which askings stand | `askingsFor` of `asking.ts` |
+//   | which askings stand | `askingsFor` of `asking.ts`; of one draft, `askedToSignRun` there |
 //   | whether what is held to be linked is looked at | `dueNow` of `references.ts` |
 //
 // Where a signing stands is the contract's table (rule: where a signing stands). A file's states are `FILE_MOVES`. The

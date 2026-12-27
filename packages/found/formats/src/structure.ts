@@ -2,6 +2,7 @@
 // once, and most documents are one stretch; a piece is cut from the stretch in hand, which is kept for the piece after it.
 
 import type {
+  ActivePart,
   DocumentRefusal,
   DocumentStructure,
   PieceBudget,
@@ -10,6 +11,7 @@ import type {
   StructurePiece,
 } from "../contract.ts";
 import { type CursorState, isCount } from "./cursor.ts";
+import { holdsFile } from "./files/scan.ts";
 import { Gathered } from "./office/parts.ts";
 import { PieceRoom, refused } from "./units.ts";
 
@@ -82,6 +84,25 @@ const endOf = (read: DocumentStructure, lacked: ReadonlySet<ListName>): Structur
 });
 
 const lacked = (read: DocumentStructure): ReadonlySet<ListName> => new Set(LISTS.filter((l) => read[l] === null));
+
+/** An office file's structure, with the files that its links, and what it would fetch, hold in their own addresses. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+export const withAddressed =
+  (reader: StructureReader): StructureReader =>
+  async (stretch) => {
+    const read = await reader(stretch);
+    if (!read.ok) return read;
+    const { links, active } = listsOf(read);
+    const files: ActivePart[] = [];
+    for (const link of links ?? [])
+      if ("url" in link && holdsFile(link.url)) files.push({ kind: "embedded-file", part: link.from?.ref ?? "" });
+    for (const part of active ?? [])
+      if (part.kind === "external" && holdsFile(part.link.target))
+        files.push({ kind: "embedded-file", part: part.link.part });
+    if (files.length === 0) return read;
+    const all = [...(active ?? []), ...files];
+    return "lists" in read ? { ...read, lists: { ...read.lists, active: all } } : { ...read, active: all };
+  };
 
 /** Gives what a reader's stretches hold, in pieces or whole. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading

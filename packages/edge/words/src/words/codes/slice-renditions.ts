@@ -40,7 +40,7 @@ export const renditions = vocabulary<Met>()({
     "There are figures here that may be telephone numbers. A heading over them that says so can't be read here, so they are not covered. Look at them, and cover those that are a person's.",
 });
 
-/** What a member says of a file they opened, as they choose it and as it is shown. */
+/** What a member says of a file they opened, or of several together, as they choose it and as it is shown. */
 export const renditionsSoldText = vocabulary<Codes<Renditions.SoldText>>()({
   none: "No text of a standard that is sold",
   quoted: "A part of a standard that is sold",

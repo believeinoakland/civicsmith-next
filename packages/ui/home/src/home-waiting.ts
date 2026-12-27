@@ -75,7 +75,7 @@ export function urgent(view: HomeView): ViewPart {
 // ---- the lists ----
 
 const rowOf = (view: HomeView, item: Item): View =>
-  row(itemRow(view, item, { within: null, acts: actsOf(view, item) }));
+  row(itemRow(view, item, { within: null, acts: actsOf(view, view, item) }));
 
 /** One list, with the way to the rest where it holds more than is shown here; nothing where it holds none. */
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
@@ -93,7 +93,8 @@ const listed = (view: HomeView, title: Phrase, means: Phrase, items: readonly It
         { means },
       );
 
-/** The projects a member was invited to, each to be joined. No item of the feed tells of one. */
+/** The projects a member was invited to, each to be joined. The item that tells of each on the queue isn't listed here
+ *  beside them (`waiting`): these stand though the feed can't be read, and with the ways into a project. */
 export const invitations = (view: HomeView): readonly View[] => {
   const { own } = view.readings;
   if (own.is !== "read") return [];
@@ -148,7 +149,7 @@ function photos({ readings: { held } }: HomeView): readonly View[] {
  *  are in none, it stands with the ways into one. Without a page, where the feed could not be read, it and the photos
  *  stand alone. */
 export const needsYou = (view: HomeView, page: Page | null, isInOne: boolean): ViewPart => {
-  const you = page === null ? [] : waiting(page, view.me).you;
+  const you = page === null ? [] : waiting(page, view).you;
   const { held } = view.readings;
   return [
     listed(view, "screen.home.needs-you", "screen.home.needs-you-means", you, [
@@ -160,11 +161,11 @@ export const needsYou = (view: HomeView, page: Page | null, isInOne: boolean): V
 };
 
 export const needsTeam = (view: HomeView, page: Page): ViewPart =>
-  listed(view, "screen.home.needs-team", "screen.home.needs-team-means", waiting(page, view.me).team);
+  listed(view, "screen.home.needs-team", "screen.home.needs-team-means", waiting(page, view).team);
 
 /** What came since the member last looked, as far as the feed says: what members did is in no read. */
 export const news = (view: HomeView, page: Page): ViewPart =>
-  listed(view, "screen.home.news", "screen.home.news-means", waiting(page, view.me).news);
+  listed(view, "screen.home.news", "screen.home.news-means", waiting(page, view).news);
 
 /** What stands once above every act of the home that is not public: what a court can reach. A new team's home has the
  *  member's own items alone. */
@@ -174,7 +175,7 @@ export function told(view: HomeView, isNewTeam: boolean): View | null {
     you,
     team,
     news: came,
-  }: Waiting = feed.is === "read" ? waiting(feed.value, view.me) : { you: [], team: [], news: [] };
+  }: Waiting = feed.is === "read" ? waiting(feed.value, view) : { you: [], team: [], news: [] };
   return courtBefore(view, [
     ...wordedOf((isNewTeam ? [you] : [you, team, came]).flatMap((items) => items.slice(0, ROWS))),
     ...(own.is === "read" && invitedTo(own.value.given).length > 0 ? [OPS.joinProject] : []),

@@ -263,7 +263,7 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
   const cell =
     `<table:table-cell office:value-type="string">${frame('<draw:object xlink:href="./Object 1"/>' + say("How it was spent"))}` +
     '<text:p><text:a xlink:href="note.txt">the note</text:a></text:p></table:table-cell>';
-  const shapes = `<table:shapes>${frame(`<draw:object-ole xlink:href="Object 2"/>`)}${frame(say("Seal"))}</table:shapes>`;
+  const shapes = `<table:shapes>${frame(`<draw:object-ole xlink:href="Object 2"/>`)}${frame(say("Seal"))}${frame("<draw:object><math/></draw:object>")}</table:shapes>`;
   const dde =
     '<table:dde-links><table:dde-link><office:dde-source office:dde-application="soffice" office:dde-topic="a.ods" office:dde-item="A1"/></table:dde-link></table:dde-links>';
   const svg = 'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"';
@@ -279,6 +279,7 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
     ],
   );
   assert.deepEqual(read.unread, [
+    unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
     unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
     unreadOf("part-not-opened", { part: "Object 2" }),
   ]);
@@ -299,6 +300,7 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
   ]);
   // A workbook without the part that holds its properties says so.
   assert.deepEqual(structure.unread, [
+    unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
     unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
     unreadOf("part-not-opened", { part: "Object 2" }),
     unreadOf("properties-unread", { textLost: false, part: "meta.xml", detail: "part-absent" }),

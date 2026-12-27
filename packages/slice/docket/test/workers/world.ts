@@ -34,6 +34,7 @@ import {
   registerSoldTexts,
   restingReader,
   type SoldTextKnown,
+  type SoldTextReader,
   startDocket,
 } from "../../contract.ts";
 
@@ -87,7 +88,14 @@ type Own = {
   /** Says that a new source gave one arrival of a document that ann brought in, and answers the source. */
   readonly gave: (document: string, arrived: string) => Promise<string>;
   /** Says what is known from now on of a standard that is sold in a document; until then nothing of one is in any. */
-  readonly sold: (document: string, known: SoldTextKnown) => void;
+  readonly sold: (
+    document: string,
+    known: Omit<SoldTextKnown, "lookWith" | "lacking">,
+    lookWith?: readonly string[],
+  ) => void;
+  /** Whose a document was said to be, as it was last asked what is known of such a standard in it: the team's, for a case,
+   *  or a sender's, with what of theirs is public there. */
+  readonly whose: (document: string) => string | readonly string[] | undefined;
   /** Records that a source took everything back, now. */
   readonly withdrew: (source: string) => Promise<unknown>;
 };
@@ -99,8 +107,14 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
   const { store, ops } = w.holds(DOCKET_PACKAGE);
   const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
   const known = new Map<string, SoldTextKnown>();
-  const nothing = { heldBack: false, whole: false };
-  value(registerSoldTexts(docket, (asked) => asked.map(({ document }) => known.get(document) ?? nothing)));
+  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: false };
+  const whose = new Map<string, string | readonly string[]>();
+  const reads: SoldTextReader = (asked) =>
+    asked.map((one) => {
+      whose.set(one.document, "case" in one ? one.case : one.sentHere());
+      return known.get(one.document) ?? nothing;
+    });
+  value(registerSoldTexts(docket, reads));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   await w.open();
   const { finding: _, ...edition } = await published(w);
@@ -259,7 +273,9 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     above,
     placed,
     gave,
-    sold: (document: string, its: SoldTextKnown) => void known.set(document, its),
+    sold: (document: string, its: Omit<SoldTextKnown, "lookWith" | "lacking">, lookWith: readonly string[] = []) =>
+      void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[], lacking: false }),
+    whose: (document: string) => whose.get(document),
     withdrew,
   });
 }

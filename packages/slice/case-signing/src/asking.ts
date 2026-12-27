@@ -1,8 +1,9 @@
-// Asking a project's owners to sign a draft's case: the act, and which askings stand (the table in `state.ts`).
+// Asking a project's owners to sign a draft's case: the act, the read of one, and which askings stand (the table in `state.ts`).
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type CaseDraftId, type DraftHeld, draftReached } from "@civicsmith/slice-case-drafts";
+import type { DraftAsked } from "../contract.ts";
 import { isSession, positionIn } from "./door.ts";
 import { endAskings } from "./signings.ts";
 import { runIn, type State } from "./state.ts";
@@ -29,6 +30,14 @@ const unended = (state: State, project: Id<string>): readonly Asking[] =>
   state
     .rows(project, sql`SELECT * FROM ${ASKING} WHERE project = ${project} AND ended_at IS NULL ORDER BY place`)
     .map(askingOf);
+/** The asking of a draft that hasn't ended: one at most. */
+const unendedOf = (state: State, project: Id<string>, draft: CaseDraftId): Asking | undefined =>
+  unended(state, project).find((one) => one.draft === draft);
+/** What a caller is told of a draft's asking. */
+const told = (draft: CaseDraftId, asked: Asking | undefined): DraftAsked => ({
+  draft,
+  asked: asked === undefined ? null : { by: asked.by, at: asked.at },
+});
 
 /** Why nobody can be asked to sign a draft as it stands, or `null`. */
 const closedBy = ({ stands, aside }: DraftHeld): "draft_published" | "draft_aside" | null =>
@@ -58,7 +67,7 @@ export async function askToSignRun(
   const closed = closedBy(reached.value);
   if (closed !== null) return refuse(closed);
   const { project, draft } = reached.value;
-  const standing = () => unended(state, project).find((one) => one.draft === draft);
+  const standing = () => unendedOf(state, project, draft);
   if (args.ask !== (standing() !== undefined))
     state.transact(project, ctx, (tx) => {
       const at = state.instant();
@@ -73,6 +82,20 @@ export async function askToSignRun(
       }
       return accept(true);
     });
-  const asked = standing();
-  return accept({ draft, asked: asked === undefined ? null : { by: asked.by, at: asked.at } });
+  return accept(told(draft, standing()));
+}
+
+/** Whether a draft's owners are asked now; of one set aside or published it says that nobody asks, as the items do. */
+// canon:cg6zej — Publication ceremony
+export async function askedToSignRun(
+  state: State,
+  ctx: CallContext,
+  args: { readonly project: string; readonly draft: string },
+) {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  if (positionIn(state, ctx, args.project) === null) return refuse("draft_unknown");
+  const reached = draftReached(state.given.caseDrafts, ctx, args.project, args.draft);
+  if (!reached.ok) return reached;
+  const { project, draft } = reached.value;
+  return accept(told(draft, closedBy(reached.value) === null ? unendedOf(state, project, draft) : undefined));
 }
