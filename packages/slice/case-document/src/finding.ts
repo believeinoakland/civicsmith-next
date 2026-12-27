@@ -7,7 +7,7 @@ import type { CaseFormat } from "../contract.ts";
 const part = ({ says, legs }: OfficePart): OfficePart => ({ says, legs });
 const officeText = ({ office, criteria, condition, cause, effect, recommendation }: AgainstOffice): AgainstOffice => ({
   office,
-  criteria: criteria === "none_cited" ? criteria : part(criteria),
+  criteria: part(criteria),
   condition: part(condition),
   cause: cause === "not_established" ? cause : part(cause),
   effect: effect === null ? null : part(effect),

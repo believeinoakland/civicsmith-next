@@ -171,8 +171,7 @@ export const Cases = casesObject({
       });
       for (const days of [9, 9, 9]) await w.pass(days * DAY);
       assert.equal(w.finds(came), 0);
-      await expunge(w, entry, UNLAWFUL);
-      assert.equal(w.finds(boxed), 0, "a file cut from it says what it came of until it goes itself");
+      assert.equal(w.finds(boxed), 0, "nor does a file cut from it say it any more");
       assert.deepEqual(arrivalsOf(w.capturing, letter), before, "how it came is told as before");
 
       assert.equal(await w.bring("ann", LETTER), letter);

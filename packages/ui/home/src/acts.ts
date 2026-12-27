@@ -303,15 +303,30 @@ const onQuestion =
         : `${page("question", question.id)}/${encodeURIComponent(project)}`;
   };
 
+/** The page of `ui/case` about the draft that an act is on, which names its project too. */
+const onDraft =
+  (screen: "case" | "publish") =>
+  (item: Item, draft: string): string | null => {
+    const project = projectOf(item);
+    return project === null ? null : `${page(screen, project)}/${encodeURIComponent(draft)}`;
+  };
+/** The docket of the case that something was sent to. */
+const onDocketOf = ({ basis }: Item): string | null => {
+  const of = basis.rests.find((one) => one?.kind === "case")?.id;
+  return of === undefined ? null : page("docket", of);
+};
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
   ask_for_check: onQuestion(),
   ask_to_resolve: onIt("contradiction"),
+  before_deletion: onIt("docket"),
   capture_address: at("add"),
   change_password: at("account"),
   change_standing: onIt("ask"),
+  check_case: onDraft("case"),
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
@@ -321,22 +336,32 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   conclude_for_project: onQuestion("project"),
   connect_register_alerts: at("registers"),
   deactivate_member: onMember,
-  disclose_tie: at("ties"),
+  decline_filing: onIt("docket"),
+  delete_for_cause: onIt("docket"),
   discard_items: onIt("inbox"),
+  disclose_tie: at("ties"),
+  docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
+  export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
-  export_log: at("team"),
   file_safety_of: onDocument("file"),
+  file_submission: onDocketOf,
   hold_hypothesis: onQuestion("project"),
+  import_from_address: onIt("imported-case"),
   import_register: at("registers"),
+  imported_edition: onIt("imported-case"),
   judge_step_outcome: onQuestion(),
+  keep_acceptance: onIt("imported-case"),
   lock_my_part: at("team"),
   looked_again: onQuestion("project"),
   looks_for: onIt("watched"),
   open_question: onProject("project"),
+  place_entry: onIt("docket"),
+  prepare_case: onDraft("publish"),
   read_again: onDocument("document"),
   read_calculation: onIt("calculation"),
+  read_prepared: onIt("publish"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
   record_reevaluation: onQuestion("project"),
@@ -350,13 +375,17 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
   set_capabilities: onMember,
+  set_claim_aside: onDocketOf,
   set_condition: onProject("objective"),
   set_join_link: at("members"),
   set_key_status: onMember,
   set_milestone: onProject("project"),
   set_question_aside: onQuestion(),
+  settle_case_numbers: onIt("docket"),
   settle_consent: onIt("source"),
+  sign_case: onIt("publish"),
   standing_news: onIt("ask"),
+  start_case_draft: onProject("case"),
   state_objective: onProject("objective"),
   stop_standing: onIt("ask"),
   sweep_runs: onIt("watched"),
@@ -366,6 +395,8 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   test_security_tool: at("security"),
   watch_document: onDocument("document"),
   watch_work: onProject("project"),
+  withdraw_acceptance: onIt("imported-case"),
+  withdraw_editions: onIt("docket"),
   withdraw_invitation: at("members"),
   withdraw_project_conclusion: onQuestion("project"),
   withdraw_website_key: at("members"),

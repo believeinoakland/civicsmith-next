@@ -21,13 +21,39 @@ import {
 } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import { line, sentences, turning } from "./parts.ts";
-import { caseTitle, isOwner, type ProjectView, publicCase, questionKnown } from "./project-seen.ts";
+import { caseTitle, isIn, isOwner, type ProjectView, projectOf, publicCase, questionKnown } from "./project-seen.ts";
 
 /** A rung that rests on recorded evaluations: passed, failed, or not yet evaluated, which nothing else says. */
 const evaluated = (step: "internally_checked" | "externally_compliant", how: CaseReadiness["internal"]): LadderStep => {
   const word = codeWord("projects", step);
   if (how === "not_yet_evaluated") return { word, state: "unjudged" };
   return { word, state: how === "passed" ? "reached" : "ahead", how: said(codeWord("projects", how)) };
+};
+
+/** The addresses of `ui/case`'s screens about a project's cases (its contract states them). */
+export const caseAt = (project: string, draft?: string): string =>
+  ["/app/case", project, ...(draft === undefined ? [] : [draft])]
+    .map((one, at) => (at === 0 ? one : encodeURIComponent(one)))
+    .join("/");
+const reviewAt = (project: string, draft: string): string =>
+  `/app/review-copy/${encodeURIComponent(project)}/${encodeURIComponent(draft)}`;
+const publishAt = (project: string, draft: string): string =>
+  `/app/publish/${encodeURIComponent(project)}/${encodeURIComponent(draft)}`;
+
+/** Where a case is worked on, for whoever takes part: its draft, the copy a reader outside is shown, and publishing it;
+ *  and the docket of a published one, for every reader. */
+const waysTo = (view: ProjectView, { draft, case: of }: CaseReadiness): View | null => {
+  const project = projectOf(view.address);
+  const own = draft === null || !isIn(view) ? null : String(draft);
+  return own === null && of === null
+    ? null
+    : layout(
+        "links",
+        own === null ? null : link(caseAt(project, own), said("screen.project.case-open")),
+        own === null ? null : link(reviewAt(project, own), said("screen.project.case-review")),
+        own === null ? null : link(publishAt(project, own), said("screen.project.case-publish")),
+        of === null ? null : link(`/app/docket/${encodeURIComponent(String(of))}`, said("screen.project.case-docket")),
+      );
 };
 
 /** The rungs of one case. A published one is distributed, whatever is being written for its next edition. */
@@ -72,13 +98,19 @@ export const cases = (view: ProjectView): View =>
                   mark: withIcon(one.case === null ? "document" : "signed"),
                   words: strong(named(view, one)),
                   beneath: said(codeWord("projects", one.readiness)),
-                  says: rungs(one),
+                  says: together(rungs(one), waysTo(view, one)),
                 }),
               ),
             ),
         draftsUnread && page.items.length > 0 ? layout("small", said("screen.project.drafts-unread")) : null,
         page.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
         turning("cases", view.memory.casesOn, page.next, (casesOn) => view.remember({ casesOn })),
+        isIn(view)
+          ? layout(
+              "links",
+              link(caseAt(projectOf(view.address)), withIcon("case", said("screen.project.case-prepare"))),
+            )
+          : null,
       ),
     ),
     { means: "screen.project.cases-means" },

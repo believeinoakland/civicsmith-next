@@ -126,7 +126,7 @@ export const reviewCopies = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
       "What you send can't be called back. You can end the invitation, and nobody can unread what they read.",
     readers_and_what_was_said: "Who else reads this draft, and what was said about it, is left out.",
     revoked: "A member ended it.",
-    draft_moved: "The draft changed.",
+    draft_moved: "The draft was moved to another case.",
     draft_aside: "The draft was set aside.",
     last_day_passed: "Its last day passed.",
     edition_published: "The case was published.",
