@@ -10,7 +10,10 @@ export async function leftNow(eyes: Eyes): Promise<LeftHeld> {
   const { progress, gaps, from } = await conditionRead(eyes, true);
   return {
     state: progress.state,
-    gaps: gaps.slice(0, GAPS_MAX).map(({ gap }) => gap),
+    // What the member closing it was told went is theirs, at this call: nothing kept has it.
+    gaps: gaps
+      .slice(0, GAPS_MAX)
+      .map(({ gap }) => (gap.lacks === "stage" ? { ...gap, stage: { ...gap.stage, removed: [] } } : gap)),
     more: gaps.length > GAPS_MAX,
     withheld: progress.why === "withheld" || eyes.left.withheld,
     from: fromKept(from),

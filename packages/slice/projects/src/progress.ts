@@ -8,6 +8,7 @@ import { PROJECTS_PAGE_MAX, readingOf } from "@civicsmith/slice-project-stances"
 import { adoptedInto } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { type NeedHeld, namedByGap, namedByNeed } from "./acts.ts";
+import { oneEach } from "./amounts.ts";
 import { type Eyes, eyesOf } from "./eyes.ts";
 import { type InstanceJudged, instancesRead, isFlow, shareRead } from "./instances.ts";
 import { needsHeld, objectiveHeld } from "./objective.ts";
@@ -106,9 +107,9 @@ function gapsIn(need: NeedHeld & { readonly needs: "flow" }, { read, isWeak, fro
     });
   return gaps.map((gap, nth) => ({ gap, nth, over: from }));
 }
-async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
+async function flowJudged(eyes: Eyes, need: NeedHeld & { readonly needs: "flow" }): Promise<NeedJudged> {
   const { key, progression, of, through, ofKind, amount, share } = need;
-  const { instances, cut, from } = await instancesRead(state, ctx, need);
+  const { instances, cut, from, removed } = await instancesRead(eyes.state, eyes.ctx, need, (read) => eyes.tells(read));
   const stands = shareRead(
     instances.map(({ read }) => read.state),
     share,
@@ -124,7 +125,7 @@ async function flowJudged({ state, ctx }: Eyes, need: NeedHeld & { readonly need
   // Where more are held than were read, that none is asked for can't be told.
   const isNone = instances.length === 0 && !cut;
   return {
-    progress: { key, needs: "flow", ...stands },
+    progress: { key, needs: "flow", ...stands, removed },
     gaps: isNone ? [{ gap: none, nth: 0, over: [of] }] : instances.flatMap((one) => gapsIn(need, one)),
     from: [of, ...from],
   };
@@ -201,7 +202,7 @@ export async function instancesRun(state: State, ctx: CallContext, asked: Instan
   const need = needsHeld(state, eyes.project).find(({ key }) => key === asked.need);
   // Of a need withheld from the reader nothing is told, not even that it has this name.
   if (need === undefined || !isFlow(need) || eyes.of(namedByNeed(need)) !== "seen") return refuse("need_unknown");
-  const { instances } = await instancesRead(state, ctx, need);
+  const { instances } = await instancesRead(state, ctx, need, (read) => eyes.tells(read));
   return inPlaces(
     eyes,
     instances
@@ -227,7 +228,9 @@ export async function gapsRun(state: State, ctx: CallContext, asked: { readonly 
   const page = inPlaces(eyes, placed, asked, /^\d\d:\S+$/);
   if (!page.ok) return page;
   const adopted = asked.after === null ? await adoptedFor(eyes) : null;
-  return accept({ progress: progress.state, gaps: page.value, adopted });
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = oneEach(progress.needs.flatMap((need) => (need.needs === "flow" ? need.removed : [])));
+  return accept({ progress: progress.state, gaps: page.value, adopted, removed });
 }
 /** Where a gap stands among them: by the needs the reader sees, in their order, then by whose it is. */
 export function gapPlace({ needs }: C.Progress, { gap, nth }: GapFound): string {

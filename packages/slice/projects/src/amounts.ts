@@ -2,8 +2,9 @@
 // `substrate/money-sums` counts them. Which facts count is judged there alone; here they are only added.
 import { addDecimals, compareDecimals, type Decimal, decimalText, parseDecimal } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Instance } from "@civicsmith/substrate-calendar";
-import { factOf, factsConcerning, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
+import { factOf, factsConcerning, type MoneyFact, type MoneyFactId, moneyOf } from "@civicsmith/substrate-money";
 import { summable } from "@civicsmith/substrate-money-sums";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
@@ -13,6 +14,9 @@ type AmountRead = NonNullable<C.InstanceRead["amount"]>;
 /** What an instance comes to; whether that lies within the bounds, `null` where it can't be told; and every fact that
  *  this was read from, those among it that count for nothing or left it untold. */
 export type AmountJudged = {
+  /** What the call is told went of what it is judged by: a fact of whose instance it is, how settled a source says one is,
+   *  and which state one figure. */
+  readonly removed: readonly RemovedNote[];
   readonly amount: AmountRead;
   readonly fits: boolean | null;
   readonly from: readonly MoneyFactId[];
@@ -43,7 +47,28 @@ export const isCountedFor = ({ currency, kind, phase }: C.AmountWanted, fact: Mo
   (phase === null || fact.phase === phase);
 /** Takes the call whose sight holds, an instance as it sees it and the amount wanted, and returns what the instance
  *  comes to. One of which no fact is held comes to nothing that can be told, not to zero. */
+// canon:tnxf4b — The removal of cited material is never silent
 export async function amountRead(
+  state: State,
+  ctx: CallContext,
+  instance: Instance,
+  wanted: C.AmountWanted,
+): Promise<AmountJudged> {
+  const { removed: told, ...judged } = await amountJudged(state, ctx, instance, wanted);
+  // The scheduler's own reading is kept, and a note is told to one call alone.
+  if (ctx.class === "scheduler") return { ...judged, removed: [] };
+  // What went is told of all the facts whatever is asked for, so none is asked for: none is then judged or put in order.
+  const asked = { entity: instance.entity, period: null, kinds: [], phases: null, withdrawn: false, after: null };
+  const held = await state.ask(ctx, moneyOf, { ...asked, limit: 1 });
+  return { ...judged, removed: oneEach([...told, ...(held.ok ? held.value.removed : [])]) };
+}
+/** Each letter once, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+async function amountJudged(
   state: State,
   ctx: CallContext,
   { entity, stages }: Instance,
@@ -58,14 +83,16 @@ export async function amountRead(
     .filter((fact) => isCountedFor(wanted, fact));
   const from = facts.map(({ id }) => id);
   type Untold = Extract<AmountRead, { readonly total: null }>;
+  let removed: readonly RemovedNote[] = [];
   const untold = (why: Untold["why"], apart: Untold["apart"] = null): AmountJudged => ({
-    ...{ amount: { total: null, why, apart }, fits: null, from },
+    ...{ amount: { total: null, why, apart }, fits: null, from, removed },
   });
   if (facts.length === 0) return untold("not_addable");
   const asked = { facts: from, chosen: chosenFor(wanted) };
   const answer = await state.ask(ctx, summable, asked);
   if (!answer.ok && answer.code === "facts_over") return untold("too_many");
   const sum = must(answer, "whether facts may be summed");
+  removed = sum.removed;
   if (sum.summable === "undetermined")
     return untold(sum.periodUndetermined.length > 0 ? "period_undetermined" : "not_addable");
   // canon:hbn2e5 — A total across axes is refused, and the refusal names the axis
@@ -80,5 +107,5 @@ export async function amountRead(
   if (total === null || counted.length < sum.counted.length) return untold("not_addable");
   const [min, max] = [wanted.min, wanted.max].map((bound) => (bound === null ? null : parseDecimal(bound)));
   const fits = (!min || compareDecimals(total, min) >= 0) && (!max || compareDecimals(total, max) <= 0);
-  return { amount: { total: decimalText(total), from: sum.counted }, fits, from };
+  return { amount: { total: decimalText(total), from: sum.counted }, fits, from, removed };
 }
