@@ -12,3 +12,16 @@ Looked at, no fault: the quotation given by a passage or portion alone, in the c
 Seen in found/jurisdictions (main, c02xkd accepts misses): not found "exceeded its powers", "runs afoul of the charter", "did nothing wrong"; stopped though harmless "the contractor failed to deliver", "issued 12 code violations", "met drinking water standards".
 Raised: njh17h8dw, flaw on slice/case-judging (named under WordsAccuse; the item is StatedCheck, `words_accuse`): reasons of a conclusion taken back or a question ruled out are judged only by the case, which then can't open the thinking. Before this change too.
 Checks: citing, edge/words, project-stances, contradiction-acts, question-reading, ui/question, ui/document pass. Later merge of main (1087, 1091, 1092): not rerun here, ci's.
+
+# Second reading: 1b6e5297b and the two merges, 27 December 2026
+Merges 45748fdf7 and c87da4cc1: nothing resolved by hand (`git show --remerge-diff` is empty for both).
+Mended:
+1. LEAK. Withheld reasons were judged by ALL the version cites, so also by legs the caller sees. By `narrowLeg` in a version (which carries the withheld set along) a member could put a visible leg at one place and then another, conclude on each, and tell from accepted / `reasons_withheld` that the hidden reasons quote accusing words from that place. Shown by a test that failed before. Now judged by the withheld legs alone: nothing the caller can change is in it. Cost: a withheld set that truly quotes a document the caller sees stops them (not who sees all); the way on is the same.
+   Paper §1, 16, contract (`ReasonsWithheld`), CLAUDE.md, comment follow.
+No fault found:
+- The refusal has no facts; comes only when nothing visible stands in the way; `accuses` of lists and readings is by what the caller sees.
+- Way on: `writeVersion` from it takes visible legs and sets only, and the form is there without `accuses` too. Where a member sees no leg of it at all there is no form: the second way ("ask a member who can see all of it") is theirs.
+- No accusing word passes by the whole context: only quotations are spared, and only by withheld passages.
+- lessWords: its word ends are the finder's own (same boundaries), so whatever is found is taken out; hasGap counts right; focus: the shell focuses a newly lit row once, `lit` is let go on saving.
+Read, not run: the ui mends.
+Check: slice/citing passes after merging main; package-keys pass.
