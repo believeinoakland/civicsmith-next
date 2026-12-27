@@ -25,6 +25,5 @@ Unit 10e of [`screens-answers.md`](../../contracts/screens-answers.md) §8: `ui/
 
 ## Where it stands (27 December 2026)
 
-- Written and read, not landed: it waits for 3b-3, 10a and 10b. What the reader changed (a32208863: `ui/document`, `ui/subjects`, `edge/words`) was read by nobody else.
-- To land it: merge `main`; expect conflicts in `edge/words` `items.ts` at `breach_not_found` with unit 8c, which adds `statement_moved` beneath it (keep both), and in `screens-answers.md` ("As built") and `ui-drawings.md` with 10b; `pnpm check` of the five packages.
-- Notices `np8e9q07x` and `n3fjp4xc1` (`e9s7mm`) are closed with its pull request: nothing in the code is to change for them. The three under "Owes" stand open on `ui/subjects`, and `canon notices --below` stops at them: whether it lands past them is the coordinator's to decide.
+- Written, read twice, and joined to unit 10b, on whose pull request its own stands.
+- Notices `np8e9q07x` and `n3fjp4xc1` (`e9s7mm`) are closed with its pull request: nothing in the code is to change for them. The three under "Owes" stay open on `ui/subjects`, and it lands past them by item 533, since it doesn't touch what they tell of.
