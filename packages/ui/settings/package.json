@@ -23,6 +23,8 @@
     "@civicsmith/kernel-members": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-ai-accounts": "workspace:*",
+    "@civicsmith/slice-ai-use": "workspace:*",
     "@civicsmith/slice-bias": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-export": "workspace:*",

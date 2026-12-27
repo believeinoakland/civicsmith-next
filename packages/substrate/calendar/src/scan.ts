@@ -11,6 +11,7 @@ import {
   type Outcome,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -32,7 +33,8 @@ import {
   without,
 } from "./observed.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
+import { basisForce, definition, everyInstance, settledStages, standsAs } from "./progressions.ts";
+import { oneEach } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
@@ -258,6 +260,21 @@ function rowsAt(state: CalendarState, position: OverduePosition, toldOfRow: (row
   return rows;
 }
 
+/** What the call is told went of what a stage raised is overdue by, as it reads each now: the event it was timed from, and
+ *  the norm that the definition's basis names. No row holds it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function goneOf(
+  state: CalendarState,
+  ctx: CallContext,
+  progression: string,
+  { from, due }: OverdueDerivation,
+): readonly RemovedNote[] {
+  const event = eventIdOf(from) === null ? null : eventListed(state.time, ctx, from);
+  const def = definition(state, progression, null);
+  const ofNorm = def === null ? [] : basisForce(state, ctx, def.basis, due).removed;
+  return oneEach([...(event?.removed ?? []), ...ofNorm]);
+}
+
 /** What the scan raised for the call after the position (the item each was timed from, and its when) and that still
  *  stands, oldest first, with the position of the last answered, or the one given where none is. What is left out
  *  because the call may not see it moves nothing. What is left out because its event is canceled, put off or held on
@@ -295,6 +312,7 @@ export function overdueRaisedRun(
       stage: text(row.stage),
       day: text(row.day),
       derivation,
+      removed: goneOf(state, ctx, text(row.progression), derivation),
     });
     return true;
   };

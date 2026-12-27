@@ -10,6 +10,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type { Adoption, BindingFactId, NormBindings } from "@civicsmith/substrate-norm-binding";
@@ -264,6 +265,13 @@ export type EditionInForce =
       readonly adoptions: readonly BindingFactId[];
     };
 
+/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a letter was
+ *  removed, and the day, which told whether one of the editions the call may see binds the body (`BindingRead`), as its
+ *  adoption: so an older edition may be answered, or none, for want of what went. It is told to whom `binds` tells it, is
+ *  this call's alone, and is empty for anybody else and wherever nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type EditionRead = EditionInForce & { readonly removed: readonly RemovedNote[] };
+
 /** Takes a standard's designation or one of its editions' norms (one of the two, never both), a body and a date, and
  *  answers which edition was in force for that body then, from the body's adoptions of every edition held under that
  *  designation; writes nothing. An adoption whose act, or an edition, is a
@@ -276,7 +284,7 @@ export const editionInForce: Op<
     readonly body: string;
     readonly date: string;
   },
-  EditionInForce,
+  EditionRead,
   ArgumentsMalformed | NormUnknown | NotAStandard | EntityUnknown | DateMalformed,
   "look"
 > = editionInForceImpl;
@@ -288,7 +296,7 @@ export const editionAt: (
   standards: Standards,
   ctx: CallContext,
   ask: { readonly designation: string; readonly body: EntityId; readonly date: string },
-) => Outcome<EditionInForce, EntityUnknown | DateMalformed> = editionAtImpl;
+) => Outcome<EditionRead, EntityUnknown | DateMalformed> = editionAtImpl;
 
 /** Takes the handle, the call's context and an adoption the core holds, and answers its detail as standards
  *  validated it, or `null` when the adopted norm is not a standard, or the adoption is not one the core's

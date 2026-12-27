@@ -212,6 +212,40 @@ test("the secret of a link reaches its screen alone, and is gone from the browse
   await done(tab);
 });
 
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+test("what the program that keeps keys sends the browser back with reaches one screen, once, and is kept nowhere", async () => {
+  const back = "place=civicsmith-1&given=true";
+  const came = `came: ${back}`;
+  here.keys.back = back;
+  const tab = await opened("/app/brought");
+  await tab.until(shows("nothing came"));
+  await tab.run(type("form[method=post] input[type=password]", "the-key"));
+  await tab.run(press("form[method=post] button"));
+  await tab.until(shows(came));
+  assert.deepEqual(here.keys.got, ["ticket=t1&token=the-key"]);
+  assert.equal(await tab.run("location.href"), `${here.address}/app/brought`);
+  assert.equal(await tab.run("JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes('given')"), false);
+  assert.doesNotMatch(JSON.stringify(here.asked), /the-key|civicsmith-1/);
+  // Reached again, it was already given.
+  await tab.go(`${here.address}/app/brought`);
+  await tab.until(shows("nothing came"));
+
+  // Anything but what that program writes leads home, as an address without it does.
+  for (const other of ["from=elsewhere", "place=civicsmith-1", `${back}&receipt=one`, "given=true"]) {
+    await tab.go(`${here.address}/?${other}`);
+    await tab.until("document.querySelector('main')?.dataset.screen === 'home'");
+  }
+
+  // Where nobody is signed in it waits for whoever signs in.
+  session.stands = false;
+  await tab.go(`${here.address}/?${back}`);
+  await tab.until(front);
+  assert.equal(await tab.run("location.href"), `${here.address}/`);
+  await tab.run(`${signIn}; ${press(button("sign_in"))}`);
+  await tab.until(shows(came));
+  await done(tab);
+});
+
 test("Enter presses the act of a form, whose session begins at the address it names, whatever its last step came to", async () => {
   session.stands = false;
   const tab = await opened("/handed");

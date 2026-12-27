@@ -213,7 +213,7 @@ export async function holdTermsRun(
       const made = reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), instrument }, [
         { version, text: cited.value, amendedBy, clauses: [] },
       ]);
-      dateVersion(tx, contract, version, made, ctx);
+      dateVersion(state, tx, ctx, { contract, version, made, readIn: rests });
       return accept({ instrument, version });
     }),
   );

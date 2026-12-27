@@ -6,13 +6,28 @@ import {
   aiCatalog,
   aiResults,
   allowAis,
+  doubtfulWords,
   keepFromAi,
   registerAccountsOnPlans,
   requireCheck,
   writeCheck,
 } from "../../contract.ts";
 import { result } from "./gate.ts";
-import { adapter, each, FREE, from, KEYS, LARGE, listOf, PARTS, SMALL, withAi, withPlan } from "./lists.ts";
+import {
+  adapter,
+  byProgram,
+  each,
+  FREE,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  PARTS,
+  SEAT,
+  SMALL,
+  withAi,
+  withPlan,
+} from "./lists.ts";
 import { listKey } from "./signing.ts";
 import { actor, at, DAY, refusedWith, type World, world } from "./support.ts";
 
@@ -71,9 +86,11 @@ export const Cases = casesObject({
   // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
   "a list naming what this release cannot read still names it, so its retirements arrive": async (state) => {
     const w = await world(state);
-    const list = withAi(SMALL, {
+    const retired = withAi(SMALL, {
       standing: { standing: "retired", from: from("2026-12-22T00:00:00Z"), because: "other" },
     });
+    const signIn = byProgram("code-shown");
+    const list = withPlan(SEAT, { signIn }, retired);
     const unknown = {
       ...list,
       number: 2,
@@ -81,7 +98,9 @@ export const Cases = casesObject({
     };
     const now = await published(w, unknown as unknown as Given);
     assert.deepEqual([now?.number, now?.unread.map((entry) => entry.id)], [2, [FREE]]);
-    const { entries } = await w.look(w.fay, aiCatalog, { project: null });
+    const { entries, doubtful } = await w.look(w.fay, aiCatalog, { project: null });
+    // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+    assert.deepEqual(doubtful, [{ plan: SEAT, words: doubtfulWords(signIn) }]);
     const small = entries.find((entry) => entry.ai.ai === SMALL);
     assert.deepEqual(small?.notOffered.ask, [{ why: "retired" }]);
   },

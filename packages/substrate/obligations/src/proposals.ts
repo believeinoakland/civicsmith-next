@@ -6,6 +6,7 @@
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -273,7 +274,10 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId }, FieldCode | CitationCode | "not_a_member" | "proposal_unknown"> {
+): Answer<
+  { readonly obligation: ObligationId; readonly removed: readonly RemovedNote[] },
+  FieldCode | CitationCode | "not_a_member" | "proposal_unknown"
+> {
   const args = parseAcceptance<ObligationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -319,7 +323,7 @@ export async function acceptRun(
     const obligation = held.value;
     // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.
     const taken = takeUp(state, tx, ctx, taking, obligation);
-    return taken.ok ? accept({ obligation }) : taken;
+    return taken.ok ? accept({ obligation, removed: adopted.removed }) : taken;
   });
 }
 

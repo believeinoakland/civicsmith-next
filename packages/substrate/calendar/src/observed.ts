@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/substrate-time";
 import type { Definition, OverdueDerivation, Stage, StageTiming } from "../contract.ts";
 import { plain } from "./dates.ts";
-import { basisUndetermined, excused, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
+import { basisForce, excused, later, latestOf, normSeen, stageDue, standsAs } from "./progressions.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
 import { PLACEMENT, RAISED } from "./tables.ts";
@@ -126,15 +126,16 @@ function anchorOf(
     due !== null &&
     overdueOn({ due: counted, at: instantAt(state.nowMs(), "second"), side: "body" }) === "overdue";
   const cites = "statement" in def.basis && "norm" in def.basis.cites ? def.basis.cites : null;
-  const unsettled = passed && cites !== null && basisUndetermined(state, ctx, def.basis, due);
+  const unsettled = passed && cites !== null && basisForce(state, ctx, def.basis, due).undetermined;
   const governing = event.attestations.find((one) => one.governs)?.id ?? null;
+  const documents = restsOf(state, ctx, event);
   return {
     item: event.id,
     when: plain(event.when),
     governing,
     limited: governing === null ? null : limitedTo(state.time, governing),
-    documents: restsOf(state, ctx, event),
-    read: state.now(),
+    documents,
+    read: state.readAt(...documents),
     due,
     passed,
     ...(unsettled ? { norm: cites.norm } : {}),
@@ -256,8 +257,10 @@ function withoutDays(
     const anchors = observed.anchors.map((one) => {
       if (!goes(one)) return one;
       const event = eventListed(state.time, ctx, one.item);
-      if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when))
-        return { ...one, documents: restsOf(state, ctx, event), read: state.now() };
+      if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when)) {
+        const documents = restsOf(state, ctx, event);
+        return { ...one, documents, read: state.readAt(...documents) };
+      }
       emptied.push(one.item);
       counted ||= cameDue(before, one);
       return { ...one, when: null, due: null, documents: [], gone: numbered(one) };

@@ -676,11 +676,16 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
  *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
- *  its reading, and as `targetRemoved` what went, as told now, of what makes it bind (`BindingRead`); its grade facts; those of the passages it cites that the record could not place in their documents when
+ *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
+ *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
+ *  of the figures its inputs name (`figuresRemoved`). It may so rest on what is left.
+ *
  *  `membersOnly` says that something is left out (rule: what is kept inside the team). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -704,6 +709,7 @@ export type Calculation = {
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
   readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
   readonly status: RecomputeStatus;
@@ -835,11 +841,12 @@ export const createCalculation: Op<
   "authored"
 > = core.createCalculation;
 
-/** What a trial evaluation answers: what creation would store, with `targetRemoved` as `Calculation` has it. */
+/** What a trial evaluation answers: what creation would store, and what went as `Calculation` tells it. */
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
   readonly targetRemoved?: readonly RemovedNote[];
+  readonly figuresRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };

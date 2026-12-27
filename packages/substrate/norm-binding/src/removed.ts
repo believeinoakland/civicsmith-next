@@ -76,3 +76,10 @@ export function bindingRemoved(
   });
   return removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" });
 }
+
+/** One note for each letter, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}

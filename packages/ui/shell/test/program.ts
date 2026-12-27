@@ -63,6 +63,8 @@ export type Program = {
   readonly pages: Map<string, Told>;
   /** Every request that was asked, in order. */
   readonly asked: Asked[];
+  /** What was sent to `/keys`, the address of another program that takes keys, and the query it sends the browser back with. */
+  readonly keys: { readonly got: string[]; back: string };
   readonly close: () => void;
 };
 
@@ -102,6 +104,7 @@ export async function program(): Promise<Program> {
     needs: () => yes([]),
     pages: new Map(),
     asked: [],
+    keys: { got: [], back: "" },
     close: () => server.closeAllConnections(),
   };
   const server = createServer(async (request, response) => {
@@ -112,6 +115,12 @@ export async function program(): Promise<Program> {
     if (script !== undefined) {
       if (given.isRestGone && path.startsWith("/whole-")) return void response.writeHead(404).end();
       return void response.writeHead(200, { "content-type": "text/javascript" }).end(Buffer.from(script));
+    }
+    if (path === "/keys" && request.method === "POST") {
+      let sent = "";
+      for await (const chunk of request) sent += chunk;
+      given.keys.got.push(sent);
+      return void response.writeHead(303, { location: `/?${given.keys.back}` }).end();
     }
     if (searchParams.get("as") === "data")
       return void response

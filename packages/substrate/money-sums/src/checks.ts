@@ -259,7 +259,13 @@ function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, 
   const share = stated == null ? stated : (stated.value as Figure | null);
   const isGone = stated?.cites != null && "sourceGone" in stated.cites;
   const shareRemoved = stated?.removed ?? [];
-  const measured = { check, chosen, ...(isGone ? { shareSourceGone: true as const } : {}), shareRemoved };
+  const measured = {
+    check,
+    chosen,
+    ...(isGone ? { shareSourceGone: true as const } : {}),
+    shareRemoved,
+    removed: reading.removed,
+  };
   const none = { ...measured, counted: [], leftOut: [] };
   if (cut) return { ...none, undetermined: "concerning_events_cut", waitsOn: [], suggested: null };
   const [first, second] = [idsIn(sides[0].facts), idsIn(sides[1].facts)];

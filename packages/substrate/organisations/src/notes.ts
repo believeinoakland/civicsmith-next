@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-passages";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Event } from "@civicsmith/substrate-time";
 import type { Line } from "../contract.ts";
 import { PROCEEDING_LINKS } from "./declare.ts";
 import { lineStands, tookToSee } from "./lines.ts";
@@ -62,15 +63,28 @@ function gone(state: OrgState, entity: string): readonly Row[] {
 export const linesGone = (state: OrgState, ctx: CallContext, entity: string): readonly RemovedNote[] =>
   toldOf(state, ctx, entity, "lines", gone(state, entity).flatMap(lineRead));
 
-/** The same of several entities together, each letter once, with the last day told of it. */
-export function linesGoneAt(state: OrgState, ctx: CallContext, entities: readonly string[]): readonly RemovedNote[] {
+/** Each letter once, with the last day told of it. */
+function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   const told = new Map<string, RemovedNote>();
-  for (const one of entities.flatMap((entity) => linesGone(state, ctx, entity))) {
+  for (const one of notes) {
     const held = told.get(one.document);
     if (held === undefined || held.on < one.on) told.set(one.document, one);
   }
   return [...told.values()];
 }
+
+/** The same of several entities together. */
+export const linesGoneAt = (state: OrgState, ctx: CallContext, entities: readonly string[]): readonly RemovedNote[] =>
+  oneEach(entities.flatMap((entity) => linesGone(state, ctx, entity)));
+
+/** What the call is told went of who the parties of a contract are: its lines, and who took part in its signings. */
+export const partiesGone = (
+  state: OrgState,
+  ctx: CallContext,
+  contract: string,
+  signings: readonly Pick<Event, "participantsRemoved">[],
+): readonly RemovedNote[] =>
+  oneEach([...linesGone(state, ctx, contract), ...signings.flatMap(({ participantsRemoved }) => participantsRemoved)]);
 
 const isLink = (row: Row): boolean => PROCEEDING_LINKS.some((kind) => kind === row.kind);
 

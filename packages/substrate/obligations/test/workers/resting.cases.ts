@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { holdTerms } from "@civicsmith/substrate-contracts";
+import { setSector } from "@civicsmith/substrate-organisations";
 import {
   attest,
   chooseGoverning,
@@ -15,6 +16,7 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,
+  declareObligation,
   dutiesOutside,
   dutiesResting,
   linkUse,
@@ -54,6 +56,7 @@ import {
   payment,
   portion,
   refusedWith,
+  sector,
   value,
   type World,
   world,
@@ -709,5 +712,86 @@ export const Cases = casesObject({
           assert.deepEqual("answer" in read ? read.answer.removed : assert.fail("a law's"), []);
         }
       }
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a duty refused or taken by an older sector act, and one due by an event's older day, say that something read in a letter went, and no recorded change keeps it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence] = [captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const [clerk, n] = [await entity(w), await norm(w)];
+      const [hauler, board] = [await entity(w, "institution", "Harbour Waste"), await entity(w, "body", "Pilots")];
+      await sector(w, hauler, "company");
+      await sector(w, board, "government");
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      later();
+      await wrote(w, setSector, { entity: hauler, sector: "government", basis: page(letter, 3) });
+      await wrote(w, setSector, { entity: board, sector: "company", basis: page(letter, 4) });
+      const declares = async (obligor: string, ctx = w.ctx.ann) => {
+        const done = await act(w, declareObligation, { fields: fields(obligor, n), clause: "It is owed." }, ctx);
+        if (!done.ok) return [done.code, (done.facts ?? []).slice(1).map((one) => "value" in one && one.value)];
+        return ["taken", done.value.written.removed.map(({ document }) => document)];
+      };
+      assert.deepEqual(
+        [await declares(hauler), await declares(board)],
+        [
+          ["taken", []],
+          ["obligor_refused", []],
+        ],
+      );
+
+      const meeting = await event(w, "meeting", day("2026-03-20"), [clerk]);
+      const { attestations } = await wrote(w, attest, {
+        event: meeting.id,
+        attestation: { datedFact: await datedIn(w, letter), passage: null },
+      });
+      const attestation = attestations.find(({ by }) => "datedFact" in by)?.id;
+      await wrote(w, chooseGoverning, { event: meeting.id, attestation, reason: "The letter says so." });
+      const trigger = { kind: "event", eventKind: "meeting", entity: clerk };
+      const duty = await declared(
+        w,
+        fields(clerk, n, {
+          trigger,
+          due: { basis: "dependency", lead: 1, why: "The day before." },
+          source: { kind: "dependency", why: "Notice goes out before." },
+        }),
+      );
+      const occurs = async (ctx = w.ctx.ann) => {
+        const ask = { obligation: duty, asOf: "2026-06-01T00:00:00Z", from: null, to: null };
+        const [one] = (await looked(w, occurrencesOf, ask, ctx)).occurrences;
+        return [one?.trigger.when?.value, one?.triggerRemoved.map(({ document }) => document)];
+      };
+      assert.deepEqual(await occurs(), ["2026-02-03", []]);
+
+      later();
+      await givesWay(w, letter, confidence);
+      later();
+      assert.deepEqual(
+        [await declares(hauler), await declares(board)],
+        [
+          ["obligor_refused", [letter, "2026-03-09"]],
+          ["taken", [letter]],
+        ],
+      );
+      assert.deepEqual(
+        [await declares(hauler, w.ctx.bo), await declares(board, w.ctx.bo)],
+        [
+          ["obligor_refused", []],
+          ["taken", []],
+        ],
+      );
+      assert.deepEqual(
+        [await occurs(), await occurs(w.ctx.bo)],
+        [
+          ["2026-03-20", [letter]],
+          ["2026-03-20", [letter]],
+        ],
+      );
+      await firePass(w);
+      const kept = [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%obligations__transition'")];
+      const rows = kept.flatMap(({ name }) => [...s.storage.sql.exec(`SELECT * FROM "${name}"`)]);
+      assert.ok(rows.length > 0 && !JSON.stringify(rows).includes("Removed"));
     },
 });

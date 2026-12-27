@@ -28,6 +28,13 @@ import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
+/** Each letter once, by its id, with the last day told of it. */
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
+  return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));
+}
+
 const asIds = (ids: readonly string[]): readonly Id<string>[] => [...new Set(ids)].map((id) => id as Id<string>);
 
 /** Whether the call sees what an id names: an event, a norm, a money fact or a matter's proceeding as its own package

@@ -8,6 +8,7 @@ import { passageStands } from "@civicsmith/kernel-passages";
 import {
   heldAndVisible,
   type MechanicalOperation,
+  originalsOf,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -80,6 +81,14 @@ export class ContractsState {
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");
+  }
+
+  /** When something read now of documents is held as made: the present, or just after the present file of one took its
+   *  place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(...documents: readonly string[]): Instant {
+    const since = documents.flatMap((one) => originalsOf(this.record, one as Id<string>).gone.at(-1)?.at ?? []);
+    return instantAt(Math.max(this.#clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

@@ -31,7 +31,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     }),
   },
   still_standing: {
-    purpose: "Find whether a judgment, or a portion of it, still stood on a date, from the later decisions held.",
+    purpose:
+      "Find whether a judgment, or a portion of it, still stood on a date, from the later decisions held. `removed` names a letter from which something read of the judgment was removed, and the day: say so, and that the answer is what is left.",
     args: record("The judgment and the date.", {
       decision: judgment,
       path: orNull(text("The portion's path; null for the whole judgment.")),

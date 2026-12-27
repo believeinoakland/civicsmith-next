@@ -248,7 +248,7 @@ function written(
   facet: Facet & Captioned,
   version: (held: Row | null) => Outcome<number, C.ProceedingHeld | C.ProceedingAbsent>,
 ): Outcome<C.ProceedingFacet, C.ProceedingHeld | C.ProceedingAbsent> {
-  const at = state.now();
+  const at = state.readAt(facet.caption?.document ?? null);
   return state.inTransaction(ctx, (tx) => {
     const next = version(currentRowIn(tx, facet.proceeding));
     if (!next.ok) return next;

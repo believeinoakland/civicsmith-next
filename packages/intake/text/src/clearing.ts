@@ -97,10 +97,10 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold) => {
+export const forgetText: typeof C.forgetText = (text, tx, document, ground, by, hold, goes = "document") => {
   const state = State.of(text);
   const w = new Writing(state, tx, document);
-  leaveLine(w);
+  leaveLine(w, goes);
   const bodies = state.bodiesOf(document);
   const units = bodies.flatMap((body) => w.run(sql`SELECT n FROM ${UNIT[body.side]} WHERE body = ${body.body}`));
   for (const table of TABLES) {

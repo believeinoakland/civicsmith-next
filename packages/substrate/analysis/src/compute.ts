@@ -76,6 +76,7 @@ import {
   stepNamed,
   textRefused,
 } from "./refusals.ts";
+import { oneEach } from "./removed.ts";
 import { type EvaluationRead, identifierReader, type Kept, noting, settingsOf } from "./settings.ts";
 import { asJson, dateTimeOf, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -578,19 +579,21 @@ function targetReading(
   return read({ binds: "undetermined", comparison, why });
 }
 
-/** What the call is told went of what makes a target bind the body it was read for, as that is answered now: a reading is
- *  kept as it was made, alike for every reader. Nothing where there is no target. */
+/** What the call is told went of what a threshold's norm being in force rests on, and of what makes the target bind the
+ *  body it was read for, as each is answered now: a result and a reading are kept as they were made, alike for every
+ *  reader. Nothing where no norm is the threshold. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function targetRemoved(
   state: AnalysisState,
   ctx: CallContext,
-  target: TargetReading | null,
-  period: AsJson<DateTime>,
+  { target, threshold, period }: Pick<Calculation, "target" | "threshold" | "period">,
 ): Pick<Calculation, "targetRemoved"> {
-  const day = target === null ? null : lastDay(period);
-  if (target === null || day === null) return {};
-  const answer = binds(state.bindings, ctx, { norm: target.norm, body: target.body, date: day });
-  return { targetRemoved: answer.ok ? answer.value.removed : [] };
+  const date = threshold !== null && "norm" in threshold ? lastDay(period) : null;
+  if (threshold === null || !("norm" in threshold) || date === null) return {};
+  const force = inForce(state.norms, ctx, { ...threshold, date });
+  const bound = target === null ? null : binds(state.bindings, ctx, { norm: target.norm, body: target.body, date });
+  const [ofForce = [], ofBound = []] = [force.ok ? force.value.removed : [], bound?.ok ? bound.value.removed : []];
+  return { targetRemoved: oneEach([...ofForce, ...ofBound]) };
 }
 
 // ---- the passages ----
