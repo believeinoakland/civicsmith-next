@@ -678,7 +678,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
- *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
  *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
  *

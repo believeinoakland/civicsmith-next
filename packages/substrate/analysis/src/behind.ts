@@ -122,8 +122,9 @@ export function wentBy(state: AnalysisState, calculation: string): string | null
 }
 
 /** Whether another package's row, which the call is answered no more, was read in letters whose file gave way and that the
- *  call sees, or in documents that are gone and that it could see, as that package answers it: a money fact by its source, an event by all that any one attestation of it
- *  rested on, and an obligation by what its versions name. Nothing is asked where no file ever gave way and no document went. */
+ *  call sees, or in documents that are gone and that it could see, as that package answers it: a money fact by its source,
+ *  an event by all that any one attestation of it rested on, and an obligation by what its versions name. Nothing is asked
+ *  where no file ever gave way and no document went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function readInLetters(state: AnalysisState, ctx: CallContext): (id: Id<string>) => boolean {
@@ -199,7 +200,8 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
           stated.every((statements) => statements.some((one) => one.every(could))),
       ),
     );
-  const read = readInLetters(state, ctx);
+  // Asked of few, and it judges for the call each document that ever went.
+  let read: ReturnType<typeof readInLetters> | null = null;
   const named = (id: string): boolean => {
     if (state.sees(ctx, id)) return true;
     const kept: readonly Row[] = state.rows(sql`SELECT ref, limited_to FROM ${BEHIND} WHERE holder = ${id}`);
@@ -208,6 +210,7 @@ export function couldSee(state: AnalysisState, ctx: CallContext, calculation: st
       return own.limited_to !== null && seenOrGone(state.time, ctx, id as Id<string>, json<LimitedTo>(own.limited_to));
     const names = kept.map(({ ref }) => text(ref)).filter((ref) => ref !== LOOKED);
     if (names.length > 0) return names.every(could);
+    read ??= readInLetters(state, ctx);
     if (read(id as Id<string>)) return true;
     // One deleted that the consumer hasn't come to yet is judged as it will be noted.
     const document = id as Id<string>;

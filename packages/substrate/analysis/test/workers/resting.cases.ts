@@ -1080,6 +1080,12 @@ export const Cases = casesObject({
       );
 
       for (const document of [two, own]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      // Told alike before the pass that marks it: a table that another document held went with the last of them.
+      const removed = [over, early].map((one) => calculationRemoved(w.analysis, w.ctx.ann, one));
+      assert.deepEqual(
+        removed.map((notes) => notes.map(({ document }) => document)),
+        [[two], [own]],
+      );
       await fired();
       const went = noted();
       assert.deepEqual(

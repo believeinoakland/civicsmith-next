@@ -34,8 +34,9 @@ export function keepWent(
 }
 
 /** What the call is told of what a calculation went with, given the staling that tells of one that the call may be told
- *  went (`couldSee`): of several, the first to go; nothing where any word of one of them is kept from the call. One that
- *  the call neither sees nor could as it went was never needed to see the calculation, and isn't named. */
+ *  went (`couldSee`): of several, the last to go, since it stood while that one did where the same table is another
+ *  document's too; nothing where any word of one of them is kept from the call. One that the call neither sees nor could
+ *  as it went was never needed to see the calculation, and isn't named. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function wentRemoved(
@@ -62,12 +63,12 @@ function toldOf(
   const told = went
     .filter(([document]) => state.saw(ctx, document))
     .sort(([, a], [, b]) => Date.parse(a) - Date.parse(b));
-  const [first] = told;
+  const last = told.at(-1);
   const keptIn = state.keptFrom(ctx);
-  if (first === undefined || told.some(([document]) => keptIn(document) !== null)) return [];
+  if (last === undefined || told.some(([document]) => keptIn(document) !== null)) return [];
   const { store, record } = state;
   const place = { of: calculation as Id<string>, field: "calculation" };
-  const [document, at] = first;
+  const [document, at] = last;
   const rests = [{ readIn: [document], seenBy: [], at }];
   return removedNotes({ store, record, tables: EXPUNGED }, ctx, place, { holds: "one", rests, about: "other" });
 }
@@ -101,9 +102,9 @@ export function calculationsRemoved(
       const went = [...beneath.under(calculation)].flatMap((name): readonly (readonly [Id<string>, Instant])[] => {
         const document = name as Id<string>;
         if (!gaveWay.has(document)) return [];
-        const gone =
-          wentAt(state.record, document).find((at) => made <= Date.parse(at)) ?? expungedAt(state.record, document);
-        return gone === null ? [] : [[document, gone]];
+        const gone = wentAt(state.record, document).at(-1);
+        const isIts = gone !== undefined && (made <= Date.parse(gone) || expungedAt(state.record, document) !== null);
+        return isIts ? [[document, gone]] : [];
       });
       return toldOf(state, ctx, calculation, went);
     }),
