@@ -21,17 +21,19 @@ Merged in: origin/main with 1046 (its two Port Ellery lists govern; readList tak
 10. What was left out as saying nothing, and by a new reading does, goes out no more.
 11. `removedSince` counted by UTC days.
 
-## 4. Untested
+## 4. Checked, and untested
+`pnpm check` of slice/norm-answers passes on the last commit (check2.txt). Found/rule-questions, edge/words, app/plane, slice/determinations and substrate/calendar passed in the run before (check.txt), and only slice/norm-answers changed on this branch since, beside a merge of main. In that run one case here met a storage time limit on a machine with a load over 20; it passes since the package does its work once a call.
+Not tested:
 - Text read by a machine and then checked (the tests' world has no scans): `unchecked`, `dated` of machine words, a day only a machine read.
 - A consumer stopped between two writes; a purge of a project; the bounds 200, 1000, 30; the year of a calendar; `other_body` and the lines; a corrected calendar; two offices read as one; an expunged paper of another law of the list; faults 5, 6, 7 and 9 to 11 above have no test of their own.
 - The list's other outcomes `followed` and `no_measure` are worked out by found/rule-questions, whose tests show them; here `asked_nothing`, `undetermined` and `not_followed` are reached.
 
 ## 5. For others
 - br-4a, br-4b: `stillPartOf` on `Shows` and `NormStatement`; `SumBeside.said` is `null` in a statement within the team where its words were removed or are kept from the call.
-- `kernel/ops` has `onceInCall` now: `once.ts` can take it (key by `mayGo`; it freezes what it keeps, a place's profile among it). Not done: it changes nothing but time.
+- `once.ts` rests on `onceInCall` now, for what counts and how a text reads; the consumer's rounds, under the scheduler's context, still work all out each time.
 - Notices to close with the pull request: nggt5vc7n on found/rule-questions asks nothing of its code. On substrate/calendar nccpd5xe5, n6qxamga5 and n1qj2rnn7 stand from before, and `canon notices --below` names eleven more beneath.
 - `LaidShown.brought` is `null` always. Decision 2's tradeoff stands (`removedSince`).
 - 3b-3: `NORM_ANSWERS_TEAM_TEXTS` is gone; the hold given to `removeAnswers` is asked of the project.
 
 ## 6. Read by nobody but its writer
-Every commit of claude/br-3b from 5f2d05592's parent on, and the package's code before it, which I read whole.
+Mine: every commit of claude/br-3b after 48b962ba7 but the merges, up to 1bfe3117d. The three builders' code before it I read whole; their contract too.

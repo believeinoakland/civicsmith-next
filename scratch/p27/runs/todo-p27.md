@@ -47,3 +47,5 @@
 - 08:28 1049 all read (585a9becc by me), merge26.sh runs.
 - 08:31 1052 = br-4b, after 1048; 205a9902f being read by br-6a's worker (STARTED), who then builds 6a. 1052 closes ndfpsq7d8,n76eazfbm,n6yqjdpfz,nh9d3t5vc,ns6ab16fh,nfae49ape,n8trf9kr6,nkzgb3xjb,n82z7qm9t; not n8razm03h (10), nf2fqb2tv (6c).
 - 08:41 1049 MERGED (6b-1).
+- 08:46 1051 MERGED (7c).
+- 08:53 1050 (Port B: escalation, case-checks) on main; steps for 8a in port/owed/b7-breach.md. Port #26's watch ended (it has stopped).
