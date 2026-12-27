@@ -27,3 +27,9 @@
 - 11:33 1074 all read (b40574157 by me, no fault); merge26.sh runs, no ids. Land nothing on found/rule-questions until 1060 is in.
 - 11:33 ARCH, for ui/action when opened (from 1081, counsel-packets): pass on a theory's `proposal`, take `removed` and the refusal `words_accuse`. registerSentLetters waits for our 8a alone.
 - 11:36 br-3b3 CODE WRITTEN (first writer ended; old suites not shown to pass; judged unproven). SECOND writer (tests, judged) STARTED on claude/br-3b3; blind reader of the code beside it on claude/br-3b3-r, whose mends the writer merges.
+- 11:37 1083 (nx7zavxde) read by me, no fault; merges after 1074. substrate/organisations is past 100,000 bytes (100,127 on main, 101,238 with 1083): sm-28-c STARTED, draws its cut on paper (offices out), on 1083's head.
+- 11:41 1074 MERGED (3c).
+- 11:45 sm-28-c: cut DRAWN (forms beneath organisations: substrate/organisation-forms; 0b4ef5641, unread). Fold and key asked of Arch. BUILD once 1083 is in and the key is given; its builder reads the drawing.
+- 11:46 br-3b3-r READ BLIND (no false outcome; leaks, lockfile and more mended: e9cbf9ed6, a314a36e0); short reader of those two STARTED. Test writer told to merge it at once.
+- 11:47 ARCH: substrate/organisation-forms = 7vbye9 (item 1053). Builder of sm-28-c STARTED. 3b-3 comes first of all.
+- 11:47 CONTEXT 38%. At 45%: handoff worker (claude/p28-handoff), then Port #29.
