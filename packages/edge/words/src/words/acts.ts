@@ -7,6 +7,29 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  start_run: [
+    "Start",
+    "The assistant begins, within the limits you were shown. What it proposes is held apart until a member takes it up. You can stop it at any time.",
+  ],
+  answer_run_wait: ["Go on", "The work goes on from where it stands, with what you answered."],
+  attend_run: ["Watch this work", "While you watch, the assistant may work where its provider wants somebody there."],
+  answer_taken: [
+    "Keep the answer on this device",
+    "Your device keeps it, and your team's Civicsmith deletes its own copy.",
+  ],
+  direct_run_login: [
+    "Let it use this sign-in",
+    "This work alone may read there as you are signed in, while you stay signed in here. You can take that back at any time.",
+  ],
+  open_run_login: ["Open the sign-in", "The place opens for this work for a few minutes."],
+  judge_answer: [
+    "Say whether it was right",
+    "Your verdict is counted for this AI and this kind of work. Neither the question nor the answer is kept with it, and nobody is told that it was yours.",
+  ],
+  test_connection: [
+    "Test the connection",
+    "The account's AI is asked one harmless thing, with none of your team's material in it.",
+  ],
   record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
   mark_recorded_pressure: [
     "Say what this is",
@@ -1398,6 +1421,15 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  stop_run: [
+    "Stop this work",
+    "It ends at once, and can't be taken up again. What it proposed stays where it is held. What its AI was asked already may still be charged.",
+  ],
+  set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
+  expunge_from_assistant: [
+    "Remove these words for good",
+    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   sign_case: [
     "Sign and publish",
     "Your signature stands on this edition, its findings and its evidence for good, and everybody can read it from now on. It can never be taken back: a correction is a new edition.",

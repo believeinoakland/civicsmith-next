@@ -547,6 +547,7 @@ export async function world(
       agreed: [],
       instead: null,
       room: { tokens: 1000, calls: 2 },
+      reads: 0,
       ...change,
     } as UseAsked;
   };

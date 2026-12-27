@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as L from "@civicsmith/slice-contradiction";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, sideTold, type World, world } from "./support.ts";
+import { asked, type CallerName, MINE, sideTold, type World, world } from "./support.ts";
 
 type Given = {
   readonly label?: L.JudgmentLabel;
@@ -199,6 +199,8 @@ export const Cases = casesObject({
     await w.apart();
     const { candidate } = await judge(w, "hidden");
     await w.done("ann", C.askForRespects, { candidate });
+    // It is that project's still, and a run elsewhere would not see it.
+    assert.deepEqual(w.requests.at(-1)?.subject, MINE);
     assert.equal(await w.refused("bo", L.readCandidate, { candidate }), "candidate_unknown");
     await w.done("ann", L.expungeFromCandidate, {
       candidate,

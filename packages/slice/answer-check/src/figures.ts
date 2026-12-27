@@ -321,8 +321,10 @@ export function numbersIn(text: string): readonly Numbered[] {
     const taken: Numbered[] = [];
     for (const m of left.matchAll(like)) {
       const read = keys(m, left);
-      if (read !== null)
-        taken.push({ is: read.is ?? is, keys: read.keys, from: m.index, to: m.index + m[0].length + (read.more ?? 0) });
+      if (read === null) continue;
+      // The space before a number is no part of it, so that a sentence may begin with one.
+      const from = m.index + m[0].search(/\S/u);
+      taken.push({ is: read.is ?? is, keys: read.keys, from, to: m.index + m[0].length + (read.more ?? 0) });
     }
     left = blanked(left, taken, "\u0000");
     found.push(...taken);
