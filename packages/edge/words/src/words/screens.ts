@@ -12541,6 +12541,27 @@ export const SCREEN_WORDS = {
   "screen.imported-case.lacks-more": {
     en: "Only the first are listed here. All of them are shown where you accept findings.",
   },
+  "screen.imported-case.laid": { en: "The edition as its publisher laid it out" },
+  "screen.imported-case.laid-as-said": { en: "Nothing that could be checked differs from what the case says." },
+  "screen.imported-case.laid-checked": { en: "It was last checked here on" },
+  "screen.imported-case.laid-close": { en: "Close the edition" },
+  "screen.imported-case.laid-differs": {
+    en: 'Something in it is not as the case says. See it under each finding and under "How it was checked".',
+  },
+  "screen.imported-case.laid-missing": {
+    en: 'Some of it could not be checked. See "How it was checked".',
+  },
+  "screen.imported-case.laid-open": { en: "Read the edition" },
+  "screen.imported-case.laid-open-means": { en: "Shows it here, drawn from the facts the case states." },
+  "screen.imported-case.laid-removed": {
+    en: "Your team removed a document of this edition. The edition still names it, and what it quotes from it stays.",
+  },
+  "screen.imported-case.laid-removed-unlooked": {
+    en: "Not all of its documents were looked at for this. The list below says of each whether your team removed it.",
+  },
+  "screen.imported-case.laid-says": {
+    en: "This is not your team's work. Everything in the frame is what the case itself says.",
+  },
   "screen.imported-case.last-whole": { en: "Last read to its end on" },
   "screen.imported-case.lede-list": {
     en: "Cases other teams published that your team brought in to check. Each opens read-only, with how each finding recreated.",
@@ -12610,6 +12631,11 @@ export const SCREEN_WORDS = {
   "screen.imported-case.read-on": { en: "Its docket was read on" },
   "screen.imported-case.read-only": { en: "read-only" },
   "screen.imported-case.read-whole": { en: "That team's docket was last read to its end on" },
+  "screen.imported-case.reason": { en: "Reason {n}" },
+  "screen.imported-case.reason-more": { en: "Only the first of its documents are listed here. All are listed below." },
+  "screen.imported-case.reasons-means": { en: "Lists the reasons the case gives for this finding." },
+  "screen.imported-case.reasons-none": { en: "The case gives no reason for it." },
+  "screen.imported-case.reasons-says": { en: "These are the reasons the case itself gives. They are not your team's." },
   "screen.imported-case.redo": { en: "Do this work again in a project of yours" },
   "screen.imported-case.redo-means": {
     en: "A rerun: your own project answers the same questions from its own reading of the evidence, and the two are set side by side.",

@@ -373,6 +373,9 @@ export const picture = (address: string, says: Phrase, options: { readonly small
     }),
   );
 
+export const sealedPage = (address: string, says: Phrase): View =>
+  made(element("iframe", { class: "mk-sealed", sandbox: "", src: address, title: { words: [sayIt(says)] } }));
+
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export const docked = (given: {
   readonly beside?: ViewPart;
