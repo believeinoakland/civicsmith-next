@@ -12,3 +12,6 @@ Faults:
 7. What a comparison found: the machine's label is missing where the document is also in "Not looked at", on the page's own row of it, and once it is chosen (0xnnfv). And "Nobody has brought it to the question" is untrue where another passage of that document was brought.
 8. Opening a form closes the one that is open, and no explanation says so.
 9. "If a paper of it is wrong, leave the whole search out" stands against "If it is wrong, don't leave it out" of the form it leads to.
+
+# After the second reading (27 December 2026)
+1 to 9 are mended. 6: the refusal itself tells what was found now (`FoundThere`). 7: what a comparison found is offered with its passage and laid with the assistant's mark. What the second reading found: read-2.md.

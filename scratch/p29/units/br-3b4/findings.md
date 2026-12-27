@@ -20,3 +20,10 @@ Read: a6c80a50d, f4a39a9d1, 2e4df3b2c whole; both merges resolved with no hand e
 
 ## pursuit line 118
 From 3b-3: `normsPursued` goes by `determined === "noncompliant"` of each determination of the line, and since 3b-3 all of a line read alike, so a cleared norm falls out. This unit changed neither.
+
+## After reading the writer's papers (verdicts)
+- Faults 1 to 4 mended (cfda65baa): 3 reads undetermined by the reason given, 4 is told as withheld.
+- Own document: kept. Harm shown to whoever reads "not followed": kept. case-held-answers §9 ("the team's word") is said to a reader outside, so it stands beside §3.3, which says so now.
+- body.md said that every page tells an act undone as that; an escalation's doesn't yet. Corrected.
+- slice/filings, run for the first time: two cases failed by 3b-3's changes (a row's `reading` is always "open"; `removedSince` is each call's own). Mended in 4380db529; one case built on a day by another project's paper, which counts for nothing since 3b-3, rests on the harm's paper now.
+- The rest of the writer's tradeoffs (a day shared with the act tells no order; worked out anew at each read; told within a day by the round; settled only under its own norm) hold.

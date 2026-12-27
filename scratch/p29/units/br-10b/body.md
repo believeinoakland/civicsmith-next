@@ -10,11 +10,15 @@ On Matter, whoever takes part in the project can now, for each question that a r
 
 Nobody gives an outcome, a yes or a no. Before something is brought the form tells what would be read there and how that one question would read, and says that what Civicsmith then states is shown after. Of a rule whose answers are withheld the forms tell no reading. A refusal keeps what was chosen, and so does a colleague's act that answers the question meanwhile.
 
+**What the assistant found is brought as its finding.** What a comparison found for a question stands beneath it, marked as machine work, and counts for nothing until a member brings it. The form then begins with its passages; the record, and the page after, say that it began as the assistant's finding and whether the member changed anything of it (`FoundToLay.drafted` of `slice/determinations`).
+
+**A refusal to leave something out says what was found:** in which document, and at which words and page, or that it shows the act (`FoundThere` of `slice/norm-answers`). Of a search whose paper is named only by another search's words no paper is named, whoever asks, since those words may be of a document that the member may not see. This settles notice `nch7epqhw`.
+
 Two faults of 10a are mended: a colleague's change back, after the member's own act, was told to nobody; and harm of a rule that isn't withheld could be denied where another rule was.
 
-**What a member meets as a limit:** the outcome isn't shown before; a passage is marked on its document's page first, which opens in a tab of its own; a search with a wrong paper is left out whole, and another then begins with all it held; what the assistant found in a document is told there, but the passage has to be chosen again, since it couldn't be recorded as the assistant's find yet.
+**What a member meets as a limit:** the outcome isn't shown before; a passage is marked on its document's page first, which opens in a tab of its own; a search with a wrong paper is left out whole, and another then begins with all it held; which kind of document it is they say themselves, also of what the assistant found.
 
-Tests: `ui/matter`, `edge/words`.
+Tests: `ui/matter`, `edge/words`, `slice/norm-answers`, `slice/determinations`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
