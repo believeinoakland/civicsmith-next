@@ -893,6 +893,11 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *  shown, and is lacking here like one never asked for. It is later than that one, and shows that the team had the file
  *  by then. A member's signed account is shown of such a document only where it is over that fingerprint too.
  *
+ *  For a file cut from an archive it asks, beside the file's own, for what each archive it was cut from still lacks of
+ *  its own and the caller may see: a timestamp, and a public archive's copy where that had been asked for
+ *  (`retryAttestations` of `intake/attestations`). What came of that is not in `lacking`, which is of the file's own; and
+ *  none is asked on a day whose hours the case may not tell, nor where the file's source is withheld.
+ *
  *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase` of
  *  `slice/case-checks`). Admitted to a session of a member who has joined the project and holds contribute. Rung:
  *  reversible; its effect is outside the team. */
@@ -901,6 +906,7 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const readyEvidence: Op<
   DraftNamed & { readonly after: string | null },

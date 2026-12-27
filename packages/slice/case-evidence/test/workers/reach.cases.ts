@@ -62,6 +62,15 @@ const archiveAsked = async (w: World, own: Sha256Hex): Promise<number> => {
   const held = attestationsOf(attestingOf(w), await w.as("ann"), own);
   return held.ok ? held.value.attempts.filter(({ kind }) => kind === "archive_save").length : assert.fail(held.code);
 };
+/** Has ann ask for an archive's copy of an address that serves an archive, and names the files cut from it. */
+async function captureFiles(w: World, files: Parameters<typeof zipped>[0]) {
+  const archive = await captureAsking(w, "https://port.example/files.zip", zipped(files), "application/zip");
+  const listed = filesInArchive(gatheringOf(w), archive as Id<string>, null, 10);
+  assert.ok(listed.ok, "no archive");
+  return listed.value.entries.items.map(({ state: { entry, ...of } }) =>
+    entry === "filed" && "document" in of ? String(of.document) : assert.fail(entry),
+  );
+}
 const PIXEL = Uint8Array.from(
   atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
   (letter) => letter.charCodeAt(0),
@@ -284,6 +293,29 @@ export const Cases = casesObject({
       assert.notEqual((await told(w, draft, fetched)).confirmed.askedAgain, null);
     },
 
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  "for a file cut from an archive the archive's own failed copy is asked for again, but on no day that would tell an hour":
+    async (state, env) => {
+      const w = world(state, env);
+      const files = [["a.txt", bytesOf("The Board approved the lease.")]] as const;
+      const archive = sha256(zipped(files));
+      const [cut = ""] = await captureFiles(w, files);
+      const given = await bring(w, "A letter about the lease.\n");
+      await givenBySomeone(w, given.document);
+      const draft = await draftOn(w, [{ question: await finding(w, [cut, given.document]) }]);
+      await lookThrough(w, draft, cut);
+      const before = await archiveAsked(w, archive);
+      assert.ok(before > 0);
+      await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
+      assert.equal(await archiveAsked(w, archive), before);
+      // Longer than what is owed is asked for by itself, so that nothing else asks from here.
+      await w.pass(4 * DAY);
+      const later = await archiveAsked(w, archive);
+      await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
+      assert.ok((await archiveAsked(w, archive)) > later);
+    },
+
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:51xhbz — How a firsthand observation is attributed is the member's choice among four levels
   "whoever captured a document has each account they signed of it shown once they are credited by name": async (
@@ -330,12 +362,7 @@ export const Cases = casesObject({
       ["a.txt", bytesOf("The Board approved the lease.")],
       ["b.txt", bytesOf("The Board heard Rosa Lind, 510 555 0142, on the lease.")],
     ] as const;
-    const archive = await captureAsking(w, "https://port.example/files.zip", zipped(files), "application/zip");
-    const listed = filesInArchive(gatheringOf(w), archive as Id<string>, null, 10);
-    assert.ok(listed.ok, "no archive");
-    const [first = "", second = ""] = listed.value.entries.items.map(({ state: { entry, ...of } }) =>
-      entry === "filed" && "document" in of ? String(of.document) : assert.fail(entry),
-    );
+    const [first = "", second = ""] = await captureFiles(w, files);
     const draft = await draftOn(w, [{ question: await finding(w, [first]) }]);
     await lookThrough(w, draft, first);
     await lookThrough(w, draft, second);
