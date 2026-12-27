@@ -1859,6 +1859,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **992** [No check is repeated without need](rulings/992.md). 27 December, Bob
 - **993** [Each thing is worked out once while Civicsmith answers a member](rulings/993.md). 27 December, a session, under Bob's delegation
 - **994** [Only a list that Civicsmith publishes, the same for everybody, gives a verdict on whether a rule was followed](rulings/994.md). 27 December, a session, under Bob's delegation
+- **995** [The evidence decides whether a rule was broken, never a member; and Civicsmith comes to state it right after filings](rulings/995.md). 27 December, Bob
+- **996** [A member's device keeps what was said with the assistant for 30 days, or until the project publishes, whichever comes first](rulings/996.md). 27 December, Bob
+- **997** [Once a register's file is expunged as a document, no fingerprint of it stays, and a case that cites its rows says so](rulings/997.md). 27 December, a session, under Bob's delegation
+- **998** [A payment, a table's edition or a duty's match that went with a letter is told where an answer rested on it](rulings/998.md). 27 December, a session, under Bob's delegation
+- **999** [What a place's records law asks of an office is told, and a watch says that other work relies on it](rulings/999.md). 27 December, a session, under Bob's delegation
+- **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
+- **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; his answer is open
+- **1002** [What waits on a case's docket is read by its case, and a filing whose words are gone can be stated anew](rulings/1002.md). 27 December, a session, under Bob's delegation
+- **1003** [`slice/filings` has its code: the texts a team sends, and what goes from them and from what was sent](rulings/1003.md). 27 December, a session, under Bob's delegation
+- **1004** [`found/rule-questions` has its entry in the canon, and three wordings on what the evidence shows of a rule are settled](rulings/1004.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

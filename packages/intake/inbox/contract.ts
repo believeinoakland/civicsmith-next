@@ -156,6 +156,7 @@ import {
   DISCARDS_KEPT_DAYS as DISCARDS_KEPT_DAYSImpl,
   fileItem as fileItemImpl,
   itemRecorded as itemRecordedImpl,
+  itemsWaiting as itemsWaitingImpl,
   waitingFile as waitingFileImpl,
 } from "./src/inbox.ts";
 import {
@@ -522,6 +523,21 @@ export const receiveItem: (
     KnockEmpty | KnockTooLarge | WordsMalformed | BoundReached | FilesUnavailable
   >
 > = receiveItemImpl;
+
+/** Takes the owner's hold, the context of a member's own session, how what an item is about begins, in the owner's own
+ *  terms, a position (or `null`) and a limit, and returns the items of the owner's kind about such a thing that wait,
+ *  the oldest first, as the call may see them: none that was handled, discarded or expunged. An owner whose terms begin
+ *  with the thing its items are for, such as a draft, so finds those of one of them, and no item about another is read.
+ *  Nothing says that an item the call may not see was left out. A position is of the list it was given for alone. */
+// canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
+// canon:m3nb22 — A count is a disclosure
+export const itemsWaiting: (
+  hold: InboxHold,
+  ctx: CallContext,
+  begins: string,
+  after: string | null,
+  limit: number,
+) => Outcome<CapturePage<InboxItem>, NotASession | PositionMalformed> = itemsWaitingImpl;
 
 /** How a member states and weighs what an item's file is, what it is for, and the projects it is limited to (`null` for
  *  the whole team). */

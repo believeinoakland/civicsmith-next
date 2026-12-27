@@ -34,7 +34,7 @@ const at = (readings: Readonly<Record<string, Reading<never>>> = {}, memory: obj
     readings: {
       ...{ standing: standing("owner"), court: yes({ tell: false, told: [] }), copy: read(), draft: yes(draft()) },
       ...{ drafts: yes(page([])), others: beside(page([])), grants: yes(page([])), comments: yes(page([])) },
-      waiting: beside({ ...page([]), sources: [] }),
+      waiting: yes(page([])),
       ...readings,
     },
   });
@@ -85,16 +85,21 @@ test("a draft that is published or set aside is shared and commented on no more,
 });
 
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-test("what a reader sent on this draft waits to be taken in, and what is about another draft isn't shown", () => {
-  const sent = (id: string, item: string) => ({
-    ...{ kind: "review_reading_waits", subject: { kind: "case_draft", id } },
-    basis: { rests: [{ kind: "inbox_item", id: item }] },
-    summary: { code: "comment_waits", values: { recipient: "N. Iyer" } },
-  });
-  const all = { ...page([sent(DRAFT, "INBX-1"), sent("DRAFT-9", "INBX-2")]), sources: [] };
-  const { acts, says } = at({ waiting: beside(all, [{ words: "Which schedule?", received: AT }]) });
-  assert.equal(acts.filter((one) => one === "record_review_reading").length, 1);
-  assert.ok(!says("screen.review-copy.waiting-none"));
+test("what a reader sent is offered to be taken in by any member who may contribute, and is told on every page of it", () => {
+  const sent = {
+    ...{ item: "INBX-1", is: "comment", on: "scope", at: AT, words: "Which schedule?" },
+    by: { recipient: "N. Iyer", grant: "RVG-1" },
+  };
+  for (const one of ["owner", "joined"] as const) {
+    const { acts, says } = at({ standing: standing(one), waiting: yes(page([sent])) });
+    assert.equal(acts.filter((act) => act === "record_review_reading").length, 1, one);
+    assert.ok(!says("screen.review-copy.waiting-none"));
+  }
+  const { acts, says } = at({ waiting: yes(page([{ ...sent, words: null }])) });
+  assert.ok(says("screen.review-copy.waiting-lost") && acts.includes("discard_items"));
+  assert.ok(!acts.includes("record_review_reading"));
+  assert.ok(at().says("screen.review-copy.waiting-none"));
+  assert.ok(!at({}, { waitingOn: ["after"] }).says("screen.review-copy.waiting-none"));
 });
 
 // canon:5fbtte — Only a member may export a review copy to a file, stamped on every page, without the recipients or their comments

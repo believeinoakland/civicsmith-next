@@ -18,7 +18,7 @@
 // document is the one in force: a redacted copy that took the first one's place, once there is one (`restateFiling`).
 // Where that copy was purged, nothing says any more who could see it: the filing is then seen as the first document
 // is, and what was said on the copy, all that it states now among it, is told to nobody until a member states it anew
-// on another copy.
+// on another copy. Its case and its edition, which name something published, are told all the same, so that it can be.
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen
 // as it is filed and never after, or that it can't be told. An arrival fits where it may have reached the team on the
@@ -817,12 +817,28 @@ export type Pressure = {
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundBy = "sent" | "member" | "watch" | "assistant";
 
+/** What is kept of an outside response, a statement or a reaction once its words were expunged, as it was stated last:
+ *  whether it was from the subject, a holder or another; the day it came or was made public; where it was to go; and
+ *  whether it contested the edition. Each is a choice among a few, or a day, that a member gave, and tells nothing of
+ *  the words: no name, no grant of standing, no reason and no note. Where a case has one holder alone, that it was from
+ *  a holder tells whom, as the standing they were granted is told to every member. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type FilingKept = {
+  readonly who: EntryFrom["who"];
+  readonly received: EntryDay;
+  readonly goes: FiledWhere["on"];
+  readonly contests: boolean;
+};
+
 /** How a filing stood when it was read, opaque. It changes with every act on the filing and never comes back. */
 // canon:343836 — A write over a stale base is never silently applied
 export type FilingSeen = Branded<string, "FilingSeen">;
 
-/** A filing: its id and kind; what it states, `null` where that was expunged, which `removed` then says, or where the
- *  call isn't told it, `removed` being `null` (rule: who sees a filing); the document it rests on, `null` for none and
+/** A filing: its id and kind; its case and the edition it is about, told whatever became of its words, so that it can be
+ *  stated anew; what it states, `null` where that was expunged, which `removed` then says, or where the call isn't told
+ *  it, `removed` being `null` (rule: who sees a filing); beside `removed`, what is `kept` of one that came from outside,
+ *  `null` for any other, and where a purge took the copy it was said on; the document it rests on, `null` for none and
  *  for one that a purge took; the item it was sent as, where its contact is; its capture's grade and archive copy,
  *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed
  *  it and when; how it stands, and what keeps it from being placed; the documents that are public there and that a member opens with
@@ -842,8 +858,11 @@ export type FilingSeen = Branded<string, "FilingSeen">;
 export type FilingShown = {
   readonly filing: FilingId;
   readonly kind: FilingKind;
+  readonly case: Id<"CASE">;
+  readonly edition: number;
   readonly states: AsData<FilingStated> | null;
   readonly removed: AsData<Removed> | null;
+  readonly kept: FilingKept | null;
   readonly document: InformationId | null;
   readonly item: InboxId | null;
   readonly grade: GradeLetter | null;

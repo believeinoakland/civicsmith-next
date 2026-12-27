@@ -81,6 +81,7 @@ const kept = starter("slice-action-keeping", (w) => {
       owners: authority.owners,
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
+      passagesRemoved: () => null,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,
