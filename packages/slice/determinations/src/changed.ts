@@ -7,8 +7,8 @@ import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmit
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type BindingPosition, bindingChangesSeen } from "@civicsmith/substrate-norm-binding";
 import { type NormsPosition, normChangesSeen } from "@civicsmith/substrate-norms";
-import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventMovesSeen } from "@civicsmith/substrate-time";
+import { bodiesOf, readSince, unsteadyBodies } from "./bodies.ts";
 import type { Eyes } from "./eyes.ts";
 import type { NormChanges } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
@@ -21,10 +21,11 @@ import type { State } from "./state.ts";
 import { readAs } from "./values.ts";
 
 /** One change: the feed that tells it, what it is about there, its place and when it was. That the office came to be read
- *  as another is told by no feed, so its place is which reading it was. */
+ *  as another, or a body that the norm was recorded for did, is told by no feed: its place is that of the act, and of
+ *  such a body it is about the norm with it. */
 type Change = Entry & { readonly feed: ChangeFeed };
 const FEEDS = ["norms", "incorporations", "bindings", "benchmarks", "dates"] as const satisfies readonly Feed[];
-type ChangeFeed = (typeof FEEDS)[number] | "offices" | "gone";
+type ChangeFeed = (typeof FEEDS)[number] | "offices" | "bodies" | "gone";
 
 const changeName = ({ place }: NormKept, { feed, thing, position, at }: Change): string =>
   canonicalJson([place, feed, thing, position, at]);
@@ -62,6 +63,7 @@ function turning(state: State, kept: DeterminationKept, grounds: readonly Ground
     benchmarks: isLead,
     dates: (thing) => events.has(thing),
     offices: () => true,
+    bodies: (thing) => leads.has(thing.split(" ")[0] ?? ""),
     gone: (thing) => facts.has(thing),
   };
   return {
@@ -110,7 +112,8 @@ function hearing(state: State, ctx: CallContext, ever: () => Sinces): (fact: str
 }
 
 /** Whether the call may be told of each change: as the package that made it answers. How an office is read is nobody's
- *  secret (`officesAsHeld` of `substrate/organisations`). */
+ *  secret (`officesAsHeld` of `substrate/organisations`); that a norm was recorded for a body is told to whoever sees
+ *  that it was. */
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 // canon:m3nb22 — A count is a disclosure
 function heard(state: State, ctx: CallContext, changes: readonly Change[]): readonly Change[] {
@@ -155,6 +158,10 @@ function heard(state: State, ctx: CallContext, changes: readonly Change[]): read
           ),
     ),
     ...among(["offices"]),
+    ...among(["bodies"]).filter(({ thing }) => {
+      const [norm = "", body = ""] = thing.split(" ");
+      return bodiesOf(state, ctx, norm).some((one) => one.body === body);
+    }),
   ];
 }
 
@@ -183,7 +190,6 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     return all;
   };
   const isStill = FEEDS.every((feed) => !feeds[feed].any);
-  const offices = officesReadFor(state.given.organisations, kept.office);
   const hears = hearing(state, ctx, ever);
   const sees = (thing: string): boolean => eyes.sees(thing);
   for (const { norm, pin } of stood) {
@@ -191,9 +197,14 @@ function bearing(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<number, reado
     const left = pins
       .filter(({ what, name }) => what === "left" && placeIn(name) === norm.place)
       .map((one) => ({ change: changeIn(one.name), was: JSON.parse(one.pin) as Grounds }));
-    const read = offices
-      .slice(pin.offices)
-      .map((office, n): Change => ({ feed: "offices", thing: office, position: pin.offices + n, at: "" }));
+    const read = [
+      ...readSince(state, kept.office, pin.offices.act).map(
+        ({ office, act }): Change => ({ feed: "offices", thing: office, position: act, at: "" }),
+      ),
+      ...unsteadyBodies(state, kept.office, norm.norm, pin.offices).flatMap(({ body, acts }) =>
+        acts.map((act): Change => ({ feed: "bodies", thing: `${norm.norm} ${body}`, position: act, at: "" })),
+      ),
+    ];
     const gone = goneOf(state, kept, pin.grounds);
     if (isStill && left.length === 0 && read.length === 0 && gone.length === 0) continue;
     const now = groundsOf(state, ctx, norm, kept.office);

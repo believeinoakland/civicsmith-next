@@ -6,7 +6,7 @@ import { dimensionOf } from "./kernel-dimension.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { timeOf } from "./substrate-time.ts";
-import { keptOf, packageName, starter, value, type World } from "./world.ts";
+import { keptOf, packageName, readAsOf, starter, value, type World } from "./world.ts";
 
 const kind = (k: KindRegistration["kind"], imposes = false): KindRegistration => ({
   kind: k,
@@ -27,6 +27,7 @@ const layer = (words: string, kinds: readonly KindRegistration[]) => ({
  *  of law and of judgments are stood in for by their kinds alone: `laws` is law's hold, by which a law's own detail is
  *  written. */
 const started = starter("substrate-policies", (w) => {
+  const reading = readAsOf(w);
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => w.holds(of).store,
     opsOf: (of) => w.holds(of).ops,
@@ -37,6 +38,7 @@ const started = starter("substrate-policies", (w) => {
     entities: entitiesOf(w),
     time: timeOf(w),
     jurisdiction: w.jurisdiction,
+    readAs: (body) => reading.office(body),
     clock: w.clock,
   });
   const laws = value(
