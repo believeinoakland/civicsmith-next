@@ -414,13 +414,26 @@ export const documentsLimited = (state: State, document: string): boolean | null
   return facts === null ? null : facts.limitedTo !== null;
 };
 
+const plainId = (from: C.FileReadFrom) => `file_${sameAs(from)}` as C.SourceFileId;
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const hiddenId = (state: State, register: string, from: C.FileReadFrom) =>
+  `file_${hiddenBy(barKey(state, register) ?? state.secret(), "same", sameAs(from))}` as C.SourceFileId;
+/** The id a file is held by, or, of one that nothing holds, one that tells nothing of its bytes. */
+export const idOf = (state: State, register: string, part: string, from: C.FileReadFrom): C.SourceFileId =>
+  fileHeld(state, register, part, from)?.file ?? hiddenId(state, register, from);
+
 /** A file of a register as a reading knows it, as a call is told it now: as it is held, or, before it is, as it would be,
  *  by an id that names no file yet. */
-export function sourceOf(state: State, ctx: CallContext, register: string, file: C.FileToPlace): C.SourceFile {
-  const held = fileHeld(state, register, file.data.part, file.from);
+export function sourceOf(
+  state: State,
+  ctx: CallContext,
+  register: string,
+  file: C.FileToPlace | C.FileOnceGone,
+): C.SourceFile {
+  const { from } = file;
+  const held = from.sha256 === null ? fileNamed(state, from.file) : fileHeld(state, register, file.data.part, from);
   if (held !== null) return tellFile(state, ctx, held, worldOf(state, held.data));
-  const { document } = file.from;
-  const isGone = document !== null && !isHeldNow(state, document);
+  const isGone = from.document !== null && !isHeldNow(state, from.document);
   const known = {
     part: file.data.part,
     covers: file.data.covers,
@@ -429,12 +442,11 @@ export function sourceOf(state: State, ctx: CallContext, register: string, file:
     datedBy: null,
     standing: file.standing,
     standingBy: null,
-    from: isGone ? { ...file.from, sha256: null } : file.from,
-    whole: file.from.of,
+    from: isGone ? { ...from, sha256: null } : from,
+    whole: from.of,
   };
-  const same = sameAs(file.from);
   const told = toldOf(state, known, {
-    file: `file_${isGone ? hiddenBy(barKey(state, register) ?? state.secret(), "same", same) : same}` as C.SourceFileId,
+    file: from.sha256 === null ? from.file : isGone ? hiddenId(state, register, from) : plainId(from),
     order: null,
     why: file.reason ?? "none_needed",
   });

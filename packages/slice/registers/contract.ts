@@ -148,6 +148,7 @@ import {
 import {
   keptOf as keptOfImpl,
   rowsOfReading as rowsOfReadingImpl,
+  sourceFileIdOf as sourceFileIdOfImpl,
   sourceFileOf as sourceFileOfImpl,
 } from "./src/rows.ts";
 import { startRegisters as startRegistersImpl } from "./src/start.ts";
@@ -1109,7 +1110,24 @@ export type FileToPlace = {
   readonly listed: Instant;
 };
 
-/** Takes the handle, a call, a register and a file as a reading knows it, and answers it as that call is told it now, as a
+/** What a reading keeps of a file once the document it was read from is expunged: the file's id, in the place of its
+ *  digest. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export type FileOnceGone = Omit<FileToPlace, "from"> & {
+  readonly from: Omit<FileReadFrom, "sha256"> & { readonly sha256: null; readonly file: SourceFileId };
+};
+/** Takes the handle, a register, a part and a file of it as a reading knows it, whose document is being expunged, and
+ *  answers the id that file is held by; of one that nothing holds, an id that tells nothing of its bytes. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const sourceFileIdOf: (
+  registers: Registers,
+  register: RegisterId,
+  part: string,
+  from: FileReadFrom,
+) => SourceFileId = sourceFileIdOfImpl;
+
+/** Takes the handle, a call, a register and a file as a reading knows it, or keeps it once its document is gone, and
+ *  answers it as that call is told it now, as a
  *  member has settled it since: the one place that says what a file is and where it came from, for a row, a reading and an
  *  extract. Of a document that is one arrival, the last by a fetch when it is read, else the first: its address is what
  *  capture says of it at each telling, and the rest stays as it was noted. */
@@ -1117,7 +1135,7 @@ export const sourceFileOf: (
   registers: Registers,
   ctx: CallContext,
   register: RegisterId,
-  file: FileToPlace,
+  file: FileToPlace | FileOnceGone,
 ) => SourceFile = sourceFileOfImpl;
 
 /** What tells a row among those of its part: a digest of its key, or, where it has none, of its kept cells. Rows of one
