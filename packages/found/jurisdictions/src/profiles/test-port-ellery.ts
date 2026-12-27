@@ -222,6 +222,7 @@ export const portEllery: Profile = {
       origin: "ellery.minutes",
       name: "the Port Ellery clerk's minute book",
       hosts: ["minutes.port-ellery.example"],
+      whose: ["City of Port Ellery"],
       links: { item: { re: R`^\/entry\/\d+$` }, file: { re: R`^\/papers\/[a-z0-9-]+\.pdf$`, flags: "i" } },
       basis: "TEST",
     },
@@ -230,6 +231,7 @@ export const portEllery: Profile = {
       name: "the Port Ellery clerk's minute book, through the shared records API",
       hosts: ["api.records-host.example"],
       path: { re: R`^\/ellery\/`, flags: "i" },
+      whose: ["City of Port Ellery"],
       legislative: { interface: "legistar_web_api", client: "ellery", basis: "TEST" },
       basis: "TEST",
     },
@@ -237,6 +239,7 @@ export const portEllery: Profile = {
       origin: "ellery.ledger",
       name: "the Port Ellery general ledger",
       hosts: ["ledger.port-ellery.example"],
+      whose: ["City of Port Ellery"],
       basis: "TEST",
     },
     {

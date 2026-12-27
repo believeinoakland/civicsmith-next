@@ -6,16 +6,11 @@
 
 import type { REFUSALS } from "./refusals.ts";
 
-/** A lawyer reads a packet, whose theories weigh and never state. */
-const PACKET_WORDS =
-  'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.';
 /** A reading is frozen, so its words are changed by another one. */
 const CONCLUDED_WORDS =
   "Say what happened and what shows it: not “the clerk failed to post it” but “the clerk did not post it”. To quote a document, cite the passage that the words stand in. Words of a reading are changed by writing another reading from it.";
 
 export const REMEDIES = {
-  assemble_packet: { words_accuse: PACKET_WORDS },
-  propose_theory: { words_accuse: PACKET_WORDS },
   conclude_for_project: { words_accuse: CONCLUDED_WORDS },
   attest_money_figure: { fact_withdrawn: "Vouch for the figure that took its place, if there is one." },
   attest_text: {

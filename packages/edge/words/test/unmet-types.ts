@@ -1472,6 +1472,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/breach-effects": {
     between_packages: ["BreachRestored"],
   },
+  "slice/norm-answers": {
+    starting: ["RegistrationRefused"],
+    names: ["NormAnswersConsumer"],
+    between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+  },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],

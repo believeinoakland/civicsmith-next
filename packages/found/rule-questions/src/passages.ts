@@ -271,11 +271,15 @@ export const unread: Readonly<Record<ReadThrough, NotReadCode | null>> = {
 export function readOne(q: RuleQuestion, laid: Laid, reader: Reader): Read {
   const rank = q.settledBy.findIndex((s) => s.document === laid.of.as);
   const kind = q.settledBy[rank];
-  const off = (why: NotReadCode, aside = false): Read => ({ ...none, laid, rank, byThen: false, why, aside });
+  const off = (why: NotReadCode, aside = false, at = rank): Read => ({
+    ...{ ...none, laid, rank: at },
+    ...{ byThen: false, why, aside },
+  });
   if (laid.of.copy === null) return off("no_copy", true);
   if (!kind) return off("not_that_document");
   const code = documentCode(laid.of, kind);
-  if (code) return off(code.why, code.aside);
+  // One without the words of its kind isn't of that kind, whoever says so: it is passed over by no kind that counts more.
+  if (code) return off(code.why, code.aside, code.why === "not_that_document" ? -1 : rank);
   if (kind.ofOneAct && unread[laid.through ?? "part"]) return off(unread[laid.through ?? "part"] as NotReadCode);
   const rests: (WordsRead | null)[] = [laid.shows, laid.day, ...(kind.ofOneAct ? laid.elsewhere : [])];
   if (laid.votes) rests.push(laid.votes.inFavor, laid.votes.against, laid.votes.present);

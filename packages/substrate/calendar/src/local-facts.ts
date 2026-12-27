@@ -251,6 +251,39 @@ export function jurisdictionGoverned(state: CalendarState): Jurisdiction {
   return { ...given, view: view as unknown as Jurisdiction["view"] };
 }
 
+const LONGEST = 366 * 50;
+/** Every day from one to another, both among them. */
+function daysFrom(from: string, to: string): readonly string[] {
+  const days: string[] = [];
+  for (
+    let at = Date.parse(`${from}T00:00:00Z`);
+    at <= Date.parse(`${to}T00:00:00Z`) && days.length < LONGEST;
+    at += 86_400_000
+  )
+    days.push(new Date(at).toISOString().slice(0, 10));
+  return days;
+}
+/** The days on which what a member corrected last says otherwise than the profile: of a year's holidays, each day that
+ *  one of the two holds and the other doesn't; of a zone or an office's hours, every day. */
+export function correctedDaysOf(state: CalendarState, profile: string, from: string, to: string): readonly string[] {
+  const view = state.jurisdiction().view as unknown as Loose;
+  const dates = (value: JsonValue | undefined): readonly string[] =>
+    (Array.isArray(value) ? value : []).filter(isObject).map((one) => String(one.date));
+  const rows = state.rows(
+    sql`SELECT path, value FROM ${FACT_ACT} WHERE seq IN (SELECT max(seq) FROM ${FACT_ACT} WHERE act = ${"correct"} GROUP BY path) ORDER BY seq`,
+  );
+  const days = rows.flatMap((row): readonly string[] => {
+    const parts = partsOf(text(row.path));
+    if (parts === null || parts.profile !== profile) return [];
+    const [now, held] = [json<JsonValue>(row.value), factIn(view, parts)?.value];
+    if (held !== undefined && canonicalJson(now) === canonicalJson(held)) return [];
+    if (parts.fact !== "holidays") return daysFrom(from, to);
+    const [ours, theirs] = [dates(now), dates(held)];
+    return [...ours.filter((one) => !theirs.includes(one)), ...theirs.filter((one) => !ours.includes(one))];
+  });
+  return [...new Set(days)].filter((day) => day >= from && day <= to).sort();
+}
+
 /** The zone that governs on this copy, or `null` where the profiles hold none. */
 // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
