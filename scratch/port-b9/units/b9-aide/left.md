@@ -12,3 +12,8 @@ To do
 5. Notices of b8-aide/notices, `thntxt`, `canon merged --dry-run`, the pull request.
 
 Looked at with 1096 in: `proposeToNorms` lists by the run's project, right now; `suggestHeldCapture` and `proposeForTheme` still make no second within a run, so `open: null` stands; the owners say the same project as `ofProject`, and both stay; a sweep from a run over none is refused by its owner, held back and told. 1097 and 1100: not in yet, as b8-aide/left.md says.
+
+# After the blind check (second worker)
+- Nothing is open in slice/answer-check. The contract's "Rule: an instruction" and `checkProposed` (`quote`) changed: say so in pr.md. Nobody must act; no new code.
+- The AI isn't told how to word a step so that it passes ("any audit" for one that nobody read; "whether and when"). Its rules are Bob's to approve (`mhtmea`, fleet/agent src/rules.ts), so I changed none. A rule there would do more for how many steps pass than any list here. For the coordinator: one question to Bob, or none.
+- `pnpm check` of slice/answer-check and slice/assistant passed; app/plane was not run (its three lines are unchanged by this job).

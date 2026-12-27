@@ -27,4 +27,4 @@ norm-binding, organisations, time, guides, contradiction-acts, interpretation, b
 Texts: `notices/`.
 
 ## Tests
-Added or widened only where nothing else proves it: a move whose instant comes with a payer to agree to; the search's address after the member left; the quote of a guide asked for; the project a request is asked of; what a pair concerns, and a conflict between two projects' conclusions handed to no run; a comparison's other parts; a member's passage. CHECK_LINE
+Added or widened only where nothing else proves it: a move whose instant comes with a payer to agree to; the search's address after the member left; the quote of a guide asked for; the project a request is asked of; what a pair concerns, and a conflict between two projects' conclusions handed to no run; a comparison's other parts; a member's passage. `pnpm check` of slice/ai-use, slice/assistant, slice/contradiction-acts, intake/interpretation and app/plane passed on the merged tree (.turbo/check-1798380900584.log); slice/restore, edge/words, ui/document, ui/home and e2e/journeys type-checked only.
