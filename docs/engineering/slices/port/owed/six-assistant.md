@@ -101,6 +101,12 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, contract, the table of refusals: at an owner's limit or a member's budget a run ends, though it is now told when that begins again (`avjdqm`: with no other account the use is refused and says so); it waits only for a provider's own limit and the free amount.
 - `slice/assistant`, item 959: that the assistant may raise a difference from an accepted standard unasked, as a question (`zwf0z5`, `nphkvc1fr`), needs no change: a run that investigates may surface a question, which is marked as the machine's until a member takes it up. Nothing has an AI look for one. The reworded group (`d6nrjb`, `n1yk3gms9`) asks nothing beside its rules.
 
+- `slice/answer-check`, contract: no sentence of an AI's says that a rule was broken or followed, by the same words that a member's own text is held to (`c02xkd`, `AccusingFinder`, given by the root); a quote that the run read may, and what stands behind "whether" says neither, so a theory or a question may be put so. The words are looked for with quotation marks taken out, and what is a quote is told by what was read, so a mark set around one word hides nothing. _Tradeoff:_ a rule told in an AI's own words ("whoever violates this section") and a question put without "whether" ("Did the council violate the Act?") are withheld too, and mended once by the AI.
+- `slice/answer-check`, contract: an answer names the determinations it read that bear on what was asked by their ids alone; an id of anything else, or of one not read, is dropped. What Civicsmith states is shown there by whoever shows the answer, as it reads then (`nz953m7qb`). _Tradeoff:_ asked whether a rule was followed where nothing is determined, the assistant gives no yes or no.
+- `slice/assistant`, contract: a wait for a limit and an end by a refusal say which account it was, whose, and which limit (`StoppedBy`; `nxv1js2ms`, `nfmjy3d3j`). Whose is judged at each reading by what the member sees then. Trouble as a call was to be paid for is told so too, which is why its codes are two more than those of a choice. _Tradeoff:_ an account whose owner was hidden from the member as it was refused is told without its owner for good.
+- `slice/run-kinds`, contract: a tool says which parts it is offered to, and how the run's own project is put into what it sends (`parts`, `ofProject`); `explain` and `suggest` say what their id is of (`nwf3867d3`). What a package's work alone allows, and the op that receives it, need no part.
+- `slice/run-web`, contract: a search that no engine could make carries the address for the member's own browser while its words are held (`ownBrowser`; `ne4qycd8t`).
+
 ## Must act
 
 - `slice/run-kinds` `ToolGiven`, `ProposedAs` -> none: `slice/assistant` and `app/plane` are its only users, and both are brought into step here.
@@ -108,4 +114,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `fleet/agent` `CallTold` -> none: a comment; `slice/assistant`, its one user, counts what it is told.
 - `slice/ai-use` `Room`, `UseHoldId`, `Chosen`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here.
+- `slice/answer-check` `RunResult`, `CheckedAgainst`, `checkJoiningWords`, `checkProposed` -> none: `slice/assistant`, the only one that asks the check, is brought into step here; `ui/ai`, which will show Civicsmith's own statement under the ids, isn't on `main`.
+- `slice/run-web` `WebSearched` -> none: one field more, which `slice/assistant` hands on as it is.
+- `slice/web-search` `ownBrowserSearch` -> none: a comment.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.

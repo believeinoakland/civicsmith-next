@@ -2392,7 +2392,7 @@ export const REFUSALS = {
   ],
   limit_reached: [
     "The account has reached its limit, and no other serves this.",
-    "Wait until the limit begins again, or ask the account's owner to raise it.",
+    "Wait until the limit begins again, or, where it is one that the account's owner set, ask them to raise it.",
   ],
   login_not_callers: [
     "You are not signed in at that place, or may not use that sign-in.",

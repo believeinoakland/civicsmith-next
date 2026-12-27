@@ -9,6 +9,7 @@ import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
 import { contactFinder, type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
 import { partLocks } from "@civicsmith/found-part-locks";
+import { accusingWords } from "@civicsmith/found-rule-questions";
 import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
@@ -2609,6 +2610,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       offers: OFFERED,
       explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
       // The profiles may be chosen anew at any time.
+      accuses: (words) => accusingWords(words, jurisdiction()),
       contacts: {
         in: (text) => contactFinder(profiles.view()).in(text),
         get readsStreets() {

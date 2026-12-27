@@ -454,6 +454,7 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     (args, answer) => ({ ...of(args, answer), own: null, look: null });
   const reads = (op: unknown, of: ReadsOf): ToolGiven => ({
     op: op as Of<"read">["op"],
+    parts: null,
     use: "read",
     reads: of,
     proposes: null,
@@ -479,15 +480,17 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
         look: lookOf(level, now, args, answer),
       })),
     ),
-    { op: searchWeb as unknown as Of<"web">["op"], use: "web", reads: null, proposes: null },
-    { op: readWebPage as unknown as Of<"web">["op"], use: "web", reads: null, proposes: null },
-    { op: requestCapture as unknown as Of<"capture">["op"], use: "capture", reads: null, proposes: null },
+    { op: searchWeb as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
+    { op: readWebPage as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
+    { op: requestCapture as unknown as Of<"capture">["op"], parts: null, use: "capture", reads: null, proposes: null },
+    // Neither the parts each tool is offered to, nor which of them takes a project, is said here yet.
     ...PROPOSALS.map(
       ([op, use, open, made = held]): ToolGiven => ({
         op: op as Proposing["op"],
+        parts: null,
         use,
         reads: plainly(ofRecord),
-        proposes: { made, names: (sent) => ofRecord(sent), open },
+        proposes: { ofProject: null, made, names: (sent) => ofRecord(sent), open },
       }),
     ),
   ];

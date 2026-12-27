@@ -82,6 +82,9 @@ importers:
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../../intake/acquisition
