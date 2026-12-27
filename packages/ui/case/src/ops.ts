@@ -1,12 +1,15 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
+import type * as inbox from "@civicsmith/intake-inbox";
 import type * as review from "@civicsmith/intake-review";
+import type * as text from "@civicsmith/intake-text";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as actions from "@civicsmith/slice-action-keeping";
 import type * as bias from "@civicsmith/slice-bias";
 import type * as checks from "@civicsmith/slice-case-checks";
 import type * as caseDrafts from "@civicsmith/slice-case-drafts";
+import type * as evidence from "@civicsmith/slice-case-evidence";
 import type * as preparation from "@civicsmith/slice-case-preparation";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as contradiction from "@civicsmith/slice-contradiction";
@@ -16,12 +19,16 @@ import type * as stancesOf from "@civicsmith/slice-project-stances";
 import type * as projects from "@civicsmith/slice-projects";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
+import type * as renditions from "@civicsmith/slice-renditions";
 import type * as copies from "@civicsmith/slice-review-copies";
 import type * as success from "@civicsmith/slice-success-records";
 import type * as time from "@civicsmith/substrate-time";
+import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
+  Pick<typeof inbox, "discardItems" | "inboxItem"> &
+  Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
   Pick<typeof actions, "projectActions"> &
@@ -42,6 +49,20 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "takeUpDrafting"
     | "writeDraft"
   > &
+  Pick<
+    typeof evidence,
+    | "askForCredits"
+    | "checkHomeDetails"
+    | "chooseCredit"
+    | "creditAsked"
+    | "credits"
+    | "expungeMyCredit"
+    | "homeDetails"
+    | "leaveOutOfCase"
+    | "readyEvidence"
+    | "sayHowTheyKnow"
+  > &
+  Pick<typeof renditions, "saySoldText"> &
   Pick<typeof preparation, "checkCase"> &
   Pick<typeof citing, "restoreLeg" | "withdrawLeg"> &
   Pick<typeof contradiction, "readCandidate"> &
@@ -51,23 +72,53 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof looks, "readFrontier"> &
   Pick<typeof publicRead, "listCases"> &
   Pick<typeof reading, "questionHistory" | "readQuestion"> &
-  Pick<typeof copies, "acknowledgeStatement" | "drawCopy" | "readReviewCopy"> &
+  Pick<
+    typeof copies,
+    | "acknowledgeStatement"
+    | "commentOnDraft"
+    | "commentsOnDraft"
+    | "drawCopy"
+    | "expungeFromDraft"
+    | "exportReviewCopy"
+    | "grantReview"
+    | "grants"
+    | "readReviewCopy"
+    | "recordReading"
+    | "revokeReview"
+  > &
   Pick<typeof success, "outcomesCarried"> &
-  Pick<typeof time, "timeline">;
+  Pick<typeof time, "timeline"> &
+  Pick<typeof feed, "readFeed">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   acknowledgeForCase: opRef("acknowledge_for_case"),
   acknowledgeStatement: opRef("acknowledge_statement"),
+  askForCredits: opRef("ask_for_credits"),
   askForDrafting: opRef("ask_for_drafting"),
   caseReadiness: opRef("case_readiness"),
   checkCase: opRef("check_case"),
+  checkHomeDetails: opRef("check_home_details"),
+  chooseCredit: opRef("choose_credit"),
+  commentOnDraft: opRef("comment_on_case_draft"),
+  commentsOnDraft: opRef("comments_on_case_draft"),
   courtNotice: opRef("court_notice"),
+  creditAsked: opRef("credit_asked"),
+  credits: opRef("credits"),
   determinations: opRef("determinations"),
+  discardItems: opRef("discard_items"),
   drafts: opRef("case_drafts"),
   drawCopy: opRef("draw_review_copy"),
+  exportReviewCopy: opRef("export_review_copy"),
+  expungeFromDraft: opRef("expunge_from_case_draft"),
+  expungeMyCredit: opRef("expunge_my_credit"),
+  grantReview: opRef("grant_review"),
+  grants: opRef("review_grants"),
   heldDocument: opRef("held_document"),
+  homeDetails: opRef("home_details"),
+  inboxItem: opRef("inbox_item"),
   keptVersions: opRef("kept_draft_versions"),
+  leaveOutOfCase: opRef("leave_out_of_case"),
   listCases: opRef("list_cases"),
   openDraftings: opRef("open_draftings"),
   outcomesCarried: opRef("outcomes_carried"),
@@ -77,12 +128,19 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   questionHistory: opRef("question_history"),
   readCandidate: opRef("read_candidate"),
   readDraft: opRef("read_case_draft"),
+  readFeed: opRef("read_feed"),
   readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
   readProject: opRef("read_project"),
   readQuestion: opRef("read_question"),
   readReviewCopy: opRef("read_review_copy"),
+  readText: opRef("read_text"),
+  readyEvidence: opRef("ready_evidence"),
+  recordReading: opRef("record_review_reading"),
   restoreLeg: opRef("restore_leg"),
+  revokeReview: opRef("revoke_review"),
+  sayHowTheyKnow: opRef("say_how_they_know"),
+  saySoldText: opRef("say_sold_text"),
   setDraftAside: opRef("set_case_draft_aside"),
   setDraftCase: opRef("set_draft_case"),
   setDraftingAside: opRef("set_drafting_aside"),

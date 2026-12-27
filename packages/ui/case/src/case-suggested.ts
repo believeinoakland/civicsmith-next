@@ -40,6 +40,7 @@ import {
   turning,
   valueIn,
 } from "./parts.ts";
+import { expunging } from "./review-removing.ts";
 
 type Open = Answer<"openDraftings">[number];
 type OfPart = "account" | "what_changed";
@@ -157,6 +158,7 @@ export function suggested(view: CaseView, draft: Draft, part: OfPart): View | nu
                 }),
                 settingAside(view, one),
               ),
+              removingHere(view, { at: "proposal", proposal: one.id }),
               isOpen ? changing(view, draft, part, one, proposal.sentences) : null,
             ),
       ];
@@ -274,6 +276,13 @@ function versionSays(kept: Answer<"keptVersions">["items"][number]): View {
   return list(texts);
 }
 
+/** Removing for good words of this draft that no other act on this page takes away. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+const removingHere = (view: CaseView, place: Taken<"expungeFromDraft">["places"][number]): View | null =>
+  expunging(view, { project: projectOf(view.address), draft: draftOf(view.address) ?? "" }, place, () =>
+    view.remember({ removing: null, ground: null }),
+  );
+
 /** The earlier versions of this draft's parts. They are kept only while a litigation hold covers it, and it says so. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export function versions(view: CaseView, draft: Draft): View {
@@ -309,7 +318,11 @@ export function versions(view: CaseView, draft: Draft): View {
                         byAndWhen(one.by, one.at),
                         one.began === null ? null : said("screen.case.began-machine"),
                       ),
-                      says: versionSays(one),
+                      says: layout(
+                        "stack",
+                        versionSays(one),
+                        removingHere(view, { at: "kept_version", version: one.version }),
+                      ),
                     }),
                   ),
                 ),

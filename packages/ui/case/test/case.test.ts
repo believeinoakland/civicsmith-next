@@ -156,3 +156,58 @@ test("a draft opened by its own id is found among the member's projects, and one
   assert.ok(found([own, [page([])]]).says("screen.case.not-found"));
   assert.ok(found([own, [page([])]], "p2").says("screen.case.not-found-so-far"));
 });
+
+/** Case for an owner, of whom something is wanted. */
+const wanting = (...wants: readonly object[]) =>
+  at({ standing: standing("owner"), check: beside(checked({ ready: false, wants })) });
+
+// canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
+test("a document nothing confirms is asked for again before an owner can rely on it all the same", () => {
+  const want = { want: "self_attested_acknowledged", document: "INFO-1", lacking: ["timestamp"], shown: "x" };
+  const before = wanting({ ...want, askedAgain: null });
+  assert.ok(before.says("screen.case.ready-first") && !before.acts.includes("acknowledge_for_case"));
+  const after = wanting({ ...want, askedAgain: AT });
+  assert.ok(after.acts.includes("acknowledge_for_case") && !after.says("screen.case.ready-first"));
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+test("what was found of where a person lives says that it stays covered, and what can't be covered by itself says so", () => {
+  const want = { want: "home_details_check", document: "INFO-1" };
+  const looking = { document: "INFO-1", from: want.want, marks: null, page: null, on: [], missing: null };
+  const found = [
+    { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
+  ];
+  const home = yes({
+    ...{ document: "INFO-1", shown: "x", found, marked: [], unread: [], readsStreets: false, notLookedThrough: null },
+    ...{ checked: null, copy: null, cannot: null },
+  });
+  const open = at({ standing: standing("owner"), check: beside(checked({ wants: [want] })), home }, { looking });
+  for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets"])
+    assert.ok(open.says(`screen.case.${one}`), one);
+  assert.ok(open.acts.includes("check_home_details"));
+});
+
+// canon:9xr2xx — Choose how I am named for my observation in a case
+test("a member chooses how they are named for what is theirs alone, and nobody chooses for another", () => {
+  const credit = (more: object) => ({
+    ...{ for: { observation: "OBS-1" }, mine: false, chosen: null, last: null, asked: null },
+    ...more,
+  });
+  const credits = (...items: readonly object[]) => at({ credits: yes({ credits: page(items), withheld: false }) });
+  assert.ok(!credits(credit({}), credit({ for: "publishing" })).acts.includes("choose_credit"));
+  assert.equal(count(credits(credit({ mine: true }), credit({ for: "publishing" })).acts, "choose_credit"), 1);
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("whoever is asked how a case names them is told nothing of the project, and chooses until it is published", () => {
+  const asked = (open: boolean) =>
+    drawn(theCase, {
+      subject: "k3f9",
+      readings: {
+        court: yes({ tell: false, told: [] }),
+        named: beside({ for: { observation: "OBS-1" }, at: AT, chosen: null, open, sayKnows: false }),
+      },
+    });
+  assert.ok(asked(true).says("screen.case.named-say") && asked(true).acts.includes("choose_credit"));
+  assert.ok(asked(false).says("screen.case.named-closed") && !asked(false).acts.includes("choose_credit"));
+});

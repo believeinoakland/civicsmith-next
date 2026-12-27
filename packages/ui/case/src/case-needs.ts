@@ -2,9 +2,8 @@
 // decide; nothing is judged here.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
+import type { CaseWant } from "@civicsmith/slice-case-checks";
 import type { StatementKind } from "@civicsmith/slice-case-document";
-import type { Missing } from "@civicsmith/slice-review-copies";
 import {
   called,
   identifier,
@@ -13,17 +12,27 @@ import {
   row,
   said,
   section,
-  strong,
+  thing,
   undetermined,
   type View,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type CaseView, documentsHeld, evidenceOf, findingHere, projectOf, questionByKey } from "./case-seen.ts";
-import { asked, biasOf, documentAmong, isOwner, line, sentences, small, unreadSaid, valueIn, way } from "./parts.ts";
-
-/** Something a check found, of the case as an owner would sign it or of the draft's copy. */
-type Fault = CaseFault | Missing;
+import { contribution } from "./case-credits.ts";
+import { type Fault, faultMended, mending, under } from "./case-mending.ts";
+import {
+  type CaseView,
+  type Draft,
+  documentsHeld,
+  type Evidence,
+  evidenceOf,
+  findingHere,
+  isOpenTo,
+  projectOf,
+  questionByKey,
+} from "./case-seen.ts";
+import { OPS } from "./ops.ts";
+import { asked, biasOf, courtOver, documentAmong, isOwner, line, small, unreadSaid, valueIn, way } from "./parts.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
@@ -36,6 +45,9 @@ const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
   framing_carried: "screen.case.each-sentence",
   not_factual: "screen.case.each-sentence",
 };
+/** A calculation by its id, which leads to its page. */
+const calculationNamed = (id: string): View =>
+  thing({ kind: "calculation", id, name: identifier(id), card: [said(codeWord("basis", "calculation"))] });
 const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
   account: codeWord("case-document", "account"),
   says: codeWord("case-document", "says"),
@@ -46,21 +58,17 @@ const PARTS: Readonly<Record<"account" | StatementKind, Phrase>> = {
   what_changed: codeWord("case-document", "what_changed"),
 };
 
-const under = (heading: Phrase): View => sentences(said("screen.case.mend-here"), strong(said(heading)));
-
-/** Where in the case a fault lies, as far as it says. */
-function placeOf(view: CaseView, fault: Fault): View {
-  const facts = evidenceOf(view);
-  const question = questionByKey(view, fault.finding);
+/** Where in the case a fault lies, as far as it says. `named` is what a finding of the evidence is called. */
+export function placeSaid(fault: Fault, facts: Evidence | null, named: (finding: string) => View): View {
   const title =
     fault.material === null ? null : (facts?.materials?.find(({ sha256 }) => sha256 === fault.material)?.title ?? null);
   const name = "name" in fault ? fault.name : null;
   return line(
-    fault.finding === null ? null : question === null ? said("screen.case.a-finding") : findingHere(view, question),
+    fault.finding === null ? null : named(fault.finding),
     fault.leg === null ? null : said({ key: "screen.published.leg-of", values: { n: fault.leg + 1 } }),
     fault.axis === null ? null : said(codeWord("basis", fault.axis)),
     fault.material === null ? null : title === null ? said("screen.document.a-document") : called(title),
-    fault.calculation === null ? null : identifier(fault.calculation),
+    fault.calculation === null ? null : calculationNamed(fault.calculation),
     fault.part === null ? null : said(PARTS[fault.part]),
     fault.sentence === null ? null : said({ key: "screen.case.sentence-at", values: { n: fault.sentence + 1 } }),
     name === null ? null : written(name),
@@ -69,8 +77,12 @@ function placeOf(view: CaseView, fault: Fault): View {
   );
 }
 
-function faultRow(view: CaseView, fault: Fault, at: number): View {
+function faultRow(view: CaseView, draft: Draft, fault: Fault, at: number): View {
   const isUnmade = "unmade" in fault && fault.unmade;
+  const place = placeSaid(fault, evidenceOf(view), (finding) => {
+    const question = questionByKey(view, finding);
+    return question === null ? said("screen.case.a-finding") : findingHere(view, question);
+  });
   const here = fault.part !== null ? PARTS[fault.part] : (HERE[fault.check] ?? null);
   return row({
     key: `fault-${at}`,
@@ -78,32 +90,41 @@ function faultRow(view: CaseView, fault: Fault, at: number): View {
     words: isUnmade
       ? undetermined(said(codeWord("review-copies", fault.check)))
       : said(codeWord("review-copies", fault.check)),
-    beneath: isUnmade ? said("screen.case.check-unmade") : placeOf(view, fault),
-    says: here === null ? null : small(under(here)),
+    beneath: isUnmade ? said("screen.case.check-unmade") : place,
+    says: layout("stack", here === null ? null : small(under(here)), faultMended(view, draft, fault)),
   });
 }
 
-/** Something wanted, with the way to what it is about. */
+/** Something wanted, with what is done about it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function wantRow(view: CaseView, want: CaseWant, at: number): View {
-  const document = "document" in want ? want.document : want.want === "how_they_know" ? want.material : null;
+function wantRow(view: CaseView, draft: Draft, want: CaseWant, at: number): View {
+  const document =
+    "document" in want
+      ? want.document
+      : want.want === "how_they_know" && !want.material.startsWith("OBS-")
+        ? want.material
+        : null;
+  const finding = "finding" in want ? want.finding : null;
+  const entry =
+    want.want === "in_your_sight" ? (draft.parts.findings.words ?? []).findIndex(({ key }) => key === want.entry) : -1;
   return row({
     key: `want-${at}`,
     mark: withIcon("clock"),
     words: said(codeWord("case-checks.want", want.want)),
     beneath: line(
-      "finding" in want ? findingHere(view, want.finding) : null,
+      finding === null ? null : findingHere(view, finding),
+      entry < 0 ? null : said({ key: "screen.published.finding", values: { n: entry + 1 } }),
       document === null ? null : documentAmong(documentsHeld(view), document),
-      want.want === "calculation_stated" ? identifier(want.calculation) : null,
+      "for" in want ? contribution(view, want.for) : null,
+      want.want === "how_they_know" && document === null
+        ? contribution(view, { observation: want.material } as Parameters<typeof contribution>[1])
+        : null,
+      "leg" in want ? said({ key: "screen.published.leg-of", values: { n: want.leg + 1 } }) : null,
+      want.want === "calculation_stated" ? calculationNamed(want.calculation) : null,
       want.want === "calculation_stated" ? said(codeWord("case-checks", want.why)) : null,
       want.want === "readable" ? said(codeWord("review-copies.evidence-part", want.part)) : null,
     ),
-    says:
-      want.want === "conflict_acknowledged"
-        ? small(under("screen.case.tensions"))
-        : want.want === "factual_only"
-          ? small(under("screen.case.each-sentence"))
-          : null,
+    says: mending(view, draft, want),
   });
 }
 
@@ -111,15 +132,15 @@ function wantRow(view: CaseView, want: CaseWant, at: number): View {
  *  was drawn, less what only owners may be told. That it needs nothing is said only where every check was made. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-export function needs(view: CaseView): View {
+export function needs(view: CaseView, draft: Draft): View {
   const { check, copy } = view.readings;
   const isTheirs = isOwner(view);
   const read = isTheirs ? asked(check) : asked(copy);
   const checked = isTheirs ? valueIn(check)?.given : undefined;
   const drawn = isTheirs ? undefined : valueIn(copy)?.copy.missing;
   const rows: readonly View[] = [
-    ...(checked?.wants ?? []).map((one, at) => wantRow(view, one, at)),
-    ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, one, at)),
+    ...(checked?.wants ?? []).map((one, at) => wantRow(view, draft, one, at)),
+    ...(checked?.faults ?? drawn?.missing ?? []).map((one, at) => faultRow(view, draft, one, at)),
   ];
   const isWhole = checked !== undefined ? checked.ready : drawn?.judged === "whole" && !drawn.more;
   return section(
@@ -127,6 +148,9 @@ export function needs(view: CaseView): View {
     layout(
       "stack",
       unreadSaid(read),
+      rows.length > 0 && isOpenTo(view, draft) && isTheirs
+        ? courtOver(view, OPS.sayHowTheyKnow, OPS.acknowledgeForCase, OPS.checkHomeDetails, OPS.saySoldText)
+        : null,
       rows.length === 0 ? null : layout("sheet", ...rows),
       read.is !== "read"
         ? null

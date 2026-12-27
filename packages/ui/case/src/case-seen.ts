@@ -2,12 +2,14 @@
 
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { DraftPart } from "@civicsmith/slice-case-drafts";
+import type { ToCover } from "@civicsmith/slice-renditions";
 import type { CopyContradiction, CopyMaterial, EvidencePart } from "@civicsmith/slice-review-copies";
 import {
   type Address,
   type Ask,
   each,
   look,
+  type Phrase,
   type Reading,
   refreshed,
   type ScreenView,
@@ -16,7 +18,19 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, isDraft, isIn, pageAt, questionNamed, space, type Turned, valueIn } from "./parts.ts";
+import {
+  asked,
+  contributes,
+  isAsk,
+  isDraft,
+  isIn,
+  pageAt,
+  questionNamed,
+  space,
+  type Turned,
+  valueIn,
+} from "./parts.ts";
+import type { Ground } from "./removing.ts";
 
 export type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 type Held = Answer<"heldDocument">;
@@ -37,20 +51,28 @@ export type Reads = {
   readonly standing: Answer<"projectStanding">;
   /** Asked where the address names a draft alone: the drafts of each project the member takes part in. */
   readonly whose?: Beside<Answer<"ownProjects">, Answer<"drafts">>;
+  /** What the reader is asked of how a case names them, where the address is of that. */
+  readonly named?: Beside<Answer<"creditAsked">, Held>;
   readonly drafts: Answer<"drafts">;
   readonly published: Answer<"listCases">;
   readonly court: Answer<"courtNotice">;
   readonly readiness: Answer<"caseReadiness">;
   /** Of one draft: its words; its copy, which holds the evidence as a published case would state it; the case as an
-   *  owner would sign it now, with each contradiction it has to tell of; the questions it chose, with the documents
-   *  they rest on; the project's questions; the bias in force; and what was suggested and waits. */
+   *  owner would sign it now, with each contradiction it has to tell of and then each document something is wanted of;
+   *  the questions it chose, with the documents they rest on; the project's questions; the bias in force; what was
+   *  suggested and waits; and how the case would name each member. */
   readonly draft?: Draft;
   readonly copy?: Answer<"readReviewCopy">;
-  readonly check?: Beside<Answer<"checkCase">, Answer<"readCandidate">>;
+  readonly check?: Beside<Answer<"checkCase">, Answer<"readCandidate"> | Held>;
   readonly questions?: Beside<Draft, Beside<Question, Held>>;
   readonly stances?: Answer<"stances">;
   readonly lens?: Answer<"readLens">;
   readonly suggested?: Answer<"openDraftings">;
+  readonly credits?: Answer<"credits">;
+  /** Asked while a member looks through a document for where a person lives: what was found in it, and the words of the
+   *  page they went to. */
+  readonly home?: Answer<"homeDetails">;
+  readonly homeText?: Answer<"readText">;
   /** Asked only while they are wanted: the versions kept of its parts; what was taken off one of its findings; and,
    *  while something is chosen to cite, what else of the project's there is to choose. */
   readonly kept?: Answer<"keptVersions">;
@@ -64,7 +86,26 @@ export type Reads = {
 /** What the member is writing: a part, over which stamp of it, and which of its sentences or entries, `null` for a new
  *  one. The stamp is the one they read, so nobody's words are written over unseen. */
 export type Writing = { readonly part: DraftPart; readonly over: string; readonly at: number | null };
+/** The document a member looks through for where a person lives or a telephone number, and in which row they opened it;
+ *  what is to be covered besides what was found, `null` while that is what was marked before; the page they went to for
+ *  more; and what is missing of a mark. */
+export type Looking = {
+  readonly document: string;
+  readonly from: string;
+  readonly marks: readonly ToCover[] | null;
+  readonly page: number | null;
+  readonly on: Turned;
+  readonly missing: Phrase | null;
+};
 export type Memory = {
+  readonly looking: Looking | null;
+  /** What came of asking again for what confirms the documents, and where to go on. */
+  readonly ready: Answer<"readyEvidence"> | null;
+  /** How many members' contributions were asked for at the last press, and whether some are out of sight. */
+  readonly askedFor: Answer<"askForCredits"> | null;
+  /** The words being removed for good, by their place, and on what ground. */
+  readonly removing: string | null;
+  readonly ground: Ground | null;
   readonly writing: Writing | null;
   readonly publishedOn: Turned;
   readonly draftsOn: Turned;
@@ -79,6 +120,11 @@ export type Memory = {
   readonly done: number;
 };
 export const NOTHING: Memory = {
+  looking: null,
+  ready: null,
+  askedFor: null,
+  removing: null,
+  ground: null,
   writing: null,
   publishedOn: [],
   draftsOn: [],
@@ -96,6 +142,15 @@ export const MOST = 200;
 export const FINDINGS = 20;
 /** How many of the latest searches at each level may be cited from here. */
 const LOOKS = 50;
+/** How much of a document's text is read at once. */
+const UNITS = 60;
+
+/** Where the text of the page a member went to begins: there, or on from where they read to. */
+function textFrom({ page, on }: Looking) {
+  const after = pageAt(on);
+  if (after !== null) return { after };
+  return page === null || page === 0 ? null : { place: { kind: "pdf-page", ref: `page ${page + 1}`, page } };
+}
 
 export const projectOf = ({ subject }: Address): string => subject ?? "";
 export const draftOf = ({ within }: Address): string | null => within;
@@ -131,8 +186,42 @@ export const conflictsIn = ({ wants, notices }: Answer<"checkCase">) => [
   ),
 ];
 
-export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
+/** The documents something is wanted of, each once. */
+const wantedOf = ({ wants }: Answer<"checkCase">): readonly string[] =>
+  wants.flatMap((one) =>
+    "document" in one
+      ? [one.document as string]
+      : one.want === "how_they_know" && !(one.material as string).startsWith("OBS-")
+        ? [one.material as string]
+        : "for" in one && typeof one.for === "object" && "attested" in one.for
+          ? [one.for.attested as string]
+          : [],
+  );
+const candidatesOf = (checked: Answer<"checkCase">): readonly string[] =>
+  conflictsIn(checked)
+    .filter(({ unseen }) => !unseen)
+    .map(({ conflict }) => conflict);
+/** The contradictions the case has to tell of, as they are read; and the documents something is wanted of. */
+export const candidatesRead = ({ readings: { check } }: CaseView): readonly Reading<Answer<"readCandidate">>[] => {
+  const read = valueIn(check);
+  return (read?.each.slice(0, candidatesOf(read.given).length) ?? []) as readonly Reading<Answer<"readCandidate">>[];
+};
+const wantedRead = ({ readings: { check } }: CaseView): readonly Reading<Held>[] => {
+  const read = valueIn(check);
+  return (read?.each.slice(candidatesOf(read.given).length) ?? []) as readonly Reading<Held>[];
+};
+
+type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
+export function asks(address: Address, memory: Memory): Asks {
   const project = projectOf(address);
+  // Whoever is asked how they would be named may take no part in the project, and is told no more than what is asked.
+  if (isAsk(project))
+    return {
+      court: look(OPS.courtNotice, {}),
+      named: each(look(OPS.creditAsked, { ask: project }), ({ for: what }) =>
+        typeof what === "object" && "attested" in what ? heldEach([what.attested]) : [],
+      ),
+    } as unknown as Asks;
   const draft = draftOf(address);
   const isCiting = memory.writing !== null || memory.editing !== null;
   const whole = draft === null ? null : look(OPS.readDraft, { project, draft });
@@ -153,10 +242,12 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       whole !== null && {
         draft: refreshed(whole),
         copy: refreshed(look(OPS.readReviewCopy, { project, draft })),
-        check: each(look(OPS.checkCase, { project, draft, opens: "closed" }), (checked) =>
-          conflictsIn(checked)
-            .filter(({ unseen }) => !unseen)
-            .map(({ conflict }) => look(OPS.readCandidate, { candidate: conflict })),
+        check: each<Answer<"checkCase">, Answer<"readCandidate"> | Held>(
+          look(OPS.checkCase, { project, draft, opens: "closed" }),
+          (checked) => [
+            ...candidatesOf(checked).map((candidate) => look(OPS.readCandidate, { candidate })),
+            ...heldEach(wantedOf(checked)),
+          ],
         ),
         questions: each(whole, (given) =>
           chosenOf(given)
@@ -168,6 +259,17 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
         stances: look(OPS.stances, { project, states: ["open", "concluded"], after: null, limit: MOST }),
         lens: look(OPS.readLens, { project, after: null, limit: MOST }),
         suggested: refreshed(look(OPS.openDraftings, { project, request: null, after: null, limit: MOST })),
+        credits: refreshed(look(OPS.credits, { project, draft, after: null, limit: MOST })),
+        ...(memory.looking !== null && {
+          home: look(OPS.homeDetails, { project, draft, document: memory.looking.document }),
+          ...(memory.looking.page !== null && {
+            homeText: look(OPS.readText, {
+              document: memory.looking.document,
+              from: textFrom(memory.looking),
+              limit: UNITS,
+            }),
+          }),
+        }),
         ...(memory.keptOn !== null && {
           kept: look(OPS.keptVersions, { project, draft, after: pageAt(memory.keptOn), limit: PAGE }),
         }),
@@ -204,7 +306,11 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
 // ---- what is known of a draft ----
 
 /** Whether what a draft says can be changed here: by a member who takes part, while it is being written. */
-export const mayWrite = (view: CaseView, { aside, stands }: Draft): boolean =>
+export const mayWrite = (view: CaseView, draft: Draft): boolean => isOpenTo(view, draft) && contributes(view);
+/** Whether the reader takes part and the draft is being written: whoever does may comment on it and say that they read
+ *  what it leaves out. */
+// canon:n55d14 — Who may acknowledge the statement
+export const isOpenTo = (view: CaseView, { aside, stands }: Pick<Draft, "aside" | "stands">): boolean =>
   isIn(view) && !aside && stands.as !== "published";
 
 /** The outcomes that wait for the edition the draft would be. */
@@ -217,10 +323,11 @@ export const looksIn = ({ readings: { looks } }: CaseView) =>
     one.is === "read" ? one.value.entries.items.flatMap((entry) => (entry.looked ? [entry.latest] : [])) : [],
   );
 
-/** What is held of each document that the draft's findings rest on. */
-export const documentsHeld = ({ readings: { questions, history } }: CaseView): readonly Reading<Held>[] => [
-  ...(valueIn(questions)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.each : [])),
-  ...(valueIn(history)?.each ?? []),
+/** What is held of each document that the draft's findings rest on or something is wanted of. */
+export const documentsHeld = (view: CaseView): readonly Reading<Held>[] => [
+  ...(valueIn(view.readings.questions)?.each ?? []).flatMap((one) => (one.is === "read" ? one.value.each : [])),
+  ...(valueIn(view.readings.history)?.each ?? []),
+  ...wantedRead(view),
 ];
 /** The questions the draft chose, whole, those of them that are read. */
 export const questionsRead = ({ readings: { questions } }: CaseView): readonly Question[] =>
@@ -253,9 +360,14 @@ export type Evidence = {
           : CaseDocument[Part])
     | null;
 };
+export const factsOf = (copy: Answer<"readReviewCopy">["copy"] | null): Evidence | null =>
+  (copy?.evidence?.facts ?? null) as unknown as Evidence | null;
 /** The evidence in the draft's copy, `null` where none stands there or it isn't read. */
 export const evidenceOf = (view: CaseView): Evidence | null =>
-  (valueIn(asked(view.readings.copy))?.copy.evidence?.facts ?? null) as unknown as Evidence | null;
+  factsOf(valueIn(asked(view.readings.copy))?.copy ?? null);
+/** The id of a document or an observation of the evidence, by the fingerprint the case states it under. */
+export const materialHere = (view: CaseView, fingerprint: string | null): CopyMaterial | null =>
+  evidenceOf(view)?.materials?.find(({ sha256 }) => sha256 === fingerprint) ?? null;
 /** Which question a finding of the evidence answers, by the key it has there. */
 export const questionByKey = (view: CaseView, key: string | null): string | null =>
   key === null ? null : (evidenceOf(view)?.chain?.find((one) => one.key === key)?.inquiry ?? null);

@@ -20,7 +20,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type CaseView, type Draft, draftOf, mayWrite, projectOf } from "./case-seen.ts";
+import { type CaseView, type Draft, draftOf, isOpenTo, mayWrite, projectOf } from "./case-seen.ts";
 import { adding, SENTENCE_MAX, sentencesOf } from "./case-statements.ts";
 import { isWriting, opening, overtaken, saving, sentencesBack, writtenBy } from "./case-writing.ts";
 import { OPS } from "./ops.ts";
@@ -93,7 +93,7 @@ function readers(view: CaseView, draft: Draft): View {
         read,
         ({ readings: { read: all, writer } }) => {
           const mine = all.some(({ by }) => "member" in by && by.member === view.me?.member);
-          const may = mayWrite(view, draft) && writer !== null && writer !== view.me?.member && !mine;
+          const may = isOpenTo(view, draft) && writer !== null && writer !== view.me?.member && !mine;
           const of = `acknowledge-${view.memory.done}`;
           return [
             all.length === 0

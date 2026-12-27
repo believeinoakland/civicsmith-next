@@ -28,6 +28,7 @@ import {
   asked,
   byAndWhen,
   choicesOf,
+  contributes,
   courtOver,
   docketOf,
   isIn,
@@ -74,11 +75,11 @@ export const lastChanged = ({ lastChange: { what, by, at } }: Pick<Listed, "last
 const readersOf = ({ readers }: Pick<Listed, "readers">): View | null =>
   readers === 0 ? null : said({ key: "screen.case.links-live", values: { count: readers } });
 
-const draftRow = (project: string, one: Listed): View =>
+export const draftRow = (project: string, one: Listed, screen: "case" | "review-copy" = "case"): View =>
   row({
     key: one.draft,
     mark: withIcon("document"),
-    words: strong(link(addressOf("case", project, one.draft), draftNamed(one))),
+    words: strong(link(addressOf(screen, project, one.draft), draftNamed(one))),
     beneath: line(
       standsAs(one),
       one.aside ? tag("screen.case.set-aside", { as: "plain" }) : null,
@@ -91,7 +92,7 @@ const draftRow = (project: string, one: Listed): View =>
 /** Beginning a draft: of a new case, or of the next edition of one that is published. */
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 function beginning(view: CaseView): View | null {
-  if (!isIn(view)) return null;
+  if (!isIn(view) || !contributes(view)) return null;
   const project = projectOf(view.address);
   const { published } = view.readings;
   const cases = valueIn(published)?.cases ?? [];
@@ -217,8 +218,10 @@ export function finding(view: CaseView): View {
 
 // ---- one draft as a whole ----
 
-/** Which of the project's drafts is shown; choosing another opens it. */
-export function whichDraft(view: CaseView, draft: Draft): View {
+/** A screen of one of the project's drafts. */
+type OfDraft = Pick<CaseView, "address" | "go"> & { readonly readings: Pick<CaseView["readings"], "drafts"> };
+/** Which of the project's drafts is shown; choosing another opens it on the same screen. */
+export function whichDraft(view: OfDraft, draft: Listed, screen: "case" | "review-copy" = "case"): View {
   const project = projectOf(view.address);
   const { drafts: all } = view.readings;
   const listed = valueIn(all)?.items ?? [];
@@ -243,10 +246,10 @@ export function whichDraft(view: CaseView, draft: Draft): View {
             })),
           },
           choices: "menu",
-          atOnce: { stands: draft.draft, choose: (chosen) => view.go(addressOf("case", project, chosen)) },
+          atOnce: { stands: draft.draft, choose: (chosen) => view.go(addressOf(screen, project, chosen)) },
         }),
     others.length === 0 ? null : read.beside,
-    small(way(addressOf("case", project), "screen.case.all-drafts")),
+    screen === "case" ? small(way(addressOf("case", project), "screen.case.all-drafts")) : null,
   );
 }
 
@@ -257,7 +260,7 @@ const mayEndLinks = (view: CaseView, { readers }: Draft): boolean => readers ===
 /** Moving a draft to another case, setting it aside, and taking it up again, each with what goes with it. */
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 export function whole(view: CaseView, draft: Draft): View | null {
-  if (!isIn(view) || draft.stands.as === "published") return null;
+  if (!isIn(view) || !contributes(view) || draft.stands.as === "published") return null;
   const which = { project: projectOf(view.address), draft: draftOf(view.address) ?? "" };
   if (draft.aside)
     return section(

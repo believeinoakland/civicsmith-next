@@ -15084,12 +15084,18 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
       '@civicsmith/kernel-instance':
         specifier: workspace:*
         version: link:../../kernel/instance
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
@@ -15108,6 +15114,9 @@ importers:
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../../slice/case-drafts
+      '@civicsmith/slice-case-evidence':
+        specifier: workspace:*
+        version: link:../../slice/case-evidence
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../../slice/case-facts
@@ -15141,6 +15150,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../../slice/renditions
       '@civicsmith/slice-review-copies':
         specifier: workspace:*
         version: link:../../slice/review-copies
@@ -15150,6 +15162,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

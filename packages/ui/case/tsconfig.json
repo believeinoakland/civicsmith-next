@@ -17,10 +17,16 @@
       "path": "../../intake/review"
     },
     {
+      "path": "../../intake/text"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/store"
     },
     {
       "path": "../../slice/action-keeping"
@@ -41,6 +47,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-evidence"
+    },
+    {
       "path": "../../slice/case-facts"
     },
     {
@@ -55,7 +64,9 @@
     {
       "path": "../../slice/determinations"
     },
-    { "path": "../../slice/looks" },
+    {
+      "path": "../../slice/looks"
+    },
     {
       "path": "../../slice/project-stances"
     },
@@ -72,6 +83,9 @@
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/renditions"
+    },
+    {
       "path": "../../slice/review-copies"
     },
     {
@@ -79,6 +93,9 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../feed"
     },
     {
       "path": "../shell"

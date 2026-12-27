@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
 import type { CaseMoment, Credit } from "@civicsmith/slice-case-facts";
 import {
@@ -54,6 +55,8 @@ export const publicCase = (id: string, edition?: number): string =>
 /** The declared bias as a project has it (`ui/settings` states it). */
 export const biasOf = (project: string): string => `/app/bias/${encodeURIComponent(project)}`;
 export const isDraft = (id: string): boolean => id.startsWith("DRAFT-");
+/** Whether an address is of what one member is asked, which names no project, since they may not take part in it. */
+export const isAsk = (id: string): boolean => id !== "" && !isDraft(id) && !id.startsWith("PROJ-");
 
 // ---- small ways of putting words together ----
 
@@ -175,6 +178,10 @@ export const positionOf = ({ readings: { standing } }: Standing) => valueIn(stan
 /** Whether the reader works in the project; an administrator who takes no part, or somebody only invited, does not. */
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 export const isIn = (view: Standing): boolean => ["joined", "owner"].includes(positionOf(view) ?? "");
+/** Whether the reader may write in the team's record at all. */
+// canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+export const contributes = ({ me }: { readonly me: MemberFacts | null }): boolean =>
+  me?.capabilities.includes("contribute") === true;
 export const isOwner = (view: Standing): boolean => positionOf(view) === "owner";
 
 // ---- what a court can reach ----

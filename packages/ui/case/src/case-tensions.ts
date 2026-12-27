@@ -24,11 +24,13 @@ import {
 import { undrawn } from "./case-record.ts";
 import {
   type CaseView,
+  candidatesRead,
   conflictsIn,
   type Draft,
   draftOf,
   evidenceOf,
   findingHere,
+  isOpenTo,
   mayWrite,
   projectOf,
   questionByKey,
@@ -52,7 +54,6 @@ import {
   space,
   told,
   unreadSaid,
-  valueIn,
 } from "./parts.ts";
 
 type Disclosure = NonNullable<Draft["parts"]["disclosures"]["words"]>[number];
@@ -134,7 +135,7 @@ function explaining(view: CaseView, draft: Draft, what: Of, place: number): View
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
 function sides(view: CaseView, { conflict, unseen }: Conflict): View {
   if (unseen) return layout("note", said("screen.case.side-unseen"));
-  const all = valueIn(view.readings.check)?.each ?? [];
+  const all = candidatesRead(view);
   const read = all.find((one) => one.is === "read" && one.value.candidate === conflict);
   if (read?.is !== "read") return unreadSaid(all.find(({ is }) => is !== "read") ?? { is: "waiting" }) ?? small();
   const side = (one: Answer<"readCandidate">["a"]): View =>
@@ -163,7 +164,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict, place: number)
       explaining(view, draft, { contradiction: one.conflict }, place),
       acknowledged !== null
         ? small(said("screen.published.acknowledged-by"), space, byAndWhen(acknowledged.by, acknowledged.at))
-        : shown === null || !mayWrite(view, draft)
+        : shown === null || !isOpenTo(view, draft)
           ? null
           : layout(
               "acts",
@@ -272,7 +273,7 @@ export function tensions(view: CaseView, draft: Draft): View {
             (conflicts.length === 0
               ? layout("note", said(wanting ? "screen.case.tensions-unread" : "screen.case.tensions-none"))
               : layout("sheet", ...conflicts.map((one, at) => conflictRow(view, draft, one, at))))),
-      mayWrite(view, draft) && isOwner(view) ? courtOver(view, OPS.acknowledgeForCase) : null,
+      isOpenTo(view, draft) && isOwner(view) ? courtOver(view, OPS.acknowledgeForCase) : null,
       ...figures.map((calculation, at) =>
         layout(
           "box",

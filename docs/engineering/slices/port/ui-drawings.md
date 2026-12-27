@@ -74,6 +74,10 @@ Each screen is made to its drawing in the approved design (harvest map §6 item 
 - What it cites: each thing stands under its finding, with the copy it is pinned to and the words quoted, and what was removed opens there. The reason is asked by the button, as of every reasoned act, where the drawing has one field for all.
 - The ladder is of the edition this draft would be, so "Distributed" isn't reached while an earlier edition is out.
 - "Help me write this" isn't there yet (`slice/assistant`, `ui/ai`).
+- What it still needs: each thing stands with what is done about it, the forms among them, where the drawing has nothing on this screen. "Documents it carries" and "How members are named" are the canon's (`vdyj3p`, `9xr2xx`), and are added after "What it cites". A member who is asked how they would be named meets a page of its own, which no drawing shows.
+- Review copy: the heading is the draft's name, where the drawing has "Share this edition for review"; its sentence stands under it. The marking, what the case leaves out with who read it, what a publication would still need and what a reader outside isn't shown stand before the sharing (`mxpb5m`, `zds795`). Sharing is a form with the name and the last day, where the drawing has a button alone.
+- Review copy: a person's calling stands in the name the owner gives. "Every live review link" lists those of the other drafts alone, since this draft's stand above it; how many comments a reader made is told by no op, so it isn't there. "Reply" is "Comment", on the whole draft or a part of it, since no comment answers another. "Let the case print it", what waits to be taken in, and "Remove these words for good" are the canon's.
+- Review copy, saving it as a file: it folds on the same page, where the drawing has a page of its own. The box to tick is the dialog, and the drawing's two refusals are the shell's own. "Read the whole draft" is added (`bf2v5e`).
 
 ## `ui/projects`
 

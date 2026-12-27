@@ -18,8 +18,11 @@ import {
   type View,
   whereItStands,
 } from "@civicsmith/ui-shell";
+import { whatIsAsked } from "./case-asked.ts";
 import { cited } from "./case-cited.ts";
+import { credits } from "./case-credits.ts";
 import { details } from "./case-details.ts";
+import { documents } from "./case-documents.ts";
 import { draftNamed, drafts, finding, lastChanged, whichDraft, whole } from "./case-drafts.ts";
 import { findings } from "./case-findings.ts";
 import { leftOut } from "./case-left-out.ts";
@@ -47,6 +50,7 @@ import {
   at,
   courtOver,
   docketOf,
+  isAsk,
   isDraft,
   isOwner,
   line,
@@ -191,7 +195,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
     takenBefore(draft),
     mayWrite(view, draft) ? courtOver(view, OPS.writeDraft) : null,
     readiness(view, draft),
-    stands.as === "published" ? null : needs(view),
+    stands.as === "published" ? null : needs(view, draft),
     statement(view, draft, "scope", { help: "screen.case.scope-help" }),
     findings(view, draft),
     statement(view, draft, "says", { help: "screen.case.says-help" }),
@@ -199,6 +203,8 @@ function oneDraft(view: CaseView, draft: Draft): View {
     leftOut(view, draft),
     bias(view, draft),
     cited(view, draft),
+    documents(view, draft),
+    credits(view, draft),
     people(view, draft),
     statement(view, draft, "account", {
       help: "screen.case.account-help",
@@ -233,9 +239,9 @@ export const theCase: Screen<Reads, Memory> = {
     return title === null ? null : called(title);
   },
   place: "projects",
-  opens: ["case_draft"],
+  opens: ["case_draft", "credit_ask"],
   path: ({ address, readings: { standing } }) =>
-    standing.is !== "read"
+    isAsk(projectOf(address)) || standing.is !== "read"
       ? []
       : [
           { words: called(standing.value.name), to: `/app/project/${encodeURIComponent(projectOf(address))}` },
@@ -246,6 +252,7 @@ export const theCase: Screen<Reads, Memory> = {
   memory: NOTHING,
   asks,
   draw: (view) => {
+    if (isAsk(projectOf(view.address))) return whatIsAsked(view);
     if (isDraft(projectOf(view.address))) return finding(view);
     if (draftOf(view.address) === null) return drafts(view);
     const read = asked(view.readings.draft);
