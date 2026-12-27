@@ -1121,8 +1121,14 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 // questions for that rule. The lists are shipped here as data, for the place whose rules they are, as its deadlines are;
 // what a list means, whether it is whole and what follows from the answers are `found/rule-questions`', which depends on
 // this package, so nothing of its form is known here. A list is data of its own and no part of a profile: a profile names,
-// in its section `rule_lists`, `{list, basis}` for each that holds in its places, and `validate` refuses one that names a
-// list not held (`value_invalid`). In a view they are the union of its profiles', since a list has one id everywhere.
+// in its section `rule_lists`, `{list, whose, basis}` for each of its own place, `whose` being the bodies whose records the
+// list names, each as the profile names it: in its `covers`, or as the `body` of an office in `counterparties` or the
+// `label` of what that is `within`. `validate` refuses a list not held, and a body the profile doesn't name
+// (`value_invalid`). In a view they are the union of its profiles'.
+//
+// Rule: whose acts a list is for. It names the records of its own place ("the Town Clerk's certificate"), its closed days
+// and its exceptions; so for a body whose records they are not, though the same law in the same words binds it, an outcome
+// would rest on the wrong records. Such a body has a list of its own, shipped with its place, or none.
 //
 // Rule: where the data stands. One file for each list, `src/lists/<place>/<list>.ts`, holding its newest version alone;
 // `src/lists/held.ts` names the files; and `src/lists/past.ts` has one line for each earlier version ever shipped, its id,
@@ -1155,33 +1161,47 @@ export type RuleListHeld = {
 
 /** Takes two texts of a law, and returns whether they are the same words: compared letter for letter and by letter case,
  *  but for spacing, line breaks and the hyphens that break a word at one, and how a quotation mark, an apostrophe or a
- *  dash is drawn or letters are joined ("ﬁ" for "fi"), which a copy's making changes. A word, a digit or a stop more or less is another text. */
+ *  dash is drawn or letters are joined ("ﬁ" for "fi"), which a copy's making changes. A word, a digit or a stop more or
+ *  less is another text. */
 export const sameRuleText: (a: string, b: string) => boolean = sameRuleTextImpl;
 
 /** What is found for a rule: its `list`; `other_wording`, that the view has a list for that citation and that it is tied
- *  to other words, so that the text held was amended, is an older one, or was misread, with those lists' ids;
- *  `other_citation`, that lists of the view have these very words and the citation given isn't that of one, or doesn't
- *  tell of which, with their ids, so that whoever holds the rule is told that its citation is what stands in the way; or
- *  `none`. Only `list` ever leads to an outcome. */
+ *  to other words, so that the text held was amended, is an older one, or was misread; `other_body`, that it has a list
+ *  for these very words, and none that names the records of the body whose act is at issue, or nothing given tells that
+ *  it does; `other_citation`, that it has one for these very words and that body, and the citation given isn't that of
+ *  one, tells not of which, or is none; or `none`. The first three hold those lists' ids, so that whoever holds the rule
+ *  is told what stands in the way. Only `list` ever leads to an outcome. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleListFound =
   | { readonly found: "list"; readonly held: RuleListHeld }
-  | { readonly found: "other_wording" | "other_citation"; readonly lists: readonly string[] }
+  | { readonly found: "other_wording" | "other_body" | "other_citation"; readonly lists: readonly string[] }
   | { readonly found: "none" };
-/** Takes a view, the words of a rule or of the portion of it at issue as a team holds them, whole, and its citation or
- *  `null`; and returns the list of that rule. It is found by the words alone, against the list's text and each other
- *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`, where it
- *  names the code and the section as the list does. But two places may pass one text, with other exceptions and other
- *  calendars, and a view may have the list of one alone: so a citation given must have the numbers of the list's own,
- *  each whole and in their order, however the code's name is written. It may stop at the section where the list's goes on
- *  to a part of it ("§ 54954.2" for "§ 54954.2(a)(1)"). Any other finds `other_citation`; and so it is where several
- *  lists have the same words and the citation names no single one. With no citation the words alone are gone by. Words
- *  that hold more or less than the rule's text or a printing find none.
+/** A body as a team holds it: its `name`, and in `seeded` the profile and the entry it was made from, as `SeededOffice` of
+ *  `substrate/organisations` writes them (`counterparties/<role>/<body>`), `null` for one that a member named. */
+export type BodyHeld = {
+  readonly name: string;
+  readonly seeded: { readonly profile: string; readonly entry: string } | null;
+};
+/** Takes a view; the words of a rule or of the portion of it at issue as a team holds them, whole; its citation, that of
+ *  the portion where one is at issue, blank for none; and in `bodies` the office whose act is at issue with each body it
+ *  is part of, at any remove. It returns the list of that rule for that office. It is found by the words alone, against
+ *  the list's text and each other printing it gives (`sameRuleText`); the citation alone never finds one: it tells
+ *  `other_wording` from `none`, where it names the code and the section as a list for that office does.
+ *
+ *  A list is only ever found for a body whose records it names (rule: whose acts a list is for): one of `bodies` has the
+ *  name of one in its `whose`, whatever its capitals, or was seeded from an entry of the list's own place that is of or
+ *  within one. What isn't given is not guessed: a department held without the city it is part of finds `other_body`, and
+ *  its list once that is recorded. Whether the rule binds the office is not asked here.
+ *
+ *  And the citation must have the numbers of the list's own, each whole and in their order, however the code's name is
+ *  written. It may stop at the section where the list's goes on to a part of it ("§ 54954.2" for "§ 54954.2(a)(1)"), and
+ *  names no other part. Any other, or none, finds `other_citation`; and so it is where several lists have the same words
+ *  and the citation names no single one. Words that hold more or less than the rule's text or a printing find none.
  *  Never throws. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export const ruleListFor: (
   view: View,
-  rule: { readonly words: string; readonly citation: string | null },
+  rule: { readonly words: string; readonly citation: string; readonly bodies: readonly BodyHeld[] },
 ) => RuleListFound = ruleListForImpl;
 
 /** Takes a list's id, and returns its newest version, as the caller's own copy, or `null` for one not held. */
