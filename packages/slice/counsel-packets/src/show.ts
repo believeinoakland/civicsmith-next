@@ -2,6 +2,7 @@
 // lists of packets; and the file of one.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { sql } from "@civicsmith/kernel-store";
 import {
   type DeterminationShown,
@@ -16,8 +17,9 @@ import { disclosuresFor, exhibitsFor, FILINGS_PAGE_MAX, stampFor } from "@civics
 import { type PressureAt, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { timeline } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { type Eyes, Eyes as EyesOf, type Pin, pinOf, type Why } from "./eyes.ts";
-import { actsIn, PACKET_MAX } from "./judge.ts";
+import { accusing, saidByAction } from "./accusing.ts";
+import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts";
+import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
 import { PACKET, VERSION } from "./tables.ts";
@@ -61,7 +63,7 @@ async function headOf(eyes: Eyes, known: Known, one: VersionRow, pins: readonly 
 export async function shownOf(eyes: Eyes, known: Known, version: number): Promise<C.PacketShown | null> {
   const one = known.versions.find((held) => held.version === version);
   if (one === undefined) return null;
-  const pins = eyes.state.pins(known.packet.packet, version).map(pinOf);
+  const pins = pinsOf(eyes.state, known.packet.packet, version);
   const words = eyes.state.words(one.act);
   // Taken with the words it is of, before anything is waited for.
   const seen = eyes.state.readAs(known.packet.packet, version);
@@ -90,23 +92,25 @@ async function holdsOf(
   const action = packet.action === null ? null : eyes.action(packet.action);
 
   const determinations: DeterminationShown[] = [];
-  const disclosing: RestsOnHeld[] = [];
+  const went: (readonly RemovedNote[] | undefined)[] = [];
   const matters: C.PacketMatter[] = [];
   for (const { named } of of("matter")) {
     if (named.is === "determination") {
       const shown = await determinationWhole(given.determinations, ctx, named.determination);
       if (!shown.ok) return null;
       determinations.push(shown.value);
-      const under = restsUnder(eyes, named.determination);
-      disclosing.push(...under.rests);
-      if (under.isGone) isGone = true;
-      const { determination, standing, rests, norms } = shown.value;
+      const { determination, standing, rests, norms, act } = shown.value;
+      went.push(act.removed);
+      for (const { inForce, binds, rows } of norms)
+        went.push(inForce?.removed, binds?.removed, ...rows.map(({ removed }) => removed));
       matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm) });
     } else if (named.is === "question") {
       const question = eyes.question(named.question);
       if (question === null) return null;
       const isOpen = question.state === "open" || question.state === "surfaced";
-      matters.push({ question: question.id, open: isOpen, strength: await eyes.strength(question.id) });
+      const { letters, removed } = await eyes.strength(question.id);
+      went.push(removed);
+      matters.push({ question: question.id, open: isOpen, strength: letters });
     }
   }
 
@@ -116,7 +120,6 @@ async function holdsOf(
     for (const { named, under } of of("challenged")) {
       if (named.is !== "finding" || under !== String(n)) continue;
       const now = findingStands(given.determinations, named.pin).rests;
-      disclosing.push(now);
       findings.push(await findingShown(state, ctx, packet, named.asked, now));
     }
     challenged.push({ statement: writtenAt(one.act, words, SLOTS.statement(n)), findings });
@@ -127,7 +130,8 @@ async function holdsOf(
     if (came?.ok === true) pressure.push(came.value.came);
   }
 
-  const chronology = await chronologyOf(eyes, determinations, matters, action);
+  const { removed: wentThere, ...chronology } = await chronologyOf(eyes, determinations, matters, action);
+  went.push(wentThere);
   const pieces = of("exhibit").flatMap(({ named }) => (named.is === "piece" ? [named.piece] : []));
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   const {
@@ -135,8 +139,8 @@ async function holdsOf(
     standard,
     withheld: isExhibitWithheld,
   } = exhibitsFor(given.filings, ctx, action?.action ?? null, pieces);
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-  const { discloses, withheld } = disclosuresFor(given.filings, ctx, action?.action ?? null, disclosing);
+  const { discloses, withheld, isGone: isUnderGone } = disclosedBy(eyes, packet, held);
+  if (isUnderGone) isGone = true;
 
   const relied = of("relied");
   const norms = of("norm").flatMap(({ named }) => (named.is === "norm" ? [named.norm] : []));
@@ -146,6 +150,7 @@ async function holdsOf(
     norms: theory.norms.filter((norm) => norms.includes(norm)),
     by: theory.by,
     machine: theory.machine,
+    proposal: theory.proposal,
   }));
 
   let brief: Holds["brief"] = one.brief === "own" ? writtenAt(one.act, words, SLOTS.brief) : null;
@@ -165,20 +170,39 @@ async function holdsOf(
     ...{ theories, deadlines: deadlinesOf(state, ctx, one.side, action?.kind ?? null, determinations) },
     ...{ stake: action?.stake ?? null, discloses, brief },
     organizations: organizationsOf(state, one.side, action?.kind ?? null),
-    ...{ gone: isGone, withheld: withheld || isExhibitWithheld },
+    ...{ removed: notesOf(went), gone: isGone, withheld: withheld || isExhibitWithheld },
   } as Holds;
 }
 
-/** All that a determination rests on, whoever may see it, by which it is judged what must be disclosed, so that what the
- *  call may not see of it is not left out unsaid; and whether something it names is held no longer, which its owner
- *  withholds from every reader alike. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-function restsUnder(
-  { state }: Eyes,
-  determination: DeterminationShown["determination"],
-): { readonly rests: readonly RestsOnHeld[]; readonly isGone: boolean } {
-  const held = determinationOf(state.given.determinations, state.given.whole(), determination);
-  return held.ok ? { rests: held.value.rests, isGone: held.value.withheld } : { rests: [], isGone: true };
+/** What the call is told went, each document once, with the last day of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function notesOf(went: readonly (readonly RemovedNote[] | undefined)[]): readonly RemovedNote[] {
+  const last = new Map<string, RemovedNote>();
+  for (const note of went.flatMap((notes) => notes ?? [])) {
+    const held = last.get(note.document);
+    if (held === undefined || held.on < note.on) last.set(note.document, note);
+  }
+  return [...last.values()].sort((one, other) => (one.document < other.document ? -1 : 1));
+}
+
+/** What a version must disclose by what it still pins, and whether any of that is withheld from the call. All that a
+ *  determination rests on is judged for it, whoever may see it, so that what the call may not see of it is not left out
+ *  unsaid; and it is told whether something it names is held no longer, which its owner withholds from every reader
+ *  alike. At once, so that whoever makes the file can ask it last. */
+// canon:tytt9b — Everything prepared from an action resting on held findings says so
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function disclosedBy({ state, ctx }: Eyes, packet: PacketRow, held: readonly Pin[]) {
+  const { determinations, filings, whole } = state.given;
+  let isGone = false;
+  const rests: RestsOnHeld[] = [];
+  for (const { named, why } of held) {
+    if (why === "challenged" && named.is === "finding") rests.push(findingStands(determinations, named.pin).rests);
+    if (why !== "matter" || named.is !== "determination") continue;
+    const under = determinationOf(determinations, whole(), named.determination);
+    if (under.ok) rests.push(...under.value.rests);
+    if (!under.ok || under.value.withheld) isGone = true;
+  }
+  return { ...disclosuresFor(filings, ctx, packet.action, rests), isGone };
 }
 
 /** A finding challenged, as it is now: of another team's, with whose it is where it is still one to rest on. */
@@ -202,7 +226,7 @@ async function chronologyOf(
   determinations: readonly DeterminationShown[],
   matters: readonly C.PacketMatter[],
   action: ReturnType<Eyes["action"]>,
-): Promise<Holds["chronology"]> {
+): Promise<Holds["chronology"] & { readonly removed: readonly RemovedNote[] }> {
   const over = new Set<string>();
   for (const { act } of determinations) {
     over.add(act.office);
@@ -218,14 +242,15 @@ async function chronologyOf(
     if ("question" in matter)
       for (const subject of eyes.question(matter.question)?.about ?? [])
         if ("entity" in subject) over.add(subject.entity);
-  if (over.size === 0) return { whatTheyDid: [], whatWeDid: [], refused: [], cut: false };
+  if (over.size === 0) return { whatTheyDid: [], whatWeDid: [], refused: [], cut: false, removed: [] };
   const limit = PACKET_MAX.chronology;
   const things = [...over].slice(0, limit);
   const read = await call(eyes.state.given.ops, eyes.ctx, timeline, { over: things, from: null, to: null, limit });
-  const { whatTheyDid, whatWeDid, refused } = must(read, "a chronology");
+  const { whatTheyDid, whatWeDid, refused, removed } = must(read, "a chronology");
   const laneOf = <T>(items: readonly T[]) => (items.length < limit ? items : items.slice(0, limit - 1));
   return {
     ...{ whatTheyDid: laneOf(whatTheyDid), whatWeDid: laneOf(whatWeDid), refused },
+    removed,
     cut: things.length < over.size || whatTheyDid.length >= limit || whatWeDid.length >= limit,
   };
 }
@@ -282,14 +307,56 @@ export async function packetsRun(
   for (const { known } of page) {
     const one = known.versions.at(-1);
     if (one === undefined) continue;
-    const pins = state.pins(known.packet.packet, one.version).map(pinOf);
+    const pins = pinsOf(state, known.packet.packet, one.version);
     items.push(await headOf(eyes, known, one, pins, state.words(one.act)));
   }
   const last = page.at(-1);
   return accept({ items, next: found.length > limit && last !== undefined ? positionAt(state, list, last.n) : null });
 }
 
-/** The file of one version: the canonical text of what is read of it, its marks within, and the stamp over its bytes. It
+/** What a file says of a finding of another team's that a packet rests on: whose it is, and nothing of who accepted it
+ *  here, why, or what they found missing or open, which stays inside. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+const restsOutside = (rests: RestsOn): object => {
+  if (rests.from !== "accepted" || rests.work === null) return rests;
+  const { team, case: of, edition, shown, says, accepted } = rests.work;
+  return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
+};
+/** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
+ *  removals, which is that call's, the proposals, and any member: who takes it out says how they are credited, and
+ *  nobody else was asked. */
+function outsideOf(shown: C.PacketShown, holds: Holds): object {
+  const { seen: _seen, by: _by, holds: _holds, ...head } = shown;
+  const { removed: _removed, ...said } = holds;
+  return {
+    ...head,
+    holds: {
+      ...said,
+      matters: said.matters.map((one) => ("rests" in one ? { ...one, rests: one.rests.map(restsOutside) } : one)),
+      challenged: said.challenged.map((one) => ({ ...one, findings: one.findings.map(restsOutside) })),
+      theories: said.theories.map(({ by: _wrote, proposal: _from, ...theory }) => theory),
+      discloses: said.discloses.map((one) => {
+        if (one.discloses !== "override") return one;
+        const { by: _claimed, ...ground } = one;
+        return ground;
+      }),
+    },
+  };
+}
+/** Whether the call may still see all that a version pins, all it must disclose and every document its chronology cites,
+ *  asked at once, after whatever was waited for. */
+function stillWhole(eyes: Eyes, known: Known, version: number, { whatTheyDid, whatWeDid }: Holds["chronology"]) {
+  const pins = pinsOf(eyes.state, known.packet.packet, version);
+  const made = eyes.made(known.versions);
+  const held = pins.filter((pin) => eyes.sees(pin, made) === "seen");
+  return (
+    eyes.whole(pins, made) &&
+    !disclosedBy(eyes, known.packet, held).withheld &&
+    [...whatTheyDid, ...whatWeDid].every(({ cites }) => cites.every(({ document }) => eyes.couldSee(document)))
+  );
+}
+
+/** The file of one version: the canonical text of what it says outside, its marks within, and the stamp over its bytes. It
  *  is kept nowhere. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
@@ -307,16 +374,21 @@ export async function exportRun(
   if (joined !== null) return refuse(joined);
   const shown = await shownOf(eyes, known, asked.version);
   if (shown === null) return refuseAt("packet_unknown", asked.packet);
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
-  if (shown.holds === null || shown.holds.withheld) return refuseAt("packet_withheld", asked.packet);
-  // What was waited for may have let the caller's place change.
+  const { holds } = shown;
+  if (holds === null || holds.withheld) return refuseAt("packet_withheld", asked.packet);
+  // What was waited for may have let the caller's place change, or what they may see.
   const still = new EyesOf(state, ctx);
-  if (still.packet(asked.packet) === null) return refuseAt("packet_unknown", asked.packet);
+  const now = still.packet(asked.packet);
+  if (now === null) return refuseAt("packet_unknown", asked.packet);
+  if (!stillWhole(still, now, asked.version, holds.chronology)) return refuseAt("packet_withheld", asked.packet);
   const place = actsIn(state, ctx, known.packet.project);
   if (place !== null) return refuse(place);
-  // How it read is for an act over it, and nothing to a lawyer.
-  const { seen: _, ...told } = shown;
-  const text = canonicalJson(told as unknown as JsonValue);
+  // What the action says of itself may have been written anew since the version was made.
+  const action = shown.action === null ? null : still.action(shown.action);
+  const about = pinsOf(state, now.packet.packet, asked.version).map(({ named }) => named);
+  const accuses = accusing(still, determinationsIn(about), saidByAction(action));
+  if (accuses !== null) return accuses;
+  const text = canonicalJson(outsideOf(shown, holds) as unknown as JsonValue);
   const stamp = stampFor(state.given.filings, ctx, known.packet.project, utf8(text), asked.credit);
   return stamp.ok ? accept({ text, stamp: stamp.value }) : stamp;
 }

@@ -7330,9 +7330,15 @@ importers:
 
   packages/slice/counsel-packets:
     dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
@@ -7348,6 +7354,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -7378,6 +7387,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
+      '@civicsmith/slice-filing-templates':
+        specifier: workspace:*
+        version: link:../filing-templates
       '@civicsmith/slice-filings':
         specifier: workspace:*
         version: link:../filings
@@ -7460,9 +7472,6 @@ importers:
       '@civicsmith/kernel-notice':
         specifier: workspace:*
         version: link:../../kernel/notice
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
@@ -7490,9 +7499,6 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
-      '@civicsmith/slice-filing-templates':
-        specifier: workspace:*
-        version: link:../filing-templates
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
@@ -7544,6 +7550,9 @@ importers:
       '@civicsmith/world-actions':
         specifier: workspace:*
         version: link:../../../tools/world-actions
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-drafts':
         specifier: workspace:*
         version: link:../../../tools/world-drafts

@@ -15,9 +15,10 @@ import { ACTION_TEXT_MAX } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { accusing } from "./accusing.ts";
 import { THEORIES_WORK } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
-import { actsIn, mattersOf, normsOf, overOf, PACKET_MAX } from "./judge.ts";
+import { actsIn, determinationsIn, mattersOf, normsOf, overOf, PACKET_MAX } from "./judge.ts";
 import {
   inSession,
   type PacketRow,
@@ -39,6 +40,8 @@ export type HeldProposal = {
   readonly about: readonly C.PacketMatterAsked[];
   readonly norms: readonly string[];
   readonly state: TheoryState;
+  /** The packet that took it, by whose hold and purge it goes from then on; `null` until then. */
+  readonly packet: C.PacketId | null;
   readonly by: C.PacketShown["by"];
   readonly machine: boolean;
   readonly at: C.PacketShown["at"];
@@ -52,6 +55,7 @@ const heldOf = (row: Row): HeldProposal =>
     about: JSON.parse(String(row.about)),
     norms: JSON.parse(String(row.norms)),
     state: row.state,
+    packet: row.packet,
     by: row.by_actor,
     machine: Number(row.machine) === 1,
     at: row.at,
@@ -141,8 +145,9 @@ export function takeProposals(state: State, tx: Transaction, packet: C.PacketId,
   for (const proposal of named) {
     const [row] = proposal === null ? [] : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal}`);
     const to = row === undefined ? null : theoryMoved(heldOf(row).state, "take");
-    if (to !== null)
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet} WHERE proposal = ${proposal}`);
+    if (to === null) continue;
+    runIn(tx, sql`UPDATE ${PROPOSAL} SET state = ${to}, packet = ${packet} WHERE proposal = ${proposal}`);
+    runIn(tx, sql`UPDATE ${PROPOSAL_WORDS} SET packet = ${packet} WHERE proposal = ${proposal}`);
   }
 }
 
@@ -198,6 +203,12 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   if (remedy !== null && !remedy.ok) return remedy;
   const why = spelled(asked.why, "why", long);
   if (!why.ok) return why;
+  const accuses = accusing(eyes, determinationsIn(about.value), [
+    ["says", says.value],
+    ["remedy", remedy?.value],
+    ["why", why.value],
+  ]);
+  if (accuses !== null) return accuses;
   const proposal = newProposalId(state.given.work);
   const held: C.TheoryProposal = { ...asked, says: says.value, remedy: remedy?.value ?? null, why: why.value };
   const open: TheoryState = "open";

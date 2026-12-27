@@ -3,27 +3,33 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import { changeAction } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
-import { determine } from "@civicsmith/slice-determinations";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
 import { expungeFromFilings } from "@civicsmith/slice-filings";
 import { markRecordedPressure, recordPressure } from "@civicsmith/slice-litigation-holds";
+import { recordImposition } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES, id, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
+import { passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
+import { judged } from "@civicsmith/world-determinations/cases";
+import { renditionsOf } from "@civicsmith/world-drafts";
 import {
   actionOfPacket,
   assemblePacket,
+  COUNSEL_PACKETS_PACKAGE,
   exportPacket,
   expungeFromPackets,
   type PacketAsked,
   packets,
   packetsResting,
+  proposeTheory,
   readPacket,
 } from "../../contract.ts";
 import { acting, asking, assembled, holdsOf, LAWYER, next, theory, wrote } from "./saying.ts";
@@ -48,24 +54,43 @@ async function hiddenFinding(w: World, one: OneOfEach) {
   };
   const says = await passage(w, one.document, 0);
   const did = await passage(w, one.document, 1);
-  const { determination } = await w.done("ann", determine, {
-    ...{ project: TIPS, act: { event: one.event, office: one.office, shownBy: [did] }, cause: null, comparison: null },
-    findings: [{ from: "held", ...HELD, finding: question }],
-    norms: [
-      {
-        ...{ norm: one.norm, portion: null, outcome: "noncompliant", questions: [] },
-        rows: [{ requires: says, did: { piece: did }, reading: "diverges", note: null }],
-      },
-    ],
-  });
-  return { finding: question, determination };
+  const findings = [{ from: "held", ...HELD, finding: question }] as const;
+  const on = { event: one.event, office: one.office, rule: one, requires: says, shownBy: [did] };
+  return { finding: question, determination: await judged(w, { ...on, findings }, "noncompliant") };
 }
+/** A determination of the same act by a norm whose own words are these. */
+async function judgedBy(w: World, one: OneOfEach, words: string) {
+  const { document } = await bring(w, words);
+  const cites = { document, extent: paragraph(0) };
+  const start = { stated: true, date: { value: "2020-01-01", precision: "day", zone: "America/Halifax" }, cites };
+  const { id: norm } = await w.done("ann", declareNorm, {
+    ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: one.office } },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    ...{ period: { start, end: { stated: false } }, basis: { enactment: cites }, supersedes: null },
+    ...{ reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
+  });
+  const through = new Date(w.clock.now()).toISOString().slice(0, 10);
+  await w.done("ann", recordKnownThrough, { norm, through, source: cites, reason: "It was read that day." });
+  const by = { norm, path: null };
+  await w.done("ann", recordImposition, { norm, body: one.office, by, cites, reason: "It names the office." });
+  const findings = [{ from: "held", ...HELD, finding: one.question }] as const;
+  return judged(w, { event: one.event, office: one.office, findings, rule: { norm, document } }, "noncompliant");
+}
+/** Why words are refused, and which, where they are; else that they were accepted. */
+const refusedFor = async (w: World, over: Partial<PacketAsked>) => {
+  const answer = await w.ask("ann", assemblePacket, asking(over));
+  return answer.ok
+    ? "accepted"
+    : [answer.code, ...(answer.facts ?? []).map((fact) => ("value" in fact ? fact.value : fact.code))];
+};
 
 const EVERY = { action: null, project: null, after: null, limit: 50 };
 export const Cases = casesObject({
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
   // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+  // canon:tytt9b — Everything prepared from an action resting on held findings says so
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   "a packet for a claim holds each matter as it stands, what these rest on, the deadlines and what it must disclose":
     async (state, env) => {
       const w = world(state, env, { jurisdiction: "oakland-alameda" });
@@ -94,6 +119,8 @@ export const Cases = casesObject({
       // The words by which the act is shown, what the question rests on, and the law's own words apart.
       assert.equal(holds.exhibits.length, 2);
       assert.ok(holds.exhibits.every(({ grade }) => grade !== null));
+      // Its rows hold no address of a piece, which whoever has the document could make again.
+      for (const { piece } of holds.exhibits) assert.deepEqual(w.keeps(COUNSEL_PACKETS_PACKAGE, piece.address), []);
       assert.deepEqual(
         holds.norms.map(({ norm, pieces }) => [norm, pieces.length]),
         [[one.norm, 1]],
@@ -213,7 +240,62 @@ export const Cases = casesObject({
     });
     const { packet: later } = await w.done("ann", readPacket, { packet: packet.packet, version: null });
     assert.deepEqual([later.moved, holdsOf(later).stake?.words], [true, "Two members rent there."]);
+    // One that accuses is read on the page, and leaves in no file and enters no other packet.
+    const accusing = wrote("The council violated the charter.");
+    const now = (await w.done("ann", readAction, { action })).action;
+    await w.done("ann", changeAction, { action, seen: now.seen, change: { set: "stake", stake: accusing } });
+    const told = "what_leaves_cannot_be_revoked";
+    const file = { packet: packet.packet, version: 1, credit: { level: "team" }, told } as const;
+    assert.equal(await w.refused("ann", exportPacket, file), "words_accuse");
+    assert.deepEqual(await refusedFor(w, { action, about, counsel: LAWYER }), ["words_accuse", "action", "violated"]);
   },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
+  "a member's own words that say whether a rule was followed are refused wherever they stand, but for what is quoted":
+    async (state, env) => {
+      const w = world(state, env, { jurisdiction: "oakland-alameda" });
+      const one = await oneOfEach(w);
+      const quoted = "An officer who violates this ordinance is suspended.";
+      const determination = await judgedBy(w, one, quoted);
+      const about = [{ determination }];
+      const accusing = "The council violated the charter.";
+      const refused = (field: string, words = "violated") => ["words_accuse", field, words];
+      const named = { project: TIPS, about };
+      assert.deepEqual(await refusedFor(w, { ...named, reason: wrote(accusing) }), refused("reason"));
+      assert.deepEqual(await refusedFor(w, { ...named, brief: wrote(accusing) }), refused("brief"));
+      assert.deepEqual(await refusedFor(w, { ...named, theories: [theory(accusing)] }), refused("says"));
+      const remedy = {
+        ...named,
+        theories: [theory("A writ.", { remedy: wrote("The council complied with the law.") })],
+      };
+      assert.deepEqual(await refusedFor(w, remedy), refused("remedy", "complied with the law"));
+      const proposal = { ...named, says: "A writ.", remedy: null, norms: [], why: "It fits." };
+      for (const over of [{ says: accusing }, { remedy: accusing }, { why: accusing }])
+        assert.equal(
+          await w.refused("ann", proposeTheory, { request: null, proposal: { ...proposal, ...over } }),
+          "words_accuse",
+        );
+      // A briefing by a template of the team's own is a member's words too.
+      const { template, version } = await w.done("ann", writeTemplate, {
+        of: { title: "For a lawyer", kind: "taxpayer_action", use: "brief", purpose: null, profiles: null },
+        ...{ words: wrote(accusing), notes: null, from: null, inUse: true },
+      });
+      const action = await acting(w, { kind: "taxpayer_action", office: one.office });
+      const byTemplate = { action, about, counsel: LAWYER, brief: { template, version } };
+      assert.deepEqual(await refusedFor(w, byTemplate), refused("brief"));
+      // What a norm that is relied on says may be quoted, and by a packet that relies on it alone.
+      const quoting = { project: TIPS, brief: wrote(`Section 9 says: "${quoted}"`) };
+      assert.deepEqual(
+        await refusedFor(w, { ...quoting, about: [{ question: one.question }] }),
+        refused("brief", "violates"),
+      );
+      const packet = await assembled(w, {
+        ...{ ...quoting, about, for: "defense", challenged: [{ statement: wrote(accusing), findings: [] }] },
+        theories: [theory("Whether the council violated the charter.")],
+      });
+      assert.equal(holdsOf(packet).challenged[0]?.statement.words, accusing);
+    },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:m3nb22 — A count is a disclosure
@@ -271,7 +353,9 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const one = await oneOfEach(w);
-    const packet = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
+    const packet = await assembled(w, {
+      ...{ project: TIPS, about: [{ determination: one.determination }], theories: [theory("A writ.")] },
+    });
     aboveOf(w).opened.set(TIPS, "team");
     assert.equal(await w.refused("dee", readPacket, { packet: packet.packet, version: 1 }), "packet_unknown");
     assert.deepEqual((await w.done("dee", packets, EVERY)).items, []);
@@ -281,6 +365,7 @@ export const Cases = casesObject({
     const told = "what_leaves_cannot_be_revoked";
     const file = { packet: packet.packet, version: 1, credit: { level: "team" }, told } as const;
     const { text, stamp } = await w.done("bo", exportPacket, file);
+    assert.doesNotMatch(text, /"(ann|bo)"/, "nobody but who takes it out says how they are credited");
     assert.deepEqual(JSON.parse(text).marked, [
       "for_counsels_review",
       "no_legal_advice",
@@ -371,13 +456,26 @@ export const Cases = casesObject({
       const w = world(state, env);
       const question = await opened(w, "Who signed the lease?");
       const open = await assembled(w, { about: [{ question }] });
+      const twice = await assembled(w, { about: [{ question }] });
+      await w.done("ann", assemblePacket, next(twice, { about: [{ question }] }));
       await w.purge(question);
       const { packet } = await w.done("dee", readPacket, { packet: open.packet, version: 1 });
       assert.deepEqual([packet.moved, packet.holds?.gone, packet.holds?.matters], [true, true, []]);
+      // Each version is asked by whose the thing was when that one was made: no act limits a question later, so the row
+      // is written here.
+      const { sql } = state.storage;
+      const [pins] = w.keeps(COUNSEL_PACKETS_PACKAGE, twice.packet).filter((name) => name.endsWith("pin"));
+      const was = JSON.stringify([DUES]);
+      sql.exec(`UPDATE "${pins}" SET was = ? WHERE packet = ? AND version = 2`, was, twice.packet);
+      for (const [who, code] of [
+        ["dee", "packet_unknown"],
+        ["cy", "accepted"],
+      ] as const)
+        assert.equal(await w.refused(who, readPacket, { packet: twice.packet, version: 1 }), code);
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+  // canon:tytt9b — Everything prepared from an action resting on held findings says so
   "a finding held is known by its question: hidden it hides the packet that challenges it, and purged it is gone":
     async (state, env) => {
       const w = world(state, env);
@@ -417,8 +515,10 @@ export const Cases = casesObject({
     },
 
   // canon:m3nb22 — A count is a disclosure
+  // canon:tnxf4b — The removal of cited material is never silent
   "a day moved by a document that is hidden from a member moves no packet for them": async (state, env) => {
     const w = world(state, env);
+    renditionsOf(w);
     const one = await oneOfEach(w);
     const { packet } = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
     const governed = async (says: string, day: string, limitedTo?: readonly [typeof DUES]) => {
@@ -439,6 +539,7 @@ export const Cases = casesObject({
       const { attestations } = await w.done("ann", attest, { event: one.event, attestation });
       const last = attestations.at(-1)?.id ?? "";
       await w.done("ann", chooseGoverning, { event: one.event, attestation: last, reason: "It says so." });
+      return document;
     };
     const movedFor = async (who: string, version = 1) =>
       (await w.done(who, readPacket, { packet, version })).packet.moved;
@@ -449,8 +550,15 @@ export const Cases = casesObject({
     const about = [{ determination: one.determination }];
     await w.done("ann", assemblePacket, next(first, { about }));
     assert.deepEqual([await movedFor("bo", 2), await movedFor("ann", 2)], [false, false]);
-    await governed("It was done on 3 May 2026.", "2026-05-03");
+    const letter = await governed("It was done on 3 May 2026.", "2026-05-03");
     assert.deepEqual([await movedFor("bo"), await movedFor("ann", 2)], [true, true]);
+    // That passage goes from the letter that gave the day: the page says so, and the file nothing.
+    const note = await passageGone(w, letter);
+    const { packet: older } = await w.done("bo", readPacket, { packet, version: 1 });
+    assert.deepEqual(holdsOf(older).removed, [note]);
+    const told = "what_leaves_cannot_be_revoked";
+    const { text } = await w.done("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told });
+    assert.doesNotMatch(text, /"removed"/);
   },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

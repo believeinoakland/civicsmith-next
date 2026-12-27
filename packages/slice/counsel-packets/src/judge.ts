@@ -1,13 +1,15 @@
 // What an act that assembles a packet states, judged: who may, what each part names, and in what words. All of it is
 // answered at once, so that it is judged when the act begins and once more in the transaction that writes.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { ACTION_TEXT_MAX, type ActionHeld } from "@civicsmith/slice-action";
+import { TEMPLATE_ID } from "@civicsmith/slice-filing-templates";
 import { briefingOf, FILINGS_MAX } from "@civicsmith/slice-filings";
 import { type HoldFromAsked, type PressureListed, pressureSeen } from "@civicsmith/slice-litigation-holds";
 import { gate } from "@civicsmith/slice-project-stances";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { accusing, type Said, saidByAction } from "./accusing.ts";
 import type { Eyes, Named } from "./eyes.ts";
 import { inSession, type PacketRow, SLOTS, type State, type TheoryRow, type VersionRow } from "./state.ts";
 import { proposalFor } from "./theories.ts";
@@ -22,6 +24,9 @@ export const PACKET_MAX: typeof C.PACKET_MAX = Object.freeze({
 });
 
 export type Matter = Extract<Named, { readonly is: "determination" | "question" }>;
+/** The determinations among them, whose norms may be quoted. */
+export const determinationsIn = (about: readonly Named[]) =>
+  about.flatMap((one) => (one.is === "determination" ? [one.determination] : []));
 export type Theory = Pick<TheoryRow, "by" | "machine" | "proposal" | "uptake"> & { readonly norms: readonly NormId[] };
 export type Judged = {
   readonly packet: PacketRow | null;
@@ -151,6 +156,8 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
     if (!from.ok) return from;
     theories.push({ ...from.value, norms: norms.value });
   }
+  const accuses = accusing(eyes, determinationsIn(about.value), [...ownWords(words.value), ...saidByAction(action)]);
+  if (accuses !== null) return accuses;
   // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
   if (action?.tier.governs === "not_without_counsel" && asked.counsel === null)
     return refuseAt("counsel_missing", action.action);
@@ -160,14 +167,27 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
     ...{ own: asked.brief !== null && template === null, words: markedBy(words.value, theories) },
   } satisfies Judged);
 }
-/** Why the template a packet is to be briefed by is none for it, or `null`. It is waited for, so whoever writes asks it
- *  last: one retired after that is kept, and the packet reads as moved. */
-export async function templateRefused({ state, ctx }: Eyes, { template, action }: Judged) {
+/** What a member says in a packet in words of their own: all they wrote but who counsel is, and the statements
+ *  challenged, which are given as they were said. */
+const ownWords = (words: Judged["words"]): readonly Said[] =>
+  [...words].flatMap(([slot, { words: said }]) => {
+    const [of] = slot.split("/");
+    const field = of === "theory" ? "says" : of;
+    return field === "reason" || field === "says" || field === "remedy" || field === "brief" ? [[field, said]] : [];
+  });
+/** Why the template a packet is to be briefed by is none for it, or `null`: it isn't offered for that, or a team's own
+ *  has words that accuse; a starter one's are Civicsmith's. It is waited for, so whoever writes asks it last: one retired
+ *  after that is kept, and the packet reads as moved. No version's words ever change. */
+// canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
+export async function templateRefused(eyes: Eyes, { template, action, about }: Judged) {
+  const { state, ctx } = eyes;
   if (template === null) return null;
   const { filings } = state.given;
   const briefing = await briefingOf(filings, ctx, template.template, template.version, action?.action ?? null);
   const code = briefing.ok ? briefing.value.refusedFor : briefing.code;
-  return code === null ? null : refuseAt(code, template.template);
+  if (code !== null) return refuseAt(code, template.template);
+  const isTeams = briefing.ok && parseId(TEMPLATE_ID, template.template).ok;
+  return isTeams ? accusing(eyes, determinationsIn(about), [["brief", briefing.value.words]]) : null;
 }
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
