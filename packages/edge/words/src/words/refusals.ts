@@ -1932,7 +1932,10 @@ export const REFUSALS = {
   ],
   project_unknown: ["There is no such project that you can see.", "Choose one from your list of projects."],
   question_unknown: ["There is no such question that you can see.", "Go back to the list of questions."],
-  reading_gone: ["What this reader sent has been discarded or removed.", "There is nothing more to do."],
+  reading_gone: [
+    "What this reader sent has been discarded or removed, or is missing from your team's copy.",
+    "There is nothing more to do.",
+  ],
   reading_unknown: [
     "There is nothing from a reader by that name that you can see.",
     "Go back to the draft's comments.",
