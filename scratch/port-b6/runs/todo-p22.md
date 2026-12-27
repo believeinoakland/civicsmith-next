@@ -1,0 +1,11 @@
+# Port #22 (newer than todo-p21.md and the handoff, and it governs)
+- 26 December 2026, 14:45 UTC: taken over from claude/p21-scratch on a new account.
+- 14:55 STARTED: land-six-determinations; wave13-pieces-4-join (say-w13-checks 1 to 5); a worker merges main into claude/w12-projects (then: python3 land.py wave12-pieces-5-projects w12-projects check); a worker writes small-p22-build.py, units A to H (runs small-p22-a..h, branches claude/sm-22-<letter>); start each of A, B, C when ready.
+- tree.sh <branch without claude/> makes a worktree.
+- DECIDED: the four gaps of action-dates, in say-w14-dates-join.txt: SAY="$(cat say-w14-dates-join.txt)" python3 pieces-on.py wave14-pieces-5-action-dates w14-action-dates build 2
+- 15:00 Bob got the prompt for Arch #15 (it writes when it has taken over). n7frxafb7 (project-journal, bringJournal) given to the worker on claude/w12-projects, to be read by projects' blind check and closed by its landing; np7wpnqy5 (contactFinder) to unit g1, now with a blind check.
+- (times above are some 25 min ahead of the clock.) ARCH #15 is session_018BhcecBZ1pkGVq7eACfatw, took over 14:25; NEXT FREE ITEM 866; it numbers. BOB, typed: "Full pace".
+- STARTED small-p22-a, -b, -c (units A, B, C).
+- Units D,E,F,g1,h ready (small-p22-<x>.js; worktrees made); g2 waits for determinations on main. B merges into success-records, no PR of its own. g1: parcel shape starting 0/1 stays unmarked: ACCEPTED. H lands when no other landing waits. Memory is the limit (13 of 15 GB at 6 jobs).
+- 14:32: two checks at once filled the memory and Biome was killed twice (a false failure): /root/.local/bin/pnpm now lets a second check run only with 6 GB free, a third with 9 (runs/pnpm-limit-p22.sh). D to H start when two of the six jobs have ended or only read.
+- Arch #15, 14:29: Bob considers a second porting session for E to H: START NONE of E, G, H until Arch writes. F has begun here (told). Write to no other porting session. Before a landing look at open PRs, wait while another that changes code is on its way.

@@ -1,0 +1,14 @@
+diff --git a/config/BUILDCONFIG.gn b/config/BUILDCONFIG.gn
+index 7fdc383..d7f40ed 100644
+--- a/config/BUILDCONFIG.gn
++++ b/config/BUILDCONFIG.gn
+@@ -531,6 +531,9 @@ if (is_fuchsia) {
+ 
+ set_defaults("shared_library") {
+   configs = default_shared_library_configs
++  if (is_android) {
++    configs -= [ "//build/config/android:hide_all_but_jni_onload" ]
++  }
+ }
+ 
+ set_defaults("loadable_module") {

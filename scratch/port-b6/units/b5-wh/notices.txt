@@ -1,0 +1,73 @@
+n66ak3ejb  requirement  vkn739  No import bulk-copies home addresses or phone numbers, and none of a person's is ever published  (open)
+  change cwg6mxpvw: Harvest map §6 item 881 (Bob, 26 December 2026, "As recommended." on qa6bjj7rd): a telephone number that looks just like figures stays readable where nobody has said what it is.
+    body before:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+    body now:
+      No import bulk-copies home addresses or phone numbers. No phone number of a person is taken from a source into Civicsmith's own data: not into rows, extracted fields or notes about people. Of a person's home address only the town, the ZIP code and the neighborhood are taken, each cited to the document; the house number, unit and street are not, but for two places. The lists of what an agenda, minutes or a staff report names keep the streets those documents print, house numbers with them, since a document often doesn't say whether a street is a matter's place or somebody's home; no street there is marked as a home, the lists go with their streets into the exports a team makes, and a person's phone number is left out of them all the same. And the street address of an event at someone's home, such as an arrest or a search, may be kept as the document states it, as the place of the event and never as anyone's home. A number that a source gives as one, such as a sum in the cell of a budget, is kept as a number, though it has ten digits and could be somebody's telephone number. A member may keep a home address or phone number in their own private notes.
+      
+      While a packed register is being read, a piece of its text, 32 KB at most, is held as the source wrote it, whatever stands in it, so that the reading can go on from there. It is held in that reading's own working table, which nothing lists, searches or exports. Each piece replaces the one before, and the last is deleted when the reading ends, is stopped or is expunged.
+      
+      A person's home address and phone number are never published. Printed in a document that a published case or its docket carries, each is covered in the copy that is published, and no member leaves one visible. In what a reader outside the team sees of a draft, a phone number or a street address in the draft's words is covered unless a member has said that it is an office's, an organization's or a place's. A response to a published case that gives a person's home address or phone number, the sender's own too, is listed as received, and the sender is asked to send it again without it. A town or a neighborhood is not an address in this sense. A phone number that is written just as a figure is, with no country's code, no shape of a telephone's and no word beside it that says what it is, is not found by itself and stays readable until a member covers it.
+      
+      The phone number and address of an office or an organization, and the address of a place that is nobody's home, are not personal: this rule does not reach them, and they may be published. A captured document is kept as it was received, and what it holds of these is not lifted out of it. Otherwise any personal fact a cited document states may be held.
+  cited at: (nowhere in this package)
+
+nesz30c95  flaw  giveWayToCopy  (open)
+  from: report by fl23-d 2026-12-26T18:49:54.978Z
+      Found by fl23-d (26 December 2026), as `slice/filings` was brought into step with `xr88q9` and `ej45e4` (Bob, `q8f71a654`, harvest map §6 item 905).
+      
+      What goes wrong: a letter that was sent is kept as a document of its own, the bytes as they went out (`recordTextSent` of `slice/filings`). Where Civicsmith filled a passage of another document into that letter, and that other document is expunged, the passage goes from the letter in `slice/filings`, but stays in the document that holds the bytes sent: in its file, in its text as read, and in every search and page that shows it. Nothing here can take it out. `giveWayToCopy` is the nearest, but it needs a member's own call, and this follows another document's expunging, whose member and ground it goes by.
+      
+      What it breaks: `xr88q9` ("In the team's own copy of a letter already sent the passage goes too: the rest stays, with a note in its place that a passage was removed there, and the day. The fingerprint of the letter as it was sent stays") and `ej45e4`.
+      
+      What is needed: an item by which a package has a passage taken out of a document as a consequence of another document's expunging, on that act's ground and by its member, with the hold on the letter's own document asked: the document's bytes and text give way to a copy with the passage out, a note in its place and the day; the digest of the bytes as sent is kept, and told, so that a copy shown can be compared with it.
+      
+      What `slice/filings` gives: it alone knows which document was sent for which version, and where the passage stood. It keeps both after its own emptying (`emptied`, the entry of the sending, and a digest by which the letter's words are found in the document sent), so letters emptied before the item exists can still be followed. It will call the item from its consumer `filings-expunged`, once the item is there; this package raises a contract notice to it then.
+      
+      How sure: read in both contracts; a letter was sent and its document expunged in a test of `slice/filings`, and the document sent still held the passage (`asApproved` stays `true`).
+
+n5tc2hjyh  flaw  removePassage  (open)
+  from: report by vm:27512 2026-12-27T01:43:45.407Z; report by vm:27526 2026-12-27T01:43:45.824Z
+      Found by the blind check of fl24-h (27 December 2026), in `slice/filings`, which calls `removePassage`.
+      
+      What goes wrong: a passage was taken out of a letter that the team had sent, so the digest of the file that came is kept and told (`asItCame`). Later the entry of the sending is taken back: nothing was sent. The plain digest stays here for good and is still told, though the file it is of held words since expunged. `SentLetterReader` can't say it: a document goes on being a letter once a passage went from it, or no further passage could be taken out.
+      
+      What it breaks: `qx9bnd` (harvest map §6 item 925). Neither of its two exceptions holds: the letter was not sent, and no published case told the digest.
+      
+      What is needed: a way by which `slice/filings` says that a document's sendings were all taken back after a passage had gone, upon which the digest goes, or is kept under a secret of the team's copy, by which the same bytes brought in again are still known; and `asItCame` then tells the days without it.
+      
+      What `slice/filings` and `slice/action-keeping` do already: their own plain digests go at the scheduler's next firing (`forgetUnsent`, which would call the item), and an entry taken back tells no digest any more (`EntryShown.passageRemoved.came` is `null`).
+      
+      How sure: read in the contract ("The digest of the file that came stays and is told ... until the letter is expunged itself").
+      
+      Found by the blind check of fl24-h (27 December 2026), in `slice/filings`, which calls `removePassage`.
+      
+      What goes wrong: once a passage of a document went from a letter, another passage of the same document can't be taken out of it. Named again, `removePassage` answers `before` and changes nothing, also where the words given are others than the copy's.
+      
+      When that is needed: one file was sent for two texts. The passage of document X went from it for the first. The second had taken the same words from another letter of the team's, which was recorded as sent only after that: only then is it known that they are X's. They stay in the file. `slice/filings` takes at once whatever is known to be of X in any of its texts, so nothing else is left in this way.
+      
+      What it breaks: `xr88q9`, `ej45e4`.
+      
+      What is needed: where the words given are not those of the copy, a document named that went before is taken out again, as one that goes now.
+      
+      How sure: tried in a scratch case (the answer was `before`, and the copy's words were the same).
+
+nast1mwzd  flaw  PassageGoing  (open)
+  from: report by vm:27537 2026-12-27T01:43:46.245Z
+      Found by the blind check of fl24-h (27 December 2026), in `slice/filings`, which calls `removePassage`.
+      
+      What goes wrong: the words given to `removePassage` can't say which of them a machine read. A letter that was sent may hold scanned pages, as its exhibits. All of it becomes a text of its own words, so `intake/text` reads what a machine had read there as the document's own (`machineRead` is `false`), and a quotation or a blank filled from it is then not labeled.
+      
+      What it breaks: `0xnnfv` (machine-read text is never presented as the publisher's; "This is structural, not a convention").
+      
+      What is needed: a part of `PassageGoing.words` that says it was read by a machine, kept so that its place in the copy's text reads as machine-read.
+      
+      What `slice/filings` does meanwhile: it keeps those words, so that the rest of the letter stays (`xr88q9`), between two brackets that say a machine read them. It would give the part in place of the brackets.
+      
+      How sure: read in both contracts.

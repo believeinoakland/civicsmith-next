@@ -1,0 +1,13 @@
+(node:18163) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-digest
+> node --no-warnings tools/build-cache/src/cli.ts check packages/slice/case-checks
+
+Passed: 145 tasks in 5.0 minutes
+  68 had passed before (0 from the shared cache, 68 from this machine's)
+  77 ran, 0 failed
+  slowest: @civicsmith/slice-case-checks#test 297 s, @civicsmith/slice-case-checks#test:moved 255 s, @civicsmith/slice-case-checks#test:judging 193 s, @civicsmith/slice-registers#typecheck 19 s, @civicsmith/slice-docket-signing#typecheck 13 s, @civicsmith/substrate-patterns#typecheck 12 s
+  67 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 4 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798339375981.log

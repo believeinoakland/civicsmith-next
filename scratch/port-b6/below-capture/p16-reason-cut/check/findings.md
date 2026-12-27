@@ -1,0 +1,8 @@
+V1 defect packages/kernel/provenance/src/address.ts:46-52 (used at src/cut.ts:115 and :163)
+isSameAddress sets aside all that follows `#`, whatever it is, so words a member wrote after a fragment count as the address and are destroyed. Probe (check/probe.mjs): "<PAID>#top shows the home address of a minor" and "<PAID># see my note" both answer true, so reason or giver is replaced by the shorter address, and expunged. Breaks contract.ts cutReceiptAddress "a reason that holds more words stays, being its author's" and pv4be6 "a sentence a member wrote that holds it stays until its author expunges it".
+
+V2 defect packages/kernel/provenance/src/address.ts:46-52
+Contract promises "and nothing more, however it is spelled". The same address in another encoding is not known: with PAID ending ?name=jane+doe, "?name=jane%20doe", "?name=jane doe", "?name=%6Aane+doe" answer false; so do a path's %2D for "-", and %c3 for %C3; so does a closing `&`, and a slash after the path. Each keeps the words searched for in the copy's receipt, whole. Breaks that promise and pv4be6 (the reason is the address and nothing more). Seen by the probe.
+
+V3 gap packages/kernel/provenance/src/cut.ts:149-168 (rows written at src/determine.ts:126-134)
+The like of it: a member's determination of the content authority (DETERMINATIONS.issuer, other_origins) is free text kept as given, in the same package and about the same document. One that is the longer address and nothing more is not cut, though the giver and the authority on the receipt itself (shortened) are; it is exported and read by weightOf. Neither done nor told of in the contract. Read, not run. Breaks pv4be6 ("every place that kept the address"), BUILDERS.md rule 10.
