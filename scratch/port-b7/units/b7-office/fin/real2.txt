@@ -1,8 +1,6 @@
 cl-test.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
 cl-test.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
 cl-test.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
-corpus-nofa-implicit-intersection.xlsx refuse {"kind":"doc-part","ref":"Comparable Analysis header","part":"xl/worksheets/sheet11.xml","element":"Comparable Analysis header"} "Market Rate + Affordable Comparables" place_unknown/place_kind -> place_unknown/place_kind 
-corpus-nofa-implicit-intersection.xlsx allow {"kind":"doc-part","ref":"Comparable Analysis header","part":"xl/worksheets/sheet11.xml","element":"Comparable Analysis header"} "Market Rate + Affordable Comparables" place_unknown/place_kind -> place_unknown/place_kind 
 lo-openpyxl.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
 lo-openpyxl.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
 lo-openpyxl.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
@@ -12,8 +10,6 @@ lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"G
 lo-writer.ods refuse {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"A26"} "Percy Bodine" removal_unproven/copy_differs -> removal_unproven/still_shown 
 lo-writer.ods allow {"kind":"doc-part","ref":"Default footer","part":"styles.xml","element":"Default footer"} "Page" removal_unproven/copy_differs -> ok 
 lo-writer.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
-lo-writer.xlsx allow {"kind":"doc-part","ref":"Payments header","part":"xl/worksheets/sheet1.xml","element":"Payments header"} "City of Oakland\nPage" place_unknown/place_kind -> place_unknown/place_kind 
-writer.xlsx allow {"kind":"doc-part","ref":"Payments header","part":"xl/worksheets/sheet1.xml","element":"Payments header"} "City of Oakland\nPage" place_unknown/place_kind -> place_unknown/place_kind 
 {
   'cl-test.ods same removal_unproven/still_shown': 3,
   'cl-test.ods same ok': 6,

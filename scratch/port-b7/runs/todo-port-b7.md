@@ -41,3 +41,5 @@
 - gone-read C DONE 2ad09e859: 1053 READY; waits behind 1054 (Arch: 1054 first): after6.sh 1054 1053 nedtcxjvg,n07cr9b1j
 - 09:54 Arch: both redaction units ahead of the pages; BY CONSTRUCTION: a copy holds only what was reached and judged, else left out or refused; if it needs a new design, refuse for now and tell Arch. nqse7dp1s,n0gnfpsww right after (or with them), before nh1ktdvhv. Both workers told
 - renditions-read DONE 06c616448: 1063 READY, behind 1053 (nd0ykg5xg,nkfp3k8n8)
+- office second reader DONE 1d6f05726: 1054 READY, land6.sh runs WITHOUT ids (njx2k57rv stays open). Then 1053, 1063 by after6.sh. Then merge main into sm-b7-redact-pdf/-text
+- 1054 MERGED (njx2k57rv left open)

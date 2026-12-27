@@ -1,9 +1,6 @@
 cl-test.ods refuse {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> removal_unproven/still_shown 
 cl-test.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
-corpus-nofa-implicit-intersection.xlsx refuse {"kind":"doc-part","ref":"Comparable Analysis header","part":"xl/worksheets/sheet11.xml","element":"Comparable Analysis header"} "Market Rate + Affordable Comparables" place_unknown/place_kind -> place_unknown/place_kind 
-corpus-nofa-implicit-intersection.xlsx allow {"kind":"doc-part","ref":"Comparable Analysis header","part":"xl/worksheets/sheet11.xml","element":"Comparable Analysis header"} "Market Rate + Affordable Comparables" place_unknown/place_kind -> place_unknown/place_kind 
 lo-controls.odt refuse {"kind":"doc-para","ref":"¶26","para":25} "Added by the clerkand kept." ok -> ok tracked_changes,thumbnails|tracked_changes,thumbnails
-lo-openpyxl.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Budget","cell":"G19"} "2024" ok -> ok thumbnails|thumbnails,hidden_words
 lo-openpyxl.ods allow {"kind":"doc-part","ref":"Report footer","part":"styles.xml","element":"Report footer"} "Page  /" removal_unproven/copy_differs -> ok 
 lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"G3"} "Percy Bodine" removal_unproven/copy_differs -> ok 
 lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"A26"} "Percy Bodine" removal_unproven/copy_differs -> ok 
@@ -32,9 +29,8 @@ lo-writer.ods allow {"kind":"sheet-cell","ref":"x","sheet":"Payments","cell":"A2
   'lo-controls.docx same ok': 3,
   'lo-controls.odt same ok': 2,
   'lo-controls.odt DIFF ok -> ok': 1,
-  'lo-openpyxl.ods same ok': 9,
+  'lo-openpyxl.ods same ok': 10,
   'lo-openpyxl.ods same removal_unproven/still_shown': 1,
-  'lo-openpyxl.ods DIFF ok -> ok': 1,
   'lo-openpyxl.ods DIFF removal_unproven/copy_differs -> ok': 1,
   'lo-openpyxl.xlsx same ok': 11,
   'lo-openpyxl.xlsx same removal_unproven/still_shown': 1,
