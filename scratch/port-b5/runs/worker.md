@@ -7,9 +7,12 @@ S=/tmp/claude-0/s/126628363155/scratchpad. The repository is believeinoakland/ci
 - Tests: only what your code changes, one test file at a time while you work, `pnpm check <folders>` for the changed packages once at the end (it waits its turn). What is on main passed ci: never run it again to confirm. A test is added only where it proves something nothing else does. No extra check, report or measurement.
 - Before you push, also: `pnpm exec biome check --write <changed files>`, and `pnpm check packages/edge/words` wherever a contract has a new type (it lists every type of codes, one between packages alone too: test/unmet-types.ts).
 - If you change a behavior behind an unchanged contract item, run the tests of the packages that use that item. New codes in a contract: also edge/words. Before you push: `canon package-keys --check --since origin/main`.
+- Before a pull request: `canon merged --dry-run` (see its --help) names no notice "who must act is not stated": state it on the page under docs/engineering/slices/port/owed/.
 - Commits end with these two lines:
   Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT
 - Push only your own branch, never by force. No auto-merge, no merge, no notice closed, no edit of HANDOFF.md, ARCH-HANDOFF.md or the index of rulings. What you decided, with its reason, goes into the description (pr.md in your scratch folder), worded as a ruling. A description names no known fault as left: mend it, or raise a flaw notice on the exact item for what lies elsewhere.
 - A step the permission check refuses is left alone and told of: no other way round it. Signal no process you didn't start. Wait for no ci and no other session. Put throwaway files in your scratch folder, not in the worktree.
 - Stay under 400,000 tokens: past that commit, write left.md and return. Your last message is at most 10 lines.
+- The old repository is at /home/user/neobobkrause/civicsmith-copy, read-only: its drawings are in docs/development/ux-substrate.
+- Do not subscribe to the pull request you open (subscribe_pr_activity): each notice costs the coordinator. If you did, unsubscribe.

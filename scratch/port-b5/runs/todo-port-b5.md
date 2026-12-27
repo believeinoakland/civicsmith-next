@@ -63,3 +63,13 @@
 - digest: main merged in; next: blind reading (+ remove restateReceipts & the reading of old rows: nothing installed), PR, closes nzxggwxxq,nhdgkdkcr
 - 994 READY 60123ee0a, merged.sh runs. digest: one agent reads blind, mends, opens the PR -> read-digest.md; then I read the diff and land (closes nzxggwxxq,nhdgkdkcr)
 - 992 READY 519ef7901, diff read, merged.sh runs
+- 994 MERGED (tell Arch with 992)
+- 992 MERGED, Arch told of both
+- 04:15 Items: 991, 935, 994, 992 = 980 to 983. Old repo cloned read-only at /home/user/neobobkrause/civicsmith-copy (add_repo read). SMALL JOB: the drawing of the owners' vote (docs/development/ux-substrate/screens: words-*.json, registry.json, mock-screens.js; tools/design/draw.mjs) against ui/projects as 994 built it; a difference = a flaw notice. Next free place
+- 04:16 Arch: eight notices "who must act is not stated" after my merges: n2mdsb2w4 n06cj73cr nk70vx62y n573mnqmr nn8hff2dk ngtayp8ed n3bed8cv3 njrn4sk6m: settle in one go (same small job as the drawing, NEXT FREE PLACE), and `canon merged --dry-run` before every merge must show none
+- 997 DRAFT (small3) opened
+- small3 DONE d8943e158 (997): needs blind reading, and its screens (ui/home help page + Stop; ui/intake list and page of watches) in the same unit so that a member sees it. Records+drawing job STARTED
+- lastnotes DONE c16635be3; one agent reads blind + mends -> read-lastnotes.md. Lands AFTER slices, with its slices' lines added then: projects amountRead asks factsWent({concerning: placed items}); case-checks, question-reading, understanding pass matchRemoved beside triggerRemoved; pages ui/subjects, ui/question (tell Arch for Port #25)
+- NEXT free: 997 reading + screens
+- the eight notices closed; n23eqvrck closed. Flaws nec51mt2e (ui/feed: a second voter named nowhere) and ngfq61qks (ui/projects: "Stand down as owner" takes the person out of the project instead of a vote after which they stay) found by the drawing: offered to Arch to take, as one unit
+- 997: reading+screens agent STARTED -> read997.md
