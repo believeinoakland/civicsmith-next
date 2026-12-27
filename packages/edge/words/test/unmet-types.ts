@@ -1426,7 +1426,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationInLine", "DeterminationsChanged", "EffectsOfBreach"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
