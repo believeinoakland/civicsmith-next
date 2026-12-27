@@ -5,3 +5,9 @@
 - 10:30 ARCH: for 6b-2: with 1063 comes a notice on slice/case-checks (where an archive only waits, the case waits too): port/owed/b7-renditions.md. Question qea7gb1zf raised (where a report of a fault in a list goes; meanwhile none is offered: 10a).
 - 10:32 br-10 READ BLIND (4503114ca; its mends read next by 10c's builder, §7 by 3b-3's). br-10c STARTED (from main with br-10 in: it carries the paper to main). NEXT: 3b-3.
 - 10:35 1068 (3b-2 second), 1071 (7a-0) landing by Port #27. sm-28-a STARTED: flaw n3nhg41ev in slice/filings. 7a-2 free once 1071 is in.
+- 10:42 br-11 WRITTEN (592be6e38; California's 1 to 8, as drafts under found/rule-questions/test/drafts, read by nothing that runs). Six can say 'not followed' and never 'followed': its blind reader (STARTED) weighs that, writes q.md, opens the PR.
+- 10:45 br-3c WRITTEN = 1074; blind reader STARTED (also brings substrate/standards into step). Then merge26.sh 1074, no ids (n72a0thfv stays).
+- 10:51 ARCH agreed: slice/counsel-packets, plans, plan-replies and their branches are PORT B #8's. Ours: the rebuild, then assistant, ui/ai, ui/action, ui/matter, installer. TELL ARCH when 3b-3 (before it lands too), 8a, 8b, 9b land.
+- 10:52 br-11 = 1076, read blind (many grave faults mended); SECOND blind reader STARTED; then merge26.sh 1076 (drafts, nothing reads them). Question qgd915vf8 raised on 7kx8wp (lists that can say 'not followed' and never 'followed').
+- 10:53 1071 MERGED (7a-0). NEXT place: 7a-2 (claude/br-7a2, paper claims-answers.md on claude/br-7, main's slice/docket whole); then 3b-3 once 1060 is in.
+- 10:55 br-10c WRITTEN = 1077 (paper of 10 in it); blind reader STARTED; then merge26.sh 1077 nftmv9qwm.
