@@ -9250,7 +9250,7 @@ export const SCREEN_WORDS = {
     en: "If you change where it runs, the model or how it is asked, its test no longer counts and it has to be tested again.",
   },
   "screen.test-ai.check-page": { en: "The address of the page that says so, if there is one" },
-  "screen.test-ai.check-unknown": { en: "I don't know" },
+  "screen.test-ai.check-unknown": { en: "Not sure" },
   "screen.test-ai.checks": { en: "What you know about how it treats what it is sent" },
   "screen.test-ai.checks-says": {
     en: "You can leave any of these out. An AI isn't used where your team requires a check that nobody has answered.",
@@ -9295,7 +9295,7 @@ export const SCREEN_WORDS = {
     en: "In the box named “Provider Slug”, enter a short name in small letters, such as our-ai.",
   },
   "screen.test-ai.gateway-telling": {
-    en: "You have nothing to do. Until it knows the address, no account can take a key for this AI. You can test it already.",
+    en: "You have nothing to do. Until that is done, no account can take a key for this AI. You can test it already.",
   },
   "screen.test-ai.gateway-why": { en: "Civicsmith can't do it by itself," },
   "screen.test-ai.gateway-wrong": { en: "Is this name wrong?" },
