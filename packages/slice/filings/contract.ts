@@ -98,6 +98,8 @@
 // Its text is waited for a week at most. Where it can't be read then, or is over a thousand pages or so, or this copy
 // lacks the secret that tells the passage, the document has the letter's own words alone from then on, as they are left
 // here; so too where nobody read the letter in it, or a machine alone and otherwise than it was, as in a poor scan.
+// Once every sending that names it is taken back, so that nothing was sent, the digest of what came goes too, for good
+// (`forgetAsItCame`), asked again each day that a hold on it stops that.
 //
 // Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which
 // those are, the blank is `undetermined`; one filled before that letter was recorded as sent then goes with whichever of

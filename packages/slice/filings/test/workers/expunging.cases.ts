@@ -2,19 +2,19 @@
 // package whose words stand here too.
 import assert from "node:assert/strict";
 import { passageText } from "@civicsmith/intake-text";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { asItCame, expungeDocument, removePassage } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { bundleHistory, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import { copiesEmptied, entryOf } from "@civicsmith/slice-action";
+import { copiesEmptied, entryOf, takeBackEntry } from "@civicsmith/slice-action";
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { expungeObservation, recordObservation } from "@civicsmith/slice-content";
 import { determine } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, withholdingOf } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -485,7 +485,8 @@ export const Cases = casesObject({
       const state_ = stateOf(w);
       const stopped = (hold: HoldAnswer) =>
         state_.transact(null, (tx) => {
-          const row = { document: went.document, source: one.document, outgoing: text };
+          const [{ known = null } = {}] = state_.rows(sql`SELECT known FROM ${TAKEN}`);
+          const row = { document: went.document, source: one.document, outgoing: text, known };
           value(expunge(tx, TAKEN, row, UNLAWFUL, "ann" as never, hold) as never);
           runIn(
             tx,
@@ -494,7 +495,11 @@ export const Cases = casesObject({
           return { ok: true as const, value: true };
         });
       await askHold(state_.given.store, { form: "bundle", bundle: text }, stopped);
-      await w.done("ann", expungeDocument, { document: book.document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.done("ann", expungeDocument, {
+        document: book.document,
+        ground: CONFIDENTIAL,
+        reason: "It names a child.",
+      });
       await w.settle();
       const left = `${letterhead}${note(first)} ${note(today())} For our post box.\n\nPage 1`;
       assert.ok((await words()).endsWith(left));
@@ -502,6 +507,24 @@ export const Cases = casesObject({
       const { asApproved, passageElsewhere } = await readAs(w, text);
       assert.deepEqual([asApproved, passageElsewhere], ["undetermined", []]);
       for (const gone of ["published in May", other]) assert.deepEqual(everywhere(w, gone), [], gone);
+
+      // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+      // It was never sent: what came is forgotten, once no hold on the letter stops that for the one that is confidential.
+      const comes = () => {
+        const told = asItCame(withholdingOf(w), w.whole(), went.document);
+        return told.ok ? (told.value?.came ?? null) : assert.fail(told.code);
+      };
+      w.here.hold = went.document;
+      const reason = says("It never went out.").words;
+      await w.done("ann", takeBackEntry, { entry: String(sent?.entry), reason });
+      await w.pass(1000);
+      const isStopped = comes() === came;
+      w.here.hold = false;
+      await w.pass(1000);
+      assert.deepEqual([isStopped, comes() === came], [true, true], "asked again a day later");
+      await w.pass(DAY);
+      assert.equal(comes(), null);
+      assert.ok((await words()).endsWith(left));
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -560,30 +583,74 @@ export const Cases = casesObject({
         await send(w, text, 1, went.document);
         return went.document;
       };
-      // A copy says by such brackets what a machine had read in the file that it stands for.
-      const scan = `What you did last year: ${PASSAGE} The harb0ur b00k sh0ws n0ne. Please answer us in writing.`;
-      const letters = [
-        await sent(PIXEL, "letter.png"),
-        await sent(`Port Ellery Watch\n\n[Read by a machine:]\n${scan}\n[End of what a machine read.]`, "letter.txt"),
-      ];
+      const letters = [await sent(PIXEL, "letter.png"), await sent("Port Ellery Watch", "letter.txt")];
       const left = async (document: string) => {
         const whole = { kind: "document", ref: "document" } as const;
         const read = value(passageText(textKeepingOf(w), await w.as("ann"), id(document), whole));
         return read.parts.map((part) => part.text).join("\n\n");
       };
       const note = `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
-      const expunged = async (document: string) => {
+      const expunged = async (document: string, before = async () => {}) => {
         await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+        await before();
         await w.settle();
         return Promise.all(letters.map(left));
       };
-      const [picture = "", first = ""] = await expunged(one.document);
+      // The copy that stands for a scan says what a machine had read in it.
+      const scanned = async () => {
+        const read = [
+          ...["Port Ellery Watch\n\n", { machineRead: "What you did last year:" }, { of: id(one.document) }],
+          { machineRead: "The harb0ur b00k sh0ws n0ne. Please answer us in writing." },
+        ];
+        const going = { document: id(letters[1] ?? "") as never, words: read };
+        value(await removePassage(withholdingOf(w), await w.as("ann"), going));
+      };
+      const [picture = "", first = ""] = await expunged(one.document, scanned);
       assert.ok(picture.endsWith(`\n\nWhat you did last year: ${note} ${other} Please answer us in writing.`), picture);
       assert.ok(first.includes("The harb0ur b00k"), first);
       const [, second = ""] = await expunged(book.document);
       const own = `Port Ellery Watch\n\nWhat you did last year: ${note} ${note} Please answer us in writing.`;
       assert.ok(second.endsWith(own), second);
     },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what is known only later to be of a document gone already goes from what was sent in its turn": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const requires = await passage(w, one.document, 0);
+    const resting = async (shownBy: readonly object[]) => {
+      const { determination } = await w.done("ann", determine, judging(one, shownBy, requires));
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      return opened(w, one.office, { rests, tier: "file_freely" });
+    };
+    const first = await prepare(w, await resting([requires]), "What you must do: {{act}}");
+    await approve(w, first.text);
+    const must = (await readAs(w, first.text)).blanks[0]?.value ?? assert.fail("nothing was filled in");
+    const before = await bring(w, `Port Ellery Watch\n\n${must}`);
+    const both = [await passage(w, one.document, 1), await passage(w, before.document, 1)];
+    const second = await prepare(w, await resting(both), "We wrote: {{act}} Bye.");
+    await approve(w, second.text);
+    const went = await bring(w, `We wrote: ${PASSAGE} ${must} Bye.\n\nSigned: Ann`);
+    await send(w, second.text, 1, went.document);
+    const words = async () => {
+      const whole = { kind: "document", ref: "document" } as const;
+      const read = value(passageText(textKeepingOf(w), await w.as("ann"), went.document, whole));
+      return read.parts.map((part) => part.text).join("\n\n");
+    };
+    const note = () => `[A passage was removed here on ${at(w.clock.now()).slice(0, 10)}.]`;
+    const ending = (...said: string[]) => `We wrote: ${said.join(" ")} Bye.\n\nSigned: Ann`;
+    await w.done("ann", expungeDocument, { document: one.document, ground: UNLAWFUL, reason: "It names a child." });
+    await w.settle();
+    const earlier = note();
+    assert.ok((await words()).endsWith(ending(earlier, must)), await words());
+    await w.pass(DAY);
+    await send(w, first.text, 1, before.document);
+    await w.settle();
+    assert.ok((await words()).endsWith(ending(earlier, note())), await words());
+  },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   "words out of a letter that was recorded as sent only later go from what was sent with them, though it can't be told whose they are":
