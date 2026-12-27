@@ -59,9 +59,7 @@ function ruleWords(state: State, within: CallContext | null, { project, norm, po
   if (!held.ok) return null;
   const at = portion === null ? null : portionOf(norms, whole(), norm, portion as PortionPath);
   if (at !== null && !at.ok) return null;
-  const passages = (at === null ? held.value.passages : [at.value.passage]) as unknown as readonly Passage<
-    Id<string>
-  >[];
+  const passages = (at === null ? held.value.passages.map(({ passage }) => passage) : [at.value.passage]) as readonly Passage<Id<string>>[];
   if (
     passages.length === 0 ||
     !allCount(

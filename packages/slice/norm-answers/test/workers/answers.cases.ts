@@ -1,0 +1,160 @@
+// What the evidence shows of an act and a norm, as papers are laid before the questions of its list, left out of them and
+// removed; what is stated of it; and what a member asks for where something is missing.
+import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
+import {
+  askForMissing,
+  leaveOut,
+  NORM_ANSWERS_PACKAGE,
+  normAnswersChangedAfter,
+  normStatement,
+  normsHeld,
+  readBeforeLaying,
+} from "../../contract.ts";
+import { begun, contract, eventAlso, laid, laying, type Of, questionOf, read } from "./support.ts";
+import { answersOf, world } from "./world.ts";
+
+const told = (w: Parameters<typeof answersOf>[0]) => normAnswersChangedAfter(answersOf(w), null, 100).changes;
+const says = (words: string) => ({ words, drafted: null });
+const leaving = (of: Of, question: string, what: object, why: string, words = "It says so itself.") =>
+  ({ ...of, question, what, why, says: says(words), shownBy: [] }) as never;
+
+export const Cases = casesObject({
+  // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+  "a contract below the limit is laid, the norm asked nothing of it, and the statement gives what that rests on": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, contract: paper, adoption } = await begun(w, contract("£48,000"));
+    const before = await read(w, of);
+    assert.equal(before.reads, "undetermined");
+    assert.deepEqual(questionOf(before, "over_limit")?.unread, [paper]);
+    const lays = await laying(w, paper, "signed_contract", 1, [0]);
+    const tried = await w.done("ann", readBeforeLaying, { ...of, question: "over_limit", lays });
+    assert.equal(tried.outcome, "asked_nothing");
+    assert.deepEqual(told(w), []);
+    const { norm } = await laid(w, of, "over_limit", lays);
+    assert.equal(questionOf(norm, "over_limit")?.reads?.reads, "no");
+    assert.equal(norm.reads, "asked_nothing");
+    assert.deepEqual(
+      told(w).map(({ did, by }) => [did, by]),
+      [["answered", "ann"]],
+    );
+    const ann = await w.as("ann");
+    const inside = normStatement(answersOf(w), ann, of, null);
+    assert.equal(inside.ok, true);
+    assert.deepEqual(inside.ok && [inside.value.states.worked.states.is, inside.value.states.actShownBy[0]?.words], [
+      "asked_nothing",
+      "Signed on 3 March 2026.",
+    ]);
+    // The mark stands through a firing that changed nothing.
+    const [held] = normsHeld(answersOf(w), [of], null);
+    await w.pass(25 * 60 * 60 * 1000);
+    assert.deepEqual(normsHeld(answersOf(w), [of], null), [held]);
+    assert.equal(inside.ok && inside.value.mark, held?.mark);
+    // The contract is unread for whether the other party is a public body: nothing goes out until it is laid there too.
+    const out = (kept: string | null) => normStatement(answersOf(w), ann, of, (document) => document !== kept);
+    const unread = out(null);
+    assert.equal(unread.ok ? "stated" : unread.code, "not_publishable");
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    assert.equal(out(null).ok, true);
+    assert.equal(out(adoption).ok, false, "whether the norm binds rests on a paper that may not go");
+    assert.equal(out(paper).ok, false);
+  },
+
+  // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+  "a contract over the limit, with the clerk's own word that no vote was taken, is not followed": async (state, env) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w);
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    const { document } = await capture(
+      w,
+      "https://minutes.port-ellery.example/entry/7",
+      "10 March 2026.\n\nI certify that no vote was taken.\n\nI certify that no emergency order was made.",
+    );
+    const keeper = async (question: string, para: number) => {
+      const lays = await laying(w, document, "clerks_certificate", para, [para]);
+      const dated = await passage(w, document, 0);
+      return (await laid(w, of, question, { ...lays, lays: "keeper", of: { ...lays.of, dated } } as never)).norm;
+    };
+    assert.equal((await keeper("approved_first", 1)).reads, "undetermined");
+    const norm = await keeper("named_in_order", 2);
+    assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
+    assert.equal(normsHeld(answersOf(w), [of], null)[0]?.wasBroken, true);
+  },
+
+  // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+  "a paper is left out for what the copy can look into, and never where what is asked stands in it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    const { norm } = await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    const [first] = questionOf(norm, "over_limit")?.laid ?? [];
+    const what = { laid: first?.laid };
+    const refused = (question: string, of_: object, why: string, words?: string) =>
+      w.refused("ann", leaveOut, leaving(of, question, of_, why, words));
+    assert.equal(await refused("over_limit", what, "says_nothing"), "reads_there");
+    assert.equal(await refused("over_limit", what, "other_kind"), "reads_there");
+    assert.equal(await refused("over_limit", what, "another_act"), "reads_there", "it dates the act");
+    assert.equal(await refused("over_limit", { document: paper }, "other_kind"), "nothing_to_leave_out");
+    // A second paper that attests the act and says nothing of a price.
+    const { document: note } = await bring(w, "The signed page was filed on 3 March 2026.");
+    await eventAlso(w, of.event, note, "2026-03-03");
+    const waits = await read(w, of);
+    assert.deepEqual([waits.reads, questionOf(waits, "over_limit")?.unread], ["undetermined", [note]]);
+    const accusing = "The council violated the bylaw.";
+    assert.equal(await refused("over_limit", { document: note }, "says_nothing", accusing), "words_accuse");
+    const left = await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
+    const [out] = questionOf(left.norm, "over_limit")?.leftOut ?? [];
+    assert.deepEqual([left.norm.reads, out?.checked, out?.says.words], ["asked_nothing", true, "It says so itself."]);
+    assert.deepEqual(
+      left.norm.had.map(({ outcome }) => outcome),
+      ["undetermined", "asked_nothing"],
+    );
+  },
+
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "what is removed for good gives no outcome, nor does a fresh copy of what is left": async (state, env) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    const { document: amendment } = await bring(w, "Signed again.\n\nThe total price is £72,000.");
+    const { norm } = await laid(w, of, "over_limit", await laying(w, amendment, "signed_contract", 1, [0]));
+    assert.equal(norm.reads, "undetermined");
+    await w.done("ann", expungeDocument, {
+      document: amendment,
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It may not be held.",
+    } as never);
+    const gone = await read(w, of);
+    assert.equal(gone.reads, "undetermined");
+    assert.equal(questionOf(gone, "over_limit")?.reads?.why.includes("evidence_removed"), true);
+    await w.settle();
+    const { document: copy } = await bring(w, `${contract("£48,000")} `);
+    const again = await laid(w, of, "over_limit", await laying(w, copy, "signed_contract", 1, [0]));
+    assert.equal(again.norm.reads, "undetermined");
+    assert.equal(again.norm.removedSince, 1);
+    assert.deepEqual(w.keeps(NORM_ANSWERS_PACKAGE, "72,000"), []);
+    const { document: other } = await bring(w, "Signed on 3 March 2026 in the mayor's room.\n\nThe total price is £48,000.");
+    const ended = await laid(w, of, "over_limit", await laying(w, other, "signed_contract", 1, [0]));
+    assert.equal(ended.norm.reads, "asked_nothing");
+  },
+
+  // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+  "a question of the team's is asked for one thing missing, and for nothing that isn't": async (state, env) => {
+    const w = world(state, env);
+    const { of } = await begun(w);
+    const by = { ask: says("Where is the signed contract?"), acknowledged: [] };
+    const asked = await w.done("ann", askForMissing, { ...of, needs: { question: "over_limit" }, by });
+    assert.deepEqual(asked.norm.asked, [{ needs: { question: "over_limit" }, question: asked.question }]);
+    assert.equal(await w.refused("ann", askForMissing, { ...of, needs: "binds", by }), "nothing_missing");
+    assert.equal(await w.refused("dee", askForMissing, { ...of, needs: "binds", by }), "not_a_participant");
+  },
+});

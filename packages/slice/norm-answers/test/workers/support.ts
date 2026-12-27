@@ -1,0 +1,88 @@
+// What the cases do again and again: the bylaw on contracts, in force and binding on the city; the signing of a contract,
+// dated by a paper; and the papers laid before the questions of its list.
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { attest, holdEventFound } from "@civicsmith/substrate-time";
+import { TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
+import { lay, readNormAnswers } from "../../contract.ts";
+
+const ZONE = "America/Halifax";
+export const day = (written: string) => ({ value: written, precision: "day", zone: ZONE });
+/** The words of the bylaw on contracts, letter for letter. */
+const BYLAW =
+  "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.";
+/** A contract, whose first paragraph gives its day, the second its price, the third with whom it is. */
+export const contract = (price: string, supplier = "The Supplier is a private company.") =>
+  `Signed on 3 March 2026.\n\nThe total price is ${price}.\n\n${supplier}`;
+
+/** An event that the first paragraph of a paper states, on the day it gives. */
+export async function eventOn(w: World, document: string, date: string): Promise<string> {
+  const its = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage: its, directness: "direct", where: null, concerns: [] },
+    within: null,
+    date: { passage: its, kind: "meeting", value: day(date), method: "read" },
+  } as never);
+  return String(id);
+}
+/** Another paper whose first paragraph attests an event held, on the day it gives. */
+export async function eventAlso(w: World, event: string, document: string, date: string): Promise<void> {
+  const its = { document, extent: paragraph(0) };
+  const dated = { passage: its, kind: "meeting", value: day(date), method: "read" };
+  await w.done("ann", attest, { event, attestation: { passage: its, directness: "direct", date: dated } } as never);
+}
+/** The city as an office, the bylaw in force and adopted by it, and the signing of a contract that a paper dates. */
+export async function begun(w: World, paper: string = contract("£72,000")) {
+  const office = await entity(w, "office", "City of Port Ellery");
+  const { document: text } = await bring(w, BYLAW);
+  const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
+  const adopted = await eventOn(w, adoption, "2019-05-01");
+  const cites = { document: text, extent: paragraph(0) };
+  const bound = (date: string) => ({ stated: true, date: day(date), cites });
+  const { id: norm } = await w.done("ann", declareNorm, {
+    citation: "P.E.B.L. § 21",
+    kind: "policy",
+    issuer: { name: "The Selectboard" },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: bound("2019-05-01"), end: bound("2027-12-31") },
+    basis: null,
+    supersedes: null,
+    reason: "The city measures itself by it.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: null,
+  } as never);
+  await w.done("ann", recordAdoption, {
+    norm,
+    body: office,
+    cites: { document: adoption, extent: paragraph(0) },
+    act: { event: adopted },
+    from: { event: adopted },
+    detail: null,
+    reason: "The minutes say so.",
+  } as never);
+  const { document } = await bring(w, paper);
+  const event = await eventOn(w, document, "2026-03-03");
+  const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
+  return { of, contract: document as string, text: text as string, adoption: adoption as string };
+}
+export type Of = Awaited<ReturnType<typeof begun>>["of"];
+/** A passage of a document as it is laid. */
+export const laying = async (w: World, document: string, as: string, para: number, marks: readonly number[] = []) => ({
+  lays: "passage" as const,
+  of: { document, as, marks: await Promise.all(marks.map((one) => passage(w, document, one))), dated: null },
+  shows: await passage(w, document, para),
+  day: null,
+  votes: null,
+});
+export type Lays = Awaited<ReturnType<typeof laying>>;
+export const laid = (w: World, of: Of, question: string, lays: Lays, who: Who = "ann") =>
+  w.done(who, lay, { ...of, question, lays, drafted: null });
+export const read = async (w: World, of: Of, who: Who = "ann") => (await w.done(who, readNormAnswers, of)).norm;
+/** The reading of one question. */
+export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
+  norm.answers.find((one) => one.question === question);

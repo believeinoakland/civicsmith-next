@@ -31,11 +31,16 @@ const minuteBook = {
     holds: ["calendar of sittings"],
     fromBody: true,
   },
+  yearly: true,
   each: minutes,
   from: { the: "before", count: 9, unit: "years", of: { the: "act" } },
   terms: [
     { term: "other_party", calls: "the other party's name", needed: true, most: 4 },
     { term: "contract_number", calls: "the contract's number", needed: true, most: 2 },
+  ],
+  samples: [
+    { term: "other_party", words: "Item 7: contract 24-118 with Dray and Sons.", as: "Dray and Sons" },
+    { term: "contract_number", words: "Item 7: contract 24-118 with Dray and Sons.", as: "24-118" },
   ],
 };
 const certificate = {
@@ -149,9 +154,10 @@ export const contractsOver50000: ListData = {
         notKnown: "Whether the Selectboard approved the contract before it was signed is not known.",
       },
       samples: [
-        { words: "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0.", reads: "yes" },
+        { words: "Item 7: contract with Dray and Sons, approved, 5 votes to 0.", reads: "yes" },
+        { words: "Item 7: contract with Dray and Sons for the quay, approved, 5 votes to 0.", reads: null },
         { words: "Consent calendar, items 3 to 9: adopted, 5 votes to 0.", reads: "yes" },
-        { words: "Item 7: contract with Dray and Sons for the quay, rejected, 2 votes to 3.", reads: "no" },
+        { words: "Item 7: contract with Dray and Sons, rejected, 2 votes to 3.", reads: "no" },
         { words: "Item 7: the contract with Dray and Sons was not approved.", reads: "no" },
         { words: "Consent calendar, item 7: contract with Dray and Sons for the quay.", reads: null },
       ],
@@ -165,7 +171,7 @@ export const contractsOver50000: ListData = {
       takes: {
         kind: "done",
         words: ["emergency order"],
-        undoneBy: ["revoked", "revokes", "no emergency order"],
+        undoneBy: ["emergency order was revoked", "revoked", "revokes", "no emergency order"],
         once: false,
         test: beforeSigning,
         absence: {
@@ -194,9 +200,9 @@ export const contractsOver50000: ListData = {
         notKnown: "Whether an emergency order named the contract before it was signed is not known.",
       },
       samples: [
-        { words: "Emergency Order 4: the contract with Dray and Sons for the quay.", reads: "yes" },
-        { words: "The order naming Dray and Sons was revoked.", reads: "no" },
-        { words: "No emergency order was made for Dray and Sons.", reads: "no" },
+        { words: "Emergency Order 4: the contract with Dray and Sons.", reads: "yes" },
+        { words: "The emergency order was revoked.", reads: "no" },
+        { words: "No emergency order was made.", reads: "no" },
         { words: "The contract with Dray and Sons was urgent.", reads: null },
       ],
     },
@@ -217,7 +223,7 @@ export const contractsOver50000: ListData = {
         notKnown: "Whether the other party is a public body is not known.",
       },
       samples: [
-        { words: "The Supplier is a public body of Marlow County.", reads: "yes" },
+        { words: "The Supplier is a public body.", reads: "yes" },
         { words: "The Supplier is a private company.", reads: "no" },
         { words: "The Supplier is Dray and Sons.", reads: null },
       ],

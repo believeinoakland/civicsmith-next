@@ -60,9 +60,13 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
 
 // ---- whether two workings read alike ----
 
-/** What was read, less the words themselves, which another document puts otherwise. */
-const valueOf = (value: ValueRead | null): JsonValue =>
-  value === null ? null : "words" in value ? "words" : (value as unknown as JsonValue);
+/** What was read, less the words themselves and how an amount is written, which another document puts otherwise. */
+function valueOf(value: ValueRead | null): JsonValue {
+  if (value === null || "words" in value) return value === null ? null : "words";
+  if (!("figure" in value)) return value as unknown as JsonValue;
+  const { asRead: _, ...amount } = value.figure as unknown as Readonly<Record<string, JsonValue>>;
+  return amount;
+}
 /** How a question reads: which way, by which amounts and days, for which reasons, and by which days of a record missing;
  *  never by which document. */
 const readingOf = ({ reads, why, missing, shown }: QuestionRead): string =>

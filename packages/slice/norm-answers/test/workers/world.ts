@@ -1,0 +1,64 @@
+// The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The lists and
+// the calendar are those of Port Ellery, the made-up place of tests.
+import { combine, get } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { world as begin, starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { capturingOf } from "@civicsmith/world/intake-capture";
+import { contentsOf } from "@civicsmith/world/slice-content";
+import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { entitiesOf } from "@civicsmith/world/substrate-entities";
+import { organisationsOf } from "@civicsmith/world/substrate-organisations";
+import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
+import { timeOf } from "@civicsmith/world/substrate-time";
+import { stancesOf } from "@civicsmith/world-stances";
+import { importingOf } from "@civicsmith/world-stances/reevaluating";
+import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "../../contract.ts";
+
+/** A place's own profile, as shipped. */
+const shipped: PlaceGiven["shipped"] = (place) => {
+  const profile = get(place as never);
+  const combined = profile === null ? null : combine([profile]);
+  return combined?.ok === true
+    ? { place: combined as never, sha256: sha256(canonicalJson(profile as unknown as JsonValue)) }
+    : null;
+};
+export const answersOf = starter("slice-norm-answers", (w) => {
+  const own = w.holds(NORM_ANSWERS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startNormAnswers({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(),
+      scheduler: own.scheduler,
+      opener: openerOf(w, NORM_ANSWERS_PACKAGE.name),
+      inquiries: inquiriesOf(w),
+      stances: stancesOf(w),
+      importing: importingOf(w),
+      contents: contentsOf(w),
+      text: textKeepingOf(w),
+      capturing: capturingOf(w),
+      norms: normsOf(w),
+      bindings: bindingsOf(w),
+      time: timeOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: authority.contribute,
+      joined: authority.joined,
+      jurisdiction: () => w.jurisdiction(),
+      view: () => w.jurisdiction().view,
+      place: { shipped, corrected: () => [] },
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
+export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
+  const w = begin(state, env, given);
+  answersOf(w);
+  return w;
+}
