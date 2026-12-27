@@ -1194,8 +1194,8 @@ export const staleSince: (
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
 > = handle.staleSince;
-/** Takes a calculation, and answers at once what the call is told went of it, each letter once: as `Calculation` tells
- *  it, or `staleSince` of one that went itself. */
+/** Takes a calculation, and answers what the call is told went of it, each letter once: as `Calculation` tells
+ *  it, or `staleSince` of one that went. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const calculationRemoved: (analysis: Analysis, ctx: CallContext, of: string) => readonly RemovedNote[] =
   handle.calculationRemoved;
