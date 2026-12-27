@@ -305,17 +305,28 @@ test("5. the comment on a grand jury's report", () => {
     says("responder_bound", "founding_law", "The council is the governing body of the city."),
     says("governing_body", "founding_law", "The council is the governing body of the city."),
     says("submitted", "stamped_report", "Filed 22 June 2026"),
-    says("own_comment", "resolution", "The City Council approved this response."),
+    says("own_comment", "resolution", "On 15 September 2026 the City Council approved this response."),
     notSuspended,
   ];
   const of = (...answers: rq.AnswerGiven[]) =>
     stated(list, "2026-06-22", [...report.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
   const response = (day: string) => says("commented_in_90", "courts_receipt", `Response received ${day}`);
-  assert.equal(of(response("18 September 2026")), "followed");
+  // In time and the Council's own; whether it speaks of each finding the form can't ask.
+  assert.deepEqual(of(response("18 September 2026")), ["on_each_finding"]);
+  // Approved only after the 90 days.
+  const later = says("own_comment", "resolution", "On 6 October 2026 the City Council approved this response.");
+  assert.deepEqual(of(response("18 September 2026"), later), ["own_comment", "on_each_finding"]);
+  // A letter's own day doesn't show that it went.
+  const letter = says(
+    "commented_in_90",
+    "letter_to_the_judge",
+    "Response to the grand jury's final report, 18 September 2026",
+  );
+  assert.deepEqual(of(letter), ["commented_in_90", "on_each_finding"]);
   // The 90th day is Sunday 20 September; whether the last day moves to the Monday is tried both ways.
-  assert.deepEqual(of(response("21 September 2026")), ["commented_in_90"]);
+  assert.deepEqual(of(response("21 September 2026")), ["commented_in_90", "on_each_finding"]);
   // Late: a second one it may be, until the clerk of the court says that none came before.
-  assert.deepEqual(of(response("9 October 2026")), ["commented_in_90"]);
+  assert.deepEqual(of(response("9 October 2026")), ["commented_in_90", "on_each_finding"]);
   const none = keeper(
     "commented_in_90",
     "courts_answer",
@@ -325,7 +336,12 @@ test("5. the comment on a grand jury's report", () => {
   assert.equal(of(none), "not_followed");
   // Only the day of publication is known.
   const published = says("submitted", "publication", "Filed 29 June 2026");
-  assert.deepEqual(of(published, response("25 September 2026")), ["commented_in_90", "suspended"]);
+  assert.deepEqual(of(published, response("25 September 2026")), [
+    "commented_in_90",
+    "own_comment",
+    "on_each_finding",
+    "suspended",
+  ]);
   assert.equal(of(none, says("final_report", "report", "Request for Documents")), "asked_nothing");
 });
 

@@ -84,7 +84,8 @@ const commented = (question: string, asks: string, words: string, days: number) 
         }),
       },
     ),
-    [paper(RECEIPT), paper(LETTER)],
+    // A letter bears the day it was written: by itself it doesn't show that it went, or when.
+    [paper(RECEIPT), paper(LETTER, { alone: false })],
     [
       "The comment went to the presiding judge on {{day}}. The last day was {{than}}.",
       "The record shows no comment to the presiding judge by {{than}}.",
@@ -163,18 +164,20 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
       named(
         [...BODIES, ...OFFICERS].flatMap((who) => [
           `responses required from the ${who}`,
-          `responses requested from the ${who}`,
           `the ${who} is required to respond`,
-          `the ${who} is requested to respond`,
         ]),
       ),
       [paper(REPORT)],
       [
-        "The report asks this body or officer to respond.",
-        "The report doesn't ask this body or officer to respond.",
-        "Whether the report asks this body or officer to respond is not known.",
+        "The report requires this body or officer to respond.",
+        "The report doesn't require this body or officer to respond.",
+        "Whether the report requires this body or officer to respond is not known.",
       ],
-      [yes("Responses required from the City Council"), nothing("The jury thanks the city.")],
+      [
+        yes("Responses required from the City Council"),
+        // Some juries ask so of one whom the sentence doesn't bind.
+        nothing("Responses requested from the City Council"),
+      ],
     ),
     // 5.3. An agency head is neither of the two, and the drafts leave open what binds one: so the first of these two
     // questions knows no "no", and an outcome waits for its yes.
@@ -244,19 +247,31 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
     // 5.6
     asked(
       "own_comment",
-      "If the responder is a governing body: is the comment that body's own?",
+      "If the responder is a governing body: had that body made the comment its own within the 90 days?",
       [rule("the governing body of the public agency shall comment")],
-      done([
-        ...BODIES.map((who) => `the ${who} approved this response`),
-        "approved the response to the grand jury's final report",
-      ]),
+      done(
+        [
+          ...BODIES.map((who) => `the ${who} approved this response`),
+          "approved the response to the grand jury's final report",
+        ],
+        { test: { stands: "on_or_before", than: within(90) } },
+      ),
       [paper(plain("resolution", "the body's resolution that approves the comment")), paper(MINUTES), paper(LETTER)],
       [
-        "The body approved the comment.",
+        "The body approved the comment on {{day}}.",
         "The body didn't approve the comment.",
         "Whether the comment is the body's own is not known.",
       ],
       [yes("The City Council approved this response.")],
+    ),
+    // What the comment says, on which the draft says nothing.
+    open(
+      "on_each_finding",
+      "Does the comment speak of each finding and recommendation on what is under the responder's control?",
+      [rule("on the findings and recommendations pertaining to matters under the control of the governing body")],
+      "form",
+      ["every finding and recommendation of the report held against what the comment says"],
+      "Whether the comment speaks of each finding and recommendation is not asked here.",
     ),
     // The sentence's other duty of a county officer, on which the draft says nothing.
     open(
@@ -271,9 +286,12 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
     s1.question,
   ],
   covers: all(is("final_report"), is("directed"), is("responder_bound")),
-  kept: any(
-    all(is("governing_body"), is("commented_in_90"), is("own_comment")),
-    all(not(is("governing_body")), is("commented_in_60"), is("officers_copy")),
+  kept: all(
+    any(
+      all(is("governing_body"), is("commented_in_90"), is("own_comment")),
+      all(not(is("governing_body")), is("commented_in_60"), is("officers_copy")),
+    ),
+    is("on_each_finding"),
   ),
   excepted: [
     {
@@ -294,13 +312,13 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
       ["(c) No later than 90 days", { by: ["submitted", "final_report", "commented_in_90"] }],
       [
         "the governing body of the public agency shall comment",
-        { by: ["responder_bound", "governing_body", "own_comment", "directed"] },
+        { by: ["responder_bound", "governing_body", "own_comment", "directed", "on_each_finding"] },
       ],
       ["and every elected county officer", { by: ["responder_bound", "governing_body", "commented_in_60"] }],
       ["with an information copy", { by: ["officers_copy"] }],
       [
         "on the findings and recommendations pertaining to matters under the control of that county officer",
-        { by: ["directed"] },
+        { by: ["directed", "on_each_finding"] },
       ],
     ]),
     ...parts({ law: SHORT }, SHORT_JURY, [
@@ -311,9 +329,9 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
   ],
   examples: [
     {
-      says: "A report on the City's sewers stamped on 22 June 2026 asks the City Council to respond; the Council's own letter is stamped 18 September, and the last day is Monday 21 September.",
+      says: "A report on the City's sewers stamped on 22 June 2026 asks the City Council to respond; the Council's own letter is stamped 18 September, and the last day is Monday 21 September. Whether it speaks of each finding is not asked here.",
       reads: ordinary,
-      comes: "followed",
+      comes: "undetermined",
     },
     {
       says: "The letter is stamped 9 October; the clerk of the court answers that none came by 21 September.",
