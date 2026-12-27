@@ -24,7 +24,7 @@ import { dutiesOutside, OBLIGATION_ID, obligationRests } from "@civicsmith/subst
 import type { BindingKey, Column, ColumnRole, Datasets, DatasetsUnderHold, TableKey } from "../contract.ts";
 import { declarationsOf, isRead, isReadSeen, usesOf } from "./datasets.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
-import { areMarked, keepEditionMarks } from "./editions.ts";
+import { keepEditionMarks } from "./editions.ts";
 import { crosswalksOf, type Roles } from "./ingest.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { must } from "./outcome.ts";
@@ -133,9 +133,7 @@ function heldOf(state: DatasetsState, tx: Transaction, ctx: CallContext, asked: 
     const uses = read.filter((row) => row.document === null).map((row) => Number(row.seq));
     const list = listOf.went(went.document, went.went === "file" ? went.until : null);
     if (heldList(state, list).length === 0) holdList(tx, list, uses);
-    // What only a file's going left goes with the letter itself.
-    const marked = went.went === "document" && areMarked(state, [...numbersOf(read)]);
-    return marked || read.some(isWhole) || isLeft(state, ctx, went);
+    return read.some(isWhole) || isLeft(state, ctx, went);
   });
 }
 
@@ -416,7 +414,7 @@ function takeWords(state: DatasetsState, tx: Transaction, ctx: CallContext, gone
     took(tx, MONEY_BINDING, { document, declaration }, gone);
   for (const { write_order: _, ...row } of adopted)
     must(append(tx, MONEY_BINDING, { ...row, roles: "{}" } as Row), "an adoption without its roles");
-  keepEditionMarks(state, tx, gone.went, declarations);
+  keepEditionMarks(state, tx, declarations);
   keepRosterNotes(state, tx, declarations);
   runIn(
     tx,

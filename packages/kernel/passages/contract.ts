@@ -46,6 +46,7 @@ import {
   keepRemovedNote as keepRemovedNoteImpl,
   registerWentReader as registerWentReaderImpl,
   removedNotes as removedNotesImpl,
+  wentAt as wentAtImpl,
 } from "./src/notes.ts";
 import {
   documentOutside as documentOutsideImpl,
@@ -353,8 +354,9 @@ export type ExpungedTables = {
 };
 
 /** Declares the four tables, named `deletions_read`, `gone_document`, `gave_way` and `removed_note`. The package takes
- *  them among its own tables, the last two only where it states `files` as `true` (`OnceExpunged`), and
- *  states in its readings (`OwnerReadings` of `kernel/store`) that `gone` and `notes` say nothing. */
+ *  them among its own tables, `gave_way` only where it states `files` as `true` (`OnceExpunged`) and `removed_note` only
+ *  where it keeps notes, and states in its readings (`OwnerReadings` of `kernel/store`) that `gone` and `notes` say
+ *  nothing. */
 export const declareExpungedTables: () => ExpungedTables = declareExpungedTablesImpl;
 
 /** A document that is held no more, all that was read out of it to go. */
@@ -470,6 +472,16 @@ export const whenExpunged: (given: OnceExpunged) => ConsumerSpec = whenExpungedI
 
 // ---- what is told where something went ----
 
+/** Takes a package's hold and a document, and answers each instant at which what was read in it went: those at which a
+ *  file of it gave way, oldest first (`originalsGone` of `kernel/record`), and last, where the document is expunged
+ *  whole, that at which it went itself (`expungedAt`). None for one that stands with its first file; and of one purged
+ *  since only those of its files, which nobody is told. The document's own takes everything read in it that no file
+ *  took, a row dated a moment past it too, since a package may date a row ahead of its clock: whoever compares times
+ *  lets the last of a document that is gone take whatever none before it did. For what is told where something went, and
+ *  for nothing else: when a row is dated, and what counts still, go by the files. Internal: it applies no sight. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const wentAt: (hold: RecordHold, document: Id<string>) => readonly Instant[] = wentAtImpl;
+
 /** Something a package read, as its row says: the documents it was read in, each of which a call must see to see it; what
  *  else it takes to see it, all of it needed, none in most (`seenBy`): a document that only decides who may see it, its
  *  project, the other side of a join; and when it was read, which is when the row was made. Each is the id of a scope or
@@ -487,9 +499,10 @@ export type ReadThen = {
 export type NotePlace = { readonly of: Id<string>; readonly field: string };
 
 /** A field as its package holds it: whether it has room for one thing or for several, and what would stand in it were no
- *  file ever to give way, the rows that `passageStands` hides and those the call may not see among the rest: the package
- *  says of each what it takes to see it, and leaves none out, but of `several` those read in no document of which a file
- *  ever gave way (`bundlesGaveWay` of `kernel/record`), which tell nothing. `about` says what the note would stand on: `party`, a
+ *  file ever to give way and no document to go, the rows that `passageStands` hides, those of a document that is gone and
+ *  those the call may not see among the rest: the package says of each what it takes to see it, and leaves none out, but
+ *  of `several` those read in no document that went or of which a file ever gave way (`bundlesGaveWay` of
+ *  `kernel/record`), which tell nothing. `about` says what the note would stand on: `party`, a
  *  person or an organisation, as on a contract's party, an entity's page or a tie, where what went is told as
  *  `WentReader` lets it; or `other`, all else, as a law, a proceeding or a contract itself. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -517,30 +530,33 @@ export type WentReaderRegistered = "went_reader_registered";
 export const registerWentReader: (record: RecordKernel, reader: WentReader) => Outcome<true, WentReaderRegistered> =
   registerWentReaderImpl;
 
-/** What is told where something read went: that it was read in this document, a letter that stays, a passage of which
- *  was removed; and the day, `YYYY-MM-DD` by UTC, which the letter's own history gives too (`VersionReplaced`). Nothing
- *  says what it was, how much, on what ground, or that another document had to do with it. `went` tells this apart from
- *  what may come to be told of a document that is itself expunged. */
+/** What is told where something read went. `passage`: it was read in this document, a letter that stays, a passage of
+ *  which was removed, on this day, which the letter's own history gives too (`VersionReplaced`). `document`: it was read in
+ *  this document, which was itself removed on this day, as its history tells whoever could see it; whatever went with a
+ *  file of it before is told so too. The day is `YYYY-MM-DD` by UTC. Nothing says what it was, how much, on what ground, by
+ *  whom, that the document was limited, or that another had to do with it. A document that is gone is told by its id alone
+ *  and has no page: whoever shows the note gives it no name and no link. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export type RemovedNote = { readonly went: "passage"; readonly document: Id<string>; readonly on: string };
+export type RemovedNote = { readonly went: "passage" | "document"; readonly document: Id<string>; readonly on: string };
 
 /** What a package gives to keep and read its notes, as it gives it to `whenExpunged`; and `sees`, the reader by which it
  *  judges whether a call sees what a thing of its own needs, given one id of `seenBy`, which it answers `false` for one
- *  it can't tell of any more. Without it `heldAndVisible` of `kernel/record` judges them, which sees no id that it
+ *  it can't tell of any more; of a document that is gone it is asked, and `expungedSeen` of `kernel/record` beside it. Without it `heldAndVisible` of `kernel/record` judges them, which sees no id that it
  *  doesn't know. */
 export type KeepsNotes = Pick<OnceExpunged, "store" | "record" | "tables"> & {
   readonly sees?: (ctx: CallContext, id: Id<string>) => boolean;
 };
 
 /** Takes the package's open transaction, what it gives, a place and what it removes there, and leaves a mark for each
- *  thing read in a file that gave way since, by which `removedNotes` goes on telling it. The package calls it in the
- *  transaction that removes the rows, with those that counted there; one whose files all stand leaves nothing, and the
- *  same again leaves no more. A row that stays with its documents and its time, only its words being taken out, needs no
+ *  thing read in a file that gave way since, or in a document that is gone, by which `removedNotes` goes on telling it.
+ *  The package calls it in the transaction that removes the rows, whichever of the two they go by, with those that counted
+ *  there; one whose files all stand leaves nothing, nor does any on a place that is itself a document gone, and the same
+ *  again leaves no more. A row that stays with its documents and its time, only its words being taken out, needs no
  *  mark, and is handed to `removedNotes` as before. A mark says what the thing was read in, what else it took to see it
- *  and the instant of the first giving way after it was read of what it was read in, not of the one it is removed by, so
- *  it tells what the row told while a hold kept it, and nobody whom the row told nothing.
- *  It stays when the document is expunged itself, and is told to nobody then. A field of no such name throws. */
+ *  and the instant at which, after it was read, the first went of what it was read in, a file or a document, not that of
+ *  the one it is removed by, so it tells what the row told while a hold kept it, and nobody whom the row told nothing.
+ *  It stays when the document is expunged itself later, and is told of that from then on. A field of no such name throws. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const keepRemovedNote: (
@@ -552,23 +568,26 @@ export const keepRemovedNote: (
 
 /** Takes what the package gives, the call's context, a place that the call is shown and the field as the package holds
  *  it, and answers what the call is told went from it: one note for each letter, by its id, with the last day on which
- *  something read in it went, and never a count. It is the one judge of who is told, of the day and of the shape: a
+ *  something read in it went, or for each document that is gone, with the day it went; and never a count. It is the one judge of who is told, of the day and of the shape: a
  *  package hands the answer on as it is, beside the field, on every call, and says nothing of its own.
  *
  *  - Whoever may not see everything it takes to see a thing, documents or anything else, is told nothing of it, while its
  *    row is held as once it is removed: their answer is the one they would have had if it had never been entered. A
- *    document that is held no more is seen by nobody, and nothing is told where what it takes can't be known any more.
- *  - Of a thing read in several documents, the one is named whose file gave way first, since it went then. A document
- *    that it wasn't read in is never named, and that one's file giving way takes nothing.
+ *    document that is gone counts as seen by whoever could see it as it went (`expungedSeen` of `kernel/record`), on all
+ *    four grounds alike; one purged is seen by nobody, and nothing is told where what it takes can't be known any more.
+ *  - Of a thing read in several documents, the one is named that went first, by a file or itself, since it went then. A
+ *    document that it wasn't read in is never named, and its going, or its file's, takes nothing.
  *  - A thing still held, whether a hold keeps it or its removal hasn't run, and one that is removed are told alike.
  *  - Where the field holds `one`, nothing is told once the call sees something that stands in it, read anywhere. If that
  *    is taken away later, the note is there again. Where it holds `several`, a letter's note stays, whatever is read
  *    again, since one entry read again doesn't bring back the others that went, and nothing keeps which those were.
- *  - Of a person or an organisation (`NotedField.about`), what went is told only as far as `WentReader` lets it. Everybody
- *    else reads what the letter itself says of a passage gone, and nothing here says that there is more.
+ *  - Of a person or an organisation (`NotedField.about`), what went with a letter's file is told only as far as
+ *    `WentReader` lets it, and stays so once the letter is gone too, of which nothing more is told there for it. What went
+ *    with a document itself needs no such leave, since only whoever could see that document is told. Everybody else
+ *    reads what the letter itself says of a passage gone, and nothing here says that there is more.
  *
- *  Where no file ever gave way it answers nothing at once. A package that would read rows only to hand them over asks
- *  `bundlesGaveWay` before it does.
+ *  Where no file ever gave way and no document went it answers nothing at once. A package that would read rows only to
+ *  hand them over asks `bundlesGaveWay` before it does.
  *
  *  A list that a thing is missing from has one place for the list. What a search doesn't find is told nowhere in it, and
  *  is told where the thing itself is read. */

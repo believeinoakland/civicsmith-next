@@ -275,7 +275,8 @@ export const Cases = casesObject({
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     w.here.hold = true;
     await w.settle();
-    assert.deepEqual([w.keeps(LEAK), w.keeps(report)], [[], []]);
+    // Of the document its id alone is left, by which the sides that stand say that something went.
+    assert.deepEqual([w.keeps(LEAK), w.keeps(report)], [[], ["stood"]]);
     const { expunged } = C.contradictionsExpungedUnderHold(w.contradictions, null, 10);
     // What showed the difference went under the hold too, though its conflict stays.
     assert.deepEqual(expunged.map((row) => row.candidate).sort(), [amount, candidate, duty].sort());
@@ -380,6 +381,155 @@ export const Cases = casesObject({
     assert.deepEqual((await read()).a.side, at_once.a.side);
     assert.deepEqual([w.keeps(LEAK), w.keeps(side.passage.address)], [[], []]);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "the side that stands says that a document which is gone took a mark from it, to whoever could see the document":
+    async (state, env) => {
+      const w = await world(state, env);
+      const claim = (figure: string) => w.claims(`Was it ${figure}?`, `The office paid ${figure} dollars.`);
+      const [wrong, ruled] = [await claim("40,000"), await claim("50,000")];
+      const [dismissed, judged] = [await claim("60,000"), await claim("70,000")];
+      const standing = await w.passage(await w.read("It paid 80,000 dollars.\n"));
+      const report = await w.read(`It paid 90,000 dollars for ${LEAK}.\n`);
+      const kept = await w.read(`It paid 95,000 dollars for ${LEAK}.\n`);
+      const side = await w.passage(report);
+      /** Has a question find one side wrong: the one that stands, or the other. */
+      const found = async (candidate: string, project: typeof MINE | null, stands: boolean) => {
+        const { a } = await w.shown(candidate);
+        const isFirst = a.document?.id !== report && a.document?.id !== kept;
+        const question = await w.takeUp(candidate, project);
+        const name = isFirst === stands ? "a" : "b";
+        await w.conclude(question, { kind: "corrected", wrong: name, reason: LEAK, error: "misread" } as never);
+      };
+      const first = await w.flag(wrong.side, await w.passage(kept));
+      await found(await w.flag(ruled.side, await w.law(report)), null, true);
+      const off = await w.flag(dismissed.side, side);
+      value(await w.act(off, { did: "dismissed", as: "same_fact", words: "One is a draft." }));
+      await w.judged(judged.side, side, "unrelated");
+      // Found otherwise in a private matter, it is in tension still for who sees nothing of that.
+      await found(await w.flag(standing, side), MINE, false);
+      const sides = [wrong.side, ruled.side, dismissed.side, judged.side, standing] as const;
+      const told = async (who: "ann" | "bo" | "run") => {
+        const ctx = await w.as(who);
+        const marked = C.tensionsOn(w.contradictions, ctx, sides as never);
+        const shown = await w.done(who, C.marksOn, { sides });
+        assert.deepEqual(
+          marked.map((each) => each.removed),
+          shown.map((each) => each.removed),
+        );
+        const nodes = [wrong.question, ruled.question, dismissed.question, judged.question, standing.passage.document];
+        const walked = nodes.map((node) =>
+          relationshipsRemoved(dimensionsReader(w.dimensions), ctx, C.CONTRADICTION_PACKAGE.name, {
+            node: id(node),
+            kinds: null,
+          }),
+        );
+        return [marked.map((each) => [each.marks.length, each.removed ?? []]), walked];
+      };
+      await w.limit(kept, [MINE]);
+      const none = [0, []];
+      const marked = [1, []];
+      const still = [[], [], [], [], []];
+      assert.deepEqual(await told("ann"), [[marked, marked, none, none, none], still]);
+      assert.deepEqual(await told("bo"), [[none, marked, none, none, marked], still]);
+      for (const document of [kept, report])
+        await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: "It is of her health." });
+      const on = at(w.clock.now()).slice(0, 10);
+      const byKept = [{ went: "document", document: kept, on }];
+      const byReport = [{ went: "document", document: report, on }];
+      const nothing = [sides.map(() => none), still];
+      const all = async () => {
+        assert.deepEqual(await told("ann"), [
+          [[0, byKept], [0, byReport], none, none, none],
+          [byKept, byReport, [], [], byReport],
+        ]);
+        // Who could not see the one reads what they would had it never been here, and loses a mark that nobody has who
+        // sees how the matter ended.
+        assert.deepEqual(await told("bo"), [
+          [none, [0, byReport], none, none, [0, byReport]],
+          [[], byReport, [], [], byReport],
+        ]);
+        // A caller that a text may be kept from isn't told, since nothing says any more whether one was.
+        assert.deepEqual(await told("run"), nothing);
+      };
+      await all();
+      w.here.hold = true;
+      await w.settle();
+      assert.ok(w.keeps(LEAK).length > 0);
+      await all();
+      w.here.hold = false;
+      await w.pass(2 * DAY);
+      assert.deepEqual([w.keeps(LEAK), w.keeps(side.passage.address), w.keeps(first)], [[], [], []]);
+      await all();
+      for (const bundle of [kept, report]) await w.cleared({ form: "bundle", bundle } as never);
+      assert.deepEqual(await told("ann"), nothing);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what a gone document took is told where an amount stands by another, and where a letter's file gives way since":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const walked = async (node: string) =>
+        relationshipsRemoved(dimensionsReader(w.dimensions), await w.as("ann"), C.CONTRADICTION_PACKAGE.name, {
+          node: id(node),
+          kinds: null,
+        });
+      const beside = async (side: C.SideAsked) =>
+        C.tensionsOn(w.contradictions, await w.as("ann"), [side as never])[0]?.removed ?? [];
+      const expunged = async (document: string) => {
+        await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: "It is of her health." });
+        return [{ went: "document", document, on: at(w.clock.now()).slice(0, 10) }];
+      };
+      /** Asks at once, while a hold keeps the rows, and once they are gone. */
+      const always = async (read: () => Promise<unknown>, is: unknown) => {
+        assert.deepEqual(await read(), is);
+        w.here.hold = true;
+        await w.settle();
+        assert.deepEqual(await read(), is);
+        w.here.hold = false;
+        await w.pass(2 * DAY);
+        assert.deepEqual(await read(), is);
+      };
+
+      const [table, binding] = [sha256("the table"), sha256("its binding")];
+      const [report, copy] = [await w.read("Marsh & Sons,90000\n"), await w.read("Marsh & Sons,90000, again\n")];
+      const declared = { extent: PARA(0), at: at(w.clock.now()) };
+      w.here.tables.set(
+        table,
+        [report, copy].map((document) => ({ document, ...declared })),
+      );
+      const source = { tableRow: { table, row: "1", binding } };
+      const amount = await w.paid(report, "$90,000", town, firm, { source });
+      await w.flag(one.side, { amount });
+      const byReport = await expunged(report);
+      const both = async () => [await beside(one.side), await walked(one.question), await walked(amount)];
+      await always(both, [byReport, byReport, byReport]);
+      // Raised again, it stands, so nothing of it went.
+      await w.flag(one.side, { amount });
+      assert.deepEqual(await both(), [[], [], []]);
+
+      const { letter, gives } = await sent(w, "It paid 80,000 dollars.");
+      const cited = await w.passage(letter, 1);
+      const place = { source: { passage: { document: letter, extent: PARA(1) } } };
+      const paid = await w.paid(letter, "$80,000", town, firm, place);
+      const draft = await w.read("It paid 70,000 dollars.\n");
+      const note = await w.read("It paid 60,000 dollars.\n");
+      await w.flag(cited, await w.passage(draft));
+      await w.flag({ amount: paid }, await w.passage(note));
+      const [byDraft, byNote] = [await expunged(draft), await expunged(note)];
+      const went = [...byDraft, ...byNote].sort((a, b) => (a.document < b.document ? -1 : 1));
+      const its = async () => [await beside(cited), await walked(paid)];
+      await always(its, [went, byNote]);
+      await gives();
+      await always(its, [went, byNote]);
+      assert.deepEqual(w.keeps(cited.passage.address), []);
+      assert.deepEqual(await beside(other.side), []);
+    },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
@@ -646,7 +796,7 @@ export const Cases = casesObject({
     assert.deepEqual([(await w.shown(duty)).state, C.questionsToHandBack(w.acting, 10)], ["explained", []]);
 
     await w.settle();
-    assert.deepEqual([w.keeps(LEAK), w.keeps(observation)], [[], []]);
+    assert.deepEqual([w.keeps(LEAK), w.keeps(observation)], [[], ["stood"]]);
     assert.deepEqual(changedAfter(w, start), [[duty, "explained"]]);
     assert.deepEqual(C.questionsToHandBack(w.acting, 10), [question]);
   },

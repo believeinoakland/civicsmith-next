@@ -212,12 +212,13 @@ function datesOn({ readings, liking }: ProceedingView, id: string): View {
     "screen.proceeding.dates",
     together(
       state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
-        const { whatTheyDid, whatWeDid, refused } = line;
+        const { whatTheyDid, whatWeDid, refused, removed } = line;
         const [theirs, ours] = [whatTheyDid, whatWeDid].map((items) => items.filter(({ when }) => when !== null));
         const dated = merged(theirs ?? [], ours ?? []);
         const undated = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
         const keyOf = ({ id: item, source, kind }: TimelineItem): string => `${source} ${item} ${kind}`;
         return together(
+          removedSaid(removed, liking.language),
           dated.length > 0
             ? lanes({
                 theirs: "screen.proceeding.lane",
@@ -296,7 +297,7 @@ const decisionsOn = ({ readings, memory, remember, liking }: ProceedingView): Vi
           : layout(
               "sheet",
               ...items.map(({ norm, form: is, citation }) => {
-                const stands = more[standsKey(norm)];
+                const [stands, cites] = [more[standsKey(norm)], more[citesKey(norm)]];
                 return row({
                   key: norm,
                   mark: withIcon("case"),
@@ -307,10 +308,15 @@ const decisionsOn = ({ readings, memory, remember, liking }: ProceedingView): Vi
                       : stands?.is === "waiting"
                         ? null
                         : said("screen.proceeding.stands-unread"),
-                    verifiedSaid(more[citesKey(norm)]),
-                    stands?.is === "read" && "stands" in stands.value
-                      ? removedSaid(stands.value.stands.removed, liking.language)
-                      : null,
+                    verifiedSaid(cites),
+                    // Both tell of the decision, so one letter is told of once.
+                    removedSaid(
+                      [
+                        ...(stands?.is === "read" && "stands" in stands.value ? stands.value.stands.removed : []),
+                        ...(cites?.is === "read" && "cites" in cites.value ? cites.value.cites.removed : []),
+                      ],
+                      liking.language,
+                    ),
                   ],
                 });
               }),

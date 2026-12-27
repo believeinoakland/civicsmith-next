@@ -21,7 +21,8 @@ import {
 } from "./candidate.ts";
 import { isGone, togetherOf } from "./given-way.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
-import { amountsOn, lostOn, type Met, portionsOf, sidedBy } from "./marks.ts";
+import type { Met } from "./marking.ts";
+import { amountsOn, lostOn, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
 import { differenceOf } from "./reading.ts";

@@ -3,7 +3,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type TableDeclaration, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
 import type { ExpungedEntry, OriginalsOf, VersionCut, VersionKey, VersionReplaced } from "../contract.ts";
 import { query, type Reach } from "./rows.ts";
-import { FEED, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
+import { DELETIONS, FEED, REPLACED, TEXTS, VERSIONS } from "./tables.ts";
 
 const TOMBSTONES_PAGE = 1000;
 
@@ -21,15 +21,33 @@ export const replacedOf = (reach: Reach, bundle: Id<string>): readonly VersionRe
     ).map((row) => Object.freeze({ version: String(row.version) as VersionKey, on: String(row.at).slice(0, 10) })),
   );
 
-/** The bundles of which an original ever gave way, in each place given. */
+/** The bundles of which an original ever gave way, and those deleted of which no version is left, in each place given. */
 export const bundlesGaveWayIn = (reaches: readonly Reach[]): ReadonlySet<Id<string>> =>
   new Set(
     reaches.flatMap((reach) =>
-      query(reach, sql`SELECT DISTINCT bundle FROM ${REPLACED} WHERE project IS ${reach.project}`).map(
-        ({ bundle }) => String(bundle) as Id<string>,
-      ),
+      query(
+        reach,
+        sql`SELECT bundle FROM ${REPLACED} WHERE project IS ${reach.project} UNION SELECT d.bundle FROM ${DELETIONS} AS d WHERE d.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${VERSIONS} AS v WHERE v.bundle = d.bundle)`,
+      ).map(({ bundle }) => String(bundle) as Id<string>),
     ),
   );
+
+/** When a bundle was deleted of which no version is left, by its deletion record, which a purge clears, and where that
+ *  is held; `null` for any other. */
+export function expungedIn(
+  reaches: readonly Reach[],
+  bundle: Id<string>,
+): { readonly reach: Reach; readonly at: Instant } | null {
+  if (typeof bundle !== "string") return null;
+  for (const reach of reaches) {
+    const [row] = query(
+      reach,
+      sql`SELECT d.at FROM ${DELETIONS} AS d WHERE d.bundle = ${bundle} AND d.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${VERSIONS} AS v WHERE v.bundle = d.bundle)`,
+    );
+    if (row !== undefined) return { reach, at: String(row.at) as Instant };
+  }
+  return null;
+}
 
 /** Each time the original of a bundle gave way, looked for in each place given in turn, oldest first, with the act that
  *  the tombstones of the versions that went then state. */

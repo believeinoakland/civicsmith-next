@@ -2,7 +2,7 @@
 
 import type { DocumentUnknown, NothingCaptured } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
-import { archiveEntries } from "@civicsmith/intake-gathering";
+import { type ArchiveWaits, archiveEntries } from "@civicsmith/intake-gathering";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -25,12 +25,15 @@ import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, s
 
 /** What a case covers in a document: `null` where nobody looked through it for that case. */
 type Covers = (document: Id<string>) => readonly ToCover[] | null;
-type WhyNot = Extract<ContainerCarried, { travels: false }>["why"];
-/** The documents an archive's files are, at any depth, as far as they are known; whether they are all known; and those
- *  that could not be looked into, being out of use or not seen, so that they may be once they are. */
+/** What keeps an archive here, and whether that passes by itself. */
+type Kept = Pick<Extract<ContainerCarried, { travels: false }>, "why" | "passes">;
+/** Of what an archive holds, `null` where all of it is known, or else whether all that is not passes by itself. */
+type Unknown = boolean | null;
+/** The documents an archive's files are, at any depth, as far as they are known; what of them is not; and those that
+ *  could not be looked into, being out of use or not seen, so that they may be once they are. */
 type Inside = {
   readonly files: readonly Id<string>[];
-  readonly isAll: boolean;
+  readonly unknown: Unknown;
   readonly closed: readonly Id<string>[];
 };
 
@@ -41,6 +44,8 @@ class Asked {
   readonly covers: Covers | null;
   /** What each document's file is, `null` where that can't be read now. */
   readonly kinds = new Map<string, FileIs | null>();
+  /** Those whose bytes the storage holds no more. */
+  readonly lost = new Set<string>();
   /** What each archive holds, of those not all of whose files are known. */
   readonly insides = new Map<string, Inside>();
   /** Why a document has no covered copy, `null` where one is waited for. */
@@ -52,6 +57,20 @@ class Asked {
     this.covers = covers;
   }
 }
+
+// ---- what passes by itself ----
+
+/** Whether what keeps a document out of use passes: file safety says that whoever wants it may wait. A file it holds
+ *  nothing of yet waits to be scanned. */
+// canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
+function isUseAwaited({ state, ctx }: Pick<Asked, "state" | "ctx">, document: Id<string>): boolean {
+  const use = useOf(state.given.safety, ctx, document, null);
+  if (!use.ok) return use.code === "file_unknown";
+  return use.value.use === "released" || use.value.next.includes("wait");
+}
+/** Why an archive that waits is taken up again by itself. For any other cause it waits until somebody adds a worker, or
+ *  brings the bytes again. */
+const READ_AGAIN: readonly ArchiveWaits["why"][] = ["not_opened", "needs_memory", "stopped_here"];
 
 // ---- the archive a document was cut from ----
 
@@ -66,89 +85,123 @@ const heldInside = (state: RenditionsState, archive: string): readonly Id<string
 async function insideOf(asked: Asked, archive: Id<string>, above: readonly string[] = []): Promise<Inside> {
   const { state, ctx } = asked;
   const known = heldInside(state, archive);
-  if (known !== null) return { files: known, isAll: true, closed: [] };
-  if (above.includes(archive)) return { files: [], isAll: false, closed: [] };
+  if (known !== null) return { files: known, unknown: null, closed: [] };
+  if (above.includes(archive)) return { files: [], unknown: false, closed: [] };
   const files: Id<string>[] = [];
   const closed: Id<string>[] = [];
-  let isAll = true;
+  let unknown = null as Unknown;
+  const leave = (passes: boolean) => {
+    unknown = unknown !== false && passes;
+  };
   const pageAfter = (after: string | null) =>
     call(state.given.ops, ctx, archiveEntries, { document: archive, state: null, after, limit: 200 });
   for (let read = await pageAfter(null); ; ) {
-    if (!read.ok || read.value.refused !== null || read.value.waits !== null)
-      return { files, isAll: false, closed: inUse(state, ctx, archive).ok ? closed : [...closed, archive] };
-    const { items, next } = read.value.entries;
+    // No archive that is opened, or one refused whole.
+    if (!read.ok || read.value.refused !== null)
+      return { files, unknown: false, closed: inUse(state, ctx, archive).ok ? closed : [...closed, archive] };
+    const { waits, entries } = read.value;
+    if (waits !== null) leave(READ_AGAIN.includes(waits.why));
+    const { items, next } = entries;
     for (const { state: stands } of items) {
       if (stands.entry === "no_file") continue;
       if ((stands.entry !== "filed" && stands.entry !== "already_held") || stands.document === null) {
-        isAll = false;
+        leave(stands.entry === "waiting");
         continue;
       }
       files.push(stands.document);
       const seen = seenNow(state, ctx, stands.document);
       const is = seen === null ? null : await kindOf(asked, seen);
-      if (is === null) isAll = false;
-      if (is === null && !inUse(state, ctx, stands.document).ok) closed.push(stands.document);
+      if (is === null) {
+        const isOut = !inUse(state, ctx, stands.document).ok;
+        // One in use whose bytes were not given just now is read when it is next asked for, unless they are lost.
+        const isRead = isOut ? isUseAwaited(asked, stands.document) : !asked.lost.has(stands.document);
+        leave(seen !== null && isRead);
+        if (isOut) closed.push(stands.document);
+      }
       if (is !== "archive") continue;
       const within = await insideOf(asked, stands.document, [...above, archive]);
       files.push(...within.files);
       closed.push(...within.closed);
-      isAll &&= within.isAll;
+      if (within.unknown !== null) leave(within.unknown);
     }
     if (next === null) break;
     read = await pageAfter(next);
   }
-  if (!inUse(state, ctx, archive).ok) return { files, isAll: false, closed: [...closed, archive] };
-  if (!isAll) return { files, isAll, closed };
+  if (!inUse(state, ctx, archive).ok) {
+    leave(isUseAwaited(asked, archive));
+    return { files, unknown, closed: [...closed, archive] };
+  }
+  if (unknown !== null) return { files, unknown, closed };
   state.write(null, (tx) =>
     runIn(tx, sql`INSERT OR REPLACE INTO ${ARCHIVE} (document, files) VALUES (${archive}, ${written(files)})`),
   );
-  return { files, isAll, closed };
+  return { files, unknown, closed };
 }
 
-async function kindOf({ state, ctx, kinds }: Asked, { document, held }: Seen): Promise<FileIs | null> {
+async function kindOf({ state, ctx, kinds, lost }: Asked, { document, held }: Seen): Promise<FileIs | null> {
   const { bytes, mediaType } = held;
-  const is = bytes === null ? null : await lookAt(state, ctx, document, { bytes, mediaType });
+  const { is, isLost } =
+    bytes === null ? { is: null, isLost: false } : await lookAt(state, ctx, document, { bytes, mediaType });
   kinds.set(document, is);
+  if (isLost) lost.add(document);
   return is;
 }
 
-/** Whether an archive whose files are known may travel now, by what each file is and whether it is in use. */
+/** All that keeps an archive here by what each file known in it is and whether it is in use, `isAwaited` saying of one
+ *  out of use whether that passes; nothing where it may travel now. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-function filesRefused(state: RenditionsState, archive: Id<string>, files: readonly Id<string>[]): WhyNot | null {
-  if (isSupplied(state, archive)) return "not_fetched";
-  if (![archive, ...files].every((one) => isUsed(state, one))) return "held";
+function keptBy(
+  state: RenditionsState,
+  archive: Id<string>,
+  files: readonly Id<string>[],
+  isAwaited: (document: Id<string>) => boolean,
+): readonly Kept[] {
+  if (isSupplied(state, archive)) return [{ why: "not_fetched", passes: false }];
+  const kept: Kept[] = [];
+  const out = [archive, ...files].filter((one) => !isUsed(state, one));
+  if (out.length > 0) kept.push({ why: "held", passes: out.every(isAwaited) });
   const kinds = files.map((file) => fileIs(state, file));
-  if (kinds.includes("photo")) return "holds_a_picture";
-  return kinds.includes(null) ? "contents_unknown" : null;
+  if (kinds.includes("photo")) kept.push({ why: "holds_a_picture", passes: false });
+  // What a file is is told once it comes into use, and tried again where its bytes were not given.
+  if (kinds.includes(null)) kept.push({ why: "contents_unknown", passes: true });
+  return kept;
 }
 
-/** The archive a document was cut from, and whether it travels with it; `null` where it was cut from none. */
+/** The archive a document was cut from, and whether it travels with it; `null` where it was cut from none. Of several
+ *  that stay, one that may yet travel is told first. */
 function containerOf(asked: Asked, document: Id<string>): ContainerCarried | null {
   const { state, ctx } = asked;
-  let refused: WhyNot | null = null;
+  const kept: Kept[] = [];
   for (const archive of archivesOf(state, document)) {
-    const why = archiveRefused(asked, archive);
-    const capture = why === null ? (seenNow(state, ctx, archive)?.capture ?? null) : null;
+    const refused = archiveRefused(asked, archive);
+    const capture = refused === null ? (seenNow(state, ctx, archive)?.capture ?? null) : null;
     if (capture !== null) return { travels: true, capture };
-    refused ??= why ?? "contents_unknown";
+    kept.push(refused ?? { why: "contents_unknown", passes: false });
   }
-  return refused === null ? null : { travels: false, why: refused };
+  const told = kept.find(({ passes }) => passes) ?? kept[0];
+  return told === undefined ? null : { travels: false, ...told };
 }
 
-function archiveRefused({ state, ctx, covers, insides }: Asked, archive: Id<string>): WhyNot | null {
-  if (isSupplied(state, archive)) return "not_fetched";
+/** Why an archive may not travel now, `null` where it may. What stays is told before what passes, and that nobody looked
+ *  through a file of it only once nothing else keeps it. */
+function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
+  const { state, ctx, covers, insides } = asked;
+  if (isSupplied(state, archive)) return { why: "not_fetched", passes: false };
   const seen = seenNow(state, ctx, archive);
-  if (seen === null) return "contents_unknown";
-  if (seen.heldFrom !== null) return "held";
+  if (seen === null) return { why: "contents_unknown", passes: false };
+  if (seen.heldFrom !== null) return { why: "held", passes: isUseAwaited(asked, archive) };
   const known = heldInside(state, archive);
-  const { files, isAll } =
-    known === null ? (insides.get(archive) ?? { files: [], isAll: false }) : { files: known, isAll: true };
-  const why = filesRefused(state, archive, files);
-  if (why !== null || !isAll) return why ?? "contents_unknown";
+  const { files, unknown } =
+    known === null ? (insides.get(archive) ?? { files: [], unknown: false }) : { files: known, unknown: null };
+  const kept = [...keptBy(state, archive, files, (one) => isUseAwaited(asked, one))];
+  if (unknown !== null) kept.push({ why: "contents_unknown", passes: unknown });
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
-  if (covered.includes(null)) return "holds_unlooked_through";
-  return covered.some((cover) => cover !== null && cover.length > 0) ? "holds_covered" : null;
+  const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
+  if (isCovered) kept.push({ why: "holds_covered", passes: false });
+  const told = kept.find(({ passes }) => !passes) ?? kept[0];
+  if (told !== undefined) return told;
+  return covered.includes(null) ? { why: "holds_unlooked_through", passes: false } : null;
 }
 
 // ---- how a document travels ----
@@ -225,12 +278,12 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
   const { state, ctx, covers, uncovered } = asked;
   const { document, capture, heldFrom } = seen;
   if (capture === null) return null;
-  if (heldFrom !== null) return { as: "held", heldFrom };
+  if (heldFrom !== null) return { as: "held", heldFrom, passes: isUseAwaited(asked, document) };
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   const material = materialHeld(state.given.contents, document);
   if (material?.is === "register_file") return { as: "register_extract", useLimit: material.useLimit };
   const is = kindIn(asked, document) ?? null;
-  if (is === "photo") return carriedPhoto(state, seen);
+  if (is === "photo") return carriedPhoto(asked, seen);
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   if (is !== null && covers !== null) {
     const cover = covers(document);
@@ -242,8 +295,8 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
       return why === null ? { as: "waiting", is: "covered" } : { as: "cannot", is: "covered", why };
     }
     if (is === "archive" && !isSupplied(state, document)) {
-      const why = archiveRefused(asked, document);
-      if (why !== null) return { as: "cannot", is: "archive", why };
+      const refused = archiveRefused(asked, document);
+      if (refused !== null) return { as: "cannot", is: "archive", ...refused };
     }
   }
   if (is !== null && !isSupplied(state, document))
@@ -257,11 +310,11 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
     : null;
 }
 
-function carriedPhoto(state: RenditionsState, seen: Seen): Carried {
-  const stands = standsAt(state, seen);
+function carriedPhoto(asked: Asked, seen: Seen): Carried {
+  const stands = standsAt(asked.state, seen);
   switch (stands.is) {
     case "held":
-      return { as: "held", heldFrom: stands.heldFrom };
+      return { as: "held", heldFrom: stands.heldFrom, passes: isUseAwaited(asked, seen.document) };
     case "unmarked":
       return { as: "unchecked", is: "photo" };
     case "made":
@@ -334,7 +387,7 @@ function isLapsed(state: RenditionsState, { document, copy, container }: Carriag
 const mayTravel = (state: RenditionsState, document: Id<string>, container: Sha256Hex): boolean =>
   archivesOf(state, document).some((archive) => {
     const files = captureOf(state, archive) === container ? heldInside(state, archive) : null;
-    return files !== null && filesRefused(state, archive, files) === null;
+    return files !== null && keptBy(state, archive, files, () => false).length === 0;
   });
 
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure

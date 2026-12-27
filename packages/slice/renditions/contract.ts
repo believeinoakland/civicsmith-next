@@ -641,7 +641,16 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
  *  file in it was not cut out, or an archive in it not opened, so that what it holds is not known; it, or a file in it,
  *  is out of use or was expunged; a file in it was not looked through for this case for a person's home address or
  *  telephone number; or something is covered in one, whose original the archive holds. The last two are told where a
- *  case's covers are given (`carry`). */
+ *  case's covers are given (`carry`).
+ *
+ *  `passes` says whether that ends by itself, with nobody doing anything: a file in it, or the archive, is still to be
+ *  scanned or is scanned again (`next` of `FileUse` in `intake/file-safety` has `wait`), is still to be cut, or had its
+ *  bytes out of reach just now. It is `false` for what stays: a file found unsafe, or that can't be cut out; an archive
+ *  of a kind that is never opened, that was refused whole, or that waits for a worker this copy has not or for sound
+ *  bytes; a file held no more, whose bytes the storage has lost, or that the call may not see; and what the call isn't
+ *  told of. Of several causes one that stays is told before one that passes, so `passes` says that nothing known keeps
+ *  the archive for good; that nobody looked through a file, which a member can end, is told once nothing else keeps it.
+ *  Of several archives that stay, one that passes is told. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
@@ -656,6 +665,7 @@ export type ContainerCarried =
         | "held"
         | "holds_unlooked_through"
         | "holds_covered";
+      readonly passes: boolean;
     };
 
 /** How a document would travel in a case now. `whole`: as it was captured, since this copy of Civicsmith fetched it, or
@@ -664,10 +674,11 @@ export type ContainerCarried =
  *  that the copy is the file itself. `covered_copy`: as a copy, of either, in which what a case's members decided to
  *  cover is gone. `waiting`: that copy is still being made. `unchecked`: a photo nobody has checked, or a document that
  *  nobody looked through for this case. `cannot`: no copy can be made, and why; or it is an archive cited as itself
- *  that may not travel, by what it holds. `register_extract`: it is a register's kept file, which never travels; each
- *  row a case cites travels as an extract of it (`slice/registers`' `extractOf`). A document that rows were taken from
- *  travels as any other. `held`: it is out of use. None of it says whether a case asked: a cleaned copy is made of
- *  every document that needs one once it is in use, which is when its `waiting` counts from.
+ *  that may not travel, by what it holds, and whether that `passes` (`ContainerCarried`). `register_extract`: it is a
+ *  register's kept file, which never travels; each row a case cites travels as an extract of it (`slice/registers`'
+ *  `extractOf`). A document that rows were taken from travels as any other. `held`: it is out of use, and whether that
+ *  `passes` by itself, as there. None of it says whether a case asked: a cleaned copy is made of every document that
+ *  needs one once it is in use, which is when its `waiting` counts from.
  *
  *  What a member supplied is whatever no fetch of this copy's ever brought: given, taken in person, saved from their
  *  own browser, pulled from the inbox, or come in an imported case, though that case was published; a file cut from an
@@ -698,9 +709,10 @@ export type Carried =
       readonly as: "cannot";
       readonly is: "archive";
       readonly why: Extract<ContainerCarried, { readonly travels: false }>["why"];
+      readonly passes: boolean;
     }
   | { readonly as: "register_extract"; readonly useLimit: UseLimit | null }
-  | { readonly as: "held"; readonly heldFrom: HeldFrom };
+  | { readonly as: "held"; readonly heldFrom: HeldFrom; readonly passes: boolean };
 
 /** Takes a document or an observation, and answers how it would travel in a case, for a member preparing one or
  *  deciding what to rely on. The answer is the same whether or not any case relies on it: so it says nothing of what of

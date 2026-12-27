@@ -247,7 +247,7 @@ export type TimelineItem = {
 };
 
 /** A source of timeline items beside the events: takes the call's context and what is asked, and answers its items,
- *  each in its own lane, or refuses with its owner's code; and, where any can go with a letter's file, tells what went. */
+ *  each in its own lane, or refuses with its owner's code; and, where any can go with its document, tells what went. */
 export type TimelineSource = {
   (ctx: CallContext, ask: TimelineAsk): Outcome<readonly TimelineItem[], ForeignCode>;
   readonly removed?: (ctx: CallContext, ask: TimelineAsk) => readonly RemovedNote[];
@@ -714,7 +714,7 @@ export type EventRelation = {
  *  either is shown only to who may see it stated; after a split each may be one the other event holds. `kindBy` is
  *  `null` where no attestation the call sees states the kind and it reads as held; `statusBy`, with its status.
  *
- *  `removed` tells that something read of the event in a letter was removed since, and the day: a day, its kind, its
+ *  `removed` tells that something read of the event was removed since, and the day: a day, its kind, its
  *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
  *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
  *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another

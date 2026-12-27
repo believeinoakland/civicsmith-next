@@ -24,7 +24,7 @@ import {
 import { asks, type DashboardView, isUnread, type Memory, NOTHING, type Reads, valueOf } from "./dashboard-seen.ts";
 import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
-import { AT, line, questionsIn, wordsOf } from "./parts.ts";
+import { AT, line, questionsIn, wentFrom, wordsOf } from "./parts.ts";
 import { caseAt } from "./project-cases.ts";
 import { isClosedTo, isIn, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
@@ -205,11 +205,13 @@ export function story(view: DashboardView): View | null {
       .map(({ day, name }): BriefEvent => ({ day, did: "we", words: wordsOf(name) })),
   ].sort((one, other) => one.day.localeCompare(other.day));
   const isPart = isUnread(view.readings.story) || isUnread(told?.each[0]) || (lanes?.refused.length ?? 0) > 0;
-  return events.length === 0 && !isPart
+  const went = wentFrom(view, lanes?.removed ?? []);
+  return events.length === 0 && !isPart && went === null
     ? null
     : section(
         "screen.project-dashboard.story",
         together(
+          went,
           events.length === 0 ? null : storyInBrief(events.slice(-TOLD)),
           events.length === 0 ? null : layout("small", said("screen.project-dashboard.story-says")),
           isPart ? layout("small", said("screen.project-dashboard.story-unread")) : null,

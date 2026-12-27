@@ -61,18 +61,26 @@ export class Eyes {
   readonly ctx: CallContext;
   readonly #kept = new Map<string, unknown>();
   readonly #forAnyone: boolean;
+  readonly #without: ReadonlySet<string>;
   #whole: Eyes | null = null;
   #truth: Eyes | null = null;
 
-  /** With `forAnyone`, a text is kept that would be from any caller, though this one is given it. */
-  constructor(state: ContradictionState, ctx: CallContext, forAnyone = false) {
+  /** With `forAnyone`, a text is kept that would be from any caller, though this one is given it. `without` are things
+   *  taken for ones that the call may not see. */
+  constructor(
+    state: ContradictionState,
+    ctx: CallContext,
+    forAnyone = false,
+    without: ReadonlySet<string> = new Set(),
+  ) {
     this.state = state;
     this.ctx = ctx;
     this.#forAnyone = forAnyone;
+    this.#without = without;
   }
   /** Eyes that see the whole record. What is read with them is told to nobody who may not see it. */
-  static whole(state: ContradictionState): Eyes {
-    return new Eyes(state, state.given.whole());
+  static whole(state: ContradictionState, without?: ReadonlySet<string>): Eyes {
+    return new Eyes(state, state.given.whole(), false, without);
   }
   /** The same, beside this call's own. */
   get whole(): Eyes {
@@ -92,6 +100,7 @@ export class Eyes {
 
   #held(id: string) {
     return this.#once("held", id, () => {
+      if (this.#without.has(id)) return null;
       const read = heldAndVisible(this.state.given.record, this.ctx, id as Id<string>);
       return read.ok ? read.value : null;
     });
@@ -130,6 +139,7 @@ export class Eyes {
 
   question(id: string): Question | null {
     return this.#once("question", id, () => {
+      if (this.#without.has(id)) return null;
       const read = questionOf(this.state.given.inquiries, this.ctx, id);
       return read.ok ? read.value : null;
     });
@@ -176,7 +186,7 @@ export class Eyes {
   }
   /** Whether nothing is kept from the call, told without asking of any document: of a member's own session and of the
    *  system's call. Where it is `false`, `keptIn` tells. */
-  get #isToldAll(): boolean {
+  get isToldAll(): boolean {
     return !this.#forAnyone && (isSession(this.ctx) || isSystem(this.ctx));
   }
   /** The entities a document names by a resolution that is established and that nobody disputes, but for those named in
@@ -340,13 +350,13 @@ export class Eyes {
   /** Whether a document that a side is in holds a text kept from the call, as the call may be told: it sees both. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   isInKept(side: Side): boolean {
-    if (this.#isToldAll || !this.sees(side)) return false;
+    if (this.isToldAll || !this.sees(side)) return false;
     return this.documentsOf(side).some((one) => this.thing(one) && this.keptIn(one) !== null);
   }
   /** Whether a side is a rule whose own words are kept from the call. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   isKeptRule(side: Side): boolean {
-    if (this.#isToldAll || !("rule" in side)) return false;
+    if (this.isToldAll || !("rule" in side)) return false;
     const at = this.placeOf(side);
     return at !== null && this.keptIn(at.document)?.(at.extent) === true;
   }
@@ -375,7 +385,7 @@ export class Eyes {
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   keptOver(a: Side, b: Side): "seen" | "unseen" | null {
-    if (this.#isToldAll) return null;
+    if (this.isToldAll) return null;
     if (this.#areInKept(a, b)) return "seen";
     this.#truth ??= new Eyes(this.state, this.state.given.whole(), true);
     return this.#truth.#areInKept(a, b) ? "unseen" : null;

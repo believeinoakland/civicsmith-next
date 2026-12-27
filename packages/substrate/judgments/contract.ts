@@ -276,9 +276,9 @@ export const judgmentDetail: (
  *  label, with nothing said of it. So they are to everybody once that document is expunged, or from when the file they
  *  were read in gave way while it stays, until a member corrects the facet. A number or a description recorded with no
  *  caption is everybody's; and one that the facet already gave, in the same words, before it was recorded with this
- *  caption stays, throughout, for whoever may see where it was read then. Where a file gave way, `removed` tells
- *  whoever may see that document that something read there went, and the day, and nobody else (`removedNotes` of
- *  `kernel/passages`); it is empty otherwise. A caption may also be added as the entity's alias. */
+ *  caption stays, throughout, for whoever may see where it was read then. In either case `removed` tells
+ *  whoever may see that document, or could as it was expunged, that something read there went, and the day, and nobody
+ *  else (`removedNotes` of `kernel/passages`); it is empty otherwise. A caption may also be added as the entity's alias. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent

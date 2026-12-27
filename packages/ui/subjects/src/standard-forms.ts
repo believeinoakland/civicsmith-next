@@ -539,7 +539,7 @@ function declared(
   };
 }
 
-// canon:vq682y — The member records the requirement the office had to meet and the team's determination
+// canon:vq682y — The member records the requirement the office had to meet, and Civicsmith states what the evidence shows
 export function entering(view: StandardView): View {
   const { memory, remember, go } = view;
   const { fields, taken } = declared(view);

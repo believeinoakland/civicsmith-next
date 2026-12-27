@@ -265,9 +265,10 @@ export const registerKeptReader: (entities: Entities, kept: KeptReader) => void 
 export type LeftOut = { readonly membersOnly?: true };
 
 /** On an answer: `removed` is what the call is told went from it, read in a letter that stays, a passage of which was
- *  removed: which letter, and the day (`removedNotes` of `kernel/passages`). It is always there, empty where nothing
- *  went or the call isn't told: what went as confidential is told on an entity or a relation only to whoever could see
- *  the document removed too, so that no page tells that a letter named somebody. */
+ *  removed, or in a document that was removed itself: which, and the day (`removedNotes` of `kernel/passages`). It is
+ *  always there, empty where nothing went or the call isn't told: what went of a letter as confidential is told on an
+ *  entity or a relation only to whoever could see the document removed too, so that no page tells that a letter named
+ *  somebody. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type Removed = { readonly removed: readonly RemovedNote[] };
@@ -699,7 +700,8 @@ export type IdentifierFound =
  *  so (`found/id-spaces`' `Space.published` is `false`); there, a value no entity holds on the date answers
  *  `unpublished_at_source`, never `none` or `undetermined`. Admitted to members, the assistant and the scheduler, whose
  *  background writes of a table's rows resolve their parties here. `removed` tells that something which said who holds
- *  the number went with a letter's file, whoever is found, and on whatever date; the scheduler is told nothing. */
+ *  the number went with a letter's file or with its document, whoever is found, and on whatever date; the scheduler is
+ *  told nothing. */
 // canon:w836t9 — Where a city publishes no contract or PO numbers, that space reads "unpublished at source"
 // canon:tnxf4b — The removal of cited material is never silent
 export const entityByIdentifier: Op<

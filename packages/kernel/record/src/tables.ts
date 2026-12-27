@@ -156,6 +156,8 @@ export const DELETIONS = table({
         sql`CREATE TABLE ${t} (bundle TEXT NOT NULL, project TEXT, owner TEXT NOT NULL, type TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, by_actor TEXT NOT NULL, reason TEXT NOT NULL)`,
       ],
     },
+    // Read once in a call for every bundle deleted where the call is (`bundlesGaveWay`), by the two columns alone.
+    { step: 2, statements: (t) => [sql`CREATE INDEX ${t}_by_project ON ${t} (project, bundle)`] },
   ],
 });
 

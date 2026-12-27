@@ -13,7 +13,6 @@ import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation }
 import { whereStands } from "@civicsmith/slice-publication";
 import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { archiveWaits } from "./cannot-carry.ts";
 import { type Account, accountsOf, confirmedHere } from "./confirmed.ts";
 import { whose } from "./credit.ts";
 import { goneFor, isLimited } from "./gone.ts";
@@ -276,7 +275,6 @@ function tell(
     stated,
     sealed,
     travels,
-    archiveWaits: archiveWaits(state, material, travels),
     limitedUncited,
     text,
     grade: grade?.ok === true ? grade.value.letter : null,
