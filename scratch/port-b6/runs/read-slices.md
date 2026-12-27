@@ -72,3 +72,14 @@ Mend: one line at the head of `ofLeg` and one in `amountRead`, by `bundlesGaveWa
 - **The function of one note for each letter in some 20 packages:** no fault today, all alike in what they answer; worth one item in `kernel/passages` when that package is next opened.
 
 END
+
+## What was done with each (worker of Port B #6, 27 December 2026)
+
+1. Mended: `causeTold` in `project-stances/src/look-again.ts`; the reader's test is kept in the suite (`look-again.cases.ts`). Its like was looked for in all that hand `removed` on: `determinations`, `success-records`, `projects`, `escalation`, `action-dates` (stated dates) and `action-keeping` (addressee) filter; `reevaluations` answers only who has joined; the others answer of the team's record and of no project. None else found.
+2. `action-keeping` `outlineOf`: mended, and the office's holder there too, which `Eyes.addressee` hides by the same rule (on main already). `action-dates` `datesProposed`: no fault. Its starts are `startsIn`, which gives `{ at }` or `null` and never an event, so `removed` is always empty there; only `beforeStarting` counts from an event, one the caller names, and it reads no project.
+3. Mended, both halves: `substrate/time` is given. An event that the letter alone attested is told by `eventsRemoved`. A leg on an occurrence now tells of its duty too, as `case-checks` does.
+4. Mended, all three.
+5. Mended.
+6. As described it couldn't happen: a side that is a passage makes a lead, never a duty, and `conflictMoved` left every lead out. Beneath it lay a real fault, on main: a lead held irreconcilable is owed by a case (`isOwed`) and was passed over. Both mended, with a case.
+7. Mended.
+8. The sentence is gone from `pr.md` and `b5-s1.md`.

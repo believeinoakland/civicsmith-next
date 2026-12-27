@@ -24,9 +24,10 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 ## Decided
 
 **For all**
-- **No note is kept, sealed, stamped, published, digested or compared.** Each seam where one slice's answer goes into what another keeps was read: a determination's mark and stamp, what a case is given and its pins, the mark of a connection, the digest by which a conflict is acknowledged, a project's closing, a frozen strength. A mark made before this stays the same. *Tradeoff:* one opaque value does turn on it: `CheckedOver` of `slice/case-preparation` covers all that an owner was shown, notices among it. So a passage removed between an owner's check and their "prepare" has them check once more. It is kept nowhere.
+- **No note is kept, sealed, stamped, published, digested or compared.** Each seam where one slice's answer goes into what another keeps was read: a determination's mark and stamp, what a case is given and its pins, the mark of a connection, the digest by which a conflict is acknowledged, a project's closing, a frozen strength. *Tradeoff:* a case held from a mark that `main` made since `binds` answers an empty `removed` reads `determination_changed` once; no team runs that program. And one opaque value does turn on it: `CheckedOver` of `slice/case-preparation` covers all that an owner was shown, notices among it. So a passage removed between an owner's check and their "prepare" has them check once more. It is kept nowhere.
 - **What went of one calculation is asked at once, by `calculationRemoved`,** one that went itself included. *Tradeoff:* a new item in place of an optional argument of `staleSince`: with the argument, four slices would each have joined two notes themselves, and a page of questions would still have read a feed. `slice/reevaluation` had walked the team's whole feed of stalings at each read.
-- **Whoever a published case alone let in is told of no letter that the case withholds** (`98qhc1`), in `determinations`, `success-records`, `projects`, `escalation`, `action-keeping` and `action-dates`.
+- **Whoever a published case alone let in is told of no letter that the case withholds** (`98qhc1`), in `determinations`, `success-records`, `projects`, `escalation`, `action-keeping`, `action-dates` and `project-stances`, by which a cause of `slice/reevaluation` reaches such a reader.
+- **Where no letter's file ever gave way, nothing more is asked than before** (`bundlesGaveWay`).
 
 **`slice/determinations`, `slice/following`, `slice/success-records`**
 - A figure's pin holds what was said of its standing as a digest under the secret that the copy has already (`qx9bnd`), which never leaves; pins made before are read as if made so. *Tradeoff:* in a copy put back, whether the standing moved goes by where it was said. Each statement has a place of its own and never changes, so nothing is lost.
@@ -37,6 +38,7 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 - A refusal to determine names no note. *Tradeoff:* the member reads it on the norm's own page.
 
 **`slice/question-reading`, `slice/projects`**
+- A leg on a duty met or a power used asks the duty's and the event's own packages, and a leg on an occurrence its duty's too. *Tradeoff:* the package is given `substrate/time`, by `app/plane` and every test's world.
 - A strength says it once for each letter, over the legs the call may see, those beneath too. *Tradeoff:* which leg it was is read on the leg.
 - A connection, and the mention chosen in it, are asked again in the caller's own sight only where the whole team's reading tells that any went. An occurrence is always asked again.
 - An instance that its amount leaves out is in no list, so the need says what went of it. *Tradeoff:* not which instance.
@@ -49,9 +51,10 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 
 **`slice/content`, `slice/case-evidence`, `slice/reevaluation`, `slice/case-checks`**
 - What went is told of both ends of a connection, since the grade is the weaker end's. *Tradeoff:* the other end's mentions are read too.
-- Of a duty or a power that an event met or used, `case-evidence` tells nothing: the duty's and the event's own packages do, and `case-checks` asks them.
+- Of a duty or a power that an event met or used, `case-evidence` tells nothing: the duty's and the event's own packages do, and `case-checks` and `question-reading` ask them.
 - A To-do keeps its words and opens the question where the cause stands with the note; a cause that a member closed tells none, since they have looked. *Tradeoff:* whoever reads the To-do alone doesn't learn yet that a letter had to do with it.
-- `rests_on_what_is_left` is one notice for all and refuses nothing. It covers what the case leaves out too, and its words now say so. *Tradeoff:* it tells of anything that went of a norm or a duty, though that had no part in what the case says; and there no act ends it, so it may stand for good. The contract says so.
+- A conflict held irreconcilable on a passage voids a prepared case that doesn't state it, it was passed over since only what is between two of the team's own words is a duty.
+- `rests_on_what_is_left` is one notice for all and refuses nothing. It covers what waits for another case too. It covers what the case leaves out too, and its words now say so. *Tradeoff:* it tells of anything that went of a norm or a duty, though that had no part in what the case says; and there no act ends it, so it may stand for good. The contract says so.
 
 **`slice/understanding`**
 - What went stands on the instance and not on the finding, since each occurrence and each match has its own; it is in no key, so nothing noticed is put before a member again for it, and what is kept with a decision has none. *Tradeoff:* the item in the feed says nothing of it; the finding it opens does.
@@ -67,7 +70,7 @@ Nobody can start this yet: `app/plane` doesn't call `registerSentLetters`, and `
 - A project that sees one side alone isn't told that a settled conflict stands again because something went. *Tradeoff:* to tell it alike whatever the cause would take a record of what was settled, and an expunging leaves none.
 - An act that waited is asked again as it is written, so nothing read in the old file is kept by one that began before.
 
-Also mended, on `main` already: a fact that showed a difference kept its value after the document that states it was expunged, where that document was no side's, and was told to whoever saw the conflict, though the document was limited to others.
+Also mended, on `main` already: the list of what a project sent named who holds an office to whoever a published case alone let in, though the case withholds them as a source; and a fact that showed a difference kept its value after the document that states it was expunged, where that document was no side's, and was told to whoever saw the conflict, though the document was limited to others.
 
 ## Must act
 
@@ -83,7 +86,7 @@ By package: `docs/engineering/slices/port/owed/` [`b5-slices.md`](../blob/main/d
 
 ## Tests
 
-One case or row in each package for what it hands on. New with the join: a published case that states a conflict held irreconcilable (without the mend it fails), the conflicts on a finding, a need on evidence, a row and a figure from a calculation (with the note left in the mark it fails).
+One case or row in each package for what it hands on. New with the join: a published case that states a conflict held irreconcilable (without the mend it fails), the conflicts on a finding, a need on evidence, a row and a figure from a calculation (with the note left in the mark it fails). Since: a reader whom a published case let in, at a cause and at the list of what was sent; a leg on a duty met; a conflict on what stood in a letter's old file; and something overdue since what met it went.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

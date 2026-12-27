@@ -19,3 +19,17 @@
 - 1012 diff read, READY, merged.sh runs (nq2tprmth); import RESUMED
 - docket DONE: 1015 draft; docket-read STARTED (reads, joins its itemsWaiting onto 1012's, mends -> read1015.md). Then diff look, merged.sh 1015 n5d9tr7mw,n0tw934wq (after 1012)
 - 1012 MERGED
+- votes: 1016 draft 775bc8307 (closes ng18f7qjq,nec51mt2e,ngfq61qks,n32yx1t4q,n5gv7xahq,nfqndxtz7,nt0phgwna,n6j9nntb3); votes-read STARTED -> read1016.md; open: founder can't be voted out (c6wr2r)? may the one concerned expunge the reason? -> viewer if unsettled
+- 05:29 Arch gave nk605np49 to Port #26 (session_018BhcegpRA9n3KSAxbGLuaL); answered that it's in work here. nb711pwe9+n30sb1md6 NOT begun: Port #26 may have them. The cut's contract of slice/determinations: send branch to Port #26 when on paper
+- 05:32 two HANDED OVER 7968d2cf7 (all of B5's is mine now; it stopped). Worktree ready; next free place: agent two
+- 1015 read+mended 481b17df6; two STARTED (mends all left silences)
+- 1015 diff read, READY, merged.sh runs (n5d9tr7mw,n0tw934wq)
+- 05:34 Arch: 1018 on main (995-1000; next 1001), entries retitled: package-keys after main (slices-join told). My two cuts are jobs 2 and 5 of owed/civicsmith-states-breach.md
+- 1015 MERGED
+- votes-read DONE 6f072c1f2; votes-reason STARTED (one concerned can't expunge the reason while open; question on yf9zdg). Founder/c6wr2r handed to Arch. Then diff read, merged.sh 1016 (8 notices above)
+- import DONE 1021 draft (closes nk605np49); import-read STARTED -> read1021.md
+- 05:43 998 (filings) on main; next item 1004. ntxpxn199 to settle before registerSentLetters: MINE
+  ntxpxn199 stands on slice/filings `sentLetters` (src/cutting.ts): what stays of a passage cut from a sent letter; next free place, branch claude/sm-b6-cutting; compare with main on thousands of made-up letters
+- cut of determinations: contracts/determinations-answers.md on claude/br-contracts §7 (fixed names), §8 (units); send branch to Port #26. two closes also ns2gwprd0,nwm90013f,n8s85ms61
+- votes-reason DONE 7416fa82d (question q3gmgt43r). cutting STARTED (ntxpxn199, sm-b6-cutting)
+- 1016 diff read, READY, merged.sh runs

@@ -3,14 +3,14 @@
 Walked 27 December 2026 over the exports of every substrate contract, each `removed.ts`/`notes.ts`, and the "Decided" of flb2-p1, p2, q1, q2, h1, h2, join and b5-lastnotes.
 "there" = the note is told. "decided" = silent by a decision already written on a page. "code" = I read the code; "contract" = judged from the contract and the owed pages alone, not from the code.
 
-## Silent, and mended (or begun) on claude/sm-b5-two (see left.md for the state)
+## Silent, and mended on claude/sm-b5-two
 
 | answer | what its silence makes a reader believe | where the note goes |
 |---|---|---|
 | analysis `occurrenceEvidence` -> obligations `Occurrence`, `occurrencesOf`, `occurrenceAt`, `overdueNow`, `arisingIn` (ncxgxxaj9) | a duty that a calculation met is overdue | slot answers `EvidenceRead.removed`; `matchRemoved`, `Occurrences.removed` |
 | datasets `rosterSource` -> organisations `staffingAt` (neg6msza3) | no roster names anybody in the office that day | slot answers `RostersRead.removed`; `Staffing.removed`; a mark on each organisation the rows named (`datasets/src/rosters.ts`) |
 | the same, a roster of another document matched by a crosswalk of the letter | the roster names nobody of that organisation | the same function |
-| obligations `usesOfPower`, `PowerRead.uses` (`powersOf`) | the power was never used, or used less | `removed` of the page, `PowerRead.usesRemoved` (code) |
+| obligations `usesOfPower`, `PowerRead.uses` (`powersOf`), `Obligation.uses` (`readObligation`) | the power was never used, or used less | `removed` of the page, `PowerRead.usesRemoved` (code) |
 | analysis `calculationsOf` | nothing was computed over this input or for this project (`staleSince` tells it once only) | `removed` of the page (code) |
 
 ## Silent, not mended: beyond the five packages (analysis, datasets, obligations, obligation-forms, organisations)
