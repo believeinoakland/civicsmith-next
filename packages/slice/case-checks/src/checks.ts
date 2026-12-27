@@ -86,12 +86,6 @@ const bindingOf = (leg: Leg): unknown => {
   const because = "because" in binding ? String(binding.because).replace(/^as of \d{4}-\d\d-\d\d, /, "") : null;
   return { ...leg.standard, binding: { ...binding, because } };
 };
-/** What a member answered of a finding against an office. What its two sides say is their legs', and is told of those. */
-const answerIn = ({ againstOffice: against }: CaseDocument["chain"][number]): unknown => {
-  if (against === null) return null;
-  const { criteria, condition } = against;
-  return { ...against, criteria: criteria === "none_cited" ? criteria : criteria.legs, condition: condition.legs };
-};
 /** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
 const derivedIn = (leg: Leg): unknown => {
   if ("occurrence" in leg) return leg.occurrence;
@@ -211,14 +205,11 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
     if (kept === null) return unconcluded;
     const [stood, stands] = [new Map(kept.stands), new Map(now.pins.stands)];
     const worth = new Map(document.findings.map(({ key, strength }) => [key, strength]));
-    const answers = ({ chain }: CaseDocument) => new Map(chain.map((one) => [one.key, answerIn(one)]));
-    const [answered, answer] = [answers(document), answers(now.undrawn.has("chain") ? document : now.document)];
     const moved = kept.findings.flatMap(({ question, key, role }) => {
       const strength = now.chain.strengths.get(question);
       const isOther = stood.get(question) !== stands.get(question);
       const isWorth = role !== null && strength !== undefined && !same(strength, worth.get(key));
-      const isAnswered = same(answered.get(key), answer.get(key));
-      return isOther || isWorth || !isAnswered ? [{ finding: key }] : [];
+      return isOther || isWorth ? [{ finding: key }] : [];
     });
     const legs = [...legsDiffering(judging, derivedIn), ...derivedMoved(judging, kept)];
     return [...unconcluded, ...moved, ...legs, ...(differs(judging, "bar") ? [{}] : [])];

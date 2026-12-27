@@ -6,9 +6,9 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { expunge, joinTransaction, sql } from "@civicsmith/kernel-store";
 import { registerReliers } from "@civicsmith/slice-following";
-import { registerMeetingClock } from "@civicsmith/slice-operations";
+import { registerMeetingClock, registerWatchReliers } from "@civicsmith/slice-operations";
 import type * as C from "../contract.ts";
-import { answerRun, linkRun, planWatchesRun, reliersOf, unlinkRun } from "./acts.ts";
+import { answerRun, linkRun, planWatchesRun, reliersOf, unlinkRun, watchReliersOf } from "./acts.ts";
 import * as D from "./declare.ts";
 import { clearRun, expungeNotesRun, flagRun, flagsRun } from "./flags.ts";
 import { markRun, marksRun } from "./marks.ts";
@@ -50,6 +50,7 @@ export const startWatches: typeof C.startWatches = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/following", () => registerReliers(start.following, reliersOf(state))],
     ["slice/operations", () => registerMeetingClock(start.operating, meetingClock(state))],
+    ["slice/operations", () => registerWatchReliers(start.operating, watchReliersOf(state))],
     ["intake/withholding", () => registerDocumentForgetter(start.withholding, D.PACKAGE_NAME, forgetIn(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, meetingsConsumer(state))],
     ["kernel/notice", () => registerItemProducer(start.items, markedChanged(state))],

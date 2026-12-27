@@ -10,9 +10,9 @@ import { asRead, asShown, REFERENCE } from "./entities.ts";
 import type { Asked } from "./places.ts";
 import { concat, utf8 } from "./platform.ts";
 import { isWithout, pause, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
-import { noPlace, unproven, unreadable } from "./refusal.ts";
+import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { type Copy, type LeftOuts, MARK, type Passages, shownOr, unescaped } from "./words.ts";
-import { Edits, type Element, expand, type Markup, scan, type Text } from "./xml.ts";
+import { Edits, expand, type Markup, scan, type Text, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
 export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
@@ -43,6 +43,10 @@ function decode(bytes: Uint8Array, format: TextFormat, charset: string | null): 
 
 const encode = (text: string, marked: boolean): Uint8Array => (marked ? concat([BOM, utf8(text)]) : utf8(text));
 
+/** What a text and its copy may weigh as they are held and read: no part of either is unpacked beside them. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const TEXTS_MOST = 80 * 1024 * 1024;
+
 /** A redacted copy of a text, proved. */
 export async function redactText(
   bytes: Uint8Array,
@@ -56,7 +60,10 @@ export async function redactText(
     if (place.at !== "extent") throw noPlace(place.at === "metadata" ? "place_absent" : "place_kind", index);
   const decoded = decode(bytes, format, options.charset);
   if (format === "delimited") return redactRows(bytes, decoded, asked, passages, options);
-  const reading = await readWhole(bytes, format, options.charset, options.yieldNow);
+  // The file's text and its reading, and the copy's, are held at once.
+  const room = new Room(TEXTS_MOST);
+  room.take(2 * weightOf(decoded.text));
+  const reading = await readWhole(bytes, format, options.charset, options.yieldNow, room);
   const cut = new Map<number, Stretch[]>();
   for (const { place, index } of asked) {
     if (place.at !== "extent") continue;
@@ -80,11 +87,11 @@ export async function redactText(
   }
   const text =
     format === "html"
-      ? await withoutHtml(decoded.text, reading, cut, passages, leftOut, options)
+      ? await room.within((own) => withoutHtml(decoded.text, reading, cut, passages, leftOut, options, own))
       : withoutPlain(decoded.text, format, reading, cut);
   const copy = encode(text, decoded.marked);
-  const again = await readWhole(copy, format as DocumentFormat, null, options.yieldNow).catch(() => {
-    throw unproven("copy_differs");
+  const again = await readWhole(copy, format as DocumentFormat, null, options.yieldNow, room).catch((e: unknown) => {
+    throw unlike(e);
   });
   let next = 0;
   reading.pieces.forEach((p, i) => {
@@ -172,12 +179,15 @@ export const TOKEN = /qz([0-9a-z]{5})zq/g;
 const showing = (s: string): boolean => /[^\s\u00a0]/.test(s);
 const CODE = /^(?:script|style|template|noscript)$/;
 // The elements that are a program's or are in one's, and not the page's text.
-export function codeOf(m: Markup): ReadonlySet<Element> {
-  const out = new Set<Element>();
-  for (const e of m.elements) if (CODE.test(e.local) || (e.parent !== null && out.has(e.parent))) out.add(e);
+export function codeOf(m: Markup): Code {
+  const out = new Uint8Array(m.elements.length);
+  for (const e of m.elements)
+    if (CODE.test(e.local) || (e.parent !== null && out[e.parent.index] === 1)) out[e.index] = 1;
   return out;
 }
-export const isIn = (code: ReadonlySet<Element>, t: Text): boolean => t.in !== null && code.has(t.in);
+/** For each element of a page by its place among them, 1 where it is a program's. */
+export type Code = Uint8Array;
+export const isIn = (code: Code, t: Text): boolean => t.in !== null && code[t.in.index] === 1;
 
 /** The page read again with each of its texts named by its number (`TOKEN`), so that `found/formats` itself says which
  *  texts each passage of `reading` is made of; null where that makes other passages of it. */
@@ -185,17 +195,20 @@ export async function namedTexts(
   m: Markup,
   reading: Pick<Reading, "pieces">,
   yieldNow: (() => unknown) | undefined,
+  room: Room = new Room(HELD_MOST),
 ): Promise<Reading | null> {
   const code = codeOf(m);
   const named = async (which: (words: string) => boolean): Promise<Reading> => {
     const probe = new Edits();
-    m.texts.forEach((t, i) => {
+    let i = -1;
+    for (const t of m.texts) {
+      i++;
       const s = m.source.slice(t.from, t.to);
       const words = asRead(s);
       if (!isIn(code, t) && showing(words) && which(words))
         probe.put(t.from, t.to, kept(s, `qz${i.toString(36).padStart(5, "0")}zq`));
-    });
-    return readWhole(encode(probe.apply(m.source), true), "html", null, yieldNow);
+    }
+    return readWhole(encode(probe.apply(m.source), true), "html", null, yieldNow, room);
   };
   // A reader gives no passage of a text that is signs alone, or a template's own; named, each would be one. The page is
   // read with every text named, and where that makes other passages of it, with those left as they are.
@@ -212,10 +225,11 @@ async function withoutHtml(
   passages: Passages,
   leftOut: LeftOuts,
   options: TextOptions,
+  room: Room,
 ): Promise<string> {
   const m = scan(source, "html");
   if (!m) throw unreadable("damaged");
-  const read = await namedTexts(m, reading, options.yieldNow);
+  const read = await namedTexts(m, reading, options.yieldNow, room);
   if (read === null) throw unproven("copy_differs");
   const e = new Edits();
   read.pieces.forEach((p, i) => {
@@ -229,7 +243,7 @@ async function withoutHtml(
     for (const t of p.text.matchAll(TOKEN)) {
       shown += count(p.text.slice(at, t.index));
       at = t.index + t[0].length;
-      const piece = m.texts[Number.parseInt(t[1]!, 36)]!;
+      const piece = m.texts.at(Number.parseInt(t[1]!, 36))!;
       const raw = source.slice(piece.from, piece.to);
       const chars = charsOf(raw);
       const size = count(chars.map((c) => c.says).join(""));

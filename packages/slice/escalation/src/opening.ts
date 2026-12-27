@@ -5,9 +5,9 @@ import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { Wording } from "@civicsmith/slice-action";
+import { consequencesOf } from "@civicsmith/slice-breach-effects";
 import {
   breachStands,
-  consequencesOf,
   type DeterminationHeld,
   type DeterminationId,
   determinationOf,
@@ -21,6 +21,7 @@ import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
 import { curesSeen } from "./exit.ts";
 import { type Reader, readerOf, reasonShown, shownTo } from "./eyes.ts";
 import { firstOf, keyOf, type Line, lastOf, lineFrom, normsPursued } from "./line.ts";
+import { breachRemoved } from "./removed.ts";
 import { standsOf } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, ESCALATION, NOT_ESCALATED } from "./tables.ts";
@@ -87,7 +88,7 @@ const which = shapes.record("Which determination.", { determination: shapes.text
 
 export const beforeEscalating: typeof C.beforeEscalating = look("before_escalating", PARSE.before, {
   purpose:
-    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one.",
+    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one. `removed` names a document from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left.",
   args: which,
 });
 /** What the record holds for the reason: ids alone, which weigh nothing. */
@@ -114,6 +115,7 @@ async function openingFacts(state: State, { reader, held, first, line }: Breach)
     actions: pressed.actions,
     consequences: parts.map(({ consequence }) => consequence),
     cures,
+    removed: breachRemoved([held], broken),
     withheld:
       pressed.withheld ||
       held.act.event === null ||

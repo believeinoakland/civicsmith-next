@@ -12,16 +12,19 @@ export type Unread = DocumentUnknown | DocumentNotInUse | NothingCaptured | File
 
 type Range = { readonly offset: number; readonly length: number };
 
-/** Those bytes of a document's own file, with the whole file's size, or why they are not to be had. */
+/** Those bytes of a document's own file, with the whole file's size, or why they are not to be had. `onLost` is called
+ *  where the storage answered that it holds no such file, which no later try changes. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function readBytes(
   state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   range: Range,
+  onLost?: () => void,
 ): Promise<Outcome<{ readonly bytes: Uint8Array; readonly size: number }, Unread>> {
   const read = await readForUse(state.given.safety, ctx, document, null, range);
   if (read.ok) return read;
+  if (read.code === "file_absent") onLost?.();
   switch (read.code) {
     case "document_unknown":
       return refuse("document_unknown");
@@ -36,15 +39,20 @@ export async function readBytes(
   }
 }
 
-/** A document's file read by ranges, and why the last of them was refused, `null` while none was. */
+/** A document's file read by ranges, and why the last of them was refused, `null` while none was; `isLost` where the
+ *  storage holds no such file. */
 export class FileSource implements RangeSource {
   readonly size: number;
   refused: Unread | null = null;
+  isLost = false;
   readonly #read: (range: Range) => ReturnType<typeof readBytes>;
 
   constructor(state: RenditionsState, ctx: CallContext, document: Id<string>, size: number) {
     this.size = size;
-    this.#read = (range) => readBytes(state, ctx, document, range);
+    this.#read = (range) =>
+      readBytes(state, ctx, document, range, () => {
+        this.isLost = true;
+      });
   }
 
   async read(offset: number, length: number): Promise<Uint8Array> {

@@ -3,9 +3,10 @@
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import {
-  type Binding,
+  type BindingRead,
   type BindingTurnsOn,
   bindingTurnsOn,
   binds,
@@ -29,6 +30,7 @@ import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/sub
 import type * as C from "../contract.ts";
 import { type Own, ownOf } from "./forces.ts";
 import type { ActDay, ActDayOf, NormFallsBy, NormThen, NormThenOf, NormTold, NormToldOf } from "./forms.ts";
+import { notesOf } from "./removed.ts";
 import { eventNow, isOffice, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -36,7 +38,7 @@ import { accept, must, refuse } from "./values.ts";
 // ---- the day of the act ----
 
 /** The zone a day is read in: the team's jurisdiction's, `null` where its profiles state none or don't agree. */
-export function zoneOf(state: State): string | null {
+function zoneOf(state: State): string | null {
   const zone = state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
   return typeof zone?.value === "string" ? zone.value : null;
 }
@@ -70,9 +72,16 @@ export function actDaySeen(state: State, ctx: CallContext, event: string): ActDa
 type InForce = NormThen["inForce"];
 type Binds = NormThen["binds"];
 /** What two days' answers come to: the one both give; and where they differ, undetermined, by the reason of the one that
- *  is so already, or else since the act has no exact day. Two versions in force are two answers. */
+ *  is so already, or else since the act has no exact day. Two versions in force are two answers. What went of either day's
+ *  answer is told with the one. */
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:tnxf4b — The removal of cited material is never silent
 function forceOver(first: InForceAnswer, last: InForceAnswer, event: EventId): InForceAnswer {
+  return withNotes(forceOfBoth(first, last, event), notesOf(first.removed, last.removed));
+}
+const withNotes = (answer: InForceAnswer, removed: readonly RemovedNote[]): InForceAnswer =>
+  removed.length === 0 ? answer : { ...answer, removed };
+function forceOfBoth(first: InForceAnswer, last: InForceAnswer, event: EventId): InForceAnswer {
   if (first.answer === last.answer && first.version === last.version) return first;
   if (first.answer === "undetermined") return first;
   if (last.answer === "undetermined") return last;
@@ -80,11 +89,20 @@ function forceOver(first: InForceAnswer, last: InForceAnswer, event: EventId): I
   const reason = first.answer === last.answer ? { versionsCover: versions } : { eventUndated: event };
   return { answer: "undetermined", reason, version: null };
 }
-const undated: Binding = Object.freeze({ answer: "undetermined", why: "date_undetermined", restsOn: [] });
-function bindsOver(first: Binding, last: Binding): Binding {
-  if (first.answer === last.answer) return first;
-  if (first.answer === "undetermined") return first;
-  return last.answer === "undetermined" ? last : undated;
+const undated: BindingRead = Object.freeze({
+  answer: "undetermined",
+  why: "date_undetermined",
+  restsOn: [],
+  removed: [],
+});
+const bindsOver = (first: BindingRead, last: BindingRead): BindingRead => ({
+  ...bindsOnBoth(first, last),
+  removed: notesOf(first.removed, last.removed),
+});
+function bindsOnBoth(first: BindingRead, last: BindingRead): BindingRead {
+  // That nothing is recorded for the one day is no reason where something recorded binds on the other.
+  const unsure = [first, last].find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
+  return unsure ?? (first.answer === last.answer ? first : undated);
 }
 
 /** What an act with no date comes to: it asks the norm nothing. */
@@ -92,11 +110,24 @@ const askedNothing = (event: EventId): NormThen => ({
   inForce: { answer: "undetermined", reason: { eventUndated: event }, version: null } as InForce,
   binds: undated as Binds,
 });
-/** What stands in for the answers of a norm's owners where they give nobody any, as of a portion held no more. */
-const untold = (norm: NormId): NormThen => ({
-  inForce: { answer: "undetermined", reason: { noVersionDecides: [norm] }, version: null } as InForce,
-  binds: { answer: "undetermined", why: "not_recorded", restsOn: [] } as Binds,
+/** Whether a norm binds, where its owners don't answer. */
+const unanswered: BindingRead = Object.freeze({
+  answer: "undetermined",
+  why: "not_recorded",
+  restsOn: [],
+  removed: [],
 });
+/** What stands in for the answers of a norm's owners where they give nobody any, as of a portion held no more: with what
+ *  the call is told went of the norm, the portion among it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function untold(state: State, ctx: CallContext, norm: NormId): NormThen {
+  const held = normOf(state.given.norms, ctx, norm);
+  const answer: InForceAnswer = { answer: "undetermined", reason: { noVersionDecides: [norm] }, version: null };
+  return {
+    inForce: withNotes(answer, held.ok ? held.value.removed : []) as InForce,
+    binds: unanswered as Binds,
+  };
+}
 
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export const normThen: NormThenOf = (state, ctx, { norm, portion }, { event, office }, day) => {
@@ -112,9 +143,9 @@ export const normThen: NormThenOf = (state, ctx, { norm, portion }, { event, off
   const force = (date: string) =>
     must(inForce(norms, ctx, { norm: norm as NormId, path: portion, date }), "whether a held norm was in force");
   const body = officeNow(state, office);
-  const binding = (date: string): Binding => {
+  const binding = (date: string): BindingRead => {
     const answer = binds(bindings, ctx, { norm: norm as NormId, body, date });
-    return answer.ok ? answer.value : { answer: "undetermined", why: "not_recorded", restsOn: [] };
+    return answer.ok ? answer.value : unanswered;
   };
   const isOneDay = day.first === day.last;
   const [forceFirst, bindsFirst] = [force(day.first), binding(day.first)];
@@ -199,10 +230,11 @@ export const normTold: NormToldOf = (state, ctx, one, act) => {
   const read = answered(state, ctx, one, act, day);
   const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
   const isKept = restsOnKept(state, ctx, one, act, day, read, held);
-  const none = untold(one.norm as NormId);
+  // The norm is read once more only where one of its answers is lacking, which is seldom.
+  const none = read.inForce === null || read.binds === null ? untold(state, ctx, one.norm as NormId) : null;
   return {
-    inForce: isKept.inForce ? null : (read.inForce ?? none.inForce),
-    binds: isKept.binds ? null : (read.binds ?? none.binds),
+    inForce: isKept.inForce ? null : (read.inForce ?? none?.inForce ?? null),
+    binds: isKept.binds ? null : (read.binds ?? none?.binds ?? null),
   };
 };
 

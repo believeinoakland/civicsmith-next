@@ -319,15 +319,21 @@ export function leaveLine(w: Writing, goes: "document" | "file"): void {
   if (own !== undefined) ties.push({ document, source: fileOf(own), way: "same_bytes" });
   for (const sha of filesIn(capturing, document))
     if (!told.has(sha)) ties.push({ document: fileOf(sha), source: document, way: "part" });
+  // What keeps rows of a file that was read from it goes by that file still, though no register names it any more.
+  const files = held.flatMap((tie) => [tie.document, tie.source].filter((one) => digestIn(one) !== null));
+  const keeping = tiesHeld(state, files).filter((tie) => tie.way === "register_part" && tie.document !== document);
   const lost = new Map<string, readonly Tie[]>();
   for (const tie of ties) {
     const other = tie.document === document ? tie.source : tie.document;
     lost.set(other, [...(lost.get(other) ?? []), tie]);
   }
-  if (lost.size > 0) {
+  if (lost.size + keeping.length > 0) {
     const seal = sealDrawn(w);
-    for (const [other, of] of lost) {
-      const { gone, other: to, said } = seal.close(document, other, of);
+    const rows = [
+      ...[...lost].map(([other, of]) => seal.close(document, other, of)),
+      ...keeping.map((tie) => seal.close(tie.document, tie.source, [tie])),
+    ];
+    for (const { gone, other: to, said } of rows) {
       w.run(
         sql`INSERT OR IGNORE INTO ${GONE_LINE} (gone, other, said, under) VALUES (${gone}, ${to}, ${said}, ${seal.name})`,
       );

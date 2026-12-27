@@ -253,6 +253,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     registerDimension(value(bindDimensionPackage(dimensions, LINES)), {
       recordTypes: [],
       relationshipKinds: [HOLDS, EDUCATED].map((name) => ({ name, graded: true, hubBound: 1000 })),
+      removed: () => [],
       neighbours: (_ctx, { node }) => ({
         ok: true,
         value: {

@@ -404,6 +404,9 @@ const newest = ({ readings }: ProjectsView): View =>
     { means: "screen.projects.themes-means" },
   );
 
+/** The cases other teams published that this one brought in: `ui/case`'s (its contract states the address). */
+const IMPORTED = "/app/imported-case";
+
 const START: typeof OPS.createProject.name = "create_project";
 const SIGHTS = ["hidden", "discoverable"] as const;
 
@@ -473,6 +476,7 @@ export const projects: Screen<Reads, Memory> = {
       invited(view),
       listed(view),
       newest(view),
+      layout("links", link(IMPORTED, withIcon("elsewhere", said("screen.projects.imported")))),
       starting(view),
     ),
 };

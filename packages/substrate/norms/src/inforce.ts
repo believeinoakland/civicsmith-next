@@ -309,7 +309,7 @@ export function versionInForce(
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
   return accept({
-    answer: withRemoved(state, ctx, bearingOn(state, ctx, [row], null, ask.date), answer),
+    answer: withRemoved(state, ctx, () => bearingOn(state, ctx, [row], null, ask.date), answer),
     knownThrough: isKnown
       ? knownRows(state, ctx, row)
           .filter((one) => text(one.through) >= ask.date)
@@ -558,7 +558,7 @@ export function inForceOf(
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
   const competing = competingOf(rows);
   const answer = amongVersions(answersAt(state, ctx, competing, path, holding, ask.date));
-  return accept(withRemoved(state, ctx, bearingOn(state, ctx, competing, path, ask.date), answer));
+  return accept(withRemoved(state, ctx, () => bearingOn(state, ctx, competing, path, ask.date), answer));
 }
 
 export function inForce(

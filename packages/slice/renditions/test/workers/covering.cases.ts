@@ -408,13 +408,29 @@ export const Cases = casesObject({
         const carried = await travels(first, covers);
         return carried?.as === "whole" && carried.is === "document" ? carried.container : assert.fail(carried?.as);
       };
-      assert.deepEqual(await container_({ [first]: [] }), { travels: false, why: "holds_unlooked_through" });
-      assert.deepEqual(await container_({ [first]: [], [second]: places }), { travels: false, why: "holds_covered" });
+      assert.deepEqual(await container_({ [first]: [] }), {
+        travels: false,
+        why: "holds_unlooked_through",
+        passes: false,
+      });
+      assert.deepEqual(await container_({ [first]: [], [second]: places }), {
+        travels: false,
+        why: "holds_covered",
+        passes: false,
+      });
       assert.deepEqual(await container_({ [first]: [], [second]: [] }), { travels: true, capture: sha256(outer) });
+      // What is covered in one file keeps the archive, whatever a look in the other would find.
+      assert.deepEqual(await travels(archive, { [archive]: [], [second]: places }), {
+        as: "cannot",
+        is: "archive",
+        why: "holds_covered",
+        passes: false,
+      });
       assert.deepEqual(await travels(archive, { [archive]: [], [first]: [], [second]: places }), {
         as: "cannot",
         is: "archive",
         why: "holds_covered",
+        passes: false,
       });
       const covered = await travels(second, { [second]: places });
       assert.ok(covered?.as === "covered_copy");

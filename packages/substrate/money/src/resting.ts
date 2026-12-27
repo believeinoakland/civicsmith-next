@@ -5,6 +5,7 @@ import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmit
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type RestingReader,
@@ -38,6 +39,7 @@ class Outside {
   readonly #state: MoneyState;
   readonly #whole: () => CallContext;
   readonly #document: (bundle: Id<string>) => StandsOutside;
+  readonly #gone: (went: readonly string[]) => StandsOutside;
   /** `hidden` for a document that whoever sees no project may not see already. */
   readonly #restricted: (bundle: Id<string>) => StandsOutside;
   readonly #tables = new Map<string, Source>();
@@ -48,6 +50,7 @@ class Outside {
     this.#isStanding = state.standing();
     this.#whole = whole;
     this.#document = documentOutside(state.record, asked);
+    this.#gone = goneOutside(state.record, asked);
     const { projects } = asked;
     this.#restricted = documentOutside(state.record, { documents: [], within: projects, projects });
     this.event = eventsOutside(state.time, asked);
@@ -66,14 +69,14 @@ class Outside {
   }
 
   /** A fact as its source shows it; `null` where the document of its table is not told. One gone with what it was read
-   *  from is hidden from everybody already. A row that says no time is asked of its source alone. */
+   *  from stands as `goneOutside` says. A row that says no time is asked of its source alone. */
   // canon:m6svhy — A money fact follows its source's visibility
   source(row: Row): StandsOutside | null {
     const { stands, document: named } = this.#source(row);
     const document = named ?? textOrNull(row.table_document);
     const isGone =
       document !== null && row.made_at !== undefined && !this.#isStanding(document, text(row.made_at) as Instant);
-    return isGone ? "hidden" : stands;
+    return isGone ? this.#gone([document]) : stands;
   }
 
   /** What a fact names beside its source: the fact it adjusts, each event it concerns, and each passage by which its

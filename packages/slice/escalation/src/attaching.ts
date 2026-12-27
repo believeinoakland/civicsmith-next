@@ -124,7 +124,7 @@ function judged(state: State, one: Seen, asked: Omit<C.AttachAsked, "reason">): 
 
 export const beforeAttaching: typeof C.beforeAttaching = look("before_attaching", PARSE.before, {
   purpose:
-    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that broke the rule.",
+    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that broke the rule. `removed` names a document from which something was removed that said who oversees that office, or whom it oversees, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which attachment.", {
     escalation: shapes.text("The escalation's id."),
     action: shapes.text("The action's id."),
@@ -147,12 +147,12 @@ export const runBefore: RunOf<typeof C.beforeAttaching> = async (state, ctx, ask
   const found = judged(state, one, asked);
   if (found === null) return refuse("action_unknown");
   const place = placeRefused(one.reader);
-  const { standing, overseers, withheld } = found.offices;
+  const { standing, overseers, withheld, removed } = found.offices;
   const refusedFor = new Set<Refusal["code"]>([
     ...(place === null || place === "not_a_session" ? [] : [place]),
     ...found.refusals.map(({ code }) => code),
   ]);
-  return accept({ refusedFor: [...refusedFor], office: standing, overseers, withheld });
+  return accept({ refusedFor: [...refusedFor], office: standing, overseers, withheld, removed });
 };
 
 export const attachAction: typeof C.attachAction = act("attach_action", PARSE.attach, "reasoned");

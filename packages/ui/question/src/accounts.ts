@@ -44,7 +44,7 @@ import {
   whyField,
 } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
+import { asked, byWhom, line, projectNamed, space, untold, valueIn, valueOf, wentFrom } from "./parts.ts";
 import {
   claimSides,
   headKnown,
@@ -74,11 +74,14 @@ const missing = (what: Phrase): Missing => ({ missing: what });
 /** What a reading is worth, or what it would be were it accepted, which is a what-if. */
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
-const worthOf = (read: Strength, { state: stands }: Listed): View =>
+const worthOf = (view: QuestionView, question: string, read: Strength, { state: stands }: Listed): View =>
   structureStated(read, { legs: read.axes.capture.legs })
-    ? strengthPlain(
-        read,
-        said(stands === "accepted" ? "screen.question.its-strength" : "screen.question.strength-if-accepted"),
+    ? together(
+        strengthPlain(
+          read,
+          said(stands === "accepted" ? "screen.question.its-strength" : "screen.question.strength-if-accepted"),
+        ),
+        wentFrom(view, question, read.removed),
       )
     : layout("small", said("screen.question.structure-first"));
 
@@ -262,12 +265,13 @@ function suggestedShown(view: QuestionView, question: string, one: Listed, propo
     return [
       layout("small", said({ key: "screen.question.suggestion-rests", values: { count: basis.legs.length } })),
       ...shownOf(basis.legs, memory.every).map((leg) => {
-        const { words, from, notes } = saidOf(leg, known, question);
+        const { words, from, notes, went = [] } = saidOf(leg, known, question);
         return layout(
           "box",
           words,
           layout("small", line(said(codeWord("basis", leg.role)), ...from)),
           ...notes.map((note) => layout("small", note)),
+          wentFrom(view, question, [...went, ...leg.removed]),
           leg.note === null ? null : layout("small", said("screen.question.note"), space, written(`“${leg.note}”`)),
         );
       }),
@@ -305,6 +309,7 @@ function readingShown(view: QuestionView, question: Question, one: Listed, worth
     claims === null
       ? null
       : marksBeside(
+          { view, question: question.question },
           claimSides(question.question, view.memory, claims.given.items),
           claims.each[0],
           [{ claim: { question: question.question, version: one.name } }],
@@ -582,6 +587,7 @@ function comparing(view: QuestionView, question: Naming<Question>, shown: Shown,
               ...rows.map(([title, body]) => layout("stack", layout("small", strong(said(title))), body)),
               graded(one, chosen.first),
               graded(two, chosen.second),
+              wentFrom(view, id, [...one.removed, ...two.removed]),
               withheld ? layout("small", said("screen.question.compared-withheld")) : null,
             ];
           }),
@@ -645,7 +651,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
                     worth === undefined || worth.is === "waiting"
                       ? null
                       : worth.is === "read"
-                        ? worthOf(worth.value, one)
+                        ? worthOf(view, given.question, worth.value, one)
                         : layout("small", said("screen.question.strength-unread"), space, untold(worth)),
                     stands(one.name),
                   );

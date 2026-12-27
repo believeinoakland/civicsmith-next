@@ -12,6 +12,7 @@ import {
   moment,
   origin,
   type Reading,
+  type RemovedFrom,
   said,
   tag,
   taken,
@@ -370,11 +371,13 @@ export const sinceEdition = ({ removed, laterMissing }: Edition): readonly View[
 ];
 
 /** What a leg rests on, as its row says it: its words; where they are from; what has to be known beside them; a short
- *  name, by which other parts of the screen speak of it; and whose origin it carries where it isn't the team's. */
+ *  name, by which other parts of the screen speak of it; and whose origin it carries where it isn't the team's. `went` is
+ *  told of what was read in a letter and removed since, by which it may read otherwise. */
 export type Said = {
   readonly words: View;
   readonly from: readonly View[];
   readonly notes: readonly View[];
+  readonly went?: readonly RemovedFrom[];
   readonly name: View;
 };
 
@@ -547,6 +550,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
               said("screen.subject.words-begin"),
               ...(unit.machineRead ? [origin({ by: "machine", facts: said("screen.document.machine-read") })] : []),
             ],
+      went: norm.removed,
       name: joined([name, portion]),
     };
   }
@@ -575,6 +579,7 @@ export function saidOf(leg: Leg, known: Known, question: string): Said {
           : together(said("screen.question.checked-by"), space, member(calculation.accepted.by)),
       ],
       notes: [],
+      went: [...(calculation.targetRemoved ?? []), ...(calculation.figuresRemoved ?? [])],
       name,
     };
   }

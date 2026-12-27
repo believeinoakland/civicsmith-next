@@ -169,6 +169,7 @@ const OWN_CODES = [
   "capability_missing",
   "document_unknown",
   "part_unknown",
+  "letter_as_sent",
   "files_unavailable",
 ] as const;
 function alreadyOwn(

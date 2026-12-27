@@ -26,6 +26,7 @@ import type {
 } from "../contract.ts";
 import { type Behind, clauseKey } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
+import { usesRemoved } from "./matched.ts";
 import { passagesRemoved, whyRemoved } from "./removed.ts";
 import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
@@ -396,6 +397,7 @@ export function obligationView(
     inForce: inForceOn(state, ctx, fields, day, period),
     obligorBinding: obligorBinding(state, ctx, fields, day),
     uses: fields.modality === "power" ? useCount(state, ctx, text(row.id)) : null,
+    usesRemoved: fields.modality === "power" ? usesRemoved(state, ctx, text(row.id)) : [],
   };
 }
 

@@ -15,6 +15,7 @@ import {
   proceedingKinds,
   producingTeam,
   profiles,
+  recordsHelp,
   recordTeam,
   responseStatuses,
   setCourtNotice,
@@ -85,6 +86,7 @@ test("the places held, the one wanted, whom to turn to and what a court can reac
     describeOp(deadlineRules),
     describeOp(proceedingKinds),
     describeOp(responseStatuses),
+    describeOp(recordsHelp),
     describeOp(courtNotice),
   ]) {
     assert.equal(description.nature, "look", description.name);

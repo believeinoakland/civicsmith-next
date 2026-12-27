@@ -57,6 +57,7 @@ import {
   type TimelineItem,
 } from "@civicsmith/slice-case-facts";
 import type {
+  CaseDetermination,
   CaseDocument,
   CaseFinding,
   CaseLists,
@@ -73,33 +74,15 @@ import type {
   ShownBy,
   StatementKind,
 } from "../contract.ts";
-import { cureStands, fellShort } from "./determinations.ts";
+import { type Block, heading, type Item, item, list, listed, paragraph, quote } from "./blocks.ts";
+import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
+import { againstBlocks, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
-/** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
- *  words say so and which a form that can marks as well. */
-export type Block =
-  | { readonly is: "heading"; readonly text: string }
-  | { readonly is: "paragraph"; readonly text: string }
-  | { readonly is: "quote"; readonly text: string }
-  | { readonly is: "list"; readonly items: readonly Item[] };
-export type Item = { readonly text: string; readonly under: readonly Block[]; readonly highlighted?: true };
-
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
-
-const heading = (text: string): Block => ({ is: "heading", text });
-const paragraph = (text: string): Block => ({ is: "paragraph", text });
-const quote = (text: string): Block => ({ is: "quote", text });
-const item = (text: string, under: readonly Block[] = []): Item => ({ text, under });
-const list = (items: readonly (string | Item)[]): Block => ({
-  is: "list",
-  items: items.map((one) => (typeof one === "string" ? item(one) : one)),
-});
-/** A list, or nothing where it would be empty. */
-const listed = (items: readonly (string | Item)[]): readonly Block[] => (items.length > 0 ? [list(items)] : []);
 
 const GRADED_AXES: readonly Axis[] = ["capture", "connection", "testimony"];
 
@@ -232,6 +215,8 @@ function outputWords(say: Say, output: CalculationOutput | CalculationStep["outp
 class Teller {
   readonly doc: CaseDocument;
   readonly say: Say;
+  /** The same, with all that is put into the words in one line (`sayInOneLine`). */
+  readonly inOneLine: Say;
   readonly #numbers: ReadonlyMap<Sha256Hex, number>;
   readonly lists: CaseLists;
   /** The findings of the chain, by their keys. */
@@ -240,6 +225,7 @@ class Teller {
   constructor(doc: CaseDocument, say: Say) {
     this.doc = doc;
     this.say = say;
+    this.inOneLine = sayInOneLine(say);
     this.#numbers = new Map(doc.materials.map((material, place) => [material.sha256, place + 1]));
     this.lists = listsOf(doc);
     this.chain = new Map(doc.chain.map((finding) => [finding.key, finding]));
@@ -309,7 +295,7 @@ class Teller {
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   shown(by: readonly ShownBy[]): string {
     const each = by.map((one) => ("notCarried" in one ? this.say("shown.not_carried") : this.cite(one)));
-    return this.say("shown.by", { shown: each.join("; ") || this.say("label.none") });
+    return this.inOneLine("shown.by", { shown: each.join("; ") || this.say("label.none") });
   }
 
   /** A sentence, with how its author states it where that is not as fact, and what it cites. */
@@ -799,6 +785,18 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   return [say("label.counted", { axis: name, letter: leg.letter }), ...beside].join("; ");
 }
 
+const ruleTeller = (teller: Teller): RuleTeller => ({
+  say: teller.inOneLine,
+  titled: (sha256) => teller.titled(sha256),
+  document: (sha256) => teller.document(sha256),
+  unnamed: (sha256) => {
+    const material = teller.material(sha256);
+    return material !== undefined && isUnnamed(material);
+  },
+  place: (extent) => placeWords(teller.say, extent),
+  shown: (by) => teller.shown(by),
+});
+
 /** A finding against an office, in the parts its published form has. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): readonly Block[] {
@@ -809,7 +807,7 @@ function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): 
   return [
     paragraph(say("office.office", { office })),
     list([
-      criteria === "none_cited" ? say("office.criteria_none_cited") : taken("criteria", criteria),
+      taken("criteria", criteria),
       taken("condition", condition),
       cause === "not_established" ? say("office.cause_not_established") : taken("cause", cause),
       effect === null ? say("office.effect", { says: say("label.not_stated") }) : taken("effect", effect),
@@ -870,6 +868,7 @@ function finding(
       ...(found.concludedUnder === "in_force" ? [] : [say(`concluded.${found.concludedUnder}`)]),
     ]),
     ...officeForm(teller, found),
+    ...againstOfficeStated(teller.doc, key).flatMap((one) => againstBlocks(ruleTeller(teller), one)),
     // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
     ...listed(
       found.grounds.map((ground) =>
@@ -995,7 +994,7 @@ const outcomeOf = (say: Say, { norm, title, citedAs, portion, outcome }: NormJud
  *  it. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
-function determinedOn({ chain, say }: Teller, on: DeterminedOn): Item {
+function determinedOn({ chain, inOneLine: say }: Teller, on: DeterminedOn): Item {
   if (on.from === "this_case") {
     const claim = chain.get(on.finding)?.claim ?? say("label.not_stated");
     return item(
@@ -1046,45 +1045,66 @@ function normLines(teller: Teller, norm: NormJudged): Item {
   ]);
 }
 
+/** Why an act fell short and what came of it, each stated only where it did. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+function causeAndEffect(teller: Teller, one: CaseDetermination): readonly (string | Item)[] {
+  const { inOneLine: say } = teller;
+  const { norms, rules, cause, effect } = one;
+  const short = rules === undefined ? fellShort(norms) : statesNotFollowed(rules);
+  const said = (key: "determination.cause" | "determination.effect", { says, shownBy }: SaidAndShown): Item =>
+    item(say(key, { says }), [paragraph(teller.shown(shownBy))]);
+  return [
+    ...(cause !== "not_established"
+      ? [said("determination.cause", cause)]
+      : short
+        ? [say("determination.cause_not_established")]
+        : []),
+    ...(effect ? [said("determination.effect", effect)] : []),
+    ...(effect === null && short ? [say("determination.effect_not_stated")] : []),
+  ];
+}
+
 // canon:16nmcn — Determination
 // canon:nh6ewp — The published form of an obligation-against-act finding
 function determinations(teller: Teller): readonly Block[] {
-  const { doc, say } = teller;
-  if (doc.determinations.length === 0) return [];
+  const { doc, inOneLine: say } = teller;
   return [
-    paragraph(say("determination.no_strength")),
-    ...doc.determinations.flatMap(({ determination, act, rests, norms, cause, by, at }, place) => {
-      const why = (stated: SaidAndShown): Item =>
-        item(say("determination.cause", { says: stated.says }), [paragraph(teller.shown(stated.shownBy))]);
+    ...(doc.determinations.some(({ rules }) => rules === undefined)
+      ? [paragraph(say("determination.no_strength"))]
+      : []),
+    ...(doc.determinations.some(({ rules }) => rules !== undefined) ? [paragraph(say("determination.of_rules"))] : []),
+    ...doc.determinations.flatMap((one, place) => {
+      const { determination, act, rests, norms, rules, by, at } = one;
+      const who = { credit: creditWords(say, by), at: momentWords(say, at) };
       return [
         heading(say("label.cite_determination", { item: place + 1 })),
         list([
-          say("determination.act", { office: act.office, what: act.what, when: whenWords(say, act.when) }),
+          say("determination.act", {
+            office: act.office,
+            what: act.what,
+            when: whenWords(say, act.when),
+          }),
           say("label.record_id", { document: determination }),
           ...(act.actedBy.length === 0 ? [] : [say("determination.acted_by", { names: act.actedBy.join("; ") })]),
           ...rests.map((on) => determinedOn(teller, on)),
           ...norms.map((norm) => normLines(teller, norm)),
-          // With nothing found noncompliant there is no falling short to give a cause of.
-          ...(cause !== "not_established"
-            ? [why(cause)]
-            : fellShort(norms)
-              ? [say("determination.cause_not_established")]
-              : []),
-          say("determination.made_by", { credit: creditWords(say, by), at: momentWords(say, at) }),
+          ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
+          ...causeAndEffect(teller, one),
+          say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),
       ];
     }),
   ];
 }
 
-function judgedWords({ doc, say }: Teller, { determination, norm }: JudgedRef): string {
+function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: JudgedRef): string {
   const judged = doc.determinations[determination];
-  const by = judged?.norms[norm];
+  const by = (judged?.rules ?? judged?.norms)?.[norm];
   // One norm may stand twice in a determination, by different portions, so the norm and the portion are both said.
   const said = {
     item: determination + 1,
-    office: judged?.act.office ?? say("label.not_stated"),
-    what: judged?.act.what ?? say("label.not_stated"),
+    office: judged === undefined ? say("label.not_stated") : judged.act.office,
+    what: judged === undefined ? say("label.not_stated") : judged.act.what,
     title: by?.title ?? say("label.not_stated"),
     norm: by?.norm ?? say("label.not_stated"),
   };
@@ -1455,7 +1475,7 @@ function extractLines(say: Say, row: RegisterExtract): Item {
         : say("register.came.given", { at, published: origin.published ?? unknown }),
       ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
       file.sha256 === null || file.bytes === null
-        ? say("register.digest.not_stated")
+        ? say(file.of === "answer" ? "register.digest.not_stated" : "register.digest.removed")
         : say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
       say(
         `register.standing.${standing.standing}`,

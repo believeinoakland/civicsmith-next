@@ -60,11 +60,13 @@ function refused(
   if (facts) for (const [k, v] of Object.entries(facts)) assert.equal(r.facts?.[k], v, k);
 }
 async function pdfObjects(b: Uint8Array) {
-  const doc = (await openPdf(b))!;
+  const doc = (await openPdf(b))!.revision()!;
   const defined = [...latin(b).matchAll(/(?:^|\n)(\d+) 0 obj\b/g)].map((m) => Number(m[1]));
-  return { doc, defined, read: doc.objects()! };
+  const { numbers, lost } = doc.reached({ t: "dict", map: doc.trailer })!;
+  const objects = numbers.map((num) => ({ num, value: doc.object(num) }));
+  return { doc, defined, read: { trailer: doc.trailer, objects, lost } };
 }
-const dictsOf = (read: I.PdfObjects) =>
+const dictsOf = (read: { readonly objects: readonly { readonly value: I.PdfValue | I.PdfStream }[] }) =>
   read.objects.flatMap((o) =>
     o.value !== null && typeof o.value === "object" && o.value.t === "dict" ? [o.value.map] : [],
   );
@@ -106,6 +108,92 @@ test("the format is judged from the bytes alone: pdf, docx, xlsx, a macro-enable
     assert.ok(r.ok, `${format}: ${r.ok ? "" : r.code}`);
     assert.equal(r.format, format);
   }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a PDF holding an object stream whose list of objects can't be told is no clean one: its copy leaves that out", async () => {
+  const packed = objStm(5, ["(PRIVATESECRET)"]);
+  const src = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R /Also 4 0 R >>",
+    "<< /Type /Pages /Kids [] /Count 0 >>",
+    { ...packed, dict: packed.dict.replace(/\/First \d+/, "/First 4 0 R") },
+    "4",
+  ]);
+  assert.equal((await clean(src)).ok, true);
+  assert.equal((await copy(src)).format, "pdf");
+});
+
+test("a PDF that holds a second definition of an object in an object stream, or bytes after its end, is no clean one", async () => {
+  const bodies = (packed: readonly string[]) => [
+    "<< /Type /Catalog /Pages 2 0 R /Also 4 0 R >>",
+    "<< /Type /Pages /Kids [] /Count 0 >>",
+    objStm(4, packed),
+  ];
+  const whole = makePdf(bodies(["(shown)"]));
+  assert.deepEqual(await clean(whole), { ok: true, clean: true, format: "pdf" });
+  for (const b of [
+    makePdf([...bodies(["(PRIVATESECRET)"]), "(shown)"]),
+    Uint8Array.from([...whole, ...enc("PRIVATESECRET")]),
+  ])
+    assert.deepEqual(secretsIn((await copy(b)).bytes), []);
+});
+
+test("a JPEG that a page paints inline is refused however its entries are parted between the page's contents or written", async () => {
+  const page = (...contents: string[]) =>
+    makePdf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      `<< /Type /Page /Parent 2 0 R /Contents [${contents.map((_, i) => `${4 + i} 0 R`).join(" ")}] >>`,
+      ...contents.map((s) => ({ dict: "<< >>", data: enc(s) })),
+    ]);
+  for (const contents of [
+    ["q BI /W 8 /H 8 /F", "/DCT ID xx EI Q"],
+    ["q BI /W 8 /H 8", "/F /DCT", "ID xx EI Q"],
+    ["q BI /W 8", "/F [/DCT] /H 8", "ID xx EI Q"],
+    ["q BI /W 8 /H 8 /F %\n/D#43T ID xx EI Q"],
+  ])
+    refused(await clean(page(...contents)), "image-not-cleanable");
+  // A picture of the page's own by that name is no filter.
+  assert.deepEqual(await clean(page("q /DCT Do Q (Your ID is) Tj")), { ok: true, clean: true, format: "pdf" });
+});
+
+test("an appearance is looked through where one object gives an annotation's looks and the states of another's", async () => {
+  const src = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /Annots [4 0 R 5 0 R] >>",
+    "<< /Subtype /Stamp /AP << /N 6 0 R >> >>",
+    "<< /Subtype /Stamp /AP 6 0 R >>",
+    "<< /N 7 0 R >>",
+    "<< /On 8 0 R >>",
+    { dict: "<< >>", data: enc("BI /F /DCT ID xx EI") },
+  ]);
+  refused(await clean(src), "image-not-cleanable");
+});
+
+test("a PDF whose objects begin from 0 is copied whole, though each then goes by a higher number", async () => {
+  const src = enc(
+    `%PDF-1.7\n0 0 obj\n(first)\nendobj\n${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${n} 0 obj\n${n}\nendobj\n`).join("")}9 0 obj\n<< /Type /Catalog /A [0 0 R 1 0 R 2 0 R 3 0 R 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R ${"9 0 R ".repeat(2000)}] /Metadata 8 0 R >>\nendobj\ntrailer\n<< /Root 9 0 R >>\nstartxref\n0\n%%EOF\n`,
+  );
+  const text = latin((await copy(src)).bytes);
+  assert.equal(text.split("10 0 R").length - 1, 2001);
+  assert.ok(text.endsWith("%%EOF\n"));
+});
+
+test("a PDF with a content past its ceiling is too large, not unreadable", async () => {
+  const src = makePdf([
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>",
+    { dict: "<< >>", data: enc("BT ET") },
+  ]);
+  const over: I.PdfOpener = async (b) => {
+    const doc = await openPdf(b);
+    const file = doc?.revision();
+    if (!doc || !file) return null;
+    return { ...doc, revision: () => ({ ...file, streamDecoded: async () => null, isOver: () => true }) };
+  };
+  refused(await clean(src, { openPdf: over }), "document-too-large");
 });
 
 test("CSV, plain text and HTML without a data:image URI answer clean, with nothing else", async () => {
@@ -235,7 +323,7 @@ test("a PDF copy is the latest revision rewritten whole: an incrementally replac
   const r = await copy(updated);
   assert.deepEqual(secretsIn(r.bytes), []);
   const { defined, read } = await pdfObjects(r.bytes);
-  assert.deepEqual(read.unresolved, []);
+  assert.equal(read.lost, null);
   assert.deepEqual(
     defined,
     read.objects.map((o) => o.num),
@@ -570,6 +658,8 @@ test("document-unreadable: a dangling PDF reference, a content stream that canno
     "document-unreadable",
     { num: 4 },
   );
+  // A manifest whose quotes never pair, however long, is refused and not thrown at.
+  refused(await clean(odf("odt", { manifest: '<manifest:file-entry a="'.repeat(200_000) })), "document-unreadable");
   const parts = partsOf(docx());
   refused(
     await clean(
@@ -1233,7 +1323,7 @@ function stringsPdf(): Uint8Array {
 }
 async function stringsOf(bytes: Uint8Array): Promise<Record<string, string>> {
   const { read } = await pdfObjects(bytes);
-  assert.deepEqual(read.unresolved, []);
+  assert.equal(read.lost, null);
   const table = new Map(read.objects.map((o) => [o.num, o.value]));
   const page = dictsOf(read).find((m) => nameIs(m.Type, "Page"))!;
   const out: Record<string, string> = {};

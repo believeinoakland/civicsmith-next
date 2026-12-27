@@ -25,6 +25,7 @@ import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
 import { registerFiles } from "./found-register-files.ts";
 import { rowChanges } from "./found-row-changes.ts";
+import { ruleQuestions } from "./found-rule-questions.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -130,6 +131,7 @@ import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
@@ -165,6 +167,7 @@ import {
 } from "./slice-docket-signing.ts";
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
+import { filingTemplates } from "./slice-filing-templates.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
   find,
@@ -286,7 +289,13 @@ import { standards } from "./substrate-standards.ts";
 import { ties } from "./substrate-ties.ts";
 import { time, timeRole, timeSequenceBy } from "./substrate-time.ts";
 import { traverse } from "./substrate-traverse.ts";
-import { caseChecker, caseCheckerUnmet } from "./tool-case-checker.ts";
+import {
+  caseChecker,
+  caseCheckerDifference,
+  caseCheckerDifferenceWhy,
+  caseCheckerSignatureCheck,
+  caseCheckerUnmet,
+} from "./tool-case-checker.ts";
 import { feed, feedAnswered, feedOrder } from "./ui-feed.ts";
 
 export const VOCABULARIES = {
@@ -319,6 +328,7 @@ export const VOCABULARIES = {
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
   "row-changes": rowChanges,
+  "rule-questions": ruleQuestions,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -429,6 +439,7 @@ export const VOCABULARIES = {
   "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
+  "breach-effects": breachEffects,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,
@@ -443,6 +454,7 @@ export const VOCABULARIES = {
   "plans.plan-act.did": planActDid,
   export: exported,
   "counsel-packets": counselPackets,
+  "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
@@ -588,6 +600,9 @@ export const VOCABULARIES = {
   "time.sequence.by": timeSequenceBy,
   traverse,
   "case-checker": caseChecker,
+  "case-checker.difference": caseCheckerDifference,
+  "case-checker.difference.why": caseCheckerDifferenceWhy,
+  "case-checker.signature-check": caseCheckerSignatureCheck,
   feed,
   "feed.order": feedOrder,
   "feed.answered": feedAnswered,

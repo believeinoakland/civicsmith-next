@@ -31,7 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isLive, knowingly, mayDo, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asked, documentFor, documentName, isObservation, line, valueIn, valueOf } from "./parts.ts";
+import { AT, asked, documentFor, documentName, isObservation, line, valueIn, valueOf, wentFrom } from "./parts.ts";
 import type { Picked, Question, QuestionView, Shown } from "./seen.ts";
 import { besideWords, placeOf, quoted, quotedWhole, type SaidOfWords, saidOfContent, wordsOf } from "./targets.ts";
 
@@ -340,13 +340,14 @@ function ofQuestion(view: QuestionView, id: string, name: string): Part {
 }
 
 /** The whole rule, or one of the parts of it that the team holds. */
-const ofRule = (view: QuestionView, norm: string, name: string): Part => ({
-  ask: state(asked(view.readings.rule), ({ portions }) =>
+const ofRule = (view: QuestionView, question: string, norm: string, name: string): Part => ({
+  ask: state(asked(view.readings.rule), ({ norm: { removed }, portions }) => [
+    wentFrom(view, question, removed),
     choose(name, "screen.question.which-portion", "screen.question.which-portion-help", [
       ...portions.map(({ path }) => ({ value: text(path), words: called(text(path)) })),
       { value: WHOLE, words: said("screen.question.whole-rule") },
     ]),
-  ),
+  ]),
   rests: (given) => {
     const portion = given.chosen(name);
     return portion === null
@@ -356,20 +357,27 @@ const ofRule = (view: QuestionView, norm: string, name: string): Part => ({
 });
 
 /** One time that a duty falls due. */
-const ofDuty = (view: QuestionView, obligation: string, name: string): Part => ({
-  ask: state(asked(view.readings.times), ({ occurrences, undated }) => {
+const ofDuty = (view: QuestionView, question: string, obligation: string, name: string): Part => ({
+  ask: state(asked(view.readings.times), ({ occurrences, undated, removed }) => {
     const all = [...occurrences, ...undated];
-    return all.length === 0
-      ? layout("small", said("screen.question.no-times"))
-      : choose(
-          name,
-          "screen.question.which-time",
-          "screen.question.which-time-help",
-          all.map(({ key, trigger, state: stands }) => ({
-            value: text(key),
-            words: line(called(trigger.label ?? trigger.ref), said(codeWord("obligations", stands))),
-          })),
-        );
+    const went = [
+      ...removed,
+      ...all.flatMap(({ triggerRemoved, matchRemoved }) => [...triggerRemoved, ...matchRemoved]),
+    ];
+    return [
+      wentFrom(view, question, went),
+      all.length === 0
+        ? layout("small", said("screen.question.no-times"))
+        : choose(
+            name,
+            "screen.question.which-time",
+            "screen.question.which-time-help",
+            all.map(({ key, trigger, state: stands }) => ({
+              value: text(key),
+              words: line(called(trigger.label ?? trigger.ref), said(codeWord("obligations", stands))),
+            })),
+          ),
+    ];
   }),
   rests: (given) => {
     const occurrence = given.chosen(name);
@@ -393,9 +401,9 @@ function partOf(view: QuestionView, question: string, picked: Picked, name: stri
     case "question":
       return ofQuestion(view, picked.id, name);
     case "rule":
-      return ofRule(view, picked.id, name);
+      return ofRule(view, question, picked.id, name);
     case "duty":
-      return ofDuty(view, picked.id, name);
+      return ofDuty(view, question, picked.id, name);
     case "calculation":
       return { ask: null, rests: () => targeted({ kind: "calculation", calculation: picked.id }) };
   }

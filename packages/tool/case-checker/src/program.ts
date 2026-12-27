@@ -4,7 +4,8 @@
 import type { Source } from "@civicsmith/found-formats-container";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Axis } from "@civicsmith/slice-basis";
-import { fixedWords } from "@civicsmith/slice-case-document";
+import { type CaseRule, fixedWords, type JudgedRef } from "@civicsmith/slice-case-document";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import { type Opening, readOpening } from "@civicsmith/slice-seal-format";
 import type {
   CaseCheck,
@@ -21,6 +22,7 @@ import type {
   ProgramHost,
   ProgramStatus,
   Reweighing,
+  RuleLimits,
   SealCheck,
   SignatureCheck,
   SignedThing,
@@ -33,6 +35,7 @@ import { openCaseFile } from "./open.ts";
 import { fromUtf8 } from "./platform.ts";
 import { readLens } from "./reader-lens.ts";
 import { reweigh } from "./reweigh.ts";
+import { namedBy } from "./rules.ts";
 import { checkSeals } from "./seals.ts";
 import { collect, streamOf } from "./sources.ts";
 
@@ -108,6 +111,8 @@ const sayIn =
 
 /** A place, counted from one as a reader counts. */
 const nth = (place: number): number => place + 1;
+/** The place of a rule set beside an act. */
+const placeOf = ({ determination, norm }: JudgedRef) => ({ determination: nth(determination), rule: nth(norm) });
 
 function sayOver(say: Say, over: SignedThing): string {
   switch (over.signs) {
@@ -183,6 +188,15 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
         calculation: one.calculation,
         why: sayCalculation(say, one.why),
       });
+    case "stated_fails": {
+      const { check, determination, rule, ...rest } = one.fault;
+      const values = {
+        ...rest,
+        determination: determination === null ? null : nth(determination),
+        rule: rule === null ? null : nth(rule),
+      };
+      return say("differs.stated_fails", { ...values, why: say(`stated.${check}`, values) });
+    }
   }
 }
 
@@ -206,6 +220,12 @@ function sayMissing(say: Say, one: Missing, names: readonly string[]): string {
       return say("missing.signature_not_checked", { over: sayOver(say, one.over) });
     case "key_not_published":
       return say("missing.key_not_published", { over: sayOver(say, one.over), key: one.key });
+    case "rule_list_not_known":
+      return say("missing.rule_list_not_known", { ...placeOf(one.at), list: one.list, version: one.version });
+    case "rule_not_worked_out":
+      return say("missing.rule_not_worked_out", { ...placeOf(one.at), why: say(`rule_not_worked_out.${one.why}`) });
+    case "rule_calendar_differs":
+      return say("missing.rule_calendar_differs", { ...placeOf(one.at), place: one.place });
   }
 }
 
@@ -227,6 +247,11 @@ function sayUnconfirmed(say: Say, one: Unconfirmed): string {
     case "register_file_not_compared":
       // The line is the file's own, counted from one already.
       return say("unconfirmed.register_file_not_compared", { material: one.material, line: one.line });
+    case "answer_text_not_searched":
+      return say("unconfirmed.answer_text_not_searched", {
+        material: one.material,
+        why: say(`answer_text_not_searched.${one.why}`),
+      });
     default: {
       const values: Record<string, string | number> = {};
       for (const [name, value] of Object.entries(one) as [string, string | number][])
@@ -272,6 +297,71 @@ function* refusalLines(say: Say, refused: OpenRefused, names: readonly string[])
   yield* partLines(say, parts, names);
 }
 
+/** What the page of the case says of a rule with no outcome, and no word more: why could tell what is kept back. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function sayNone(words: Fixed, rule: CaseRule | undefined): string {
+  if (rule === undefined || !("none" in rule)) return "";
+  const said = words[`rule.none.${rule.none}`];
+  return rule.none === "overridden" ? said.replace("{by}", () => shown(rule.overriddenBy.join("; "))) : said;
+}
+
+/** What came of each rule. A sentence is said to be Civicsmith's only where it came out the same here by a list and a
+ *  calendar that this program knows, and what it rests on stands in the case. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+function* ruleLines(say: Say, { document }: OpenCaseFile, check: CaseCheck, words: Fixed): Generator<string> {
+  const unknown = new Set(
+    [check, ...check.findings].flatMap(({ missing }) =>
+      missing.flatMap((one) => (one.code === "rule_calendar_differs" ? [JSON.stringify(one.at)] : [])),
+    ),
+  );
+  const failing = new Set(
+    [check, ...check.findings].flatMap(({ differs }) =>
+      differs.flatMap((one) =>
+        one.code === "stated_fails" && one.fault.check !== "words_accuse"
+          ? [JSON.stringify([one.fault.determination, one.fault.rule])]
+          : [],
+      ),
+    ),
+  );
+  // A document whose text isn't the one listed, isn't here or couldn't be gone through bears out nothing.
+  const unread = new Set<string>(
+    [check, ...check.findings].flatMap((of) =>
+      [...of.differs, ...of.missing, ...("unconfirmed" in of ? of.unconfirmed : [])].flatMap((one) => {
+        if (one.code === "answer_text_not_searched") return one.why === "not_carried" ? [one.material] : [];
+        const path = one.code === "manifest_departs" ? one.fault.path : "path" in one ? one.path : null;
+        const entry = path === null ? null : readCaseFilePath(path);
+        return entry !== null && entry.is === "extracted_text" ? [entry.material] : [];
+      }),
+    ),
+  );
+  let limits: readonly RuleLimits[number][] = [];
+  for (const one of check.rules) {
+    const at = placeOf(one.at);
+    const rule = document.determinations[one.at.determination]?.rules?.[one.at.norm];
+    if ("none" in one) {
+      yield `${say("rule.none", at)} ${sayNone(words, rule)}`;
+      continue;
+    }
+    const { reads, agrees, list } = one;
+    const says = rule !== undefined && "says" in rule ? shown(rule.says) : "";
+    const isShown =
+      !failing.has(JSON.stringify([one.at.determination, one.at.norm])) &&
+      (rule === undefined || [...namedBy(rule)].every((document) => !unread.has(document)));
+    const isCivicsmiths = isShown && agrees === true && list.is !== "not_known" && !unknown.has(JSON.stringify(one.at));
+    yield `${say("rule.none", at)} ${isCivicsmiths ? words["rule.states"].replace("{says}", () => says) : say("rule.case_states", { says })}`;
+    const came = reads === null ? null : say(`rule.reads.${reads}`);
+    yield `  ${reads === null ? say("rule.not_worked_out") : say(agrees ? "rule.agrees" : "rule.differs", { reads: came })}`;
+    if (list.is !== "corrected") yield `  ${say(`rule.list.${list.is}`)}`;
+    else {
+      yield `  ${say("rule.list.corrected", { version: list.by })}`;
+      for (const { version, why } of list.corrections) yield `  ${say("rule.list.correction", { version, why })}`;
+      if (list.touches) yield `  ${say("rule.list.touches")}`;
+    }
+    limits = one.limits;
+  }
+  for (const limit of limits) yield say(`rule.limit.${limit}`);
+}
+
 function* checkLines(say: Say, open: OpenCaseFile, check: CaseCheck, asked: Asked): Generator<string> {
   const words = fixedWords(open.document.format);
   for (const { finding, result, role, bar } of check.findings)
@@ -281,6 +371,7 @@ function* checkLines(say: Say, open: OpenCaseFile, check: CaseCheck, asked: Aske
       ...(bar === null ? [] : [sayBar(say, bar, words)]),
     ].join(" · ");
   for (const { calculation, result } of check.calculations) yield `${shown(calculation)}: ${say(`result.${result}`)}`;
+  yield* ruleLines(say, open, check, words);
 
   const each = function* <One>(
     ofCase: readonly One[],

@@ -582,7 +582,7 @@ test("a 3D model's script is a script, and a value nested too deep to be walked 
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 test("a small file that opens into very many dictionaries is read through once, not at each look, and what acts among them is told", async () => {
-  const many = `[${"<</A 1>>".repeat(120_000)}]`;
+  const many = `[${"<</A 1>>".repeat(60_000)}]`;
   const acting = ["<< /S 50 0 R >>", "<< /Subtype 51 0 R >>", "[[<< /JS (x) >>]]"];
   const held = [many, many, many, ...acting];
   const pairs = held.map((_, i) => `${100 + i} ${held.slice(0, i).reduce((sum, one) => sum + one.length + 1, 0)}`);

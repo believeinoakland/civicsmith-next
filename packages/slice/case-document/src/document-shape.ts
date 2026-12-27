@@ -110,6 +110,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
+import { ruleShape } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -386,7 +387,7 @@ const dividedFrom: Shape<DividedFrom> = object<DividedFrom>({
 const officePart: Shape<OfficePart> = object({ says: text, legs: list(count) });
 const againstOffice: Shape<AgainstOffice> = object<AgainstOffice>({
   office: text,
-  criteria: (value, at) => (value === "none_cited" ? null : officePart(value, at)),
+  criteria: officePart,
   condition: officePart,
   cause: (value, at) => (value === "not_established" ? null : officePart(value, at)),
   effect: orNull(officePart),
@@ -701,17 +702,30 @@ const determinedOn: Shape<DeterminedOn> = tagged<DeterminedOn, "from">("from", {
     publishedOn: orNull(day),
   }),
 });
-// canon:16nmcn — Determination
-const determination: Shape<CaseDetermination> = object<CaseDetermination>({
+const determinationFields = {
   determination: id("DETR"),
   act: object({ what: text, office: text, when: orNull(dateTime), actedBy: list(text) }),
   rests: list(determinedOn),
-  norms: list(normJudged),
   cause,
   by: credit,
   at: moment,
-});
+};
+const noNorms: Shape<readonly NormJudged[]> = (value, at) =>
+  !Array.isArray(value) ? at : value.length === 0 ? null : `${at}[0]`;
 const judged: Shape<JudgedRef> = object({ determination: count, norm: count });
+/** One that states what the evidence shows of each rule, and one of the earlier form. */
+// canon:16nmcn — Determination
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+const determination: Shape<CaseDetermination> = chosen<CaseDetermination>((row) =>
+  has(row, "rules")
+    ? object({
+        ...determinationFields,
+        norms: noNorms,
+        rules: list(ruleShape(extent, binding, saidAndShown, judged)),
+        effect: orNull(saidAndShown),
+      })
+    : object({ ...determinationFields, norms: list(normJudged) }),
+);
 type Putting = Extract<CaseOutcome, { readonly is: "harm_addressed" }>["how"];
 const carriedFields = { on: day, says: text, shownBy, carriedBy: credit, carriedAt: moment };
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -894,7 +908,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
+const fields: Shape<CaseDocument> = object<CaseDocument>({
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -942,3 +956,15 @@ export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
 });
+
+/** Where a rule says what an edition read that isn't before this one, or `null`. */
+// canon:kjhgd2 — Every edition after the first states what changed in it, and why
+function readNoEarlier({ edition, determinations }: CaseDocument): string | null {
+  for (const [place, { rules = [] }] of determinations.entries())
+    for (const [norm, { before }] of rules.entries())
+      if (before !== undefined && before.edition >= edition)
+        return `determinations[${place}].rules[${norm}].before.edition`;
+  return null;
+}
+export const caseDocument: Shape<CaseDocument> = (value, at) =>
+  fields(value, at) ?? readNoEarlier(value as CaseDocument);

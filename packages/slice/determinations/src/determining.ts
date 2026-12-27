@@ -7,7 +7,6 @@ import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { leftByLook } from "./changed.ts";
 import { copiesAtLook, piecesOfOwn } from "./copies.ts";
-import { tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { EFFECTS } from "./effects.ts";
 import { allOf } from "./evidence.ts";
@@ -33,9 +32,9 @@ import { type DeterminationKept, keepStood, latestLook, lineOf, restsAt, stoodOf
 import { actDay, normRefused } from "./norms.ts";
 import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
-import { copiesTakenOver, figuresSettled, settledFrom } from "./shown.ts";
+import { copiesTakenOver, settledFrom } from "./shown.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
-import { harmReadUnder, pinIn, pinOf, stoodNow } from "./standing.ts";
+import { pinIn, pinOf, stoodNow } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { seenHolds } from "./stirred.ts";
 import {
@@ -190,7 +189,7 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       judged.value.texts.set("reason", why.value);
       takeEditions(state, tx, kept);
       const made = recorded(eyes, tx, judged.value, prepared, kept);
-      if (EFFECTS.supersede.ofCured) tellCures(state, tx, kept.line);
+      if (EFFECTS.supersede.ofCured) state.effects?.lineMoved(tx, kept.determination);
       return accept({ determination: made });
     },
   );
@@ -293,7 +292,6 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       if (!rests.ok) return rests;
       const applied = normsApplyStill(eyes, kept);
       if (!applied.ok) return applied;
-      const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence);
       const { determination } = kept;
       takeEditions(state, tx, kept);
       const texts: Texts = new Map([["reason", why.value]]);
@@ -301,15 +299,14 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       const whole = wholeEyes(state, kept.project);
       const left = leftByLook(eyes, whole, kept);
       const copies = copiesAtLook(eyes, kept);
-      const figures = harm.map((part) => [part, figuresSettled(eyes, part)] as const);
       const pins = settledFrom(eyes, determination, stoodNow(eyes, tx, kept, rests.value, questions));
       const look = actOn(state, tx, eyes, "reevaluate", determination, determination, texts, more);
       for (const [about, pins] of copies) keepStood(tx, look, about, pins);
-      for (const [about, pins] of figures) keepStood(tx, look, about, pins);
       keepStood(tx, look, determination, [...pins, ...left]);
-      for (const bundle of [determination, ...harm]) settleFlag(eyes, whole, tx, bundle, look);
+      settleFlag(eyes, whole, tx, determination, look);
+      state.effects?.lookedAgain(tx, ctx, determination, look);
       renewBundle(state, tx, ctx, determination);
-      if (EFFECTS.reevaluate.ofCured) tellCures(state, tx, kept.line);
+      if (EFFECTS.reevaluate.ofCured) state.effects?.lineMoved(tx, determination);
       return accept({ eyes, kept });
     },
   );

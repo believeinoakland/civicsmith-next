@@ -198,18 +198,23 @@ export const readFalsifier: (
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export type OfficeSaid<W = string> = { readonly says: W; readonly legs: readonly string[] };
 /** What the member who concludes answers when asked whether the conclusion is a finding against an office: no; or yes,
- *  with the office, by its id; the legs that say what it had to do, none where no rule or duty is cited; those that say
- *  what it did, at least one; the cause and the effect, each `null` where it is left out; and the action recommended,
- *  which is an act and never a policy. A leg is named by its key, as whoever keeps the version names it, and is one of
- *  the version concluded on. Who answered, and when, is said by the conclusion that it belongs to. */
+ *  with the office, by its id; the legs that say what it had to do, each a rule or a duty that it is measured against;
+ *  whether the member says that each of these applied to what it did; the legs that say what it did, at least one; the
+ *  cause and the effect, each `null` where it is left out; and the action recommended, which is an act and never a
+ *  policy. A yes with no leg for what it had to do, or with one that didn't apply, is read here, and its keeper takes
+ *  none. A leg is named by its key, as whoever keeps the version names it, and is one of the version concluded on. Who
+ *  answered, and when, is said by the conclusion that it belongs to. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:wbsmnh — A finding against an office names what the office is measured against
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export type OfficeAnswer<W = string> =
   | { readonly against: false }
   | {
       readonly against: true;
       readonly office: Id<"ENT">;
       readonly duty: readonly string[];
+      readonly applied: boolean;
       readonly did: readonly string[];
       readonly cause: OfficeSaid<W> | null;
       readonly effect: OfficeSaid<W> | null;
@@ -224,8 +229,9 @@ export const OFFICE_TEXT_MAX: 2000 = OFFICE_TEXT_MAXImpl;
 /** Neither yes nor no is answered. */
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 export type OfficeAnswerMissing = "office_answer_missing";
-/** The answer is a yes or a no with a part that isn't of its form: no office; no leg for what it did; a leg named twice
- *  in one part; a text that is blank, longer than `OFFICE_TEXT_MAX` or on more than one line; or a field it has not. */
+/** The answer is a yes or a no with a part that isn't of its form: no office; nothing said of whether what it had to do
+ *  applied, which is told as `duty`; no leg for what it did; a leg named twice in one part; a text that is
+ *  blank, longer than `OFFICE_TEXT_MAX` or on more than one line; or a field it has not. */
 export type OfficeAnswerMalformed = "office_answer_malformed";
 /** The parts of a yes. */
 export type OfficeAnswerPart = "office" | "duty" | "did" | "cause" | "effect" | "action";

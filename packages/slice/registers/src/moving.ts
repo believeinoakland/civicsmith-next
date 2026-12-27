@@ -51,7 +51,7 @@ export const rowsKnown = (state: State, data: number, known: readonly string[]):
 /** One reading of a file, as `pass` has it. */
 export type Pass = {
   readonly file: number;
-  readonly sha: string;
+  readonly sha: string | null;
   readonly reading: string;
   readonly data: number;
   readonly open: boolean;
@@ -67,7 +67,7 @@ export function passesOf(state: State, data: number): Map<number, Pass[]> {
   return grouped(
     state.rows(sql`SELECT * FROM ${PASS} WHERE data = ${data}`).map((row) => ({
       file: Number(row.file),
-      sha: shas.get(Number(row.file)) ?? "",
+      sha: shas.get(Number(row.file)) ?? null,
       reading: String(row.reading),
       data: Number(row.data),
       open: Number(row.open) === 1,

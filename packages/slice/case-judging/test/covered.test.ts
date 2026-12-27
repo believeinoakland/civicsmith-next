@@ -189,7 +189,7 @@ test("the case file carries the covered copy and its own text, and never the ori
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("neither digest nor size of an answer that lost something as it came is stated, shown or not, and any other file's are", () => {
+test("neither digest nor size of an answer that lost something as it came is stated, shown or not, and any other file's are until its document is expunged", () => {
   const { file } = extract();
   const stands = (over: object, quoted = ROW) => {
     const rows = [{ ...extract(), ...over }];
@@ -208,6 +208,11 @@ test("neither digest nor size of an answer that lost something as it came is sta
   assert.equal(stands({ file: { ...file, of: "file", bytes: null }, leftOut }), false);
   assert.equal(stands({ file: { ...file, of: "file", sha256: null }, leftOut }), false);
   assert.equal(stands({ file: { ...file, of: "file" }, leftOut }), true);
+  // Neither is stated of a file whose document was expunged, nor its address.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  const gone = { ...file, of: "file", sha256: null, bytes: null };
+  assert.equal(stands({ file: gone, leftOut }), false);
+  assert.equal(stands({ file: { ...gone, origin: { ...file.origin, address: null } }, leftOut }), true);
   // What was left out may stand in another row of the answer, or in part of a cell, which a mark then tells.
   const unstated = { ...answer, sha256: null, bytes: null };
   const note = (written: string) => ({ cells: [{ heading: "note", written }], leftOut: [] });

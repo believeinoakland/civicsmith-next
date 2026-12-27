@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/slice-breach-effects": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
@@ -19,6 +20,7 @@
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/world": "workspace:*",
+    "@civicsmith/world-determinations": "workspace:*",
     "@civicsmith/world-stances": "workspace:*"
   },
   "devDependencies": {

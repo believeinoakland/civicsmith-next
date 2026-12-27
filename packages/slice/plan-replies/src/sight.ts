@@ -3,7 +3,8 @@
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { BIAS_SET_ID } from "@civicsmith/slice-bias";
-import { consequenceOf, determinationOf } from "@civicsmith/slice-determinations";
+import { consequenceOf } from "@civicsmith/slice-breach-effects";
+import { determinationOf } from "@civicsmith/slice-determinations";
 import { INQUIRY_ID, questionOf } from "@civicsmith/slice-inquiry";
 import {
   adoptedProposal,
@@ -75,9 +76,9 @@ export const namesOf = ({ plan, states, from }: OptionProposal): OptionProposal 
 /** Whether a thing that a proposal was reasoned from is held and seen: a question, a determination, a norm, a
  *  consequence, or another plan of the same project. A plan of no project is none's. */
 function supportSeen(state: State, ctx: CallContext, at: PlanAt, id: string): boolean {
-  const { inquiries, determinations, norms } = state.given;
+  const { inquiries, determinations, effects, norms } = state.given;
   if (isOf(INQUIRY_ID, id)) return questionOf(inquiries, ctx, id).ok;
-  if (determinationOf(determinations, ctx, id).ok || consequenceOf(determinations, ctx, id).ok) return true;
+  if (determinationOf(determinations, ctx, id).ok || consequenceOf(effects, ctx, id).ok) return true;
   const other = planSeen(state, ctx, id);
   if (other !== null) return other.plan !== at.plan && other.project !== null && other.project === at.project;
   return normOf(norms, ctx, id as NormId).ok;

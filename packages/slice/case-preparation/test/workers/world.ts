@@ -269,8 +269,10 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(
     registerDeterminations(checking, {
       read: async () => slots.determined,
+      offices: () => [],
       sees: seen,
       restsOn: (_project, named) => named.map(() => []),
+      removed: (_ctx, _project, named) => named.map(() => []),
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);

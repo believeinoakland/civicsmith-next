@@ -172,11 +172,11 @@ export type WatchesStart = {
 export type WatchesConsumer = "watched-meetings";
 
 /** Takes what is given; fills `registerReliers` of `slice/following`; registers with operations when a body's meetings
- *  come (`registerMeetingClock`); with withholding what it does as a document is expunged, for which the root names
- *  this package among `WithholdingStart.forgetters`: whose meetings the document is about, the marks on it and the
- *  flags with their notes go; its consumer and the producers of `WATCHES_ITEMS`; provides every op below; and returns
- *  the handle, or refuses. Called once by the composition root, at startup, after `startFollowing`, whose handle it
- *  takes; the slots below are then filled. */
+ *  come (`registerMeetingClock`) and who relies on a watch (`registerWatchReliers`); with withholding what it does as a
+ *  document is expunged, for which the root names this package among `WithholdingStart.forgetters`: whose meetings the
+ *  document is about, the marks on it and the flags with their notes go; its consumer and the producers of
+ *  `WATCHES_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
+ *  startup, after `startFollowing`, whose handle it takes; the slots below are then filled. */
 // canon:yjtmcf — Watch mark
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const startWatches: (
@@ -211,7 +211,7 @@ export type MeetingUntold =
  *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
  *  that others can read. The next meeting is worked out at each reading, while the looks move once a day.
  *
- *  `removed` says that something read in a letter, from which meetings of the body were expected, was removed since, and
+ *  `removed` says that something read in a document, from which meetings of the body were expected, was removed since, and
  *  the day, so that a meeting may be missing here. It is what `expectedMeetings` of `substrate/calendar` answers in the
  *  caller's own sight, handed on as it is, and empty for whoever it tells nothing: for them the rest reads as though
  *  that had never been held. */

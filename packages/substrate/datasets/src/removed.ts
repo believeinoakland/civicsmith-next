@@ -1,41 +1,22 @@
-// What datasets tells of what it read in a letter whose file gave way since: that what a document said of how settled a
+// What datasets tells of what it read in a letter whose file gave way since, or in a document that is gone: that what a document said of how settled a
 // table's data is went, or a table read of a letter, and the day. `kernel/passages` judges who is told and says it. Every
 // row stays with its document and its time once what was read is taken out of it, so the rows themselves are handed over
-// and no mark is kept. A caller that any word of the document is kept from is told nothing, since what went may have been
-// one, which nothing says any more.
+// and no mark is kept.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type NotedField, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
+import type { NotedField, ReadThen, RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { ArgumentsMalformed, DocumentUnknown } from "../contract.ts";
 import { usesOf } from "./datasets.ts";
 import { parseTablesRemoved } from "./declare.ts";
+import { toldOf } from "./notes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { standingsGone } from "./said.ts";
 import { text } from "./shapes.ts";
 import type { DatasetsState } from "./state.ts";
 import { lostOf } from "./stated.ts";
-import { DATA_TABLE, EXPUNGED } from "./tables.ts";
-
-// canon:tnxf4b — The removal of cited material is never silent
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function toldOf(
-  state: DatasetsState,
-  ctx: CallContext,
-  of: string,
-  field: string,
-  { rests, ...what }: NotedField,
-): readonly RemovedNote[] {
-  const keptIn = state.keptFrom(ctx);
-  const told = rests.filter(({ readIn }) => readIn.every((document) => keptIn(document) === null));
-  const { store, record } = state;
-  return removedNotes(
-    { store, record, tables: EXPUNGED },
-    ctx,
-    { of: of as Id<string>, field },
-    { ...what, rests: told },
-  );
-}
+import { DATA_TABLE } from "./tables.ts";
 
 /** What the call is told went from how settled the source of a declaration calls its data: what was said after the last
  *  that the call still sees, which governs again. On a money fact, which joins two parties, it is told of as on them. */
@@ -45,6 +26,7 @@ export const standingRemoved = (
   declaration: number,
   about: NotedField["about"] = "other",
 ): readonly RemovedNote[] => {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
   const rests = standingsGone(state, ctx, declaration).map(
     ({ document, at }): ReadThen => ({ readIn: [document as Id<string>], seenBy: [], at }),
   );
@@ -56,6 +38,7 @@ export const standingRemoved = (
  *  went. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>): readonly ReadThen[] {
+  if (!bundlesGaveWay(state.record, ctx).has(document)) return [];
   return state
     .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document = ${document} OR document IS NULL ORDER BY seq`)
     .filter((row) => state.open(ctx, row.focus))

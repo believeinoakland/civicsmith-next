@@ -3,11 +3,13 @@
 import { type Figure, relate } from "@civicsmith/found-calc";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { type AccountingPeriod, factOf, factsOfParty, type MoneyFact } from "@civicsmith/substrate-money";
+import { type AccountingPeriod, factOf, factsOfParty, factsWent, type MoneyFact } from "@civicsmith/substrate-money";
 import type { SetAgainst } from "../contract.ts";
 import { parseSetAgainst } from "./declare.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
+import { oneEach } from "./matched.ts";
 import { accept, refuse } from "./outcome.ts";
 import { dateTime, idText, isObject, keysAre, LIST_MAX, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -47,7 +49,11 @@ export async function setAgainstRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly items: readonly SetAgainst[]; readonly unread: readonly EntityId[] },
+  {
+    readonly items: readonly SetAgainst[];
+    readonly unread: readonly EntityId[];
+    readonly removed: readonly RemovedNote[];
+  },
   "arguments_malformed" | "obligation_unknown" | "not_set_against" | "date_malformed"
 > {
   const args = parseSetAgainst(given);
@@ -76,5 +82,7 @@ export async function setAgainstRun(
         items.push({ entity, fact: fact.id, term: term.id, comparison: comparison(fact, term.fact) });
     }
   }
-  return accept({ items, unread });
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = oneEach(fields.performance.reaches.flatMap((party) => factsWent(state.money, ctx, { party })));
+  return accept({ items, unread, removed });
 }

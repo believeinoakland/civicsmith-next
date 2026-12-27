@@ -6,8 +6,9 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { stateTableData } from "@civicsmith/substrate-datasets";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
-import { holdPortion } from "@civicsmith/substrate-norms";
+import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
   linkUse,
@@ -18,19 +19,32 @@ import {
   withdrawObligation,
 } from "@civicsmith/substrate-obligations";
 import { recordLine } from "@civicsmith/substrate-organisations";
-import { connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
-import { holdEventFound, setStatus } from "@civicsmith/substrate-time";
+import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
+import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
-import { composed, drafted, finding, judged, kept, normOf, wants, worded } from "./support.ts";
-import { checksOf, world } from "./world.ts";
+import {
+  calculated,
+  column,
+  composed,
+  drafted,
+  finding,
+  judged,
+  kept,
+  normOf,
+  sheet,
+  wants,
+  worded,
+} from "./support.ts";
+import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const portOf = async (w: World, label = "Port of Port Ellery") =>
   (await w.done("ann", createEntity, { kind: "office", label, aliases: [] })).entity;
@@ -167,7 +181,7 @@ export const Cases = casesObject({
         text: null,
         heldIn: [materials[0]?.sha256],
       });
-      assert.deepEqual([binding.answer, binding.body], ["benchmark", "Port of Port Ellery"]);
+      assert.deepEqual([binding.answer, binding.body], ["undetermined", "Port of Port Ellery"]);
       assert.match(binding.because, /^as of \d{4}-\d\d-\d\d, nothing in the team's record puts this in force for it$/);
       const [material] = materials;
       assert.deepEqual(
@@ -443,5 +457,113 @@ export const Cases = casesObject({
     );
     assert.deepEqual([...connection.heldIn].sort(), materials.map(({ sha256 }) => sha256).sort());
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "what a case rests on is told its owner where something of it went with a letter's old file, and is in no text and no mark":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const port = await portOf(w);
+      const { document: code, norm } = await normOf(w, {});
+      const page = async (name: string, text: string) =>
+        (await capture(w, `https://port.example.gov/${name}`, text)).document;
+      const letter = await page("letter", "Acme Dredging signed.\n\nAcme Dredging was paid, and the code stands.");
+      const other = await page("minutes", "Acme Dredging signed the lease.");
+      const bill = await page("bill", "The port is inspected in March 2026.");
+      const place = (document: string, para = 0) => ({ document, extent: paragraph(para) as never });
+
+      // Read in the letter: that the code stood, which mention is on point, how settled the figure is, and that a visit
+      // was called off.
+      const known = { norm, through: "2025-12-31", source: place(letter, 1), reason: "It says so." };
+      await w.done("ann", recordKnownThrough, known);
+      const { entity } = await w.done("ann", createEntity, {
+        kind: "institution",
+        label: "Acme Dredging",
+        aliases: [],
+      });
+      const named = (document: string, para: number) => ({
+        passage: place(document, para),
+        text: "Acme Dredging",
+        key: null,
+        name: "Acme Dredging",
+      });
+      const joined = async (...of: readonly (readonly [string, number])[]) => {
+        for (const [document, para] of of)
+          await w.done("ann", testify, {
+            document,
+            entity,
+            basis: "I know the firm.",
+            reference: named(document, para) as never,
+          });
+        await w.done("ann", deriveThrough, { entity, bound: null });
+        const { items } = await w.done("ann", connectionsOf, { of: letter, after: null, limit: 10 });
+        const one = items.find(({ derivation }) => derivation !== null) ?? assert.fail("none was derived");
+        const { id, kind: relationship, from, to, derivation } = one;
+        return { kind: "derived_connection", id, relationship, from, to, ...derivation } as const;
+      };
+      const chosen = async ({ id, from }: { readonly id: string; readonly from: string }, para: number) => {
+        const end = from === letter ? "from" : "to";
+        await w.done("ann", chooseMention, { connection: id, end, reference: named(letter, para) as never });
+      };
+      await chosen(await joined([other, 0], [letter, 0], [letter, 1]), 1);
+      const paid = await sheet(w, "paid.csv", [column("vendor")], ["Acme"], true);
+      const standing = { standing: "final", words: "was paid", passage: place(letter, 1) };
+      await w.done("ann", stateTableData, {
+        ...{ table: paid.ref.table, capture: paid.capture, focus: null },
+        said: { standing, resolution: null, sourceDate: null },
+      });
+      const visit = await inspectedOn(w, bill, port, "2026-03-02");
+      // Another visit is known by the letter alone, so it goes with it.
+      await inspectedOn(w, letter, port, "2026-03-05");
+      const dated = { passage: place(letter, 1), kind: "meeting", value: day("2026-03-02"), method: "read" };
+      const { id: datedFact } = await w.done("ann", askForDate, dated as never);
+      const attestation = { datedFact, passage: null };
+      await w.done("ann", setStatus, { event: visit, status: "canceled", attestation } as never);
+      const asked = { kind: "dependency", why: "The audit needs it." };
+      const obligation = await dutyOf(w, port, norm, { source: asked });
+      await matched(w, obligation, visit);
+
+      const note = await passageGone(w, letter);
+      await w.settle();
+      const connection = await joined([letter, 0]);
+      const calculation = await calculated(w, { inputs: [{ name: "paid", ref: paid.ref }] });
+      const slots = slotsOf(w);
+      slots.determined = { ...NOTHING_DETERMINED, undetermined: ["DTM-1" as Id<string>] };
+      slots.determined = { ...slots.determined, waiting: [{ determination: "DTM-2" as Id<string> }] };
+      slots.removed = [note];
+      const targets = [{ kind: "standard", norm, portion: null }, connection, { kind: "calculation", calculation }];
+      targets.push({ kind: "occurrence", obligation, occurrence: await occurrenceOf(w, obligation) } as never);
+      const about = [{ entity: port }] as never;
+      const question = await finding(
+        w,
+        targets.map((target) => ({ target }) as never),
+        { about },
+      );
+      const draft = await drafted(w, [question], [code, letter, other, paid.document]);
+      await w.pass(SECOND);
+      const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+      const instant = at(w.clock.now());
+      const read = async () => {
+        const made = await composed(w, draft, { as, at: instant }, "ann", worded(question));
+        const { notices } = await judged(w, made);
+        const left = notices.flatMap((one) => (one.notice === "rests_on_what_is_left" ? [one] : []));
+        for (const one of left) assert.deepEqual(one.removed, [note]);
+        const { derived } = made.pins as unknown as { readonly derived: readonly { readonly mark: string }[] };
+        assert.deepEqual(wants(made), []);
+        assert.ok(!JSON.stringify(made).includes('"went"'));
+        return { what: left.map(({ what }) => what), text: made.text, marks: derived.map(({ mark }) => mark) };
+      };
+      const told = await read();
+      const met = { finding: question, leg: 3 };
+      const rest = [
+        ...[{ finding: question, leg: 0 }, met, { calculation }, { timelineOf: port }, { event: visit }],
+        ...[{ determination: "DTM-1" }, { determination: "DTM-2" }],
+      ];
+      assert.deepEqual(told.what, [rest[0], { finding: question, leg: 1 }, ...rest.slice(1)]);
+      // Once a member chose again nothing is told of the connection, and what the case says and seals of it is the same.
+      await chosen(connection, 0);
+      assert.deepEqual(await read(), { ...told, what: rest });
+    },
 });
 const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });

@@ -100,6 +100,7 @@ import type {
 } from "@civicsmith/slice-action";
 import type { ActionDates, ClockId, ProposalUnknown, ReplyFollower } from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { Determinations } from "@civicsmith/slice-determinations";
 import type { EscalationEnding, EscalationId, Escalations, PursuitChange, Stage } from "@civicsmith/slice-escalation";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -179,6 +180,7 @@ export type PlanRepliesStart = {
   readonly escalations: Escalations;
   readonly profiles: JurisdictionReader;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly norms: Norms;

@@ -32,7 +32,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
+import { breachEffectsOf, determinationsOf, stancesOf } from "@civicsmith/world-actions";
 import { FOLLOWING_FAMILY_FORGETTERS } from "@civicsmith/world-following";
 import { STANDING_ACTS_FAMILY_FORGETTERS } from "@civicsmith/world-standing-acts";
 import {
@@ -78,6 +78,7 @@ export const plansOf = starter("slice-plans", (w: World) => {
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
+      effects: breachEffectsOf(w),
       escalations: escalationsOf(w),
       filings: filingsOf(w),
       inquiries: inquiriesOf(w),

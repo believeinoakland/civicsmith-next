@@ -1,13 +1,15 @@
 // What a member is told of a question once something its legs rest on has moved: each cause, and no other beside it.
 import assert from "node:assert/strict";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import { withdrawLeg } from "@civicsmith/slice-citing";
 import { fileToDocket } from "@civicsmith/slice-docket";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { createCalculation } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { OFFICE, published } from "@civicsmith/world-docket/cases";
-import { asked, concluded, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
-import { TIPS, world } from "./world.ts";
+import { asked, concluded, holding, looksAgain, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
+import { DUES, TIPS, value, world } from "./world.ts";
 
 const LEASE = "The Board approved the lease of pier one.\n\nNo vote was held.\n";
 
@@ -57,6 +59,51 @@ export const Cases = casesObject({
     assert.deepEqual(codes, ["out_of_use"]);
     assert.equal(one(causes, "out_of_use").through.length, 2);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "of a calculation that went with a letter's old file, whoever sees the letter is told by which, and no note is kept":
+    async (state, env) => {
+      const w = await world(state, env);
+      value(registerSentLetters(w.withholding, () => true));
+      const source = await w.read("At most three may be late.\n");
+      const letter = await w.read("To the harbor: at most three may be late.\n");
+      const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
+      const cites = await w.passage(letter);
+      const { id: calculation } = await w.done("ann", createCalculation, {
+        question: "How many more were late than may be?",
+        terms: { counts: "ferries", population: null, definition: null, measuresOn: null },
+        period: { value: "2025", precision: "edtf", zone: "America/Los_Angeles" },
+        kind: "difference",
+        inputs: ["5", "3"].map((one, n) => ({ name: `n${n}`, ref: { figure: figure(one), cites } })),
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      } as never);
+      const question = await asked(w, "Were too many ferries late?");
+      await rest(w, question, { target: { kind: "calculation", calculation } });
+      assert.deepEqual((await told(w, question)).codes, []);
+
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document: source, ground, reason: "It may not be held." });
+      const words = ["To the harbor: ", { of: source as never }];
+      value(await removePassage(w.withholding, await w.as("ann"), { document: letter as never, words }));
+      await w.settle();
+      const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+      const { codes, causes } = await told(w, question);
+      assert.deepEqual([codes, causes[0]?.removed], [["gone"], [{ went: "passage", document: letter, on }]]);
+      await w.limit(letter, [DUES]);
+      // Whoever may not see the letter is told that the calculation is gone, as before, and no more.
+      const { causes: others } = await told(w, question, "bo");
+      assert.deepEqual(
+        others.map(({ why, removed }) => [why, removed]),
+        [["gone", undefined]],
+      );
+      await looksAgain(w, question, "It was counted anew.");
+      await w.settle();
+      assert.deepEqual([(await told(w, question)).codes, holding(state, "went"), holding(state, letter)], [[], [], []]);
+    },
 
   // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
   // canon:byg757 — A cascade goes one hop

@@ -6,6 +6,8 @@ import { safeViewBytes, waitingViewBytes } from "@civicsmith/intake-safe-views";
 import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
+import { writeCompleteEdition } from "@civicsmith/slice-case-document";
+import { importedDocument } from "@civicsmith/slice-import";
 import {
   openPublic,
   type PublicFile,
@@ -91,6 +93,12 @@ const GUARDS = {
   "cross-origin-resource-policy": "same-origin",
 } as const;
 
+/** What a page that Civicsmith wrote itself carries in their place: its own style stands in it, and nothing else may. */
+const WRITTEN_HERE = {
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+} as const;
+const HTML = "text/html; charset=utf-8";
+
 const STATUS: Readonly<Partial<Record<PlaneCode | PublicRefusal, number>>> = {
   request_malformed: 400,
   origin_refused: 403,
@@ -133,6 +141,8 @@ function streamOf(bytes: AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> 
 declare const FixedLengthStream: new (size: number) => TransformStream<Uint8Array, Uint8Array>;
 
 type Opened = {
+  /** Whether it is a page that Civicsmith wrote itself. */
+  readonly writtenHere?: true;
   readonly bytes: AsyncIterable<Uint8Array>;
   readonly size: number | null;
   readonly mediaType: string;
@@ -473,6 +483,15 @@ const FILES: Files = {
       value: { bytes: rest(bytes, size, more), size, mediaType: "application/octet-stream", saveAs: copy },
     };
   },
+  // canon:hps4gm — No case file is "import-only": it always carries the complete edition
+  imported_edition: async ({ importing }, ctx, at) => {
+    const read = await importedDocument(importing, ctx, at);
+    if (!read.ok) return read;
+    const { document, sha256, manifest } = read.value;
+    const page = new TextEncoder().encode(writeCompleteEdition(document, sha256, manifest.keys, manifest.displayName));
+    const bytes = rest(page, page.length, async () => null);
+    return { ok: true, value: { bytes, size: page.length, mediaType: HTML, saveAs: null, writtenHere: true } };
+  },
 };
 
 const isText = (value: unknown): boolean => typeof value === "string";
@@ -493,6 +512,7 @@ const FIELDS: {
   waiting_view: { item: isText },
   picture: { document: isText, place: (value) => value !== undefined },
   copy: { document: isText, copy: isText },
+  imported_edition: { imported: isText, edition: (value) => Number.isSafeInteger(value) && Number(value) >= 1 },
 };
 
 const isAsked = (kind: keyof FileAskedOf, asked: unknown): boolean =>
@@ -503,10 +523,14 @@ async function file(instance: Instance, request: Request, url: URL): Promise<Res
   const asked = parsed(url.searchParams.get("asked") ?? "");
   if (!Object.hasOwn(FILES, kind)) return refused("path_unknown");
   if (request.method !== "GET" || !isAsked(kind as keyof FileAskedOf, asked)) return refused("request_malformed");
+  // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  // A browser that doesn't say where it will show the page is not given it.
+  if (kind === "imported_edition" && request.headers.get("sec-fetch-dest") !== "iframe")
+    return refused("request_malformed");
   const open = FILES[kind as keyof FileAskedOf] as Files["original"];
   return admitted(instance, request, async (ctx) => {
     const opened = await open(instance, ctx, asked as never);
-    return opened.ok ? fileAnswer(opened.value, {}) : told(opened as Told);
+    return opened.ok ? fileAnswer(opened.value, opened.value.writtenHere ? WRITTEN_HERE : {}) : told(opened as Told);
   });
 }
 
@@ -531,7 +555,7 @@ export async function publicFile(file: PublicFile, headers: Readonly<Record<stri
   const mediaType = inPage ? file.media : "application/octet-stream";
   return fileAnswer(
     { bytes: rest(first.value, size, more), size, mediaType, saveAs: inPage ? null : file.name },
-    { ...headers, ...lacking(file) },
+    { ...headers, ...(inPage && file.media === HTML && WRITTEN_HERE), ...lacking(file) },
   );
 }
 

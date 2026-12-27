@@ -156,6 +156,9 @@
       "path": "../../../../slice/docket"
     },
     {
+      "path": "../../../../slice/filing-templates"
+    },
+    {
       "path": "../../../../slice/filings"
     },
     {

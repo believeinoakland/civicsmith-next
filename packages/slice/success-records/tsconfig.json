@@ -22,6 +22,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/provenance"
     },
     {
@@ -41,6 +44,9 @@
     },
     {
       "path": "../content"
+    },
+    {
+      "path": "../breach-effects"
     },
     {
       "path": "../determinations"

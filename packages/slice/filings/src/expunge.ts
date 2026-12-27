@@ -21,6 +21,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import { ACTION_TEXT_MAX, type WordsCopied } from "@civicsmith/slice-action";
+import { removeTemplateWords, templateWrote } from "@civicsmith/slice-filing-templates";
 import {
   type ImportedEditionId,
   type ImportId,
@@ -59,7 +60,7 @@ import {
 import { actOnText, textSeen } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { versionSent } from "./standing.ts";
-import { add, keep, runIn, State, sessionRefused, templateActRefused } from "./state.ts";
+import { add, keep, runIn, State, sessionRefused } from "./state.ts";
 import {
   APPROVAL,
   COVERED,
@@ -80,14 +81,16 @@ import { accept, jsonOf, keyedFingerprint, keyedPrint, limitOf, must, refuse, se
 // ---- one removal ----
 
 type Slot = { readonly act: string; readonly slot: string };
-/** What is to go from one text or template, or from a starter one's review, which is of no bundle. Which rows those are
- *  is asked again in the transaction that removes them, so that what was written since goes too. */
+/** What is to go from one text; or from one template, or a starter one's review, which is of no bundle: then the acts
+ *  that wrote it (`wrote`), whose words are `slice/filing-templates`'. Which rows of a text those are is asked again in the
+ *  transaction that removes them, so that what was written since goes too. */
 type Removal = {
   readonly from: Id<string> | null;
   readonly slots: () => readonly Slot[];
   readonly proposals: readonly string[];
   /** Whether only the passages of a document go, so that the rest of each approved file stays. */
   readonly passages?: true;
+  readonly wrote?: readonly string[];
 };
 type Held = Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>;
 
@@ -97,7 +100,9 @@ const proposalStands = (state: State, proposal: string): boolean =>
   state.rows(sql`SELECT 1 FROM ${PROPOSED} WHERE proposal = ${proposal}`).length > 0;
 /** Whether anything of it is still held: what is gone already is passed over, and no hold is asked of it. */
 const anythingLeft = (state: State, one: Removal): boolean =>
-  one.slots().some((slot) => isHeld(state, slot)) || one.proposals.some((proposal) => proposalStands(state, proposal));
+  one.slots().some((slot) => isHeld(state, slot)) ||
+  one.proposals.some((proposal) => proposalStands(state, proposal)) ||
+  (one.wrote ?? []).some((act) => templateWrote(state.given.templates, act)?.stands === true);
 
 /** Takes one row out for good. What a hold or an incomplete ground refuses is judged before anything is written. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -143,8 +148,10 @@ async function removeAll<K extends string>(
         if (!judged.ok) return judged;
         const held = kept(one.from, hold);
         if (!held.ok) return held;
-        if (anythingLeft(state, one) && removeOne(state, tx, one, { ground, by: ctx.caller, reason, hold }))
-          followRemoved(state, tx, ctx, one.from, ground, hold);
+        if (!anythingLeft(state, one)) return accept(true);
+        const why = { ground, by: ctx.caller, reason, hold };
+        if (one.wrote !== undefined) removeWrote(state, tx, ctx, { from: one.from, wrote: one.wrote }, why);
+        else if (removeOne(state, tx, one, why)) followRemoved(state, tx, ctx, one.from, ground, hold);
         return accept(true);
       }),
     );
@@ -159,7 +166,19 @@ type Why = {
   readonly reason: string;
   readonly hold: HoldAnswer;
 };
-/** Removes one, and answers whether words of a version went, which its bundle may hold too. */
+/** Removes what acts wrote of one template, with what its bundle holds of it, and keeps that it went. */
+function removeWrote(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  { from, wrote }: { readonly from: Removal["from"]; readonly wrote: readonly string[] },
+  why: Why,
+): void {
+  const refused = removeTemplateWords(state.given.templates, tx, ctx, wrote, why);
+  if (refused !== null) throw new TypeError(`filings: an expunging was refused (${refused})`);
+  keepRemoval(state, tx, from, why);
+}
+/** Removes one of a text, and answers whether words of a version went, which its bundle may hold too. */
 function removeOne(
   state: State,
   tx: Transaction,
@@ -192,8 +211,7 @@ function removeOne(
     forgetDigests(state, tx, from, why);
     derive(state, tx, from);
   }
-  const written = new Set(["text_written", "template_written"]);
-  return going.some(({ act }) => written.has(actHeld(state, act)?.did ?? ""));
+  return going.some(({ act }) => actHeld(state, act)?.did === "text_written");
 }
 /** Keeps that something was removed, and, where a hold stood or could not be asked, gives it the next position of the
  *  feed that tells of it. */
@@ -339,7 +357,7 @@ export async function forgetUnsent(state: State, ctx: CallContext): Promise<void
   }
 }
 /** Writes a bundle anew once words of a version went, and forgets those before it. A bundle holds a copy of what a
- *  version wrote: its words, with what filled its blanks but for a document's passages, and a title or notes. An approved
+ *  version wrote: its words, with what filled its blanks but for a document's passages. An approved
  *  file, a stake and a reason stand in none, and who removes those may not even see the text. */
 function followRemoved(
   state: State,
@@ -350,7 +368,7 @@ function followRemoved(
   hold: HoldAnswer,
 ): void {
   if (from === null) return;
-  followBundle(state, tx, ctx, textHeld(state, from) === null ? "template" : "text", from);
+  followBundle(state, tx, ctx, from);
   forgetVersions(state, tx, ctx, from, ground, hold);
 }
 
@@ -368,7 +386,7 @@ const slotsOf = (state: State, { act, did }: ActHeld): readonly Slot[] =>
 /** All that goes with an act: with a version of a text, each approved file of it, which has its words whole. */
 function slotsWith(state: State, held: ActHeld): readonly Slot[] {
   const own = slotsOf(state, held);
-  if (held.did !== "text_written" || held.bundle === null) return own;
+  if (held.did !== "text_written") return own;
   const version = versionsHeld(state, held.bundle).find((one) => one.act === held.act)?.version;
   const files = approvalsHeld(state, held.bundle).filter((one) => one.version === version);
   return [...own, ...files.map((one) => ({ act: one.approval, slot: "file" }))];
@@ -389,11 +407,19 @@ function removalsOf(state: State, ctx: CallContext, what: readonly Named[]) {
   const found = what.map((one) => {
     if ("proposal" in one) {
       const held = proposalHeld(state, one.proposal);
-      return { named: one.proposal, from: held?.text ?? null, act: null, there: held !== null };
+      return { named: one.proposal, from: held?.text ?? null, act: null, there: held !== null, ofTemplate: false };
     }
     const held = actHeld(state, one.act);
-    const wrote = held !== null && slotsOf(state, held).length > 0;
-    return { named: one.act, from: held?.bundle ?? null, act: held, there: wrote };
+    if (held !== null)
+      return {
+        named: one.act,
+        from: held.bundle,
+        act: held,
+        there: slotsOf(state, held).length > 0,
+        ofTemplate: false,
+      };
+    const wrote = templateWrote(state.given.templates, one.act);
+    return { named: one.act, from: wrote?.on ?? null, act: null, there: wrote !== null, ofTemplate: true };
   });
   const texts = new Set(found.flatMap(({ from }) => (from !== null && textHeld(state, from) !== null ? [from] : [])));
   const hidden = new Set([...texts].filter((text) => textSeen(state, ctx, text) === null));
@@ -404,13 +430,14 @@ function removalsOf(state: State, ctx: CallContext, what: readonly Named[]) {
     const may = actOnText(state, ctx, text);
     if (!may.ok && may.code !== "text_unknown") return refuse(may.code);
   }
-  const refused = templateActRefused(state, ctx);
-  if (refused !== null) return refuse(refused);
+  if (!state.given.contribute(ctx)) return refuse("capability_missing");
 
   const places = [...new Set(found.map(({ from }) => from))];
   return accept(
     places.map((from): Removal => {
       const here = found.filter((one) => one.from === from);
+      if (here.some((one) => one.ofTemplate))
+        return { from, slots: () => [], proposals: [], wrote: here.map(({ named }) => named) };
       const acts = here.flatMap(({ act }) => (act === null ? [] : [act]));
       const proposals = here.filter(({ act }) => act === null).map(({ named }) => named);
       return {

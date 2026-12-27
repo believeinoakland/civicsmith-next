@@ -7,40 +7,117 @@ type ReadResult =
 
 type Globals = {
   readonly CompressionStream: new (
-    format: "deflate" | "deflate-raw",
+    format: "deflate" | "gzip",
   ) => {
     readonly readable: { getReader(): { read(): Promise<ReadResult> } };
     readonly writable: { getWriter(): { write(chunk: Uint8Array): Promise<void>; close(): Promise<void> } };
   };
+  readonly DecompressionStream: new (format: "deflate" | "deflate-raw") => Recoder;
+  readonly crypto: { readonly subtle: { digest(name: "SHA-256", data: Uint8Array): Promise<ArrayBuffer> } };
   readonly TextDecoder: new (label: string) => { decode(bytes: Uint8Array): string };
   readonly TextEncoder: new () => { encode(text: string): Uint8Array };
 };
 
 const globals = (): Globals => globalThis as unknown as Globals;
 
-/** `bytes` compressed: a zlib stream (`deflate`) or a bare one (`deflate-raw`). */
-export async function deflate(bytes: Uint8Array, format: "deflate" | "deflate-raw"): Promise<Uint8Array> {
-  const Compressor = globals().CompressionStream;
-  const stream = new Compressor(format);
+type Recoder = InstanceType<Globals["CompressionStream"]>;
+
+async function through(stream: Recoder, bytes: Iterable<Uint8Array>, take: (made: Uint8Array) => void): Promise<void> {
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
-  const read = async (): Promise<Uint8Array[]> => {
-    const parts: Uint8Array[] = [];
-    for (;;) {
-      const r = await reader.read();
-      if (r.done) return parts;
-      parts.push(r.value);
-    }
+  const read = async (): Promise<void> => {
+    for (let r = await reader.read(); !r.done; r = await reader.read()) take(r.value);
+  };
+  const write = async (): Promise<void> => {
+    for (const one of bytes) await writer.write(one);
+    await writer.close();
   };
   // Awaited together, so that a stream that fails leaves no promise of its own unheard.
-  const [parts] = await Promise.all([read(), writer.write(bytes), writer.close()]);
+  await Promise.all([read(), write()]);
+}
+
+async function whole(stream: Recoder, bytes: Iterable<Uint8Array>): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  await through(stream, bytes, (made) => parts.push(made));
   return concat(parts);
+}
+
+/** `bytes` compressed as a zlib stream. */
+export async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
+  const Compressor = globals().CompressionStream;
+  return whole(new Compressor("deflate"), [bytes]);
+}
+
+/** Bytes compressed for a ZIP: the bare stream, and the CRC-32 and the length of what it was made of. */
+export interface Packed {
+  readonly data: Uint8Array;
+  readonly crc: number;
+  readonly size: number;
+}
+
+/** What the platform writes before a gzip's stream, which names nothing, and after it. */
+const [GZIP_HEAD, GZIP_TAIL] = [10, 8];
+
+/** `pieces` compressed one after another, none of them held but the one in hand. The platform tells their CRC-32 at the
+ *  end of a gzip, whose stream is the bare one. */
+export async function pack(pieces: Iterable<Uint8Array>): Promise<Packed> {
+  const Compressor = globals().CompressionStream;
+  const all = await whole(new Compressor("gzip"), pieces);
+  const at = all.length - GZIP_TAIL;
+  const told = (from: number): number =>
+    (all[from]! | (all[from + 1]! << 8) | (all[from + 2]! << 16) | (all[from + 3]! << 24)) >>> 0;
+  return { data: all.subarray(GZIP_HEAD, at), crc: told(at), size: told(at + 4) };
+}
+
+/** What `pack` made `packed` of. */
+export async function unpack(packed: Packed): Promise<Uint8Array> {
+  const Inflater = globals().DecompressionStream;
+  // Written where it stays, so that a large part isn't held twice.
+  const out = new Uint8Array(packed.size);
+  let at = 0;
+  await through(new Inflater("deflate-raw"), [packed.data], (made) => {
+    out.set(made, at);
+    at += made.length;
+  });
+  return out;
+}
+
+/** The bytes that `deflate` made a zlib stream of here; of no other's, since nothing bounds them. */
+export async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
+  const Inflater = globals().DecompressionStream;
+  return whole(new Inflater("deflate"), [bytes]);
 }
 
 /** The UTF-8 bytes of `text`. */
 export function utf8(text: string): Uint8Array {
   const Encoder = globals().TextEncoder;
   return new Encoder().encode(text);
+}
+
+/** The most characters turned to bytes at once. */
+const ENCODED_AT_ONCE = 1 << 18;
+
+/** The UTF-8 bytes of the text that `pieces` make together, a stretch at a time. */
+export function* utf8Pieces(pieces: Iterable<string>): Generator<Uint8Array> {
+  let held = "";
+  for (const piece of pieces) {
+    for (let at = 0; at < piece.length; at += ENCODED_AT_ONCE) {
+      held += piece.slice(at, at + ENCODED_AT_ONCE);
+      if (held.length < ENCODED_AT_ONCE) continue;
+      // The two halves of one character are never parted.
+      const last = held.charCodeAt(held.length - 1);
+      const end = last >= 0xd800 && last < 0xdc00 ? held.length - 1 : held.length;
+      yield utf8(held.slice(0, end));
+      held = held.slice(end);
+    }
+  }
+  if (held !== "") yield utf8(held);
+}
+
+/** What tells `text` from any other, in place of the text. */
+export async function digestOf(text: string): Promise<string> {
+  const digest = new Uint8Array(await globals().crypto.subtle.digest("SHA-256", utf8(text)));
+  return `${text.length} ${latin1(digest)}`;
 }
 
 /** `bytes` as text in the encoding `label` names, a malformed sequence replaced. */

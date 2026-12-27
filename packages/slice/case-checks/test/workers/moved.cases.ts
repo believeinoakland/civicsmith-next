@@ -1,11 +1,14 @@
 // What moved under a prepared case, told at once and to no caller: every cause of the table of checks, each by the thing
 // that brings it, a change undone included; and the last look at a case, before it is recorded and before it is public.
+
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
+import type { MovedCause } from "@civicsmith/slice-case-check-forms";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import { expungeFromQuestion } from "@civicsmith/slice-citing";
+import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
 import { tieSubjects } from "@civicsmith/slice-inquiry";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
@@ -18,7 +21,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { capture } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { accepted } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -75,7 +79,7 @@ const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project
 /** What brings each cause about. Another team's work taken back, which a package beneath would have to bring, and an input
  *  of a calculation that reads otherwise are not here; a row of a register has a case of its own. */
 const BRINGS: Readonly<
-  Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
+  Record<Exclude<MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
 > = {
   finding_moved: async (w, { question }) => {
     const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
@@ -218,6 +222,38 @@ export const Cases = casesObject({
         [stated],
       );
     },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a conflict on what stood in a letter's old file is told of the finding whose leg cites it there": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    const { of, question, document: letter } = await prepared(w);
+    const { document } = await capture(w, "https://port.example.gov/other", "It was put to a vote.");
+    const sides = (of.pins as unknown as { readonly sides: readonly { readonly side: string }[] }).sides;
+    const held = sides.map(({ side }) => JSON.parse(side) as readonly string[]);
+    const [, , address] = held.find(([kind, one]) => kind === "passage" && one === letter) ?? assert.fail("no side");
+    const { mark } = moved(w, of);
+    const side = { passage: { document: letter, address } };
+    const candidate = await conflict(w, side as never, { passage: await passage(w, document, 0) } as never);
+    const took = { candidate, around: "a", words: "Was it approved?", drafted: null, project: null } as const;
+    const taken = await w.done("ann", takeUpCandidate, { ...took, about: [], acknowledged: [], limited: false });
+    const asked = { question: taken.question };
+    await accepted(w, taken.question, "Both are well supported.");
+    const { seen } = await w.done("ann", readQuestion, asked);
+    await w.done("ann", concludeCandidate, {
+      ...{ ...asked, seen, version: "first", falsifier: { none: true }, drafted: null },
+      ...{ againstOffice: { against: false }, turnedOut: { kind: "irreconcilable" } },
+    } as never);
+    await w.settle();
+    await passageGone(w, letter);
+    const told = moved(w, of, mark);
+    assert.ok(told.causes.includes("conflict_moved"), told.causes.join(", "));
+    assert.deepEqual(told.findings, [question]);
+  },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

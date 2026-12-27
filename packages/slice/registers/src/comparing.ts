@@ -12,10 +12,12 @@ import {
   type Compared,
   cellsKept,
   comparedOf,
+  hasBareNumber,
   isAlike,
   isAlikeBy,
   keptColumns,
   keptText,
+  mayBeLeftOut,
   readCell,
   type Taker,
   takeRow,
@@ -521,23 +523,39 @@ async function sameness(state: State, ready: Ready, came: ReadonlyMap<C.RowArriv
     [...files].map(([n, { columns }]) => [n, columns.map(({ heading }) => headingForm(heading))]),
   );
   const [first] = came.values();
-  const lacking = [...ready.texts.values()].filter(
-    ({ kept }) => first !== undefined && (formsOf.get(kept) ?? []).some((form) => !first.by.includes(form)),
-  );
-  const cells = lacking.length === 0 ? new Map() : await cellsOf(state, lacking);
   const compared = new Map<C.RowArrived, Compared>([...came].map(([one, itself]) => [one, comparedOf(itself)]));
+  const digests = new Set([...ready.texts.values()].map(({ written }) => written));
+  const isAnyBare = [...came].some(
+    ([one, itself]) => hasBareNumber(itself) && !digests.has(there(compared.get(one), "its digests").written),
+  );
+  const needed = [...ready.texts.values()].filter(
+    ({ kept }) =>
+      isAnyBare || (first !== undefined && (formsOf.get(kept) ?? []).some((form) => !first.by.includes(form))),
+  );
+  const cells = needed.length === 0 ? new Map() : await cellsOf(state, needed);
   return (one: C.RowArrived, text: number): boolean => {
     const held = there(ready.texts.get(text), "a text");
     const itself = there(came.get(one), "its cells");
     const forms = formsOf.get(held.kept) ?? [];
-    if (forms.join("\n") === itself.by.join("\n")) return isAlike(there(compared.get(one), "its digests"), held);
-    const alike = isAlikeBy(itself, held, forms);
-    if (alike !== null) return alike;
     const written = cells.get(text) as readonly { readonly written: string }[] | null | undefined;
+    const isSame = forms.join("\n") === itself.by.join("\n");
+    const alike = isSame ? isAlike(there(compared.get(one), "its digests"), held) : isAlikeBy(itself, held, forms);
+    if (alike === true) return true;
+    if (alike === false)
+      return (
+        itself.view === held.view &&
+        written != null &&
+        forms.every((form, at) => {
+          const [was, now] = [written[at]?.written, itself.cells[itself.by.indexOf(form)] ?? ""];
+          return was === now || mayBeLeftOut(was, now);
+        })
+      );
     const addressed = new Set(itself.at.map(([cell]) => itself.by[cell]));
     return forms.every((form, at) => {
       const other = itself.by.indexOf(form);
-      return other === -1 || addressed.has(form) || itself.cells[other] === written?.[at]?.written;
+      const was = written?.[at]?.written;
+      const now = itself.cells[other] ?? "";
+      return other === -1 || addressed.has(form) || now === was || mayBeLeftOut(was, now);
     });
   };
 }

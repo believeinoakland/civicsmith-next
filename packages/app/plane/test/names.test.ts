@@ -17,6 +17,7 @@ const LIBRARIES = [
   "intake/addresses",
   "slice/answer-check",
   "slice/basis",
+  "slice/case-check-forms",
   "slice/case-document",
   "slice/case-facts",
   "slice/case-judging",

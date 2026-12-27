@@ -1,6 +1,8 @@
 // This package's tables in the meaning scope: what pairs are formed from, made from what other packages hold, by ids and
 // digests; and the questions that explored a respect. A row's bundle column names the question or document it goes with
 // when that is purged.
+
+import { declareExpungedTables, type ExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -85,8 +87,21 @@ export const REACHED = table("reached", (t) => [sql`CREATE TABLE ${t} (name TEXT
   exportClass: "never",
 });
 
+/** The tables by which this package follows documents whose file gave way (`filesGone` of `src/consumer.ts`). It leaves no note
+ *  in the last: a pair is judged as it is asked for, and says itself what went. */
+export const EXPUNGED: ExpungedTables = declareExpungedTables();
+
 /** The tables made from what other packages hold. */
 export const MADE: readonly TableDeclaration[] = Object.freeze([
   ...[HELD_CLAIM, HELD_ABOUT, HELD_LEG, HELD_CONCLUSION, HELD_CONCERN, HELD_AMOUNT],
 ]);
-export const TABLES: readonly TableDeclaration[] = Object.freeze([EXPLORED, EXPLORED_BY, ...MADE, REACHED]);
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  EXPLORED,
+  EXPLORED_BY,
+  ...MADE,
+  REACHED,
+  EXPUNGED.read,
+  EXPUNGED.gone,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
+]);

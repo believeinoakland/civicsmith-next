@@ -162,7 +162,9 @@ export type RedactDetail =
   /** The source did not give its bytes. */
   | "source"
   /** The file is over the most bytes a copy is made of (`limit.document.clean_bytes`, the inline figure), or one of its
-   *  parts, or one paragraph, note or slide, is over its own limit. */
+   *  parts, or one paragraph, note or slide, is over its own limit; or a file, however few its bytes, would take more
+   *  memory or more reading than one copy may: a PDF by its objects, an office file by the largest of its parts and by
+   *  all of them unpacked, a text or a web page by its paragraphs and its tags. */
   | "too_large"
   /** The file is encrypted, or opens with a password. */
   | "encrypted"

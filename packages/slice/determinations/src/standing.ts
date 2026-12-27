@@ -1,39 +1,24 @@
 // How a determination stands: worked out at each read, from what is held now and what was pinned at the last look,
 // whoever asks. Nothing here is stored but that a norm fell since a look, which a copy put back must still know.
-import { parsePortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { OffendingItems } from "@civicsmith/kernel-ops";
+import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventMovesGone, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import type { Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { changesSince, type Force, forceOf, ownOf } from "./forces.ts";
-import type {
-  ActDay,
-  BreachReadUnder,
-  Cause,
-  HarmReadUnder,
-  NormThen,
-  StandingOf,
-  StandingShown,
-  StoodNow,
-} from "./forms.ts";
+import type { ActDay, Cause, NormThen, StandingOf, StandingShown, StoodNow } from "./forms.ts";
 import { goneFacts, isNews } from "./gone.ts";
 import { type Grounds, groundsOf } from "./grounds.ts";
 import {
-  type ConsequenceKept,
   type DeterminationKept,
   latestLook,
-  lineOf,
   type NormKept,
   type Pinned,
-  partsRecordedOn,
-  replacedBy,
   restsAt,
   type StoodWhat,
   stoodOf,
@@ -53,10 +38,9 @@ import {
   versionsIn,
 } from "./norms.ts";
 import type { QuestionPin } from "./questions.ts";
-import { isOffice, isOurs, normKey, sameNorm } from "./spelling.ts";
+import { isOffice, isOurs, normKey } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
 
 // ---- what stood at a look ----
 
@@ -140,8 +124,16 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 // ---- the fall of a norm ----
 
-/** The changes among those at these places: each document that went once, whichever of what it stated bears on a norm and
- *  however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
+/** A document that something went with, by a time, as one change: a letter that stays, a passage of which was removed, is
+ *  one for each time that its file gave way, and one more once it goes itself. */
+function goingOf({ given: { record } }: State, document: string, by: string): string {
+  const { gone } = originalsOf(record, idOf(document));
+  const whole = gone.length === 0 ? null : wholeExpunging(record, idOf(document));
+  const times = [...gone, ...(whole === null ? [] : [whole])].filter(({ at }) => at <= by).length;
+  return `${REMOVED} ${document} ${times}`;
+}
+/** The changes among those at these places: each document that went once (`goingOf`), whichever of what it stated bears on
+ *  a norm and however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
  *  and of a move of an event, its owner says by the going of which documents it was set off, if by any. By itself a
  *  removal leaves less known of when a norm was in force, and never puts one out of force. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -154,14 +146,18 @@ function changesAt(
   const goneBy = (place: string): readonly string[] => {
     const position = Number(lastOf(place));
     if (place.startsWith("norms "))
-      return feeds.norms.at(position).flatMap(({ thing }) => (thing.startsWith(`${REMOVED} `) ? [lastOf(thing)] : []));
+      return feeds.norms
+        .at(position)
+        .flatMap(({ thing, at }) => (thing.startsWith(`${REMOVED} `) ? [goingOf(state, lastOf(thing), at)] : []));
     if (!place.startsWith("dates ")) return [];
     const moves = feeds.dates.at(position).map(({ thing, at }) => ({ source: idOf(thing), at: at as Instant }));
-    return eventMovesGone(state.given.time, moves).flat();
+    return eventMovesGone(state.given.time, moves).flatMap((gone, n) =>
+      gone.map((document) => goingOf(state, document, moves[n]?.at ?? "")),
+    );
   };
   const changes = places.flatMap((place) => {
     const by = goneBy(place);
-    return by.length === 0 ? [place] : by.map((document) => `${REMOVED} ${document}`);
+    return by.length === 0 ? [place] : by;
   });
   return [...new Set(changes)];
 }
@@ -314,51 +310,9 @@ export const standingShown: StandingShown = ({ eyes }, kept) => {
   return { is: "undetermined", because: [...new Set(told.map(({ because }) => because))] };
 };
 
-// ---- where a breach is read ----
+// ---- a breach ----
 
 export const isBreach = ({ outcome }: Pick<NormKept, "outcome">): boolean => outcome === "noncompliant";
-/** The last of a line that found an outcome of a norm, or `null`. */
-export const lastFinding = (
-  line: readonly DeterminationKept[],
-  norm: { readonly norm: string; readonly portion: string | null },
-  outcome: C.NormOutcome,
-): DeterminationKept | null =>
-  line.findLast(({ norms }) => norms.some((one) => one.outcome === outcome && sameNorm(one, norm))) ?? null;
-export const breachReadUnder: BreachReadUnder = (line, norm) => lastFinding(line, norm, "noncompliant");
-/** Every part of harm read under a determination, the replaced ones with it, the oldest first. */
-export const harmEverUnder = (state: State, kept: DeterminationKept): readonly ConsequenceKept[] => {
-  const line = lineOf(state, kept.line);
-  return line
-    .flatMap(({ determination }) => partsRecordedOn(state, determination))
-    .filter((part) => breachReadUnder(line, part)?.determination === kept.determination)
-    .sort((one, other) => one.n - other.n);
-};
-export const harmReadUnder: HarmReadUnder = (state, kept) =>
-  harmEverUnder(state, kept).filter(({ consequence }) => replacedBy(state, consequence) === null);
-
-type BreachRefused = C.DeterminationSuperseded | C.DeterminationUnsettled | C.NotABreach;
-/** The breach that an act on a determination is about, or why it can't be acted on there: a later one of the line finds
- *  it, which is named; the determination has to be looked at again first; or it finds no such breach that the call may
- *  see. One that was superseded by a determination that doesn't find the breach is still acted on. */
-export function breachActedOn(
-  eyes: Eyes,
-  kept: DeterminationKept,
-  { norm, portion }: { readonly norm: string; readonly portion: string | null },
-): Outcome<NormKept, BreachRefused, OffendingItems> {
-  const { state } = eyes;
-  const path = portion === null ? null : parsePortionPath(portion);
-  const named = path?.ok === false || !eyes.sees(norm) ? null : { norm, portion: path?.path ?? null };
-  const last = named === null ? null : breachReadUnder(lineOf(state, kept.line), named);
-  if (last !== null && last.n > kept.n) return refuse("determination_superseded", { items: [last.determination] });
-  if (standingOf(state, kept).is === "undetermined")
-    return refuse("determination_unsettled", { items: [kept.determination] });
-  const breach =
-    named === null || last?.determination !== kept.determination
-      ? undefined
-      : kept.norms.find((one) => isBreach(one) && sameNorm(one, named));
-  return breach === undefined ? refuse("not_a_breach", { items: [idOf(norm)] }) : accept(breach);
-}
-
 /** Whether a determination carries a claim of a breach now. */
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 export function breachStandsOf(state: State, kept: DeterminationKept): C.BreachStands {

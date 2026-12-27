@@ -171,6 +171,7 @@ import type {
   Wording,
 } from "@civicsmith/slice-action";
 import type { ActionDates, BasisMalformed, ClockBasis, ClockId } from "@civicsmith/slice-action-dates";
+import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
   DeterminationId,
@@ -322,6 +323,7 @@ export type PlansStart = {
   readonly dates: ActionDates;
   readonly holds: LitigationHolds;
   readonly determinations: Determinations;
+  readonly effects: BreachEffects;
   readonly escalations: Escalations;
   readonly filings: Filings;
   readonly inquiries: Inquiries;

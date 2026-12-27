@@ -8,6 +8,7 @@ import {
   type AccountingPeriod,
   type Basis,
   type DebtPart,
+  type FactsGiven,
   type FigureState,
   factOf,
   type MoneyFact,
@@ -135,8 +136,17 @@ export class Reading {
    *  adjusts. */
   readonly restsOn: readonly MoneyFactId[];
   readonly #held: StatesAnswered["held"];
+  readonly #gone: readonly RemovedNote[];
 
-  constructor(state: SumsState, ctx: CallContext, given: readonly MoneyFact[], isPartUnseen = false) {
+  /** Given with facts that were asked for by what they concern: whether one of those is unseen, and what the call is told
+   *  went of them. */
+  constructor(
+    state: SumsState,
+    ctx: CallContext,
+    given: readonly MoneyFact[],
+    { unseen = false, removed = [] }: Partial<Pick<FactsGiven, "unseen" | "removed">> = {},
+  ) {
+    this.#gone = removed;
     this.#state = state;
     this.#ctx = ctx;
     for (const fact of given) this.#facts.set(fact.id, fact);
@@ -171,21 +181,22 @@ export class Reading {
       for (const one of [id, ...figure.ids]) this.#figures.set(one, figure);
     }
     this.#unsaid = new Map(answered.unsaid.flatMap((group) => group.map((id) => [id, group] as const)));
-    this.isUnseen = isPartUnseen || answered.unseen;
+    this.isUnseen = unseen || answered.unseen;
     this.restsOn = asked;
     this.#held = answered.held;
   }
 
-  /** What the call is told went of these facts' standings and of what was said of their figures' states, by which it was
-   *  told which of them count. It is for the answer to one call, and for nothing that a detector keeps. */
+  /** What the call is told went of the facts asked for, which count no more; and of these facts' standings and of what was
+   *  said of their figures' states, by which it was told which of them count. It is for the answer to one call, and for nothing that a detector keeps. */
   // canon:tnxf4b — The removal of cited material is never silent
   get removed(): readonly RemovedNote[] {
-    return oneEach(
-      this.#held.flatMap((held) => [
+    return oneEach([
+      ...this.#gone,
+      ...this.#held.flatMap((held) => [
         ...(held?.removed ?? []),
         ...(held?.states ?? []).flatMap(({ standingRemoved }) => standingRemoved),
       ]),
-    );
+    ]);
   }
 
   #fact(id: string): MoneyFact | null {

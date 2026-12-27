@@ -245,6 +245,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   admin: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   invited: { caller: actor("ivy"), class: "interface", actsFor: actor("ivy"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  apart: { caller: actor("eve"), class: "interface", actsFor: actor("eve"), session: "s-5" as SessionId },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   adminAway: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
@@ -254,6 +255,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [PROJECT_B], skeleton: [], administers: false },
+  eve: { projects: [PROJECT_B], keptAway: [PROJECT_A], skeleton: [], administers: false },
   ada: { projects: "all", skeleton: [], administers: true },
   ivy: { projects: [], skeleton: [PROJECT_A], administers: false },
   cy: { projects: [], skeleton: [], administers: false },
@@ -261,7 +263,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 
 export type Contexts = Readonly<
   Record<
-    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "scheduler",
+    "ann" | "bo" | "admin" | "invited" | "sessionless" | "apart" | "away" | "adminAway" | "assistant" | "scheduler",
     CallContext
   >
 >;
@@ -415,7 +417,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ),
   );
   const ofEntities = value(bindRecordPackage(record, stores.meaning, ENTITIES_PACKAGE, []));
-  value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities));
+  value(
+    registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), ofEntities, {
+      fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>),
+    }),
+  );
   const work = createWork(randomness);
   const time = value(
     startTime({
@@ -504,6 +510,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     admin: value(await admitCaller(ops, "admin")),
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
+    apart: value(await admitCaller(ops, "apart")),
     away: value(await admitCaller(ops, "away")),
     adminAway: value(await admitCaller(ops, "adminAway")),
     assistant: value(await admitCaller(ops, "assistant")),
@@ -614,9 +621,13 @@ function bundleText(cites: readonly string[]): string {
   );
 }
 
-/** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its
- *  id. */
-export function document(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
+/** A captured document held in the corpus, restricted to project A where asked, or to both, citing the ids given; answers
+ *  its id. */
+export function document(
+  w: World,
+  restricted: boolean | "both" | Id<string> = false,
+  cites: readonly string[] = [],
+): string {
   let made: string | null = null;
   value(
     transact(
@@ -628,7 +639,12 @@ export function document(w: World, restricted: boolean | Id<string> = false, cit
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
+            ...(restricted === false
+              ? {}
+              : {
+                  restrictedTo:
+                    restricted === "both" ? [PROJECT_A, PROJECT_B] : [restricted === true ? PROJECT_A : restricted],
+                }),
           },
           writer: { writer: "authored" },
           files: [

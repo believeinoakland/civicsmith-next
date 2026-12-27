@@ -1,7 +1,7 @@
 // The program over a case's own object: how it starts, how it is asked, and what is refused before any package is asked.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -26,7 +26,9 @@ import {
 const passes = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 /** Asks for a file of a kind, by whatever is given in the place of what it is asked by. */
 const fileOf = (ask: Awaited<ReturnType<typeof started>>["ask"], kind: string, asked: object, headers = {}) =>
-  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, { headers });
+  ask(`${PATHS.files}/${kind}?asked=${encodeURIComponent(JSON.stringify(asked))}`, {
+    headers: { "sec-fetch-dest": "iframe", ...headers },
+  });
 
 /** What stands in for the fleet's scanner, which finds nothing in any file. */
 async function findingNothing(given: RequestInfo, init?: RequestInit): Promise<Response> {
@@ -100,6 +102,7 @@ export const Cases = casesObject({
       waiting_view: [{ document }, { item: null }],
       picture: [{ item: "x", place: {} }, { document }],
       copy: [{ item: "x", copy: "x" }, { document }],
+      imported_edition: [{ imported: "x" }, { imported: "x", edition: "1" }, { imported: "x", edition: 0 }],
     };
     for (const [kind, each] of Object.entries(lacking))
       for (const one of each) assert.deepEqual(await refusal(await fileOf(ask, kind, one)), malformed, kind);
@@ -173,6 +176,7 @@ export const Cases = casesObject({
       waiting_view: [{ item: document }, "item_unknown"],
       picture: [{ document, place: null }, "document_unknown"],
       copy: [{ document, copy: "0".repeat(64) }, "document_unknown"],
+      imported_edition: [{ imported: "IMPT-none", edition: 1 }, "import_unknown"],
     };
     for (const kind of FILE_KINDS) {
       const [one, code] = unknown[kind];
@@ -306,6 +310,29 @@ export const Cases = casesObject({
       assert.equal(status, 200, op);
     }
   },
+
+  // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+  "another team's edition is given to a frame and to a member alone, and a page written here is styled and runs nothing":
+    async (state, env) => {
+      const instance = await compose(state.storage, settings(env), RELEASE);
+      const asked = encodeURIComponent('{"imported":"IMPT-none","edition":1}');
+      const said = async (dest: string | null) => {
+        const request = new Request(`${HOME}${PATHS.files}/imported_edition?asked=${asked}`);
+        if (dest !== null) request.headers.set("sec-fetch-dest", dest);
+        return refusal(await answer(instance, RELEASE, request, () => {}));
+      };
+      for (const dest of ["document", "embed", null])
+        assert.deepEqual(await said(dest), [400, "request_malformed"], String(dest));
+      assert.deepEqual(await said("iframe"), [200, "not_a_session"]);
+      const bytes = new TextEncoder().encode("<style></style>");
+      const page = { sha256: sha256(bytes), size: bytes.length, name: "a.html", media: "text/html; charset=utf-8" };
+      const policyOf = async (show: "in_page" | "download") => {
+        const file = { ...page, show, laterMissing: [], read: async () => ({ ok: true as const, value: bytes }) };
+        return (await publicFile(file, {})).headers.get("content-security-policy");
+      };
+      assert.equal(await policyOf("in_page"), "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+      assert.equal(await policyOf("download"), "default-src 'none'; sandbox");
+    },
 
   "each request with no credential, or one that is none, is counted once at every address of the program's own": async (
     state,
@@ -621,13 +648,13 @@ export const Cases = casesObject({
       const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
       await matched({ event: voted.id });
       const { offices: owing, legs, whole } = await asked(due, "first");
-      // A yes that names no rule is asked about again where a leg is on a duty that the office owes, or on a law of which
-      // nobody has recorded whether it binds the office.
-      // canon:nh6ewp — The published form of an obligation-against-act finding
-      const unnamed = async (question: string, version: string, office: string, isNamed = false) => {
+      // Only what binds an office, or may, is taken as what it had to do: a duty that it owes, or a law of which nobody has
+      // recorded whether it binds the office. The answer here is said not to have applied, so that none is kept.
+      // canon:wbsmnh — A finding against an office names what the office is measured against
+      const measured = async (question: string, version: string, office: string, by = 0) => {
         const { seen, legs } = await legKeys(question);
-        const duty = isNamed ? legs.slice(0, 1) : [];
-        const against = { against: true, office, duty, did: legs.slice(0, 1), cause: null, effect: null };
+        const its = legs.slice(by, by + 1);
+        const against = { against: true, office, duty: its, applied: false, did: its, cause: null, effect: null };
         const args = {
           ...{ question, seen, version, falsifier: { none: true }, drafted: null },
           againstOffice: { ...against, action: "Put it to a vote." },
@@ -635,8 +662,9 @@ export const Cases = casesObject({
         const said = await told(await post({ op: "conclude_question", args, password: PASSWORD }, { cookie: fay }));
         return (said as { readonly code?: string }).code;
       };
-      assert.equal(await unnamed(due, "first", council), "office_duty_unnamed");
-      assert.equal(await unnamed(its, "second", board), "office_duty_unnamed");
+      assert.equal(await measured(due, "first", council), "office_duty_unnamed");
+      assert.equal(await measured(due, "first", board), "office_duty_benchmark", "another owes it");
+      assert.equal(await measured(its, "second", board, 1), "office_duty_unnamed");
       assert.deepEqual([owing, whole], [[council], true]);
       assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
       const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];
@@ -650,7 +678,7 @@ export const Cases = casesObject({
       const former = await office("The Harbor Board");
       const { id: policy } = await does<{ id: string }>("declare_norm", {
         ...{ citation: "Board Policy 4", kind: "policy", issuer: { entity: former }, basis: null, supersedes: null },
-        held: { state: "text", text: [at(1)] },
+        held: { state: "text", text: [at(2)] },
         copy: { declared: "official", saysOfItself: [], currentThrough: null },
         period: { start: { stated: false }, end: { stated: false } },
         ...{ reason: "The Board's own.", inquiry: null, restrictedTo: null, detail: null },
@@ -659,10 +687,15 @@ export const Cases = casesObject({
       await cite(own, { target: { kind: "standard", norm: policy, portion: null } });
       await asked(own, "first");
       await does("correct_office", { office: former, to: board });
-      for (const id of [former, board]) assert.equal(await unnamed(own, "first", id), "office_duty_unnamed");
-      // For another office it is a benchmark, which is never what that office had to do.
+      for (const id of [former, board]) assert.equal(await measured(own, "first", id), "office_duty_unnamed");
+      // Whether it binds another office is not recorded, so it may be. Declared a benchmark for that office it is never
+      // what it had to do, cited by a passage alone too.
       // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-      assert.equal(await unnamed(own, "first", attorney, true), "office_duty_benchmark");
+      const others = async () => [await measured(own, "first", attorney), await measured(whose, "first", attorney)];
+      assert.deepEqual(await others(), ["office_duty_unnamed", "office_duty_unnamed"]);
+      await does("declare_norm_benchmark", { norm: policy, body: attorney, reason: "We compare by it." });
+      assert.deepEqual(await others(), ["office_duty_benchmark", "office_duty_benchmark"]);
+      assert.equal(await measured(whose, "first", board), "office_duty_unnamed");
     },
 
   // canon:yjtmcf — Watch mark
