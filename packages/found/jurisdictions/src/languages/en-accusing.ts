@@ -129,7 +129,9 @@ export const enAccusing: readonly Omit<LanguageWord, "basis">[] = [
     R`(?<!\b(?:votes?|voters?|voting|ballots?|elections?|courts?|judges?|jur(?:y|ies)|rulings?|decisions?|verdicts?)\s+)(?:went|gone|going)\s+against\s+${APART}${RULE}`,
   ),
   // "the shooting was out of policy"; but not a thing that a policy doesn't cover.
-  word(R`(?:is|are|was|were|be|been)\s+${ADVERBS}(?:out\s+of|outside(?:\s+of)?)\s+(?:department(?:al)?\s+)?policy(?!\s+\w+ing\b)`),
+  word(
+    R`(?:is|are|was|were|be|been)\s+${ADVERBS}(?:out\s+of|outside(?:\s+of)?)\s+(?:department(?:al)?\s+)?policy(?!\s+\w+ing\b)`,
+  ),
   word(R`against\s+(?:the\s+law|(?:the\s+)?(?:rules|regulations))`),
   word(
     R`illegal(?:ly|ity)?(?!\s+(?:dump|fireworks|parking|parked|camping|drugs?|gambling|fishing|guns?|firearms?|weapons?|street\s+racing|sideshows?|substances?)\w*)`,
