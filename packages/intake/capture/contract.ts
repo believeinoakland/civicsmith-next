@@ -179,9 +179,11 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
-  copiesOf as copiesOfImpl,
+  digestsOf as digestsOfImpl,
   documentsAt as documentsAtImpl,
+  filesIn as filesInImpl,
   madeFrom as madeFromImpl,
+  tiesOf as tiesOfImpl,
   transportOf as transportOfImpl,
 } from "./src/ways.ts";
 
@@ -1460,14 +1462,24 @@ export const madeFrom: (
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
 }[] = madeFromImpl;
 
-/** Takes the handle and a document, and returns the other documents held whose own file is the same bytes, in the order
- *  they came in, whether or not that file is sound or in use, or was ever read; none for a document that is not held,
- *  or that holds no bytes. A page or an archive that has the file in it is not one: `holdersOf` answers that too. It
- *  answers still while the document is being removed, when a `DocumentForgetter` of `intake/withholding` asks.
- *  Internal: it applies no sight, and what it tells is shown to nobody by itself. For `intake/text`, which keeps a text
- *  inside the team in every copy of its file. */
+/** Takes the handle and documents, expunged since or not, and returns each `document` held that has the same bytes as
+ *  another, its `source`, or whose bytes came out of it by any arrival or by none that says so (`arrivalsUntold`), once
+ *  for each way, wherever one of the two is asked of. `part`: a page or an archive names its file, which may have come in
+ *  by itself, so this is no ground to remove or limit it. It applies no sight. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const copiesOf: (capturing: Capturing, document: Id<string>) => readonly InformationId[] = copiesOfImpl;
+export const tiesOf: (
+  capturing: Capturing,
+  documents: readonly Id<string>[],
+) => readonly {
+  readonly document: InformationId;
+  readonly source: InformationId;
+  readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
+}[] = tiesOfImpl;
+/** Gives the digest of each of these documents that is held, or with `null` of all that are. No sight. */
+export const digestsOf: (capturing: Capturing, documents: readonly string[] | null) => ReadonlyMap<string, Sha256Hex> =
+  digestsOfImpl;
+/** Gives the digest of each file a page or an archive names, whether or not a document is that file. No sight. */
+export const filesIn: (capturing: Capturing, document: Id<string>) => readonly Sha256Hex[] = filesInImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the

@@ -1,7 +1,7 @@
 // What goes from here as a document is expunged. Rows are many, so their marks are left to `register-rows`; from the
 // same commit on none of their cells is read.
 
-import { arrivalsOf, documentFacts, holdersOf, madeFrom } from "@civicsmith/intake-capture";
+import { arrivalsOf, documentFacts, holdersOf, madeFrom, tiesOf } from "@civicsmith/intake-capture";
 import type { DocumentForgetter } from "@civicsmith/intake-withholding";
 import {
   type ExpungeGround,
@@ -13,6 +13,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { FileStanding } from "@civicsmith/slice-register-list";
 import { bar, freezeAll, leaveBarring } from "./barring.ts";
+import { forgetCarrier } from "./carriers.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
 import { changeFile, fileAt, filesFrom, setCutTold } from "./files.ts";
 import { type Barring, jobOf, rowOf } from "./moving.ts";
@@ -34,6 +35,7 @@ export const forgetter =
     forgetKept(state, tx, document, going);
     forgetSource(state, tx, document, going);
     forgetWords(state, tx, document, going, hold);
+    forgetCarrier(tx, document);
   };
 type Going = Pick<Barring, "ground" | "by" | "at">;
 
@@ -62,6 +64,23 @@ const barLater = (state: State, tx: Transaction, register: string, part: string,
   bump(tx, register, part);
 };
 
+/** The member's own redacted copy of a kept file that every member may read: the last one made, or else one of which the
+ *  team held the bytes already. One that is a kept file itself has rows of its own. */
+function ownCopyOf({ given: { capturing } }: State, tx: Transaction, document: string): string | null {
+  const made = madeFrom(capturing, document as never).filter(({ as }) => as === "redacted");
+  const held = tiesOf(capturing, [document as never]).filter(
+    (tie) => tie.source === document && tie.way === "redacted",
+  );
+  return (
+    [...held, ...made]
+      .map((one) => String(one.document))
+      .findLast(
+        (copy) =>
+          documentFacts(capturing, [copy as never])[0]?.limitedTo === null &&
+          runIn(tx, sql`SELECT 1 FROM ${KEPT_FILE} WHERE document = ${copy}`).length === 0,
+      ) ?? null
+  );
+}
 /** A kept file: a member's own redacted copy takes its place, or its rows get their marks and go with it. */
 function forgetKept(state: State, tx: Transaction, document: string, going: Going): void {
   const { capturing } = state.given;
@@ -72,11 +91,9 @@ function forgetKept(state: State, tx: Transaction, document: string, going: Goin
     return;
   }
   const kept = keptOfRow(row);
-  const copy = madeFrom(capturing, document as never).findLast(
-    (made) => made.as === "redacted" && documentFacts(capturing, [made.document])[0]?.limitedTo === null,
-  );
-  if (copy !== undefined) {
-    giveWayToMembers(tx, kept, copy.document, going);
+  const copy = ownCopyOf(state, tx, document);
+  if (copy !== null) {
+    giveWayToMembers(tx, kept, copy, going);
     noteChanged(tx, kept.register, going.at);
     bump(tx, kept.register, kept.part);
     return;

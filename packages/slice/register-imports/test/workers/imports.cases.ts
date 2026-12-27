@@ -197,6 +197,19 @@ export const Cases = casesObject({
     const every = { register: null, project: null, watched: false, after: null, limit: 5 };
     assert.deepEqual((await w.done(assistant, imports, every)).items[0]?.last, told[0]);
     assert.deepEqual(await readings("ann"), [unconfirmed, whole]);
+    // A document that has the file read at its source, and the one that the other was read from, once each is expunged.
+    const same = await brought(w, phoned(ADA), null, "2024.csv");
+    for (const [one, is] of [
+      [same, 1],
+      [document, 0],
+    ] as const) {
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: one, ground, reason: "It was given so." });
+      await w.settle();
+      keptOf(w).texts = () => (from) => (from === one ? () => true : null);
+      const now = (await readings(assistant))[is];
+      assert.deepEqual([now?.leftOut, now?.emptied, now?.membersOnly], [[], [], true]);
+    }
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
