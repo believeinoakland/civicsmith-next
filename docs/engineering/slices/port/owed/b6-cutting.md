@@ -5,5 +5,5 @@
 
 ## Must act
 
-- `intake/withholding` `removePassage`: nobody. The head of a copy says one sentence more, and no copy was made yet.
-- `slice/filings` `OutgoingShown`: nobody. No screen shows `passageElsewhere` yet; one that does is to show the letter's own document as it does any other.
+- `intake/withholding` `removePassage` -> none: the head of a copy says one sentence more, and no copy was made yet.
+- `slice/filings` `OutgoingShown` -> none: `passageElsewhere` may name the letter's own document, and no screen shows it yet.
