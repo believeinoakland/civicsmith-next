@@ -708,7 +708,7 @@ export type BreachNotCleared = "breach_not_cleared";
 
 The third fits both kinds of cure and says neither, and doesn't say that the office put right a norm of which there was no breach (`v2vz12`). All are of the past, since the evidence may change after. That a document came to be shown genuine, or no longer, has no feed: `movedAfter` finds it by the answer being another, and not where it came and went between two readings.
 
-### 3.5 `slice/filings`: 97,194 bytes, 82,491 after the cut of 9a, and with what follows about 88,600.
+### 3.5 `slice/filings`: 97,194 bytes, 82,477 after the cut of 9a, and with what follows about 88,600.
 
 The line numbers are those before the cut.
 

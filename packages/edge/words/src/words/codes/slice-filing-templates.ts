@@ -14,6 +14,7 @@ type Met = Codes<
   | FilingTemplates.TemplateUse
   | FilingTemplates.TemplateOrigin
   | At<FilingTemplates.TemplateReview, "found">
+  | At<FilingTemplates.TemplateWritten, "gone">
   | At<FilingTemplates.TextPurpose, "for">
   | At<FilingTemplates.TextPurpose, "audience">
 >;
@@ -30,6 +31,7 @@ export const filingTemplates = vocabulary<Met>()({
   concerns: "Concerns",
   changes_asked: "Asks for changes",
   comment: "A comment",
+  expunged: "Words were removed for good.",
   action: "For an action",
   account: "An account of what was found",
   chance_to_fix: "A chance to put it right",

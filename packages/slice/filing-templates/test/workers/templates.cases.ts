@@ -366,6 +366,7 @@ export const Cases = casesObject({
   // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
   "a search is given a template's name, words and notes, a retired one's too": async (state, env) => {
     const w = world(state, env);
+    const draft = newDraftId(w.randomness);
     const says = {
       words: { words: "Send it.", drafted: { draft, edited: false } },
       notes: words("Short."),
