@@ -66,3 +66,6 @@
 - effects-read DONE 20a02a394; 1032 READY; queue: 1030, 1032, 1029
 - 1030's branch merged into 1032; queue by after6.sh: 1030 -> 1032 -> 1029
 - redact-read DONE fa0fc252e; 1031 READY, queued behind 1029 (nkt2rzrjt). images STARTED (nka772ee5 + n2vyfnx2y, sm-b6-images off redact)
+- 07:37 Port B #7 STARTED: session_018BhcediBXqcp8mCLnGqNv5. Handover PR 1039 (land6). I finish: queue 1030->1032->1029->1031; once, cutting-read, images: hand each over by one message when its worker ends
+- 1039, 1030 MERGED
+- 1032 MERGED
