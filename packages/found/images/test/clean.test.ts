@@ -206,6 +206,42 @@ test("CSV, plain text and HTML without a data:image URI answer clean, with nothi
     assert.deepEqual(await clean(enc(s)), { ok: true, clean: true, format });
 });
 
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a web page loses who wrote it, with what and when, in the encoding it is in, and keeps every other byte", async () => {
+  const page = (own: string, script = "") =>
+    `<!DOCTYPE html><html><head><meta charset="x">${own}<title><!-- a title --></title>${script}` +
+    '<meta name="description" content="The budget"><style><!-- p{} --></style></head><body><p>Caf\xe9</p></body></html>';
+  const own =
+    '<!--[if gte mso 9]><xml><o:LastAuthor>Ann</o:LastAuthor></xml><![endif]--><meta name=Generator content="Word">' +
+    "<xml><o:Author>Ann</o:Author></xml><link rel=File-List href=a_files/filelist.xml>" +
+    '<meta property="article:modified_time" content="2026-01-06T22:14:00Z">';
+  const record = '<script type="application/ld+json">{"author":"Ann"}</script>';
+  for (const encode of [
+    (s: string) => new Uint8Array(Buffer.from(s, "latin1")),
+    (s: string) => new Uint8Array(Buffer.from(`\ufeff${s}`, "utf16le")),
+  ]) {
+    const r = await copy(encode(page(own, record)));
+    assert.deepEqual(r, { ...r, bytes: encode(page("")), format: "html", images: { stripped: 0, unchanged: 0 } });
+    assert.deepEqual(await clean(encode(page(""))), { ok: true, clean: true, format: "html" });
+  }
+});
+
+test("a comment that another alone names, its window and a field's box lose who made them and when", async () => {
+  const told = "/Rect [0 0 5 5] /T (COMMENTERSECRET) /M (D:20260106)";
+  const r = await copy(
+    pdf({
+      page: "/Annots [9 0 R]",
+      more: [
+        `<< /Subtype /Text ${told} /IRT 10 0 R /Popup 11 0 R /Kids [12 0 R] >>`,
+        `<< /Subtype /Text ${told} >>`,
+        `<< /Subtype /Popup ${told} >>`,
+        "<< /Subtype /Widget /Rect [0 0 5 5] /T (name) /M (D:20260106) >>",
+      ],
+    }),
+  );
+  assert.ok(!has(r.bytes, "COMMENTERSECRET") && !has(r.bytes, "D:20260106") && has(r.bytes, "<6E616D65>"));
+});
+
 test("a copy answers its bytes, its format and the counts of images stripped and left unchanged", async () => {
   const plain = makeZip(
     partsOf(docx()).map((p) => ({ name: p.name, data: p.name.endsWith(".png") ? png({ meta: false }) : p.data })),

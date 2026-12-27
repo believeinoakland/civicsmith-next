@@ -13,7 +13,7 @@ const WITHIN = 6;
 /** The most tags one within another, as a page's in an attribute's value, that are taken out. */
 const TAGS_WITHIN = 4;
 
-const PERCENT = /(?:%[0-9a-f]{2})+/gi;
+const PERCENT = /(?:%[0-9a-f]{2}){1,9999}/gi;
 const NAMED_BY_XML = /_x([0-9a-f]{4})_/gi;
 const ENDS: Readonly<Record<string, string>> = {
   n: "\n",
@@ -31,11 +31,12 @@ const ESCAPE = {
 };
 /** A letter's codes, where the text says that it uses them or many stand together. */
 const QUOTED = /quoted-?printable/i;
-const [CODES, FEW_CODES] = [/(?:=[0-9A-F]{2}){3,}/g, /(?:=[0-9A-F]{2})+/gi];
+const [CODES, FEW_CODES] = [/(?:=[0-9A-F]{2}){3,9999}/g, /(?:=[0-9A-F]{2}){1,9999}/gi];
 /** A calendar's or a card's long lines, which go on after a blank. */
 const FOLDED = /^BEGIN:V/im;
-/** Digits to the base 64, over several lines too. */
-const DIGITS = /[a-z0-9+/_-]{10,}(?:\r?\n[ \t]*[a-z0-9+/_-]{4,})*={0,2}/gi;
+/** Digits to the base 64, and those of the next line. */
+const DIGITS = /[\w+/-]{10}[\w+/-]*/g;
+const MORE_DIGITS = /\r?\n[ \t]*[\w+/-]{4}[\w+/-]*/y;
 /** Digits that an address of its own says are to the base 64, which are left where they are no text. */
 const ADDRESSED = /;\s*base64\s*,\s*[a-z0-9+/_-]{2,}/i;
 const ENTITY = /<!ENTITY\s+([\w.:-]+)\s+(?:"([^"]*)"|'([^']*)')/g;
@@ -100,6 +101,30 @@ function undigited(run: string): string {
   return less === null ? run : ` ${less} ${run.slice(last)}`;
 }
 
+// `text` with every run of digits that is text put as that text.
+function withoutDigits(text: string): string {
+  let out = "";
+  let at = 0;
+  DIGITS.lastIndex = 0;
+  for (let one = DIGITS.exec(text); one !== null; one = DIGITS.exec(text)) {
+    let end = DIGITS.lastIndex;
+    while (text[end] !== "=") {
+      MORE_DIGITS.lastIndex = end;
+      if (!MORE_DIGITS.test(text)) break;
+      end = MORE_DIGITS.lastIndex;
+    }
+    while (text[end] === "=") end++;
+    const run = text.slice(one.index, end);
+    const said = undigited(run);
+    if (said !== run) {
+      out += text.slice(at, one.index) + said;
+      at = end;
+    }
+    DIGITS.lastIndex = end;
+  }
+  return at === 0 ? text : out + text.slice(at);
+}
+
 // An XML's own names for its words, which its reader puts in their place.
 function named(text: string): string {
   const words = new Map<string, string>();
@@ -135,7 +160,7 @@ function undone(text: string, numbered: Numbered): string {
   if (quoted) s = s.replace(/=[ \t]*\r?\n/g, "");
   if (s.includes("=")) s = s.replace(quoted ? FEW_CODES : CODES, (run) => inBytes(run, "="));
   if (FOLDED.test(s)) s = s.replace(/\r?\n[ \t]/g, "");
-  return s.replace(DIGITS, undigited);
+  return withoutDigits(s);
 }
 
 // Tags that end no word of the text they stand in.
