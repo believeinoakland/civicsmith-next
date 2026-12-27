@@ -1,4 +1,5 @@
 // What the cases do again and again: a breach of two rules that a member determined, and what comes after it.
+import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { mayStandOutside } from "@civicsmith/slice-action";
@@ -100,9 +101,15 @@ export async function laterAct(w: World, one: Breach, project: Id<string>, who: 
   return found(w, one, { publish: "compliant", vote: "compliant" }, { project, event: event.id }, who);
 }
 /** Has the office cancel the act by a paper of its own, and a member link that as the cure of a breach by it. */
-export async function undone(w: World, one: Breach, norm: string, determination = one.determination) {
+export async function undone(
+  w: World,
+  one: Breach,
+  norm: string,
+  determination = one.determination,
+  on = "2026-08-04",
+) {
   await breathe();
-  const { document, piece } = await canceled(w, { on: "2026-08-04", by: one.office });
+  const { document, piece } = await canceled(w, { on, by: one.office });
   const breach = { breach: determination, norm, portion: null };
   const { cure } = await w.done("ann", linkCure, { ...breach, cure: { undone: piece }, why: null });
   return { document, piece, cure: cure.cure };
@@ -155,11 +162,13 @@ export async function inTheWay(w: World, determination: string, norm: string): P
 }
 /** Says of every paper that what is stated of a norm rests on that no one gave it, so that it may stand outside. */
 export async function tellable(w: World, determination: string, ...norms: readonly string[]) {
-  for (const norm of norms)
+  for (const norm of norms) {
     for (const document of await inTheWay(w, determination, norm)) {
       await breathe();
       await noOneGave(w, document);
     }
+    assert.deepEqual(await inTheWay(w, determination, norm), []);
+  }
 }
 export const noOneGave = (w: World, document: string) =>
   w.done("ann", recordGiver, {

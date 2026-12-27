@@ -20,6 +20,7 @@ import {
 } from "../../contract.ts";
 import { answered, attached, judged, recorded, said, started, takenBack } from "./actions.ts";
 import {
+  type Breach,
   breach,
   breathe,
   changed,
@@ -37,9 +38,10 @@ import {
 } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
-/** The case that the held finding is of is published, or a check of it is held once more. */
-const as = { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 };
-const cameOut = (w: World, places: { n: number }) => reads(w, places, () => ({ is: "published", as }) as never);
+type Edition = { readonly case: string; readonly edition: number };
+/** The case that the held finding is of is published. */
+const cameOut = (w: World, places: { n: number }, as: Edition) =>
+  reads(w, places, () => ({ is: "published", as }) as never);
 const PREPARED = "PREP-2026-aaaaaaaaaaaaaaaa";
 const OTHER = "PREP-2026-bbbbbbbbbbbbbbbb";
 /** Each prepared case stands otherwise from now on, and whatever rests on one is told. */
@@ -62,6 +64,25 @@ const lookedAt = async (w: World, determination: string, findings: readonly Find
   const { seen } = (await w.done("ann", readDetermination, { determination })).determination;
   await w.done("ann", reevaluate, { determination, seen, findings, reason: wrote("It still stands.") });
 };
+/** A breach that rests on a held finding of a case that does come out: with that finding, and the edition that has it. */
+async function heldBreach(w: World, project: Id<string>): Promise<{ readonly one: Breach; readonly as: Edition }> {
+  const made = await breach(w, project);
+  const out = (await publishedIn(w, project)) as Edition & { readonly finding: string };
+  const as = { case: out.case, edition: out.edition };
+  const one = { ...made, question: out.finding };
+  const { findings } = preparedOf(w).held;
+  preparedOf(w).held = {
+    ...preparedOf(w).held,
+    findings: (ctx, of, asked) => {
+      const { held, untold } = findings(ctx, of, asked === out.finding ? made.question : asked);
+      return asked === out.finding
+        ? { held: held.map((each) => ({ ...each, as, finding: out.finding }) as never), untold }
+        : { held, untold };
+    },
+  };
+  await lookedAt(w, one.determination, [heldIn(one)]);
+  return { one, as };
+}
 const isHeldAgain = (w: World) => {
   preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "held" }) };
 };
@@ -77,7 +98,7 @@ export const Cases = casesObject({
   "a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone":
     async (state, env) => {
       const w = world(state, env);
-      const one = await breach(w);
+      const { one, as } = await heldBreach(w, TIPS);
       await tellable(w, one.determination, one.norm, one.vote);
       const { read, sees, movedAfter } = escalationActs(escalationsOf(w));
       const places = { n: 0 };
@@ -87,7 +108,7 @@ export const Cases = casesObject({
         after = now.next;
         return now.moved;
       };
-      const ctx = await w.as("ann");
+      let ctx = await w.as("ann");
       const told = () => (read(ctx, TIPS) ?? assert.fail()).map(({ act }) => [act.is, act.when?.value]);
       const words = () => (read(ctx, TIPS) ?? assert.fail()).map(({ act }) => act.what);
 
@@ -107,8 +128,10 @@ export const Cases = casesObject({
       // It reads public as soon as its case is, before that is told of the breach, and moves once for both.
       const { held } = preparedOf(w);
       preparedOf(w).held = { ...held, stands: () => ({ is: "published", as }) as never };
+      // Another call, since what one has worked out it finds again until anything is written.
+      ctx = await w.as("ann");
       assert.deepEqual([told().length, isMoved()], [2, true]);
-      await cameOut(w, places);
+      await cameOut(w, places, as);
       assert.equal(isMoved(), false);
       const two = [
         ["escalation", "2026-12-22"],
@@ -157,16 +180,16 @@ export const Cases = casesObject({
       isHeldAgain(w);
       let last = await judgedAnew(w, one, both);
       assert.deepEqual([told(), isMoved()], [[], true]);
-      await cameOut(w, places);
+      await cameOut(w, places, as);
       const all = JSON.stringify(read(ctx, TIPS));
       assert.deepEqual([told().length, isMoved()], [5, true]);
       isHeldAgain(w);
       last = await judgedAnew(w, one, both, "ann", last);
-      await cameOut(w, places);
+      await cameOut(w, places, as);
       assert.deepEqual([JSON.stringify(read(ctx, TIPS)), isMoved()], [all, true]);
 
       isHeldAgain(w);
-      last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "bo", last);
+      last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "ann", last);
       await tellable(w, last, one.norm, one.vote);
       await w.pass(DAY);
       ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
@@ -176,7 +199,7 @@ export const Cases = casesObject({
       await tellable(w, await judgedAnew(w, one, both, "ann", last), one.norm, one.vote);
       await w.settle();
       assert.deepEqual([told(), isMoved()], [[], false]);
-      await cameOut(w, places);
+      await cameOut(w, places, as);
       const end = read(ctx, TIPS)?.at(-1)?.act;
       assert.deepEqual([end?.is, end?.when?.value, isMoved()], ["escalation", "2026-12-24", true]);
       assert.ok(end?.what.includes("2026-12-23"), "it says since when the evidence had shown none");
@@ -209,7 +232,7 @@ export const Cases = casesObject({
       };
     };
 
-    const one = await breach(w);
+    const { one, as } = await heldBreach(w, TIPS);
     await tellable(w, one.determination, one.norm, one.vote);
     await lookedAt(w, one.determination);
     await open(w, one.determination);
@@ -234,7 +257,7 @@ export const Cases = casesObject({
       preparation === OTHER ? { is: "held" } : ({ is: "published", as } as never),
     );
     assert.deepEqual([told(TIPS), isMoved()], [0, false]);
-    await cameOut(w, places);
+    await cameOut(w, places, as);
     assert.deepEqual([told(TIPS), isMoved()], [1, true]);
 
     // Opened when its breach was public, and judged anew on what is held before anybody asked again.
@@ -293,7 +316,7 @@ export const Cases = casesObject({
         ],
       );
 
-      const papers = [await undone(w, one, one.norm, last), await undone(w, one, one.vote, last)];
+      const papers = [await undone(w, one, one.norm, last), await undone(w, one, one.vote, last, "2026-08-05")];
       await harmless(w, last, one.norm);
       ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
       await ended(w, at, "restored");

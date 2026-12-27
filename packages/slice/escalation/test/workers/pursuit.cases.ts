@@ -265,13 +265,15 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    /** An escalation of which a rule was cleared, before the opening or after it, by leaving out a paper that is then kept
-     *  from bo. */
+    /** An escalation of which a rule was cleared, before the opening or after it, one paper of whose history is then
+     *  kept from bo. */
     const cleared = async (when: "before" | "after") => {
       const one = await breach(w);
       let last = one.determination;
+      // For a while other minutes had shown that it was voted on.
       const anew = async () => {
-        last = await judgedAnew(w, one, { publish: "noncompliant", vote: "compliant" }, "ann", last);
+        for (const vote of ["compliant", "noncompliant", "compliant"] as const)
+          last = await judgedAnew(w, one, { publish: "noncompliant", vote }, "ann", last);
       };
       if (when === "before") await anew();
       await w.pass(1000);
@@ -280,7 +282,8 @@ export const Cases = casesObject({
       const { norms } = (await w.done("ann", readDetermination, { determination: last })).determination;
       const vote = norms.find(({ norm }) => norm === one.vote);
       const left = vote?.answers.flatMap((each) => each.leftOut) ?? [];
-      const paper = left.flatMap(({ what }) => ("laid" in what ? what.laid.documents : []))[0]?.document;
+      const papers = left.flatMap(({ what }) => ("laid" in what ? what.laid.documents : []));
+      const paper = papers.find((each) => each.as === "confirmed_minutes")?.document;
       const theirs = (await w.done("bo", takeUpEscalation, { escalation })).escalation;
       assert.equal(theirs.withheld, false);
       const items = async () =>
