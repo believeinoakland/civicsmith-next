@@ -68,6 +68,7 @@ import {
   picture as pictureImpl,
   quiet as quietImpl,
   row as rowImpl,
+  sealedPage as sealedPageImpl,
   section as sectionImpl,
   strong as strongImpl,
   subsection as subsectionImpl,
@@ -391,6 +392,12 @@ export const placeRows: (places: readonly { readonly place: Place; readonly to: 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */
 export const picture: (address: string, says: Phrase, options?: { readonly small?: true }) => View = pictureImpl;
+
+/** Shows, in a frame of its own, a page the program gives (`fileAddress`) that isn't this team's, such as another team's
+ *  published edition, with what it is in words. Nothing in it runs, loads or leads anywhere. The screen says around it whose
+ *  it is, since the page says it only in its own words. */
+// canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+export const sealedPage: (address: string, says: Phrase) => View = sealedPageImpl;
 
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word

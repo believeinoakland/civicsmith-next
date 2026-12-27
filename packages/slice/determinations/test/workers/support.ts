@@ -2,7 +2,12 @@
 // as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import {
+  declareBenchmark,
+  recordAdoption,
+  recordImposition,
+  withdrawBinding,
+} from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -145,6 +150,10 @@ export async function begins(w: World, citation: string, start: string, document
   } as never);
   return { norm: id as string, document: text.document as string, kind: "policy" as const };
 }
+/** Declares a norm a benchmark for an office. */
+export const compares = (w: World, its: { readonly norm: string }, office: string) =>
+  w.done("ann", declareBenchmark, { norm: its.norm, body: office, reason: "We compare by it." });
+
 /** Has an office adopt a policy or a standard, by a resolution of its own, from a day or an event on, and answers what
  *  withdraws that. */
 export async function adopts(

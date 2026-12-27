@@ -3,7 +3,7 @@
 // editions held beside it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CheckList } from "@civicsmith/slice-import";
+import type { CheckList, ImportedMaterial } from "@civicsmith/slice-import";
 import {
   act,
   called,
@@ -451,6 +451,19 @@ export function theirs(view: ImportedView, one: Edition): View {
 /** How long the filing of its documents may take before the page says that somebody may have to do it: an hour. */
 const FILED_WITHIN = 3_600_000;
 
+/** A document of the case by its title, which opens where this team filed it. */
+export function materialNamed({ title, held }: Pick<ImportedMaterial, "title" | "held">): View {
+  const name = title === null ? said("screen.published.untitled") : written(title);
+  return held.state === "filed"
+    ? thing({
+        kind: "document",
+        id: String(held.document),
+        name,
+        card: [name, said("screen.intake.document-card")],
+      })
+    : name;
+}
+
 /** The documents and observations it rests on, each with where this team holds it; adding them, and giving what the
  *  edition lacks. */
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
@@ -476,20 +489,11 @@ export function materials(view: ImportedView, one: Edition): View {
           : layout(
               "sheet",
               ...items.map(({ sha256, title, held }) => {
-                const name = title === null ? said("screen.published.untitled") : written(title);
                 const removed = held.state === "removed" ? held : null;
                 return row({
                   key: String(sha256),
                   mark: withIcon("document"),
-                  words:
-                    held.state === "filed"
-                      ? thing({
-                          kind: "document",
-                          id: String(held.document),
-                          name,
-                          card: [name, said("screen.intake.document-card")],
-                        })
-                      : name,
+                  words: materialNamed({ title, held }),
                   end: said(codeWord("import-keeping.imported-material.held", held.state)),
                   beneath: identifier(String(sha256)),
                   says: layout(
@@ -608,15 +612,16 @@ export function calculations(view: ImportedView): View | null {
     state(read, ({ items, next }) => [
       layout(
         "sheet",
-        ...items.map(({ states, check }) => {
-          const its = states as unknown as { readonly id: string; readonly methodNote: unknown };
-          return row({
-            key: its.id,
+        ...items.map(({ states: its, check }) =>
+          row({
+            key: String(its.calculation),
             mark: withIcon("finding"),
-            words: strong(identifier(its.id)),
+            words: strong(called(its.question)),
+            beneath: identifier(String(its.calculation)),
             end: recreated(check === null ? "unchecked" : MARKS[check.result]),
             says: layout(
               "stack",
+              // A workbook's is in four parts, which the edition laid out tells.
               typeof its.methodNote === "string" ? written(its.methodNote) : null,
               check === null || check.differs.length + check.missing.length + check.unconfirmed.length === 0
                 ? null
@@ -626,8 +631,8 @@ export function calculations(view: ImportedView): View | null {
                     ...check.unconfirmed.map((one) => gapSaid(view, one as never)),
                   ]),
             ),
-          });
-        }),
+          }),
+        ),
       ),
       turning("calculations", turned, next, (to) => remember({ turned: { ...memory.turned, calculations: to } })),
     ]),

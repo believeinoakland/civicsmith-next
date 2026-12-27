@@ -33,6 +33,10 @@ const USES: Readonly<Record<string, ModelUse>> = {
     `Lists an edition's findings, each with its strength as published, what came of recreating it and whether this team accepted it. ${THEIRS}`,
     { at },
   ),
+  imported_reasons: paged(
+    `Lists what one finding of an edition rests on, reason by reason, as its publisher states it, with the words it quotes and where this team holds each document. ${THEIRS}`,
+    { at, finding },
+  ),
   edition_named: {
     purpose: `Says which imported case and edition an edition's own id is of, and whose it is, with one of its findings. ${THEIRS}`,
     args: record("Which.", { id: text("The edition's own id, as a leg gives it."), finding: orNull(finding) }),

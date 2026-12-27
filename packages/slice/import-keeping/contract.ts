@@ -102,6 +102,7 @@ import {
   keepSaid as keepSaidImpl,
   keyStands as keyStandsImpl,
   letGoCaseFiles as letGoCaseFilesImpl,
+  materialsInHand as materialsInHandImpl,
   moveNumbered as moveNumberedImpl,
   movesInHand as movesInHandImpl,
   placeOfEdition as placeOfEditionImpl,
@@ -1233,6 +1234,14 @@ export const importedMaterials: Op<
   ArgumentsMalformed | EditionRefused | PositionMalformed,
   "look"
 > = importedMaterialsImpl;
+/** Takes the reading handle, an edition held and fingerprints it states of what its case rests on, and returns what
+ *  `importedMaterials` answers of each, in the case's order; one it doesn't state is left out. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const materialsInHand: (
+  held: ImportsHeld,
+  edition: ImportedEditionId,
+  of: readonly Sha256Hex[],
+) => readonly ImportedMaterial[] = materialsInHandImpl;
 /** The edition's documents are filed, or being filed, already. */
 export type FiledAlready = "filed_already";
 /** Takes the writing handle, an open transaction, an edition held and a member, and has its documents filed in that

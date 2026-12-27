@@ -3277,7 +3277,7 @@ export const SCREEN_WORDS = {
   "screen.question.office-from": { en: "From" },
   "screen.question.office-offer": { en: "Say that this is a finding against an office" },
   "screen.question.office-rule-not-binding": {
-    en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
+    en: "By what the record holds, this is somebody else's duty, a member declared it only a benchmark for the office, or it is no rule or duty at all, such as a calculation. Take it out of what shows what the office had to do:",
   },
   "screen.question.office-said-no": { en: "Whoever concluded this said that it is not a finding against an office." },
   "screen.question.office-said-yes": { en: "A finding against an office" },
@@ -8200,7 +8200,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
   "screen.calculation.take-suggestion": { en: "Take this suggestion" },
   "screen.calculation.take-suggestion-means": { en: "Fills it in above. You can still change it." },
-  "screen.calculation.target-benchmark": { en: "a comparison only: the target doesn't bind this body" },
+  "screen.calculation.target-benchmark": {
+    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+  },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
   "screen.calculation.test-eq": { en: "is" },
@@ -9218,6 +9220,9 @@ export const SCREEN_WORDS = {
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
   "screen.standard.began": { en: "It began" },
+  "screen.standard.benchmark-declared": {
+    en: "A member declared this, so that the body can be compared with it. It doesn't settle whether the rule binds the body.",
+  },
   "screen.standard.benchmark-for": { en: "Benchmark, not binding on" },
   "screen.standard.body": { en: "The body" },
   "screen.standard.body-help": { en: "The office or public body it is about." },
@@ -9691,9 +9696,6 @@ export const SCREEN_WORDS = {
   "screen.help-records-requests.faster-suits": { en: "It suits a small set of records that you can describe exactly." },
   "screen.help-records-requests.follows": { en: "it follows a set procedure" },
   "screen.help-records-requests.follows-none": { en: "it follows no set procedure" },
-  "screen.help-records-requests.law-untold": {
-    en: "because when this was last read at its source is not told here",
-  },
   "screen.help-records-requests.laws": { en: "The laws you can ask under" },
   "screen.help-records-requests.longer": { en: "Take longer only for a reason that the law lists." },
   "screen.help-records-requests.longer-most": { en: "The most days it may add: {days}" },
@@ -12539,6 +12541,27 @@ export const SCREEN_WORDS = {
   "screen.imported-case.lacks-more": {
     en: "Only the first are listed here. All of them are shown where you accept findings.",
   },
+  "screen.imported-case.laid": { en: "The edition as its publisher laid it out" },
+  "screen.imported-case.laid-as-said": { en: "Nothing that could be checked differs from what the case says." },
+  "screen.imported-case.laid-checked": { en: "It was last checked here on" },
+  "screen.imported-case.laid-close": { en: "Close the edition" },
+  "screen.imported-case.laid-differs": {
+    en: 'Something in it is not as the case says. See it under each finding and under "How it was checked".',
+  },
+  "screen.imported-case.laid-missing": {
+    en: 'Some of it could not be checked. See "How it was checked".',
+  },
+  "screen.imported-case.laid-open": { en: "Read the edition" },
+  "screen.imported-case.laid-open-means": { en: "Shows it here, drawn from the facts the case states." },
+  "screen.imported-case.laid-removed": {
+    en: "Your team removed a document of this edition. The edition still names it, and what it quotes from it stays.",
+  },
+  "screen.imported-case.laid-removed-unlooked": {
+    en: "Not all of its documents were looked at for this. The list below says of each whether your team removed it.",
+  },
+  "screen.imported-case.laid-says": {
+    en: "This is not your team's work. Everything in the frame is what the case itself says.",
+  },
   "screen.imported-case.last-whole": { en: "Last read to its end on" },
   "screen.imported-case.lede-list": {
     en: "Cases other teams published that your team brought in to check. Each opens read-only, with how each finding recreated.",
@@ -12608,6 +12631,11 @@ export const SCREEN_WORDS = {
   "screen.imported-case.read-on": { en: "Its docket was read on" },
   "screen.imported-case.read-only": { en: "read-only" },
   "screen.imported-case.read-whole": { en: "That team's docket was last read to its end on" },
+  "screen.imported-case.reason": { en: "Reason {n}" },
+  "screen.imported-case.reason-more": { en: "Only the first of its documents are listed here. All are listed below." },
+  "screen.imported-case.reasons-means": { en: "Lists the reasons the case gives for this finding." },
+  "screen.imported-case.reasons-none": { en: "The case gives no reason for it." },
+  "screen.imported-case.reasons-says": { en: "These are the reasons the case itself gives. They are not your team's." },
   "screen.imported-case.redo": { en: "Do this work again in a project of yours" },
   "screen.imported-case.redo-means": {
     en: "A rerun: your own project answers the same questions from its own reading of the evidence, and the two are set side by side.",

@@ -62,7 +62,7 @@ The list names owners' votes, `ncaq60bhb`, as free: 994 has closed it (item [982
 - A reading of unread commits found faults nearly each time, a lander's own mends too: filings' search for removed words was read five times. So a commit that only its writer has read is read by another before it merges, and auto-merge, which the workflow turns on all the same, goes off at once where a landing says UNCHECKED CHANGES.
 - Workers' notes, and the heads they stopped at, stand in each unit's `left.md`: read it before starting anything on that branch.
 - The chain was joined before its turn. So a landing merges `main` once, and reads only what its row names and what that merge changes.
-- **Before a pull request with code merges,** whoever lands it looks whether code has come onto `main` since its `ci` ran; if so, `main` is taken in, `ci` runs once more, and it merges then (item [1005](rulings/1005.md)).
+- **Before a pull request with code merges,** whoever lands it looks whether code has come onto `main` since its `ci` ran; if so, `main` is taken in, `ci` runs once more, and it merges then (item [1005](rulings/1005.md)). The look comes before auto-merge is turned on, since auto-merge doesn't look.
 
 ## The first tests with a real AI
 
