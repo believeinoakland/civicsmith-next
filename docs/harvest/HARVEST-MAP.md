@@ -1867,6 +1867,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
 - **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; his answer is open
 - **1002** [What waits on a case's docket is read by its case, and a filing whose words are gone can be stated anew](rulings/1002.md). 27 December, a session, under Bob's delegation
+- **1003** [`slice/filings` has its code: the texts a team sends, and what goes from them and from what was sent](rulings/1003.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
