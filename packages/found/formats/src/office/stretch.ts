@@ -54,6 +54,7 @@ export async function stretchBy<R, G extends Gathered>(
     length * Math.max(1, Math.min(GROWTH, Math.floor(1 / filled)));
   const asked = async (to: number, gathered: G): Promise<Asked<R>> => {
     const { read, reached, total } = await ask(to, gathered);
+    if (gathered.deep && gathered.refusal !== null) return { is: "refused", refusal: gathered.refusal };
     if (gathered.refusal !== null) return { is: "over", refusal: gathered.refusal, reached, total };
     return fails(read) ? { is: "refused", refusal: read } : { is: "read", read, total, filled: gathered.filled };
   };

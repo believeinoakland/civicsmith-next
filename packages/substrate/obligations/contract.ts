@@ -797,6 +797,16 @@ export type SourceUnread = {
   readonly code: ForeignCode | null;
 };
 
+/** What a trigger gave on a day on which the obligation's source is known not to have been in force, so that it set off no
+ *  occurrence (`Occurrence`), though one was matched or recorded: the key, the trigger, the source's answer, and what was
+ *  recorded and stays, as `Occurrence` has each. No member's match can be added to it. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export type NotOwed = Pick<
+  Occurrence,
+  "key" | "trigger" | "triggerRemoved" | "matchRemoved" | "match" | "transitions"
+> & { readonly sourceInForce: InForceRead };
+
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
  *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
@@ -808,7 +818,7 @@ export type SourceUnread = {
  *  occurrence running, whose day may now be an older one, or from what it was matched to, that occurrence says itself
  *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
  *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
- *  can't see each of its facts. */
+ *  can't see each of its facts. `notOwed` keeps what was recorded of what is no occurrence of the window (`NotOwed`). */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {
@@ -819,6 +829,7 @@ export type Occurrences = {
   readonly to: string;
   readonly occurrences: readonly Occurrence[];
   readonly undated: readonly Occurrence[];
+  readonly notOwed: readonly NotOwed[];
   readonly unread: readonly SourceUnread[];
   readonly removed: readonly RemovedNote[];
 };
@@ -890,7 +901,8 @@ export type OccurrenceRead = {
  *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
  *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
  *  gives, or whose trigger the call may not see, is unknown; so is one of a recurrence further after that instant than
- *  two years, or than `startObligations` says. Read by the package that keeps questions, for a leg resting on an
+ *  two years, or than `startObligations` says; and so is one of a day on which the source is known not to have been in
+ *  force, whose detail says what was recorded of it (`notOwed`). Read by the package that keeps questions, for a leg resting on an
  *  occurrence. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
@@ -902,7 +914,7 @@ export const occurrenceAt: (
   Outcome<
     OccurrenceRead,
     DateMalformed | ObligationUnknown | OccurrenceUnknown | OccurrenceUnread,
-    { readonly unread?: readonly SourceUnread[] }
+    { readonly unread?: readonly SourceUnread[]; readonly notOwed?: NotOwed }
   >
 > = occurrenceAtImpl;
 
@@ -990,10 +1002,13 @@ export const matchOccurrence: Op<
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off or canceled, the measured evidence that counted, the events and norms
- *  its source's in-force answer names, and the clauses a contract's period beside it cites; the consumer derives with
- *  every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
- *  public document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
+ *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
+ *  public document because a hidden project captured it. Whether its source was in force
+ *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
+ *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
+ *  that the other is told anything, nor the same again when the answers agree once more. Whoever may not see what an answer
+ *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
@@ -1211,7 +1226,8 @@ export type SetAgainst = {
 export type NotSetAgainst = "not_set_against";
 
 /** Takes an obligation and an accounting period (or `null`), and answers the money facts of what it reaches in that
- *  period, each set against each term it cites, with the entities whose facts could not all be read; and as `removed`,
+ *  period, each set against each term it cites, but for one dated (`Match`) while the source is known not to have been in
+ *  force, with the entities whose facts could not all be read; and as `removed`,
  *  whatever period is asked for, what the call is told went of the facts of those it reaches (`factsWent` of
  *  `substrate/money`), so that fewer are set against a term, or none. */
 // canon:tnxf4b — The removal of cited material is never silent

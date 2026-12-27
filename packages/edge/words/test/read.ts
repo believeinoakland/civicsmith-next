@@ -4,9 +4,11 @@
 
 import type { VocabularyName } from "../contract.ts";
 
-/** The packages whose codes are told as another's that stands above them, so that its vocabularies have their words. */
+/** The packages whose codes are told as another's that stands above them: its vocabularies have their words, and its ops
+ *  and kinds of item are those that refuse with them and say them. */
 export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/case-check-forms": "slice/case-checks",
+  "substrate/organisation-forms": "substrate/organisations",
 };
 
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
@@ -235,8 +237,6 @@ export const READ_AS: Readonly<
       "LegNever",
       "LetterNotOnAxis",
       "LetterWithoutReferent",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "VersionNameRefused",
     ],
   },
@@ -442,8 +442,10 @@ export const READ_AS: Readonly<
     ],
     refusal: ["ArgumentsMalformed", "DateMalformed", "TextMalformed", "VocabularyUnknown"],
   },
-  "substrate/organisations": {
+  "substrate/organisation-forms": {
     "civil-time": ["ValidityAsked"],
+  },
+  "substrate/organisations": {
     people: ["Binding"],
   },
   "substrate/time": {
@@ -609,7 +611,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/patterns",
   ],
-  not_an_office: ["slice/citing", "slice/determinations", "slice/norm-answers", "substrate/obligations"],
+  not_an_office: ["slice/determinations", "slice/norm-answers", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_held: ["slice/determinations"],
@@ -734,7 +736,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   version_unknown: ["slice/operations", "slice/wizard-scripts", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
-  words_accuse: ["slice/norm-answers"],
+  words_accuse: ["slice/citing", "slice/norm-answers"],
   words_malformed: [],
   words_missing: ["slice/ai-catalog"],
 };

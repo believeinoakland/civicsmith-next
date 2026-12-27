@@ -7,6 +7,7 @@
 // it passes, and what is carried from one piece to the next is never longer than a tag may be.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
+import { tagTo } from "../tag.ts";
 
 const TAG_MAX = readBounds.xml.tag.standard;
 
@@ -180,7 +181,7 @@ export class Scanner {
         i = lt + 1;
         continue;
       }
-      const end = tagEnd(xml, lt);
+      const end = tagEnd(xml, lt + (closing ? 2 : 1), lt + TAG_MAX + 1);
       if (end < 0) {
         if (n - lt > TAG_MAX) {
           this.tagsOver++;
@@ -225,19 +226,12 @@ export class Scanner {
   }
 }
 
-// The `>` that ends the tag at `from`, outside quotes and within the tag limit, or -1.
-function tagEnd(xml: string, from: number): number {
-  const limit = Math.min(xml.length, from + TAG_MAX + 1);
-  let quote = 0;
-  for (let i = from + 1; i < limit; i++) {
-    const c = xml.charCodeAt(i);
-    if (quote !== 0) {
-      if (c === quote) quote = 0;
-    } else if (c === 34 || c === 39) quote = c;
-    else if (c === 62) return i;
-  }
-  return -1;
-}
+// The `>` that ends the tag whose name begins at `from`, or -1 where none does before `until`. One quote too many, in a
+// damaged part, would take the words after the tag for the tag's own.
+const tagEnd = (xml: string, from: number, until: number): number => {
+  const { to } = tagTo(xml, from, "tag", Math.min(xml.length, until));
+  return to < 0 || to > until ? -1 : to - 1;
+};
 
 /** Wraps a reader so that content a file writes twice for older programs (`mc:AlternateContent`) is told once: its
  * first branch that holds anything, the producer's own before the others, and no other. */
