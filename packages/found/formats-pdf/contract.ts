@@ -23,7 +23,6 @@ import {
   readPdf as readPdfImpl,
   readPdfRange as readPdfRangeImpl,
 } from "./src/reading.ts";
-import { pdfRevision as pdfRevisionImpl } from "./src/revision.ts";
 import { pdfWithoutPictures as pdfWithoutPicturesImpl } from "./src/without-pictures.ts";
 
 // ---- values ----
@@ -83,14 +82,6 @@ export interface PdfStream {
   readonly start: number;
 }
 
-/** Every object reachable from the latest trailer: the trailer, each object once in ascending number with its
- *  generation and its value as `resolve` answers it, and each reference on those chains that resolves to nothing. */
-export interface PdfObjects {
-  readonly trailer: PdfDictMap;
-  readonly objects: readonly { readonly num: number; readonly gen: number; readonly value: PdfValue | PdfStream }[];
-  readonly unresolved: readonly { readonly num: number; readonly gen: number }[];
-}
-
 /**
  * An opened PDF: every object read by the file's own cross-reference chain, a lenient scan where the chain does not
  * validate, the newest revision winning, and its pages in page-tree order. No method throws on malformed input; a read
@@ -117,7 +108,7 @@ export interface PdfDocument {
   /** Whether the file carries the standard security handler, or its newest trailer an `/Encrypt` entry. */
   isEncrypted(): boolean;
   /** The latest revision as a rewrite reads it; null when no trailer can be read. */
-  objects(): PdfObjects | null;
+  revision(): PdfRevision | null;
 }
 
 /** Opens a PDF: a document over `bytes`, or null when they are not a `Uint8Array` carrying the signature and its
@@ -125,11 +116,13 @@ export interface PdfDocument {
 export const openPdf: (bytes: unknown) => Promise<PdfDocument | null> = openPdfImpl;
 
 /** The objects that a value leads to: their numbers in ascending order; the highest number that any of them names, there
- *  or not; and whether every stream among them has an end. */
+ *  or not; whether every stream among them has an end; and of the references among them that lead to nothing, that of the
+ *  lowest number, null where each leads somewhere. */
 export interface PdfReached {
   readonly numbers: readonly number[];
   readonly highest: number;
   readonly isWhole: boolean;
+  readonly lost: PdfRef | null;
 }
 
 /**
@@ -150,15 +143,13 @@ export interface PdfRevision {
   streamRawBytes(stream: PdfStream): Uint8Array | null;
   /** As `PdfDocument.streamDecoded`. */
   streamDecoded(stream: PdfStream): Promise<Uint8Array | null>;
+  /** Whether the stream last asked for was not given since it comes to more than its ceiling. */
+  isOver(): boolean;
   /** Whether what it may read is spent. */
   isSpent(): boolean;
   /** Lets go of all that is kept to be asked for again, for a caller about to need the memory; it is read anew. */
   release(): void;
 }
-
-/** The latest revision of an opened PDF, for a rewrite; null when no trailer can be read, or for a document this package
- *  did not open. */
-export const pdfRevision: (doc: PdfDocument) => PdfRevision | null = pdfRevisionImpl;
 
 /** What a value weighs in memory, in bytes about, by the figures `limit.pdf.object_weight` is counted in. */
 export const pdfWeight: (value: PdfValue | PdfStream) => number = weightOf;

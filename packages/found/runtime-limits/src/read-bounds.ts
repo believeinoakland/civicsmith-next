@@ -79,7 +79,10 @@ const table: ReadBoundsTable = {
     bytes: heavy(24 * mib, mb100, "pdf", "bytes"),
     worker_bytes: heavy(64 * mib, mb100, "pdf", "worker_bytes"),
     need_mb: same(100, "pdf", "need_mb"),
-    page_content: same(64 * mib, "pdf", "page_content"),
+    // A page's content stands beside a string of it, or a form that it draws, and what is kept of the file: a fifth of a
+    // Worker's memory, and seven times the largest of 1,327 real files.
+    page_content: same(24 * mib, "pdf", "page_content"),
+    picture_stream: same(64 * mib, "pdf", "picture_stream"),
     // 16 MiB refused a real government file's 18.55 MiB object stream.
     object_stream: same(32 * mib, "pdf", "object_stream"),
     cmap: same(mib, "pdf", "cmap"),
@@ -121,6 +124,8 @@ const table: ReadBoundsTable = {
     cover_bytes: heavy(32 * mib, mb50, "image", "cover_bytes"),
     picture_frame: same(4096 * 3072 * 3, "image", "picture_frame"),
     working_set: same(61_300_000, "image", "working_set"),
+    // Two of a letter page's at 600 points an inch, its content and what is drawn on it, with a third of it to spare.
+    bitmaps: same(84 * mib, "image", "bitmaps"),
     retained_objects: same(250_000, "image", "retained_objects"),
     picture_source: same(603_979_776, "image", "picture_source"),
     // 16384 x 12288 pixels, the largest photograph read by rows.

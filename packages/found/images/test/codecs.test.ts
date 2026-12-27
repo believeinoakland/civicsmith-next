@@ -436,8 +436,12 @@ function codestream(o: {
   pp?: number | null;
   cblk?: number;
   layers?: number;
+  style?: number;
+  orders?: number;
+  body?: Uint8Array;
 }) {
-  const { size = 0, levels = 5, pp = null, cblk = 4, layers = 1 } = o;
+  const { size = 0, levels = 5, pp = null, cblk = 4, layers = 1, style = 0, orders = 0 } = o;
+  const body = o.body ?? Uint8Array.of(0x80, 0, 0, 0, 0, 0, 0, 0);
   const w = o.w ?? size;
   const h = o.h ?? size;
   const siz = [
@@ -456,30 +460,88 @@ function codestream(o: {
     1,
     1,
   ];
-  const cod = [pp === null ? 0 : 1, 0, ...be16(layers), 0, levels, cblk, cblk, 0, 1];
+  const cod = [pp === null ? 0 : 1, 0, ...be16(layers), 0, levels, cblk, cblk, style, 1];
   if (pp !== null) for (let r = 0; r <= levels; r++) cod.push((pp << 4) | pp);
   const qcd = [0x40];
   for (let i = 0; i < 1 + 3 * levels; i++) qcd.push(8 << 3);
   const marker = (m: number, body: number[]) => [...be16(m), ...be16(body.length + 2), ...body];
-  const sot = [...be16(0xff90), ...be16(10), ...be16(0), ...be32(0), 0, 1];
-  return Uint8Array.from([
-    ...be16(0xff4f),
-    ...marker(0xff51, siz),
-    ...marker(0xff52, cod),
-    ...marker(0xff5c, qcd),
-    ...sot,
-    ...be16(0xff93),
-    0x80,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    ...be16(0xffd9),
-  ]);
+  // As many markers as they take, of 9,000 each.
+  const poc = Array.from({ length: Math.ceil(orders / 9000) }, (_, i) =>
+    marker(
+      0xff5f,
+      Array.from({ length: Math.min(9000, orders - 9000 * i) }, () => [0, 0, ...be16(layers), 33, 1, 0]).flat(),
+    ),
+  );
+  const sot = [...be16(0xff90), ...be16(10), ...be16(0), ...be32(14 + body.length), 0, 1];
+  return Uint8Array.from(
+    [
+      be16(0xff4f),
+      marker(0xff51, siz),
+      marker(0xff52, cod),
+      marker(0xff5c, qcd),
+      ...poc,
+      sot,
+      be16(0xff93),
+      [...body],
+      be16(0xffd9),
+    ].flat(),
+  );
 }
+
+test("a JPEG 2000 file whose packets never end, or name themselves again and again, or count without end is refused", () => {
+  const detail = (d: Uint8Array): string | undefined => {
+    const out = I.decodeJpx(d);
+    return out.ok ? "decoded" : out.detail;
+  };
+  assert.equal(detail(codestream({ size: 64, levels: 0, body: Uint8Array.of(0xc0) })), "packet-header-runs-out");
+  assert.equal(detail(codestream({ size: 100, levels: 0, layers: 60_000, orders: 9000 })), "packet-orders-repeat");
+  assert.equal(detail(codestream({ size: 64, levels: 0, orders: 260_000 })), "header-entries");
+  // Each packet gives its one block 164 passes, each a segment of its own of no bytes.
+  const bits = `1111111111111111110${"000".repeat(164)}`;
+  const packet = (s: string): number[] => (s.match(/.{1,8}/g) ?? []).map((x) => Number.parseInt(x.padEnd(8, "0"), 2));
+  const first = packet(`1${bits}`);
+  const next = packet(bits);
+  const body = new Uint8Array(first.length + 7999 * next.length);
+  body.set(first);
+  for (let i = 0; i < 7999; i++) body.set(next, first.length + i * next.length);
+  assert.equal(detail(codestream({ size: 64, levels: 0, layers: 8000, style: 4, body })), "code-block-segments");
+});
+
+test("a JBIG2 file of a few KB whose bitmaps come to more than a Worker holds, or are drawn without end, is refused", () => {
+  const be32 = (v: number) => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  const seg = (n: number, type: number, data: number[], refs: number[] = []) => [
+    ...be32(n),
+    type,
+    refs.length << 5,
+    ...refs,
+    1,
+    ...be32(data.length),
+    ...data,
+  ];
+  const page = (w: number, h: number) =>
+    seg(0, 48, [...be32(w), ...be32(h), ...be32(0), ...be32(0), 0, h === 2 ** 32 - 1 ? 0x80 : 0, 0]);
+  // A blank picture, coded as one bit a row.
+  const blank = (n: number, type: number, w: number, h: number, y = 0) =>
+    seg(n, type, [...be32(w), ...be32(h), ...be32(0), ...be32(y), 0, 1, ...Array(Math.ceil(h / 8) + 4).fill(255)]);
+  const decode = (...parts: number[][]) => {
+    const out = I.decodeJbig2(Uint8Array.from(parts.flat()));
+    return out.ok ? "decoded" : out.detail;
+  };
+  // A letter page at 600 points an inch, drawn on twice.
+  assert.equal(decode(page(5100, 6600), blank(1, 38, 5100, 6600), blank(2, 38, 5100, 6600)), "decoded");
+  assert.equal(decode(page(100, 100), ...[1, 2, 3, 4, 5].map((n) => blank(n, 36, 4000, 5000))), "bitmaps-held");
+  const often = Array.from({ length: 40 }, (_, i) => blank(i + 1, 38, 4000, 4000));
+  assert.equal(decode(page(4000, 4000), ...often), "points-drawn");
+  // One in 60 stripes, whose height only they tell, is a sound one.
+  const stripes = Array.from({ length: 60 }, (_, i) => blank(i + 1, 38, 5100, 110, 110 * i));
+  const tall = I.decodeJbig2(Uint8Array.from([page(5100, 2 ** 32 - 1), ...stripes].flat()));
+  assert.deepEqual(tall.ok && [tall.width, tall.height], [5100, 6600]);
+  // A grid of 2 ** 64 places for a single pattern.
+  const pattern = seg(1, 16, [0, 1, 1, ...be32(0), ...Array(20).fill(255)]);
+  const grid = [...be32(2 ** 32 - 1), ...be32(2 ** 32 - 1), ...be32(0), ...be32(0), 1, 0, 1, 0];
+  const halftone = seg(2, 22, [...be32(8), ...be32(8), ...be32(0), ...be32(0), 0, 0, ...grid, 255, 255, 255], [1]);
+  assert.equal(decode(page(8, 8), pattern, halftone), "points-drawn");
+});
 
 test("JPEG 2000 codestreams of a few hundred bytes declaring millions of precincts are refused from the header", () => {
   const objects = boundOf("image", "retained_objects");

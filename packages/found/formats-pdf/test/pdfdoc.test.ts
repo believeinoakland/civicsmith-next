@@ -2,7 +2,7 @@
 // strings as their bytes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPdf, pageImages, pageShowsText, pdfRevision, readPdf } from "./support/contract.ts";
+import { openPdf, pageImages, pageShowsText, readPdf } from "./support/contract.ts";
 
 import { build, bytesOf, doc, flate, flateRaw, notesOf } from "./support/pdf.ts";
 
@@ -296,12 +296,18 @@ test("the general parameters (0.25 em, 0.1 em, form depth 8, the OCR table) act 
   assert.equal(p.ocr.marker, "readiris");
 });
 
-/* What `objects()` answers for a document, made comparable: the trailer as a
-   plain object, and each listed object beside the value `resolve` gives for it. */
 const plain = (m: any) => ({ ...m });
+/** All that a document's latest revision holds: its trailer, each object that leads to, with its value, and the lowest
+ *  reference there that leads to nothing. */
+const objectsOf = (d: any): any => {
+  const r = d.revision();
+  if (r === null) return null;
+  const { numbers, lost } = r.reached({ t: "dict", map: r.trailer });
+  return { trailer: r.trailer, objects: numbers.map((num: number) => ({ num, value: r.object(num) })), lost };
+};
 const nums = (list: any) => list.map((o: any) => o.num);
 
-test("objects() is the last trailer and every object reachable from it, each once, ascending, valued as resolve answers it", async () => {
+test("a revision is the last trailer and every object reachable from it, each once, ascending, valued as resolve answers it", async () => {
   const bytes = build(
     {
       1: "<< /Type /Catalog /Pages 2 0 R /Extra [5 0 R << /Deep 8 2 R >> 9 3 R 5 0 R] >>",
@@ -322,22 +328,16 @@ test("objects() is the last trailer and every object reachable from it, each onc
     },
   );
   const d = await openPdf(bytes);
-  const got = d.objects();
-  assert.deepEqual(Object.keys(got).sort(), ["objects", "trailer", "unresolved"]);
+  const got = objectsOf(d);
   assert.deepEqual(plain(got.trailer), { Root: ref(1), Info: ref(21), Prev: 9 });
   // the earlier revision's /Info (20) and an object nothing names (30) are not reachable
   assert.deepEqual(nums(got.objects), [1, 2, 3, 4, 5, 6, 8, 9, 21]);
-  for (const o of got.objects) {
-    assert.deepEqual(Object.keys(o), ["num", "gen", "value"]);
-    assert.equal(o.value, d.resolve({ t: "ref", n: o.num, g: o.gen }), `object ${o.num}`);
-  }
+  for (const o of got.objects) assert.equal(o.value, d.resolve(ref(o.num)), `object ${o.num}`);
   const by = (n: any) => got.objects.find((o: any) => o.num === n);
   assert.deepEqual([by(5).value, by(6).value], [42, 42]);
-  assert.deepEqual([by(8).gen, by(8).value], [2, 0]); // the later definition wins, with its own generation
-  assert.equal(by(9).gen, 3);
-  assert.equal(by(1).gen, 0);
+  assert.equal(by(8).value, 0); // the later definition wins
   assert.equal(Buffer.from(await d.streamDecoded(by(4).value)).toString("latin1"), "BT ET");
-  assert.deepEqual(got.unresolved, []);
+  assert.equal(got.lost, null);
 });
 
 test("an xref stream's own dict is the trailer when it is last; objects in an object stream are listed as any other", async () => {
@@ -354,7 +354,7 @@ test("an xref stream's own dict is the trailer when it is last; objects in an ob
     95: { dict: "/Type /XRef /Root 1 0 R /Info 60 0 R /W [1 2 1] /Size 96", data: "" },
   };
   const d = await openPdf(build(objs, { trailer: "" }));
-  const got = d.objects();
+  const got = objectsOf(d);
   assert.deepEqual(plain(got.trailer), {
     Type: { t: "name", v: "XRef" },
     Root: ref(1),
@@ -365,17 +365,16 @@ test("an xref stream's own dict is the trailer when it is last; objects in an ob
   });
   assert.deepEqual(nums(got.objects), [1, 2, 60, 61, 62]); // neither the container (70) nor the xref stream (95)
   assert.equal(got.objects[2].value.map.Producer.v, "packed");
-  assert.equal(got.objects[2].gen, 0);
-  assert.deepEqual(got.unresolved, []);
+  assert.equal(got.lost, null);
   // file order decides between the two shapes, as the producer's /Info is chosen
   const classicFirst = await openPdf(build(objs, { header: "%PDF-1.7\ntrailer\n<< /Root 2 0 R >>\n", trailer: "" }));
-  assert.equal(plain(classicFirst.objects().trailer).Type.v, "XRef");
+  assert.equal(plain(objectsOf(classicFirst).trailer).Type.v, "XRef");
   const classicLast = await openPdf(build(objs, { trailer: "trailer\n<< /Root 2 0 R >>\n" }));
-  assert.deepEqual(plain(classicLast.objects().trailer), { Root: ref(2) });
-  assert.deepEqual(nums(classicLast.objects().objects), [2]);
+  assert.deepEqual(plain(objectsOf(classicLast).trailer), { Root: ref(2) });
+  assert.deepEqual(nums(objectsOf(classicLast).objects), [2]);
 });
 
-test("every reference on those chains that cannot be resolved is listed once as {num, gen}", async () => {
+test("of the references on those chains that lead to nothing the lowest is told, and none is among the objects", async () => {
   const bad = { dict: "/Type /ObjStm /N 1 /First 5 /Filter /FlateDecode", data: "not deflate" }; // would hold 61
   const d = await openPdf(
     build(
@@ -391,31 +390,20 @@ test("every reference on those chains that cannot be resolved is listed once as 
       { trailer: "trailer\n<< /Root 1 0 R /Encrypt 98 0 R >>\n" },
     ),
   );
-  const got = d.objects();
+  const got = objectsOf(d);
   assert.deepEqual(nums(got.objects), [1, 2, 83]);
-  assert.deepEqual(got.unresolved, [
-    { num: 61, gen: 0 },
-    { num: 80, gen: 0 },
-    { num: 81, gen: 0 },
-    { num: 82, gen: 0 },
-    { num: 84, gen: 1 },
-    { num: 98, gen: 0 },
-    { num: 99, gen: 3 },
-  ]);
-  for (const u of got.unresolved) assert.equal(d.resolve({ t: "ref", n: u.num, g: u.gen }), null);
+  assert.deepEqual(got.lost, ref(61));
+  for (const n of [61, 80, 81, 82, 84, 98, 99]) assert.equal(d.resolve(ref(n)), null);
 });
 
 test("null when no trailer can be read; a long chain is walked whole; never throws", async () => {
-  assert.equal((await openPdf(build({ 1: "<< /Type /Catalog >>" }, { trailer: "" }))).objects(), null);
-  assert.equal(
-    (await openPdf(build({ 1: "<< /Type /Catalog >>" }, { trailer: "trailer\n[1 0 R]\n" }))).objects(),
-    null,
-  );
+  assert.equal(objectsOf(await openPdf(build({ 1: "<< /Type /Catalog >>" }, { trailer: "" }))), null);
+  assert.equal(objectsOf(await openPdf(build({ 1: "<< /Type /Catalog >>" }, { trailer: "trailer\n[1 0 R]\n" }))), null);
   const chain: any = {};
   for (let k = 1; k <= 5000; k++) chain[k] = k < 5000 ? `<< /Next ${k + 1} 0 R >>` : "<< /End true >>";
-  const long = (await openPdf(build(chain, { trailer: "trailer\n<< /Root 1 0 R >>\n" }))).objects();
+  const long = objectsOf(await openPdf(build(chain, { trailer: "trailer\n<< /Root 1 0 R >>\n" })));
   assert.equal(long.objects.length, 5000);
-  assert.deepEqual(long.unresolved, []);
+  assert.equal(long.lost, null);
   const good = build(
     {
       1: "<< /Type /Catalog /Pages 2 0 R >>",
@@ -426,14 +414,14 @@ test("null when no trailer can be read; a long chain is walked whole; never thro
   );
   for (let n = 0; n <= good.length; n += 3) {
     const d = await openPdf(good.subarray(0, n));
-    const got = d && d.objects();
-    assert.ok(got === null || (got && Array.isArray(got.objects) && Array.isArray(got.unresolved)), `cut at ${n}`);
+    const got = d && objectsOf(d);
+    assert.ok(got === null || (got && Array.isArray(got.objects)), `cut at ${n}`);
   }
   let seed = 11;
   const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) & 0xff;
   for (let k = 0; k < 40; k++) {
     const u = new Uint8Array([...bytesOf("%PDF-1.7\ntrailer << /Root 1 0 R >>\n"), ...new Uint8Array(300).map(rnd)]);
-    const got = (await openPdf(u)).objects();
+    const got = objectsOf(await openPdf(u));
     assert.ok(got === null || Array.isArray(got.objects));
   }
 });
@@ -470,14 +458,14 @@ test("a binary string's raw is its exact bytes, all 256 values, and survives a w
   assert.deepEqual((await again(lit)).raw, ALL);
   // a binary /ID in the trailer and an encryption dict's /O, /U read as bytes too
   const id = Uint8Array.from([0x80, 0x9f, 0x00, 0xfe, 0xff, 0x0d, 0x0a, 0x8d]);
-  const t = (
+  const t = objectsOf(
     await openPdf(
       build(
         { 1: "<< /Type /Catalog >>", 7: `<< /Filter /Standard /R 3 /O ${hexOf(id)} /U (\\200\\237\\000) >>` },
         { trailer: `trailer\n<< /Root 1 0 R /ID [${hexOf(id)} (\\200\\237)] >>\n` },
       ),
-    )
-  ).objects();
+    ),
+  );
   assert.deepEqual(t.trailer.ID.items[0].raw, id);
   assert.deepEqual(t.trailer.ID.items[1].raw, Uint8Array.from([0x80, 0x9f]));
   const enc = (await openPdf(build({ 7: `<< /Filter /Standard /R 3 /O ${hexOf(id)} /U (\\200\\237\\000) >>` }))).dictOf(
@@ -635,8 +623,13 @@ test("a revision for a rewrite names what a value leads to and answers each obje
       9: { dict: "/Type /ObjStm /N 1 /First 5 /Filter /FlateDecode", data: flate(packed + " ".repeat(10_000_000)) },
     }),
   );
-  const r = pdfRevision(d);
-  assert.deepEqual(r.reached({ t: "dict", map: r.trailer }), { numbers: [1, 5, 6, 10], highest: 99, isWhole: true });
+  const r = d.revision();
+  assert.deepEqual(r.reached({ t: "dict", map: r.trailer }), {
+    numbers: [1, 5, 6, 10],
+    highest: 99,
+    isWhole: true,
+    lost: ref(99),
+  });
   assert.deepEqual([r.object(6), r.object(5), r.object(99)], [d.resolve(ref(6)), d.resolve(ref(6)), null]);
   let asked = 0;
   for (; !r.isSpent() && asked < 100; asked++) {
