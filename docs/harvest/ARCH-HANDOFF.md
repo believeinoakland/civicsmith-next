@@ -34,7 +34,7 @@ Arch alone watches them, and the two ports don't write to each other (Bob: "Arch
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers.
 2. One short message to each of the two sessions: you have taken over, and the next free item.
-3. Look on GitHub at the open pull requests, and number what has merged since. **Next free item: 953.** Items [941](rulings/941.md) to [951](rulings/951.md) are pull requests 954, 950, 957, 946, 941, 962, 960, 966, 969, 956 and 970: say which number you mean. Not numbered yet: 973. The item's text stands in each pull request's description.
+3. Look on GitHub at the open pull requests, and number what has merged since. **Next free item: 954.** Items [941](rulings/941.md) to [951](rulings/951.md) are pull requests 954, 950, 957, 946, 941, 962, 960, 966, 969, 956 and 970, and [953](rulings/953.md) is 973: say which number you mean. The item's text stands in each pull request's description.
 4. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 21:20:50 UTC on 26 December are recorded. `q8bgcn5hw`, `q0vwmc08p`, `q3d2dba66`, `q6r65kz10` and `qxpa8yp9k` are only not marked applied.
 
 ## Folds
