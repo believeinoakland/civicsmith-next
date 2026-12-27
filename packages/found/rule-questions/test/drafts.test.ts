@@ -363,9 +363,10 @@ test("6. the statement on taking office", () => {
     says("subject_to_confirmation", "founding_law", "Elected by the voters of the city"),
     says("assumed", "oath", "Took the oath of office on 4 January 2027"),
     says("same_office_before", "certificate", "Item 4: newly elected"),
+    says("term_begun", "certificate", "The term begins on 4 January 2027."),
     listing("filed", "commissions_record"),
     listing("filed_with_the_clerk", "clerks_list"),
-    listing("yearly_filed_before", "commissions_record"),
+    listing("yearly_filed_before", "both_records"),
     notSuspended,
   ];
   const of = (...answers: rq.AnswerGiven[]) =>
@@ -384,7 +385,10 @@ test("6. the statement on taking office", () => {
   const withClerk = says("filed_with_the_clerk", "clerks_list", "Assuming office statement filed 29 January 2027");
   assert.deepEqual(of(withClerk), ["paper_counts", "the_rest"]);
   assert.deepEqual(of(says("office", "certificate", "Certificate of Election as City Auditor")), ["office"]);
-  assert.deepEqual(of(says("same_office_before", "certificate", "Item 4: re-elected")), ["second_term"]);
+  assert.deepEqual(of(says("same_office_before", "certificate", "Item 4: re-elected")), ["whether_assumed_then"]);
+  // Sworn in before the term began.
+  const early = says("term_begun", "certificate", "The term begins on 11 January 2027.");
+  assert.deepEqual(of(early), ["whether_assumed_then"]);
 });
 
 test("7. the hearing on job vacancies", () => {

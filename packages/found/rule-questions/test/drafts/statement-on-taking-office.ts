@@ -38,9 +38,18 @@ const STATE = "state_officers_instead";
 const CITED = "Cal. Gov. Code § 87202(a)(2), (3)";
 const CERTIFICATE = plain("certificate", "the certificate of election or appointment");
 const RECORD = plain("commissions_record", "the Fair Political Practices Commission's record of filings", [], true);
+/** The Commission has been the filing officer for these offices since 1 January 2026 (§ 87500(a)(2)). Who was before wasn't
+ *  read, so its record alone may not show a yearly statement of December 2025, nor one handed to a clerk since. */
+const BOTH_RECORDS = plain(
+  "both_records",
+  "the Commission's record and the city's or county's own list of statements filed, together",
+  [],
+  true,
+);
 const CLERKS_LIST = plain("clerks_list", "the city's or county's own list of statements filed", [], true);
+/** Only as the certificate's own title has it: an office's bare name on a paper may be that of whoever signed it. */
 const titled = (offices: readonly string[]) =>
-  offices.flatMap((o) => [o, `certificate of election as ${o}`, `certificate of appointment as ${o}`]);
+  offices.flatMap((o) => [`certificate of election as ${o}`, `certificate of appointment as ${o}`]);
 /** Of those that § 87200 names. A chief administrative officer isn't here: where a city has a manager too, whose filing
  *  officer theirs is isn't said (§ 87500(a)(2)). */
 const LOCAL_OFFICES = titled([
@@ -120,6 +129,7 @@ const ordinary = {
   state_officer: "no",
   subject_to_confirmation: "no",
   same_office_before: "no",
+  term_begun: "yes",
   filed: "yes",
   filed_with_the_clerk: "no",
   yearly_filed_before: "no",
@@ -166,7 +176,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
         law(OFFICES, "other public officials who manage public investments"),
       ],
       named([...LOCAL_OFFICES, ...STATE_OFFICES]),
-      [paper(CERTIFICATE), paper(FOUNDING)],
+      [paper(CERTIFICATE)],
       [
         "The office is one that § 87200 names: “{{value}}”.",
         "The office is none that § 87200 names.",
@@ -175,6 +185,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
       [
         yes("Certificate of Election as Member of the City Council"),
         nothing("Certificate of Election as City Auditor"),
+        nothing("The City Attorney"),
       ],
     ),
     // 6.1a
@@ -261,13 +272,34 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
       ],
       [yes("Item 4: re-elected"), no("Item 4: newly elected")],
     ),
+    // An oath may be taken weeks before the term begins.
+    asked(
+      "term_begun",
+      "Had the term of office begun by the day of the oath?",
+      [rule("within 30 days of assuming office")],
+      {
+        kind: "day",
+        test: { stands: "on_or_before", than: dayOf("assumed") },
+        called: ["term beginning", "term begins", "term began", "term of office begins", "term of office began"],
+      },
+      [paper(CERTIFICATE), paper(MINUTES), paper(FOUNDING)],
+      [
+        "The term began on {{day}}.",
+        "The term began on {{day}}, after the oath.",
+        "The day on which the term began is not known.",
+      ],
+      [{ words: "The term begins on 4 January 2027.", reads: { day: "2027-01-04" } }],
+    ),
     open(
-      "second_term",
-      "Is a second term in the same office an “assuming office”?",
+      "whether_assumed_then",
+      "Does one assume office with a second term in it, or with an oath taken before the term begins?",
       [rule("assuming office")],
       "readings",
-      ["each term is assumed anew", "one who stays in the office assumes none"],
-      "Whether a second term is an “assuming office” can be read in two ways.",
+      [
+        "each term is assumed anew, and with the oath",
+        "one who stays in the office assumes none, and one who takes the oath early assumes it when the term begins",
+      ],
+      "Whether the person assumed the office on that day can be read in two ways.",
     ),
     // 6.5
     filed(
@@ -306,12 +338,12 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
       [rule("has filed, within 60 days prior to assuming office, a statement for the same jurisdiction")],
       done(YEARLY, {
         test: { stands: "before", than: dayOf("assumed") },
-        absence: inList(RECORD, FILED, "annual"),
+        absence: inList(BOTH_RECORDS, FILED, "annual"),
       }),
-      [paper(RECORD)],
+      [paper(RECORD), paper(CLERKS_LIST)],
       [
         "A yearly statement was filed on {{day}}.",
-        "{{record}} shows no yearly statement in the 60 days before.",
+        "{{record}}, show no yearly statement in the 60 days before.",
         "Whether a yearly statement was filed before is not known.",
       ],
       [yes("Annual statement filed 1 December 2026")],
@@ -322,7 +354,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
       "Was that in the 60 days before?",
       [rule("within 60 days prior to assuming office")],
       done(YEARLY, { test: { stands: "on_or_after", than: back(60, "days", dayOf("assumed")) } }),
-      [paper(RECORD)],
+      [paper(RECORD), paper(CLERKS_LIST)],
       [
         "The yearly statement was filed on {{day}}, no more than 60 days before.",
         "No yearly statement was filed in the 60 days before.",
@@ -351,7 +383,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     is("office"),
     not(all(is("state_officer"), is("took_office_in_winter"))),
     any(not(is("subject_to_confirmation")), is("ten_days")),
-    any(not(is("same_office_before")), is("second_term")),
+    any(all(not(is("same_office_before")), is("term_begun")), is("whether_assumed_then")),
   ),
   kept: all(any(is("filed"), all(is("filed_with_the_clerk"), is("paper_counts"))), is("the_rest")),
   excepted: [
@@ -368,7 +400,12 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
   parts: [
     ...parts("rule", text, [
       ["(a) (1) A person who is elected", { by: ["office", "the_rest"] }],
-      ["(2) A person who is elected", { by: ["assumed", "filed", "filed_with_the_clerk", "same_office_before"] }],
+      [
+        "(2) A person who is elected",
+        {
+          by: ["assumed", "filed", "filed_with_the_clerk", "same_office_before", "term_begun", "whether_assumed_then"],
+        },
+      ],
       [
         "(3) A person who is appointed",
         { by: ["assumed", "filed", "filed_with_the_clerk", "subject_to_confirmation", "ten_days"] },
@@ -403,7 +440,18 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     },
     {
       says: "The person became City Auditor, an office that § 87200 doesn't name.",
-      reads: { subject_to_confirmation: "no", same_office_before: "no", filed: "no", suspended: "no" },
+      reads: {
+        subject_to_confirmation: "no",
+        same_office_before: "no",
+        term_begun: "yes",
+        filed: "no",
+        suspended: "no",
+      },
+      comes: "undetermined",
+    },
+    {
+      says: "Sworn in on 14 December 2026 for a term from 4 January 2027, and nothing filed 30 days after the oath.",
+      reads: { ...ordinary, term_begun: "no", filed: "no" },
       comes: "undetermined",
     },
     {
@@ -418,7 +466,7 @@ const list = (id: string, text: string, stood: rq.LawText["stood"], basis: strin
     },
   ],
   disputed:
-    "Whether a second term in the same office is “assuming office”; what the Commission's regulations, which weren't read, say of who manages public investments, of filing and of more time; whether § 8571 reaches this section.",
+    "Whether a second term in the same office, or an oath before the term begins, is “assuming office”; what the Commission's regulations, which weren't read, say of who manages public investments, of filing and of more time; whether § 8571 reaches this section.",
 });
 
 export const statementOnTakingOffice2026 = list(
