@@ -16,6 +16,7 @@ import {
   form,
   forWidth,
   graph,
+  handOver,
   heading,
   lanes,
   look,
@@ -280,6 +281,20 @@ const handed = defineScreen<Nothing, Nothing>({
     ),
 });
 
+const KEYS = { action: "/keys", ticket: "t1", ticketField: "ticket", givenField: "token" };
+const broughtBack = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "brought",
+  at: ["app", "brought"],
+  frame: "working",
+  takesBrought: true,
+  draw: ({ address: { secret } }) =>
+    together(
+      called(secret === null ? "nothing came" : `came: ${secret}`),
+      handOver({ to: KEYS, label: "screen.shell.password", sends: "screen.shell.password" }),
+    ),
+});
+
 type Kept = {
   readonly tab: string;
   readonly trail: readonly [string, ...string[]];
@@ -438,6 +453,7 @@ const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ?
 export const MORE: readonly AnyScreen[] = [
   kit,
   handed,
+  broughtBack,
   pressing,
   reading,
   heavy,

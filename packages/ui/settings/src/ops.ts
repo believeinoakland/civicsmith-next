@@ -8,6 +8,8 @@ import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as kernelMembers from "@civicsmith/kernel-members";
 import type { Op } from "@civicsmith/kernel-ops";
+import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import type * as aiUse from "@civicsmith/slice-ai-use";
 import type * as biases from "@civicsmith/slice-bias";
 import type * as content from "@civicsmith/slice-content";
 import type * as sliceExport from "@civicsmith/slice-export";
@@ -32,6 +34,7 @@ type Owned = Pick<
   | "memberFacts"
   | "memberPauses"
   | "ownFacts"
+  | "ownProjects"
   | "projectStanding"
   | "reactivateMember"
   | "recordHostingHolder"
@@ -112,6 +115,8 @@ type Owned = Pick<
     | "setAsideStatements"
     | "withdrawBiasAdoption"
   > &
+  Pick<typeof aiAccounts, "ownersAi"> &
+  Pick<typeof aiUse, "myAi"> &
   Pick<typeof find, "search"> &
   Pick<typeof content, "recordObservation"> &
   Pick<typeof inquiry, "openQuestion" | "personsNamed"> &
@@ -204,7 +209,10 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openMyPart: opRef("open_my_part"),
   openQuestion: opRef("open_question"),
   openStatementProposals: opRef("open_statement_proposals"),
+  myAi: opRef("my_ai"),
+  ownersAi: opRef("owners_ai"),
   ownFacts: opRef("own_facts"),
+  ownProjects: opRef("own_projects"),
   partsAsked: opRef("parts_asked"),
   personsNamed: opRef("persons_named"),
   placesToTurnTo: opRef("places_to_turn_to"),
