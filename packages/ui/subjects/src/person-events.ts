@@ -1,7 +1,7 @@
 // What somebody decided, signed, wrote or said, or took part in, in order.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CitedPassage, Page } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Page, Removed } from "@civicsmith/substrate-entities";
 import type { Event } from "@civicsmith/substrate-time";
 import {
   type Ask,
@@ -37,6 +37,7 @@ import {
   removedSaid,
   sortOf,
   type Turned,
+  wentIn,
 } from "./parts.ts";
 import { type Part, turning } from "./person-page.ts";
 
@@ -61,7 +62,7 @@ const documentsOf = (event: Event, entity: string): readonly string[] => {
   return [...part, ...(when === null ? [] : [when])].flatMap((one) => passageOf(one)?.document ?? []);
 };
 
-export const askEvents = (entity: string, turned: Turned): Ask<Named<Page<Event>>> =>
+export const askEvents = (entity: string, turned: Turned): Ask<Named<Page<Event> & Removed>> =>
   named(
     look(OPS.eventsFor, { entity, kinds: null, from: null, to: null, after: after(turned), limit: PAGE }),
     ({ items }) => ({
@@ -132,55 +133,58 @@ const TITLES = {
 export const eventsOn = ({ entity, more, view }: Part): View =>
   section(
     TITLES[sortOf(entity.kind)],
-    state(
-      more.events,
-      ({ given: { items, next }, names }) =>
-        together(
-          layout(
-            "sheet",
-            ...items.map((event) => {
-              const roles = event.participants.filter((one) => one.entity === entity.id);
-              return row({
-                key: event.id,
-                mark: withIcon("timeline"),
-                words: [
-                  strong(said(codeWord("time", event.kind))),
-                  ...roles.flatMap(({ role, vote }) => [
-                    called(" · "),
-                    said(codeWord("time.role", role)),
-                    vote === null ? null : together(called(": "), called(vote)),
-                  ]),
-                ],
-                end: whenIt(event),
-                beneath: [
-                  // What only concerns them is not told as their act.
-                  roles.length === 0
-                    ? said(
-                        sortOf(entity.kind) === "person"
-                          ? "screen.person.event-concerns"
-                          : "screen.person.event-concerns-it",
-                      )
-                    : null,
-                  event.putOff && event.when !== null
-                    ? together(said("screen.person.event-was-to-be"), gapless, dayOf(event.when))
-                    : null,
-                  event.status === null || event.status === "scheduled" ? null : said(codeWord("time", event.status)),
-                  event.where === null
-                    ? null
-                    : "entity" in event.where
-                      ? entityNamed(names, event.where.entity)
-                      : called(event.where.stated),
-                  ...sourcesOf(names, event, entity.id),
-                  removedSaid([...event.removed, ...event.participantsRemoved], view.liking.language),
-                ],
-              });
-            }),
+    together(
+      wentIn(more.events, ({ given }) => given.removed, view.liking.language),
+      state(
+        more.events,
+        ({ given: { items, next }, names }) =>
+          together(
+            layout(
+              "sheet",
+              ...items.map((event) => {
+                const roles = event.participants.filter((one) => one.entity === entity.id);
+                return row({
+                  key: event.id,
+                  mark: withIcon("timeline"),
+                  words: [
+                    strong(said(codeWord("time", event.kind))),
+                    ...roles.flatMap(({ role, vote }) => [
+                      called(" · "),
+                      said(codeWord("time.role", role)),
+                      vote === null ? null : together(called(": "), called(vote)),
+                    ]),
+                  ],
+                  end: whenIt(event),
+                  beneath: [
+                    // What only concerns them is not told as their act.
+                    roles.length === 0
+                      ? said(
+                          sortOf(entity.kind) === "person"
+                            ? "screen.person.event-concerns"
+                            : "screen.person.event-concerns-it",
+                        )
+                      : null,
+                    event.putOff && event.when !== null
+                      ? together(said("screen.person.event-was-to-be"), gapless, dayOf(event.when))
+                      : null,
+                    event.status === null || event.status === "scheduled" ? null : said(codeWord("time", event.status)),
+                    event.where === null
+                      ? null
+                      : "entity" in event.where
+                        ? entityNamed(names, event.where.entity)
+                        : called(event.where.stated),
+                    ...sourcesOf(names, event, entity.id),
+                    removedSaid([...event.removed, ...event.participantsRemoved], view.liking.language),
+                  ],
+                });
+              }),
+            ),
+            pager("events", view.memory.turned.events, next, turning(view, "events")),
           ),
-          pager("events", view.memory.turned.events, next, turning(view, "events")),
-        ),
-      {
-        none: ({ given }) => given.items.length === 0 && view.memory.turned.events.length === 0,
-        empty: note("screen.person.events-none"),
-      },
+        {
+          none: ({ given }) => given.items.length === 0 && view.memory.turned.events.length === 0,
+          empty: note("screen.person.events-none"),
+        },
+      ),
     ),
   );

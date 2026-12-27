@@ -32,6 +32,7 @@ export function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subje
     remember: () => {},
     offers: () => true,
     go: () => {},
+    liking: { language: "en" },
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
