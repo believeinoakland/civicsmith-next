@@ -40,7 +40,8 @@ async function hiddenFinding(w: World, one: OneOfEach) {
   preparedOf(w).held = {
     ...held,
     findings: (ctx, project, asked) => {
-      const found = held.findings(ctx, project, asked);
+      // The hidden question's finding stands as the one that is held does.
+      const found = held.findings(ctx, project, asked === question ? one.question : asked);
       return { ...found, held: found.held.map((finding) => ({ ...finding, finding: asked as never })) };
     },
   };
