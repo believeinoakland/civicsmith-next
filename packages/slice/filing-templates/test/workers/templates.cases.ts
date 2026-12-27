@@ -386,4 +386,14 @@ export const Cases = casesObject({
       ],
     );
   },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "the reason a template is retired for takes no mark of a machine's draft": async (state, env) => {
+    const w = world(state, env);
+    const { template } = value(await write(w, fresh("A letter")));
+    const drafted = { draft: newDraftId(w.randomness), edited: true } as never;
+    const reason = { words: "A better one stands.", drafted };
+    assert.equal(codeOf(await w.ask("bo", retireTemplate, { template, reason })), "arguments_malformed");
+    value(await w.ask("bo", retireTemplate, { template, reason: words("A better one stands.") }));
+  },
 });
