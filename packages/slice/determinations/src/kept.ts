@@ -4,7 +4,6 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { PieceNamed } from "@civicsmith/slice-content";
-import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -13,7 +12,7 @@ import type * as C from "../contract.ts";
 import { EFFECTS } from "./effects.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
-import { ACT, DETERMINATION, JUDGED, RESTS, STOOD } from "./tables.ts";
+import { ACT, CAUSE, DETERMINATION, JUDGED, RESTS, STOOD } from "./tables.ts";
 import { orNullText, readAs } from "./values.ts";
 import { type ActKept, actsOn } from "./words.ts";
 
@@ -24,18 +23,15 @@ type Portion = C.NormShown["portion"];
 export type RowKept = {
   readonly requires: PieceNamed;
   readonly did: { readonly piece: PieceNamed } | { readonly calculation: CalculationId } | null;
-  readonly reading: C.RowAsked["reading"];
   /** Whether a note was written on it, under `noteSlot` of its act. */
   readonly noted: boolean;
 };
-/** One norm as the member found it. `place` is its place in what the determination names. */
+/** One norm set beside the act. `place` is its place in what the determination names. */
 export type NormKept = {
   readonly place: number;
   readonly norm: NormId;
   readonly portion: Portion;
-  readonly outcome: C.NormOutcome;
   readonly rows: readonly RowKept[];
-  readonly questions: readonly QuestionId[];
 };
 /** What a determination states, as it is kept. */
 export type DeterminationStated = {
@@ -55,16 +51,26 @@ export type DeterminationKept = DeterminationStated & {
   readonly supersedes: C.DeterminationId | null;
   /** The act that made it. */
   readonly act: C.DeterminationActId;
+  /** Which act wrote why the act fell short, as it stands now, and what shows it; `null` for none. */
+  readonly cause: { readonly act: C.DeterminationActId; readonly shownBy: readonly C.Evidence[] } | null;
 };
 
 const normIn = (row: Row): NormKept => ({
   place: Number(row.place),
   norm: String(row.norm) as NormId,
   portion: orNullText<string>(row.portion) as Portion,
-  outcome: String(row.outcome) as C.NormOutcome,
   rows: readAs(row.rows),
-  questions: readAs(row.questions),
 });
+/** What was last said of the cause: as the determination was made, or since (`CAUSE`). */
+function causeIn(state: State, row: Row): DeterminationKept["cause"] {
+  const last = state.row(
+    sql`SELECT act, shown_by FROM ${CAUSE} WHERE determination = ${String(row.determination)} ORDER BY n DESC LIMIT 1`,
+  );
+  const [act, shownBy] = last === null ? [row.act, row.cause_shown_by] : [last.act, last.shown_by];
+  return shownBy === null || shownBy === undefined
+    ? null
+    : { act: String(act) as C.DeterminationActId, shownBy: readAs(shownBy) };
+}
 function determinationIn(state: State, row: Row): DeterminationKept {
   const determination = String(row.determination) as C.DeterminationId;
   return {
@@ -80,6 +86,7 @@ function determinationIn(state: State, row: Row): DeterminationKept {
     causeShownBy: row.cause_shown_by === null ? null : readAs(row.cause_shown_by),
     comparison: orNullText(row.comparison),
     act: String(row.act) as C.DeterminationActId,
+    cause: causeIn(state, row),
   };
 }
 export function determinationKept(state: State, determination: string): DeterminationKept | null {
@@ -119,12 +126,13 @@ export const restsAt = (state: State, look: string): readonly RestsKept[] =>
     place: Number(row.place),
     pin: String(row.pin) as C.FindingPin,
   }));
-/** What else is pinned: a norm's force and binding, by `normKey`; a figure, by the calculation or the fact it is from; a
+/** What else is pinned: a norm's force and binding, by `normKey`; by the same name, how many outcomes it had had, by which
+ *  version of which list it read and what was unread for it (`answers`, `answers.ts`); a figure, by the calculation or the fact it is from; a
  *  question, by its id; a piece, by its document and address (`pieceKey`), the copies of that document known by then. And, by its name: what the member who looked could not be told was changed of
  *  a norm (`left`, `changed.ts`), with that by which it bears on the norm; what their look settled of a flag that stands
  *  on (`settled`, `flags.ts`); and what stood unsettled under the flag of the determination that this one took the place
  *  of (`flagged`). */
-export type StoodWhat = "norm" | "figure" | "question" | "piece" | "left" | "settled" | "flagged";
+export type StoodWhat = "norm" | "answers" | "figure" | "question" | "piece" | "left" | "settled" | "flagged";
 export type Pinned = { readonly what: StoodWhat; readonly name: string; readonly pin: string };
 /** What stood, at the latest look that pinned anything of it, of what a determination names, but
  *  for its pieces, each of which is pinned by itself (`copiesKnown`). */

@@ -75,6 +75,7 @@ import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-foll
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
 import { type Looks, registerAuthority } from "@civicsmith/slice-looks";
+import { askForMissing } from "@civicsmith/slice-norm-answers";
 import { plantRequest } from "@civicsmith/slice-operations";
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
@@ -165,12 +166,24 @@ export const DRAFTED: readonly DraftField[] = (
 /** The acts an answer may offer its member to do next. Each can be undone, and none of them removes, publishes, sends or
  *  concludes anything, or changes who sees what. None has a page captured, or watched as one is, for a public archive may
  *  save it then, which can't be taken back: an address to capture is suggested in the answer itself. A follow has its
- *  source read from then on, until it is ended, and nothing saved elsewhere. None begins a determination, or lays, leaves out or says anything before a
+ *  source read from then on, until it is ended, and nothing saved elsewhere. Of what an outcome misses a question may be
+ *  asked. None begins a determination, or lays, leaves out or says anything before a
  *  norm's question. */
 // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
 export const OFFERED = [
   ...[followSubject, flagSecondLook],
-  ...[markCitable, openQuestion, citeLeg, setWait, planStep, setStepWait, drawOn, holdHypothesis, writeNote],
+  ...[
+    markCitable,
+    openQuestion,
+    citeLeg,
+    askForMissing,
+    setWait,
+    planStep,
+    setStepWait,
+    drawOn,
+    holdHypothesis,
+    writeNote,
+  ],
   ...[startDraft, createAction],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
   ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForTheories],

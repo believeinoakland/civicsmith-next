@@ -100,8 +100,8 @@ export const Cases = casesObject({
       ["calculation_unknown", computed({ calculation: "CALC-nothing" })],
       ["unit_differs", { ...computed({ fact }), measure: time }],
       ["unit_differs", { ...computed({ fact }), measure: { in: "money", currency: "EUR" } }],
-      ["day_malformed", { period: { from: "2024-02-30", to: null } }],
-      ["day_malformed", { period: { from: "2024-06-02", to: "2024-06-01" } }],
+      ["day_malformed", { period: { from: "2026-02-30", to: null } }],
+      ["day_malformed", { period: { from: "2026-06-02", to: "2026-06-01" } }],
       ["day_malformed", { period: { from: null, to: "2199-01-01" } }],
       ["question_unknown", { followsBy: { question: "INQ-nothing", answer: null } }],
       ["too_many", { extent: { ...assessed("1").extent, restsOn: Array.from({ length: 51 }, () => by[0]) } as never }],
@@ -129,9 +129,9 @@ export const Cases = casesObject({
     const fact = await paid(w, "$4,100", sides, "final");
     const first = await recorded(w, id, partOf(its));
     const second = await recorded(w, id, partOf(its, assessed("0.75")));
-    const year = { period: { from: "2024-01-01", to: "2024-12-31" } };
+    const year = { period: { from: "2025-01-01", to: "2025-12-31" } };
     const longer = await recorded(w, id, partOf(its, { ...year, ...assessed("5") }));
-    await recorded(w, id, partOf(its, { period: { from: "2024-06-01", to: null } }));
+    await recorded(w, id, partOf(its, { period: { from: "2026-06-01", to: null } }));
     await recorded(w, id, partOf(its, unknown));
     const sum = await recorded(w, id, partOf(its, { extent: { state: "computed", from: { fact } } }));
     const replaced = await recorded(w, id, partOf(its));
@@ -140,9 +140,9 @@ export const Cases = casesObject({
     assert.deepEqual(
       read.totals.map(({ least, most, parts, period }) => [least, most, parts, period.to]),
       [
-        ["1000.75", "2501.25", [first.consequence, second.consequence], "2024-06-30"],
-        ["5", "5", [longer.consequence], "2024-12-31"],
-        ["3", "3", [read.parts.at(-1)?.consequence], "2024-06-30"],
+        ["1000.75", "2501.25", [first.consequence, second.consequence], "2026-06-30"],
+        ["5", "5", [longer.consequence], "2025-12-31"],
+        ["3", "3", [read.parts.at(-1)?.consequence], "2026-06-30"],
       ],
     );
     assert.deepEqual([read.parts.length, read.undetermined, read.unproven], [8, 1, 7]);
@@ -398,7 +398,7 @@ export const Cases = casesObject({
     assert.deepEqual([old?.replacedBy, old?.addressed.length], [known.consequence, 1]);
   },
 
-  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
   "harm stays with the last determination of a line that finds its breach, and is acted on there": async (
     state,
@@ -412,16 +412,22 @@ export const Cases = casesObject({
     const states = partOf(its);
     const under = async (one: string) => (await harm(w, one)).parts.map(({ consequence }) => consequence);
 
-    const second = await judged(w, { ...of, inPlaceOf: id }, "compliant");
-    assert.deepEqual([await under(id), await under(second)], [[part.consequence], []]);
-    assert.equal(await w.refused("ann", recordConsequence, { determination: second, states }), "not_a_breach");
     const added = await recorded(w, id, states);
     const anew = await revised(w, added.consequence, partOf(its, assessed("7")));
     assert.equal(anew.determination, id);
-    const restored = { norm: its.norm, portion: null, by: "determination" };
-    assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "not_addressed" });
-    assert.deepEqual(await ended(w, second), { restored: [], addressed: "none_recorded" });
     await stated(w, anew.consequence, true, shown);
+    assert.deepEqual(await under(id), [part.consequence, added.consequence, anew.consequence]);
+    const restored = { norm: its.norm, portion: null, by: null };
+    assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "undetermined" });
+
+    // While the evidence shows that the act kept the rule there is no breach, whichever determination is asked, and that
+    // is what is told of the one there was.
+    const cleared = [{ ...restored, by: "determination" }];
+    const second = await judged(w, { ...of, inPlaceOf: id }, "compliant");
+    for (const one of [id, second]) {
+      assert.deepEqual([await under(one), (await ended(w, one))?.restored], [[], cleared]);
+      assert.equal(await w.refused("ann", recordConsequence, { determination: one, states }), "not_a_breach");
+    }
 
     const beside = [{ rule: other, outcome: "unclear" }] as const;
     const third = await judged(w, { ...of, beside, inPlaceOf: second }, "noncompliant");
@@ -431,7 +437,7 @@ export const Cases = casesObject({
     );
     const refused = await w.ask("ann", recordConsequence, { determination: id, states });
     assert.deepEqual(refused.ok ? [] : [refused.code, refused.items], ["determination_superseded", [third]]);
-    assert.deepEqual(await ended(w, id), { restored: [{ ...restored, by: null }], addressed: "undetermined" });
+    assert.deepEqual(await ended(w, id), { restored: [restored], addressed: "undetermined" });
     const said = await stated(w, anew.consequence, true, shown);
     assert.deepEqual([said.determination, said.addressed.length], [third, 2]);
     assert.equal((await w.done("ann", readDetermination, { determination: third })).determination.act.office, office);

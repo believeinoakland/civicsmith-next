@@ -219,6 +219,7 @@ import {
   nameRestorer,
   type PackageDeclaration,
   registerHoldCheck,
+  writesSoFar,
 } from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
@@ -2196,6 +2197,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         shipped: profiles.shipped,
         corrected: (place, from, to) => correctedDays(calendar, place, from, to),
       },
+      writes: () => writesSoFar(bound.store),
     }),
   );
   const determining = kept(
@@ -2205,7 +2207,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       record: recordOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES),
       work: workOf(DETERMINATIONS_PACKAGE, [COMPARISON_WORK]),
       items: itemsOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_ITEMS),
-      opener: kept(bindQuestionOpener(citing, DETERMINATIONS_PACKAGE.name)),
+      answers: answering,
       inquiries,
       contradictions: contradictionActs,
       publication,
@@ -2278,6 +2280,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
       entities,
       organisations,
+      sources,
       stances,
       profiles: jurisdiction,
     }),

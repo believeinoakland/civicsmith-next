@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { addressedTo, type Naming } from "./derive.ts";
 import { Eyes } from "./eyes.ts";
 import { asHappened } from "./fold.ts";
-import { type HeldAction, type HeldEntry, heldAction, lettersOf, spanOf } from "./held.ts";
+import { type HeldAction, type HeldEntry, heldAction, lettersOf, restsHeld, spanOf } from "./held.ts";
 import { actionsNaming, mayGoOut } from "./judged.ts";
 import { kindNow, listOf } from "./kinds.ts";
 import { readAs } from "./letters.ts";
@@ -151,9 +151,9 @@ export const actionTimeline: typeof C.actionTimeline = (handle) => {
 function concernedBy(eyes: Eyes): readonly Id<string>[] {
   const { held } = eyes;
   const addressee = addressedTo(held);
-  const rests = (held.part("rests")?.value ?? []).flatMap(({ on, as }) => {
+  const rests = restsHeld(held).flatMap(({ on, as }) => {
     if (as !== "rests_on") return [];
-    if ("determination" in on) return eyes.determination(on.determination) ?? [];
+    if ("determination" in on) return eyes.determination(on.determination)?.determination ?? [];
     if ("success" in on) return eyes.success(on.success) ?? [];
     return eyes.thing("question" in on ? on.question : on.document) ?? [];
   });

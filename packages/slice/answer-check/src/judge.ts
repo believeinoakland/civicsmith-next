@@ -8,10 +8,11 @@ import { presumedIn, rulesAsked, statedIn } from "./clauses.ts";
 import { type Numbered, numbersIn } from "./figures.ts";
 import { asWritten, blank, blanked, formed, NAMED, plainly, QUOTED, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
+import { isNameAlone, isNameCut, isNameRead, isOnlyName } from "./names.ts";
 import { rewritten, takenOutright, unquoted } from "./quotes.ts";
 import { type Ground, joined, NO_GROUND, type Readings, type Rested } from "./readings.ts";
 import type { Sources } from "./sources.ts";
-import { standsIn } from "./standing.ts";
+import { placeIn, standsIn } from "./standing.ts";
 import { type Taken, taskIn } from "./tasks.ts";
 
 /** As what words are judged. `says` is what the sentence is said to do; `text`, words for a member to keep as theirs,
@@ -100,16 +101,23 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
   if (spelledIn(written).length > 0) return "address_apart";
 
   const numbers = numbersIn(written);
-  // A name that was read is a name, whatever its words: "Fair Political Practices Commission".
+  // A name that was read is a name, though a word of it says something elsewhere: "Fair Political Practices Commission".
   let text = written;
-  const wide = [...readings.ground.texts, ...readings.asked.texts];
   for (const m of written.matchAll(
     /(?<![\p{L}\p{N}])\p{Lu}[\p{L}'-]*(?: (?:of|the|and|for|de|la|del) (?=\p{Lu})| (?=\p{Lu})|\p{Lu}[\p{L}'-]*)+/gu,
   )) {
-    const name = m[0].trim();
-    const dated = numbers.some(({ from, to }) => from < m.index + name.length && to > m.index);
-    if (!dated && name.includes(" ") && wide.some((of) => of.includes(name.toLowerCase()))) {
-      text = blank(text, m.index, m.index + name.length, NAMED);
+    const given = m[0].trim();
+    // The first word may have its capital from the sentence: "The", "Ask".
+    for (const name of [given, given.replace(/^\S+ (?:the )?/u, "")]) {
+      if (!name.includes(" ")) break;
+      const isKnown = isAskedAs(readings, name) || isNameRead(name, readings);
+      if (!isKnown && isNameCut(name, readings)) return "rests_on_nothing";
+      if (!isKnown) continue;
+      if (!isOnlyName(name)) break;
+      const at = m.index + given.length - name.length;
+      const isDated = numbers.some(({ from, to }) => from < at + name.length && to > at);
+      if (!isDated) text = blank(text, at, at + name.length, NAMED);
+      break;
     }
   }
   const numberless = blanked(text, numbers, " ");
@@ -244,6 +252,9 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
   return stands(sources, {}, rest) ? null : "rests_on_nothing";
 }
 const NO_WORDS: ReadonlySet<string> = new Set();
+/** Whether the member named it so, in capitals or in none: it is put back to them. */
+const isAskedAs = (readings: Readings, name: string): boolean =>
+  readings.asked.texts.some((of) => standsIn(name.toLowerCase(), formed(of)) !== null);
 /** A frame may be written with a capital, or with letters that are taken for others. */
 const framesOf = (lists: WordLists): RegExp => new RegExp(lists.frame.source, "giu");
 const each = (word: string, is: (part: string) => boolean): boolean => is(word) || word.split(/[-./:&]/u).every(is);
@@ -300,15 +311,17 @@ function taskStands({ things, told, done, loose }: Taken, lists: WordLists, aski
     borne(text, sources, lists, { ...how, ...more }) ||
     borne(text, [readings.said], lists, { ...how, ...more, asAsked: true });
   const isRead = (word: string): boolean => ground.words.has(word) || readings.asked.words.has(word);
-  /** A name alone, as it was read. */
+  /** A name alone, as it was read or said. */
   const isName = (thing: string): boolean =>
     thing.split(" ").every((word) => /^\p{Lu}/u.test(word)) &&
-    wordsOf(thing).every(({ word }) => each(word, isRead)) &&
-    [...ground.texts, ...readings.asked.texts].some((text) => standsIn(thing.toLowerCase(), formed(text)) !== null);
+    (isNameRead(thing, readings) || isAskedAs(readings, thing));
   // The answer's own documents and their order are nothing of the world.
   const isPointed = (thing: string): boolean => wordsOf(plainly(thing)).every(({ word }) => lists.pointing.has(word));
   return (
-    things.every((thing) => isPointed(thing) || isName(thing) || stands(thing, { names: true })) &&
+    things.every(
+      (thing) =>
+        isPointed(thing) || isName(thing) || (isTogether(thing, lists, readings) && stands(thing, { names: true })),
+    ) &&
     told.every((forms) => forms.some((text) => stands(text))) &&
     done.every((text) => stands(text, { anybody: true })) &&
     loose.every((word) =>
@@ -320,25 +333,26 @@ function taskStands({ things, told, done, loose }: Taken, lists: WordLists, aski
   );
 }
 
-/** A name alone, with the numbers and the words that names have in them: "Municipal Code § 3.04", "City of Port Ellery". */
-const NAME_ALONE =
-  /^(?=.*\p{Lu}\p{L})(?:\p{Lu}[\p{L}'.-]*,?|§+|&|\d[\d.,()/-]*|(?:of|the|and|for|de|la|del)(?! *$))(?: (?:\p{Lu}[\p{L}'.-]*,?|§+|&|\d[\d.,()/-]*|(?:of|the|and|for|de|la|del)(?! *$)))*$/u;
-/** Whether words that name one thing and say nothing of it were read as they stand. A heading says something, "Mayor
- *  Took Bribes": it has a verb with words on either side. */
-function isNameRead(name: string, { ground }: Readings): boolean {
-  if (!NAME_ALONE.test(name)) return false;
-  const words = wordsOf(plainly(name)).map(({ word }) => word);
-  const lists = listsFor(words);
-  if (words.slice(1, -1).some((word) => lists?.grammar.isFinite(word) || lists?.grammar.isAux(word))) return false;
-  return ground.texts.some((text) => standsIn(name.toLowerCase(), formed(text)) !== null);
-}
-/** Whether words with no verb name a thing that was read, with all that they tell of it: "lease with Acme". */
+/** Whether words with no verb name one thing that was read, with all that they tell of it: "lease with Acme". */
 function isThingRead(words: string, lists: WordLists, { readings }: Asking): boolean {
   const { grammar } = lists;
   if (wordsOf(plainly(words)).some(({ word }) => grammar.isFinite(word) || grammar.isAux(word))) return false;
   const how: How = { beside: lists.beside, cause: null, rule: false, names: true, asAsked: false };
   const from = readings.all.map((one) => one.sources);
-  return borne(words, from, lists, how);
+  return isTogether(words, lists, readings) && borne(words, from, lists, how);
+}
+/** Whether the words of a thing that nothing joins stand together where they were read or said: "the council approved the lease"
+ *  tells of no council lease. */
+function isTogether(thing: string, { grammar }: WordLists, readings: Readings): boolean {
+  if (/[,:;()]| - |[–—]/u.test(thing.trim().replace(/[.,;:]+$/u, ""))) return false;
+  const pieces: string[][] = [[]];
+  for (const { word, from, to } of wordsOf(plainly(thing)))
+    if (grammar.leading.has(word) || grammar.by.has(word)) pieces.push([]);
+    else if (!grammar.begins.has(word)) pieces.at(-1)?.push(plainly(thing).slice(from, to));
+  const texts = [...readings.all.flatMap(({ wording }) => wording.map(({ text }) => text)), ...readings.asked.texts];
+  return pieces
+    .filter((piece) => piece.length > 1)
+    .every((piece) => texts.some((text) => placeIn(piece.join(" "), plainly(text)) !== null));
 }
 
 /** What ties others together says nothing of its own. Its words are those that do so, and of what was read or asked it
@@ -613,7 +627,8 @@ export function judge(
 
   const accused = accuses === null ? openIn(text) : accusedIn(of.text, text, accuses);
   // A name is of no language, and states nothing.
-  if (as === "proposed" && (accused?.says.length ?? 0) === 0 && isNameRead(of.text.trim(), readings))
+  const isName = as === "proposed" && isNameAlone(of.text.trim());
+  if (isName && (accused?.says.length ?? 0) === 0 && isOnlyName(of.text.trim()) && isNameRead(of.text.trim(), readings))
     return { words: shown, rests: found.rests, failed: [] };
   // What is left open is no verdict, by the lists here either.
   let left = text;
@@ -643,7 +658,12 @@ export function judge(
       (loose === undefined
         ? (judgeOne(sentence, asking, quoting) ?? (quoting ? quotingFails(sentence, asking) : null))
         : strayFails(loose.words, sentence, asking)) ?? (isCut ? "rests_on_nothing" : null);
-    if (why !== null) failed.push({ words: asWritten(of, from, to).trim(), why });
+    // Whoever wrote a name that wasn't read is told that, and not that its language isn't known.
+    if (why !== null)
+      failed.push({
+        words: asWritten(of, from, to).trim(),
+        why: isName && why === "language_unlisted" ? "rests_on_nothing" : why,
+      });
   }
   return { words: shown, rests: found.rests, failed };
 }

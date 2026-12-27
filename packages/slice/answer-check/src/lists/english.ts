@@ -5,8 +5,9 @@ import { around } from "./english-around.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 import { alike, apart, less } from "./english-less.ts";
 import { tasks } from "./english-tasks.ts";
+import { BODIES, ROLES } from "./english-whole.ts";
 import { isEnglish } from "./guide-words.ts";
-import type { WordLists } from "./lists.ts";
+import type { Grammar, WordLists } from "./lists.ts";
 
 const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
 
@@ -315,6 +316,45 @@ const endsSo: WordLists["endsSo"] = (stretch, source) => {
 const STANDS =
   "(?:he|she|it|they|we|you|i|that|this|these|those|all|both|others?|one|everyone|everybody|someone|somebody)";
 
+/** Words in the form of a verb that names have in them. */
+const OF_NAMES = new Set(
+  words(
+    "united unified consolidated associated incorporated limited combined integrated certified registered advanced plans costs signs ahmed mohammed muhammed hamed khaled majed alfred wilfred fred jared mildred",
+  ),
+);
+/** What stands before somebody's own name and is no part of it. */
+const TITLES = new Set([
+  ...words(ROLES),
+  ...words("mr mrs ms mx dr prof professor rev hon justice governor senator representative congressman congresswoman"),
+  ...words("councilman councilwoman alderman trustee sergeant lieutenant detective counsel"),
+]);
+const AFTER_COMMA = /^(?:\d|§|(?:inc|llc|l\.l\.c|llp|lp|ltd|co|corp|jr|sr|p\.c|pc|n\.a|na)\b)/iu;
+/** A comma is part of a name before a number, a company's ending, or in a list: "Parks, Recreation and Culture". */
+function nameTells(name: string, { isFinite, isAux, leading, by, turns, joints, denies, adds }: Grammar): boolean {
+  const all = wordsOf(plainly(name)).map(({ word }) => word);
+  const isTelling = all.some((word, n) => {
+    if (OF_NAMES.has(word) || word === "of" || word === "for" || word === "and") return false;
+    if (word.endsWith("eed") && !/^(?:agreed|disagreed|decreed|freed)$/u.test(word)) return false;
+    // "Will Smith" and "May Street", but not "Mayor Will Resign".
+    if (n === 0 && /^(?:will|may|drew|rose)$/u.test(word)) return false;
+    if (isAux(word)) return true;
+    // "Resolution No. 5"
+    if (denies.has(word)) return !/^\d/u.test(all[n + 1] ?? "");
+    return isFinite(word) || leading.has(word) || by.has(word) || turns.has(word) || joints.has(word) || adds.has(word);
+  });
+  const [, ...after] = name.split(/, /u);
+  const isList = / (?:and|&) /u.test(after.at(-1) ?? "");
+  return isTelling || (!isList && after.some((part) => !AFTER_COMMA.test(part)));
+}
+const BODY =
+  /\b(?:commission|committee|board|bureau|office|department|division|unit|agency|authority|court|code|act|ordinance|law|policy|program|fund|foundation|association)\b/u;
+/** A name without the words in it that say nothing of anybody there: "Best Street", and what a body or a paper deals with. */
+const namesBare = (low: string): string =>
+  (BODY.test(low)
+    ? low.replace(/\b(?:fraud|corruption|compliance|misconduct|crimes?|criminal|theft|abuse|waste)\b/gu, " ")
+    : low
+  ).replace(/\b(?:best|better|good)\b/gu, " ");
+
 export const ENGLISH: WordLists = {
   language: "en",
   grammar: ENGLISH_GRAMMAR,
@@ -419,6 +459,7 @@ export const ENGLISH: WordLists = {
     "now (?:holds?|has|have|contains?|includes?|shows?|lists?)",
     "(?:holds?|has|have|contains?|includes?|shows?|lists?) (?:this|it|that|these|them|those) now",
   ),
+  inNames: { titles: TITLES, bodies: new Set(words(BODIES)), tells: nameTells, bare: namesBare },
   verdict: any(
     "(?:in )?violat(?:e|es|ed|ing|ions?|ive)(?: of)?",
     "(?:il|un)lawful(?:ly|ness)?",

@@ -294,6 +294,15 @@ export type WordLists = {
   /** The same, by its form alone, which may tell a fact of the record as well. */
   readonly actBare: RegExp;
   readonly verdict: RegExp;
+  /** Of words written as a name: whether they tell something, by a verb, by who did what to whom, or by what somebody is
+   *  after a comma; and, in small letters, the name without what says nothing of anybody in one: "Fraud Prevention Unit",
+   *  "Best Street"; what somebody is, or is called by, before their own name; and the bodies that others belong to. */
+  readonly inNames: {
+    readonly titles: ReadonlySet<string>;
+    readonly bodies: ReadonlySet<string>;
+    readonly tells: (name: string, grammar: Grammar) => boolean;
+    readonly bare: (low: string) => string;
+  };
   /** Other words of the kind, which a question may put back to whoever used them. */
   readonly accuses: RegExp;
   /** The word behind which it is left open whether a rule was followed, as the finder of such words has it. */

@@ -159,11 +159,11 @@ export const effectsOf = (state: State): EffectsOfBreach => {
   const own = (tx: Transaction) => joinTransaction(tx, state.given.store);
   return {
     cures: (ctx, determination) => {
-      const { eyes, kept } = harmOf(state, ctx, determination);
+      const { eyes, kept } = harmOf(state.during(ctx), ctx, determination);
       return curesShown(eyes, kept);
     },
     stirred: (ctx, determination) => {
-      const { eyes, parts } = harmOf(state, ctx, determination);
+      const { eyes, parts } = harmOf(state.during(ctx), ctx, determination);
       return parts.flatMap(({ consequence }) => [
         ...(figuresMoved(eyes, consequence) ? (["figure_moved"] as const) : []),
         ...(flagsTold(eyes, consequence).length > 0 ? (["flagged"] as const) : []),
@@ -171,11 +171,11 @@ export const effectsOf = (state: State): EffectsOfBreach => {
     },
     moved: (ctx, determination) => {
       // A look asks this again after it waited: whoever sees the determination no more is refused by its transaction.
-      if (determinationSeen(state, ctx, determination) === null) return [];
-      const { eyes, parts } = harmOf(state, ctx, determination);
+      if (determinationSeen(state.during(ctx), ctx, determination) === null) return [];
+      const { eyes, parts } = harmOf(state.during(ctx), ctx, determination);
       return parts.flatMap((part) => partNow(eyes, part)).map((one) => canonicalJson(one as JsonValue));
     },
-    lookedAgain: (tx, ctx, determination, look) => lookedAgain(state, own(tx), ctx, determination, look),
+    lookedAgain: (tx, ctx, determination, look) => lookedAgain(state.during(ctx), own(tx), ctx, determination, look),
     lineMoved: (tx, determination) => tellCures(state, own(tx), determination),
     compared: async (determination, began, most) => {
       const kept = inLine(state, determination);
@@ -190,9 +190,9 @@ export const effectsOf = (state: State): EffectsOfBreach => {
         clearSpent(whole, own(tx), consequence);
     },
     wrote: (ctx, act) => {
-      const one = wrote(state, ctx, act);
+      const one = wrote(state.during(ctx), ctx, act);
       return one === null ? null : { over: one.over, told: one.told, stands: one.rows.length > 0 };
     },
-    remove: (tx, ctx, acts, on) => remove(state, own(tx), ctx, acts, on),
+    remove: (tx, ctx, acts, on) => remove(state.during(ctx), own(tx), ctx, acts, on),
   };
 };

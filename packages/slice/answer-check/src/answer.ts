@@ -9,6 +9,7 @@ import type {
   AnswerUnreadable,
   CheckedAgainst,
   ContactGiven,
+  ProposedText,
   RunResult,
   SentenceRests,
   SentenceWithheld,
@@ -18,6 +19,7 @@ import { publicOf } from "./addresses.ts";
 import { formed, wordsOf } from "./form.ts";
 import { type Failed, judge } from "./judge.ts";
 import { listsFor } from "./lists/index.ts";
+import { namesIt, standsAsCell } from "./names.ts";
 import { quotedOutright } from "./quotes.ts";
 import { Part, Readings } from "./readings.ts";
 import { standsIn } from "./standing.ts";
@@ -274,19 +276,45 @@ const answeredWith = (words: string, readings: Readings): Part[] =>
     .filter((text) => standsIn(formed(words).text.trim(), formed(text)) !== null)
     .map((text) => new Part("", "", text));
 
+/** Why a text may not be, by what its field says it is given as. */
+function whyNot(
+  one: ProposedText,
+  text: string,
+  cells: ReadonlySet<string>,
+  readings: Readings,
+  accuses: AccusingFinder,
+): readonly SentenceWithheld[] {
+  const sought = formed(text).text.trim();
+  const own = () => judge(text, "proposed", [], readings, accuses).failed.map((failed) => failed.why);
+  if (typeof one === "string") return own();
+  if ("name" in one) {
+    const named = namesIt(sought, readings);
+    if (named === "whole") return accuses(sought)?.length ? ["verdict_given"] : [];
+    return named === null ? own() : [named === "accuses" ? "verdict_given" : "rests_on_nothing"];
+  }
+  const parts = readings.all.flatMap((read) => read.parts);
+  if ("cell" in one && !/[\p{L}\p{N}]/u.test(sought)) return [];
+  const found =
+    "cell" in one
+      ? parts.map(({ words }) => standsAsCell(sought, words, cells))
+      : ("repeats" in one ? answeredWith(text, readings) : parts).map((part) => quotedOutright(text, part));
+  if (found.includes(true)) return [];
+  return [found.includes(false) ? "rests_on_nothing" : "quote_not_read"];
+}
+
 export function checkProposed(
-  words: readonly (string | { readonly quote: string } | { readonly repeats: string })[],
+  words: readonly ProposedText[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ): readonly (SentenceWithheld | ContactGiven)[] {
   const readings = new Readings(against.read, []);
   const why = new Set<SentenceWithheld | ContactGiven>();
+  const cells = new Set(
+    words.flatMap((one) => (typeof one !== "string" && "cell" in one ? [formed(one.cell).text.trim()] : [])),
+  );
+  cells.delete("");
   for (const one of words) {
-    const text = typeof one === "string" ? one : "quote" in one ? one.quote : one.repeats;
-    if (typeof one !== "string") {
-      const from = "quote" in one ? readings.all.flatMap(({ parts }) => parts) : answeredWith(text, readings);
-      const found = from.map((part) => quotedOutright(text, part));
-      if (!found.includes(true)) why.add(found.includes(false) ? "rests_on_nothing" : "quote_not_read");
-    } else for (const failed of judge(text, "proposed", [], readings, against.accuses).failed) why.add(failed.why);
+    const text = typeof one === "string" ? one : (Object.values(one)[0] as string);
+    for (const code of whyNot(one, text, cells, readings, against.accuses)) why.add(code);
     // The finder is asked of both forms, so that no unseen character parts a number that a reader would see whole.
     if ([text, formed(text).text].some((form) => against.contacts.in(form).length > 0)) why.add("contact_given");
   }

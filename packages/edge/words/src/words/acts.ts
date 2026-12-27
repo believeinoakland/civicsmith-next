@@ -713,17 +713,18 @@ export const ACTS = {
   ],
   propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
   accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
-  determine: [
-    "Record a determination",
-    "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
+  begin_determination: [
+    "Set the act beside the rules",
+    "Civicsmith states of each rule what the evidence shows, which at first is mostly what is missing. Your act stays in the history.",
   ],
+  state_cause: ["Say why it happened", "What was said before stays in the history."],
   supersede_determination: [
-    "Judge this anew",
+    "Set it out anew",
     "The new determination takes this one's place. The earlier one stays readable, with your reason.",
   ],
   reevaluate_determination: [
-    "Say that it still stands",
-    "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
+    "Say that you looked again",
+    "What you were shown counts as looked at until it changes again. What the evidence shows of each rule stays as it is.",
   ],
   open_escalation: [
     "Escalate this breach",

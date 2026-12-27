@@ -90,6 +90,7 @@ export const actionDates = vocabulary<Met | Told>()({
   seeks: "The record it seeks",
   stake: "Your team's stake in this",
   rests: "What it rests on",
+  states: "What Civicsmith states in it",
   tier: "How much harm a wrong filing could do",
   laws: "Laws it goes under",
   claims_breach: "Whether it says that a rule was broken",

@@ -519,6 +519,8 @@ const TOOLS: readonly ToolGiven[] = [
       ofProject: (sent: Json, project: string | null) =>
         "project" in (sent as object) ? { ...(sent as object), project } : sent,
       ...{ quotes: ["quote"], repeats: ["sentence"], worded: "Say it as an instruction." },
+      ...{ named: ["label"], cells: ["cells.text"] },
+      byAi: (sent: Json, by: Json) => ("machine" in (sent as object) ? { ...(sent as object), machine: by } : sent),
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {
