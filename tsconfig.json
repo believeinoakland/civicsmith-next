@@ -17,6 +17,9 @@
       "path": "packages/found/row-changes/test"
     },
     {
+      "path": "packages/found/rule-questions/test"
+    },
+    {
       "path": "packages/found/register-files/test"
     },
     {
