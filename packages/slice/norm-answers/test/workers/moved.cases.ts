@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
 import { recordOverride } from "@civicsmith/substrate-policies";
-import { mergeEvents } from "@civicsmith/substrate-time";
+import { holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -200,8 +200,8 @@ export const Cases = casesObject({
     const w = world(state, env);
     const ofPortion = { text: BYLAW, citation: "P.E.B.L. §" };
     const { of: whole, text, contract: paper } = await begun(w, undefined, undefined, null, ofPortion);
-    const portion = async (norm: string, path: string, document: string) => {
-      const passage = { document, extent: paragraph(0) };
+    const portion = async (norm: string, path: string, document: string, at?: object) => {
+      const passage = at ?? { document, extent: paragraph(0) };
       await w.done("ann", holdPortion, { norm, path, passage, requires: [] } as never);
       return { norm, path };
     };
@@ -213,10 +213,14 @@ export const Cases = casesObject({
     await laid(w, of, "approved_first", noVote);
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed");
-    const overrides = async (citation: string, words: string, until: object = { revision: true }) => {
+    const overrides = async (citation: string, words: string, until: object = { revision: true }, of?: Uint8Array) => {
       const { document } = await bring(w, words);
-      const by = await portion(await declared(w, document, "2010-01-01", undefined, citation), "1", document);
-      const cites = { document, extent: paragraph(0) };
+      const page = { kind: "pdf-page", ref: "page 1", page: 0 };
+      const at = of === undefined ? undefined : { document: (await bring(w, of)).document, extent: page };
+      const held = at === undefined ? {} : { text: at };
+      const law = await declared(w, document, "2010-01-01", undefined, citation, undefined, held);
+      const by = await portion(law, "1", document, at);
+      const cites = at ?? { document, extent: paragraph(0) };
       return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
     };
     const told = async () => {
@@ -240,6 +244,19 @@ export const Cases = casesObject({
     await overrides("Test Stat. § 4.9", named);
     // The list reads that law by the exception it makes, which frees no contract with a private company.
     assert.deepEqual(await told(), ["not_followed", null]);
+    // Of one whose words nobody can read it isn't known whether the list names it, nor that an undated one still holds.
+    const unread = await overrides("Test Stat. § 5.1", "Chapter 5.", undefined, scan());
+    assert.deepEqual(await told(), ["undetermined", null]);
+    await w.done("ann", withdrawFact, { fact: unread.id, reason: "It was read wrong." });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const undated = await w.done("ann", holdEvent, {
+      ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+      attestation: { testimony: { basis: "The clerk told me of it.", date: null } },
+    } as never);
+    const words = "Until the pier is sold a town may sign any contract.";
+    await overrides("Test Stat. § 6.3", words, { event: undated.id });
+    assert.deepEqual(await told(), ["undetermined", null]);
+    // One in force for certain that the list doesn't name overrides it all the same.
     await overrides("Test Stat. § 5.2", "Section 21 asks nothing of a contract signed in 2026.");
     assert.deepEqual(await told(), [null, "overridden"]);
   },

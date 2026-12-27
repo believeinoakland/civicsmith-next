@@ -54,7 +54,12 @@ export async function declared(
   ends?: { readonly on: string; readonly by: string },
   citation = "P.E.B.L. § 21",
   through?: { readonly on: string; readonly by: string },
-  other: { readonly start?: object; readonly supersedes?: string; readonly kind?: string } = {},
+  other: {
+    readonly start?: object;
+    readonly supersedes?: string;
+    readonly kind?: string;
+    readonly text?: object;
+  } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
@@ -66,7 +71,7 @@ export async function declared(
     citation,
     kind: other.kind ?? "policy",
     issuer: { name: "The Selectboard" },
-    held: { state: "text", text: [cites] },
+    held: { state: "text", text: [other.text ?? cites] },
     copy: {
       ...{ declared: through === undefined ? "official" : "codifier", saysOfItself: [] },
       currentThrough:
@@ -97,7 +102,6 @@ export async function begun(
     text: BYLAW,
   },
 ) {
-  await rested();
   const office = await entity(w, "office", "City of Port Ellery");
   const { document: text } = await bring(w, rule.text);
   const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
@@ -114,7 +118,6 @@ export async function begun(
     detail: null,
     reason: "The minutes say so.",
   } as never);
-  await rested();
   const { document } = await bring(w, paper);
   const event = await eventOn(w, document, date);
   const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
@@ -139,17 +142,11 @@ export const laying = async (w: World, document: string, as: string, para: numbe
 });
 export type Lays = Awaited<ReturnType<typeof laying>>;
 export const laid = async (w: World, of: Of, question: string, lays: Lays, who: Who = "ann") => {
-  await rested();
   return w.done(who, lay, { ...of, question, lays, drafted: null });
 };
 export const read = async (w: World, of: Of, who: Who = "ann") => {
-  await rested();
   return (await w.done(who, readNormAnswers, of)).norm;
 };
-/** Lets the runtime write what was stored. Every wait in a case is met in memory, so it would otherwise be one event from
- *  its first act to its last, and the runtime, which writes between events, gives up a write that waits half a minute. A
- *  team's copy has no such case: each call is an event of its own, and a firing writes each norm in its own transaction. */
-export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 /** The reading of one question. */
 export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   norm.answers.find((one) => one.question === question);

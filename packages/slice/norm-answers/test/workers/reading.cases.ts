@@ -28,7 +28,6 @@ import {
   leaving,
   questionOf,
   read,
-  rested,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
@@ -61,7 +60,6 @@ export const Cases = casesObject({
       await eventAlso(w, tips.event, note, "2026-03-03");
       const dues = inProject(tips, DUES);
       const out = (question: string) => async (of: typeof tips) => {
-        await rested();
         return w.done("ann", leaveOut, leaving(of, question, { document: note }, "says_nothing"));
       };
       const put = (question: string, lays: Lays) => (of: typeof tips) => laid(w, of, question, lays);
