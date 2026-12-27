@@ -32,3 +32,12 @@
 - Arch: nghpmpx7h MINE after 935; Port #25 has nkw8ahdeq, nb9gm35mw
 - 982 MERGED
 - 03:10 s2 (claude/sm-b4-s2 at 0630b3b1d) is MINE; texts in p19/small-s2, readS2b.md: one mend first (#spells in docket-signing/src/conflicts.ts + a case), then after 935 land; closes nhr2e48cy, nf2njmtee. Port B #4 lands 987 (nyt66wh6g), 988 (n58n2vqn6), then stops: write to Arch only
+- s1+s3 read (read-s1-s3.md): M1 pin_key row at start blocks EVERY restoration; M2; the reader mends on both branches
+- mender A DONE cd8c6342d; main (incl. 965/971/982) merged into sm-23-g locally (not pushed). DECIDED by me under 930: whoever SEES a limited letter whose file gave way, and brings it in, is refused and told what it is; it isn't kept, no arrival; who can't see it gets a document of their own (72kdx3). Worker on it (p19/b5-930), then merge mb, last short reading (mends + 11 time files)
+- mender B DONE c8de2928b; same agent now joins sm-23-g's guards into sm-b5-mb; then I merge mb into sm-23-g after the 930 worker
+- 03:24 ARCH IS NOW #18: session_018Bhceghb9Fx3DpE1TGq1aa (verified by the handoff on main). Assigned to me, beside 935 where they touch nothing of it, in this order at free places:
+  1 ncaq60bhb (kernel/authority + kernel/members, ui/feed, ui/projects; item 974; notices n7wcn40w6, n8dgbjncf with it)
+  2 nd7x99v6j (kernel/instance) ; nb711pwe9+n30sb1md6 (slice/action-keeping, one unit; s3 changes it too: base on s3) ; n24xd5k4h (slice/operations)
+  3 after slice/case-signing is on main: nq2tprmth (review-copies); n5d9tr7mw+n0tw934wq (docket-inbox, docket) one unit
+  4 njmnczmqp (renditions `unheaded`: goes with the screen where a case's documents are looked through; tell Arch if no built package is it)
+  also nv0f7djw4 (formats-pdf). Port #25 has nwf3867d3, ne4qycd8t, n58czv8kk
