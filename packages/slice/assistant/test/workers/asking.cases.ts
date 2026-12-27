@@ -20,8 +20,10 @@ import {
   quoteRun,
   type RunQuoted,
   type RunWait,
+  readRun,
   replyRuns,
   runOfRequest,
+  type StoppedBy,
   startRun,
   stopRun,
   type WaitAnswered,
@@ -392,20 +394,53 @@ export const Cases = casesObject({
     assert.deepEqual(await comes("provider_down", {}, false), { for: "paused" });
     assert.deepEqual(await comes("payer_not_agreed", { next }, true), { for: "payer", next });
     assert.deepEqual(await comes("recipient_not_told", { recipient }, true), { for: "recipient", recipient });
+    // It is kept of which account, and whose, and by which limit, and never how much that is.
+    const account = "AIACCT-tips" as AiAccountId;
+    const payer = { kind: "project", project: id(TIPS) as never } as const;
+    const limit = { covers: "all", counts: "calls", per: "day", most: 5 } as unknown as NonNullable<
+      ChooseDetail["limit"]
+    >;
     for (const code of ["limit_reached", "free_amount_used"] as const) {
-      assert.deepEqual(await comes(code, { until }, true), { for: "until", until });
-      assert.deepEqual(await comes(code, { until: null }, true), { why: "refused", code });
+      const by = { code, account, payer, limit: { covers: "all", counts: "calls", per: "day" } };
+      assert.deepEqual(await comes(code, { until, account, payer, limit }, true), { for: "until", until, by });
+      assert.deepEqual(await comes(code, { until: null, account, payer, limit }, true), { why: "refused", code, by });
     }
-    for (const code of ["room_taken", "keep_away_unreadable"] as const)
-      assert.deepEqual(await comes(code, {}, true), { for: "until", until: null });
+    const room = { code: "room_taken", account, payer: null, limit: null };
+    assert.deepEqual(await comes("room_taken", { account }, true), { for: "until", until: null, by: room });
+    assert.deepEqual(await comes("keep_away_unreadable", {}, true), { for: "until", until: null, by: null });
     assert.deepEqual(await comes("unattended_ruled_out", { ruledOut: [] }, false), { for: "member", ruledOut: [] });
     assert.deepEqual(await comes("unattended_ruled_out", { ruledOut: [] }, false, "standing"), {
       why: "refused",
       code: "unattended_ruled_out",
+      by: null,
     });
     await assert.rejects(comes("arguments_malformed", {}, true));
     for (const [code, becomes] of Object.entries(BECOMES) as [ChooseCode, string][])
-      if (becomes === "ends") assert.deepEqual(await comes(code, {}, true), { why: "refused", code });
+      if (becomes === "ends") assert.deepEqual(await comes(code, {}, true), { why: "refused", code, by: null });
+  },
+
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "a run's own member is told which account stopped it, and whose while they see that project": async (state, env) => {
+    const { w, running, kept, waits, own } = driver(state, env);
+    const run = await running({ over: { kind: "record", item: null } }, "bo");
+    const stopped = (project: string): StoppedBy => ({
+      ...{ code: "limit_reached", account: "AIACCT-of-it" as AiAccountId, limit: null },
+      payer: { kind: "project", project: id(project) as never },
+    });
+    const until = at(w.clock.now() + DAY);
+    const told = async (who: Who = "bo") => (await w.done(who, readRun, { run })).own?.state;
+    for (const project of [MINE, TIPS]) {
+      await waits(run, { for: "until", until, by: stopped(project) });
+      const by = { ...stopped(project), ...(project === MINE ? { payer: null } : {}) };
+      const state = await told();
+      assert.deepEqual(state?.state === "waiting" && state.wait, { for: "until", until, by });
+      own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "resumed" }));
+    }
+    const end = { why: "refused", code: "limit_reached" as never, by: stopped(MINE) } as const;
+    own.transact(null, (tx) => move(own, tx, kept(run).n, { event: "over", end }));
+    assert.deepEqual(kept(run).end?.end, end);
+    const over = await told();
+    assert.deepEqual(over?.state === "ended" && over.end, { ...end, by: { ...end.by, payer: null } });
   },
 
   "a run whose provider is down as it is asked for starts all the same, and its member is told so in the quote": async (
@@ -505,11 +540,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", stopRun, { run }), "run_closed");
 
     const left = await running({ over: TIPS_ITSELF }, "bo");
-    await waits(left, { for: "until", until: null });
+    await waits(left, { for: "until", until: null, by: null });
     own.transact(null, (tx) => accept(putWords(tx, kept(left), 1, "understood", "What the board paid")));
     w.here.projects.get(TIPS)?.joined.delete("bo");
     assert.equal(codeOf(await answers(left, { told: true }, "bo")), "run_closed");
-    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant" });
+    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant", by: null });
     assert.equal(w.credentials.runs.get(left)?.closed, true);
     assert.equal(wordsOf(own, kept(left), 1, "understood"), "What the board paid");
   },

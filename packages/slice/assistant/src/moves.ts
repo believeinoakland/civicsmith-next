@@ -208,7 +208,7 @@ function ended(state: State, tx: Transaction, run: Run, work: Work, end: C.RunEn
   const nth = Number(last?.last ?? 0) + 1;
   runIn(
     tx,
-    sql`UPDATE ${RUN} SET ended_at = ${now}, why = ${end.why}, bound = ${bound?.bound ?? null}, at_step = ${bound?.at ?? null}, code = ${end.why === "refused" ? end.code : null}, finished = ${run.run === null ? null : nth} WHERE n = ${run.n}`,
+    sql`UPDATE ${RUN} SET ended_at = ${now}, why = ${end.why}, bound = ${bound?.bound ?? null}, at_step = ${bound?.at ?? null}, code = ${end.why === "refused" ? end.code : null}, stopped_by = ${end.why === "refused" && end.by !== null ? written(end.by) : null}, finished = ${run.run === null ? null : nth} WHERE n = ${run.n}`,
   );
   answerOver(tx, run, work.answer, end, now);
   if (run.openedBy === "standing") {

@@ -60,6 +60,7 @@
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/intake-attestations": "workspace:*",

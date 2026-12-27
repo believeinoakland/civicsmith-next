@@ -62,7 +62,10 @@ const FORMS: { readonly [is in RunResult["is"]]: Schema } = {
     sentences: SENTENCES,
     asksBack: orNull(TEXT),
     offers: listOf(fields({ act: TEXT, on: orNull(fields({ kind: TEXT, id: TEXT })) })),
-    determinations: listOf(TEXT),
+    determinations: {
+      ...listOf(TEXT),
+      description: "The id of each determination you read that bears on what was asked. Say nothing of what it states.",
+    },
     suggests: SUGGESTS,
   }),
   draft: fields({ framings: listOf(fields({ words: TEXT, rests: RESTS })), suggests: SUGGESTS }),

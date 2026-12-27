@@ -243,7 +243,7 @@ export const Cases = casesObject({
     w.here.projects.get(TIPS)?.owners.delete("ann");
     w.clock.advance(HOUR + MINUTE);
     await w.settle();
-    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant" });
+    assert.deepEqual(kept(left).end?.end, { why: "refused", code: "not_joined_participant", by: null });
     assert.equal(kept(week).end, null);
     w.clock.advance(7 * DAY);
     await w.settle();
@@ -342,7 +342,7 @@ export const Cases = casesObject({
       assert.equal(measuredFalseAlarms(w.assistant)(second as never), null);
       w.paying.now.explores = "unattended_ruled_out";
       assert.deepEqual(await desk.next(held(second), did(looks, NOTES)), { halt: true });
-      assert.deepEqual(kept(second).end?.end, { why: "refused", code: "unattended_ruled_out" });
+      assert.deepEqual(kept(second).end?.end, { why: "refused", code: "unattended_ruled_out", by: null });
 
       const id1 = find?.find ?? "";
       assert.equal(await w.refused("dee", setFindAside, { find: "AFIND-1", why: null }), "find_absent");
@@ -474,7 +474,7 @@ export const Cases = casesObject({
     const off = await paused();
     w.paying.now.refuses = () => ({ code: "account_off" });
     await goesOn(off);
-    assert.deepEqual(kept(off).end?.end, { why: "refused", code: "account_off" });
+    assert.deepEqual(kept(off).end?.end, { why: "refused", code: "account_off", by: null });
 
     const moves = await paused();
     const payer = { kind: "member", member: actor("bo") } as const;

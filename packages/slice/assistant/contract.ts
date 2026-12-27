@@ -219,6 +219,7 @@ import type {
 } from "@civicsmith/kernel-store";
 import type { DraftId, Route, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
 import type {
+  AccountAbsent,
   AccountCode,
   AccountLine,
   AccountOwner,
@@ -641,15 +642,15 @@ export type RunConditions = {
   readonly credential: AiCredentialId;
 };
 
-/** What stood in the way as an account was chosen, as the refusal of `slice/ai-use` told it then: its code; the account;
- *  whose that is, who set what it serves and its limits, `null` where that is a project hidden from the member now; and
- *  the limit reached, without how much it is. With `limit_reached` no limit is the provider's own, which nobody here can
+/** What stood in the way as an account was chosen or was to pay for a call, as the refusal of `slice/ai-use` told it
+ *  then: its code; the account; whose that is, who set what it serves and its limits, `null` where that is a project
+ *  hidden from the member, now or then; and the limit reached, without how much it is. With `limit_reached` no limit is the provider's own, which nobody here can
  *  change. It is told to the run's own member alone. */
 // canon:7h7gk4 — When the AI can't go on
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:m8v6tg — A refusal never names a project the caller cannot see
 export type StoppedBy = {
-  readonly code: ChooseCode;
+  readonly code: ChooseCode | AccountAbsent | SecretUnreadable;
   readonly account: AiAccountId;
   readonly payer: AccountOwner | null;
   readonly limit: NonNullable<ChooseDetail["limit"]> | null;

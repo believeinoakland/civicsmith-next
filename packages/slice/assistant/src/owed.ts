@@ -247,6 +247,6 @@ async function takesUp(state: State, given: Run): Promise<boolean> {
   const taken = await state.given.agent.takeUp({ run, segment: stretch, bearer });
   if (taken.ok) mark("taken");
   else if (taken.code === "worker_absent")
-    return ends({ why: "refused", code: "assistant_unavailable" as string as ForeignCode });
+    return ends({ why: "refused", code: "assistant_unavailable" as string as ForeignCode, by: null });
   return false;
 }

@@ -3,6 +3,7 @@
 
 import type { Agent } from "@civicsmith/fleet-agent";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { accusingWords } from "@civicsmith/found-rule-questions";
 import { requestCapture } from "@civicsmith/intake-gathering";
 import {
   type AiCredentialId,
@@ -45,7 +46,7 @@ import {
   type UseHoldId,
 } from "@civicsmith/slice-ai-use";
 import { registerWorkProducts } from "@civicsmith/slice-bias";
-import { guidesInForce, openGuideProposals, proposeGuide } from "@civicsmith/slice-guides";
+import { guidesInForce, openGuideProposals, procedureGuides, proposeGuide } from "@civicsmith/slice-guides";
 import { rewordQuestion, surfaceQuestion } from "@civicsmith/slice-inquiry";
 import type { DraftField, ToolGiven, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, searchWeb, startRunWeb } from "@civicsmith/slice-run-web";
@@ -459,6 +460,7 @@ const NOTHING = { documents: [], things: [], work: [] } as const;
 const TOOLS: readonly ToolGiven[] = [
   {
     op: guidesInForce,
+    parts: null,
     use: "read",
     reads: (args: Json, answer: Json) => {
       const { document, words, held } = answer as { document?: string; words?: string; held?: string };
@@ -478,13 +480,23 @@ const TOOLS: readonly ToolGiven[] = [
     },
     proposes: null,
   },
-  { op: requestCapture, use: "capture", reads: null, proposes: null },
-  { op: searchWeb, use: "web", reads: null, proposes: null },
+  // Of one part alone.
+  {
+    op: procedureGuides,
+    parts: ["explain_rule"],
+    use: "read",
+    reads: () => ({ ...NOTHING, own: null, look: null }),
+    proposes: null,
+  },
+  { op: requestCapture, parts: null, use: "capture", reads: null, proposes: null },
+  { op: searchWeb, parts: null, use: "web", reads: null, proposes: null },
   {
     op: surfaceQuestion,
+    parts: null,
     use: "propose_question",
     reads: () => ({ ...NOTHING, own: null, look: null }),
     proposes: {
+      ofProject: null,
       made: (answer: Json) => (answer as { made: never }).made,
       names: (sent: Json) => ({ ...NOTHING, documents: [id((sent as { about: string }).about)] }),
       open: null,
@@ -492,9 +504,12 @@ const TOOLS: readonly ToolGiven[] = [
   },
   {
     op: proposeGuide,
+    parts: null,
     use: "propose_guide",
     reads: () => ({ ...NOTHING, own: null, look: null }),
     proposes: {
+      ofProject: (sent: Json, project: string | null) =>
+        "project" in (sent as object) ? { ...(sent as object), project } : sent,
       made: (answer: Json) => (answer as { made: never }).made,
       names: () => NOTHING,
       open: {
@@ -595,6 +610,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
     offers: [],
     explorers: (question) => now.explorers.get(question) ?? [],
     contacts: contactFinder(w.jurisdiction().view),
+    accuses: (words) => accusingWords(words, w.jurisdiction()),
     demandKinds: w.demandKnown,
     concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
     mayHandOver: async (_ctx, { id: request }) => !now.keptBack.has(request),

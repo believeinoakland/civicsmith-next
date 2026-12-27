@@ -115,7 +115,7 @@ export type ProposedAs =
  *  `parts` are those whose steps are offered it, `null` for every part that has its use: a tool is told to an AI at
  *  every call, so a part is given what it needs, and what all its tools tell stays under three quarters of what the
  *  part's usual tokens leave each of its usual calls (`PART_BOUNDS` of `fleet/agent`). The op that receives a run's
- *  work is always offered.
+ *  work is always offered, and so are those that such work alone allows (`WorkTaken`).
  *
  *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. The type ties the four together: an
  *  op that looks is given for a use that reads, one that proposes for a use that proposes or captures, and neither

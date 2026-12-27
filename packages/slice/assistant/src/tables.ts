@@ -33,12 +33,13 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
  *  by. `moved` is when it last moved. `cut_short` is 1 once it was ended as it was being opened, and 2 once the
  *  credential that had opened it is revoked too. `false_alarms` is what `Chosen.falseAlarms` said.
+ *  `stopped_by` is the account whose setting or limit ended it, as `StoppedBy`.
  *  `finished` numbers the runs in the order they ended. No word that was asked, read or answered stands here, nor an
  *  address. */
 export const RUN = table(
   "run",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, finished INTEGER UNIQUE, UNIQUE (member, shown))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, stopped_by TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, finished INTEGER UNIQUE, UNIQUE (member, shown))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item, n)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, n)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,

@@ -183,7 +183,7 @@ function understands(state: State, run: AtWork, said: unknown): ((tx: Transactio
   if (said === undefined) return nothing;
   if (typeof said !== "string") return null;
   const asked = typedIn(askedOf(state, run, run.work.answer)?.asked ?? null);
-  const withheld = checkJoiningWords(said, { read: readSoFar(state, run), asked });
+  const withheld = checkJoiningWords(said, { read: readSoFar(state, run), asked, accuses: state.given.accuses });
   return said.trim() === "" || withheld !== null
     ? nothing
     : (tx) => putWords(tx, run, run.work.answer, "understood", said);
@@ -227,8 +227,8 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
   const failed: Json[] = [];
   for (const one of given as readonly JsonValue[]) {
     if (!isObject(one) || typeof one.tool !== "string") return null;
-    const tool = toolNamed(tools, one.tool);
-    const takes = takesOf(state, run, one.tool, one.takes as JsonValue);
+    const tool = toolNamed(tools, one.tool) as Proposing | null;
+    const takes = tool === null ? null : takesOf(state, run, tool, one.tool, one.takes as JsonValue);
     if (tool === null || takes === null) return null;
     const why = wrongIn(takes, tool, against);
     if (why.length === 0) pass.push({ tool: one.tool, takes });
@@ -236,7 +236,16 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
   }
   return { pass, failed };
 }
-function takesOf(state: State, run: Run, tool: string, given: JsonValue | undefined): Json | null {
+/** What a tool is to take, by what the AI gave: which request it answers and which project it is of are the run's own,
+ *  whatever the AI says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function takesOf(
+  state: State,
+  run: Run,
+  { proposes: { ofProject } }: Proposing,
+  tool: string,
+  given: JsonValue | undefined,
+): Json | null {
   let takes: unknown = given;
   if (typeof given === "string")
     try {
@@ -246,7 +255,8 @@ function takesOf(state: State, run: Run, tool: string, given: JsonValue | undefi
     }
   if (!isObject(takes)) return null;
   const request = "request" in takes ? { request: receives(state, run, tool) ? run.request : null } : {};
-  return { ...(takes as Shape), ...request };
+  const own = { ...(takes as Shape), ...request };
+  return ofProject === null ? own : (ofProject(own, run.project) as Json);
 }
 
 /** Judges what was written: once by whoever wrote it, who is told what failed and why, and then as it stands. */
@@ -265,6 +275,7 @@ function composed(
     offers: given.offers.map((op) => describeOp(op).name),
     suggests: (address) => suggestedWhy(state, ctx, run, address),
     contacts: given.contacts,
+    accuses: given.accuses,
     draft: () => newDraftId(given.randomness),
   };
   const checked = checkAnswer(resultOf(run), answer, against);

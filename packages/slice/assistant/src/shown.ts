@@ -25,17 +25,32 @@ export const isHeld = async (state: State, run: Pick<Run, "project">): Promise<b
 const endTold = (end: C.RunEnd, { hidden }: Counted): C.RunEnd =>
   end.why === "bound" && end.bound !== null && hidden && countsWhatWasSeen(end.bound) ? { ...end, bound: null } : end;
 
-const waitTold = (state: State, run: Run, answer: number, wait: WaitKept): C.RunWait =>
-  wait.for === "login" ? { ...wait, address: wordsOf(state, run, answer, "address") ?? "" } : wait;
+/** An account that stopped a run, as its member is told it: whose it is only where they see that project now. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+const stoppedTold = (state: State, ctx: CallContext, by: C.StoppedBy | null): C.StoppedBy | null =>
+  by?.payer?.kind === "project" && overSeen(state, ctx, { kind: "project", item: by.payer.project }) === null
+    ? { ...by, payer: null }
+    : by;
+
+const waitTold = (state: State, ctx: CallContext, run: Run, answer: number, wait: WaitKept): C.RunWait =>
+  wait.for === "login"
+    ? { ...wait, address: wordsOf(state, run, answer, "address") ?? "" }
+    : wait.for === "until"
+      ? { ...wait, by: stoppedTold(state, ctx, wait.by) }
+      : wait;
 
 /** Where a run stands, in full, as its own member is told. */
-export function stateOf(state: State, run: Run, seen: Counted): C.AssistantRunState {
+export function stateOf(state: State, ctx: CallContext, run: Run, seen: Counted): C.AssistantRunState {
   const { end, work } = run;
-  if (end !== null) return { state: "ended", at: end.at, end: endTold(end.end, seen) };
+  if (end !== null) {
+    const told = endTold(end.end, seen);
+    const by = told.why === "refused" ? { by: stoppedTold(state, ctx, told.by) } : {};
+    return { state: "ended", at: end.at, end: { ...told, ...by } as C.RunEnd };
+  }
   const at = must(work === null ? refuse("absent") : accept(work), "a run that has not ended");
   if (at.state === "between") return { state: "between_readings", since: at.since };
   if (at.state === "waiting" && at.wait !== null)
-    return { state: "waiting", wait: waitTold(state, run, at.answer, at.wait), since: at.since };
+    return { state: "waiting", wait: waitTold(state, ctx, run, at.answer, at.wait), since: at.since };
   const step = must(at.stepName === null ? refuse("absent") : accept(at.stepName), "the step of a run at work");
   return { state: "working", step, pass: at.pass };
 }
@@ -63,7 +78,7 @@ export async function shownRun(
   const seen = counted(state, ctx, run, last?.answer ?? 1);
   const spent = spentBy(state, run, last?.answer ?? 1);
   const amount = (bound: Bound) => (countsWhatWasSeen(bound) ? seen.did[bound] : spent[bound]);
-  const full = stateOf(state, run, seen);
+  const full = stateOf(state, ctx, run, seen);
   const own = async (): Promise<C.RunOwn> => {
     const goes = last === undefined ? null : goesAt(last);
     return {

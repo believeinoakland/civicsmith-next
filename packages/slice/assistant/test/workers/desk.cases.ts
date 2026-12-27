@@ -52,7 +52,8 @@ export const Cases = casesObject({
     const look = await ordered(run, did(plan, PLAN));
     assert.equal(look.name, "look");
     assert.ok(
-      look.tools.some(({ name }) => name === READS) && !look.tools.some(({ name }) => name === "propose_guide"),
+      look.tools.some(({ name }) => name === READS) &&
+        !look.tools.some(({ name }) => ["propose_guide", "procedure_guides"].includes(name)),
     );
     assert.deepEqual(await ordered(run, did(plan, PLAN)), look);
     const about = { about: "https://port.example/annex", at: at(w.clock.now()) };
@@ -265,7 +266,10 @@ export const Cases = casesObject({
       const plan = await ordered(over);
       w.now.keptAway = { project: TIPS };
       assert.deepEqual(await desk.leave(held(over), { id: "call-9", step: plan.step, sends: 30 }), { halt: true });
-      assert.deepEqual([ends(over), w.paying.counted.length], [{ why: "refused", code: "material_kept_away" }, 0]);
+      assert.deepEqual(
+        [ends(over), w.paying.counted.length],
+        [{ why: "refused", code: "material_kept_away", by: null }, 0],
+      );
       assert.equal(own.rows(sql`SELECT n FROM ${WORK} WHERE n = ${kept(over).n}`).length, 0);
     },
 
@@ -558,6 +562,30 @@ export const Cases = casesObject({
       back.map(({ why }) => why),
       [["contact_given"], ["verdict_given"]],
     );
+  },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what is proposed is of the run's own project, or of none, whatever its AI says": async (state, env) => {
+    const { w, desk, begin, held, ordered, did } = driver(state, env);
+    await w.ready();
+    const sent: JsonValue[] = [];
+    w.now.door.set("propose_guide", (given) => {
+      sent.push((given as { project: JsonValue }).project);
+      return { made: { proposal: `WP-${sent.length}` } };
+    });
+    const other = {
+      ...GUIDE,
+      takes: JSON.stringify({ request: null, project: "PROJ-2026-bbbbbbbbbbbbbbbb", proposal: { guide: "minutes" } }),
+    };
+    for (const over of [
+      { kind: "project", item: id(TIPS) },
+      { kind: "record", item: null },
+    ] as const) {
+      const run = await begin({ over });
+      const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
+      await desk.next(held(run), did(compose, composed([], [other])));
+    }
+    assert.deepEqual(sent, [id(TIPS), null]);
   },
 
   // canon:hjk254 — The assistant never reads material under a keep-away limit

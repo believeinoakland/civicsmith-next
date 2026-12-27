@@ -90,6 +90,8 @@ export type Asks = {
   readonly named: AiId;
   readonly searches: "own" | "system" | "none";
   readonly room: Chosen["room"];
+  /** The account it was chosen on, and whose that is. */
+  readonly on: Pick<Chosen, "account" | "payer">;
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
 export type WaitKept =
@@ -102,7 +104,7 @@ const endOf = (row: Row): C.RunEnd =>
   (row.why === "bound"
     ? { why: "bound", bound: row.bound, at: row.at_step }
     : row.why === "refused"
-      ? { why: "refused", code: row.code }
+      ? { why: "refused", code: row.code, by: orNothing(row.stopped_by, readBack<C.StoppedBy>) }
       : { why: row.why }) as C.RunEnd;
 
 const ofNow = <T>(kept: T | null, is: (kept: T) => boolean): T | null => (kept !== null && is(kept) ? kept : null);
@@ -266,7 +268,7 @@ export function barred(
   run: Run,
 ): { readonly end: C.RunEnd } | { readonly wait: Extract<WaitKept, { readonly for: "until" }> } | null {
   const { given } = state;
-  const refused = (code: string) => ({ end: { why: "refused", code: code as ForeignCode } as const });
+  const refused = (code: string) => ({ end: { why: "refused", code: code as ForeignCode, by: null } as const });
   if (!given.activeMember(run.member ?? run.mintedBy)) return { end: { why: "credential_ended" } };
   if (run.project !== null && ctx !== null) {
     const position = given.position(ctx, run.project);
@@ -281,7 +283,7 @@ export function barred(
   const kept = given.materialForAi(run.project === null ? [] : [run.project]);
   if (kept.ok) return null;
   return kept.code === "keep_away_unready" || kept.code === "keep_away_unreadable"
-    ? { wait: { for: "until", until: null } }
+    ? { wait: { for: "until", until: null, by: null } }
     : refused(kept.code);
 }
 

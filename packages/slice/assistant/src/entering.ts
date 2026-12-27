@@ -2,13 +2,13 @@
 // whether the run goes on is judged anew, since anything may have changed while the worker was at its step.
 import type { Held } from "@civicsmith/fleet-agent";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { admitPackageCaller, type CallContext, type ForeignCode } from "@civicsmith/kernel-ops";
+import { admitPackageCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ChooseDetail } from "@civicsmith/slice-ai-use";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import { tellable } from "./asking.ts";
-import type { Held as Comes } from "./choosing.ts";
+import { type Held as Comes, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, dropUnsent, keepDrafts, settlesCheck } from "./composed.ts";
 import { move, type NotSo } from "./moves.ts";
 import { carryOn } from "./owed.ts";
@@ -176,9 +176,10 @@ export async function choosesAgain(
   why: { readonly code: "unattended_ruled_out" | "no_ai_offered" | "room_taken" } & Pick<ChooseDetail, "ruledOut">,
 ): Promise<void> {
   if (!run.work.chosenAgain) return beginsAgain(state, ctx, held, run, "chosen_again");
-  const { step } = run.work;
-  if (why.code === "room_taken") return comes(state, ctx, held, step, { wait: { for: "until", until: null } });
+  const { step, asks } = run.work;
+  const by = asks === null ? null : stoppedBy(why.code, asks.on);
+  if (why.code === "room_taken") return comes(state, ctx, held, step, { wait: { for: "until", until: null, by } });
   if (why.code === "unattended_ruled_out" && mayBeAttended(run))
     return comes(state, ctx, held, step, { wait: { for: "member", ruledOut: why.ruledOut ?? [] } });
-  return comes(state, ctx, held, step, { end: { why: "refused", code: why.code as string as ForeignCode } });
+  return comes(state, ctx, held, step, refusedEnd(why.code, by));
 }
