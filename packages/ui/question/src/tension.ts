@@ -22,8 +22,13 @@ import { marksKey, type Side, sidesOf } from "./targets.ts";
 
 type Marks = Answer<"marksOn">[number];
 type Mark = Marks["marks"][number];
-/** The question on whose page they stand, and how whoever reads it likes it. */
-type On = { readonly view: Parameters<typeof wentFrom>[0]; readonly question: string };
+/** The question on whose page they stand, how whoever reads it likes it, and what went from the thing itself, which is
+ *  said with what went from its marks, since one document may have taken both. */
+type On = {
+  readonly view: Parameters<typeof wentFrom>[0];
+  readonly question: string;
+  readonly went?: Parameters<typeof wentFrom>[2];
+};
 
 /** The marks that stand on one side of those asked of together, `null` where they aren't read. */
 function marksOf(
@@ -124,7 +129,7 @@ export function tensionsOn(
   name: string,
 ): View | null {
   const marks = side === null ? null : marksOf(shown, legs, side);
-  return marks === null ? null : allShown(on, [marks], name);
+  return allShown(on, marks === null ? [] : [marks], name);
 }
 /** All that is marked beside one thing that is asked of as several sides, such as a project's conclusion and the claim it
  *  took over, each contradiction once. `asked` are the sides that `read` answers, in their order. */
@@ -145,13 +150,9 @@ export const marksBeside = (
   );
 /** The marks, and that something they were made by went, which stands though it took the last of them. */
 // canon:tnxf4b — The removal of cited material is never silent
-function allShown({ view, question }: On, all: readonly Marks[], name: string): View | null {
+function allShown({ view, question, went: own = [] }: On, all: readonly Marks[], name: string): View | null {
   const marks = new Map(all.flatMap((one) => one.marks.map((mark) => [String(mark.candidate), mark] as const)));
-  const went = wentFrom(
-    view,
-    question,
-    all.flatMap(({ removed }) => removed ?? []),
-  );
+  const went = wentFrom(view, question, [...own, ...all.flatMap(({ removed }) => removed ?? [])]);
   if (marks.size === 0) return went;
   return layout(
     "stack",

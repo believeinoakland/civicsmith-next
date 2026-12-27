@@ -27,7 +27,7 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { byWhom, joined, line, sentences, space, untold, valueIn, wentFrom } from "./parts.ts";
+import { byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Strength, shownOf } from "./seen.ts";
 import { AXES, type Axis, effectShown, readingOn, strengthHere, structureStated } from "./strength.ts";
 import { type Leg, saidOf, sideOf } from "./targets.ts";
@@ -189,7 +189,6 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
     says: layout(
       "stack",
       ...notes.map((note) => layout("small", note)),
-      wentFrom(view, question.question, went),
       leg.note === null
         ? null
         : layout(
@@ -204,7 +203,7 @@ function legRow(view: QuestionView, question: Question, shown: Shown, legs: read
       ...leg.conditions.map(({ what, since }) =>
         changed(codeWord("question-reading", what), since === null ? null : moment(since)),
       ),
-      tensionsOn({ view, question: question.question }, shown, legs, sideOf(leg), leg.leg),
+      tensionsOn({ view, question: question.question, went }, shown, legs, sideOf(leg), leg.leg),
       ungraded ? layout("small", strong(said("screen.question.carries-nothing"))) : null,
       letters === null || ungraded || leg.hunch ? null : layout("small", fallsWithout(leg, shown)),
       inside.length === 0 ? null : fold(`carries-${leg.leg}`, "screen.question.what-it-carries", list(inside)),

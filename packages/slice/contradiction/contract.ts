@@ -151,8 +151,9 @@ import { startContradiction as startContradictionImpl } from "./src/start.ts";
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const CONTRADICTION_PACKAGE: PackageDeclaration<MeaningScope> = CONTRADICTION_PACKAGEImpl;
 /** What this package's rows name, for an export. What is kept of a candidate, and which questions are still to be
- *  handed back, go with a copy of either kind, the run it came from to administrators only; the feed below, how far
- *  others were read and what is still to be removed never leave. None is a source's. */
+ *  handed back, go with a copy of either kind; the run it came from, and what is told where a document that is gone took
+ *  a conflict, to administrators only; the feed below, how far others were read and what is still to be removed never
+ *  leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CONTRADICTION_READINGS: OwnerReadings = CONTRADICTION_READINGSImpl;
 

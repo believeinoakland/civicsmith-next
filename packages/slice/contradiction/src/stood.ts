@@ -4,7 +4,7 @@
 // after, which `leftBy` makes alike. It is never which conflict, nor what the other side said.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
@@ -56,7 +56,11 @@ const nameOf = (side: C.Side): string => nameText(named(side) as C.SideNamed);
 /** What a call had of a conflict on one of its sides, by which of its questions it sees, the last first. */
 // canon:m3nb22 — A count is a disclosure
 function viewsOf(state: ContradictionState, one: Candidate, name: C.SideName): readonly Seen[] {
-  const taken = state.rows(sql`SELECT question FROM ${TAKEN} WHERE candidate = ${one.id} ORDER BY n DESC`);
+  const whole = Eyes.whole(state);
+  // One that is neither open nor concluded decides nothing for who sees it (`takenUpAs`).
+  const taken = state
+    .rows(sql`SELECT question FROM ${TAKEN} WHERE candidate = ${one.id} ORDER BY n DESC`)
+    .filter((row) => ["open", "concluded"].includes(String(whole.question(String(row.question))?.state)));
   const joins = thingOf(one.a) !== thingOf(one.b);
   const later = new Set<string>();
   return [...taken.map((row) => String(row.question)), null].map((question) => {
@@ -67,6 +71,12 @@ function viewsOf(state: ContradictionState, one: Candidate, name: C.SideName): r
   });
 }
 
+/** Whether a document that the table of an amount was declared from stands. */
+const isStated = (state: ContradictionState, { data_table: table }: Row): boolean =>
+  table != null &&
+  state.given
+    .tables(null, String(table) as never)
+    .some(({ passage }) => heldAndVisible(state.given.record, state.given.whole(), idOf(passage.document)).ok);
 /** What a conflict leaves on each side of it that stands, a document that it was in being gone; nothing where none is,
  *  or something that it stood on was purged. Of several gone it went with the first. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -89,8 +99,11 @@ function leftBy(state: ContradictionState, one: Candidate): readonly Stood[] {
   const seenBy = [...new Set(things.flatMap((each) => textOrNull(each) ?? []))].filter((id) => id !== went.document);
   const isTabled = rows.some((row) => row.data_table !== null);
   return rows.flatMap((row): readonly Stood[] => {
-    const document = textOrNull(row.document);
-    if (document !== null && expungedAt(record, idOf(document)) !== null) return [];
+    const own = textOrNull(row.document);
+    const isOwnGone = own !== null && expungedAt(record, idOf(own)) !== null;
+    // An amount stands by another document of its table, and then goes with none.
+    if (isOwnGone && !isStated(state, row)) return [];
+    const document = isOwnGone ? null : own;
     const name = row.side === "b" ? "b" : "a";
     const views = viewsOf(state, one, name);
     if (!views.some(({ marks, walks }) => marks || walks)) return [];
@@ -187,13 +200,18 @@ function standsAgain(eyes: Eyes, { side, other }: Stood): boolean {
     });
 }
 
+/** Whether the call sees the side; or, of an amount or a rule that its owner answers no more, the letter that it went
+ *  with a file of, which nothing but this row tells now. */
+const seesSide = (eyes: Eyes, { side, goesWith, at }: Stood): boolean =>
+  eyes.sees(side) || (!eyes.whole.sees(side) && isGone(eyes.state, goesWith, at) && eyes.thing(goesWith));
+
 /** What the call is told of one: what it could see as it went, had there and may see now. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
 function toldOf(eyes: Eyes, stood: Stood, as: Told): readonly RemovedNote[] {
   const { store, record } = eyes.state.given;
-  if (!eyes.isToldAll || !eyes.sees(stood.side)) return [];
+  if (!eyes.isToldAll || !seesSide(eyes, stood)) return [];
   const had = stood.views.find(({ question }) => question === null || eyes.thing(question));
   if (had?.[as] !== true || !stood.projects.every((project) => eyes.reads(project))) return [];
   if (standsAgain(eyes, stood)) return [];
@@ -210,7 +228,7 @@ function toldOf(eyes: Eyes, stood: Stood, as: Told): readonly RemovedNote[] {
 }
 
 /** Whether what is beside a side is beside what is asked of, as `sidedBy`, `amountsOn` and `lostOn` tell it. */
-function isBeside(eyes: Eyes, { side, at }: Stood, asked: C.SideRestedOn, amounts: boolean): boolean {
+function isBeside(eyes: Eyes, { side, goesWith, at }: Stood, asked: C.SideRestedOn, amounts: boolean): boolean {
   if ("rule" in asked && asked.rule.portion === null) return "rule" in side && side.rule.norm === asked.rule.norm;
   const one = asked as C.Side;
   if (nameOf(one) === nameOf(side)) return true;
@@ -227,7 +245,7 @@ function isBeside(eyes: Eyes, { side, at }: Stood, asked: C.SideRestedOn, amount
   if ("amount" in side ? eyes.restsOn(one, side) : eyes.isWithin(side, one)) return true;
   // Two that went with one file of a letter may have overlapped.
   const isLetters = isGone(state, document, at) && whole.placeOf(one) === null;
-  return isLetters && whole.documentOf(side) === document && !whole.isHeld(side);
+  return isLetters && goesWith === document && !whole.isHeld(side);
 }
 
 /** What the call is told went from beside a side with a document that is gone, `here` being what still waits. With

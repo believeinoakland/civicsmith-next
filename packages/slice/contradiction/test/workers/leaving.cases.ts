@@ -467,6 +467,70 @@ export const Cases = casesObject({
       assert.deepEqual(await told("ann"), nothing);
     },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what a gone document took is told where an amount stands by another, and where a letter's file gives way since":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { one, other } = await w.apart();
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const walked = async (node: string) =>
+        relationshipsRemoved(dimensionsReader(w.dimensions), await w.as("ann"), C.CONTRADICTION_PACKAGE.name, {
+          node: id(node),
+          kinds: null,
+        });
+      const beside = async (side: C.SideAsked) =>
+        C.tensionsOn(w.contradictions, await w.as("ann"), [side as never])[0]?.removed ?? [];
+      const expunged = async (document: string) => {
+        await w.done("ann", expungeDocument, { document, ground: CONFIDENTIAL, reason: "It is of her health." });
+        return [{ went: "document", document, on: at(w.clock.now()).slice(0, 10) }];
+      };
+      /** Asks at once, while a hold keeps the rows, and once they are gone. */
+      const always = async (read: () => Promise<unknown>, is: unknown) => {
+        assert.deepEqual(await read(), is);
+        w.here.hold = true;
+        await w.settle();
+        assert.deepEqual(await read(), is);
+        w.here.hold = false;
+        await w.pass(2 * DAY);
+        assert.deepEqual(await read(), is);
+      };
+
+      const [table, binding] = [sha256("the table"), sha256("its binding")];
+      const [report, copy] = [await w.read("Marsh & Sons,90000\n"), await w.read("Marsh & Sons,90000, again\n")];
+      const declared = { extent: PARA(0), at: at(w.clock.now()) };
+      w.here.tables.set(
+        table,
+        [report, copy].map((document) => ({ document, ...declared })),
+      );
+      const source = { tableRow: { table, row: "1", binding } };
+      const amount = await w.paid(report, "$90,000", town, firm, { source });
+      await w.flag(one.side, { amount });
+      const byReport = await expunged(report);
+      const both = async () => [await beside(one.side), await walked(one.question), await walked(amount)];
+      await always(both, [byReport, byReport, byReport]);
+      // Raised again, it stands, so nothing of it went.
+      await w.flag(one.side, { amount });
+      assert.deepEqual(await both(), [[], [], []]);
+
+      const { letter, gives } = await sent(w, "It paid 80,000 dollars.");
+      const cited = await w.passage(letter, 1);
+      const place = { source: { passage: { document: letter, extent: PARA(1) } } };
+      const paid = await w.paid(letter, "$80,000", town, firm, place);
+      const draft = await w.read("It paid 70,000 dollars.\n");
+      const note = await w.read("It paid 60,000 dollars.\n");
+      await w.flag(cited, await w.passage(draft));
+      await w.flag({ amount: paid }, await w.passage(note));
+      const [byDraft, byNote] = [await expunged(draft), await expunged(note)];
+      const went = [...byDraft, ...byNote].sort((a, b) => (a.document < b.document ? -1 : 1));
+      const its = async () => [await beside(cited), await walked(paid)];
+      await always(its, [went, byNote]);
+      await gives();
+      await always(its, [went, byNote]);
+      assert.deepEqual(w.keeps(cited.passage.address), []);
+      assert.deepEqual(await beside(other.side), []);
+    },
+
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
   // canon:tnxf4b — The removal of cited material is never silent
