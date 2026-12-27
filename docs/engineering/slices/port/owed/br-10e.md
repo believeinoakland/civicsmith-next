@@ -21,7 +21,9 @@ Unit 10e of [`screens-answers.md`](../../contracts/screens-answers.md) §8: `ui/
 
 ## Must act
 
-- `ui/question`, `ui/document`, `ui/subjects` * -> none: the comments say where each leads.
+- `ui/question` * -> none: its comment says that it leads to Matter.
+- `ui/document` * -> none: its comment says that it leads to Matter.
+- `ui/subjects` * -> none: its comment says that it leads to Matter.
 
 ## Where it stands (27 December 2026)
 
