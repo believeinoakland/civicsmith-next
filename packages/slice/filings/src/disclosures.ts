@@ -57,7 +57,7 @@ export function disclosedBy(eyes: Eyes, action: string | null, rests: readonly R
 }
 export const disclosuresFor: typeof C.disclosuresFor = (handle, ctx, action, rests) => {
   const state = State.of(handle);
-  const eyes = action === null ? Eyes.onTemplates(state, ctx) : Eyes.on(state, ctx, action);
+  const eyes = action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, action);
   if (eyes === null) return { discloses: [], withheld: true };
   return { discloses: disclosedBy(eyes, action, rests), withheld: eyes.withheld };
 };

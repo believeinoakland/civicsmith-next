@@ -5,7 +5,6 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ActionKind } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
-import type { EvidenceStated } from "./profile.ts";
 import { asJson, fingerprintOf } from "./values.ts";
 
 /** A review as a profile states it. */
@@ -39,15 +38,11 @@ type TemplateStated = {
 type KindStated = {
   readonly kind: string;
   readonly label?: string;
-  readonly venue?: { readonly how?: string; readonly facts?: readonly { readonly value: string }[] };
-  readonly evidence?: EvidenceStated;
-  /** What the profile advises of a kind of the second tier. */
-  readonly advisory?: string;
+  readonly venue?: { readonly how?: string };
   readonly templates?: readonly TemplateStated[];
   readonly template?: TemplateStated;
 };
-export const kindsIn = (view: View): readonly KindStated[] =>
-  (view.action_kinds ?? []) as unknown as readonly KindStated[];
+const kindsIn = (view: View): readonly KindStated[] => (view.action_kinds ?? []) as unknown as readonly KindStated[];
 
 /** A starter template, in the one version its profile holds now. */
 export type Starter = {

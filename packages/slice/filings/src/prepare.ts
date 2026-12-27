@@ -6,21 +6,21 @@ import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import type { Wording } from "@civicsmith/slice-action";
 import { type ClockId, clockOf } from "@civicsmith/slice-action-dates";
+import { versionToUse } from "@civicsmith/slice-filing-templates";
 import type * as C from "../contract.ts";
 import { basisNow, mayPrepare } from "./basis.ts";
 import { blanksGiven, claimsRead, givenSeen, type PassageGiven, passagesGiven } from "./blanks.ts";
 import { bareWords, parted } from "./cutting.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import type { ClaimsRead } from "./given.ts";
-import { documentsIn, fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
-import { Library } from "./library.ts";
+import { documentsIn, fillsHeld, passagesIn, type TextHeld, type VersionHeld } from "./held.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
 import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { blanksRefused, templateNamed, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, wordsOf } from "./values.ts";
+import { blanksRefused, templateNamed, wordingOf } from "./wording.ts";
 import { type BlankKept, keepVersion, makeText, type PassageKept, type VersionKept } from "./write.ts";
 
 const WORDS = { most: FILINGS_MAX.words, in: "bytes" } as const;
@@ -41,16 +41,14 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
     const own = wordingOf(words, "words", WORDS);
     return own.ok ? accept({ words: own.value as Wording, template: null, starterBorn: false }) : own;
   }
-  const library = new Library(state);
-  const found = library.version(words.template, words.version);
-  if (found === null) return refuse("template_unknown", templateNamed(words.template));
-  const { of, version } = found;
-  const refused = library.refusedFor(of, version, { use: "send", kind: action.kind, purpose: purpose.for });
-  if (refused !== null) return refuse(refused, templateNamed(words.template));
-  const drafted = version.held === null ? null : (said(state, version.held.act, "words")?.drafted ?? null);
+  const asked = { use: "send", kind: action.kind, purpose: purpose.for } as const;
+  const found = versionToUse(state.given.templates, words.template, words.version, asked);
+  if (!found.ok) return refuse("template_unknown", templateNamed(words.template));
+  const { named, drafted, starterBorn, refusedFor } = found.value;
+  if (refusedFor !== null) return refuse(refusedFor, templateNamed(words.template));
   return accept({
-    words: { words: spelled(version.words ?? ""), drafted } as Wording,
-    ...{ template: version.named, starterBorn: library.starterBorn(version.named) },
+    words: { words: spelled(found.value.words ?? ""), drafted } as Wording,
+    ...{ template: named, starterBorn },
   });
 }
 /** What fills the blanks that stand in the words: the member's own words, else what the record gives. A value that the
