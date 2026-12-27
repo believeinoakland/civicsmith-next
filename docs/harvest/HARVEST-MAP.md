@@ -1887,6 +1887,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1020** [What the evidence shows of a rule is worked out by fixed steps, and is not known wherever a word of a passage isn't](rulings/1020.md). 27 December, a session, under Bob's delegation
 - **1021** [Every answer of the substrate says when something it rests on went with a letter's old file](rulings/1021.md). 27 December, a session, under Bob's delegation
 - **1022** [A PDF is redacted with its objects read as they are asked for, and what is held of it has a bound](rulings/1022.md). 27 December, a session, under Bob's delegation
+- **1023** [A case is silent about a rule only where something that counts for its own project, and can't be published, matters to the outcome](rulings/1023.md). 27 December, a session, under Bob's delegation; `qkm4h3vs8` and `qfyvrj1mv` are open
 
 ### Leaning, not yet firm
 
