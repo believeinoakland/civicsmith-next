@@ -388,10 +388,7 @@ export function movedIn(
     runIn(tx, sql`DELETE FROM ${WORK} WHERE run = ${run.run}`);
     // Up to which row it had compared a file is a digest of that row, which may be expunged since.
     // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-    runIn(
-      tx,
-      sql`UPDATE ${RUN_FILES[kind]} SET compared_to = NULL WHERE run = ${run.run} AND compared_to IS NOT NULL`,
-    );
+    runIn(tx, sql`UPDATE ${RUN_FILES[kind]} SET compared_to = NULL WHERE run = ${run.run} AND compared_to IS NOT NULL`);
   } else {
     // A file done with leaves nothing for the next, and neither does one that begins anew.
     const isFresh = move.anew || move.nextFile;

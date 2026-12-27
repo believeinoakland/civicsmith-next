@@ -418,9 +418,10 @@ const plainId = (from: C.FileReadFrom) => `file_${sameAs(from)}` as C.SourceFile
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 const hiddenId = (state: State, register: string, from: C.FileReadFrom) =>
   `file_${hiddenBy(barKey(state, register) ?? state.secret(), "same", sameAs(from))}` as C.SourceFileId;
-/** The id a file is held by, or, of one that nothing holds, one that tells nothing of its bytes. */
+/** The id a file is held by, or, of one that nothing holds, one that tells nothing of its bytes: it is drawn, since it is
+ *  asked for within the commit of an expunging, where no secret can be drawn that isn't yet (`State.secret`). */
 export const idOf = (state: State, register: string, part: string, from: C.FileReadFrom): C.SourceFileId =>
-  fileHeld(state, register, part, from)?.file ?? hiddenId(state, register, from);
+  fileHeld(state, register, part, from)?.file ?? (`file_${state.drawn().slice(0, 24)}` as C.SourceFileId);
 
 /** A file of a register as a reading knows it, as a call is told it now: as it is held, or, before it is, as it would be,
  *  by an id that names no file yet. */

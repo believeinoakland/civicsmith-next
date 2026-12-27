@@ -85,9 +85,9 @@ function filesRead(state: State, id: string) {
   const rows = state.rows(
     sql`SELECT DISTINCT r.run, r.began FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run WHERE r.owner = ${id} AND f.got IS NOT NULL ORDER BY r.began DESC, r.run DESC LIMIT ${FILES_LOOKED}`,
   );
-  return rows.flatMap(({ run }) => runOf(state, "reading", String(run))?.files ?? []).filter(
-    ({ got, gone }) => (got ?? gone) !== null,
-  );
+  return rows
+    .flatMap(({ run }) => runOf(state, "reading", String(run))?.files ?? [])
+    .filter(({ got, gone }) => (got ?? gone) !== null);
 }
 /** Which period a member had been shown last that the file of a part says of itself. */
 function lastShown(state: State, id: string, part: string): FileCovers | null {

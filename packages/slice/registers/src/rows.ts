@@ -10,7 +10,7 @@ import { type EntityId, entityByIdentifier } from "@civicsmith/substrate-entitie
 import type * as C from "../contract.ts";
 import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { cellShown } from "./cells.ts";
-import { idOf, type FileRow, fileAt, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
+import { type FileRow, fileAt, idOf, nameFile, sourceOf, tellFile, worldOf } from "./files.ts";
 import type { CellOf } from "./filter.ts";
 import { type History, historyOf, type Run, type World } from "./history.ts";
 import { rowsKept } from "./kept.ts";
