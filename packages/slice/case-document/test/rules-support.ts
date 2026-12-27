@@ -11,7 +11,7 @@ const read = (document: Sha256Hex, words: string, text: WordsRead["text"] = "own
   words,
   text,
 });
-const laid = { day: null, votes: null, elsewhere: [], through: null } as const;
+const laid = { day: null, votes: null, elsewhere: [], through: null, sums: null } as const;
 const of = (document: Sha256Hex, as: string) =>
   ({ document, as, marks: [], copy: "B", had: "otherwise", dated: null }) as const;
 const reads = (question: string, over: Partial<QuestionRead>): QuestionRead => ({
@@ -82,6 +82,13 @@ export const told = (
             shows: read(CONTRACT, "not to exceed $72,000"),
             elsewhere: [read(CONTRACT, "a total of $72,000", "machine")],
             through: "part",
+            sums: {
+              each: [
+                { read: read(CONTRACT, "$72,000"), said: null },
+                { read: read(CONTRACT, "$90,000"), said: "The price of another contract" },
+              ],
+              through: "part",
+            },
           },
           { ...laid, laid: "laid-2", of: of(MINUTES, "report"), shows: read(MINUTES, "some $70,000") },
         ],

@@ -165,11 +165,12 @@ const readIn = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] =>
   passagesOf(rule).filter(({ text }) => text !== "machine");
 const passagesOf = (rule: OutcomeTold): readonly WordsRead<Sha256Hex>[] => [
   ...rule.answers.flatMap(({ laid, looks, keeper }) => [
-    ...[...laid, ...keeper].flatMap(({ of, shows, day, votes, elsewhere }) => [
+    ...[...laid, ...keeper].flatMap(({ of, shows, day, votes, elsewhere, sums }) => [
       shows,
       ...(day === null ? [] : [day]),
       ...(votes === null ? [] : [votes.inFavor, votes.against, ...(votes.present === null ? [] : [votes.present])]),
       ...elsewhere,
+      ...(sums === null ? [] : sums.each.map(({ read }) => read)),
       ...of.marks,
     ]),
     ...looks.flatMap(({ listed, held, terms }) => [

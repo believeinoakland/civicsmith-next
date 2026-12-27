@@ -1,27 +1,23 @@
 # The discussion session: handoff
 
-As of 27 December 2026, 07:25 UTC, for **Arch #19**, from **Arch #18** (`session_018Bhceghb9Fx3DpE1TGq1aa`). **Bob is away** since 05:19 UTC. `main` holds every pull request up to 1027, and 1033 to 1036, but 1014. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md).
+As of 27 December 2026, 09:35 UTC, for **Arch #20**, from **Arch #19** (`session_018BhceeGP2Sd29aP4oaY5Tx`). **Bob is away** since 05:19 UTC. `main` holds every pull request up to 1051 but 1014, and 1055. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); how the port builds and lands, in [`HANDOFF.md`](HANDOFF.md).
 
 ## The sessions
 
 Arch alone watches them. Bob, 27 December, going away: "Tell all development sessions to continue development. But its essential that the watch when their context gets to 50% or above. When it does they can refresh themselves and cleanly close out the work their doing so that the refreshed session can continue." So `get_session` on each about once an hour (`send_later`): one Port and one Port B at work, none past 50% without closing, none idle.
 
 - **Port #27** (`session_018Bhced4gYCXcEAFj7r1ePD`), the main chain, in Bob's order:
-  1. **The evidence decides** ([`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): nine of its eleven jobs, with jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) in them. 3a has landed (1026); 1a is 1028. New packages: `found/rule-questions` (`v0b54y`), `slice/norm-answers` (`twrmqr`). It knows what items [1010](rulings/1010.md) and [1014](rulings/1014.md) ask of 3b-4 and job 8.
+  1. **The evidence decides** ([`civicsmith-states-breach.md`](../engineering/slices/port/owed/civicsmith-states-breach.md), items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the jobs in [`HANDOFF.md`](HANDOFF.md) and in the contracts on `claude/br-6`, `br-7`, `br-8`. On `main`: `found/rule-questions`, `slice/filing-templates`, the lists of rule questions, what a case states of a rule and its evidence, the docket's finding of who responds. Under way: 1052 (4b), 1056 (3b-2), 6a, `slice/norm-answers` (3b-1). It tells Arch when 3b-3 is about to land; pass that on to Port B.
   2. Then `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, the assistant (`claude/six-assistant`), last the installer.
-  3. Also its: six packages of pages that hand on the note that something went; with the assistant `nwf3867d3`, `ne4qycd8t`, `n58czv8kk`; `nch41e74t` (`slice/registers`). The dozen rule lists on `claude/br-lists` are drafts that nobody has checked.
-- **Port #26** (`session_018BhcegpRA9n3KSAxbGLuaL`) finishes 1028, `br-3b`, `br-4b` and `br-8`, and stops.
-- **Port B #6** (`session_018BhcedioVDbsu6ue5ZyAux`), the repairs; it starts Port B #7 at about half its context, soon:
-  1. The two cuts: `slice/determinations` into `slice/breach-effects` (1032, `f2sm77`), and `slice/case-checks` into `slice/case-check-forms` (1030, `k4c3mz`). Both drafts, being read blind; the main chain waits for them.
-  2. 1029, the last silences (`ncxgxxaj9`, `neg6msza3`); 1031, `nkt2rzrjt`, a small PDF that ends the redaction.
-  3. **Next:** jobs 1 and 2 of `repeated-reads.md` (`kernel/store`, `kernel/ops`, one pull request), by the interface at the end of §4 of `determinations-answers.md` on `claude/br-3b`.
-  4. Then `nka772ee5` (`found/images`), what was read from expunged documents (`nedtcxjvg`, with `n07cr9b1j`), closed days (`nnnrew9xp`), `nv0f7djw4`, and what else its handover names. `app/plane` calls `registerSentLetters` last of all, alone, once 1029 and `ntxpxn199` are in.
+  3. Also its: "removed" in `slice/action`, `action-dates` and `action-keeping` (`n58w9e95y`, `nv6r4x9fw`), within 8a; the words "followed" in the list of accusing words, and `nj1f83zzg` (`found/jurisdictions`); the use of a page's legibility in `slice/filings` (`nf5h9r8w4`), within 9b; with the assistant `nwf3867d3`, `ne4qycd8t`, `n58czv8kk`; `nch41e74t` (`slice/registers`). `slice/docket` stood at 100,660 bytes: whoever opens it shortens its comments first.
+- **Port B #7** (`session_018BhcediBXqcp8mCLnGqNv5`), the repairs, in this order: 1053 (`nedtcxjvg`, `n07cr9b1j`) and 1054 (`njx2k57rv`); the six page packages that hand on the note that something went (`ui/subjects`, `document`, `projects`, `find`, `settings`, `entry`); `nd0ykg5xg` (`slice/renditions`); `nf5h9r8w4` (`intake/text` alone). `app/plane` calls `registerSentLetters` last of all, alone (`n3127b7gv`), once 8a and the six page packages are in. `nnnrew9xp` waits for Bob (`qanphsb1e`).
+- **Nobody's yet:** `n7jbxzpjs` (with 1014, after unit 6), `nw7g5vgd9` (after the assistant). Port #26 and Port B #6 have stopped.
 
 **After the main chain, before the trial installation** (Bob, item [954](rulings/954.md)): [like cases](../engineering/slices/port/owed/like-cases.md), six units, with `nv1kw2js3` in unit 6 (a published list of private persons by race covers who they are, item [984](rulings/984.md)), and [what a government is held to](../engineering/slices/port/owed/held-to.md).
 
 **The order of merges is Arch's.** What is ready goes; the main chain before a repair. **Before a pull request with code merges,** whoever lands it looks whether code has come onto `main` since its `ci` ran; if so, `main` is taken in, `ci` runs once more, and only then is auto-merge turned on (item [1005](rulings/1005.md)).
 
-**1014 waits for Bob's own word:** the permission check refused its merge. Its last commit is read without fault, and `main` is taken in. Nobody merges it for him.
+**1014 waits for Bob's own word:** the permission check refused its merge. Its last commit is read without fault, but it conflicts with `main` in the contract of `slice/case-checks` since 1030: that is mended once he has spoken. Nobody merges it for him, and nothing waits for it.
 
 **Canon folds are asked of Arch,** and a new package needs its entry before `ci` passes. After a fold that retitles, whoever changes a package runs `canon package-keys` on it (`slice/determinations`, `slice/success-records` and `ui/ai` are out of date). A flaw notice stands on its first package alone: tell the others.
 
@@ -36,15 +32,15 @@ Arch alone watches them. Bob, 27 December, going away: "Tell all development ses
 ## To do first
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers.
-2. One short message to Port #27 and to Port B #6 (or #7): you have taken over, and the next free item. Then the hourly look (above).
-3. Number what the ports have merged since 1026. **Next free item: 1015.** The index of §6 says which item is which pull request; say which number you mean.
-4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December.
+2. One short message to Port #27 and to Port B #7 (or their successors): you have taken over, and the next free item. Then the hourly look (above).
+3. Number what the ports have merged since 1051 (1045 isn't numbered yet; 1055 is a recording). **Next free item: 1033.** The index of §6 says which item is which pull request; say which number you mean.
+4. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to 05:10:51 UTC on 27 December; none since, at 09:18.
 
 A fresh worker makes each recording. Its pull request subscribes this session: end that at once with `unsubscribe_pr_activity`. A worker's worktree under `.claude/worktrees` is taken away once its branch is on `main`. The old repository is cloned at `/home/user/neobobkrause/civicsmith-copy` by `add_repo` (read), for the maps.
 
 ## Folds
 
-Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** the folds of items 995, 1004, 1010 and 1014; `xr88q9` and `ej45e4`, built in filings, until `app/plane` calls `registerSentLetters`; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
+Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `counsel-packets`, `plans`, `plan-replies`, `assistant` and the installer. **Waiting for their code:** the folds of items 995, 1010, 1014, 1015, 1017, 1018 and 1023, as far as their units aren't in; `xr88q9` and `ej45e4`, built in filings, until `app/plane` calls `registerSentLetters`; `thntxt`, with the assistant; item 973's and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** `1zf3sf`'s acts, with `ui/wizards` (item [972](rulings/972.md)).
 
 **To make one:** a worker makes it from the family's page under `port/owed/`. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` where a list is out of date; `canon applied <question> <change> --as architect`.
 
@@ -67,10 +63,17 @@ Every contract is folded; waves 1 to 14 are complete. Without code on `main`: `c
 | `qxq2d4wdk` | `vs0tsj` | An act undone by the office is a cure | Yes (item [1014](rulings/1014.md), `csy192gka`) | Its own |
 | `qhkday6kv` | `c6wr2r` | The founder can be voted out as an administrator | Yes (item [1001](rulings/1001.md), `csxebj54w`) | Its own |
 | `q3gmgt43r` | `yf9zdg` | Whoever is voted on erases the reason meanwhile | No | Agreed |
+| `qk0wcfwf2` | `kjhgd2` | A new edition itself says that a rule's outcome changed since the last | Yes | Agreed |
+| `qfa275cgc` | `c02xkd` | A member's own words that a rule *was* followed are refused too | Yes (item [1018](rulings/1018.md)) | Agreed |
+| `qr4zaw5t4` | `c02xkd` | What a letter says where the law sets a day and no outcome can be stated yet | Facts, rule and demand, under a heading of Civicsmith's | Agreed |
+| `qaybmzecf` | `v2vz12` | A letter told a breach, and the evidence later shows none: must the team write again | No, it is shown | Agreed |
+| `qkq4hb6d3` | `jehzrp` | Must a case exist before a letter may carry the statement ("Actions are based on cases") | No, as built | Its own |
+| `qanphsb1e` | `rctqk2` | Two sites to allow, for the state's and the grand jury's closed days | No; only he can | **Allow them** |
+| `qvd0sm1xw` | `xr88q9` | A short passage, such as a name, in a letter already sent: only where filled in, or everywhere | Only where filled in, and the member is told | **The member picks the other places** |
 
 Besides: his approval of `cakxx5xdx`, on `70jx38` in the Foundation (the evidence decides, not a member), and his word on 1014. If he agrees with a question, mark it applied by its fold. He often answers in chat: record it in his words with `canon answer ... --as architect`.
 
-**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), [936](rulings/936.md), [945](rulings/945.md) (3), [966](rulings/966.md) (7), [967](rulings/967.md); and on 27 December [984](rulings/984.md) (1), (3), (4), [986](rulings/986.md), [995](rulings/995.md) (1) to (5), [1003](rulings/1003.md) (8), [1005](rulings/1005.md), [1010](rulings/1010.md) with [1014](rulings/1014.md). **Not told:** nothing.
+**Readings told to him in chat, which he may overturn:** [948](rulings/948.md) (7), [936](rulings/936.md), [945](rulings/945.md) (3), [966](rulings/966.md) (7), [967](rulings/967.md); and on 27 December [984](rulings/984.md) (1), (3), (4), [986](rulings/986.md), [995](rulings/995.md) (1) to (5), [1003](rulings/1003.md) (8), [1005](rulings/1005.md), [1010](rulings/1010.md) with [1014](rulings/1014.md). Also [1015](rulings/1015.md), [1017](rulings/1017.md), [1018](rulings/1018.md), [1020](rulings/1020.md) to [1025](rulings/1025.md), [1027](rulings/1027.md) to [1029](rulings/1029.md). **Not told:** nothing.
 
 - **"Update port state"** comes often: a fresh worker each time, some four to eight minutes. Last done 05:28 UTC on 27 December.
 - **First tries of a real AI** (item [952](rulings/952.md)): the harness is on `claude/ai-first-tests`, with the main chain's session. No real call before Bob says so. He has a prompt for ChatGPT on making an OpenAI key with a spending limit. Then come two steps at Cloudflare, by `tools/ai-first-tests/README.md` there: the key under an alias, and a gateway token that may only run.
