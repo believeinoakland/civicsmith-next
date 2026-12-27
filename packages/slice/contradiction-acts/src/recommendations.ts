@@ -29,6 +29,7 @@ import {
 import type * as C from "../contract.ts";
 import { areHeld, isClosed } from "./acting.ts";
 import { RECOMMENDATION_WORK } from "./declare.ts";
+import { concernedBy } from "./judging.ts";
 import { PAIRING_KEYS } from "./keys.ts";
 import { isTested } from "./measured.ts";
 import { type Answer, accept, type Judged, must, passOn, refuse, refuseRespects } from "./outcome.ts";
@@ -95,7 +96,9 @@ export async function askRun(
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   if (candidateToActOn(state.given.acting, ctx, { candidate, forAnyone: true }) === null)
     return refuse("pair_members_only");
-  const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, { candidate: one.value.candidate }, null);
+  const named = { candidate: one.value.candidate };
+  const concerned = await concernedBy(state, ctx, named);
+  const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, named, concerned);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }
 

@@ -5,6 +5,7 @@ import type { AsData } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS } from "@civicsmith/intake-text";
 import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import {
@@ -47,6 +48,15 @@ type Purpose = C.PartsToInterpret["for"];
 
 // ---- asking for one ----
 
+/** What a request concerns, by which whoever works on it knows over what: the project it is for; or its question, which
+ *  may be kept to one, unless the document itself is, and then only the document tells which. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+function concernedBy(state: State, { document, for: purpose }: C.ReadingWork): Id<string> {
+  if (purpose?.project != null) return purpose.project;
+  const isLimited = wholeRestriction(state.given.record, document as Id<string>) !== null;
+  return purpose?.question != null && !isLimited ? purpose.question : (document as Id<string>);
+}
+
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork) {
   if (ctx.session === null) return refuse("not_a_session");
@@ -72,7 +82,7 @@ export async function askRun(state: State, ctx: CallContext, work: C.ReadingWork
     );
     return accept(true);
   });
-  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, document as Id<string>, request);
+  const taken = await askForWork(state.given.work, ctx, READING_WORK, work, concernedBy(state, work), request);
   if (!taken.ok) {
     state.transact(ctx, (tx) => {
       runIn(tx, sql`DELETE FROM ${READING_ASK} WHERE request = ${request}`);

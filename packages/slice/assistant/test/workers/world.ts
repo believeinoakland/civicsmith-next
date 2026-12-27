@@ -545,6 +545,8 @@ export const assistantOf = starter("slice-assistant", (w) => {
     concerns: new Map<string, ReturnType<AssistantStart["concerns"]>>(),
     /** The requests that the package asking lets nobody hand to the assistant. */
     keptBack: new Set<string>(),
+    /** For which project each request was asked of, `null` for none. */
+    handedFor: [] as (string | null)[],
     /** What each op answers at the door, by its name, once the gate has let it through. */
     door: new Map<string, (args: Json) => Json | { readonly ok: false; readonly code: string }>(),
     live: true,
@@ -621,7 +623,10 @@ export const assistantOf = starter("slice-assistant", (w) => {
     accuses: (words) => accusingWords(words, w.jurisdiction()),
     demandKinds: w.demandKnown,
     concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
-    mayHandOver: async (_ctx, { id: request }) => !now.keptBack.has(request),
+    mayHandOver: async (_ctx, { id: request }, project) => {
+      now.handedFor.push(project);
+      return !now.keptBack.has(request);
+    },
     clock: w.clock,
     randomness: w.randomness,
   };

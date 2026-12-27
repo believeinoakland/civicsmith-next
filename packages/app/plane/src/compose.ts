@@ -2612,7 +2612,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
-      mayHandOver: handOverJudge(contradictionActs),
+      mayHandOver: handOverJudge(contradictionActs, read.record),
     }),
   );
   for (const register of assistantReaders(assistant, {

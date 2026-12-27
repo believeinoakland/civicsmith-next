@@ -436,7 +436,9 @@ export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, J
  *  assistant by starting a run, so that none is asked for that a caller that is no member is not given. Where one asked
  *  for is so since, the assistant is answered as of a pair that was never formed: `pairsToJudge` gives `null`, and its
  *  judgment is refused as `pair_unformed`. The request itself, which names the pair and its key, is as it was made:
- *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. Rung: reversible. */
+ *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. It concerns the first
+ *  project of the member's in which alone all the pairs can be seen whole, and none where they can be in none, or where
+ *  no one project is enough: no run then sees them all, and the member does it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
@@ -589,7 +591,8 @@ export type NotStanding = CandidateClosed | CandidateTakenUp;
 
 /** Takes a candidate, and asks in which respects its sides may differ: the request goes to the member, who may hand
  *  it to the assistant by starting a run, so that none is asked for on a candidate that is for members alone; of one
- *  that is so only since, the assistant is answered `candidate_unknown`, and `mayHandOver` says no. Rung: reversible. */
+ *  that is so only since, the assistant is answered `candidate_unknown`, and `mayHandOver` says no. What it concerns is
+ *  as `askForJudgments` has it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForRespects: Op<
@@ -605,9 +608,10 @@ export const askForRespects: Op<
   | ForeignCode,
   "authored"
 > = askForRespectsImpl;
-/** Takes the handle, the context of the member's call that hands a request on, and what the request of `askForJudgments`
- *  or of `askForRespects` asks (`WorkRequest.ask` of `kernel/work`), and returns whether every pair in it is one that
- *  `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
+/** Takes the handle, the context of the member's call that hands a request on, the project that whoever works on it will
+ *  see alone, or `null` for none, and what the request of `askForJudgments` or of `askForRespects` asks
+ *  (`WorkRequest.ask` of `kernel/work`), and returns whether, in that project's sight or in none's, every pair in it is
+ *  one that `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
  *  that may stand over a pair already. Whoever hands a request to the assistant asks this as it does, and never goes by
  *  an answer given before. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -615,6 +619,7 @@ export const askForRespects: Op<
 export const mayHandOver: (
   acts: ContradictionActs,
   ctx: CallContext,
+  project: Id<string> | null,
   asked: { readonly pairs: readonly PairAsked[] } | { readonly candidate: string },
 ) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same

@@ -5,7 +5,20 @@ import * as L from "@civicsmith/slice-contradiction";
 import { sayWhetherSame } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DAY, PARA, TAKING, text, value, type World, world, ZONE } from "./support.ts";
+import {
+  asked,
+  type CallerName,
+  DAY,
+  MINE,
+  PARA,
+  TAKING,
+  TIPS,
+  text,
+  value,
+  type World,
+  world,
+  ZONE,
+} from "./support.ts";
 
 const ask = async (w: World, about: L.AboutAsked | null = null, who: CallerName = "ann") => {
   const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
@@ -332,6 +345,34 @@ export const Cases = casesObject({
       assert.deepEqual(w.requests, []);
     },
 
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+  "what is to be judged concerns the project in whose sight alone it is there, and is handed to no run elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const goesTo = async (pairs: readonly C.PairAsked[]) => {
+        await w.done("ann", C.askForJudgments, { pairs });
+        const ann = await w.as("ann");
+        const may = [null, TIPS, MINE].map((project) => C.mayHandOver(w.acts, ann, project, { pairs }));
+        return [w.requests.at(-1)?.subject, ...(await Promise.all(may))];
+      };
+      /** Two documents that a question sets against each other, both of the project named. */
+      const pairIn = async (project: typeof MINE | null, office: string) => {
+        const [paid, owes] = [
+          await w.read(`The ${office} office paid.\n`),
+          await w.read(`The ${office} office owes.\n`),
+        ];
+        if (project !== null) await w.limit(paid, [project]);
+        const question = await w.open("Did it pay?", { project });
+        await w.cite(question, { document: paid, place: PARA(0) });
+        await w.cite(question, { document: owes, place: PARA(0) }, { role: "cuts_against" });
+        await w.settle();
+        return { key: "opposite_roles", a: await w.passage(paid, 0), b: await w.passage(owes, 0) } as const;
+      };
+      const open = await pairIn(null, "harbor");
+      assert.deepEqual(await goesTo([open]), [null, true, true, true]);
+      assert.deepEqual(await goesTo([open, await pairIn(MINE, "pier")]), [MINE, false, false, true]);
+    },
+
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:m3nb22 — A count is a disclosure
@@ -395,8 +436,8 @@ export const Cases = casesObject({
 
       // The pair may be handed on, as something open joins it; the candidate may not, nor what it came to be told.
       const ann = await w.as("ann");
-      const ofPair = await C.mayHandOver(w.acts, ann, { pairs: [pair] });
-      assert.deepEqual([ofPair, await C.mayHandOver(w.acts, ann, { candidate })], [true, false]);
+      const ofPair = await C.mayHandOver(w.acts, ann, null, { pairs: [pair] });
+      assert.deepEqual([ofPair, await C.mayHandOver(w.acts, ann, null, { candidate })], [true, false]);
       assert.equal(await w.refused("ann", C.askForRespects, { candidate }), "pair_members_only");
       const { question } = await w.done("ann", C.takeUpCandidate, { ...TAKING, candidate });
       const run = await w.as("run");

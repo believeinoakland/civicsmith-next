@@ -384,7 +384,8 @@ export type ExploringAccount = {
  *  `found/rule-questions`, by the team's place, or every place held where none is chosen); the kinds of lawful demand; and, of a thing that a package's request
  *  concerns, a plan among them, the project whose work it is, `null` for none, and every project that it or what it is
  *  about is limited to, or `null` for one the call may not see (`concerns`); and whether the package that asks for
- *  some work lets it be handed to the assistant now, in that member's call (`mayHandOver`). */
+ *  some work lets it be handed to the assistant now, in that member's call, for a run over the project named, or over
+ *  none, which must see what the work is of (`mayHandOver`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export type AssistantStart = {
@@ -431,7 +432,7 @@ export type AssistantStart = {
     ctx: CallContext,
     thing: Id<string>,
   ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
-  readonly mayHandOver: (ctx: CallContext, request: WorkRequest) => Promise<boolean>;
+  readonly mayHandOver: (ctx: CallContext, request: WorkRequest, project: Id<string> | null) => Promise<boolean>;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };

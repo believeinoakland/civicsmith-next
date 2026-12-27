@@ -607,6 +607,7 @@ export const Cases = casesObject({
         const opens = await w.done("ann", runOfRequest, { request: next.id });
         const { over: is } = kept(String(opens.run));
         assert.equal(is.kind === "record" ? null : is.item, item);
+        assert.equal(w.now.handedFor.at(-1), is.kind === "project" ? item : null, "whoever asks is told its project");
       }
       assert.equal(await take(request({ kind: "another_kind" as WorkRequest["kind"] })), "request_absent");
       // The op that receives the work asked for is none of its part's, and is told among what the run may do.

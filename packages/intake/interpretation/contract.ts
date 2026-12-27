@@ -944,7 +944,8 @@ export type ReadingWork = {
 export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORKImpl;
 
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
- *  found (`openReadingProposals`). It goes to the members' list of work, where a member does it or hands it to the
+ *  found (`openReadingProposals`). It concerns the project `for` names, or else its question, unless the document is
+ *  limited to projects itself; and else the document. It goes to the members' list of work, where a member does it or hands it to the
  *  assistant by starting a run; nothing here starts one. Where the program ends before it answers, the request may stand
  *  in that list all the same, and what answers it is told as answering it (`ReadingProposed`). Admitted to a session of a
  *  member who holds contribute. Rung: reversible. */
