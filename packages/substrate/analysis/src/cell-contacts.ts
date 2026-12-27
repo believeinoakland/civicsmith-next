@@ -78,14 +78,14 @@ function besideIn(file: WorkbookRead, { inRows }: TelephoneHeadings): ReadonlyMa
       row.sort(([a], [b]) => a.column - b.column);
       if (number > last + 1) pairs = null;
       last = number;
-      const names = pairs;
+      const names: typeof pairs = pairs;
       let isTold = false;
       const said = table.next(row.map(([at, , text]) => [at.column - 1, text]));
       for (const [at, cell, text, isFormula] of row) {
         const one = said.get(at.column - 1);
         if (one === undefined || !(isFormula || DIGITS.test(text))) continue;
         const kind = kindBefore(one.before, at.column);
-        const kindOf = (words: string) => names?.(new Map([...kind, [at.column, words]]), at.column) ?? "";
+        const kindOf = (words: string): string => names?.(new Map([...kind, [at.column, words]]), at.column) ?? "";
         isTold ||= kindOf(text) !== "";
         beside.set(`${sheet}!${cell}`, names === null || kind.length === 0 ? one : { ...one, kindOf });
       }
