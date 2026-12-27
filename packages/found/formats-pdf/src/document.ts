@@ -217,9 +217,11 @@ export class PdfDoc implements PdfDocument {
     if (!this.notes.some((n) => n.startsWith(prefix))) this.note(msg, textLost);
   }
 
-  /** What a walk through every object may cost, in bytes read: a few times all that there is. */
+  /** What a walk through the objects may cost, in bytes read: a few times all that there is, of which what the object
+   *  streams open into counts only as far as programs pack them. */
   get workMost(): number {
-    return AGAIN_BYTES * 16 + 3 * (this.b.length + this.inflated);
+    const { length } = this.b;
+    return AGAIN_BYTES * 16 + 3 * (length + Math.min(this.inflated, INFLATED_A_BYTE * length));
   }
 
   // Looks for the marks of a file in what was opened.

@@ -309,7 +309,7 @@ class Look {
     if (doc.objs.isReplacedShort) doc.unseen.add("over-bound");
     const [standing, replaced]: [Named[], Named[]] = [[], []];
     let held = 0;
-    for (const one of doc.objs.definitions()) {
+    for (const one of doc.objs.definitions("files")) {
       if (step()) yield;
       const named = this.namedBy(one);
       if (named === null) continue;

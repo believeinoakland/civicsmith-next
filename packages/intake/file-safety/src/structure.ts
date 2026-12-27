@@ -13,6 +13,7 @@ import { listArchive, listPacked, type PackedFormat, type RangeSource } from "@c
 import { openPdf, type ActiveItem as PdfPart, readActive } from "@civicsmith/found-formats-pdf";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { ActivePart } from "../contract.ts";
+import { inStretches, isZipCovered, JOINED, nulFinder, unaccountedIn } from "./covered.ts";
 import { mailReader } from "./mail.ts";
 import { markupReader } from "./markup.ts";
 import type { Noted, StructureState } from "./notes.ts";
@@ -85,7 +86,7 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
     if (kind.unread === "legacy-office" && (await holdsEncryptedPackage(source))) return found("encrypted", "office");
     if (PICTURES.has(kind.unread)) return found("picture", kind.unread);
     if (kind.unread === "rtf") return inPieces(source, rtfReader());
-    if (kind.unread === "email") return inPieces(source, mailReader());
+    if (kind.unread === "email") return mail(source);
     return found("unchecked", kind.unread);
   }
   switch (kind.format) {
@@ -115,7 +116,12 @@ async function lookAt(source: RangeSource, mediaType: string | null): Promise<St
 
 // ---- PDF ----
 
-const PDF_PARTS: Partial<Record<PdfPart["kind"], ActivePart>> = {
+/** The parts that say that a PDF was not all looked through, or that not all of it is the PDF. */
+type PdfUnseen = "encryption" | "unread" | "joined-bytes";
+const isUnseen = (part: PdfPart): part is Extract<PdfPart, { kind: PdfUnseen }> =>
+  part.kind === "encryption" || part.kind === "unread" || part.kind === "joined-bytes";
+
+const PDF_PARTS: Record<Exclude<PdfPart["kind"], PdfUnseen>, ActivePart> = {
   "open-action": "open_action",
   "additional-actions": "form_action",
   javascript: "script",
@@ -134,14 +140,15 @@ async function pdf(source: RangeSource): Promise<Structure> {
   const active = parts.flatMap((part) => {
     // Opening at a page is where the document begins, and no act.
     if (part.kind === "open-action" && (part.detail === "destination" || part.detail === "GoTo")) return [];
-    const is = PDF_PARTS[part.kind];
-    return is === undefined ? [] : [is];
+    return isUnseen(part) ? [] : [PDF_PARTS[part.kind]];
   });
   // One that asks for no password as it opens may still be encrypted: whether it asks is the scanner's to say. Its
   // scripts could not be read here, so what is known of it is not all there is.
   const unread = parts.find((part) => part.kind === "encryption" || part.kind === "unread");
   if (unread !== undefined) return found("unread", unread.kind === "unread" ? unread.detail : "encrypted", active);
-  // A ZIP joined to a PDF's end is a second file that another program may open.
+  // Bytes joined to a PDF may be a second file, which another program opens. A ZIP is found by its end, so one may stand
+  // among the objects too, where the reader of the PDF tells no bytes as joined.
+  if (parts.some(({ kind }) => kind === "joined-bytes")) return found("unread", JOINED, active);
   if (hasZipEnd(bytes as Uint8Array)) return found("unread", "zip-joined", active);
   return found("checked", null, active, actsOutside(active));
 }
@@ -190,6 +197,7 @@ async function document(source: RangeSource, format: DocumentFormat, charset: st
     cursor = piece.next;
   }
   const active = parts.flatMap((part) => (part.kind === "unread" ? [] : [OFFICE_PARTS[part.kind]]));
+  unread ??= await unaccountedIn(source);
   if (unread !== null) return found("unread", unread, active);
   return found("checked", null, active, actsOutside(active) || parts.some(isBold));
 }
@@ -212,13 +220,20 @@ async function holdsEncryptedPackage(source: RangeSource): Promise<boolean> {
 
 // ---- markup ----
 
+/** What a text is told as that holds what none does: after it another file may stand. */
+const NUL_IN_TEXT = "nul-in-text";
+
 async function markup(source: RangeSource, state: "page" | "checked"): Promise<Structure> {
   const reader = markupReader();
+  const nul = nulFinder();
   await inWindows(source, 0, (text) => {
     reader.take(text);
+    nul.take(text);
     return false;
   });
   const active = reader.end();
+  // A page is judged by its source.
+  if (state === "checked" && nul.found()) return found("unread", NUL_IN_TEXT, active);
   // A page that shows a picture from its site is a page: what the deeper check flags is another program's object.
   return found(state, null, active, active.has("embedded_object"));
 }
@@ -231,15 +246,30 @@ const MAILBOX = /^(?:\xef\xbb\xbf|\xff\xfe|\xfe\xff)?\s*From [^\s:][^\r\n]*[\r\n
 /** Looks at a text, in which nothing acts but in a mailbox, whose messages may carry files. */
 async function words(source: RangeSource): Promise<Structure> {
   const head = latin1((await source.read(0, Math.min(1024, source.size))) as Uint8Array).replaceAll("\0", "");
-  return MAILBOX.test(head) ? inPieces(source, mailReader()) : found("checked");
+  if (MAILBOX.test(head)) return mail(source);
+  const nul = nulFinder();
+  const isFound = await inWindows(source, 0, (text) => {
+    nul.take(text);
+    return nul.found();
+  });
+  return isFound ? found("unread", NUL_IN_TEXT) : found("checked");
 }
 
-async function inPieces(source: RangeSource, reader: ActsReader): Promise<Structure> {
+const mail = (source: RangeSource): Promise<Structure> => inPieces(source, mailReader(), nulFinder());
+
+/** Reads a file piece by piece, and looks for a NUL in it where its own reader doesn't. */
+async function inPieces(
+  source: RangeSource,
+  reader: ActsReader,
+  nul: ReturnType<typeof nulFinder> | null = null,
+): Promise<Structure> {
   await inWindows(source, 0, (text) => {
     reader.take(text);
+    nul?.take(text);
     return false;
   });
-  const { active, unread } = reader.end();
+  const { active, unread: why } = reader.end();
+  const unread = why ?? (nul?.found() ? NUL_IN_TEXT : null);
   return unread === null ? found("checked", null, active, actsOutside(active)) : found("unread", unread, active);
 }
 
@@ -256,10 +286,12 @@ async function inWindows(source: RangeSource, overlap: number, look: (text: stri
 
 // ---- archives ----
 
-async function zipArchive(source: RangeSource): Promise<Structure> {
+async function zipArchive(whole: RangeSource): Promise<Structure> {
+  const source = inStretches(whole);
   const listed = await listArchive(source);
   if (!listed.ok) return found("unread", listed.code === "over-limit" ? listed.key : listed.code);
   if (listed.entries.some(({ encrypted }) => encrypted)) return found("encrypted", "zip");
+  if (!(await isZipCovered(source, listed.entries))) return found("unread", JOINED);
   const links = listed.entries.some(({ kind }) => kind === "symlink");
   return found("archive", null, [], links || listed.verdict !== "ok");
 }

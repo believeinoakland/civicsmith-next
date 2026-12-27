@@ -577,6 +577,43 @@ test("a 3D model's script is a script, and a value nested too deep to be walked 
 });
 
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a small file that opens into very many dictionaries is read through once, not at each look, and what acts among them is told", async () => {
+  const many = `[${"<</A 1>>".repeat(120_000)}]`;
+  const acting = ["<< /S 50 0 R >>", "<< /Subtype 51 0 R >>", "[[<< /JS (x) >>]]"];
+  const held = [many, many, many, ...acting];
+  const pairs = held.map((_, i) => `${100 + i} ${held.slice(0, i).reduce((sum, one) => sum + one.length + 1, 0)}`);
+  const head = `${pairs.join(" ")} `;
+  const file = doc([{ content: "" }], {
+    objs: {
+      49: {
+        dict: `/Type /ObjStm /N ${held.length} /First ${head.length} /Filter /FlateDecode`,
+        data: flate(`${head}${held.join(" ")}`),
+      },
+      50: "/JavaScript",
+      51: "/RichMedia",
+    },
+  });
+  // What the reader parses it first makes characters of: that many bytes is the work counted here.
+  let read = 0;
+  const made = String.fromCharCode;
+  String.fromCharCode = (...codes: number[]) => {
+    read += codes.length;
+    return made(...codes);
+  };
+  try {
+    assert.deepEqual(await activeOf(file), [
+      at("javascript", 103, null, "S"),
+      at("rich-media", 104, null, "Subtype"),
+      at("javascript", 105, null, "JS"),
+    ]);
+  } finally {
+    String.fromCharCode = made;
+  }
+  assert.ok(read < 2 * held.join(" ").length, `${read} bytes read`);
+});
+
+// canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("open-action's detail is the action's /S, \"destination\" for a bare destination, else null", async () => {
   const detail = async (v: any) =>

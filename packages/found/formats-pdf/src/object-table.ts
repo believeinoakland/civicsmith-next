@@ -30,7 +30,8 @@ export const WORK_SPENT = new Error("the bound on the work of a walk is spent");
 const TYPES = ["Catalog", "Page", "XRef", "ObjStm"] as const;
 type TypeName = (typeof TYPES)[number];
 
-/** One definition of an object, where it stands and its value, undefined where that can't be read again. */
+/** One definition of an object, where it stands and its value: undefined where that can't be read again, and null, too,
+ *  where a walk finds nothing in it. */
 export interface Definition {
   readonly num: number;
   readonly p: number;
@@ -48,6 +49,69 @@ function mayBeObjectStream(v: Obj): boolean {
   return nameIn(Type) === "ObjStm" || isRef(Type) || (N !== undefined && First !== undefined);
 }
 
+/** What a walk through the objects looks for: what may name a file or be one, or what may act. */
+export type Sought = "files" | "acts";
+const MAY_NAME_FILE = 32;
+const MAY_ACT = 64;
+const BIT: Readonly<Record<Sought, number>> = { files: MAY_NAME_FILE, acts: MAY_ACT };
+
+/** What one key of a dictionary may hold of what the walks look for. A name that stands in another object may be any, and
+ *  a list of names may be that of the files. */
+function soughtAt(key: string, v: Obj): number {
+  switch (key) {
+    case "EF":
+    case "RF":
+      return MAY_NAME_FILE;
+    case "OpenAction":
+    case "AA":
+    case "JS":
+    case "JavaScript":
+    case "OnInstantiate":
+    case "XFA":
+    case "RichMediaContent":
+    case "Names":
+      return MAY_ACT;
+    case "S":
+      return isRef(v) || nameIn(v) === "JavaScript" || nameIn(v) === "Launch" ? MAY_ACT : 0;
+    case "Filter":
+      return nameIn(v) === "Standard" ? MAY_ACT : 0;
+    case "Subtype":
+      if (isRef(v) || nameIn(v) === "FileAttachment") return MAY_NAME_FILE | MAY_ACT;
+      return nameIn(v) === "RichMedia" ? MAY_ACT : 0;
+    default:
+      return 0;
+  }
+}
+
+/** The bits of an object, told as it is first read, so that no walk parses again one that holds nothing for it. */
+function soughtIn(v: Obj): number {
+  let bits = 0;
+  if (isStream(v)) {
+    const { Type } = v.dict;
+    if (isRef(Type) || nameIn(Type) === "EmbeddedFile") bits = MAY_NAME_FILE;
+  }
+  const most = getBound("tree_depth");
+  const look = (one: Obj, depth: number): void => {
+    if (one === null || typeof one !== "object") return;
+    if (one.t === "arr") {
+      // Past this depth no walk goes, and the one for files says so.
+      if (depth > most) bits |= MAY_NAME_FILE;
+      else for (const item of one.items) look(item, depth + 1);
+    } else if (one.t === "dict" || one.t === "stream") {
+      if (depth > most) bits |= MAY_NAME_FILE;
+      else {
+        const map = one.t === "dict" ? one.map : one.dict;
+        for (const key in map) {
+          bits |= soughtAt(key, map[key]!);
+          look(map[key]!, depth + 1);
+        }
+      }
+    }
+  };
+  look(v, 0);
+  return bits;
+}
+
 /** Whether a value can hold another, or lead to one. */
 const leadsOn = (v: Obj): boolean => v !== null && typeof v === "object" && v.t !== "name" && v.t !== "str";
 
@@ -62,7 +126,7 @@ export class ObjectTable {
   stm = new Float64Array(256);
   private g = new Float64Array(256);
   // Bits 0-1 the kind, bit 2 a standard-handler candidate, bit 3 a value that can hold or lead to another,
-  // bit 4 a stream that may be an object stream.
+  // bit 4 a stream that may be an object stream, bits 5 and 6 what the walks look for.
   private fl = new Uint8Array(256);
   // The place in TYPES and one; 0 for none of them.
   private ty = new Uint8Array(256);
@@ -78,6 +142,7 @@ export class ObjectTable {
     p: new Uint32Array(16),
     w: new Int32Array(16),
     stm: new Float64Array(16),
+    fl: new Uint8Array(16),
   };
   private oldN = 0;
   private oldByNum: Int32Array | null = null;
@@ -165,7 +230,7 @@ export class ObjectTable {
     } else if (!this.isAt(n, p, stm)) {
       if (this.fl[r]! & 8) {
         if (this.stm[r] === -1 && this.fl[r]! & 16) this.replacedObjectStreams.push(this.oldN);
-        this.keep(n, this.p[r]!, this.w[r]!, this.stm[r]!);
+        this.keep(n, this.p[r]!, this.w[r]!, this.stm[r]!, this.fl[r]!);
       }
     }
     this.p[r] = p;
@@ -177,7 +242,7 @@ export class ObjectTable {
     this.ty[r] = ty === null ? 0 : TYPES.indexOf(ty as TypeName) + 1;
     const sd = map !== null && nameIn(map.Filter) === "Standard" && map.R !== undefined && map.R !== null;
     const kind = v !== null && typeof v === "object" ? (v.t === "dict" ? 1 : v.t === "stream" ? 2 : 0) : 0;
-    this.fl[r] = kind | (sd ? 4 : 0) | (leadsOn(v) ? 8 : 0) | (mayBeObjectStream(v) ? 16 : 0);
+    this.fl[r] = kind | (sd ? 4 : 0) | (leadsOn(v) ? 8 : 0) | (mayBeObjectStream(v) ? 16 : 0) | soughtIn(v);
     this.pins.delete(n);
     const h = this.hot.get(n);
     if (h) {
@@ -232,36 +297,38 @@ export class ObjectTable {
     this.pins.set(n, v);
   }
 
-  private keep(num: number, p: number, w: number, stm: number): void {
+  private keep(num: number, p: number, w: number, stm: number, fl: number): void {
     if (this.n + this.oldN >= this.objectsMax) {
       this.isReplacedShort = true;
       return;
     }
     const at = this.oldN++;
     if (at === this.old.num.length) {
-      const grown = <T extends Float64Array | Uint32Array | Int32Array>(a: T, b: T): T => {
+      const grown = <T extends Float64Array | Uint32Array | Int32Array | Uint8Array>(a: T, b: T): T => {
         b.set(a);
         return b;
       };
-      const { num, p, w, stm } = this.old;
+      const { num, p, w, stm, fl } = this.old;
       this.old = {
         num: grown(num, new Float64Array(at * 2)),
         p: grown(p, new Uint32Array(at * 2)),
         w: grown(w, new Int32Array(at * 2)),
         stm: grown(stm, new Float64Array(at * 2)),
+        fl: grown(fl, new Uint8Array(at * 2)),
       };
     }
     this.old.num[at] = num;
     this.old.p[at] = p;
     this.old.w[at] = w;
     this.old.stm[at] = stm;
+    this.old.fl[at] = fl;
     this.oldByNum = null;
   }
 
   /** Keeps a definition of `n` that never stood, since another does, as `put` keeps one replaced; whether it did. */
   lose(n: number, p: number, w: number, stm: number, v: Obj): boolean {
     if (!leadsOn(v)) return false;
-    this.keep(n, p, w, stm);
+    this.keep(n, p, w, stm, soughtIn(v));
     return true;
   }
 
@@ -270,16 +337,18 @@ export class ObjectTable {
     return this.oldN;
   }
 
-  /** The replaced definition `i`; null for one that the file's index put back. */
-  replacedAt(i: number): Definition | null {
+  /** The replaced definition `i`, its value null where it `isRead` no more; null for one that the file's index put back. */
+  replacedAt(i: number, isRead: unknown = true): Definition | null {
     const [num, p, w, stm] = [this.old.num[i]!, this.old.p[i]!, this.old.w[i]!, this.old.stm[i]!];
     if (this.isAt(num, p, stm)) return null;
-    return { num, p, w, stm, old: i, v: this.parsed(p, w, stm)?.value };
+    return { num, p, w, stm, old: i, v: isRead ? this.parsed(p, w, stm)?.value : null };
   }
 
   /** Every definition, those replaced among them, in the order in which their bytes stand: the file's, then each object
-   *  stream's, so that each stream is decoded once. */
-  *definitions(): Generator<Definition> {
+   *  stream's, so that each stream is decoded once. The value of one that holds nothing of what is `sought` isn't read
+   *  again, and is null. */
+  *definitions(sought: Sought): Generator<Definition> {
+    const bit = BIT[sought];
     const n = this.n;
     const stmOf = (i: number): number => (i < n ? this.stm[i]! : this.old.stm[i - n]!);
     const placeOf = (i: number): number => (i < n ? this.p[i]! : this.old.p[i - n]!);
@@ -288,12 +357,13 @@ export class ObjectTable {
     );
     for (const i of order) {
       if (i >= n) {
-        const one = this.replacedAt(i - n);
+        const one = this.replacedAt(i - n, this.old.fl[i - n]! & bit);
         if (one !== null) yield one;
         continue;
       }
       const num = this.num[i]!;
-      yield { num, p: this.p[i]!, w: this.w[i]!, stm: this.stm[i]!, old: -1, v: this.peek(num) };
+      const v = this.fl[i]! & bit ? this.peek(num) : null;
+      yield { num, p: this.p[i]!, w: this.w[i]!, stm: this.stm[i]!, old: -1, v };
     }
   }
 

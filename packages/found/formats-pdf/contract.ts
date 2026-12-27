@@ -622,7 +622,8 @@ export interface ActiveWhere {
  *  note `links-unread` with it: in a comment, between objects, in a value that breaks off or is stated again, or in a
  *  string or a stream's data after an object that seems to begin there. So it does where the file's index names an object, or an object
  *  stream, that wasn't found; where other bytes stand after the last object with no end of the file before them; and
- *  where looking would cost more than a few times what the document holds. Whoever must know that a PDF holds no file
+ *  where looking would cost more than a few times what the document holds, what is packed in it counting up to 16 times
+ *  its length. Whoever must know that a PDF holds no file
  *  takes any item `unread` for "it can't be told".
  *
  *  Not looked for, and no item says so, is a file that no such name tells: in a program's private data (`/PieceInfo`),
