@@ -149,6 +149,7 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
+import { counselPackets } from "./slice-counsel-packets.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
@@ -443,6 +444,7 @@ export const VOCABULARIES = {
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
   export: exported,
+  "counsel-packets": counselPackets,
   "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
