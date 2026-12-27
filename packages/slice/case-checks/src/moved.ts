@@ -21,7 +21,7 @@ import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./che
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
-import { foresee } from "./foreseen.ts";
+import { type Foreseen, foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { maySeeAll, versionHeld } from "./seen.ts";
@@ -55,6 +55,7 @@ export type Look = {
   readonly refused: readonly Found[];
   /** Whether the published record was asked everything (`Foreseen`). */
   readonly foreseen: boolean;
+  readonly stated: Foreseen["stated"];
 };
 /** How far everything was dealt with: each feed's position, and each mark that the case couldn't be given as it was
  *  composed, or that couldn't be told since, as it stood then. */
@@ -501,7 +502,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     () => foresee({ state, document, reached: pins.materials, statedAs: () => null, signer: by }, of.text, of.isNew),
     null,
   );
-  if (foreseen?.unread != null) looking.move(null, "check_fails");
+  // What it states of its rules or in its members' words may be refused by a later release alone, which no feed tells.
+  if (foreseen?.unread != null || (foreseen?.stated ?? []).length > 0) looking.move(null, "check_fails");
   for (const refused of foreseen?.refused ?? []) {
     const cause = refused.why === undefined ? null : FORESEEN_VOIDS[refused.why];
     if (cause === null) {
@@ -530,6 +532,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     mark: asJson(mark) as C.MovedMark,
     refused: looking.refused,
     foreseen: foreseen?.foreseen === true,
+    stated: foreseen?.stated ?? [],
   };
 }
 /** Reads a feed on from a position; one that throws is told as untold, and is read from there again. */

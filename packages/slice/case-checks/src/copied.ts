@@ -70,7 +70,8 @@ function readsAs(state: State, project: string, from: Quoted): Sha256Hex | null 
     return one == null ? null : as([one.text, one.readInPart, one.stale]);
   }
   const read = passageText(given.text, given.whole(), from.document, from.extent);
-  return read.ok ? as(read.value.parts) : null;
+  // How legible its page was is no part of how it reads, and a copy drawn before that was told still stands.
+  return read.ok ? as(read.value.parts.map(({ legibility: _, ...part }) => part)) : null;
 }
 /** What a copy rests on, as `stands` is given it back: no words, and of each quoted only the mark of how it read. No
  *  team's copy brings it: what is put back is drawn anew. */
