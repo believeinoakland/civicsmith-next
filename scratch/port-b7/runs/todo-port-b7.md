@@ -19,3 +19,5 @@
 - 1042 MERGED; Port #26 and Arch told
 - images-read DONE 9f2ab6e1c (large mends: hidden objects, hostile JPX/JBIG2); a second reader of that commit + the 1,337 PDF comparison again STARTED; then land 1045 (nka772ee5,n2vyfnx2y, perhaps nbjgke0xc). sm-b7-office must take 9f2ab6e1c in at its end
 - 1038 MERGED; tell Arch with 1050
+- 1045: second reader DONE d3154b82e (comparison same), I read its diff: READY, queued behind 1050 (nka772ee5,n2vyfnx2y,nbjgke0xc)
+- 1050 MERGED, Arch told of 1038+1050
