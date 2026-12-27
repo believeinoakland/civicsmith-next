@@ -116,7 +116,7 @@ export function documentsIn(value: unknown): readonly string[] {
 }
 
 /** The documents that attest what an attestation of the event states: its dated fact's, and that of the passage. */
-function attestedIn(
+export function attestedIn(
   state: ObligationsState,
   ctx: CallContext,
   event: string,

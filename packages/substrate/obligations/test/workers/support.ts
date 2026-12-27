@@ -37,6 +37,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -246,6 +247,8 @@ export const STATUS = "in_hand";
 
 /** The project Ann sees and Bo does not; Ada owns it. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
+/** Another, which neither sees. */
+export const PROJECT_B = "PRJ-2026-0008" as Id<string>;
 
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
@@ -253,6 +256,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -263,7 +274,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -404,7 +417,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
-  value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(
+    registerProjectReader(kernel, (project) =>
+      [PROJECT_A, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
+    ),
+  );
   const notInUse = new Set<string>();
   const holds = new Map<string, boolean | null>();
   const meanwhile: World["meanwhile"] = { run: null };
@@ -678,6 +695,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
@@ -792,7 +810,7 @@ let captures = 0;
 
 /** A captured document, held team-wide, or restricted to project A where asked, citing the bundles given; answers its
  *  id. */
-export function captured(w: World, restricted = false, cites: readonly string[] = []): string {
+export function captured(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
   let made: Promoted | undefined;
@@ -806,7 +824,7 @@ export function captured(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -944,18 +962,22 @@ export async function event(w: World, kind: string, date: unknown, concerns: rea
   });
 }
 
-/** A dated fact drawn from the first page of a fresh document restricted to project A, which Ann sees and Bo does
- *  not, for a request citing it; answers its id. */
-export async function hiddenFact(w: World, date: string): Promise<DatedFactId> {
-  const doc = captured(w, true);
-  const [fact] = await wrote(w, recordDatedFacts, {
+/** A dated fact drawn from the first page of a fresh document, restricted to project A or the one given where asked, for a
+ *  request citing it; answers its id. */
+export async function heldFact(w: World, date: string, restricted: boolean | Id<string> = false): Promise<DatedFactId> {
+  const doc = captured(w, restricted);
+  const given = {
     document: doc,
-    requestedBy: captured(w, true, [doc]),
+    requestedBy: captured(w, restricted, [doc]),
     facts: [{ passage: page(doc), kind: "meeting", value: date, method: "a member's reading", grade: "B" }],
-  });
+  };
+  const [fact] = await wrote(w, recordDatedFacts, given, typeof restricted === "string" ? w.ctx.ada : w.ctx.ann);
   if (fact === undefined) assert.fail("the dated fact was held");
   return fact.id;
 }
+
+/** A dated fact of a document restricted to project A, which Ann sees and Bo does not. */
+export const hiddenFact = (w: World, date: string): Promise<DatedFactId> => heldFact(w, date, true);
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from a fresh document (restricted where
  *  asked) or the source given, concerning what is given, in March 2026's accounting period or the one given; answers

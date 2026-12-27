@@ -273,6 +273,15 @@ export async function proposeToNormsRun(
 
 type ProposalCodes = Judged | EventUnknown | RelationKindUnregistered | DetailRefused | DetailNotTaken;
 
+/** What is proposed as it is held, and the project it is made for: the assistant's is made for the project its run is
+ *  over, by the run and never by what it says, since its words may tell of that project; a member's own as they say. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function heldFor(ctx: CallContext, sent: C.NormsProposal) {
+  if (ctx.class !== "assistant") return { proposal: sent, project: "norm" in sent ? sent.norm.project : null };
+  const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+  return { proposal: "norm" in sent ? { norm: { ...sent.norm, project } } : sent, project };
+}
+
 function proposalJudged(
   state: BindingState,
   ctx: CallContext,
@@ -282,7 +291,7 @@ function proposalJudged(
   if (!args.ok) return args;
   const read = judged(state, ctx, args.value.proposal);
   if (!read.ok) return read;
-  const proposal = read.value;
+  const { proposal, project } = heldFor(ctx, read.value);
   const words = ctx.class === "interface" ? memberWords(proposal, null) : read;
   if (!words.ok) return words;
   const parts =
@@ -291,7 +300,6 @@ function proposalJudged(
   const names = named(proposal, parts.value);
   // Held with an event its proposer can't see, or that nobody holds, it would be answered to nobody, them included.
   if (!names.events.every((one) => state.seesEvent(ctx, one))) return refuse("event_unknown");
-  const project = "norm" in proposal ? proposal.norm.project : null;
   return accept({
     cites: names.passages,
     write: (undetermined) => {

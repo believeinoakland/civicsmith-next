@@ -120,7 +120,8 @@ export const USE_LINK = table(
  *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
  *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
  *  by whom, when and the obligation it made, or who set it aside, when and why. Once a document that a decided one cites is
- *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone. `behind` is as an obligation's. */
+ *  expunged, or the file it was read in gave way, `proposal` holds the document it was read from alone, and how it was
+ *  taken up says by `whyKept`, and no more, that the member kept why it was proposed. `behind` is as an obligation's. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -129,7 +130,12 @@ export const PROPOSAL = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, undetermined TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`])),
+  ])
+    .concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`]))
+    .concat(
+      // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+      adding(3, (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`]),
+    ),
 );
 
 /** Where the transitions' consumer stands: the obligation its pass last finished (`NULL` between passes); the one it has
