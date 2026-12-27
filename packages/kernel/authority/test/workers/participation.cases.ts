@@ -422,7 +422,7 @@ export const Cases = casesObject({
       [await shown("new"), await shown("fay")],
       [
         [null, null, null],
-        [null, null],
+        [null, null, null],
       ],
     );
     for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
