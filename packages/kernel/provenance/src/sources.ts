@@ -11,6 +11,7 @@
 //   expunged on another ground                gone     removed, the ground, the day the same
 //   its file gave way, after that a copy      gone     removed, the day             not told
 //   its file gave way, the one it came as     kept     the digest                   not told
+//   the same, a stand-in in its place         gone     removed, the day             not told
 //   purged                                    gone     not told                     not told
 //   held, and none of these                   gone     undetermined                 not told
 import {
@@ -35,7 +36,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { Hop, Observation, Provenance, Restating, SourceStated } from "../contract.ts";
-import { Kernel, must, runIn, seesDocument } from "./kernel.ts";
+import { Kernel, must, rows, runIn, seesDocument } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RECEIPTS, REGISTER, SOURCE_DIGEST } from "./tables.ts";
 
@@ -101,11 +102,17 @@ export function sourcesObserved(observed: Observation, ofContainer: readonly Sou
   }
 }
 
-/** Keeps the digest of each source beside that document, by the receipt's number and the source's place in its chain. */
+const isCovered = (query: Query, document: Id<string>, capture: Sha256Hex | null): boolean =>
+  query(
+    sql`SELECT 1 AS covered FROM ${REGISTER} WHERE document = ${document} AND covered = 1 AND (${capture} IS NULL OR capture = ${capture}) LIMIT 1`,
+  ).length > 0;
+
+/** Keeps the digest of each source beside that document, by the receipt's number and the source's place in its chain; and
+ *  none that is a stand-in, which would be told as a file's. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function keepDigests(own: Transaction, seq: number, sources: readonly Source[]): void {
   for (const [nth, { document, sha256 }] of sources.entries())
-    if (document !== null && sha256 !== null)
+    if (document !== null && sha256 !== null && !isCovered((statement) => runIn(own, statement), document, sha256))
       runIn(
         own,
         sql`INSERT OR REPLACE INTO ${SOURCE_DIGEST} (receipt, nth, document, sha256) VALUES (${seq}, ${nth}, ${document}, ${sha256})`,
@@ -114,8 +121,14 @@ export function keepDigests(own: Transaction, seq: number, sources: readonly Sou
 export const madeFromKept = (sources: readonly Source[]): string =>
   canonicalJson(sources.map(({ document }) => document));
 
-/** Takes away the digests that other documents' receipts state of this one, and those that its own state of others; or of
- *  one capture of it alone. */
+/** Takes away what any receipt states of one capture of a document. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function uncite(own: Transaction, document: Id<string>, capture: Sha256Hex): void {
+  runIn(own, sql`DELETE FROM ${SOURCE_DIGEST} WHERE document = ${document} AND sha256 = ${capture}`);
+}
+
+/** Takes away the digests that receipts state of a document, and those that its own state of others; or of one capture of
+ *  it alone. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function forgetDigests(own: Transaction, document: Id<string>, capture: Sha256Hex | null): void {
   const only = capture === null ? 1 : 0;
@@ -136,7 +149,7 @@ function sourcesBefore(query: Query, row: Row): readonly Source[] {
   const cutFrom = row.cut_from === null ? [] : (JSON.parse(String(row.cut_from)) as readonly Id<string>[]);
   const homed = (document: Id<string> | null, stated: unknown): Source => {
     const homes = query(
-      sql`SELECT document FROM ${REGISTER} WHERE capture = ${String(stated)} ORDER BY write_order`,
+      sql`SELECT document FROM ${REGISTER} WHERE capture = ${String(stated)} AND covered IS NULL ORDER BY write_order`,
     ).map((home) => String(home.document) as Id<string>);
     const of = document ?? homes[0] ?? null;
     return { document: of, sha256: of !== null && homes.includes(of) ? (stated as Sha256Hex) : null };
@@ -201,7 +214,11 @@ export function sourceSeenBy(kernel: Kernel, ctx: CallContext): (source: Source,
     }
     if (purgedBundle(kernel.hold, document) || !sees(document)) return NOT_TOLD;
     // By whose act and on what ground a file gave way is another document's, and told to no reader of this one.
-    const went = originalsOf(kernel.hold, document).gone.find((one) => Date.parse(one.at) >= Date.parse(at));
+    // The file that a stand-in took the place of went first of all.
+    const { gone } = originalsOf(kernel.hold, document);
+    const went =
+      gone.find((one) => Date.parse(one.at) >= Date.parse(at)) ??
+      (isCovered((statement) => rows(kernel, statement), document, null) ? gone[0] : undefined);
     return Object.freeze(
       went === undefined ? { said: "undetermined" } : { said: "removed", ground: null, on: went.at.slice(0, 10) },
     );

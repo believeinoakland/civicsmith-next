@@ -51,7 +51,8 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name")
 
 /** The register: one row for each home of a byte sequence, keyed by its digest and the document that is the home. A
  *  home limited to projects names the member who brought the bytes in, as each such member has a home of their own; a
- *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. */
+ *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. `covered` is 1 where a
+ *  stand-in, the digest of no file, took the capture's place (`coverFile`), and `null` else. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
@@ -73,6 +74,7 @@ export const REGISTER = table(
         sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
       ],
     },
+    { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN covered INTEGER`] },
   ],
 );
 

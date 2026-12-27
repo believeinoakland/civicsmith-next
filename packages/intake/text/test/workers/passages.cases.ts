@@ -2,16 +2,23 @@
 // is judged against.
 import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
+import { captureHold, documentsSeen } from "@civicsmith/intake-capture";
 import { derivationCap } from "@civicsmith/found-text-chain";
 import { recordUncaptured } from "@civicsmith/intake-gathering";
+import { MACHINE_BEGINS, MACHINE_ENDS, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { citedFacts, passageParts, passageText, registerRegisterFiles, textReader } from "../../contract.ts";
+import {
+  beginBody,
+  citedFacts,
+  endBody,
+  landPiece,
+  passageParts, passageText, registerRegisterFiles, textReader } from "../../contract.ts";
 import { cell, cells, landed, madeOf, para, part, slide, unit, unread } from "./office.ts";
 import { CUT, ENCRYPTED, FILE, one, readOf } from "./one.ts";
 import { OTHER, officeFile, PLACE, painted, pictures, type Read, read } from "./pictures.ts";
 import { chainOf, OCR, PICTURE_CHAIN, PROFILE, paragraphs, reading } from "./pieces.ts";
-import { codeOf, value, type World } from "./world.ts";
+import { codeOf, value, type World, world } from "./world.ts";
 
 const page = (at: number, more = {}): Extent => ({ kind: "pdf-page", ref: `p. ${at + 1}`, page: at, ...more });
 const asText = (picture: Extent): Extent => ({ ...picture, ref: "a picture", citedAs: "text" }) as Extent;
@@ -35,6 +42,43 @@ const line = (text: string, rect: readonly number[], space = "user") =>
   ({ text, confidence: 0.9, source: { kind: "pdf-page", page: 0, rect, space } }) as never;
 
 export const Cases = casesObject({
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "words that a machine read in a letter sent read as a machine's in the copy that its file gave way to, across batches, and none beside them":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, letter] = [await w.brought("a line of the lease"), await w.brought("the letter with its scan")];
+      value(registerSentLetters(w.withholding, (document) => document === letter));
+      await w.expunged(lease);
+      const scan = Array.from({ length: 450 }, (_, n) => `scanned ${n}`);
+      const words = [`Dear clerk. ${MACHINE_BEGINS}`, { of: lease }, { machineRead: scan.join("\n\n") }, "Yours."];
+      const ctx = await w.as("scheduler");
+      value(await removePassage(w.withholding, ctx, { document: letter as never, words }));
+      await w.settle();
+
+      const [seen] = documentsSeen(captureHold(w.capturing), await w.as("ann"), [letter]);
+      const capture = seen?.capture ?? assert.fail("no copy");
+      const copy = new TextDecoder().decode(value(await w.files.read(capture, 0, 100_000)));
+      const lines = copy.split(/\n\s*\n/).filter((text) => text.trim() !== "");
+      const { piece, finished } = madeOf("txt" as never, { units: paragraphs(0, lines, 0, 1000).piece.units });
+      const begun = { reads: "first", capture, build: "b1", asked: null, again: null } as const;
+      const id = value(w.inTx((tx) => beginBody(w.landing, tx, ctx, letter, begun)));
+      let landings = 1;
+      while (!value(w.inTx((tx) => landPiece(w.landing, tx, ctx, letter, id, piece))).whole) landings += 1;
+      assert.ok(landings > 1);
+      value(w.inTx((tx) => endBody(w.landing, tx, ctx, letter, id, finished, null)));
+
+      const read = value(passageText(w.text, await w.as("ann"), letter, WHOLE));
+      assert.deepEqual(
+        read.parts.filter(({ machineRead }) => machineRead).map(({ text }) => text),
+        scan,
+      );
+      assert.equal(read.parts.length, scan.length + 5);
+      assert.deepEqual([read.parts.at(-1)?.text, read.parts.at(-2)?.text], ["Yours.", MACHINE_ENDS]);
+      const marked = w.indexed(letter).filter(({ machineRead }) => machineRead);
+      assert.equal(marked.length, scan.length, "a search is told the same");
+    },
+
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
   // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined

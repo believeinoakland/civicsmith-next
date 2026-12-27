@@ -98,13 +98,22 @@ export const ARRIVAL = table(
 );
 /** The file a document came as, whose place a copy took, since a passage of a document expunged stood in it: its digest and
  *  its size, and when it went. It has one row for a document, whatever copy took a copy's place since, and nothing tells
- *  of those; the letters that the team sent alone have any. */
+ *  of those; the letters that the team sent alone have any. Where it turned out that nothing was sent, `covered` is 1:
+ *  `capture` is a mark of that digest under the secret of `MARK_KEY`, and `bytes` is 0. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const GAVE_WAY = table("gave_way", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL, covered INTEGER NOT NULL DEFAULT 0)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
 ]);
+/** The secret that marks of files are made with, drawn at the first. It goes where the marks go, or they would tell nothing
+ *  there; no answer, refusal or log gives it. */
+// canon:5871np — A team can take a copy of its whole record at any time, in an open documented form
+export const MARK_KEY = table(
+  "mark_key",
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  { exportClass: "administrators_only", purge: "exempt", bundleColumn: null },
+);
 /** The names that arrivals of a document removed had. */
 export const GONE = table(
   "gone_arrival",
@@ -199,6 +208,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SOURCE_TOLD,
   ARRIVAL,
   GAVE_WAY,
+  MARK_KEY,
   GONE,
   NOTE,
   NOTED,

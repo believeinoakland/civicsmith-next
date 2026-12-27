@@ -25,6 +25,7 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  coverFile,
   expungeDocument,
   forgetFile,
   type Observation,
@@ -192,7 +193,7 @@ export const Cases = casesObject({
           return { ok: true as const, value: made.bundle };
         }),
       );
-      const giveWay = async (was: Sha256Hex, copy: Sha256Hex) => {
+      const giveWay = async (was: Sha256Hex, copy: Sha256Hex, from = came) => {
         w.clock.advance(60_000);
         const source = capture(w, digest(`source of ${copy}`));
         value(await remove(w, source, COURT));
@@ -206,7 +207,7 @@ export const Cases = casesObject({
               );
               if (was !== came) forgetFile(w.provenance, tx, letter, was, hold);
               value(registerBytes(w.provenance, tx, ctx, copy, letter, []));
-              value(recordReceipt(w.provenance, tx, ctx, copy, letter, "document", redactedFrom(came, letter)));
+              value(recordReceipt(w.provenance, tx, ctx, copy, letter, "document", redactedFrom(from, letter)));
               return { ok: true as const, value: true };
             }),
           ),
@@ -223,6 +224,21 @@ export const Cases = casesObject({
       for (const one of [ofLetter.receipt.capture, second]) assert.deepEqual(told(w, w.ctx.bo, one), [[sent]]);
       const went = { said: "removed", ground: null, on: DAY };
       assert.deepEqual(told(w, w.ctx.bo, ofFirst.receipt.capture), [[went]]);
+
+      // Nothing was sent after all: the file as it came may be known by its digest no more, in no receipt either.
+      const standIn = digest("no file");
+      value(
+        await askHold(w.intakeStore, { form: "bundle", bundle: letter }, (hold) =>
+          inTx(w.intakeStore, (tx) => {
+            coverFile(w.provenance, tx, letter, { capture: came, standIn }, hold);
+            return { ok: true as const, value: true };
+          }),
+        ),
+      );
+      assert.ok(!rowsHeld(w).includes(came));
+      const third = digest("anew");
+      await giveWay(second, third, standIn);
+      for (const one of [ofLetter.receipt.capture, third]) assert.deepEqual(told(w, w.ctx.bo, one), [[went]]);
 
       const purged = capture(w, digest("purged"));
       const ofPurged = capture(w, digest("of the purged"), redactedFrom(digest("purged"), purged.document));

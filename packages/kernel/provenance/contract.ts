@@ -50,7 +50,7 @@ import {
 } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
-import { forgetFile as forgetFileImpl } from "./src/forget-file.ts";
+import { coverFile as coverFileImpl, forgetFile as forgetFileImpl } from "./src/forget-file.ts";
 import { isTeamsCopy as isTeamsCopyImpl } from "./src/holding.ts";
 import { provenanceLocked as provenanceLockedImpl } from "./src/locked.ts";
 import { PROVENANCE_READINGS as PROVENANCE_READINGSImpl } from "./src/readings.ts";
@@ -550,7 +550,7 @@ export type ContentAuthority = Determined | Undetermined;
 export type SourceDigest = { readonly said: "digest"; readonly sha256: Sha256Hex };
 /** That document was removed for good, and its digest with it: on what ground, without the order or the demand, and the
  *  day, `YYYY-MM-DD` by UTC. `ground` is `null` where the document stays, and only the file went that the capture was
- *  made from (`forgetFile`): on what ground is told to nobody there. */
+ *  made from (`forgetFile`, `coverFile`): on what ground is told to nobody there. */
 export type SourceRemoved = {
   readonly said: "removed";
   readonly ground: ExpungeGround["ground"] | null;
@@ -1296,6 +1296,27 @@ export const restateReceipts: (
   tx: Transaction,
   restating: Restating,
 ) => Outcome<true, HoldInPlace | HoldUnknown> = restateReceiptsImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
+ *  file gave way before (`replaceOriginal` of `kernel/record`), the capture it came as with what is to stand in its place,
+ *  and what the litigation hold's check answered of the document; and puts the stand-in, which is the digest of no file,
+ *  wherever that capture is kept: in the document's register row, its receipts and what was determined of it. The
+ *  receipts of what was cut or made from that file, or say that a copy in its place was, state its digest no more, nor
+ *  the stand-in, and that the file went, by the same hold (`SourceRemoved`); so does one recorded later that names the
+ *  stand-in. So the document stays a home by the stand-in alone, every receipt says all else that it said, and the bytes
+ *  themselves are known here no more.
+ *  The list of that file's parts goes. It is on the ground and by the member of the act the last change followed, leaving
+ *  tombstones, none of which states the capture. What was told of its removal to another home stays while that one holds
+ *  the bytes. A capture that the document holds, or didn't come as, is a defect and throws. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const coverFile: (
+  provenance: Provenance,
+  tx: Transaction,
+  document: Id<string>,
+  covered: { readonly capture: Sha256Hex; readonly standIn: Sha256Hex },
+  hold: HoldAnswer,
+) => void = coverFileImpl;
 
 /** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
  *  and hold them still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
