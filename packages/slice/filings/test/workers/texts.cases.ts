@@ -9,7 +9,7 @@ import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-a
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, id, value, type Who, type World } from "@civicsmith/world";
+import { at, DUES, id, START, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { preparedOf } from "@civicsmith/world-actions";
@@ -350,7 +350,7 @@ export const Cases = casesObject({
         [approval.stamp.sha256, approval.stamp.matterStake, approval.fingerprint],
         [
           sha256(approval.text),
-          { says: "Two of us rent a berth.", since: approval.stamp.date },
+          { says: "Two of us rent a berth.", since: at(START) },
           sha256("Caf\u00e9 leases:\nplease answer."),
         ],
       );

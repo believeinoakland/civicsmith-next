@@ -789,7 +789,7 @@ export const Cases = casesObject({
   "a passage that a member puts in the place of their own words is known by its document, and none comes back by a page read before it went":
     async (state, env) => {
       const w = world(state, env);
-      const { office, document, determination } = await oneOfEach(w);
+      const { office, document, rule, determination } = await oneOfEach(w);
       const action = await opened(w, office, { tier: "file_freely" });
       const start = "What you did: {{act}}";
       const began = await prepare(w, action, start, { fills: { act: "We watched." } });
@@ -817,8 +817,8 @@ export const Cases = casesObject({
         [null],
       );
       assert.deepEqual(
-        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits]),
-        [[null, "What you did: ", []]],
+        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits.map(({ piece }) => piece.document)]),
+        [[null, "What you did: ", [rule.document]]],
       );
       // Nobody could be asked to approve in the place of a member of whom it is withheld, since it is of all.
       const cites = [{ determination }];
