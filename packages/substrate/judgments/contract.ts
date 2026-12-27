@@ -649,10 +649,14 @@ export type CitationVerdict =
   | { readonly citation: AsJson<CourtCitation>; readonly verified: false; readonly held: readonly NormId[] };
 
 /** A text's court citations judged, in reading order, with the runs `found/court-citations` could not read as one
- *  citation, which are not verified either. */
+ *  citation, which are not verified either; and `removed`, what the call is told went of the judgments that an
+ *  unverified one names, each letter once (`Norm.removed` of `substrate/norms`), since the passage that stated the
+ *  citation may be among it. */
+// canon:tnxf4b — The removal of cited material is never silent
 export type CitationsJudged = {
   readonly verdicts: readonly CitationVerdict[];
   readonly unread: readonly { readonly start: number; readonly end: number }[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** The longest text judged, in characters (Unicode code points). */

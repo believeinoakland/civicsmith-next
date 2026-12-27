@@ -2,6 +2,8 @@
 // person's page is told that something of theirs was removed, and the package that keeps the holds is told of the acts
 // made under one.
 import assert from "node:assert/strict";
+import { relationshipsRemoved } from "@civicsmith/kernel-dimension";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
@@ -16,6 +18,7 @@ import {
   type IdentityCluster,
   identityOf,
   linkSourceToPerson,
+  PEOPLE_PACKAGE,
   peopleExpungedUnderHold,
   peopleRebuild,
   personAt,
@@ -352,6 +355,9 @@ export const Cases = casesObject({
     // Whoever could not see the document removed is told of nothing on a person.
     const [day1, day2] = ["2026-12-22", "2026-12-23"];
     assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [every(day1), every("")]);
+    const walked = (ctx: CallContext) =>
+      relationshipsRemoved(w.reader, ctx, PEOPLE_PACKAGE.name, { node: pat as Id<string>, kinds: null }).length;
+    assert.deepEqual([walked(w.ctx.ann), walked(w.ctx.bo)], [1, 0]);
     held.add(letter);
     await fire(w.scheduler);
     assert.deepEqual(standing("Ada Vane", "P-12"), ["Ada Vane", "P-12"], "a hold keeps the rows");

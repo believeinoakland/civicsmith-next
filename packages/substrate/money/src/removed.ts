@@ -146,7 +146,7 @@ export function togetherRemoved(state: MoneyState, ctx: CallContext, rows: reado
 }
 
 /** Each letter once, by its id, with the last day told of it. */
-function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   const last = new Map<string, RemovedNote>();
   for (const note of notes) if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
   return [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1));

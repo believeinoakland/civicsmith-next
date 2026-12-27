@@ -2,6 +2,7 @@
 // clears; and what the packages above are told of a side held no longer.
 import assert from "node:assert/strict";
 import { expungeDocument, limitToProjects, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
+import { dimensionsReader, relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { expungeObservation, recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { withdrawFact } from "@civicsmith/substrate-money";
@@ -309,6 +310,14 @@ export const Cases = casesObject({
     value(await w.act(duty, { ...DIFFERS, respects: [{ respect: "scope", accepted: null, shownBy }] }));
     assert.deepEqual([(await w.shown(duty)).state, (await w.shown(duty)).removed], ["resolved", []]);
     const start = C.contradictionsChangedAfter(w.contradictions, null, 100).next;
+    /** What a walk is told went at the letter, and at the question that a passage of it was in conflict with. */
+    const walked = async () => {
+      const [reader, ctx] = [dimensionsReader(w.dimensions), await w.as("ann")];
+      return [letter, one.question].map((node) =>
+        relationshipsRemoved(reader, ctx, C.CONTRADICTION_PACKAGE.name, { node: id(node), kinds: null }),
+      );
+    };
+    assert.deepEqual(await walked(), [[], []]);
 
     await w.done("ann", expungeDocument, { document: source, ground: CONFIDENTIAL, reason: "It is of her health." });
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -345,6 +354,7 @@ export const Cases = casesObject({
         assert.equal(each.held.a && each.held.b, each === second);
       }
       assert.deepEqual([first.state, paid.state, law.state], ["open", "open", "open"]);
+      assert.deepEqual(await walked(), [removed, removed]);
       // Whoever cites the old passage has its mark still.
       const [marked] = C.tensionsOn(w.contradictions, await w.as("ann"), [side as never]);
       assert.deepEqual([marked?.marks.map((each) => each.candidate), marked?.removed], [[lead], removed]);

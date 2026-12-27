@@ -92,7 +92,7 @@ export const linesGone = (state: OrgState, ctx: CallContext, entity: string): re
   goneAt(state, ctx, entity, "lines");
 
 /** Each letter once, by its id, with the last day told of it. */
-function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
+export function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   const told = new Map<string, RemovedNote>();
   for (const one of notes) {
     const held = told.get(one.document);

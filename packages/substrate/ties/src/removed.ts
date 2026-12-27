@@ -2,6 +2,7 @@
 // on the entity it runs through, a mention that a member chose at an end, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
 // and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
 // it is told of as on a party; a theme is neither.
+import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -68,6 +69,22 @@ export function connectionsRemoved(state: TiesState, ctx: CallContext, node: str
   );
   const rests = rows.flatMap(connectionRead(state));
   return removedNotes(keeps(state), ctx, connectionsNoted(node), { holds: "several", rests, about: "party" });
+}
+
+/** What the call is told went of the relationships at a node, of the kinds a walk asks: its connections, or, of a
+ *  theme, what was placed in it. Which kind a derived one was is kept by nobody, so it is told of whichever is asked. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: TiesState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  const { theme_member: member, theme_hunch: hunch } = state.names();
+  const isAsked = (test: (kind: string) => boolean) => kinds === null || kinds.some(test);
+  return [
+    ...(isAsked((kind) => kind === member) ? membersRemoved(state, ctx, node) : []),
+    ...(isAsked((kind) => kind !== member && kind !== hunch) ? connectionsRemoved(state, ctx, node) : []),
+  ];
 }
 
 /** Marks that a derived connection goes, given its row: the row of any other stays, and tells it. */

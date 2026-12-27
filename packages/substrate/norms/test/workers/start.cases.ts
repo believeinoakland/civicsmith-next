@@ -188,6 +188,7 @@ export const Cases = casesObject({
           registerDimension(start.dimension, {
             recordTypes: [],
             relationshipKinds: [{ name: "norm_test_kind", graded: true, hubBound: 10 }],
+            removed: () => [],
             neighbours: () => ({ ok: true, value: { items: [], next: null, hub: null } }),
           }),
         );
