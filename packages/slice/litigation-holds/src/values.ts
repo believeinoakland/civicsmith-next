@@ -64,6 +64,9 @@ export const parser =
 
 /** A text with the mark of the draft it began as. */
 export const wording: Check = shape({ words: text, drafted: (mark) => parseDraftMark(mark).ok });
+/** A member's reason, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = shape({ words: text, drafted: (mark) => mark === null });
 const PRESSURE_KINDS: readonly PressureKind[] = ["legal", "retaliation", "discrediting", "other"];
 export const pressure: Check = shape({ kind: (kind) => PRESSURE_KINDS.some((one) => one === kind), note: wording });
 /** A list that names something. */

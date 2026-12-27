@@ -107,7 +107,8 @@ export const Cases = casesObject({
       const lines: readonly (readonly [Finds, readonly string[], readonly string[]])[] = [
         [{ publish: "noncompliant", vote: "noncompliant" }, ["publish", "vote"], ["noncompliant", "noncompliant"]],
         [{ publish: "noncompliant", vote: "compliant" }, ["publish"], ["noncompliant", "compliant"]],
-        [{ publish: "compliant" }, ["vote"], ["compliant", "not_judged"]],
+        // One that the last determination leaves out is pursued still, and reads as the evidence has it.
+        [{ vote: "compliant" }, ["publish"], ["compliant", "not_judged"]],
         [{ publish: "unclear", vote: "compliant" }, ["publish"], ["unclear", "compliant"]],
       ];
       for (const [finds, open_, reads] of lines) {

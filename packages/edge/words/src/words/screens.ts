@@ -11629,7 +11629,7 @@ export const SCREEN_WORDS = {
   "screen.publish.claims-not": { en: "It doesn't say that what a document tells is true, or that it is authentic." },
   "screen.publish.confirmed": { en: "Confirmed from outside the team" },
   "screen.publish.covered-elsewhere": {
-    en: "Its own address, or an archive's copy that the case gives, still shows all of it to anyone.",
+    en: "Its own address, that of an archive file it was cut from, or an archive's copy that the case gives, still shows all of it to anyone.",
   },
   "screen.publish.covered-fingerprint": {
     en: "An edition already published gives this document's own fingerprint, by which what is covered may be found by trying.",
