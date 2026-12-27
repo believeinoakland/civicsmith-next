@@ -450,6 +450,8 @@ test("a file in a plain text, a Markdown file, a calendar or a JSON file is told
     ],
     [`Some words\n\n${lines(PDF)}\n`, "text", ["embedded-file ¶2"]],
     ["begin 644 a.pdf\nM)5!$1BTQ+C0*)<3EY>MZ%S8KN@TS$1E8W1I;VX@+T9L871E\n`\nend\n", "text", ["embedded-file ¶1"]],
+    ["=ybegin line=128 size=9 name=a.pdf\nabc\n=yend size=9\n", "text", ["embedded-file ¶1"]],
+    ["(This file must be converted with BinHex 4.0)\n\n:$f*TEQKPH#jdCA0\n", "text", ["embedded-file ¶1"]],
     [`-----BEGIN PGP MESSAGE-----\n\n${untold(60)}\n`, "text", ["embedded-file ¶1"]],
     [
       `BEGIN:VCALENDAR\nATTACH;ENCODING=BASE64:${PDF.slice(0, 12)}\n ${lines(PDF.slice(12), 74).replaceAll("\n", "\n ")}\n`,
