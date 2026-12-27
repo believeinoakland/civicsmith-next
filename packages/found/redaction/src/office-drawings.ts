@@ -228,6 +228,55 @@ export class Drawings {
         }
       });
     if (odf) await this.gatherStyled(markups);
+    else for (const name of markups) await this.gatherShapes(name);
+  }
+
+  // An object or a control names what an older program draws of it by a shape's number, not by a part: the shape stands
+  // in the older drawing that the slide or sheet has a relationship to. A shape of another number is a thing of its own:
+  // a note, a header's picture.
+  private async gatherShapes(older: string): Promise<void> {
+    const shapes = new Map<string, Set<string>>();
+    await this.parts.read(older, (m) => {
+      if (!isOlder(m.elements.at(0)!)) return;
+      const pictures = new Map<number, Set<string>>();
+      for (const { unit, part } of this.inPart.get(older) ?? []) if (this.isPicture(part)) add(pictures, unit, part);
+      if (!pictures.size) return;
+      const unitOf = unitsIn(m, apartIn(m), new Set());
+      m.eachAttribute((by, attribute, from, to) => {
+        if (attribute !== "id" && !/:spid$/.test(attribute)) return;
+        const id = expand(m.source.slice(from, to));
+        const number = /_s(\d+)$/.exec(id)?.[1];
+        for (const part of pictures.get(unitOf(m.elements.at(by)!)) ?? [])
+          for (const one of number === undefined ? [id] : [id, number]) {
+            this.parts.room.take(USE_WEIGHT + 2 * one.length);
+            add(shapes, one, part);
+          }
+      });
+    });
+    if (!shapes.size) return;
+    const isOwn = (name: string): boolean => ![...(this.leads.get(name) ?? [])].some((one) => /\.vml$/i.test(one));
+    const around = new Set<string>();
+    for (const source of this.ledFrom.get(older) ?? [])
+      for (const one of [source, ...[...(this.leads.get(source) ?? [])].filter(isOwn)]) around.add(one);
+    around.delete(older);
+    for (const name of around)
+      await this.parts.read(name, (m) => {
+        const named: { readonly by: number; readonly part: string }[] = [];
+        m.eachAttribute((by, attribute, from, to) => {
+          const id = expand(m.source.slice(from, to));
+          if (/^\d+$/.test(id) && !/^(?:.*:)?(?:spid|shapeid)$/i.test(attribute)) return;
+          for (const part of shapes.get(id) ?? []) named.push({ by, part });
+        });
+        if (!named.length) return;
+        this.parts.room.take(USE_WEIGHT * named.length);
+        const unitOf = unitsIn(m, apartIn(m), new Set(named.map(({ by }) => by)));
+        const uses = named.map(({ by, part }) => ({ source: name, by, unit: unitOf(m.elements.at(by)!), part }));
+        for (const use of uses) addTo(this.ofPart, use.part, use);
+        this.inPart.set(
+          name,
+          [...(this.inPart.get(name) ?? []), ...uses].sort((a, b) => a.by - b.by),
+        );
+      });
   }
 
   // An OpenDocument drawing names a picture that fills it, or lies behind it, by its style: the style's name, which may
@@ -376,7 +425,6 @@ export class Drawings {
         if (kind === "lines") picture(name);
         else if (kind === "within") whole(name);
         else if (kind === "apart") {
-          for (const one of this.loose(name)) whole(one);
           for (const u of usesOf(folderOf(name))) unit(u);
           for (const u of usesOf(name)) if (this.within(u.source, u.unit).some((x) => this.isPicture(x.part))) unit(u);
         }
@@ -388,11 +436,6 @@ export class Drawings {
         if (!name.endsWith("/") && !this.carries(name, new Set())) return;
         for (const those of [this.inPart, this.byStyle]) for (const u of those.get(name) ?? []) unit(u);
         for (const u of usesOf(name)) unit(u);
-        if (this.kinds.get(name) !== "within") return;
-        for (const one of this.loose(name)) whole(one);
-        // Which things of the part around it its shapes belong to is not gone into.
-        for (const one of this.ledFrom.get(name) ?? [])
-          if (this.loose(one).includes(name)) for (const u of this.inPart.get(one) ?? []) unit(u);
       });
     picture(first);
     for (let go = queue.pop(); go; go = queue.pop()) go();
@@ -410,19 +453,6 @@ export class Drawings {
     return units.get(unit) ?? [];
   }
   private byUnit: Map<string, Map<number, Use[]>> | null = null;
-
-  // The older drawings of a part that have pictures: their shapes belong to things of it by a number of their own.
-  private loose(source: string): readonly string[] {
-    let known = this.looseOf.get(source);
-    if (!known) {
-      known = [...(this.leads.get(source) ?? [])].filter(
-        (name) => this.kinds.get(name) === "within" && /\.vml$/i.test(name) && this.carries(name, new Set()),
-      );
-      this.looseOf.set(source, known);
-    }
-    return known;
-  }
-  private readonly looseOf = new Map<string, readonly string[]>();
 
   // Whether a part names a picture, or one within it does.
   private carries(name: string, passed: Set<string>): boolean {
@@ -457,9 +487,9 @@ export class Drawings {
         if (this.isPicture(u.part)) out.add(u.part);
         queue.push(u.part);
       }
-      // A relationship by itself shows no picture, and no drawing but an older one.
+      // A relationship by itself shows no picture, and no drawing but an older one, whose shapes stand apart.
       for (const one of this.leads.get(name) ?? []) {
-        const isDrawn = this.kinds.get(one) === "within" && name !== "" && !/\.vml$/i.test(one);
+        const isDrawn = this.kinds.get(one) === "within" && name !== "";
         if (!this.isPicture(one) && !isDrawn) queue.push(one);
       }
       queue.push(...(this.folders.get(name) ?? []));
@@ -611,13 +641,16 @@ function addTo<K, V>(to: Map<K, V[]>, key: K, one: V): void {
   else to.set(key, [one]);
 }
 
+// Whether this is the root of an older drawing, a part of its own whose shapes stand apart.
+const isOlder = (e: Element): boolean => e.index === 0 && e.name === "xml";
+
 // Tells whether an element of a markup holds things apart: by its name in a space of the formats', whichever its prefix
 // stands for where it is.
 function apartIn(m: Markup): (e: Element) => boolean {
   const localOf = (name: string): string => name.slice(name.indexOf(":") + 1);
   const prefixOf = (name: string): string => name.slice(0, Math.max(0, name.indexOf(":")));
   const names = new Set(m.names.filter((name) => APART.some(([, those]) => those.has(localOf(name)))));
-  if (!names.size) return () => false;
+  if (!names.size) return isOlder;
   // Of each prefix, from which element on it stands for which space, and what is still open of that.
   interface Spaces {
     readonly from: number[];
@@ -646,7 +679,7 @@ function apartIn(m: Markup): (e: Element) => boolean {
   const holders = new Map<string, ReadonlySet<string> | undefined>();
   return (e) => {
     const { name } = e;
-    if (!names.has(name)) return false;
+    if (!names.has(name)) return isOlder(e);
     const { from, says } = spaces.get(prefixOf(name))!;
     let [low, high] = [0, from.length];
     while (low < high) {
