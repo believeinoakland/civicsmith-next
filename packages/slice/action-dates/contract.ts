@@ -478,7 +478,7 @@ export type ClockStands =
  *  it is the event the date goes by, `due` is `null` as well, and the date, unless it is settled, reads
  *  `undetermined`.
  *
- *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter removed since, and
+ *  `removed` is what the call is told went of the event the date goes by, with a passage of a letter, or a document, removed since, and
  *  the day (`Event.removed` of `substrate/time`): the date may then be counted from an older day of it. It is empty for
  *  anybody else, for a date that goes by no event, and where the event is withheld; and nothing keeps it. */
 // canon:tnxf4b — The removal of cited material is never silent

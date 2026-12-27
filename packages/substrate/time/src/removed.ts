@@ -1,7 +1,7 @@
-// What time tells of what it read in a letter whose file gave way since: that something read there went from an event,
-// from who took part in it, or from the letter's own dates, and the day. `kernel/passages` judges who is told, and says it.
-// An attestation stays with its documents and its time once the words are taken out (`expunged.ts`), so it is handed over
-// itself; a dated fact goes, and leaves a mark.
+// What time tells of what it read in a letter whose file gave way since, or in a document that is gone itself: that
+// something read there went from an event, from who took part in it, or from the letter's own dates, and the day.
+// `kernel/passages` judges who is told, and says it. An attestation stays with its documents and its time once the
+// words are taken out (`expunged.ts`), so it is handed over itself; a dated fact goes, and leaves a mark.
 import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -14,7 +14,7 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
+import { bundlesGaveWay, expungedAt } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
 import { ROLES } from "./declare.ts";
@@ -53,12 +53,16 @@ function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly Read
   return row.itself === 1 ? [read, ...both] : both;
 }
 
-/** Whether any of it was read in a file that gave way, which of most events nothing was. */
+/** Whether any of it was read in a file that gave way or in a document that is gone, which of most events nothing was. */
 function anyWent(state: TimeState, gaveWay: ReadonlySet<Id<string>>, rests: readonly ReadThen[]): boolean {
   const read = rests.flatMap(({ readIn, at }) =>
     readIn.filter((document) => gaveWay.has(document)).map((document) => ({ document, made_at: at })),
   );
-  return state.standing(read).length < read.length;
+  // Whatever was read in a document went with it at the latest, though the record dates by its files alone.
+  const isGone = [...new Set(read.map(({ document }) => document))].some(
+    (document) => expungedAt(state.record, document) !== null,
+  );
+  return isGone || state.standing(read).length < read.length;
 }
 
 const told = (
@@ -158,7 +162,7 @@ function askedRead(
 }
 
 /** What says of the events of the kinds given, `null` for any, that they concern an entity, or that it took part in them,
- *  in one of the roles where some are given, `null` among them for a concern: of these only what was read in a letter that gave way, since a body may
+ *  in one of the roles where some are given, `null` among them for a concern: of these only what was read in a letter that gave way or a document that is gone, since a body may
  *  have thousands and the rest tells nothing. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function concerningRead(
@@ -285,7 +289,7 @@ const factRead = ({ document, made_at }: Row): ReadThen => ({
  *  a date of another. An event that it alone attested has no place of its own left to tell it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function datesRemoved(state: TimeState, ctx: CallContext, document: string): readonly RemovedNote[] {
-  // Where its file never gave way, none of this went by that, and no mark was left.
+  // Where its file never gave way, none of this went by that, and no mark was left. One gone itself is asked of by nobody.
   if (!bundlesGaveWay(state.record, ctx).has(document as Id<string>)) return [];
   const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
   const stating = state.rows(

@@ -598,7 +598,7 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again; but one read in a file of the letter that gave way is gone for good, as
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way, or in a document since gone, is gone for good, as
  *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence

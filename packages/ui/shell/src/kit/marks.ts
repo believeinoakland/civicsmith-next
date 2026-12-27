@@ -374,7 +374,10 @@ export function removedSaid(
 ): View | null {
   if (removed.length === 0) return null;
   const last = new Map<string, string>();
-  for (const { document, on } of removed) if (on > (last.get(document) ?? "")) last.set(document, on);
+  let gone = "";
+  for (const { went, document, on } of removed)
+    if (went === "document") gone = on > gone ? on : gone;
+    else if (on > (last.get(document) ?? "")) last.set(document, on);
   const written = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
   const lines = [...last].map(([document, on]) => {
     const line = said({
@@ -384,6 +387,10 @@ export function removedSaid(
     const at = letterAt(document);
     return at === null ? line : link(at, line);
   });
+  if (gone !== "")
+    lines.push(
+      said({ key: "screen.subject.removed-with-document", values: { day: written.format(Date.parse(gone)) } }),
+    );
   return layout("note", ...lines);
 }
 

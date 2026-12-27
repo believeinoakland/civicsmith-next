@@ -4,6 +4,7 @@
 import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
+import { expungedAt } from "@civicsmith/kernel-record";
 import { OBLIGATION_ID, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
@@ -56,7 +57,7 @@ export const powersRest = (state: DatasetsState, ctx: CallContext, powers: Itera
   });
 
 /** Of what states each thing that a frozen table of uses tells, the ids by which the call sees it no more, though it sees
- *  every one of them: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
+ *  every one of them, or could as it was expunged: what was read there stands no longer. A power that is answered no more was seen by all it rested on.
  *  An act that is answered no more needs no asking of its own: whoever sees what states its day saw it by that, and one
  *  that no document attests stays. None where the call sees the table whole, or wouldn't have seen it before. */
 export function lostOf(
@@ -69,19 +70,17 @@ export function lostOf(
   /** The documents by which a power went that the call saw till then; none where it is one, or where it didn't. */
   const wentBy = (id: string): readonly string[] => {
     const on = powers.find(({ power }) => power === id)?.on ?? [];
-    return on.every((one) => state.sees(ctx, one))
-      ? on.filter((one) => readBefore(state.record, one as Id<string>, at))
-      : [];
+    const went = (one: Id<string>) => readBefore(state.record, one, at) || expungedAt(state.record, one) !== null;
+    return on.every((one) => state.saw(ctx, one)) ? on.filter((one) => went(one as Id<string>)) : [];
   };
   const lost = new Set<string>();
   for (const statements of rests) {
     if (statements.some((ids) => ids.every(isSeen))) continue;
     const seenOnce = statements.find((ids) =>
-      ids.every((id) => isSeen(id) || (!isEvent(id) && state.sees(ctx, id)) || wentBy(id).length > 0),
+      ids.every((id) => isSeen(id) || (!isEvent(id) && state.saw(ctx, id)) || wentBy(id).length > 0),
     );
     if (seenOnce === undefined) return [];
-    for (const id of seenOnce)
-      if (!isSeen(id)) for (const one of state.sees(ctx, id) ? [id] : wentBy(id)) lost.add(one);
+    for (const id of seenOnce) if (!isSeen(id)) for (const one of state.saw(ctx, id) ? [id] : wentBy(id)) lost.add(one);
   }
   return [...lost];
 }

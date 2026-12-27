@@ -206,6 +206,7 @@ function marksOfOwn(view: QuestionView, naming: Naming<Question>, own: Own): rea
   };
   return [
     tensionsOn(
+      { view, question: given.question },
       shown,
       shownOf(given.basis.legs, view.memory.every),
       { claim: { question: given.question, version: own.version } },
@@ -225,7 +226,13 @@ function marksOfProject(view: QuestionView, question: string, project: string, v
   const marks = valueIn(view.readings.conclusionMarks);
   if (marks === null) return null;
   const asked = conclusionSides(question, marks.given);
-  return marksBeside(asked, marks.each[0], sidesOfConclusion(question, project, version), "conclusion");
+  return marksBeside(
+    { view, question },
+    asked,
+    marks.each[0],
+    sidesOfConclusion(question, project, version),
+    "conclusion",
+  );
 }
 
 /** A conclusion that stands, `null` where there is none. */
