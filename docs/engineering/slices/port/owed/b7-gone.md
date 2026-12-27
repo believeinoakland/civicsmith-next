@@ -1,0 +1,23 @@
+# `b7-gone`: what went with a document that is expunged is told, wherever it is told of a letter's old file
+
+Stands on [`b5-two.md`](b5-two.md), [`b5-lastnotes.md`](b5-lastnotes.md) and [`b5-slices.md`](b5-slices.md). Mends `nedtcxjvg` and `n07cr9b1j`.
+
+## Met
+
+- `kernel/record`, `kernel/passages`: whoever could see a document as it was expunged is told that something read in it went, and the day, by the same note as of a letter's old file (`RemovedNote`, `went: "document"`).
+- `substrate/judgments`, `substrate/calendar`, `substrate/contracts`, `substrate/norms`, `substrate/time`, `substrate/money`, `substrate/entities`, `substrate/organisations`, `substrate/people`, `substrate/obligations`, `substrate/datasets`, `substrate/analysis`: every place that tells what went with a letter's old file tells it of a document that is gone, alike before the next run has taken it and after. `substrate/money-sums` tells it once, by `sourceGone`.
+- `ui/shell`: `removedSaid` says it in one line without a link, however many documents went, with the last day, on every screen that shows such a note.
+
+## Must act
+
+- `kernel/passages` `RemovedNote` -> none: `ui/shell` draws the new value here, and no other package tells the two apart.
+- `kernel/passages` * -> none: comments, and `wentAt`, which is new for whoever keeps notes; those that need it use it here.
+- `kernel/record` * -> none: `bundlesGaveWay` answers more ids, and whoever asks it does so for notes alone; `expungedAt` and `expungedSeen` are new.
+- `substrate/analysis` * -> none: comments.
+- `substrate/calendar` * -> none: comments.
+- `substrate/contracts` * -> none: comments.
+- `substrate/datasets` * -> none: comments.
+- `substrate/entities` * -> none: comments.
+- `substrate/judgments` * -> none: comments.
+- `substrate/obligations` * -> none: comments.
+- `ui/shell` `RemovedFrom`, `removedSaid` -> none: every screen hands on the note as it was given, which has `went` already.
