@@ -21,6 +21,7 @@ import {
   reviewSecret as reviewSecretImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
+import { placeRows as placeRowsImpl } from "./src/frame.ts";
 import {
   act as actImpl,
   field as fieldImpl,
@@ -53,6 +54,7 @@ import {
   article as articleImpl,
   checked as checkedImpl,
   docked as dockedImpl,
+  door as doorImpl,
   facts as factsImpl,
   fold as foldImpl,
   heading as headingImpl,
@@ -366,6 +368,24 @@ export const link: (
  *  was opened from. `as` draws it as a button. */
 export const linkBeside: (address: string, words: ViewPart, options?: { readonly as?: "button" }) => View =
   linkBesideImpl;
+
+/** One of several ways to start that opens where it stands: what it is called, what it is for, whether it is open now,
+ *  and what a press does, which the screen's memory holds. One that leads to an address is a `link` drawn as a door, and
+ *  what changes anything is an `act`. */
+export type DoorShown = {
+  readonly name: Phrase;
+  readonly says: Phrase;
+  readonly open: boolean;
+  readonly does: () => void;
+};
+/** One, for the layout `doors`. */
+export const door: (given: DoorShown) => View = doorImpl;
+
+/** Lists places of the rail, each by its icon and its name, which lead there, with a line that says what it holds, in the
+ *  words the rail has for it: for the phone's More, whose places the tabs don't hold. Each is given with the address of
+ *  the screen that leads it. */
+// canon:svzte0 — On a phone, the rail becomes five tabs and the dock a sheet
+export const placeRows: (places: readonly { readonly place: Place; readonly to: string }[]) => View = placeRowsImpl;
 
 /** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
  *  is, or `small`, at the head of a row. */
@@ -1062,6 +1082,8 @@ export type SignsIn = "own_device" | "shared_device";
  *    no other and is named with why, by `names`; where the program doesn't answer, the rest aren't sent, and how many
  *    were done is said. The button says beforehand that each is done by itself. Not with `first`, `bytes` or `next`, nor
  *    for an act a password confirms.
+ *  - `once`, with `every` alone: what the same press also does, by `send`, after they were sent and where one of them at
+ *    least was done. What `next` says of such a step holds for it.
  *  - `bytes`, a file sent with them, and where among them it goes.
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
@@ -1094,6 +1116,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly args: (given: Given) => Arguments<A> | Missing;
   readonly first?: (args: Arguments<A>, given: Given, send: SendStep) => Promise<Arguments<A> | Missing>;
   readonly every?: (args: Arguments<A>) => readonly { readonly item: string; readonly args: Arguments<A> }[];
+  readonly once?: (send: SendStep) => Promise<void>;
   readonly bytes?: (given: Given) => { readonly at: readonly string[]; readonly file: Blob } | null;
   readonly reason?: "own" | "asked" | "none";
   readonly password?: true;
