@@ -84,6 +84,7 @@ function answering(view: QuestionView, question: string, { wait: id }: Wait): Vi
   const { memory, remember } = view;
   const of = (name: string): string => `wait-${name}-${id}-${memory.done}`;
   return form(
+    courtOver(view, OPS.answerWait),
     field({ name: of("note"), label: "screen.question.wait-found", takes: "lines", ownWords: true }),
     field({
       name: of("then"),
@@ -257,6 +258,7 @@ function suggested(view: QuestionView, question: Question): View | null {
     layout(
       "stack",
       layout("small", said("screen.question.suggested-says")),
+      courtOver(view, OPS.answerSuggestion),
       layout(
         "sheet",
         ...given.map(({ suggestion, document, reason }, at) => {
@@ -286,6 +288,7 @@ export function waiting(view: QuestionView, question: Naming<Question>): View | 
   const over = given.waits.filter(({ ended }) => ended !== null);
   const waitsShown = (waits: readonly Wait[]) => waits.map((one) => waitRow(view, given, known, one));
   return together(
+    aside.length === 0 || !isWorked(given) ? null : courtOver(view, OPS.restoreDocuments),
     aside.length + open.length === 0
       ? null
       : layout("sheet", ...aside.map((one) => asideRow(view, given, known, one)), ...waitsShown(open)),

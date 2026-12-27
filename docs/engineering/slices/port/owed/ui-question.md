@@ -7,12 +7,12 @@
 - Whichever screen first draws these (`w8-question-family.md`): `readInPart` beside a leg and a narrower part, an account by whom it is by, `bearing: null` said, a question set aside by nobody, and the acts `answer_wait` and `remind_me_of_wait` on the question that a wait's To-do names.
 - The screen where a project concludes (`fl23-b1.md`, `904-against-an-office.md`): whether it is a finding against an office is asked, for a project and for the question itself, and what was answered is shown.
 - `ui/shell`, or each screen that draws a non-public act: the court notice, by `told_of_court`, over each act of this screen that is met first here.
+- `slice/project-stances` `readStance` (`fl24-d.md`): what sets each of the project's own grades, and what each thing cited carries there, is shown at a project's address from `axes`.
 
 ## Owed by others
 
 - `slice/citing` `openSuggestedVersions` and `slice/steps` `openStepProposals`: asking for those of one question. Until then a question's page reads the whole team's, 200 at a time, and where there are more says so and lets the member turn to the next.
 - `slice/import`: a read by an edition's own id, which is all a leg on another team's finding keeps. Until then every case held is gone through, with a request for each, for every such leg.
-- `slice/project-stances` `ProjectReading`: what sets each of the project's own grades. Until then the page says that this isn't told, and gives what sets the team's as the team's.
 - `ui/feed`: that its contract lets a package of screens import its ops' types.
 
 ## Owes

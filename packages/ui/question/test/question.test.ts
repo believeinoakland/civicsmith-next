@@ -127,14 +127,20 @@ test("a thing cited of which its grade can't be told is undetermined, and never 
 });
 
 // canon:4kcqa8 — A mark's explanation opens beside it on hover, focus or tap, never over what it explains
-test("where a project reads another grade than the team, what sets the team's is never given for its own", () => {
+test("where a project reads another grade than the team, what sets each is given as its own", () => {
   const own = stance();
   const letter = (at: string) => ({ state: "graded", letter: at, sourceWithheld: false });
   const strength = { ...own.reading.strength, capture: letter("A"), connection: letter("C") };
-  const { says, keys } = ofProject({ ...own, reading: { ...own.reading, strength } });
-  assert.ok(says("screen.question.project-grade-untold") && !says("screen.question.sets-capture"));
-  assert.ok(says("screen.question.sets-connection"));
-  assert.ok(keys.lastIndexOf("screen.question.held-capture") > keys.indexOf("screen.question.project-reads-otherwise"));
+  const axes = { ...own.axes, capture: axis("graded", "A", "1", [counted("1", "A")]) };
+  const { says, keys } = ofProject({ ...own, axes, reading: { ...own.reading, strength } });
+  assert.ok(says("screen.question.sets-capture") && says("screen.question.sets-connection"));
+  const otherwise = keys.indexOf("screen.question.project-reads-otherwise");
+  assert.ok(keys.indexOf("screen.question.held-capture") < otherwise);
+  assert.ok(keys.lastIndexOf("screen.question.held-capture") > otherwise);
+  // What it leaves out counts for nothing on its page, though it counts for the team.
+  const none = axis("unrated", null, null, [{ ...counted("1", ""), state: "inert", why: "set_aside" }]);
+  const left = ofProject({ ...own, axes: { ...axes, capture: none, connection: none } });
+  assert.ok(left.says("screen.question.carries-nothing") && !ofProject(own).says("screen.question.carries-nothing"));
   assert.ok(!ofProject(own).says("screen.question.project-reads-otherwise"));
 });
 

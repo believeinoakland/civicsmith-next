@@ -219,7 +219,11 @@ function takingUp(view: QuestionView, { id, proposal }: Proposed): View {
             const words = wordsIn(given, of);
             return "missing" in words
               ? words
-              : taken({ ...proposal, ...words }, known.said(given), changedAs(given, of("own")));
+              : taken(
+                  isSame(words, proposal) ? proposal : { ...proposal, ...words },
+                  known.said(given),
+                  changedAs(given, of("own")),
+                );
           }),
         ),
       ),
@@ -391,6 +395,10 @@ const nameFields = (of: (part: string) => string, starts: Words | null): readonl
     ...(starts?.claim != null && { starts: starts.claim }),
   }),
 ];
+const isSame = (one: Words, other: Words): boolean =>
+  one.name === other.name.trim() &&
+  one.description === other.description.trim() &&
+  one.claim === (other.claim?.trim() || null);
 const wordsIn = (given: Given, of: (part: string) => string): Words | Missing => {
   const [name, description] = [typedIn(given, of("name")), typedIn(given, of("is"))];
   return name === null || description === null
@@ -606,7 +614,17 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
   return section(
     "screen.question.readings",
     together(
-      courtOver(view, OPS.moveVersion, OPS.writeVersion),
+      isWorked(given)
+        ? courtOver(
+            view,
+            OPS.moveVersion,
+            OPS.writeVersion,
+            ...(waitingIn(memory, valueIn(read.versions)?.given.items ?? []).length === 0
+              ? []
+              : [OPS.acceptSuggestedVersion]),
+            ...(own === null ? [] : [OPS.standOn]),
+          )
+        : null,
       state(read.versions, ({ given: { items, next }, each }) => {
         const listed = listedIn(memory, items);
         const unmarked = valueIn(read.claimMarks)?.each.find(({ is }) => is === "refused" || is === "unreached");

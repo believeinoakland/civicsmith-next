@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Given, Reading } from "@civicsmith/ui-shell";
-import { officeAnswered } from "../src/office.ts";
-import { type QuestionView, THIS } from "../src/seen.ts";
+import { askForRule, officeAnswered } from "../src/office.ts";
+import { type Memory, type QuestionView, THIS } from "../src/seen.ts";
 import { AT, drawn, leg, naming, ofProject, read, stance, UNREAD, VERSION, WAITING, yes } from "./given.ts";
 
 const listed = (over: object = {}) => ({
@@ -128,7 +128,25 @@ test("a yes that names no rule is sent as that, and the rule is asked for once t
   const unnamed = answered({}, "yes", YES);
   assert.ok("answer" in unnamed && unnamed.answer?.against === true && unnamed.answer.duty.length === 0);
   assert.ok(!concluding(office(), { against: "yes" }).says("screen.question.office-rule-needed"));
-  assert.ok(concluding(office(), { against: "yes", duty: ["1"] }).says("screen.question.office-rule-needed"));
+  assert.ok(
+    concluding(office(), { against: "yes", duty: { to: "name", legs: ["1"] } }).says(
+      "screen.question.office-rule-needed",
+    ),
+  );
+});
+
+// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+test("a yes that was refused over a rule that doesn't bind the office says so where it is to be taken out", () => {
+  const refused = (code: string) => {
+    let kept: Partial<Memory> = {};
+    const view = { memory: { concluding: { ...CHOSEN, against: "yes" } }, remember: (one: object) => (kept = one) };
+    askForRule(view as unknown as QuestionView)({ code, facts: [{ name: "leg", value: "1" }] } as never);
+    return concluding(office(), { against: "yes", ...kept.concluding });
+  };
+  const benchmark = refused("office_duty_benchmark");
+  assert.ok(benchmark.says("screen.question.office-rule-not-binding"));
+  assert.ok(!benchmark.says("screen.question.office-rule-needed"));
+  assert.ok(refused("office_duty_unnamed").says("screen.question.office-rule-needed"));
 });
 
 const CONCLUDED = {

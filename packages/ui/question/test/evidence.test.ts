@@ -4,7 +4,7 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { setsOf } from "../src/grouping.ts";
-import { AT, asked, drawn, leg, naming, read, UNREAD, WAITING, worth, yes } from "./given.ts";
+import { AT, asked, drawn, leg, naming, read, toldAllBut, UNREAD, WAITING, worth, yes } from "./given.ts";
 
 const DOING = { leg: "1", version: null, document: "INFO-1", address: "a" } as const;
 const place = { kind: "doc-para", ref: "paragraph 4", para: 3 };
@@ -254,4 +254,24 @@ test("what a court can reach is said before a member's first act of a kind, wher
   const says = (court: object) => drawn({ readings: { ...read(), court: yes(court) } }).says("screen.setup.court-says");
   assert.ok(says({ tell: true, told: [] }));
   assert.ok(!says({ tell: false, told: [] }));
+  // Each act that is marked as told has the notice over it.
+  const documentsAside = [{ document: "INFO-2", act: "set_aside", by: "ben", at: AT, reason: "Wrong year." }];
+  const wait = { wait: "W1", what: "w", from: null, by: "2026-11-01", state: "due", setBy: "ana", setIn: null };
+  const waits = [{ ...wait, looked: null, ended: null, reminder: null }];
+  const suggestion = { suggestion: "SUG-1", document: "INFO-3", question: "INQ-1", reason: "r", at: AT };
+  const statement = { id: "S1", set: "BIAS-1", kind: "scrutiny", effect: null, level: "team", text: "Ask for more." };
+  const bearing = [{ subject: "ENT-1", statement, through: null, yieldsTo: [] }];
+  const gone = { did: "leg_withdrawn", leg: "9", target: leg("9").target, by: "dev", at: AT, reason: null };
+  const past = { ...gone, removed: false, words: null, ground: null, version: null, document: null };
+  const readings = {
+    ...read({ documentsAside, waits }),
+    suggestions: naming([suggestion], [WAITING]),
+    bearing: yes({ fingerprint: "f", legs: [{ leg: "1", bearing }] }),
+    history: yes({ items: [past], next: null }),
+    removed: naming({ items: [past], next: null }),
+  };
+  for (const act of ["restore_documents", "answer_wait", "answer_suggestion", "apply_statement", "restore_leg"]) {
+    const shown = drawn({ readings: { ...readings, court: toldAllBut(act) }, memory: { removed: true } });
+    assert.ok(shown.acts.includes(act) && shown.says("screen.setup.court-says"), act);
+  }
 });

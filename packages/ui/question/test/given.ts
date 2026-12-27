@@ -1,5 +1,6 @@
 // Given readings, and the screen drawn from them, for the tests of this package. It needs no browser.
 import { actsIn, keysIn, type Reading, type ScreenView } from "@civicsmith/ui-shell";
+import { OPS } from "../src/ops.ts";
 import { question } from "../src/question.ts";
 import type { Memory, Reads } from "../src/seen.ts";
 
@@ -139,10 +140,17 @@ export const stance = (over: object = {}, against: object = { stands: "short", o
       applied: [],
       idle: [],
     },
+    axes: worth().axes,
     lookAgain: { causes: [], unread: [], withheld: false, stamp: "l" },
     record: { items: [], next: null, withheld: false, sourceWithheld: false },
   };
 };
+/** What was told a member who has done each act once but these. */
+export const toldAllBut = (...acts: readonly string[]) =>
+  yes({
+    tell: true,
+    told: Object.values(OPS).flatMap(({ name }) => (acts.includes(name) ? [] : [{ occasion: name, at: AT }])),
+  });
 export const ofProject = (given: object, over: Readonly<Record<string, Reading<never>>> = {}) =>
   drawn({
     within: "PROJ-1",

@@ -36,13 +36,22 @@ export function citeImported(view: QuestionView, question: Question): View | nul
   const { memory, readings, remember } = view;
   if (!mayDo(view, OPS.citeLeg)) return null;
   const { cases } = readings;
-  if (cases === undefined || cases.is === "waiting" || cases.is === "refused") return null;
-  if (cases.is === "unreached")
-    return layout("small", said("screen.question.imported-cases"), called(" "), untold(cases));
-  const { items, next: more } = cases.value;
-  if (items.length === 0) return null;
-  const { case: of, edition } = memory.imported;
+  if (cases === undefined || cases.is === "waiting") return null;
   const turned = onwardIn(memory, "cases");
+  const pages = (more: string | null): View | null =>
+    turning("cases-pages", turned, more, (to) => {
+      remember({ imported: { case: null, edition: null } });
+      turnTo(view, "cases", to);
+    });
+  if (cases.is !== "read")
+    return layout(
+      "stack",
+      layout("small", said("screen.question.imported-cases"), called(" "), untold(cases)),
+      pages(null),
+    );
+  const { items, next: more } = cases.value;
+  if (items.length === 0 && turned.length === 0) return null;
+  const { case: of, edition } = memory.imported;
   const finding = `imported-finding-${memory.done}`;
   return section(
     "screen.question.cite-imported",
@@ -60,10 +69,7 @@ export function citeImported(view: QuestionView, question: Question): View | nul
         (chosen) => remember({ imported: { case: chosen, edition: null } }),
       ),
       more === null || turned.length > 0 ? null : layout("small", said("screen.question.imported-more")),
-      turning("cases-pages", turned, more, (to) => {
-        remember({ imported: { case: null, edition: null } });
-        turnTo(view, "cases", to);
-      }),
+      pages(more),
       of === null
         ? null
         : state(asked(readings.editions), (held) =>
@@ -83,8 +89,10 @@ export function citeImported(view: QuestionView, question: Question): View | nul
         : state(asked(readings.findings), (all) => {
             // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
             const taken = all.items.filter(({ acceptance }) => acceptance?.stands.is === "in_force");
-            if (taken.length === 0) return layout("small", said("screen.question.imported-none"));
+            const rest = all.next === null ? null : layout("small", said("screen.question.more-than-shown"));
+            if (taken.length === 0) return rest ?? layout("small", said("screen.question.imported-none"));
             return [
+              rest,
               courtOver(view, OPS.citeLeg),
               field({
                 name: finding,

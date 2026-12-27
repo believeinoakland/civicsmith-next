@@ -29,7 +29,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { byWhom, joined, line, sentences, space, untold, valueIn } from "./parts.ts";
 import { type Question, type QuestionView, type Shown, type Strength, shownOf } from "./seen.ts";
-import { AXES, type Axis, effectShown, otherwiseOn, readingOn, structureStated } from "./strength.ts";
+import { AXES, type Axis, effectShown, readingOn, strengthHere, structureStated } from "./strength.ts";
 import { type Leg, saidOf, sideOf } from "./targets.ts";
 import { marksRead, tensionsOn } from "./tension.ts";
 import { bearingOn, removing, working } from "./working.ts";
@@ -136,20 +136,15 @@ const appliedTo = ({ applied }: Leg): readonly View[] =>
 function legRow(view: QuestionView, question: Question, shown: Shown, legs: readonly Leg[], leg: Leg): View {
   const strength = valueIn(shown.strength);
   const stated = strength === null ? null : structureStated(strength, shown.basis);
-  const letters = stated === true ? strength : null;
+  const letters = stated === true && strength !== null ? strengthHere(view, shown, strength) : null;
   const { words, from, notes } = saidOf(leg, shown.known, question.question);
   const marks = badges(leg, letters);
   const without = untoldOn(leg, letters);
   const ungraded = letters?.ungraded.includes(leg.leg) ?? false;
-  // Where the project reads another grade than the team, what sets the team's sets nothing that the box shows.
-  const otherwise = letters === null ? [] : otherwiseOn(view, shown, letters);
   const sets =
     letters === null
       ? []
-      : AXES.filter(
-          (axis) =>
-            letters.axes[axis].setBy === leg.leg && letters.axes[axis].state === "graded" && !otherwise.includes(axis),
-        );
+      : AXES.filter((axis) => letters.axes[axis].setBy === leg.leg && letters.axes[axis].state === "graded");
   const carries = letters === null ? [] : AXES.flatMap((axis) => carriesOn(leg, letters, axis) ?? []);
   const inside: readonly View[] = [
     ...carries,

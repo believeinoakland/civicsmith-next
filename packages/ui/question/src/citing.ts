@@ -31,7 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isLive, knowingly, mayDo, told, typedIn } from "./acting.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asked, documentFor, documentName, isObservation, line, valueIn } from "./parts.ts";
+import { AT, asked, documentFor, documentName, isObservation, line, valueIn, valueOf } from "./parts.ts";
 import type { Picked, Question, QuestionView, Shown } from "./seen.ts";
 import { besideWords, placeOf, quoted, quotedWhole, type SaidOfWords, saidOfContent, wordsOf } from "./targets.ts";
 
@@ -316,21 +316,24 @@ const WHOLE = "whole";
 function ofQuestion(view: QuestionView, id: string, name: string): Part {
   const editions = valueIn(view.readings.other)?.publishedIn ?? [];
   const now = targeted({ kind: "inquiry", inquiry: id });
+  // By what it is and not by its place, since another may be published while the member chooses.
+  const editionOf = (one: (typeof editions)[number]): string => valueOf(one.case, one.edition);
   if (editions.length === 0) return { ask: state(asked(view.readings.other), () => null), rests: () => now };
   return {
     ask: choose(name, "screen.question.which-finding", "screen.question.which-finding-help", [
       { value: WHOLE, words: said("screen.question.as-it-stands") },
-      ...editions.map((one, at) => ({
-        value: String(at),
+      ...editions.map((one) => ({
+        value: editionOf(one),
         words: said({ key: "screen.question.as-published", values: { edition: one.edition, case: text(one.case) } }),
       })),
     ]),
     rests: (given) => {
       const chosen = given.chosen(name);
       if (chosen === null) return missing("screen.question.which-finding-needed");
-      const edition = editions[Number(chosen)];
-      return chosen === WHOLE || edition === undefined
-        ? now
+      if (chosen === WHOLE) return now;
+      const edition = editions.find((one) => editionOf(one) === chosen);
+      return edition === undefined
+        ? missing("screen.question.which-finding-needed")
         : targeted({ kind: "published_case", case: text(edition.case), edition: edition.edition, finding: id });
     },
   };

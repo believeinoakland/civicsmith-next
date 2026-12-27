@@ -39,7 +39,7 @@ import {
   whyField,
 } from "./acting.ts";
 import { type Answer, OPS, type Takes } from "./ops.ts";
-import { asked, byWhom, line, member, projectNamed, space, valueIn } from "./parts.ts";
+import { asked, byWhom, line, member, projectNamed, space, valueIn, valueOf } from "./parts.ts";
 import { knownIn, projectName, type Question, type QuestionView, stepsNamedIn } from "./seen.ts";
 import { type Known, toldOf } from "./targets.ts";
 
@@ -234,6 +234,7 @@ function likeIt(view: QuestionView, question: string, key: string, apart: string
   return layout(
     "box",
     layout("small", said("screen.question.steps-alike")),
+    courtOver(view, OPS.referStep),
     state(asked(readings.alike), ({ steps, more }) => [
       layout(
         "sheet",
@@ -264,6 +265,9 @@ function likeIt(view: QuestionView, question: string, key: string, apart: string
     ]),
   );
 }
+/** The field by which a member says so: of the very words it is shown for, since other words may be like other steps. */
+const apartField = ({ memory }: QuestionView, key: string): string =>
+  valueOf("apart", key, memory.alike?.work ?? null, memory.done);
 /** The steps like it that a member said are other work. */
 const apartIn = (
   { memory, readings }: QuestionView,
@@ -280,6 +284,7 @@ function planning(view: QuestionView, question: string): View | null {
   const { memory, remember, address } = view;
   if (!mayDo(view, OPS.planStep)) return null;
   const of = (part: string): string => `step-${part}-${memory.done}`;
+  const apart = apartField(view, PLAN);
   let work: string | null = null;
   return fold(
     "plan-step",
@@ -300,7 +305,7 @@ function planning(view: QuestionView, question: string): View | null {
         label: "screen.question.step-start",
         takes: { any: [{ value: "yes", words: said("screen.question.step-start-yes") }] },
       }),
-      likeIt(view, question, PLAN, of("apart")),
+      likeIt(view, question, PLAN, apart),
       layout(
         "acts",
         act(OPS.planStep, {
@@ -313,7 +318,7 @@ function planning(view: QuestionView, question: string): View | null {
               project: address.within,
               day: typedIn(given, of("day")),
               // Another wording may be like other steps, which the member hasn't looked at.
-              apart: memory.alike?.work === work ? apartIn(view, PLAN, of("apart"), given) : [],
+              apart: memory.alike?.work === work ? apartIn(view, PLAN, apart, given) : [],
               start: given.ticked(of("start")).length > 0,
             };
           },
@@ -353,6 +358,7 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
   const { memory, remember, address } = view;
   const of = (part: string): string => `proposed-${part}-${id}-${memory.done}`;
   const then = () => remember({ alike: null, done: memory.done + 1 });
+  const apart = apartField(view, id);
   const named = proposal.propose === "refer" ? existing(view, question, proposal.step) : null;
   let work = proposal.propose === "step" ? proposal.work : "";
   const taking = (key: string, taken: (given: Given) => Takes<"acceptStep">["taken"] | Missing, label?: Phrase): View =>
@@ -367,7 +373,7 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
               proposal: id,
               taken: how,
               // Another wording may be like other steps, which the member hasn't looked at.
-              apart: memory.alike?.work === work ? apartIn(view, id, of("apart"), given) : [],
+              apart: memory.alike?.work === work ? apartIn(view, id, apart, given) : [],
               project: address.within,
             };
       },
@@ -391,7 +397,7 @@ function proposedRow(view: QuestionView, question: string, { id, proposal, machi
       ? layout(
           "stack",
           named?.shown ?? null,
-          likeIt(view, question, id, of("apart")),
+          likeIt(view, question, id, apart),
           named?.isTold === false
             ? null
             : layout(
@@ -568,7 +574,12 @@ export function doing(view: QuestionView, question: Question): View {
         return [
           items.length === 0
             ? empty("screen.question.steps-none")
-            : layout("sheet", ...items.map((one) => stepRow(view, question, known, one))),
+            : together(
+                isWorked(question)
+                  ? courtOver(view, OPS.startStep, OPS.endStep, OPS.setStepAside, OPS.judgeOutcome)
+                  : null,
+                layout("sheet", ...items.map((one) => stepRow(view, question, known, one))),
+              ),
           next === null ? null : layout("small", said("screen.question.steps-more")),
         ];
       }),
@@ -581,6 +592,7 @@ export function doing(view: QuestionView, question: Question): View {
         : subsection(
             "screen.question.steps-offered",
             layout("small", said("screen.question.steps-offered-says")),
+            courtOver(view, OPS.acceptStep),
             layout("sheet", ...offered.map((one) => proposedRow(view, id, one))),
           ),
       isWorked(question)

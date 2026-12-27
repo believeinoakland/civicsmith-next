@@ -4,7 +4,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
-import { AT, asked, drawn, leg, naming, ofProject, read, stance, UNREAD, WAITING, worth, yes } from "./given.ts";
+import {
+  AT,
+  asked,
+  drawn,
+  leg,
+  naming,
+  ofProject,
+  read,
+  stance,
+  toldAllBut,
+  UNREAD,
+  WAITING,
+  worth,
+  yes,
+} from "./given.ts";
 
 const listed = (over: object = {}) => ({
   name: "The audit alone",
@@ -348,4 +362,42 @@ test("only an owner of the project it was opened from asks for a check", () => {
   const asks = (position: string) =>
     ofProject(stance(), { checks, project: yes({ name: "P", position }) }).acts.includes("ask_for_check");
   assert.ok(asks("owner") && !asks("joined"));
+});
+
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+test("what a court can reach stands over each act on readings, hunches and steps that is marked as told", () => {
+  const proposal = { question: "INQ-1", kind: "other", statement: "s", joins: null, about: [], how: "h", from: [] };
+  const hunchOffered = { id: "P-2", machine: true, by: "agent", at: AT, falseAlarms: null, keptTo: null, proposal };
+  const work = { propose: "step", work: "Ask.", why: "w", place: { on: "questions", questions: ["INQ-1"] } };
+  const items = [{ weighed: { leg: "1" }, role: "supports", bearings: [] }];
+  const over = {
+    ...versions(SUGGESTED),
+    hunches: naming({ items: [hunch()], next: null }),
+    proposed: naming([hunchOffered]),
+    weighed: naming({ hypotheses: [hunch()], items, next: null }),
+    steps: naming({
+      items: [step(), step({ step: "STEP-2", state: "under_way", doer: { by: "member", member: "dev" } })],
+      next: null,
+    }),
+    stepsProposed: naming([{ id: "P-3", proposal: work, machine: true, by: "agent", at: AT }]),
+    alike: yes({ steps: [{ step: step(), same: true }], more: false }),
+  };
+  const memory = { beside: ["HYP-1"], alike: { key: "plan", work: "Ask." } };
+  for (const act of [
+    "accept_suggested_version",
+    "revise_hypothesis",
+    "say_bearing",
+    "take_up_hypothesis",
+    "start_step",
+    "end_step",
+    "set_step_aside",
+    "judge_step_outcome",
+    "refer_step",
+    "accept_step",
+  ]) {
+    const shown = drawn({ readings: { ...read(), ...over, court: toldAllBut(act) }, memory });
+    assert.ok(shown.acts.includes(act) && shown.says("screen.setup.court-says"), act);
+  }
+  const stands = { ...versions(listed({ state: "accepted" })), court: toldAllBut("stand_on_version") };
+  assert.ok(ofProject(stance({ act: "a" }), stands).says("screen.setup.court-says"));
 });

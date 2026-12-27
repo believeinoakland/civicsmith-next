@@ -160,7 +160,7 @@ function whatYesNames(view: QuestionView, { offices }: Asked, known: Known, reas
     field({ name, label, ...(help !== undefined && { help }), takes: { any: reasons }, choices: "plain" });
   const text = (name: string, label: Phrase, help: Phrase): View =>
     field({ name, label, help, takes: "line", ownWords: true });
-  const unnamed = duty === null ? [] : reasons.filter(({ value }) => duty.includes(value));
+  const over = duty === null ? [] : reasons.filter(({ value }) => duty.legs.includes(value));
   return layout(
     "stack",
     offices.length === 0
@@ -177,13 +177,14 @@ function whatYesNames(view: QuestionView, { offices }: Asked, known: Known, reas
           choices: "plain",
         }),
     another(view, names),
-    // The act was refused, since a rule or a duty that is cited may bind the office and nobody named it.
+    // The act was refused: a rule or a duty that is cited may bind the office and nobody named it, or one that was named
+    // doesn't bind it.
     duty === null
       ? null
       : layout(
           "note",
-          said("screen.question.office-rule-needed"),
-          unnamed.length === 0 ? null : together(space, joined(unnamed.map(({ words }) => words))),
+          said(duty.to === "name" ? "screen.question.office-rule-needed" : "screen.question.office-rule-not-binding"),
+          over.length === 0 ? null : together(space, joined(over.map(({ words }) => words))),
         ),
     ticks(names.duty, "screen.contradiction.office-duty", "screen.contradiction.office-duty-help"),
     ticks(names.did, "screen.contradiction.office-did"),
@@ -308,13 +309,16 @@ export function officeAnswered(view: QuestionView, given: Given): Missing | { re
   return { answer: answer as OfficeAnswer };
 }
 
-/** Asks for the rule where the act was refused for want of it, by the leg that the refusal names. */
+/** Asks for the rule where the act was refused for want of it, or that one be taken out which doesn't bind the office, by
+ *  the leg that the refusal names. */
+// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
 export const askForRule =
   ({ memory, remember }: QuestionView) =>
   ({ code, facts: told = [] }: RefusalCame): void => {
-    if (code !== "office_duty_unnamed") return;
-    const duty = told.flatMap(({ name, value }) => (name === "leg" && typeof value === "string" ? [value] : []));
-    remember({ concluding: { ...memory.concluding, duty } });
+    if (code !== "office_duty_unnamed" && code !== "office_duty_benchmark") return;
+    const legs = told.flatMap(({ name, value }) => (name === "leg" && typeof value === "string" ? [value] : []));
+    const to = code === "office_duty_unnamed" ? "name" : "take_out";
+    remember({ concluding: { ...memory.concluding, duty: { to, legs } } });
   };
 
 // ---- an answer that was kept ----

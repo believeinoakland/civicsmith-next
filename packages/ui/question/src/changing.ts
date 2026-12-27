@@ -27,7 +27,7 @@ import {
 import { courtOver, isWorked, knowingly, mayDo, naming, told, typedIn } from "./acting.ts";
 import { questionAt } from "./head.ts";
 import { OPS, type Takes } from "./ops.ts";
-import { documentName, projectNamed, untold, valueIn, valueOf } from "./parts.ts";
+import { documentName, projectNamed, space, untold, valueIn, valueOf } from "./parts.ts";
 import {
   entitiesOf,
   headKnown,
@@ -559,7 +559,18 @@ function asideForTeam(view: QuestionView, naming: Naming<Question>): View | null
   const { memory, readings, remember } = view;
   const drawings = valueIn(readings.drawings);
   const resting = valueIn(readings.resting);
-  if (isPublished(question) || drawings === null || resting === null || !mayDo(view, OPS.setQuestionAside)) return null;
+  if (isPublished(question) || !mayDo(view, OPS.setQuestionAside)) return null;
+  // Whether it may be set aside hangs on what relies on it, so where that can't be read it is said, and no act stands.
+  if (drawings === null || resting === null) {
+    const unread = [readings.drawings, readings.resting].find(({ is }) => is === "refused" || is === "unreached");
+    return unread === undefined
+      ? null
+      : fold(
+          "aside-team",
+          "screen.question.aside-team",
+          layout("small", said("screen.question.relies-unread"), space, untold(unread)),
+        );
+  }
   const isRestedOn = [...restingHere(resting.given).values()].includes(true);
   const offered = (["deferred", "dismissed"] as const).filter(
     (one) => one !== question.state && !(one === "dismissed" && isRestedOn),

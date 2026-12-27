@@ -3287,6 +3287,9 @@ export const SCREEN_WORDS = {
   "screen.question.office-rule-needed": {
     en: "This rests on a rule or a duty that binds the office, or may. Tick it below as what shows what the office had to do:",
   },
+  "screen.question.office-rule-not-binding": {
+    en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
+  },
   "screen.question.office-said-no": { en: "Whoever concluded this said that it is not a finding against an office." },
   "screen.question.office-said-yes": { en: "A finding against an office" },
   "screen.question.office-withheld": {
@@ -3333,7 +3336,6 @@ export const SCREEN_WORDS = {
     en: "The project applied these statements of its own declared bias to its reading:",
   },
   "screen.question.project-card": { en: "A project of your team's." },
-  "screen.question.project-grade-untold": { en: "A grade here is the project's own. What sets it isn't told." },
   "screen.question.project-history": { en: "What this project decided on it before" },
   "screen.question.project-history-withheld": {
     en: "Something in it is left out, since it names something you may not see.",
@@ -3341,7 +3343,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.project-idle": { en: "These count for nothing, since this reading has no such thing:" },
   "screen.question.project-reads-otherwise": {
-    en: "These are the project's own grades. It reads the findings beneath by its own answers, and applies its own statements of declared bias, so they can differ from the letters beside each thing cited below. What sets them isn't told. The whole team's grades, where they differ:",
+    en: "These are the project's own grades, and so are the letters beside each thing cited below. It reads the findings beneath by its own answers, and applies its own statements of declared bias. The strengths under Readings are the whole team's. The whole team's grades, where they differ:",
   },
   "screen.question.project-stands": { en: "the project stands on this one" },
   "screen.question.published-finding": { en: "A finding of a published case" },

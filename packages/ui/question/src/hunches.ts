@@ -198,6 +198,7 @@ function changing(view: QuestionView, one: Hunch): View | null {
     `change-${hypothesis}`,
     "screen.question.hunch-change",
     form(
+      courtOver(view, OPS.reviseHypothesis),
       field({
         name: words,
         label: "screen.question.hunch-now",
@@ -383,6 +384,7 @@ function sideBySide(view: QuestionView, question: Naming<Question>): View | null
   return subsection(
     "screen.question.weighed",
     layout("small", said("screen.question.weighed-says")),
+    courtOver(view, OPS.sayBearing),
     state(asked(readings.weighed), (read) => {
       const known = knownIn("weighed", read);
       const { hypotheses, items, next } = read.given;
@@ -634,6 +636,7 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
         : subsection(
             "screen.question.hunches-offered",
             layout("small", said("screen.question.hunches-offered-says")),
+            isWorked(given) ? courtOver(view, OPS.takeUpHypothesis) : null,
             layout("sheet", ...offered.given.map((one) => offeredRow(view, given, knownIn("proposed", offered), one))),
           ),
       suggestionsUntold(readings.proposed, offered?.given, { view, list: "proposed", key: "proposed-pages" }),

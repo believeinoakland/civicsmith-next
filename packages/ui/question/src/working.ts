@@ -42,6 +42,7 @@ import {
   space,
   untold,
   valueIn,
+  valueOf,
 } from "./parts.ts";
 import { type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
 import { keyOf, type Leg, placeOf, quotedWhole, saidOf, type Told, targetOf, toldOf } from "./targets.ts";
@@ -89,7 +90,8 @@ export function putBack(view: QuestionView, question: Question): View | null {
     );
   return section(
     "screen.question.removed",
-    state(asked(readings.removed), (removed) =>
+    state(asked(readings.removed), (removed) => [
+      courtOver(view, OPS.restoreLeg),
       layout(
         "sheet",
         ...gone.map((leg) => {
@@ -142,7 +144,7 @@ export function putBack(view: QuestionView, question: Question): View | null {
           });
         }),
       ),
-    ),
+    ]),
     { means: "screen.question.removed-means" },
   );
 }
@@ -341,9 +343,9 @@ function insideOf(view: QuestionView, question: Question, shown: Shown, leg: Leg
           known.box,
           layout(
             "sheet",
-            ...parts.map(({ place, words, because, readInPart, wordsWider, useLimit }, at) =>
+            ...parts.map(({ place, words, because, readInPart, wordsWider, useLimit }) =>
               row({
-                key: `${key}-${at}`,
+                key: valueOf(key, place),
                 mark: origin({ by: "search" }),
                 words: words === null ? said("screen.question.words-members-only") : quotedWhole(words),
                 beneath: line(placeOf(place), said(WHY[because])),
@@ -362,7 +364,7 @@ function insideOf(view: QuestionView, question: Question, shown: Shown, leg: Leg
                       ),
                 ),
                 end: act(OPS.narrowLeg, {
-                  key: `${key}-${at}`,
+                  key: valueOf(key, place),
                   label: "screen.question.narrow-to",
                   args: (given) => {
                     const where = written_.where(given);
@@ -645,6 +647,7 @@ export function bearingOn(view: QuestionView, question: Question, shown: Shown, 
     { key: "screen.question.bias-bears", values: { count: bearing.length } },
     layout(
       "stack",
+      canApply ? courtOver(view, OPS.applyStatement) : null,
       ...bearing.map((one) =>
         layout(
           "stack",
