@@ -19,6 +19,7 @@ import type {
   PieceBudget,
   TextRun,
   Unit,
+  UnitCell,
   UnitKind,
   Unread,
 } from "../contract.ts";
@@ -254,41 +255,71 @@ export class PartPlaces {
 /** One element of a document as its reader gives it: a unit before it is cut to the unit limit and counted. What is
  * left out is the unit's empty value. */
 export type Element = Pick<Unit, "kind" | "place" | "text"> &
-  Partial<Pick<Unit, "lead" | "numbers" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
+  Partial<Pick<Unit, "lead" | "numbers" | "cells" | "hidden" | "level" | "cell" | "anchor" | "lineRows">>;
 
-/** Paragraphs as one text, a line each, and the numbers their lists give them. */
-export type Said = { readonly text: string; readonly numbers: readonly ListNumber[] };
+/** Paragraphs as one text, a line each, the numbers their lists give them, and the cells of tables among them. */
+export type Said = {
+  readonly text: string;
+  readonly numbers: readonly ListNumber[];
+  readonly cells?: readonly UnitCell[];
+};
 
 export const NOTHING: Said = { text: "", numbers: [] };
 
-/** Several paragraphs as they are read, a line each, with the number of each that has one, by its line. */
-export function saidOf(lines: readonly string[], numbers: ReadonlyMap<number, string>): Said {
-  if (numbers.size === 0) return { text: lines.join("\n"), numbers: [] };
+const NO_CELLS: ReadonlyMap<number, CellAt> = new Map();
+
+/** Several paragraphs as they are read, a line each, with the number of each that has one and the cell of each that
+ * stands in one, by its line. */
+export function saidOf(
+  lines: readonly string[],
+  numbers: ReadonlyMap<number, string>,
+  inCells: ReadonlyMap<number, CellAt> = NO_CELLS,
+): Said {
+  if (numbers.size === 0 && inCells.size === 0) return { text: lines.join("\n"), numbers: [] };
   let at = 0;
   const all: ListNumber[] = [];
+  const cells: UnitCell[] = [];
   lines.forEach((line, k) => {
     const number = numbers.get(k);
-    if (number !== undefined && isVisible(line)) all.push({ at, number });
+    const shown = isVisible(line);
+    if (number !== undefined && shown) all.push({ at, number });
+    const cell = shown ? inCells.get(k) : undefined;
+    if (cell !== undefined) {
+      const { table, row, column } = cell;
+      const last = cells.at(-1);
+      const goesOn = last?.table === table && last.row === row && last.column === column;
+      const from = goesOn ? (cells.pop() as UnitCell).from : at;
+      cells.push({ from, to: at + line.length, table, row, column });
+    }
     at += line.length + 1;
   });
-  return { text: lines.join("\n"), numbers: all };
+  return withCells({ text: lines.join("\n"), numbers: all }, cells);
 }
+
+const withCells = (said: Said, cells: readonly UnitCell[]): Said => (cells.length === 0 ? said : { ...said, cells });
 
 /** Several texts as one, those that hold nothing left out. */
 export function joined(texts: readonly Said[]): Said {
   const held = texts.filter(({ text }) => text !== "");
   let at = 0;
+  const cells: UnitCell[] = [];
   const numbers = held.flatMap((one) => {
     const from = at;
     at += one.text.length + 1;
+    for (const cell of one.cells ?? []) cells.push(shifted(cell, from));
     return one.numbers.map(({ at, number }) => ({ at: from + at, number }));
   });
-  return { text: held.map(({ text }) => text).join("\n"), numbers };
+  return withCells({ text: held.map(({ text }) => text).join("\n"), numbers }, cells);
 }
 
-/** A text and its numbers as an element has them. */
-export const saying = ({ text, numbers }: Said): Pick<Element, "text" | "numbers"> =>
-  numbers.length === 0 ? { text } : { text, numbers };
+const shifted = (cell: UnitCell, by: number): UnitCell => ({ ...cell, from: cell.from + by, to: cell.to + by });
+
+/** A text, its numbers and its cells as an element has them. */
+export const saying = ({ text, numbers, cells }: Said): Pick<Element, "text" | "numbers" | "cells"> => ({
+  text,
+  ...(numbers.length === 0 ? {} : { numbers }),
+  ...(cells === undefined ? {} : { cells }),
+});
 
 /** A cell by its table's index from zero and its row and column from one. */
 export type CellAt = { readonly table: number; readonly row: number; readonly column: number };
@@ -347,6 +378,10 @@ export function unitsOf(element: Element, seq: number): Unit[] {
     const start = from;
     const to = start + run.text.length;
     const numbers = (element.numbers ?? []).filter(({ at }) => at >= start && at < to);
+    // One that a seam divides stands in both runs, each with its part of it.
+    const cells = (element.cells ?? [])
+      .filter((cell) => cell.from < to && cell.to > start)
+      .map((cell) => shifted({ ...cell, from: Math.max(cell.from, start), to: Math.min(cell.to, to) }, -start));
     const lines = newlines(run.text);
     const rows = element.lineRows ?? null;
     const last = line + lines + (run.text.endsWith("\n") ? 0 : 1);
@@ -360,6 +395,7 @@ export function unitsOf(element: Element, seq: number): Unit[] {
         ...(numbers.length === 0
           ? {}
           : { numbers: start === 0 ? numbers : numbers.map((n) => ({ ...n, at: n.at - start })) }),
+        ...(cells.length === 0 ? {} : { cells }),
         words: run.words,
         hidden: element.hidden ?? false,
         level: element.level ?? null,

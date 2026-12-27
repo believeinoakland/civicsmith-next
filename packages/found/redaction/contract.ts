@@ -6,6 +6,7 @@
 
 import type { Source } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
+import { tableDown as tableDownImpl } from "./src/beside.ts";
 import { findPlaces as findPlacesImpl } from "./src/find.ts";
 import { redactFile as redactFileImpl } from "./src/redact.ts";
 
@@ -18,7 +19,7 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   or a text it takes the words it covers, a slide's with those of its boxes, notes and comments, and a picture there
  *   goes by its own extent; of a PDF it takes everything it covers. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
- *   name goes and its sentence stays.
+ *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
  *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
@@ -248,7 +249,7 @@ export interface Stretch {
   readonly to: number;
 }
 
-/** What a text given to be looked at is: a passage, a page's words or one cell of a table, in a word-processing document
+/** What a text given to be looked at is: a passage, a slide's or a page's words or one cell of a table, in a word-processing document
  *  each paragraph of a cell, given with what the table says beside it (`CellBeside`); or a table's row, its cells parted
  *  by tabs, given after its cells for what stands in several of them. Of a row only a stretch that reaches into a second
  *  cell is taken. */
@@ -268,15 +269,23 @@ export type LookedAt = "passage" | "row";
  *   cell of such a row takes the words at its left, up to 20 columns away, where its column has had no heading in itself;
  *   but not those alone in the first column, which are a title. Of more than twelve the first six and the last six are given, and none of over 120
  *   characters. Empty where no row above has words.
- * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`.
+ * - `row`: the first filled cell of its row, where that has a letter and isn't the cell itself; else `null`. A cell over
+ *   several rows is of each of them. So is one at the left of blank cells, down to the next filled one, where it stood
+ *   before five digits or more, since not every format says how many rows a cell is over; but only for what stands in
+ *   such a row before any words of its own, and the first row with words before its number, or with words and none, ends
+ *   it: "Telephone" isn't told of "Subtotal, 3580245" below it.
  * - `before`: its row from the nearest cell before it that has a letter up to it, tabs between; empty where there is none
  *   within 20 columns.
  * - `after`: the next filled cell of its row; empty where there is none.
  *
  * A table is gone through once, from its top, however long or wide, so a cell is told what stands above it and never
  * what stands below; one that goes on over pages is one table, and so are the rows of a web page's tables with nothing
- * between them. A sheet, with all that stands on it, is one table. A web page's cell that is as wide as several columns
- * counts as one, so the cells after it are told the headings of other columns.
+ * between them. A sheet, with all that stands on it, is one table. A cell over several columns or rows stands in the
+ * first of them, and those after it in their own; of a web page's table so by HTML's rules, for its first 256 columns,
+ * where one over several columns heads each of them:
+ * such a cell ends with its group of rows (`<thead>`), a row that shows nothing is a row, and a table within a cell has
+ * columns of its own, after which the row goes on. Where a page's markup can't be followed, its columns go by the tabs of
+ * its rows.
  */
 export interface CellBeside {
   readonly column: readonly string[];
@@ -284,6 +293,18 @@ export interface CellBeside {
   readonly before: string;
   readonly after: string;
 }
+
+/** What goes down one table, for whoever holds its cells itself: `next` takes the filled cells of its next row, from the
+ *  left, each with its column from 0, and answers what stands beside each, by its column. A blank one among them is
+ *  answered too, and says nothing of another. */
+export interface TableDown {
+  readonly next: (row: readonly (readonly [column: number, text: string])[]) => ReadonlyMap<number, CellBeside>;
+}
+
+/** Begins at the top of a table that isn't a file's here, and tells of its cells what `findPlaces` tells of a file's, by
+ *  the one rule (`CellBeside`), but for how many rows or columns a cell is known to be over. It holds no more of the table than its columns' headings, and a row costs as much as its
+ *  filled cells, however far apart they stand. */
+export const tableDown: () => TableDown = tableDownImpl;
 
 /** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
  *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
@@ -313,13 +334,24 @@ export interface PlacesFound<T extends Stretch> {
  * it removes. `look` may be asked of the same words twice. Never rejects.
  *
  * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
- * tables are those of a delimited file, a workbook, a word-processing document's body and a web page. What a slide, a
- * page of a PDF or a picture shows as a table is given as its words are read, and which of them are cells is not told.
+ * tables are those of a delimited file, a workbook, a web page, a word-processing document and a slide, those in its
+ * notes, headers, footers and text boxes among them; of a web page's list
+ * each name (`<dt>`) is of the row of what it names (`<dd>`); and of JSON and XML each value is given as a cell, read
+ * without its escapes, with its name as its heading, wherever between the two a line ends, and after it the name with that
+ * of each thing that holds it, six at most, before it, "phone number" for "number" in "phone"; an element's own attributes
+ * head its text too, `<field name="phone">`; in JSON a list of lists is a table. Of a plain text those lines are rows that
+ * follow each other and that the reader of delimited files parts alike, by commas, semicolons, tabs or upright strokes,
+ * and lines apart from them with as many cells: one table for each such sign, over what stands between. Where
+ * cells stand among other words of one passage, `look` is asked of what stands around them too, on a slide without the
+ * cells and in a text or data with them, and what is found so more than once is given once, the longest; what reaches from
+ * one cell of a slide into another is found in their row alone, and of a text in the whole of it too, a tab being a blank. What a page of a PDF shows as
+ * a table, or a text in any other way, is given as its words are read, and which of them are cells is not told. `at` is what the text is of: a page of a PDF,
+ * a paragraph, a slide, a cell, or the whole of a web page for what stands in its menus.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export const findPlaces: <T extends Stretch>(
   source: Source,
-  look: (text: string, of: LookedAt, beside: CellBeside | null) => readonly T[],
+  look: (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[],
   options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
 ) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;

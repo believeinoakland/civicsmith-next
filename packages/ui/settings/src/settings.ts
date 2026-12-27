@@ -5,6 +5,7 @@ import {
   each,
   heading,
   layout,
+  link,
   look,
   type Screen,
   type ScreenView,
@@ -13,6 +14,7 @@ import {
   taken,
   together,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import { AT, toNotes, waysTo } from "./parts.ts";
@@ -101,6 +103,15 @@ export const settings: Screen<Reads, Nothing> = {
       // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
       me?.administrator === true ? theTeams : null,
       section("screen.settings.everyone", waysTo(["bias", "screen.bias.title", "flagged"])),
+      section(
+        "screen.settings.help",
+        layout(
+          "links",
+          link("/app/glossary", withIcon("standard", said("screen.glossary.title"))),
+          link("/app/help/spot-checks", withIcon("standard", said("screen.calculation.how"))),
+          link("/app/help/records-requests", withIcon("standard", said("screen.help-records-requests.title"))),
+        ),
+      ),
     );
   },
 };
