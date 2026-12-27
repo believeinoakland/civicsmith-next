@@ -3,7 +3,7 @@
 // decides, such as which account comes next, is told as it said it and never worked out here.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
+import type { AccountLine, AccountOwner } from "@civicsmith/slice-ai-accounts";
 import type { Recipient } from "@civicsmith/slice-ai-catalog";
 import type { WaitAnswered } from "@civicsmith/slice-assistant";
 import {
@@ -49,6 +49,7 @@ import {
   ownerNamed,
   quoted,
   recipientSaid,
+  sentences,
   space,
 } from "./parts.ts";
 
@@ -56,13 +57,17 @@ import {
 export type Ways = {
   readonly known: Known;
   readonly keeper: Keeper | null;
-  /** The names of the accounts that pay for the reader's work, by their ids. */
+  /** The accounts that may pay for the reader's work where the panel stands, in order; and the project that is in, or
+   *  `null`. */
+  readonly paying: Answer<"myAi">["paying"];
+  readonly project: string | null;
+  /** The names of the accounts the reader is told of, by their ids. */
   readonly accounts: Readonly<Record<string, string>>;
   /** Who is reading, by their handle, and whether they are an administrator. */
   readonly me: string | null;
   readonly administers: boolean;
-  /** Who sets the team's accounts, and those of the project whose account can't go on; `null` while it isn't known. */
-  readonly decide: { readonly team: readonly string[] | null; readonly project: readonly string[] | null };
+  /** Who sets the accounts of the team and of each project it is known of, by `ownerKey`. */
+  readonly decide: Readonly<Record<string, readonly string[]>>;
   readonly now: () => number;
 };
 
@@ -81,25 +86,50 @@ const until = (words: Phrase, at: string): View => small(said(words), space, mom
 
 // ---- who can change it ----
 
-/** Who can change what keeps an account from serving, by name: nothing here asks them. */
+/** What tells one owner of accounts from another. */
+export const ownerKey = (owner: AccountOwner): string =>
+  owner.kind === "project" ? owner.project : owner.kind === "member" ? `member ${owner.member}` : "team";
+
+/** An account by its name; as one of its owner's, where its name isn't known here; or as one that isn't named. */
+export const accountNamed = (id: string, owner: AccountOwner | null, { accounts, known }: Ways): View => {
+  const name = accounts[id];
+  if (name !== undefined) return called(name);
+  return owner === null
+    ? said("screen.assistant.an-account")
+    : together(said("screen.assistant.an-account-of"), space, ownerNamed(known, owner));
+};
+
+/** Who can change what keeps an owner's accounts from serving, by name: nothing here asks them. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-function whoSets(owner: AccountOwner | null, { me, administers, decide }: Ways): View | null {
-  const named = (words: Phrase, all: readonly string[] | null): View | null =>
-    all === null || all.length === 0
-      ? null
+function whoSets(owner: AccountOwner, { me, administers, decide, known }: Ways): View {
+  const named = (words: Phrase, all: readonly string[] | undefined): View =>
+    all === undefined || all.length === 0
+      ? small(said("screen.assistant.set-by-owner-of"), space, ownerNamed(known, owner), called("."))
       : small(said(words), space, listing(...all.map(memberNamed)), called(". "), said("screen.project-ai.ask-them"));
-  if (owner?.kind === "member")
+  if (owner.kind === "member")
     return String(owner.member) === me
       ? small(said("screen.assistant.set-by-you"))
       : named("screen.assistant.set-by-member", [owner.member]);
-  if (owner?.kind === "project") return named("screen.assistant.set-by-owners", decide.project);
+  if (owner.kind === "project") return named("screen.assistant.set-by-owners", decide[ownerKey(owner)]);
   return administers
     ? small(
         said("screen.assistant.set-by-you-team"),
         space,
         link(screenAddress(AT.providers), said("screen.ai-providers.title")),
       )
-    : named("screen.assistant.set-by-admins", decide.team);
+    : named("screen.assistant.set-by-admins", decide[ownerKey(owner)]);
+}
+/** Who can change it where the program doesn't say whose account it was: that this isn't known, and who sets each of the
+ *  accounts that may pay for the work, where those are the ones known here. */
+// canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+function whoeverSets(over: Shown["over"] | null, ways: Ways): View {
+  const isHere = over === null || (over.kind === "project" ? over.item : null) === ways.project;
+  const owners = new Map((isHere ? ways.paying : []).map(({ owner }) => [ownerKey(owner), owner]));
+  return layout(
+    "stack",
+    small(said(owners.size === 0 ? "screen.assistant.set-by-its-owner" : "screen.assistant.set-by-each")),
+    ...[...owners.values()].map((owner) => whoSets(owner, ways)),
+  );
 }
 const accountsWay = (): View => link(screenAddress(AT.yours), said("screen.assistant.other-account"), { as: "button" });
 
@@ -140,13 +170,13 @@ const limitOf = ({ limit, until: ends, leaves }: Detail): View | null => {
 };
 /** Each account that may do nothing while nobody is there, with its provider's own words. */
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-const ruledOutShown = (ruledOut: NonNullable<Detail["ruledOut"]>, { accounts }: Ways): View | null =>
+const ruledOutShown = (ruledOut: NonNullable<Detail["ruledOut"]>, ways: Ways): View | null =>
   ruledOut.length === 0
     ? null
     : layout(
         "stack",
         ...ruledOut.map(({ account, words }) =>
-          layout("stack", small(strong(called(accounts[account] ?? account))), ...words.map(quoted)),
+          layout("stack", small(strong(accountNamed(account, null, ways))), ...words.map(quoted)),
         ),
       );
 /** Why each AI isn't offered for this work: one its provider retired, one that hasn't passed for the part, and any
@@ -190,9 +220,25 @@ export const cannotBegin = ({ code, detail }: Cannot, ways: Ways): View =>
           detail.notOffered === undefined ? null : notOfferedShown(detail.notOffered, ways),
           detail.ruledOut === undefined ? null : ruledOutShown(detail.ruledOut, ways),
         ],
-    SET_BY_OWNER.has(code) ? whoSets(detail?.payer ?? null, ways) : null,
+    !SET_BY_OWNER.has(code)
+      ? null
+      : detail?.payer === undefined
+        ? whoeverSets(null, ways)
+        : whoSets(detail.payer, ways),
     SET_BY_OWNER.has(code) ? layout("acts", accountsWay()) : null,
   );
+
+/** That no account serves the reader's asking where the panel stands, and why. What only waits for them to agree, or to be
+ *  told of a recipient, is asked beside what the work would take. */
+// canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
+export const servesNone = (code: Cannot["code"], ways: Ways): View =>
+  code === "payer_not_agreed" || code === "recipient_not_told"
+    ? refused(code)
+    : layout(
+        "stack",
+        paragraph(strong(said("screen.assistant.none-serves"))),
+        cannotBegin({ code, detail: null }, ways),
+      );
 
 /** Another owner's account that would pay from here on: whose, and what the work would add to it. */
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
@@ -238,8 +284,9 @@ export const agreeing = (
 // ---- while it waits ----
 
 type Answered = Arguments<WaitAnswered>;
+type Waits = Pick<Shown, "run" | "over" | "own">;
 /** Work that waits, with whoever may answer it. */
-type AtWait = { readonly shown: Pick<Shown, "run" | "over">; readonly ways: Ways };
+type AtWait = { readonly shown: Waits; readonly ways: Ways };
 
 /** Answering what a piece of work waits for, by which it goes on. However it was answered, or refused, where it stands
  *  is read anew. */
@@ -275,13 +322,36 @@ const answering = (
 
 /** How long a member may wait first, in minutes. */
 const FIRST = [10, 30, 60, 180] as const;
+/** Whose account the work was on: the last it moved to, else the only one that paid so far; and before anything was paid,
+ *  the one among those that may pay that isn't offered in its place, where only one owner has such. `null` where none of
+ *  that tells it. */
+function payerOf({ over, own }: Waits, others: readonly { readonly account: AccountLine }[], ways: Ways) {
+  const { paying, project } = ways;
+  const [cost, last] = [own?.cost ?? [], own?.moves.at(-1)?.to];
+  const paid =
+    last === undefined ? (cost.length === 1 ? cost[0] : undefined) : cost.find((one) => one.account === last);
+  if (paid !== undefined) return paid.payer;
+  if (last !== undefined) return paying.find(({ account }) => account === last)?.owner ?? null;
+  if (cost.length > 0 || (over.kind === "project" ? over.item : null) !== project) return null;
+  const isOther = new Set(others.map(({ account: { account } }) => String(account)));
+  const [first, ...rest] = paying.filter(({ account, on }) => on && !isOther.has(String(account)));
+  return first !== undefined && rest.every(({ owner }) => isSame(owner, first.owner)) ? first.owner : null;
+}
+const isSame = (one: AccountOwner, other: AccountOwner): boolean =>
+  one.kind === other.kind && ownerKey(one) === ownerKey(other);
+
 /** A provider that doesn't answer: each other account the work could go to at once, or once the reader has waited for as
- *  long as they say. */
+ *  long as they say. By itself it moves only to an account of whoever pays already, whose recipient they were told of:
+ *  another payer is agreed to by switching at once. */
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_down" }>, at: AtWait): View {
   const { ways, shown } = at;
   const { known, now } = ways;
-  const told = others.filter(({ recipientToTell }) => recipientToTell === null);
+  const payer = payerOf(shown, others, ways);
+  const later = others.filter(
+    ({ account, recipientToTell }) => recipientToTell === null && payer !== null && isSame(account.owner, payer),
+  );
   const to = `moves-to-${shown.run}`;
   const after = `moves-after-${shown.run}`;
   return layout(
@@ -316,13 +386,18 @@ function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_
             }),
           ),
         ),
-    told.length === 0
+    later.length === 0
       ? null
       : fold(
           `later-${shown.run}`,
           "screen.assistant.wait-first",
           form(
-            small(said("screen.assistant.wait-first-says")),
+            small(
+              sentences(
+                said("screen.assistant.wait-first-says"),
+                later.length === others.length ? null : said("screen.assistant.wait-first-same"),
+              ),
+            ),
             field({
               name: after,
               label: "screen.assistant.wait-for",
@@ -339,7 +414,7 @@ function downShown({ others, movesAt }: Extract<Wait, { readonly for: "provider_
               label: "screen.assistant.then-to",
               choices: "menu",
               takes: {
-                one: told.map(({ account }) => ({ value: String(account.account), words: called(account.name) })),
+                one: later.map(({ account }) => ({ value: String(account.account), words: called(account.name) })),
               },
             }),
             layout(
@@ -409,7 +484,8 @@ function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
             says: [
               small(said("screen.assistant.until-limit")),
               until("screen.assistant.goes-on-at", wait.until),
-              whoSets(null, ways),
+              whoeverSets(shown.over, ways),
+              small(said("screen.assistant.limit-providers")),
             ],
             acts: [accountsWay()],
           };
@@ -438,13 +514,7 @@ function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
 
 /** What a piece of work waits for, since when, and answering that, or stopping it. `estimate` shows what it would take. */
 // canon:7h7gk4 — When the AI can't go on
-export function waitShown(
-  { wait, since }: Waiting,
-  shown: Pick<Shown, "run" | "over">,
-  ways: Ways,
-  estimate: () => void,
-  stop: View,
-): View {
+export function waitShown({ wait, since }: Waiting, shown: Waits, ways: Ways, estimate: () => void, stop: View): View {
   const { says, acts } = momentOf(wait, { shown, ways }, estimate);
   return layout(
     "stack",
@@ -482,10 +552,10 @@ export const stopCalled = (wait: Wait): Phrase | null => {
 
 /** Why no account could serve a piece of work to its end, or what it rests on was withdrawn, and what may be done. */
 // canon:7h7gk4 — When the AI can't go on
-export const endedRefused = (code: string, ways: Ways): View =>
+export const endedRefused = (code: string, over: Shown["over"], ways: Ways): View =>
   layout(
     "stack",
     refused(code),
-    SET_BY_OWNER.has(code) ? whoSets(null, ways) : null,
+    SET_BY_OWNER.has(code) ? whoeverSets(over, ways) : null,
     SET_BY_OWNER.has(code) || code === "no_ai_offered" ? layout("acts", accountsWay()) : null,
   );

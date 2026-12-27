@@ -93,7 +93,9 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  It says which account serves the member and what is left of it. What a member asks there is over the question or the
  *  project beside it, a document or a rule being asked about for whichever of the two it was opened from, else over the
  *  team's record. Before anything is sent it shows what the work would take, as `quoteRun` of `slice/assistant` answers
- *  it, and begins it by the member's own act alone; anything shown that is another by then is shown anew. While the work
+ *  it, over what, what of the conversation goes along, with asking without it, and what searches the web for it, with
+ *  what that keeps; and begins it by the member's own act alone, beside the thing it is over; anything shown that is
+ *  another by then is shown anew. While the work
  *  goes on it shows what was understood, each step in words and how much was looked at, with stopping it; and says to
  *  the program that the member is there, only while its page is the one in front of them. An answer is shown once
  *  Civicsmith's check has let it through, each sentence with what it rests on, with what was left out and why; what was
@@ -101,7 +103,8 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  looked; and what it cost, by who paid. Whether an answer was right may be said, and is never asked.
  *
  *  When the AI can't go on it says so at once, one moment at a time: whose account it is and what stopped it, who could
- *  change that, by name, and each way on. Another owner's account that would pay, whoever is still to be told of, and
+ *  change that, by name, and each way on. Where the program doesn't tell whose account stopped the work, it names who
+ *  sets each that may pay there, and says no more. Another owner's account that would pay, whoever is still to be told of, and
  *  going to another account while a provider is down are each the member's own choice, with what it would add; a move
  *  among one owner's accounts is shown as it happens, and can be stopped. A source that asks for a sign-in is told of
  *  with its address, and how to go on without one.

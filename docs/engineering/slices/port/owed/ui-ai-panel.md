@@ -14,6 +14,7 @@
 
 - `slice/web-search` `ownBrowserSearch`: a way for a screen to have the address, by an op. It is a function, whose program a screen can't bring to the browser, so searching in one's own browser is offered nowhere (notice raised, 27 December).
 - `slice/run-kinds` `AskedFor`: that `about` and `what` are ids, and of which kinds (notice raised, 27 December).
+- `slice/assistant` `RunWait` and `RunEnd`: whose account a run waits at a limit of, or was refused for, and whether the limit is the provider's own (two notices raised, 27 December). Until then the panel lists who sets each account that may pay there.
 
 ## Owes
 

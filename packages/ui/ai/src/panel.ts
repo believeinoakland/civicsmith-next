@@ -1,8 +1,6 @@
 // The assistant's panel, as a whole: which account serves its reader, what they asked over the thing beside it and what
 // that came to, what they are about to ask with what it would take, and what teammates and exploring brought there.
 
-import type { OwnerGiven } from "@civicsmith/slice-ai-catalog";
-import type { StepListed } from "@civicsmith/slice-steps";
 import {
   type Ask,
   called,
@@ -23,14 +21,16 @@ import {
   said,
   screenAddress,
   section,
+  state,
   strong,
   taken,
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { ASKING, type Asking, composer, moreAsked, quoteShown } from "./asking.ts";
-import { askNames, isOver, kindOf, type Named, namesOf, standsBeside } from "./beside.ts";
+import { ASKING, type Asking, composer, moreAsked, quoteShown, type StepsOpen } from "./asking.ts";
+import { askNames, isOver, itemOf, kindOf, type Named, namesOf, standsBeside } from "./beside.ts";
 import {
+  askedAbout,
   elsewhereShown,
   isTold,
   namesIn,
@@ -45,7 +45,7 @@ import { HELD_NOTHING, type Held, Keeper, type Quote, type Quoted, type Shown } 
 import { type Answer, OPS } from "./ops.ts";
 import { AT, aiNamed, amountOf, type Catalog, type Known, line, ownerNamed, type Standings, space } from "./parts.ts";
 import { isMine } from "./serving.ts";
-import { cannotBegin } from "./stopped.ts";
+import { cannotBegin, ownerKey, servesNone, type Ways } from "./stopped.ts";
 
 type MyAi = Answer<"myAi">;
 /** An answer, with the names of the things it speaks of. */
@@ -58,18 +58,16 @@ type Reads = {
   /** What the usual work here would take: asked only for whether the assistant can work at all. */
   readonly able: Quoted;
   readonly finds: WithNames<Finds>;
-  readonly steps: readonly StepListed[];
+  readonly steps: StepsOpen;
   readonly log: Answer<"runLog">;
   readonly engines: Answer<"searchSettings">;
-  /** Who sets the team's accounts, and those of the project whose account can't go on: asked where something can't. */
-  readonly admins: Answer<"ownersAi">["decide"];
-  readonly owners: Answer<"ownersAi">["decide"];
+  /** Who sets the accounts of the team and of each project that may pay here: asked where something can't go on. */
+  readonly setters: { readonly each: readonly Reading<{ readonly of: string; readonly decide: readonly string[] }>[] };
 };
 export type Memory = {
   readonly keeper: Keeper | null;
   readonly held: Held;
   readonly quote: Quote | null;
-  readonly goesAlong: boolean;
   readonly begun: number;
   readonly lacks: Phrase | null;
   /** Whose log of looks is open. */
@@ -81,8 +79,20 @@ type PanelView = ScreenView<Reads, Memory>;
 const PAGE = 20;
 const LOOKS = 100;
 
-/** The things named in what the reader's own work asked and said. */
-const inTurns = ({ held }: Memory): readonly string[] => turnsOf(held, []).flatMap(namesIn);
+/** The things named in what the reader's own work asked and said, and in what they are about to ask. */
+const inTurns = ({ held, quote }: Memory): readonly string[] => [
+  ...turnsOf(held, []).flatMap(namesIn),
+  ...(quote === null
+    ? []
+    : [itemOf(quote.asked.over), askedAbout(quote.asked.asked as Parameters<typeof askedAbout>[0])].filter(
+        (id) => id !== null,
+      )),
+];
+/** The projects whose accounts the reader's own work was paid by. */
+const payersIn = ({ held }: Memory): readonly string[] =>
+  turnsOf(held, []).flatMap(({ shown: { own } }) =>
+    (own?.cost ?? []).flatMap(({ payer }) => (payer?.kind === "project" ? [String(payer.project)] : [])),
+  );
 
 const cannotOf = ({ quote }: Memory): Quoted["cannot"] => (quote?.came.is === "read" ? quote.came.value.cannot : null);
 /** Whether something can't go on, by which who could change that is asked. */
@@ -91,25 +101,24 @@ const isStopped = (memory: Memory): boolean =>
   turnsOf(memory.held, []).some(
     ({ state }) => state?.state === "waiting" || (state?.state === "ended" && state.end.why === "refused"),
   );
-const decidersOf = (of: OwnerGiven): Ask<Reads["admins"]> => taken(look(OPS.ownersAi, { of }), ({ decide }) => decide);
 
 const asks = (address: PanelView["address"], memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
   const { over, about, kind } = standsBeside(address);
   const { held, log } = memory;
   const project = over.kind === "project" ? over.item : null;
   const payer = cannotOf(memory)?.detail?.payer;
-  const engine = turnsOf(held, []).some(({ came }) =>
-    came?.searches.some(({ by, others }) => by.by === "engine" || others.length > 0),
-  );
+  const searches =
+    (memory.quote?.came.is === "read" && memory.quote.came.value.uses.includes("web")) ||
+    turnsOf(held, []).some(({ came }) => (came?.searches.length ?? 0) > 0);
   return {
     ai: each(look(OPS.myAi, { project }), ({ paying }) => {
       const owners = paying.flatMap(({ owner }) => (owner.kind === "project" ? [String(owner.project)] : []));
-      const all = [...owners, ...inTurns(memory).filter((id) => kindOf(id) === "project")];
+      const all = [...owners, ...payersIn(memory), ...inTurns(memory).filter((id) => kindOf(id) === "project")];
       return [...new Set(all)].map((one) => look(OPS.projectStanding, { project: one }));
     }),
     catalog: look(OPS.aiCatalog, { project }),
     runs: each(refreshed(look(OPS.runs, { over, open: false, after: null, limit: PAGE })), ({ items }) =>
-      askNames([...inTurns(memory), ...items.map(ofListed).flatMap(namesIn)]),
+      askNames([...inTurns(memory), ...items.flatMap((one) => namesIn(ofListed(one, true)))]),
     ),
     court: look(OPS.courtNotice, {}),
     able: look(OPS.quoteRun, { over, asked: { is: "pursue", words: null }, bounds: null, remakes: null, agreed: [] }),
@@ -125,25 +134,35 @@ const asks = (address: PanelView["address"], memory: Memory): { readonly [K in k
             after: null,
             limit: PAGE,
           }),
-          ({ items }) => items,
+          // One that was placed in a project is done there, and not over the question.
+          ({ items, next }) => ({ items: items.filter(({ place }) => place.on !== "project"), isMore: next !== null }),
         ),
       }),
     ...(log !== null && { log: refreshed(look(OPS.runLog, { run: log, after: null, limit: LOOKS })) }),
-    ...(isStopped(memory) && { admins: decidersOf({ kind: "team" }) }),
-    ...(payer?.kind === "project" && { owners: decidersOf({ kind: "project", project: payer.project }) }),
-    ...(engine && { engines: look(OPS.searchSettings, {}) }),
+    setters: each(look(OPS.myAi, { project }), ({ paying, serving }) => {
+      if (serving.ask.served && !isStopped(memory)) return [];
+      const all = [...paying.map(({ owner }) => owner), ...(payer === undefined ? [] : [payer])];
+      return [...new Map(all.map((owner) => [ownerKey(owner), owner])).values()].flatMap((owner) =>
+        owner.kind === "member"
+          ? []
+          : [taken(look(OPS.ownersAi, { of: owner }), ({ decide }) => ({ of: ownerKey(owner), decide }))],
+      );
+    }),
+    ...(searches && { engines: look(OPS.searchSettings, {}) }),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
 
 // ---- what serves the reader ----
 
-/** Which account serves the reader's asking here, whose it is and its AI; and what the assistant does and never does. */
+/** Which account serves the reader's asking here, whose it is and its AI, or that none does and why; and what the
+ *  assistant does and never does. */
 // canon:jyarfw — The assistant panel
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
-function servedBy({ readings: { ai }, me }: PanelView, known: Known): View | null {
+function servedBy({ readings: { ai }, me }: PanelView, ways: Ways): View | null {
+  const { known } = ways;
   if (ai.is !== "read") return null;
   const { serving } = ai.value.given;
-  if (!serving.ask.served) return null;
+  if (!serving.ask.served) return servesNone(serving.ask.code, ways);
   const { account, ai: by } = serving.ask;
   return layout(
     "small",
@@ -182,17 +201,26 @@ function leftOver({ readings: { ai }, liking: { language } }: PanelView): View |
 
 // ---- the whole ----
 
+/** The project the panel stands beside, or `null`. */
+const projectBeside = ({ address }: PanelView): string | null => {
+  const { over } = standsBeside(address);
+  return over.kind === "project" ? over.item : null;
+};
+
 /** What the panel's parts are told of the reader and of the things they name. */
-function speakingOf({ readings, memory, remember, me, now, liking: { language } }: PanelView): Speaking {
+function speakingOf(view: PanelView): Speaking {
+  const { readings, memory, remember, me, now } = view;
+  const { language } = view.liking;
   const { ai, catalog, engines, log } = readings;
-  const { runs, finds, admins, owners } = readings;
+  const { runs, finds, setters } = readings;
   const known: Known = {
     catalog: catalog.is === "read" ? catalog.value : null,
     language,
     projects: ai.is === "read" ? ai.value.each : [],
   };
-  const accounts: Speaking["accounts"] =
-    ai.is === "read" ? Object.fromEntries(ai.value.given.paying.map(({ account, name }) => [account, name])) : {};
+  const mine = ai.is === "read" ? ai.value.given : null;
+  const paying = mine?.paying ?? [];
+  const told = mine === null ? [] : [...mine.removed, ...mine.canAdd, ...mine.accounts, ...paying];
   const names = namesOf([runs, finds].flatMap((one) => (one?.is === "read" ? one.value.each : [])));
   return {
     known,
@@ -209,19 +237,20 @@ function speakingOf({ readings, memory, remember, me, now, liking: { language } 
           does: () => remember({ log: run }),
         }),
     },
-    engines:
-      engines?.is === "read" ? Object.fromEntries(engines.value.engines.map(({ engine, name }) => [engine, name])) : {},
-    accounts,
+    searching: engines ?? { is: "waiting" },
     ways: {
       known,
-      accounts,
+      paying,
+      project: projectBeside(view),
+      accounts: Object.fromEntries(told.map(({ account, name }) => [account, name])),
       keeper: memory.keeper,
       me: me === null ? null : String(me.member),
       administers: me?.administrator === true,
-      decide: {
-        team: admins?.is === "read" ? admins.value : null,
-        project: owners?.is === "read" ? owners.value : null,
-      },
+      decide: Object.fromEntries(
+        (setters.is === "read" ? setters.value.each : []).flatMap((one) =>
+          one.is === "read" ? [[one.value.of, one.value.decide]] : [],
+        ),
+      ),
       now,
     },
   };
@@ -241,6 +270,11 @@ function draw(view: PanelView): View {
   const here = all.filter(({ shown }) => isOver(shown.over, beside.over));
   const elsewhere = all.filter((turn) => !here.includes(turn) && isTold(turn, view.now()));
   const others = listed.filter(({ own }) => own === null);
+  const { runs } = readings;
+  const isMore = runs.is === "read" && runs.value.given.next !== null;
+  // What was quoted over something else stays with that; but work that waits shows what it would take wherever it is met.
+  const { quote } = memory;
+  const quoted = quote !== null && (quote.run !== null || isOver(quote.asked.over, beside.over)) ? quote : null;
   const { able, court } = readings;
   const unable = able.is === "read" && able.value.cannot?.code === "assistant_unavailable" ? able.value.cannot : null;
   const asking: Asking = {
@@ -248,8 +282,6 @@ function draw(view: PanelView): View {
     turns: here,
     keeper: memory.keeper,
     speaking,
-    goesAlong: memory.goesAlong,
-    letGoAlong: (goesAlong) => remember({ goesAlong }),
     begun: memory.begun,
     hasBegun: () => remember({ begun: memory.begun + 1 }),
     lacks: memory.lacks,
@@ -264,9 +296,9 @@ function draw(view: PanelView): View {
   return docked({
     beside: leftOver(view),
     body: [
-      servedBy(view, speaking.known),
+      servedBy(view, speaking.ways),
       unable === null ? null : cannotBegin(unable, speaking.ways),
-      unable !== null || memory.quote === null ? null : quoteShown(memory.quote, asking),
+      unable !== null || quoted === null ? null : quoteShown(quoted, asking),
       newest === undefined ? null : turnShown(newest, speaking),
       elsewhere.length === 0 ? null : section("screen.assistant.elsewhere", elsewhereShown(elsewhere, speaking)),
       unable === null ? moreAsked(asking) : null,
@@ -277,7 +309,15 @@ function draw(view: PanelView): View {
             "screen.assistant.earlier",
             layout("stack", ...earlier.map((turn) => turnShown(turn, speaking))),
           ),
-      others.length === 0 ? null : fold("others", "screen.assistant.others", teamsShown(others, speaking)),
+      runs.is === "refused" || runs.is === "unreached"
+        ? fold(
+            "others",
+            "screen.assistant.others",
+            state(runs, () => null),
+          )
+        : others.length === 0 && !isMore
+          ? null
+          : fold("others", "screen.assistant.others", teamsShown(others, isMore, speaking)),
       beside.kind === "question" && readings.finds !== undefined
         ? fold("finds", "screen.assistant.finds", findsShown(readings.finds, speaking))
         : null,
@@ -296,7 +336,6 @@ export const panel: Screen<Reads, Memory> = {
     keeper: null,
     held: HELD_NOTHING,
     quote: null,
-    goesAlong: true,
     begun: 0,
     lacks: null,
     log: null,
@@ -337,8 +376,7 @@ const reaches: Ask<boolean> = taken(
           ),
         ],
   ),
-  ({ given: { paying }, each: [projects] }) =>
-    paying.length > 0 || (projects?.is === "read" && projects.value.each.some((one) => one.is === "read" && one.value)),
+  isReached,
 );
 
 export const assistant: Panel = {

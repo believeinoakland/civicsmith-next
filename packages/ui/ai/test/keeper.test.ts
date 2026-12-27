@@ -18,9 +18,11 @@ type World = {
   readonly device: Map<string, unknown> | null;
   readonly room?: boolean;
   readonly focused?: boolean;
+  /** Whether what is told reaches the program. */
+  readonly reached?: boolean;
 };
 /** Lets the keeper take one turn, and returns what it holds, and what it told the program, in order. */
-async function turned({ answers, device, room = true, focused = true }: World) {
+async function turned({ answers, device, room = true, focused = true, reached = true }: World) {
   const told: string[] = [];
   let held: Held | null = null;
   let turn: () => void = () => {};
@@ -43,7 +45,7 @@ async function turned({ answers, device, room = true, focused = true }: World) {
     },
     tell: async ({ name }: { readonly name: string }) => {
       told.push(name);
-      return read({});
+      return reached ? read({}) : { is: "unreached" };
     },
     isBefore: () => true,
     kept:
@@ -107,6 +109,19 @@ test("a conversation goes from the device after its days or once its project pub
   assert.deepEqual(await left({ list_cases: publishedYesterday, litigation_holds: { ...none, items: [{}] } }), held);
   // Whether a hold covers it can't be told.
   assert.deepEqual(await left({ list_cases: publishedYesterday }), held);
+});
+
+// canon:7z23py — Transcripts are internal notes, never in the record
+test("an answer the program couldn't be told of is kept once, and asked for again only at the next turn", async () => {
+  const state = { state: "between_readings", since: AT };
+  const shown = run("INQ-1", state);
+  const answers = {
+    runs: { items: [shown], next: null },
+    read_run: shown,
+    run_progress: { ...finished.run_progress, state, news: "n1" },
+  };
+  const { told, held } = await turned({ answers, device: new Map(), reached: false, focused: false });
+  assert.deepEqual([told.length, held?.kept?.length], [1, 1]);
 });
 
 // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively

@@ -22,10 +22,17 @@ export const SCREEN_WORDS = {
   "screen.assistant.advisory": {
     en: "This was checked against your project's own objective. It is advice: you decide what to do with it.",
   },
+  "screen.assistant.all-left-out": { en: "because everything it answered was left out" },
+  "screen.assistant.an-account": { en: "an account that isn't named here" },
+  "screen.assistant.an-account-of": { en: "an account of" },
   "screen.assistant.answer": { en: "Answer" },
+  "screen.assistant.answer-device-unread": {
+    en: "It isn't known yet whether this device keeps what it answered: what is kept here hasn't been read, or can't be.",
+  },
   "screen.assistant.answer-gone": {
     en: "What it answered isn't kept here any more. It is on the device where you read it, if you kept it there.",
   },
+  "screen.assistant.answer-unread": { en: "What it answered hasn't been read yet." },
   "screen.assistant.aside": { en: "Set aside by" },
   "screen.assistant.aside-why": { en: "Why you set it aside, if you want to say" },
   "screen.assistant.ask": { en: "Ask" },
@@ -38,9 +45,20 @@ export const SCREEN_WORDS = {
   "screen.assistant.bears-unclear": { en: "Can't tell which way" },
   "screen.assistant.because-needed": { en: "Choose what was wrong first." },
   "screen.assistant.before": { en: "Before it begins" },
+  "screen.assistant.before-goes": {
+    en: "What you and the assistant said here before goes along, so that it can go on from there. Turns that go: {count}",
+    protected: true,
+  },
+  "screen.assistant.before-without": { en: "Ask without what was said before" },
+  "screen.assistant.before-without-means": {
+    en: "Shows what this would take with your words alone. Nothing is sent before you start it.",
+  },
   "screen.assistant.begins-waiting": {
     en: "You can begin all the same. The work then waits until the provider answers.",
   },
+  "screen.assistant.bound-at": { en: "This was in the step:" },
+  "screen.assistant.bound-used": { en: "{consumed} of {allowed}" },
+  "screen.assistant.bounds": { en: "How much it did, and how much it was allowed" },
   "screen.assistant.by-itself": { en: "It goes on by itself. You don't have to do anything." },
   "screen.assistant.cannot": { en: "It can't begin now" },
   "screen.assistant.captures-until": { en: "It goes on once they are here, at the latest on" },
@@ -65,6 +83,10 @@ export const SCREEN_WORDS = {
   "screen.assistant.earlier": { en: "Earlier here" },
   "screen.assistant.elsewhere": { en: "At work for you elsewhere" },
   "screen.assistant.ended-elsewhere": { en: "It has ended. Go there to read what it came to." },
+  "screen.assistant.engine-untold": {
+    en: "by a search of its own. Its provider doesn't say which search engine that used",
+  },
+  "screen.assistant.engine-used": { en: "by a search of its own, which used the engine {name}" },
   "screen.assistant.estimate": { en: "What it may cost" },
   "screen.assistant.finds": { en: "What exploring found for this question" },
   "screen.assistant.finds-more": { en: "There are more than these. The newest are shown." },
@@ -73,16 +95,18 @@ export const SCREEN_WORDS = {
     en: "The assistant found these unasked. How each bears on the question is its own judgment: a hint, and no grade.",
   },
   "screen.assistant.for-the-team": { en: "the assistant, for your team" },
+  "screen.assistant.gave-nothing": { en: "It gave back no words." },
   "screen.assistant.go-next": { en: "Keep going on this account" },
   "screen.assistant.go-next-means": {
     en: "Shows again what this would take, paid by this account. Nothing is sent before you start it.",
   },
-  "screen.assistant.goes-along": { en: "Send what was said before" },
-  "screen.assistant.goes-along-means": {
-    en: "With this on, what you and the assistant said here goes along with your next question, so that it can go on from there.",
-  },
   "screen.assistant.goes-on-at": { en: "It goes on by itself on" },
   "screen.assistant.gone-at": { en: "Your team's Civicsmith deletes its copy on" },
+  "screen.assistant.held-back": { en: "Proposals left out, because they didn't pass Civicsmith's check: {count}" },
+  "screen.assistant.held-back-none": { en: "None of its proposals was left out by Civicsmith's check." },
+  "screen.assistant.held-back-unknown": {
+    en: "Whether any of its proposals was left out can't be told, since you may no longer see everything it read.",
+  },
   "screen.assistant.held-later": { en: "Your team holds a later state of this:" },
   "screen.assistant.in-place-of": { en: "In place of:" },
   "screen.assistant.interview": { en: "Help me tell what happened" },
@@ -102,9 +126,12 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.leaves-out": { en: "Earlier turns of this conversation that would not go along: {count}" },
   "screen.assistant.left-month": { en: "{used} of your {limit} this month" },
-  "screen.assistant.left-out": { en: "Something was left out, because it didn't pass Civicsmith's check:" },
+  "screen.assistant.left-out": { en: "Something was left out:" },
   "screen.assistant.left-today": { en: "{used} of your {limit} today" },
   "screen.assistant.legal": { en: "This is information about the law. It is not legal advice." },
+  "screen.assistant.limit-providers": {
+    en: "A limit that a provider sets itself ends by itself, and nobody here can change it.",
+  },
   "screen.assistant.login-add": { en: "Add the page yourself" },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
@@ -115,12 +142,13 @@ export const SCREEN_WORDS = {
   "screen.assistant.may-do": { en: "What it may do, and how much" },
   "screen.assistant.minutes": { en: "{count} minutes" },
   "screen.assistant.more": { en: "More you can ask for" },
-  "screen.assistant.moved": { en: "The work moved from {from} to {to}" },
+  "screen.assistant.moved": { en: "The work moved to another account:" },
   "screen.assistant.moves-at": {
     en: "If the provider still doesn't answer, it moves to the account you chose, by itself, at this time:",
   },
   "screen.assistant.next": { en: "What you could do next. You do it yourself, where it is kept:" },
   "screen.assistant.next-pays": { en: "Another account would pay from now on" },
+  "screen.assistant.none-serves": { en: "No account can do what you ask here now." },
   "screen.assistant.not-established": { en: "because nothing the assistant read settles it" },
   "screen.assistant.not-estimated": { en: "Steps with no estimate yet: {count}" },
   "screen.assistant.not-kept-room": { en: "This device has no room to keep the answer." },
@@ -135,9 +163,14 @@ export const SCREEN_WORDS = {
   "screen.assistant.other-account": { en: "Choose another account" },
   "screen.assistant.other-engines": { en: "These search engines stand ready. One you choose makes the next search:" },
   "screen.assistant.others": { en: "What the assistant did for others here" },
+  "screen.assistant.others-more": {
+    en: "The assistant did more here than is listed. The newest work over this is shown.",
+  },
+  "screen.assistant.over": { en: "About:" },
   "screen.assistant.over-record": { en: "What your team holds" },
   "screen.assistant.payer-hidden": { en: "paid by an account you can't see" },
   "screen.assistant.proposed": { en: "What it proposed." },
+  "screen.assistant.proposed-none": { en: "It proposed nothing." },
   "screen.assistant.proposed-says": { en: "Each waits where it is kept, until a member takes it up there or not." },
   "screen.assistant.read": { en: "Find what is worth citing" },
   "screen.assistant.read-means": {
@@ -149,18 +182,30 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.search-gone": { en: "The words of this search aren't kept any more." },
   "screen.assistant.searched": { en: "Searches of the open web" },
+  "screen.assistant.searches-by": { en: "The search engine that serves you is {name}:" },
   "screen.assistant.searches-confidential": {
     en: "When the assistant searches the web, its words may come from material your team holds in confidence, and the search engine is sent them.",
     protected: true,
   },
+  "screen.assistant.searches-itself": {
+    en: "This AI searches the web by a search of its own. What that keeps of a search is for its provider to say: its terms are listed with it, on",
+  },
   "screen.assistant.searches-kept": {
     en: "Each search it makes in what your team holds, the public registers included, is kept in your team's log of searches.",
+  },
+  "screen.assistant.searches-maybe-itself": {
+    en: "If this AI has a search of its own, it uses that, and its provider's terms say what is kept. They are listed on",
   },
   "screen.assistant.see-estimate": { en: "See what it would take" },
   "screen.assistant.send-it": { en: "Send it to this provider" },
   "screen.assistant.served-by": { en: "Done by" },
   "screen.assistant.set-by-admins": { en: "Only an administrator can change this for your team's accounts:" },
+  "screen.assistant.set-by-each": {
+    en: "Whoever sets the account that stopped it can change this. Of the accounts that may pay for your work here:",
+  },
+  "screen.assistant.set-by-its-owner": { en: "Whoever sets the account that stopped it can change this." },
   "screen.assistant.set-by-member": { en: "Only the member whose account it is can change this:" },
+  "screen.assistant.set-by-owner-of": { en: "Only whoever sets these accounts can change this. They belong to" },
   "screen.assistant.set-by-owners": { en: "Only an owner of the project can change this for its accounts:" },
   "screen.assistant.set-by-you": { en: "This account is yours, so you can change this yourself." },
   "screen.assistant.set-by-you-team": {
@@ -174,7 +219,10 @@ export const SCREEN_WORDS = {
   "screen.assistant.step-means": {
     en: "The assistant does the step. Its place in your plan stays, with the assistant named as who does it.",
   },
+  "screen.assistant.step-needed": { en: "Choose a step first." },
   "screen.assistant.step-unnamed": { en: "a step whose words were removed" },
+  "screen.assistant.steps-more": { en: "There are more steps than these. The newest are shown." },
+  "screen.assistant.steps-unread": { en: "Which steps could be handed over can't be told now:" },
   "screen.assistant.stop-here": { en: "Stop here" },
   "screen.assistant.suggest": { en: "Suggest" },
   "screen.assistant.suggest-means": { en: "The assistant says what might be done next here. It changes nothing." },
@@ -192,6 +240,9 @@ export const SCREEN_WORDS = {
   },
   "screen.assistant.use-engine": { en: "Use {name} from now on" },
   "screen.assistant.wait-first": { en: "Wait first, then switch" },
+  "screen.assistant.wait-first-same": {
+    en: "Only accounts of whoever pays now are listed. To go to somebody else's, switch to it yourself.",
+  },
   "screen.assistant.wait-first-says": {
     en: "The work waits as long as you say. If the provider still doesn't answer then, it switches by itself. You can stop it at any time.",
   },
