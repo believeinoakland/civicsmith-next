@@ -230,7 +230,8 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
       back(6, "months", dayOf("hearing")),
     ),
     // Of two hearings one with its agenda in time is enough, and a team may hold the minutes of the other alone. So a
-    // late agenda tells only where the board's secretary writes that there was no other.
+    // late agenda tells only where the board's secretary writes that there was one alone,
+    // since "no other" wouldn't say than which.
     asked(
       "another_hearing",
       "Was another public hearing on the budget held before the vote?",
@@ -239,7 +240,13 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
         test: { stands: "before", than: dayOf("adopted") },
         absence: everyMeeting(MINUTES, {
           from: back(1, "years", dayOf("adopted")),
-          keeper: { by: SECRETARY, words: ["no other public hearing on the budget was held"] },
+          keeper: {
+            by: SECRETARY,
+            words: [
+              "only one public hearing on the budget was held",
+              "no second public hearing on the budget was held",
+            ],
+          },
           ...ownWords("budget", "the budget", ["budget"], "Public hearing on the budget.", "budget"),
         }),
       }),

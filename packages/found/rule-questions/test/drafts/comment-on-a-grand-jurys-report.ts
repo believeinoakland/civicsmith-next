@@ -38,8 +38,12 @@ const LETTER = plain("letter_to_the_judge", "the dated letter to the presiding j
 const RECEIPT = plain("courts_receipt", "the court's receipt");
 const COURT_FILE = plain("courts_file", "the clerk of the court's file of responses to that report", [], true);
 const BODIES = ["city council", "board of supervisors", "board of education", "board of directors"];
-/** What the file may call the responder by instead: "Response of the City of Marlow" is its Council's. */
-const ALSO_CALLED = ["city", "town", "county", "district", "council", "mayor", "supervisors", "trustees", "directors"];
+/** What the file may call the responder by instead: "Response of the City of Marlow" is its Council's, and one of the
+ *  Marlow Transit Authority its board of directors'. */
+const ALSO_CALLED = [
+  ...["city", "town", "county", "district", "authority", "agency", "commission", "schools"],
+  ...["council", "mayor", "supervisors", "trustees", "directors", "commissioners"],
+];
 const OFFICERS = ["district attorney", "sheriff", "assessor", "treasurer", "auditor-controller"];
 
 const within = (days: number) => either(...daysAfter(days, dayOf("submitted"), CITED));

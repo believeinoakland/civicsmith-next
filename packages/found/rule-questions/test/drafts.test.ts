@@ -478,7 +478,7 @@ test("8. a school district's budget", () => {
     "2027-07-06",
   );
   assert.ok(of(received("25 June 2027"), late).includes("another_hearing"));
-  const no = "No other public hearing on the budget was held.";
+  const no = "Only one public hearing on the budget was held.";
   const other = keeper("another_hearing", "secretarys_certificate", no, "2027-07-06");
   assert.equal(of(received("25 June 2027"), late, other), "not_followed");
   const never = minutes("hearing_first", "2026-06-01", "2027-06-30", ["2026-09-08", "2027-06-09"]);

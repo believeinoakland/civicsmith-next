@@ -134,7 +134,7 @@ export const hearingOnJobVacancies: rq.RuleList = {
     // 7.3
     asked(
       "presented",
-      "On what day did the board hold a public hearing at which the vacancies and the recruitment and retention efforts were presented, before the budget?",
+      "On what day, before the board adopted the budget, was a public hearing held at which the vacancies and the recruitment and retention efforts were presented?",
       [
         rule("during a public hearing before the governing board"),
         rule("the presentation shall be made prior to the adoption of the final budget"),
@@ -173,9 +173,10 @@ export const hearingOnJobVacancies: rq.RuleList = {
       }),
       [paper(MINUTES), paper(plain("agenda", "the agenda, with the report attached"), { alone: false })],
       [
-        "The board held the public hearing on {{day}}. It adopted the budget on {{than}}.",
+        // Not that the board held it: whose meeting it was the next question asks.
+        "The public hearing was held on {{day}}. The board adopted the budget on {{than}}.",
         "The minutes show no such public hearing in the year before {{than}}, when the board adopted the budget.",
-        "Whether the board held such a public hearing before it adopted the budget is not known.",
+        "Whether such a public hearing was held before the board adopted the budget is not known.",
       ],
       [
         yes("The public hearing on vacancies, recruitment and retention was held."),
