@@ -416,12 +416,28 @@ function ready(view: DocketView, doing: Doing): View {
     tone: "quiet",
     does: () => view.remember(NOTHING_BEGUN),
   });
+  // The entry isn't prepared again by itself, so where signing it was refused because something changed, this is the
+  // way on.
+  const again = together(
+    small(said("screen.publish.check-again-say")),
+    layout(
+      "acts",
+      act(OPS.prepareEntry, {
+        key: "again",
+        label: "screen.publish.check-again",
+        tone: "quiet",
+        reason: "none",
+        args: () => doing.asked as unknown as Taken<"prepareEntry">,
+      }),
+      leave,
+    ),
+  );
   if (read.is === "refused")
     return layout(
       "box",
       refusal({ refusal: read.refusal, op: read.op }),
       read.refusal.code === UNLAWFUL ? lettingIn(view, doing) : null,
-      layout("acts", leave),
+      again,
     );
   if (read.is !== "read") return layout("box", unreadSaid(read), layout("acts", leave));
   const deletion = deletes ? valueIn(shown) : null;
@@ -439,7 +455,7 @@ function ready(view: DocketView, doing: Doing): View {
             : (unreadSaid(shown) ?? (deletion === null ? null : ofDeletion(view, deletion))),
         ),
     deletes && deletion === null ? null : signing(view, doing, read.value, deletion?.seen ?? null),
-    layout("acts", leave),
+    again,
   );
 }
 

@@ -12680,6 +12680,9 @@ export const SCREEN_WORDS = {
   "screen.case.home-unheaded": {
     en: "There are figures at these places that may be telephone numbers under a heading nothing could read. Look there, and mark what is a number:",
   },
+  "screen.case.home-moved": {
+    en: "This document no longer stands as it did when you began. What was found is shown as it is now, and what you marked is still here. If you go on, what was marked meanwhile is added to it.",
+  },
   "screen.case.knows-now": { en: "How the source came to learn it, as the case says it now:" },
   "screen.case.knows-anew": { en: "Say it otherwise" },
   "screen.case.knows-remove-says": {
@@ -12699,7 +12702,7 @@ export const SCREEN_WORDS = {
     en: "If something was refused because it had changed, check again. Everything on this page is then read anew.",
   },
   "screen.publish.thinking-changed": {
-    en: "Something here was changed since these words were read. Read them again once they are shown anew, then judge them.",
+    en: "Something here was changed since these words were read. Check again, read them as they stand now, then judge them.",
   },
   "screen.docket.entry-signs": { en: "What your key signs" },
   "screen.docket.entry-signs-says": {

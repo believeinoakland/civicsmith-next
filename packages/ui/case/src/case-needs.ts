@@ -20,7 +20,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { contribution } from "./case-credits.ts";
-import { type Fault, faultMended, mending, under } from "./case-mending.ts";
+import { checkingAgain, type Fault, faultMended, mending, under } from "./case-mending.ts";
 import {
   type CaseView,
   type Draft,
@@ -171,6 +171,9 @@ export function needs(view: CaseView, draft: Draft): View {
       rows.length > 0 && drawn?.judged === "undetermined" ? small(said("screen.case.needs-untold")) : null,
       drawn?.more === true ? small(said("screen.case.needs-more")) : null,
       checked !== undefined && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,
+      isTheirs
+        ? layout("stack", small(said("screen.publish.check-again-say")), layout("acts", checkingAgain(view, "needs")))
+        : null,
       small(said("screen.case.needs-never-block")),
     ),
     { means: "screen.case.needs-means" },

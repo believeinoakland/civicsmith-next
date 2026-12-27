@@ -28,11 +28,10 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
-import { onDocket } from "./case-mending.ts";
+import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
 import { choosingKey, ending, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
-import { checkingAgain } from "./ceremony-prepare.ts";
 import {
   type CeremonyView,
   checkedIn,
@@ -309,7 +308,11 @@ export function sign(view: CeremonyView, draft: Draft): View | null {
                   : refusedNow(view, draft, toSign.value),
         // Apart from the signing itself, beside which no other act stands.
         isHeld
-          ? layout("stack", small(said("screen.publish.check-again-say")), layout("acts", checkingAgain(view, "sign")))
+          ? layout(
+              "stack",
+              small(said("screen.publish.check-again-say")),
+              layout("acts", checkingAgain(view, "sign", view.memory.opens)),
+            )
           : null,
       ),
       { means: "screen.publish.sign-means" },

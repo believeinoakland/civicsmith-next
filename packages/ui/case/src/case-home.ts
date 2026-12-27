@@ -26,6 +26,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type CaseView, documentsHeld, draftOf, type Looking, projectOf } from "./case-seen.ts";
+import { movedSince } from "./case-writing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -152,6 +153,12 @@ const marksOf = (view: CaseView, looking: Looking, { marked, shown }: Shown) => 
   marking: (marks: readonly ToCover[]): void =>
     change(view, looking, { marks, over: looking.over ?? shown, missing: null }),
 });
+
+/** The marks that stand now, and beside them those of the member's own that aren't among them. */
+const withAll = (now: readonly ToCover[], own: readonly ToCover[]): readonly ToCover[] => {
+  const there = new Set(now.map((one) => JSON.stringify(one)));
+  return [...now, ...own.filter((one) => !there.has(JSON.stringify(one)))];
+};
 
 /** Marking something the search missed: going to where it stands, and what is to be covered there. */
 function missed(view: CaseView, looking: Looking, shown: Shown): View {
@@ -286,7 +293,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const of = `${formOf(view, `home-${looking.document}`)}-found-${shown.shown}`;
   const may = isIn(view) && contributes(view);
   const { checked: before, unread, unheaded, readsStreets, notLookedThrough } = shown;
+  const { over } = looking;
   return form(
+    over === null || over === shown.shown
+      ? null
+      : movedSince(
+          () => change(view, looking, { marks: withAll(shown.marked, marks), over: shown.shown }),
+          "screen.case.home-moved",
+        ),
     small(
       before === null
         ? said("screen.case.home-unchecked")
@@ -353,6 +367,17 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
               }) as unknown as Taken<"checkHomeDetails">,
             ...told(view, OPS.checkHomeDetails),
             then: () => view.remember({ looking: null, ...formDone(view, `home-${looking.document}`) }),
+          }),
+          // By this it is read anew, where saving was refused because it had changed.
+          act(OPS.homeDetails, {
+            key: `again-${looking.document}`,
+            label: "screen.publish.check-again",
+            tone: "quiet",
+            reason: "none",
+            args: () => ({
+              ...{ project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
+              document: looking.document,
+            }),
           }),
         )
       : null,

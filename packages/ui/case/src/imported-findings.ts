@@ -430,7 +430,8 @@ export function accepting(view: ImportedView, one: Edition): View | null {
       label: findings === "all" ? "screen.imported-case.accept-all" : "screen.imported-case.accept-ticked",
       ...(findings === "ticked" && { tone: "primary" as const }),
       args: (given) => {
-        const ticked = given.ticked(which);
+        // One ticked that may be accepted no more, or stands on another page, isn't there to be unticked.
+        const ticked = given.ticked(which).filter((name) => may.some((its) => nameOf(its) === name));
         if (findings === "ticked" && ticked.length === 0) return missing("screen.imported-case.accept-needed");
         // The gaps of a finding with more than are told beside it are judged by the act, which names it.
         const theirs = new Set(
@@ -668,10 +669,12 @@ export function acceptances(view: ImportedView, one: Edition): View {
                 layout(
                   "acts",
                   act(OPS.withdrawAcceptance, {
-                    args: ({ ticked, reason }) =>
-                      ticked(which).length === 0
+                    args: ({ ticked, reason }) => {
+                      const chosen = ticked(which).filter((name) => standing.some((its) => nameOf(its) === name));
+                      return chosen.length === 0
                         ? missing("screen.imported-case.withdraw-needed")
-                        : { at, findings: ticked(which), reason },
+                        : { at, findings: chosen, reason };
+                    },
                     ...told(view, OPS.withdrawAcceptance),
                     then: () => remember(closed(view, "withdraw")),
                   }),

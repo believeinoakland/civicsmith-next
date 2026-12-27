@@ -171,8 +171,11 @@ export function named(view: CeremonyView, draft: Draft): View {
     codeWord("case-document", "people"),
     layout(
       "stack",
+      writtenBy(draft.parts.people),
       all.length === 0
-        ? note("screen.case.people-none")
+        ? draft.parts.people.removed === null
+          ? note("screen.case.people-none")
+          : null
         : layout(
             "sheet",
             ...all.map(({ key, name, basis }) =>

@@ -22,6 +22,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { checkingAgain } from "./case-mending.ts";
 import { undrawn } from "./case-record.ts";
 import {
   type CaseView,
@@ -73,15 +74,16 @@ const isOf = ({ of }: Disclosure, what: Of): boolean =>
 const keyOf = (what: Of): string => ("contradiction" in what ? what.contradiction : what.calculation);
 const ofKey = (key: string): Of => (key.startsWith("CTD-") ? { contradiction: key } : { calculation: key });
 
-/** The team's words on one thing it discloses, and writing them. */
-function explaining(view: CaseView, draft: Draft, what: Of): View {
+/** The team's words on one thing it discloses, and writing them. They are one statement though the thing bears on several
+ *  findings, so it is written where the thing stands first: `isFirst` is whether it does here. */
+function explaining(view: CaseView, draft: Draft, what: Of, isFirst = true): View {
   const part = draft.parts.disclosures;
   const all = part.words ?? [];
   const at = all.findIndex((one) => isOf(one, what));
   const held = all[at];
   const { writing } = view.memory;
   const isOpen = writing?.part === "disclosures" && writing.key === keyOf(what);
-  const may = mayWrite(view, draft);
+  const may = mayWrite(view, draft) && isFirst;
   const was = isOpen ? ((writing.was as Disclosure | null)?.says ?? null) : null;
   const of = isOpen ? formOf(view, writing.form) : "";
   return layout(
@@ -172,7 +174,7 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
   );
 }
 
-function conflictRow(view: CaseView, draft: Draft, one: Conflict): View {
+function conflictRow(view: CaseView, draft: Draft, one: Conflict, isFirst: boolean): View {
   const { acknowledged, shown } = one;
   return row({
     key: `${one.finding}-${one.conflict}`,
@@ -182,7 +184,7 @@ function conflictRow(view: CaseView, draft: Draft, one: Conflict): View {
     says: layout(
       "stack",
       sides(view, one),
-      explaining(view, draft, { contradiction: one.conflict }),
+      explaining(view, draft, { contradiction: one.conflict }, isFirst),
       acknowledged !== null
         ? small(said("screen.published.acknowledged-by"), space, whoAndWhen(acknowledged.by, acknowledged.at))
         : shown === null || !isOpenTo(view, draft)
@@ -226,6 +228,7 @@ function conflictOf(view: CaseView, { sides: [first, second] }: CopyContradictio
 function asDrawn(view: CaseView, draft: Draft): View {
   const all = evidenceOf(view)?.contradictions ?? null;
   if (all === null) return undrawn(view);
+  const named = all.map((one) => conflictOf(view, one));
   return layout(
     "stack",
     layout("note", said("screen.case.tensions-owners")),
@@ -235,7 +238,7 @@ function asDrawn(view: CaseView, draft: Draft): View {
           "sheet",
           ...all.map((one, at) => {
             const [first, second] = one.sides;
-            const conflict = conflictOf(view, one);
+            const conflict = named[at] ?? null;
             const about = joined(
               one.findings.map((key) => {
                 const question = questionByKey(view, key);
@@ -258,7 +261,7 @@ function asDrawn(view: CaseView, draft: Draft): View {
                       "says" in second ? written(second.says) : said("screen.published.side-not-carried"),
                     ),
                 conflict !== null
-                  ? explaining(view, draft, { contradiction: conflict })
+                  ? explaining(view, draft, { contradiction: conflict }, named.indexOf(conflict) === at)
                   : one.publisherSays === null
                     ? null
                     : paragraph(
@@ -316,8 +319,19 @@ export function tensions(view: CaseView, draft: Draft): View {
         : (unread ??
             (conflicts.length === 0
               ? layout("note", said(wanting ? "screen.case.tensions-unread" : "screen.case.tensions-none"))
-              : layout("sheet", ...conflicts.map((one) => conflictRow(view, draft, one))))),
+              : layout(
+                  "sheet",
+                  ...conflicts.map((one, at) =>
+                    conflictRow(
+                      view,
+                      draft,
+                      one,
+                      conflicts.findIndex(({ conflict }) => conflict === one.conflict) === at,
+                    ),
+                  ),
+                ))),
       isOpenTo(view, draft) && isTheirs ? courtOver(view, OPS.acknowledgeForCase) : null,
+      conflicts.some(({ shown }) => shown !== null) ? layout("acts", checkingAgain(view, "tensions")) : null,
       ...figures.map((calculation) =>
         layout(
           "box",

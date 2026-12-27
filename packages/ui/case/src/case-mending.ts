@@ -42,7 +42,24 @@ export type Fault = CaseFault | Missing;
 export const under = (heading: Phrase): View => sentences(said("screen.case.mend-here"), strong(said(heading)));
 
 type WantOf<Want extends CaseWant["want"]> = Extract<CaseWant, { readonly want: Want }>;
-const which = (view: CaseView) => ({ project: projectOf(view.address), draft: draftOf(view.address) ?? "" });
+type Opens = Taken<"checkCase">["opens"];
+const which = (view: Pick<CaseView, "address">) => ({
+  project: projectOf(view.address),
+  draft: draftOf(view.address) ?? "",
+});
+
+/** Running every check again, by which all that the page shows of the case is read anew: the way on where something was
+ *  refused because it changed. `key` tells it from another here; `opens` is how far the ceremony opens the project's
+ *  thinking. */
+// canon:cg6zej — Publication ceremony
+export const checkingAgain = (view: Pick<CaseView, "address">, key: string, opens: Opens | null = null): View =>
+  act(OPS.checkCase, {
+    key,
+    label: "screen.publish.check-again",
+    tone: "quiet",
+    reason: "none",
+    args: () => ({ ...which(view), opens: opens ?? "closed" }),
+  });
 
 /** Looking through a document for where a person lives, opened where it is wanted. */
 const looking = (view: CaseView, document: string, row: string): View =>

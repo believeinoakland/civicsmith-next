@@ -23,14 +23,14 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { draftRow, whichDraft } from "./case-drafts.ts";
-import { onDocket } from "./case-mending.ts";
+import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
 import { type Draft, isOpenTo } from "./case-seen.ts";
 import { tensions } from "./case-tensions.ts";
 import { hasKey, keptHere, signingKey } from "./ceremony-key.ts";
 import { ofSources, otherNotices } from "./ceremony-notices.ts";
 import { photos } from "./ceremony-photos.ts";
-import { checkingAgain, held, ties } from "./ceremony-prepare.ts";
+import { held, ties } from "./ceremony-prepare.ts";
 import {
   asks,
   type CeremonyView,
@@ -213,7 +213,7 @@ function before(view: CeremonyView, draft: Draft): View {
       checked === null ? null : checked.ready ? note("screen.publish.before-ready") : null,
       checked !== null && !checked.ready && rows.length === 0 ? note("screen.case.needs-untold") : null,
       checked !== null && !checked.foreseen ? small(said("screen.case.not-foreseen")) : null,
-      layout("acts", checkingAgain(view, "before")),
+      layout("acts", checkingAgain(view, "before", view.memory.opens)),
       small(said("screen.publish.before-writes-nothing")),
       small(said("screen.publish.before-phone")),
     ),
@@ -251,7 +251,7 @@ function oneCase(view: CeremonyView, draft: Draft): View {
     aside ? note("screen.case.aside-say") : null,
     isPublished ? note("screen.case.fixed") : null,
     // The one notice of what this page's acts have in common; an act of another kind has its own beside it.
-    canPrepare
+    isTheirs && !isPublished
       ? courtOver(view, OPS.writeDraft, OPS.readyEvidence, OPS.withdrawMark, OPS.judgeThinking, OPS.settlePrepared)
       : null,
     whereSigned(view),

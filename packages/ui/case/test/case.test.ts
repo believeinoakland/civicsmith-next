@@ -69,14 +69,17 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
         wants: [
           { ...want, conflict: "CTD-1", unseen: false },
           { ...want, conflict: "CTD-2", unseen: true },
+          { ...want, finding: "INQ-2", conflict: "CTD-2", unseen: true },
         ],
       }),
       [{ candidate: "CTD-1", a: side("No vote."), b: side("A vote in May.") }],
     ),
   });
-  assert.equal(count(owner.acts, "acknowledge_for_case"), 2);
+  // The team's words on one are written once, whichever findings it bears on.
+  assert.equal(count(owner.keys, "screen.case.explain"), 2);
+  assert.equal(count(owner.acts, "acknowledge_for_case"), 3);
   assert.equal(count(owner.keys, "screen.published.side-other"), 1);
-  assert.equal(count(owner.keys, "screen.case.side-unseen"), 1);
+  assert.equal(count(owner.keys, "screen.case.side-unseen"), 2);
   const told = { findings: ["one"], standing: "in_tension", acknowledged: null, publisherSays: null };
   const contradictions = [{ ...told, sides: [{ says: "No vote." }, { notCarried: true }] }];
   const joined = at({ copy: copy({ copy: { evidence: { facts: evidence({ contradictions }), undrawn: [] } } }) });
@@ -184,6 +187,10 @@ test("a detail being typed when somebody else writes it first keeps its form, an
   const kept = at(theirs, { begun_area: begun });
   assert.ok(kept.says("screen.case.moved") && !at(theirs).says("screen.case.moved"));
   assert.equal(saves(kept), saves(at(theirs)) + 1);
+  // One that somebody took away while the member changed it keeps what they opened, and the way to leave it.
+  const writing = begunOver({ part: "offices", key: "whole", at: null, was: ["City Hall"] }, "s1");
+  const gone = at({ draft: yes(draft({ offices: part(null, { stamp: "s2" }) })) }, { writing });
+  assert.ok(gone.says("screen.case.moved") && gone.says("screen.case.leave-it"));
 });
 
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -257,10 +264,13 @@ test("what was found of where a person lives says that it stays covered, and wha
     },
     ...{ checked: null, copy: null, cannot: null },
   });
-  const open = at({ standing: standing("owner"), check: beside(checked({ wants: [want] })), home }, { looking });
+  const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home };
+  const open = at(wanted, { looking });
   for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
-  assert.ok(open.acts.includes("check_home_details"));
+  assert.ok(open.acts.includes("check_home_details") && !open.says("screen.case.home-moved"));
+  // canon:343836 — A write over a stale base is never silently applied
+  assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
 });
 
 // canon:9xr2xx — Choose how I am named for my observation in a case

@@ -18,6 +18,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { checkingAgain } from "./case-mending.ts";
 import { projectOf } from "./case-seen.ts";
 import {
   type CeremonyView,
@@ -175,6 +176,7 @@ export function thinking(view: CeremonyView): View | null {
               ...lists.map((list, at) =>
                 listed(view, prepared.preparation, list, read.value.each[at] ?? { is: "waiting" }, carried),
               ),
+              layout("acts", checkingAgain(view, "thinking", view.memory.opens)),
             ),
     ),
     { means: "screen.publish.thinking-means" },

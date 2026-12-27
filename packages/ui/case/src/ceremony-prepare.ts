@@ -19,6 +19,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { checkingAgain } from "./case-mending.ts";
 import type { Draft } from "./case-seen.ts";
 import { findingHere, isOpenTo } from "./case-seen.ts";
 import {
@@ -76,18 +77,6 @@ const opening = ({ memory, remember, readings: { standing } }: CeremonyView): Vi
         },
       });
 
-/** Running every check again, by which all that this page shows of the case is read anew: the way on where something was
- *  refused because it changed. `key` tells it from another here. */
-// canon:cg6zej — Publication ceremony
-export const checkingAgain = (view: CeremonyView, key: string): View =>
-  act(OPS.checkCase, {
-    key,
-    label: "screen.publish.check-again",
-    tone: "quiet",
-    reason: "none",
-    args: () => ({ ...which(view), opens: view.memory.opens ?? "closed" }),
-  });
-
 /** Saying so, how far the project's thinking opens, and preparing the case. */
 const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
   form(
@@ -117,7 +106,7 @@ const preparing = (view: CeremonyView, checked: Checked, of: string): View =>
         ...told(view, OPS.prepareCase),
         then: () => view.remember(formDone(view, "no-tie")),
       }),
-      checkingAgain(view, "prepare"),
+      checkingAgain(view, "prepare", view.memory.opens),
     ),
     small(said("screen.publish.prepare-holds")),
   );

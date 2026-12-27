@@ -75,7 +75,7 @@ function detail<Words>(
   const first = `${part}-first`;
   const kept = memory[`begun_${part}`];
   const begun = kept?.form === formOf(view, first) ? kept : null;
-  const writing = memory.writing?.part === part && now !== null && begun === null ? memory.writing : null;
+  const writing = memory.writing?.part === part && begun === null ? memory.writing : null;
   const name = writing?.form ?? first;
   const of = formOf(view, name);
   const isOpen = now === null || begun !== null || writing !== null;
@@ -86,7 +86,7 @@ function detail<Words>(
       "stack",
       now === null ? layout("small", said("screen.case.not-stated")) : given.shown(now),
       writtenBy(draft.parts[part]),
-      !mayWrite(view, draft) || now === null
+      !mayWrite(view, draft) || (now === null && begun === null && writing === null)
         ? null
         : layout(
             "acts",
@@ -112,7 +112,8 @@ function detail<Words>(
               of,
               ...(writing !== null && { starts: writing.was as Words }),
               ...(now === null &&
-                begun === null && {
+                begun === null &&
+                writing === null && {
                   paused: (typed: string) => {
                     if (typed.trim() !== "") begins(stamp);
                   },
