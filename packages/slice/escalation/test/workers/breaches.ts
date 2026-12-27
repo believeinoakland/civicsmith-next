@@ -2,16 +2,14 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { linkCure, recordConsequence } from "@civicsmith/slice-breach-effects";
 import type { DeterminationId, FindingAsked } from "@civicsmith/slice-determinations";
-import { recordImposition } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";
-import { at, START, TIPS, type Who, type World } from "@civicsmith/world";
+import { TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
-import { type Judged, judged, type Rule } from "@civicsmith/world-determinations/cases";
+import { type Judged, judged, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   changePursuit,
   type EscalationEnding,
@@ -29,7 +27,12 @@ export type Finds = { readonly publish?: Outcome; readonly vote?: Outcome };
 
 type Piece = Awaited<ReturnType<typeof passage>>;
 /** A breach: one of each thing, a second rule, and the determination that finds both broken. */
-export type Breach = OneOfEach & { readonly second: Rule; readonly vote: string; readonly did: Piece };
+export type Breach = OneOfEach & {
+  readonly project: Id<string>;
+  readonly second: Rule;
+  readonly vote: string;
+  readonly did: Piece;
+};
 const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
 /** Has a member judge an act of the office's by the rules that something is found of. */
 async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>, who: Who): Promise<DeterminationId> {
@@ -38,31 +41,23 @@ async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>,
     { rule: one.second, outcome: finds.vote },
   ].flatMap(({ rule, outcome }) => (outcome === undefined ? [] : [{ rule, outcome }]));
   if (first === undefined) throw new TypeError("neither rule is judged by");
-  const { event, office, did } = one;
-  const of = { event, office, shownBy: [did], findings: [heldIn(one)], asks: "When was the lease due?", beside };
+  const { project, event, office, did } = one;
+  const of = {
+    project,
+    event,
+    office,
+    shownBy: [did],
+    findings: [heldIn(one)],
+    asks: "When was the lease due?",
+    beside,
+  };
   return judged(w, { ...of, rule: first.rule, ...more }, first.outcome, who);
-}
-/** A second rule, which one act can keep or break beside the first: neither of the rules that have a list would do. */
-async function ordinance(w: World, office: string, who: Who): Promise<Rule> {
-  const { document } = await bring(w, "Harbour Ordinance 9: a lease is put to a vote.", {}, who);
-  const cites = { document, extent: paragraph(0) };
-  const { id: norm } = await w.done(who, declareNorm, {
-    ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
-    held: { state: "text", text: [cites] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } },
-    ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
-  } as never);
-  const through = at(START).slice(0, 10);
-  await w.done(who, recordKnownThrough, { norm, through, source: cites, reason: "It was read." } as never);
-  const by = { norm, path: null };
-  await w.done(who, recordImposition, { norm, body: office, by, cites, reason: "It names it." } as never);
-  return { norm, document };
 }
 export async function breach(w: World, project: Id<string> = TIPS, who: Who = "ann"): Promise<Breach> {
   const one = await oneOfEach(w, { project, who });
-  const second = await ordinance(w, one.office, who);
-  const both = { ...one, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
+  // Another board asks the same of the act, so one can be kept and the other broken.
+  const second = await ruleOf(w, "board", one.office);
+  const both = { ...one, project, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
 /** The platform ends a storage operation that never yields, as acts one after the other in a case are. */

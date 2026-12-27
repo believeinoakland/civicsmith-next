@@ -12,10 +12,14 @@
   "dependencies": {
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-norm-answers": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/world": "workspace:*",
     "@civicsmith/world-stances": "workspace:*"
   },

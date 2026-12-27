@@ -52,6 +52,7 @@ export type Field =
   | "stage"
   | "stake"
   | "rests"
+  | "states"
   | "laws"
   | "citation"
   | "level"
@@ -113,6 +114,7 @@ export const MAX: typeof C.ACTION_MAX = Object.freeze({
   partners: 20,
   laws: 12,
   rests: 50,
+  states: 12,
   seeks: 12,
   claims: 50,
 });
@@ -174,12 +176,15 @@ export const listOf =
     Array.isArray(value) && value.every(check);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** An object that holds exactly the fields named. It checks what each is; the act judges what it holds. */
+/** An object that holds exactly the fields named, and of those in `may` any. It checks what each is; the act judges what it
+ *  holds. */
 export const shape =
-  (fields: Readonly<Record<string, Check>>): Check =>
+  (fields: Readonly<Record<string, Check>>, may: Readonly<Record<string, Check>> = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.keys(value).every(
+      (key) => Object.hasOwn(fields, key) || (Object.hasOwn(may, key) && may[key]?.(value[key]) === true),
+    ) &&
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 /** A parser of arguments by their check. */
 export const parser =

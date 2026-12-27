@@ -70,7 +70,7 @@ export const provide = <A, T extends JsonValue, K extends string, N extends Natu
     op,
     async (ctx, given) => {
       const args = parse(given);
-      return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
+      return args.ok ? run(state.during(ctx), ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
     },
     null,
     null,

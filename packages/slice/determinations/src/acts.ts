@@ -8,10 +8,11 @@ import type * as C from "../contract.ts";
 import { determinationDocument, makeBundle, wordsGiven } from "./bundles.ts";
 import { EFFECTS, type EffectOf } from "./effects.ts";
 import { type ActorRefused, actorRefused, type Eyes, mayAct, type Seen } from "./eyes.ts";
+import { endFall } from "./falls.ts";
 import { tell } from "./feed.ts";
 import { type DeterminationKept, type DeterminationStated, keepRests, keepStood, type Pinned } from "./kept.ts";
 import { runIn, type State } from "./state.ts";
-import { ACT, DETERMINATION, JUDGED, NOTED } from "./tables.ts";
+import { ACT, DETERMINATION, JUDGED, RESTATED } from "./tables.ts";
 import { accept, must, refuse, written } from "./values.ts";
 import { keepTexts, slotsOf, type Texts } from "./words.ts";
 
@@ -77,6 +78,11 @@ function keepAct(
   if (on !== null) keepTexts(tx, act, on, texts);
   return act;
 }
+/** Ends what the consumer noted of one: its fall, and each outcome that moved. */
+function endNotes(state: State, tx: Transaction, determination: string): void {
+  endFall(state, tx, determination);
+  runIn(tx, sql`DELETE FROM ${RESTATED} WHERE determination = ${determination}`);
+}
 /** What every act on a determination does once it is written, by `EFFECTS`: the feed; and a look ends the note of a
  *  fall, whatever the consumer found meanwhile. */
 function settle(
@@ -86,7 +92,7 @@ function settle(
   one: { readonly determination: string; readonly project: string },
   tells = EFFECTS[did].tells as C.DeterminationsChanged["did"],
 ): void {
-  if (EFFECTS[did].look) runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${one.determination}`);
+  if (EFFECTS[did].look) endNotes(state, tx, one.determination);
   tell(state, tx, one, tells);
 }
 
@@ -108,7 +114,7 @@ export function actOn(
   state: State,
   tx: Transaction,
   eyes: Eyes,
-  did: Exclude<EffectOf, "determine" | "supersede">,
+  did: Exclude<EffectOf, "begin" | "supersede">,
   on: string,
   told: string,
   texts: Texts,
@@ -143,7 +149,7 @@ export function makeDetermination(
   },
 ): C.DeterminationId {
   const { inPlaceOf, texts } = made;
-  const did = inPlaceOf === null ? "determine" : "supersede";
+  const did = inPlaceOf === null ? "begin" : "supersede";
   const act = keepAct(state, tx, eyes.ctx, did, stated.project, null, texts);
   const says = determinationDocument(state, act, stated, made.rests, wordsGiven(texts));
   const determination = makeBundle(state, tx, eyes.ctx, stated.project, says) as C.DeterminationId;
@@ -154,16 +160,16 @@ export function makeDetermination(
     tx,
     sql`INSERT INTO ${DETERMINATION} (determination, line, supersedes, project, event, office, shown_by, cause_shown_by, comparison, act) VALUES (${determination}, ${inPlaceOf?.line ?? determination}, ${inPlaceOf?.determination ?? null}, ${stated.project}, ${stated.event}, ${stated.office}, ${written(stated.shownBy)}, ${cause}, ${stated.comparison}, ${act})`,
   );
-  for (const { place, norm, portion, outcome, rows, questions } of stated.norms)
+  for (const { place, norm, portion, rows } of stated.norms)
     runIn(
       tx,
-      sql`INSERT INTO ${JUDGED} (determination, place, norm, portion, outcome, rows, questions) VALUES (${determination}, ${place}, ${norm}, ${portion}, ${outcome}, ${written(rows)}, ${written(questions)})`,
+      sql`INSERT INTO ${JUDGED} (determination, place, norm, portion, rows) VALUES (${determination}, ${place}, ${norm}, ${portion}, ${written(rows)})`,
     );
   keepRests(tx, act, determination, made.rests);
   keepStood(tx, act, determination, made.stood(new Set(says.names.map(([thing]) => thing))));
   const { ofEarlier } = EFFECTS[did];
   if (inPlaceOf !== null && ofEarlier !== null) {
-    runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${inPlaceOf.determination}`);
+    endNotes(state, tx, inPlaceOf.determination);
     tell(state, tx, inPlaceOf, ofEarlier);
   }
   settle(state, tx, did, { determination, project: stated.project });

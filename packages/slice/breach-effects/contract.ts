@@ -254,7 +254,7 @@ export type ConsequenceAsked = {
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 export type NotABreach = "not_a_breach";
 /** The determination reads undetermined. A member looks at it again first. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type DeterminationUnsettled = "determination_unsettled";
 /** What a refusal of an act on a breach begins with. */
 type BreachRefused = ActRefused | DeterminationUnknown | DeterminationSuperseded | DeterminationUnsettled;
@@ -493,7 +493,7 @@ export type BreachRestored = Pick<NormShown, "norm" | "portion"> & {
  *  there was no breach, the member who ends the escalation says; for "no breach" nothing here is asked. `null` for no
  *  such determination. It answers at once. Internal: it applies the call's sight to cures alone, so that one hidden
  *  from the caller shows nothing restored to them. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 export const breachEnded: (

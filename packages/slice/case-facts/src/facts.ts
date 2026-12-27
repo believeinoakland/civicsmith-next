@@ -22,10 +22,13 @@ export function officeTexts(against: AgainstOffice | null): readonly string[] {
   ];
 }
 
-// Nobody could take an archive's copy of what came from no address.
+// Nobody could take an archive's copy of what came from no address, itself or in an archive file it was cut from.
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-export const lackingVouchers = ({ attestations, origin }: Material): readonly ("timestamp" | "archive")[] =>
-  (origin === null ? (["timestamp"] as const) : (["timestamp", "archive"] as const)).filter(
-    (wanted) => !attestations.some(({ by }) => by === wanted),
+export function lackingVouchers(material: Material): readonly ("timestamp" | "archive")[] {
+  const isServed = material.origin !== null || ("cutFromServed" in material && material.cutFromServed);
+  return (isServed ? (["timestamp", "archive"] as const) : (["timestamp"] as const)).filter(
+    (wanted) => !material.attestations.some(({ by }) => by === wanted),
   );
+}

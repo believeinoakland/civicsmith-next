@@ -221,7 +221,7 @@ test("a profile names the lists held, each once; a view has its profiles' togeth
   const both = combine([minimal({ rule_lists: [one] }), TEST_PLACE]);
   assert.deepEqual(
     ruleListsOf(both.view).map(({ list }) => list),
-    [ANSWERS, CONTRACTS],
+    [ANSWERS, "port-ellery-contracts-harbour-board", CONTRACTS],
   );
   // What another place's profile says of a list gives it to nobody.
   const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string } };
