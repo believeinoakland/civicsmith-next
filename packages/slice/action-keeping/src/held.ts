@@ -70,6 +70,18 @@ export type HeldAction = By & {
   readonly words: (act: string, slot: string) => string | null;
 };
 
+/** What an action rests on or advances: what a member named, and every determination of which it carries a statement, on
+ *  which it rests whatever was said of it (the contract's head, "what an action carries of Civicsmith's own statements"). */
+export function restsHeld(held: HeldAction): readonly C.BasisKept[] {
+  const named = held.part("rests")?.value ?? [];
+  const stated = new Set((held.part("states")?.value ?? []).map(({ determination }) => determination));
+  const kept = named.map((one): C.BasisKept => {
+    const { on } = one;
+    return "determination" in on && stated.delete(on.determination) ? { on, as: "rests_on" } : one;
+  });
+  return [...kept, ...[...stated].map((determination) => ({ on: { determination }, as: "rests_on" }) as const)];
+}
+
 const moment = (at: string | null): number | null => (at === null ? null : Date.parse(at));
 /** The first moment an entry may have happened, and the first one after it. */
 export function spanOf(at: When): Pick<Letter, "earliest" | "latest"> {

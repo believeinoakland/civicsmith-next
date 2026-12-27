@@ -305,6 +305,8 @@ type Never =
   | "success_unknown"
   | "question_unknown"
   | "document_unknown"
+  | "statement_unknown"
+  | "no_statement"
   | "breach_ungrounded"
   | "breach_needs_office"
   | "day_malformed";
