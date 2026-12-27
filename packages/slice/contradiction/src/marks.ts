@@ -52,6 +52,7 @@ export function sidedBy(eyes: Eyes, side: C.Side): readonly Met[] {
     // One that went with the letter's old file is known by what stands for its address, whether or not that is kept yet.
     const its = new Set(namesOf(state, side.passage).map((one) => one.address));
     const namedAs = (held: string): boolean =>
+      its.size > 1 &&
       namesOf(state, { ...side.passage, address: held as typeof address }).some((one) => one.address === address);
     for (const row of state.rows(
       sql`SELECT DISTINCT side_key, address FROM ${SIDE} WHERE kind = 'passage' AND document = ${document}`,

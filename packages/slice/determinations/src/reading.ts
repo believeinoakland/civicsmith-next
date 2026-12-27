@@ -12,7 +12,7 @@ import { normChanges } from "./changed.ts";
 import { curesShown } from "./cures.ts";
 import { look } from "./declare.ts";
 import { determinationSeen, eyesOn, type Showing, wholeEyes } from "./eyes.ts";
-import { calculationRead, calculationUnread } from "./figures.ts";
+import { calculationGone, calculationRead, calculationUnread } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { changesSince } from "./forces.ts";
 import type { HeldShown, NormThen, NormTold, WholeShown } from "./forms.ts";
@@ -79,14 +79,15 @@ export function rowShown(
   const { eyes } = showing;
   if (showing.piece(requires) === null) return null;
   const isBelow = reading === "diverges" && binds === "benchmark";
-  const read = { requires, reading: isBelow ? ("below_benchmark" as const) : reading };
+  const read = { requires, reading: isBelow ? ("below_benchmark" as const) : reading, removed: [] };
   if (did === null) return { ...read, did };
   if ("piece" in did) return showing.piece(did.piece) === null ? null : { ...read, did };
   const { calculation } = did;
   const found = calculationRead(eyes.state, eyes.ctx, calculation);
   if (eyes.tellsOfSource(calculation) || (!found.ok && found.code === "calculation_unknown")) return showing.leaveOut();
   const { value, outOf, chosen, standings, stale } = found.ok ? found.value : calculationUnread();
-  return { ...read, did: { calculation, value, outOf, chosen, standings, stale } };
+  const removed = calculationGone(eyes, calculation);
+  return { ...read, did: { calculation, value, outOf, chosen, standings, stale }, removed };
 }
 /** Whether the rows a call sees point the other way from the outcome. Rows point to a breach where one diverges, and to
  *  none where every one that is decided aligns; an unclear outcome has no other way. */
@@ -319,8 +320,9 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
     );
     const { act, norms, ...held } = apart(wholeEyes(state, kept.project).showing(), kept);
     // That a norm was changed since the last look is told beside it, and changes nothing that a case says of it.
-    const judged = norms.map(({ changed: _, inForce, binds, ...norm }) => ({
+    const judged = norms.map(({ changed: _, inForce, binds, rows, ...norm }) => ({
       ...norm,
+      rows: rows.map(unnoted),
       inForce: inForce === null ? null : unnoted(inForce),
       binds: binds === null ? null : unnoted(binds),
     }));

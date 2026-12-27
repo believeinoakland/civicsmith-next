@@ -3,8 +3,11 @@
 // this too, with sight of everything, for the order of work.
 import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import { PROJECTS_PAGE_MAX, readingOf } from "@civicsmith/slice-project-stances";
+import { strengthOf } from "@civicsmith/slice-question-reading";
 import { adoptedInto } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { type NeedHeld, namedByGap, namedByNeed } from "./acts.ts";
@@ -46,7 +49,16 @@ async function restsOn(state: State, ctx: CallContext, project: Id<string>, ques
   });
   return [question, ...beneath];
 }
-async function evidenceRead({ state, ctx, project }: Eyes, need: EvidenceNeed, isKept: boolean): Promise<NeedJudged> {
+/** What the reader is told went of what a question's letters are read through, asked only where a file ever gave way. */
+// canon:tnxf4b — The removal of cited material is never silent
+async function evidenceGone(eyes: Eyes, question: Id<string>, version: string | null): Promise<readonly RemovedNote[]> {
+  const { state, ctx } = eyes;
+  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
+  const read = await state.ask(ctx, strengthOf, { question, version, asPublished: false });
+  return read.ok ? read.value.removed.filter(({ document }) => eyes.tells([document])) : [];
+}
+async function evidenceRead(eyes: Eyes, need: EvidenceNeed, isKept: boolean): Promise<NeedJudged> {
+  const { state, ctx, project } = eyes;
   const { key, question, capture, connection } = need;
   const reading = await readingOf(state.given.stances, ctx, project, question);
   const strength = reading.ok ? reading.value.strength : UNREAD;
@@ -72,6 +84,8 @@ async function evidenceRead({ state, ctx, project }: Eyes, need: EvidenceNeed, i
     strength,
     shortOn,
     withheld: reading.ok && reading.value.withheld,
+    // What is kept has no note, which is told to one call alone.
+    removed: isKept || !reading.ok ? [] : await evidenceGone(eyes, question, reading.value.version),
   };
   const gap = (): C.Gap => ({
     gap: keyOf({ lacks: "evidence", question, capture, connection }),
@@ -229,7 +243,7 @@ export async function gapsRun(state: State, ctx: CallContext, asked: { readonly 
   if (!page.ok) return page;
   const adopted = asked.after === null ? await adoptedFor(eyes) : null;
   // canon:tnxf4b — The removal of cited material is never silent
-  const removed = oneEach(progress.needs.flatMap((need) => (need.needs === "flow" ? need.removed : [])));
+  const removed = oneEach(progress.needs.flatMap((need) => need.removed));
   return accept({ progress: progress.state, gaps: page.value, adopted, removed });
 }
 /** Where a gap stands among them: by the needs the reader sees, in their order, then by whose it is. */

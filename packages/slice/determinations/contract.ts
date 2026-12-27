@@ -526,13 +526,15 @@ export type RowAsked = {
 };
 /** One row as it is read. Where the norm does not bind the office, one that diverges reads `below_benchmark`, and never
  *  as a breach. A note is `null`, and said to be withheld, for a caller that is no member where the row names a
- *  document that holds a text kept from it (`keptFrom` of `intake/text`). */
+ *  document that holds a text kept from it (`keptFrom` of `intake/text`). `removed` tells what went of its calculation,
+ *  as `calculationRemoved` of `substrate/analysis` does; no mark of a determination turns on it. */
 // canon:rq3rct — Measuring conduct against a norm
 export type Row = {
   readonly requires: PieceNamed;
   readonly did: Did | null;
   readonly reading: RowAsked["reading"] | "below_benchmark";
   readonly note: Written | null;
+  readonly removed: readonly RemovedNote[];
 };
 /** A row's calculation says nothing of what it is out of, so it is no measure of conduct. */
 // canon:rq3rct — Measuring conduct against a norm
@@ -1004,7 +1006,8 @@ export type FigureFrom = { readonly calculation: string } | { readonly fact: str
  *  names those that may be.
  *
  *  `removed` tells what went of a fact's standing, or of what says which other facts are states of its figure, as
- *  `MoneyFact` and `StatesHeld` of `substrate/money` do: the figure may have moved by that. No pin holds it. */
+ *  `MoneyFact` and `StatesHeld` of `substrate/money` do, or of a calculation, as in a row (`Row`): the figure may have
+ *  moved by that. No pin holds it. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:tnxf4b — The removal of cited material is never silent

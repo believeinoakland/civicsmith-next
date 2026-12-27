@@ -836,10 +836,11 @@ export type OnlyAReader =
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 export type Waiting = { readonly determination: Id<string> } | { readonly carried: string };
 
-/** What rests on what is left: a leg, by its finding and its place there; a calculation; or, stated or left out, an event
- *  of the timeline, a determination or an outcome. */
+/** What rests on what is left: a leg, by its finding and its place there; the conflicts on a finding; a calculation; or,
+ *  stated or left out, an event of the timeline, a determination or an outcome. */
 export type RestsOnLeft =
   | { readonly finding: QuestionId; readonly leg: number }
+  | { readonly conflictsOn: QuestionId }
   | { readonly calculation: Id<"CALC"> }
   | { readonly event: Id<string> }
   | Waiting;
@@ -1008,9 +1009,9 @@ export type CaseNotice =
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
   | { readonly notice: "waits_for_publication"; readonly what: Waiting }
-  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds, an
-   *  event's day or how settled a figure is: the case may state an older answer. It is this call's alone, in no case and
-   *  kept nowhere. */
+  /** A passage was removed from these letters since, and something read there bore on this, as whether a norm binds: the
+   *  case may go by an older answer. It is this call's alone and in no case. No act ends it: on a norm or a duty it may
+   *  stand for good. */
   // canon:tnxf4b — The removal of cited material is never silent
   | {
       readonly notice: "rests_on_what_is_left";

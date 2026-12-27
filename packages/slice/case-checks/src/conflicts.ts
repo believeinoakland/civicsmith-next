@@ -1,6 +1,7 @@
 // The conflicts in the record that bear on what the case finds, as it discloses each; and the sides its findings hold,
 // by which a change told later is known to bear on it. How a conflict stands is `slice/contradiction`'s to say.
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { CarriedSide, Cite } from "@civicsmith/slice-case-document";
 import type { WordsAbsent } from "@civicsmith/slice-content";
 import { contentNamed } from "@civicsmith/slice-content";
@@ -79,11 +80,13 @@ export async function contradictionsStated(
   let isWhole = chosen.length === making.reach.findings.filter(({ entry }) => entry !== null).length;
   const stated: CopyContradiction[] = [];
   for (const pin of chosen) {
+    const removed: RemovedNote[] = [];
     const finding = { project: making.project, question: pin.question as Id<string>, version: pin.version };
     for (let after: string | null = null; ; ) {
       const page = await conflictsToDisclose(contradictions, making.ctx, finding, after);
       if (!page.ok) return null;
       if (!page.value.whole) isWhole = false;
+      removed.push(...(page.value.removed ?? []));
       for (const one of page.value.items) {
         const made = conflictStated(making, pin, one);
         if (made === null) isWhole = false;
@@ -96,6 +99,7 @@ export async function contradictionsStated(
       if (page.value.next === null) break;
       after = page.value.next;
     }
+    making.restsOnLeft({ conflictsOn: pin.question as C.CaseMoved["findings"][number] }, removed);
   }
   return isWhole ? stated : null;
 }

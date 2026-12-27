@@ -466,8 +466,8 @@ export const outcomesPublished: (
 ) => Outcome<true, CarriedUnknown | EditionUnknown> = outcomesPublishedImpl;
 /** What whoever prepares a case is told beside it. `removed` takes the call's context, the case's project and what the case
  *  states or is to state, and answers of each, in the order given, the letters from which something was removed that bore
- *  on when an act was, or on whether a norm judged was in force and binds the office: what is said of these is what is
- *  left. It is empty where nothing went, and for one the call isn't told of whole. It stands apart from what a case is
+ *  on when an act was, on whether a norm judged was in force and binds the office, or on a calculation of what was done:
+ *  what is said of these is what is left. It is empty where nothing went, and for one the call isn't told of whole. It stands apart from what a case is
  *  given (`read`), since that is sealed and published, and this is one call's. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type RemovedForCases = {

@@ -16,18 +16,21 @@ import { isDrawnOnBy, isFinding, orderIn, positionAfter, projectRefused } from "
 import { State } from "./state.ts";
 import { unseenMove } from "./unseen.ts";
 import { accept, limitOf, PAGE_MAX, refuse } from "./values.ts";
-import type { Went } from "./went.ts";
+import { besideWent } from "./went.ts";
 
 /** A look as the call reads it: the one place where what it may not be told of leaves, cause by cause. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-async function toldOf({ question, causes, unread }: Look, went: Went): Promise<C.Reevaluation> {
+export function toldOf({ state, ctx }: Reading, { question, causes, unread }: Look): C.Reevaluation {
   const all = new Map<string, C.Unread>();
   for (const one of unread) {
     if (one.of === "edition") all.set(`${one.edition.case}/${one.edition.edition}`, { edition: one.edition });
     else if (one.leg.seen) all.set(one.leg.leg, { leg: one.leg.leg, target: one.leg.target });
   }
-  const told = await went.beside(causes.filter(isTold).map(shown));
-  return { question: question.id, causes: told, unread: [...all.values()] };
+  return {
+    question: question.id,
+    causes: besideWent(state, ctx, causes.filter(isTold).map(shown)),
+    unread: [...all.values()],
+  };
 }
 
 export async function reevaluationOfRun(
@@ -41,10 +44,7 @@ export async function reevaluationOfRun(
   const look = await lookAt(reading, args.question);
   if (!look.ok) return look;
   const { question, legs } = look.value;
-  return accept({
-    ...(await toldOf(look.value, reading.went)),
-    closed: await closedShown(state, ctx, question.id, legs),
-  });
+  return accept({ ...toldOf(reading, look.value), closed: await closedShown(state, ctx, question.id, legs) });
 }
 
 /** A look at one version of a question, or at its live basis. */
@@ -58,14 +58,14 @@ async function lookAtOne(reading: Reading, question: string, version: string | n
 export const causesOn: typeof C.causesOn = async (handle, ctx, question, version) => {
   const reading = new Reading(State.of(handle), ctx);
   const look = await lookAtOne(reading, question, version);
-  return look.ok ? accept(await toldOf(look.value, reading.went)) : look;
+  return look.ok ? accept(toldOf(reading, look.value)) : look;
 };
 export const causesOnEach: typeof C.causesOnEach = async (handle, ctx, questions) => {
   const reading = new Reading(State.of(handle), ctx);
   const each: (C.Reevaluation | null)[] = [];
   for (const question of questions) {
     const look = await lookAtOne(reading, question, null);
-    each.push(look.ok ? await toldOf(look.value, reading.went) : null);
+    each.push(look.ok ? toldOf(reading, look.value) : null);
   }
   return each;
 };
@@ -146,7 +146,7 @@ export async function reevaluationsRun(
     const known = looked.get(id);
     if (known !== undefined) return known;
     const look = findingOf(state, ctx, id, project) === null ? null : await lookAt(reading, id);
-    const found = look === null || !look.ok ? null : await toldOf(look.value, reading.went);
+    const found = look === null || !look.ok ? null : toldOf(reading, look.value);
     const told = found === null || (found.causes.length === 0 && found.unread.length === 0) ? null : found;
     looked.set(id, told);
     return told;
@@ -223,7 +223,7 @@ export async function reachedFromRun(
     if (items.length === most)
       return accept({ items, next: positionAfter(state, list, [items.at(-1)?.question ?? null]) });
     const through = (leg: Look["legs"][number]) => idsOf(leg.target).includes(target);
-    items.push(await toldOf(narrowed(look.value, { through, itself: () => false }), reading.went));
+    items.push(toldOf(reading, narrowed(look.value, { through, itself: () => false })));
   }
   return accept({ items, next: null });
 }

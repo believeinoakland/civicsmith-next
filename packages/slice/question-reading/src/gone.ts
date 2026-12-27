@@ -5,8 +5,9 @@ import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type Op } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { type PieceNamed, portionEarns } from "@civicsmith/slice-content";
 import type { HeldQuestion } from "@civicsmith/slice-question-keeping";
-import { readCalculation } from "@civicsmith/substrate-analysis";
+import { calculationRemoved } from "@civicsmith/substrate-analysis";
 import { referencesRemoved } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
@@ -54,6 +55,15 @@ export class Gone {
   #connected(document: Id<string>): Promise<Notes> {
     return this.#ask(document, connectionsOf, { of: document, after: null, limit: 1 });
   }
+  /** Of the mentions by which the connections of a passage's document count for it. */
+  async #mentioned({ document, address }: PieceNamed, { mentionsWent }: LegRead["earns"]): Promise<Notes> {
+    const told: RemovedNote[] = [];
+    for (const connection of mentionsWent) {
+      const read = await portionEarns(this.#state.given.contents, this.#ctx, { document, address }, connection);
+      if (read.ok) told.push(...read.value.removed);
+    }
+    return told;
+  }
 
   /** Of a leg that the call may see, on a question as that call reads it. */
   async ofLeg(question: HeldQuestion, { held: { target }, earns }: LegRead): Promise<Notes> {
@@ -68,6 +78,7 @@ export class Gone {
           ...(earns.connectionWent !== false && about.some((one) => "document" in one && one.document !== document)
             ? [await this.#connected(document)]
             : []),
+          await this.#mentioned(target, earns),
         ];
         return oneEach(told.flat());
       }
@@ -82,10 +93,8 @@ export class Gone {
         const source = derivation.sourceInForce;
         return oneEach([...triggerRemoved, ...("answer" in source ? (source.answer.removed ?? []) : [])]);
       }
-      case "calculation": {
-        const read = await call(given.ops, ctx, readCalculation, { calculation: target.calculation });
-        return read.ok ? oneEach([...(read.value.targetRemoved ?? []), ...(read.value.figuresRemoved ?? [])]) : [];
-      }
+      case "calculation":
+        return calculationRemoved(given.analysis, ctx, target.calculation);
       case "derived_connection":
         return oneEach([...(await this.#named(target.from)), ...(await this.#named(target.to))]);
       default:

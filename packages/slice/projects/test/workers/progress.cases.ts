@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { dischargeStage } from "@civicsmith/substrate-calendar";
-import { declareRelation } from "@civicsmith/substrate-entities";
+import { declareRelation, testify } from "@civicsmith/substrate-entities";
+import { deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { aboveOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { condition, evidence, FIRST, flow, paid, placed, purchase, stated } from "./support.ts";
@@ -274,6 +276,40 @@ export const Cases = casesObject({
     assert.deepEqual(await ofNeed(), [[other], [other]]);
     tells.add(open);
     assert.deepEqual(await ofNeed(), [[], []]);
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whoever sees a letter is told that what a finding's letters were read through went from it": async (state, env) => {
+    const w = world(state, env);
+    tiesOf(w);
+    lettersOf(w);
+    await stated(w, "Who took the tips.");
+    const [notes, letter] = [await paper(w, "The office took them."), await paper(w, "As the office wrote.")];
+    const question = await opened(w, "Who took them?", { about: [{ document: letter }] });
+    await cited(w, question, { document: notes, place: null } as never);
+    const office = await entity(w, "office", "The harbor office");
+    for (const document of [notes, letter]) {
+      const reference = { passage: { document, extent: paragraph(0) }, text: "office", key: null, name: null };
+      await w.done("ann", testify, { document, entity: office, basis: "I know it.", reference } as never);
+    }
+    await w.settle();
+    await w.done("ann", deriveThrough, { entity: office, bound: null } as never);
+    await limit(w, letter, [DUES]);
+    await w.done("ann", drawOn, { project: TIPS, question });
+    await w.done("ann", C.setCondition, condition([evidence(question, { capture: null, connection: "D" })]));
+    const told = async (who: Who) => {
+      const [need] = (await progress(w, who)).needs;
+      return [need?.state, need?.removed, (await gaps(w, who)).removed];
+    };
+    assert.deepEqual(await told("ann"), ["met", [], []]);
+    const note = await passageGone(w, letter);
+    assert.deepEqual(
+      [await told("ann"), await told("bo")],
+      [
+        ["not_met", [note], [note]],
+        ["not_met", [], []],
+      ],
+    );
   },
 
   // canon:07h1b2 — The objective is the measure throughout, and the evidence decides it

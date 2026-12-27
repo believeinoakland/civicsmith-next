@@ -32,7 +32,11 @@ export function removedUnder(
   const asked = norms.filter(({ norm, portion }) => of === null || (norm === of.norm && portion === of.portion));
   return oneEach([
     ...act.removed,
-    ...asked.flatMap(({ inForce, binds }) => [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),
+    ...asked.flatMap(({ inForce, binds, rows }) => [
+      ...(inForce?.removed ?? []),
+      ...(binds?.removed ?? []),
+      ...rows.flatMap(({ removed }) => removed),
+    ]),
   ]);
 }
 /** The same of an outcome: of the breach whose harm was put right, or that was cured, and of what cured it. A success

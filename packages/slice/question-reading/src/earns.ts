@@ -44,6 +44,8 @@ export type Earns = {
   /** Whether the whole team's reading of the document's connections tells that any went, `null` where they weren't read:
    *  where it tells of none, no call is told of any. */
   readonly connectionWent: boolean | null;
+  /** The connections of which that reading tells that the mention a member chose went, so that the machine's counts. */
+  readonly mentionsWent: readonly string[];
 };
 
 const RANK: Readonly<Record<GradeLetter, number>> = { A: 0, B: 1, C: 2, D: 3 };
@@ -82,6 +84,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
     rows: [],
     startedBy: null,
     connectionWent: null,
+    mentionsWent: [],
   };
   switch (now.kind) {
     case "inquiry":
@@ -105,6 +108,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
         relaysUnnamed,
         through: read.through,
         rows: read.rows,
+        mentionsWent: read.mentionsWent,
         connectionWent: look.connections.get(piece.document)?.went ?? null,
       };
     }
@@ -215,11 +219,14 @@ async function throughSubjects(
   look: Look,
   piece: Content,
   about: readonly Subject[],
-): Promise<Pick<Earns, "connection" | "through" | "rows">> {
+): Promise<Pick<Earns, "connection" | "through" | "rows" | "mentionsWent">> {
   const through: C.ConnectedThrough[] = [];
+  const mentionsWent: string[] = [];
   for (const subject of about)
     through.push(
-      "entity" in subject ? byMention(look.state, piece, subject) : await byConnection(look, piece, subject),
+      "entity" in subject
+        ? byMention(look.state, piece, subject)
+        : await byConnection(look, piece, subject, mentionsWent),
     );
   const best = through.flatMap((one) => (one.why === "established" && one.letter ? [one.letter] : []));
   const connection =
@@ -231,7 +238,7 @@ async function throughSubjects(
   const rows = through.flatMap((one) =>
     one.why === "established" && "document" in one.subject ? [one.subject.document] : [],
   );
-  return { connection, through, rows };
+  return { connection, through, rows, mentionsWent };
 }
 
 /** By a mention inside the passage. Each mention stands on its own, so none is chosen: one that lies in the passage
@@ -264,13 +271,15 @@ function byMention(
 }
 
 /** By a connection of the passage's document to a document the question is about, as it counts for this passage. A
- *  passage of that very document needs none: the one capture holds both ends. */
+ *  passage of that very document needs none: the one capture holds both ends. To `went` is added each by whose mentions
+ *  something went. */
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
 async function byConnection(
   look: Look,
   piece: Content,
   subject: Extract<Subject, { readonly document: unknown }>,
+  went: string[],
 ): Promise<C.ConnectedThrough> {
   const { given, whole } = look.state;
   const told = (why: C.ConnectedThrough["why"], letter: GradeLetter | null = null): C.ConnectedThrough => ({
@@ -288,6 +297,7 @@ async function byConnection(
   let untoldOne = !allFound;
   for (const one of found.filter(({ from, to }) => from === subject.document || to === subject.document)) {
     const earns = orNull(await portionEarns(given.contents, whole, piece, one.id));
+    if (earns !== null && earns.removed.length > 0) went.push(one.id);
     if (earns?.state === "outside") outside = true;
     else if (earns?.state !== "within" || earns.grade.letter === null) untoldOne = true;
     else if (best === null || stronger(earns.grade.letter, best)) best = earns.grade.letter;

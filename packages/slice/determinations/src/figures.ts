@@ -3,9 +3,16 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CalculationForCase, type CalculationId, calculationForCase } from "@civicsmith/substrate-analysis";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import {
+  type CalculationForCase,
+  type CalculationId,
+  calculationForCase,
+  calculationRemoved,
+} from "@civicsmith/substrate-analysis";
 import { factOf, type MoneyFactId, type StandingPlaced, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
+import type { Eyes } from "./eyes.ts";
 import type { FigureNow } from "./forms.ts";
 import { notesOf, toldTo } from "./removed.ts";
 import type { State } from "./state.ts";
@@ -160,6 +167,10 @@ export function calculationRead(
   });
 }
 export const calculationUnread = (): CalculationRead => UNREAD;
+/** What the call is told went of a calculation, by which its figures count or its target is read. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const calculationGone = (eyes: Eyes, id: string): readonly RemovedNote[] =>
+  toldTo(eyes, calculationRemoved(eyes.state.given.analysis, eyes.ctx, id));
 
 const NOTHING: C.FigureRead = Object.freeze({ from: null, value: null, grade: null, removed: [] });
 
@@ -178,11 +189,17 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
   if ("calculation" in from) {
     const read = calculationRead(state, ctx, from.calculation);
     if (!read.ok && stood === null) return refuse(read.code);
-    if (!read.ok && read.code === "calculation_unknown") return answer(NOTHING);
+    const removed = calculationGone(eyes, from.calculation);
+    if (!read.ok && read.code === "calculation_unknown") return answer({ ...NOTHING, removed });
     const { value, grade, chosen, standings, stale } = read.ok ? read.value : UNREAD;
     const calculation = from.calculation as CalculationId;
     const hasGoneStale = was !== null && "stale" in was && was.stale !== true && stale === true;
-    const figure = { from: { calculation, chosen, standings, stale }, value, grade, removed: [] };
+    const figure = {
+      from: { calculation, chosen, standings, stale },
+      value,
+      grade,
+      removed,
+    };
     return answer(figure, { ...NOT_MOVED, stale: hasGoneStale });
   }
 

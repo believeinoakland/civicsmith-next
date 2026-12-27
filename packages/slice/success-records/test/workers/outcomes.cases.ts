@@ -1,13 +1,13 @@
 // What a member carries into a case's next edition: what may be carried, to whom what waits is told, and that one holds
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
-import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { endCure, reviseConsequence, supersede } from "@civicsmith/slice-determinations";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { bring, withholdingOf } from "@civicsmith/world/intake-capture";
+import { bring } from "@civicsmith/world/intake-capture";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
@@ -50,9 +50,7 @@ export const Cases = casesObject({
   "where something a norm rested on went with a letter's old file, who carries an outcome or prepares the case is told, and the case is given the same":
     async (state, env) => {
       const w = world(state, env);
-      const acts = withholdingOf(w);
-      value(registerSentLetters(acts, () => true));
-      const { document: source } = await bring(w, "The league's circular.");
+      lettersOf(w);
       const { document: letter } = await bring(w, "To the league: your circular says that the rule stands.");
       const its = await breach(w);
       const known = {
@@ -74,11 +72,7 @@ export const Cases = casesObject({
       assert.deepEqual([before?.determinations.length, before?.outcomes.length], [1, 1]);
       assert.deepEqual(await read(), [true, [], [], []]);
 
-      const ground = { ground: "unlawful_to_hold" } as const;
-      await w.done("ann", expungeDocument, { document: source, ground, reason: "It may not be held." });
-      const words = ["To the league: ", { of: source as never }];
-      value(await removePassage(acts, await w.as("ann"), { document: letter as never, words }));
-      const note = [{ went: "passage", document: letter, on: new Date(w.clock.now()).toISOString().slice(0, 10) }];
+      const note = [await passageGone(w, letter)];
       assert.deepEqual(await read(), [true, note, note, note]);
       assert.deepEqual(await given.read(), before);
     },

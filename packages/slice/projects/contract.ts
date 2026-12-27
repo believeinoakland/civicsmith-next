@@ -816,11 +816,16 @@ export type ProgressWhy =
  *  it takes. For evidence: the letters now, with testimony beside them; on which axes they fall short; and whether
  *  something the question rests on is withheld from the caller, which the letters count, as `readingOf` of
  *  `slice/project-stances` gives them to all. `removed` is told of every instance that was
- *  read, as `InstanceRead` tells it of one, those left out by their amount among them, which no list has. */
+ *  read, as `InstanceRead` tells it of one, those left out by their amount among them, which no list has; and of
+ *  evidence, as `strengthOf` of `slice/question-reading` tells it of the version read. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 // canon:m3nb22 — A count is a disclosure
-export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<ProgressState, "cannot_be_computed"> } & (
+export type NeedProgress = {
+  readonly key: NeedKey;
+  readonly state: Exclude<ProgressState, "cannot_be_computed">;
+  readonly removed: readonly RemovedNote[];
+} & (
   | {
       readonly needs: "flow";
       readonly why: Extract<ProgressWhy, "nothing_matched" | "some_undetermined" | "cut_short"> | null;
@@ -829,7 +834,6 @@ export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<Prog
       readonly short: number;
       readonly undetermined: number;
       readonly share: number;
-      readonly removed: readonly RemovedNote[];
     }
   | {
       readonly needs: "evidence";

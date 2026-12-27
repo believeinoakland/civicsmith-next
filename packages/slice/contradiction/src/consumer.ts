@@ -29,6 +29,7 @@ import {
   ASKING,
   CANDIDATE,
   EVIDENCE,
+  READ_BESIDE,
   REASONS,
   RECOMMENDATION,
   RUN,
@@ -234,6 +235,7 @@ function tidy(state: ContradictionState, ctx: CallContext): boolean {
     }
     if (proposal !== null) {
       for (const table of [REASONS, RECOMMENDATION]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
+      runIn(tx, sql`DELETE FROM ${READ_BESIDE} WHERE thing = ${proposal}`);
       // What was done on it was that project's to know of too.
       runIn(tx, sql`DELETE FROM ${WORDS} WHERE act IN (SELECT act FROM ${ACT} WHERE recommendation = ${proposal})`);
       runIn(tx, sql`DELETE FROM ${ACT} WHERE recommendation = ${proposal}`);

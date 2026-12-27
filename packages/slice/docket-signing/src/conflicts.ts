@@ -203,7 +203,8 @@ export class Standings {
   /** Whether a conflict stood after each of its changes until the next: `null` where that can't be told, since a later
    *  change had come before this one was read, since it was resolved nobody knows how, or since it was raised before
    *  this copy was put back, for the time before the first change heard of here. `isOwed` is whether it is to
-   *  be disclosed now, `null` where that wasn't asked. */
+   *  be disclosed now, `null` where that wasn't asked. A resolved one that is owed now was so since every change after
+   *  which it was read as resolved, one that took a side's words with a letter's old file among them. */
   #spells(candidate: string, isOwed: boolean | null): readonly Spell[] {
     const changes = this.#of(candidate);
     const gone = this.#gone.get(candidate);
@@ -213,12 +214,17 @@ export class Standings {
     if (first === undefined) return [{ from: instantAt(0, "millisecond"), to: null, stood: null }];
     const isOlder = this.#putBack !== null && compareInstants(first.raised, this.#putBack) <= 0;
     const before = isOlder ? [{ from: first.raised, to: first.at, stood: null }] : [];
-    const known = changes.map((one, i) => {
+    // Whether this and every later change is known to have left it resolved: worked out from the last back.
+    let isStill = true;
+    const known = [...changes.entries()].reverse().map(([i, one]) => {
       const next = changes[i + 1];
       const isKnown = next === undefined || compareInstants(next.at, one.read) > 0;
-      const stood = one.stood === "resolved" ? (next === undefined ? isOwed : null) : one.stood === "stands";
+      isStill &&= isKnown && one.stood === "resolved";
+      const ofResolved = next === undefined ? isOwed : isStill && isOwed === true ? true : null;
+      const stood = one.stood === "resolved" ? ofResolved : one.stood === "stands";
       return { from: one.at, to: next?.at ?? null, stood: isKnown ? stood : null };
     });
+    known.reverse();
     return [...before, ...known];
   }
   /** When a conflict was raised, `null` where nothing was heard of it here. It may have stood, and been answered, at any

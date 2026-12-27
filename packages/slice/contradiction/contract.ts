@@ -1426,7 +1426,7 @@ export type ToDisclose = {
  *  position to read the next page after, or `null` at the end, so that their number never stops a case; and `whole`,
  *  `false` where any of this page could not be read. It is read again then: one that wasn't read is one not disclosed,
  *  so no case is signed until it is. `removed` is what went of these conflicts, or, on the first page, of one that a leg's
- *  passage is found to be in no more: for whoever prepares, and no item, and no case, may keep or state it. */
+ *  passage is found to be in no more: for whoever prepares, and never in a case. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export type Disclosures = ContradictionPage<ToDisclose> & {
   readonly whole: boolean;
@@ -1500,8 +1500,7 @@ export const contradictionsChangedAfter: (
   contradictionsChangedAfterImpl;
 
 /** Takes the handle and a passage that a leg or an edition cites, and returns every name by which a side at it is told
- *  here: that one, and another once its letter's file gave way. Whoever tells whether a side is one cited goes by these.
- *  Internal: it applies no sight. */
+ *  here: that one, and another once its letter's file gave way. Internal: it applies no sight. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 export const passagesNow: (contradictions: Contradictions, passage: PieceNamed) => readonly PieceNamed[] =
   passagesNowImpl;
