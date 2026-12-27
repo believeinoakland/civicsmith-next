@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import { called, field, layout, type Phrase, said, together, type View } from "@civicsmith/ui-shell";
-import { choosingSubject, chosenShown, officeStands, officesSuggested } from "./choosing.ts";
+import { choosingSubject, chosenShown, holderIn, officeStands, officesSuggested } from "./choosing.ts";
 import { givenOf, maybe, note, small, valueOf } from "./parts.ts";
 import { paused, type Texted } from "./start-judged.ts";
 import { type Memory, MOST, type StartView, type Whom } from "./start-seen.ts";
@@ -61,7 +61,7 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
   const { memory, readings, remember } = view;
   const { whom, to, about } = memory;
   const sought = whom === "" || whom === "audience" || whom === "undetermined" ? null : SOUGHT[whom];
-  const holder = valueOf(readings.holder);
+  const holder = holderIn(readings.holder);
   const take = (chosen: { readonly id: string; readonly name: string }): void =>
     remember({ to: chosen, about: null, looking: null });
   return layout(
@@ -95,8 +95,8 @@ export function whomTo(view: WhomView, among: readonly Whom[] = WHOM): View {
               ? null
               : officeStands({
                   stands: maybe(readings.office),
-                  holder: givenOf(readings.holder),
-                  labels: holder?.each[0],
+                  holder: givenOf(holder),
+                  labels: valueOf(holder)?.each[0],
                 }),
             () => remember({ to: null }),
           )

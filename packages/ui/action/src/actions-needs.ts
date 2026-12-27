@@ -22,7 +22,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { DashboardView } from "./actions-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, courtBefore, line, small, space, turning } from "./parts.ts";
+import { AT, courtBefore, courtBeforeAny, line, small, space, turning } from "./parts.ts";
 
 type Item = Answer<"readFeed">["items"][number];
 
@@ -74,6 +74,20 @@ function wordsOf(item: Item): View {
   );
 }
 
+/** The kinds of item that are answered on Litigation hold. */
+const ON_HOLD: readonly string[] = ["hold_told", "hold_unsaid"];
+/** The page of Litigation hold where an item is answered: that of the hold it is about; or, of a legal threat, that of the
+ *  action or the case it came to, or of its project; or of every hold and threat, where it has none of these. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+function holdOf(item: Item): string {
+  const { subject, instances, basis, homes } = item;
+  const all = [subject, ...instances, ...basis.rests, ...homes.cases];
+  const on = ["litigation_hold", "action", "case", "project"]
+    .map((is) => all.find(({ kind }) => kind === is))
+    .find((one) => one !== undefined);
+  return screenAddress(AT.hold, { subject: on === undefined ? null : String(on.id) });
+}
+
 /** Answering a reminder: asking for it on a later day, or that it isn't needed again. */
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 function answering(view: DashboardView, clock: string): View {
@@ -100,25 +114,36 @@ function answering(view: DashboardView, clock: string): View {
   );
 }
 
+/** The date whose reminder an item is, or `null` for any other item. */
+function remindedOf({ kind, door, options }: Item): string | null {
+  if (String(kind) !== "action_date_reminder") return null;
+  const leads = [...(Array.isArray(door) ? door : []), ...options];
+  const on = leads.find(({ op }) => op.name === OPS.remindMe.name)?.on ?? null;
+  return on === null ? null : String(on.id);
+}
+
 /** What can be done of an item here, and the way to the rest of it. */
 // canon:mfwwz0 — The options on an item come from the part of the system that raised it, never from the screen
 function actsOf(view: DashboardView, item: Item): View {
-  const leads = [...(Array.isArray(item.door) ? item.door : []), ...item.options];
-  const reminded = leads.find(({ op }) => op.name === OPS.remindMe.name)?.on?.id ?? null;
+  const reminded = remindedOf(item);
+  const isHold = ON_HOLD.includes(String(item.kind));
   const action = actionOf(item);
   const isText = String(item.kind) === "approved_unsent";
   return layout(
     "stack",
-    reminded !== null && String(item.kind) === "action_date_reminder" ? answering(view, String(reminded)) : null,
-    action === null
+    reminded === null ? null : answering(view, reminded),
+    action === null && !isHold
       ? null
       : layout(
           "acts",
-          link(
-            screenAddress(isText ? AT.startAndSend : AT.action, { subject: String(action) }),
-            said(isText ? "screen.actions.open-text" : "screen.actions.open-action"),
-            { as: "button" },
-          ),
+          isHold ? link(holdOf(item), said("screen.actions.open-hold"), { as: "button" }) : null,
+          action === null
+            ? null
+            : link(
+                screenAddress(isText ? AT.startAndSend : AT.action, { subject: String(action) }),
+                said(isText ? "screen.actions.open-text" : "screen.actions.open-action"),
+                { as: "button" },
+              ),
         ),
   );
 }
@@ -150,25 +175,28 @@ export function needsYou(view: DashboardView): View {
                     : "screen.actions.needs-none",
               ),
             )
-          : layout(
-              "sheet",
-              ...now.map((item) => {
-                const { deadline } = item;
-                return row({
-                  key: String(item.id),
-                  mark: itemClass(item.class),
-                  words: wordsOf(item),
-                  end:
-                    deadline === null
-                      ? null
-                      : together(
-                          said("screen.project-dashboard.due"),
-                          space,
-                          "day" in deadline ? day(deadline.day) : moment(deadline.at),
-                        ),
-                  says: actsOf(view, item),
-                });
-              }),
+          : together(
+              now.some((item) => remindedOf(item) !== null) ? courtBeforeAny(readings.court, OPS.remindMe.name) : null,
+              layout(
+                "sheet",
+                ...now.map((item) => {
+                  const { deadline } = item;
+                  return row({
+                    key: String(item.id),
+                    mark: itemClass(item.class),
+                    words: wordsOf(item),
+                    end:
+                      deadline === null
+                        ? null
+                        : together(
+                            said("screen.project-dashboard.due"),
+                            space,
+                            "day" in deadline ? day(deadline.day) : moment(deadline.at),
+                          ),
+                    says: actsOf(view, item),
+                  });
+                }),
+              ),
             ),
         now.length > 0 && isUntold ? small(said("screen.project-dashboard.next-unread")) : null,
         putOff === 0 ? null : small(said({ key: "screen.project-dashboard.next-put-off", values: { count: putOff } })),

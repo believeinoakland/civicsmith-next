@@ -18,6 +18,7 @@ import {
   type Phrase,
   paragraph,
   press,
+  type Reading,
   row,
   said,
   screenAddress,
@@ -56,6 +57,7 @@ import { heldSaid } from "./holding.ts";
 import { lineShown, printed } from "./outgoing.ts";
 import {
   AT,
+  asDrafted,
   asked,
   byAndWhen,
   isUnread,
@@ -159,7 +161,7 @@ const challenged = (view: CounselView, more: More, { challenged: all, pressure }
           ...all.map(({ statement, findings }, nth) =>
             row({
               key: `challenged-${nth}`,
-              words: wordsOf(statement),
+              words: asDrafted(statement, wordsOf(statement)),
               says:
                 findings.length === 0
                   ? small(said("screen.brief-counsel.findings-none"))
@@ -290,7 +292,11 @@ function theories(more: More, { theories: all }: Holds): View {
           );
           return machine
             ? machineWork(said("screen.action.proposed-machine"), body)
-            : layout("box", body, small(said({ key: "screen.project.by", values: { member: String(by) } })));
+            : layout(
+                "box",
+                asDrafted(says, body),
+                small(said({ key: "screen.project.by", values: { member: String(by) } })),
+              );
         }),
       );
 }
@@ -319,7 +325,8 @@ const dated = (more: More, { deadlines }: Holds, isDefense: boolean): View =>
 
 function briefing(more: More, { brief }: Holds): View {
   if (brief === null) return note(said("screen.brief-counsel.brief-none"));
-  if (!("template" in brief)) return brief.words === null ? expunged : layout("passage", ...prose(brief.words));
+  if (!("template" in brief))
+    return brief.words === null ? expunged : asDrafted(brief, layout("passage", ...prose(brief.words)));
   const { words, blanks, version } = brief;
   return layout(
     "stack",
@@ -416,7 +423,7 @@ const versions = ({ remember }: CounselView, { version }: Packet, all: number): 
           atOnce: {
             stands: String(version),
             choose: (one) =>
-              remember({ version: Number(one) === all ? null : Number(one), saving: null, opened: null, draft: null }),
+              remember({ version: Number(one) === all ? null : Number(one), saving: null, opened: null }),
           },
         }),
       );
@@ -478,6 +485,17 @@ const actionIn = (more: More, id: string): View => {
   return thing({ kind: "action", id, name, card: [name, said("screen.action.card")] });
 };
 
+/** Whether something is still being read of a thing, or of what it names itself. */
+const isComing = (reading: Reading<unknown> | undefined): boolean => {
+  const value = reading?.is === "read" ? reading.value : null;
+  return (
+    reading?.is === "waiting" ||
+    (typeof value === "object" && value !== null && "more" in value
+      ? Object.values(value.more as Readonly<Record<string, Reading<unknown>>>).some(isComing)
+      : false)
+  );
+};
+
 /** Taking a version out as a file. Nothing is sent and nothing of it is recorded; what leaves can't be called back, which
  *  is said before the press. Only somebody who has joined its project and may see all of it can. */
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
@@ -491,7 +509,7 @@ function file(view: CounselView, packet: Packet, holds: Holds, more: More): View
       valueOf(readings.own)?.some(
         (one) => String(one.project) === String(project) && (one.position === "owner" || one.position === "joined"),
       ) === true);
-  const isWaiting = Object.values(more).some((reading) => reading?.is === "waiting");
+  const isWaiting = Object.values(more).some(isComing);
   return section(
     "screen.brief-counsel.file",
     layout(

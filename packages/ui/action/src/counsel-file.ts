@@ -8,7 +8,9 @@ import type { Holds, More, Packet } from "./counsel-seen.ts";
 import type { DueTold } from "./due.ts";
 import type { Answer } from "./ops.ts";
 import { type Bit, dueBits, exhibitLine, inParts, lineTold, plain, printed, stamped } from "./outgoing.ts";
+import { draftWord, isUnread } from "./parts.ts";
 import { blankSaid } from "./text-parts.ts";
+import { type Blank, isDocument, isEntity, sourcesOf } from "./text-seen.ts";
 
 type Line = readonly Bit[];
 const word = (given: Phrase): Bit => ({ word: given });
@@ -18,9 +20,35 @@ const theirs = ({ words }: { readonly words: string | null }): Bit => ({ theirs:
 const item = (...bits: Line): Line => [{ name: "-" }, ...bits];
 const under = (...bits: Line): Line => [{ name: "   " }, ...bits];
 
+/** What each thing is called here: where its name couldn't be read, its id and that it couldn't. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+const namesIn = (more: More) =>
+  inFile(more, (id, reading) => (isUnread(reading) ? `${id} (${plain("screen.brief-counsel.name-unread")})` : id));
+/** Under words that began as the assistant's draft, that they did. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const drafted = (words: Holds["theories"][number]["says"]): readonly Line[] => {
+  const mark = draftWord(words);
+  return mark === null ? [] : [under(word(mark))];
+};
+/** What filled a blank of a template: what the record holds, by its name, or who gave it. */
+function filledBy(more: More, blank: Blank): Line {
+  if (blank.value === null) return [];
+  const { entity, document } = namesIn(more);
+  return typeof blank.from === "string"
+    ? [word(codeWord("filings.blank-filled.from", blank.from))]
+    : [
+        word("changed" in blank.from ? "screen.send.from-changed" : "screen.send.from"),
+        {
+          name: [...new Set(sourcesOf(blank))]
+            .map((id) => (isEntity(id) ? entity(id) : isDocument(id) ? document(id) : id))
+            .join(", "),
+        },
+      ];
+}
+
 const AXES = ["capture", "connection", "testimony"] as const;
 function matter(more: More, one: Holds["matters"][number]): readonly Line[] {
-  const named = inFile(more);
+  const named = namesIn(more);
   if ("question" in one) {
     const { question, open, strength } = one;
     return [
@@ -62,7 +90,7 @@ function matter(more: More, one: Holds["matters"][number]): readonly Line[] {
 const dayOf = ({ when }: Holds["chronology"]["whatTheyDid"][number]): Bit =>
   when === null ? word("screen.timeline.undated") : { name: String(when.value) };
 const lane = (more: More, title: Phrase, items: Holds["chronology"]["whatTheyDid"]): readonly Line[] => {
-  const named = inFile(more);
+  const named = namesIn(more);
   return [
     [word(title)],
     ...(items.length === 0 ? [under(word("screen.brief-counsel.lane-none"))] : []),
@@ -78,7 +106,7 @@ const lane = (more: More, title: Phrase, items: Holds["chronology"]["whatTheyDid
 };
 
 function came(more: More, one: Holds["pressure"][number]): readonly Line[] {
-  const named = inFile(more);
+  const named = namesIn(more);
   if ("entry" in one) return [item(word("screen.hold.came-reply"), { name: named.action(String(one.action)) })];
   if ("filing" in one) return [item(word("screen.hold.came-filing"), { name: String(one.case) })];
   const { held } = one;
@@ -96,7 +124,7 @@ function came(more: More, one: Holds["pressure"][number]): readonly Line[] {
 
 /** The parts of the file, in the page's order. */
 function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Phrase, readonly Line[]])[] {
-  const named = inFile(more);
+  const named = namesIn(more);
   const { chronology, brief } = holds;
   const none = (key: Phrase): readonly Line[] => [[word(key)]];
   const or = (lines: readonly Line[], key: Phrase): readonly Line[] => (lines.length === 0 ? none(key) : lines);
@@ -117,6 +145,7 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
             or(
               holds.challenged.flatMap(({ statement, findings }) => [
                 item(theirs(statement)),
+                ...drafted(statement),
                 ...findings.map((finding) => under(...findingBits(more, finding))),
               ]),
               "screen.brief-counsel.challenged-none",
@@ -169,6 +198,7 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
       or(
         holds.theories.flatMap(({ says, remedy, norms, by, machine }) => [
           item(word("screen.brief-counsel.candidate"), { name: "—" }, theirs(says)),
+          ...(machine ? [] : drafted(says)),
           ...(remedy === null ? [] : [under(word("screen.brief-counsel.remedy"), theirs(remedy))]),
           ...norms.map((norm) => under({ name: named.norm(String(norm)) })),
           under(
@@ -183,12 +213,15 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
     [
       "screen.brief-counsel.deadlines",
       or(
-        holds.deadlines.map(({ rule, citation, due }) =>
+        holds.deadlines.flatMap(({ rule, citation, of, due }) => [
           item(
             { name: `${rule.replaceAll("_", " ")} (${citation}):` },
             ...(due === null ? [word("screen.brief-counsel.file-day-untold")] : dueBits(due as DueTold)),
           ),
-        ),
+          ...(of === null
+            ? []
+            : [under(word("screen.brief-counsel.counted-from"), ...named.determination(String(of)))]),
+        ]),
         isDefense ? "screen.brief-counsel.deadlines-none-defense" : "screen.brief-counsel.deadlines-none",
       ),
     ],
@@ -199,17 +232,22 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
       "screen.brief-counsel.brief",
       brief === null
         ? none("screen.brief-counsel.brief-none")
-        : [
-            [theirs(brief)],
-            ...("blanks" in brief
-              ? brief.blanks.map((one) =>
-                  item(
-                    word(blankSaid(one.name)),
-                    one.value === null ? word(codeWord("filings", one.why)) : { theirs: one.value },
-                  ),
-                )
-              : []),
-          ],
+        : "blanks" in brief
+          ? [
+              [
+                word("screen.brief-counsel.brief-template"),
+                word({ key: "screen.send.version-n", values: { version: brief.version } }),
+              ],
+              [theirs(brief)],
+              ...brief.blanks.flatMap((one) => [
+                item(
+                  word(blankSaid(one.name)),
+                  one.value === null ? word(codeWord("filings", one.why)) : { theirs: one.value },
+                ),
+                ...(one.value === null ? [] : [under(...filledBy(more, one))]),
+              ]),
+            ]
+          : [[theirs(brief)], ...drafted(brief)],
     ],
     [
       "screen.brief-counsel.organizations",
@@ -235,7 +273,7 @@ function parts(packet: Packet, holds: Holds, more: More): readonly (readonly [Ph
 export function packetFile({ text, stamp }: Answer<"exportPacket">, packet: Packet, holds: Holds, more: More): string {
   const marks = packet.marked.map((mark) => plain(codeWord("counsel-packets", mark)));
   const stampLines = stamped({ stamp }).map(lineTold);
-  const { counsel, action, project } = packet;
+  const { counsel, action, project, tier } = packet;
   return inParts([
     [plain("screen.brief-counsel.file-title"), ...marks],
     stampLines.slice(0, -1),
@@ -246,7 +284,17 @@ export function packetFile({ text, stamp }: Answer<"exportPacket">, packet: Pack
         : [
             lineTold([
               label("screen.brief-counsel.counsel"),
-              counsel === "expunged" ? { theirs: null } : { name: `${counsel.name}, ${counsel.of}` },
+              counsel === "expunged"
+                ? { theirs: null }
+                : { name: [counsel.name, counsel.of, counsel.contact].filter(Boolean).join(", ") },
+            ]),
+          ]),
+      ...(action === null
+        ? []
+        : [
+            lineTold([
+              label("screen.action.tier"),
+              word(tier === "undetermined" ? codeWord("determinations", tier) : codeWord("case-facts", tier)),
             ]),
           ]),
       lineTold([label("screen.brief-counsel.why"), theirs(packet.why)]),

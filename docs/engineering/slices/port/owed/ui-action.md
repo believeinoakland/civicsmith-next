@@ -12,8 +12,12 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 - `ui/projects` had, of `ui/action`: Project has its actions and records requests, with starting one; its dashboard, whose move each action is, with its next date, and the way to it from an item of the feed.
 - `ui/home` had, of `ui/action`: Action's name leads to `/app/actions`; "An action" is among the places of "What happened?"; the queue leads to the text approved and not sent, to an action, and to a hold or a threat that waits.
 
+- `ui/projects` had, of `substrate/ties`: a theme says what went from it with a passage removed from a letter (`removed` of `readTheme`, notice `npxm65b0r`). `ui/find` has the same still to do.
+- `ui/projects`: an owner beside others can ask to stop being one and stay in the project (`voteOwnerRemoval` on themself, notice `ngfq61qks`), beside standing down, which leaves it.
+
 ## Owed by others
 
+- `slice/counsel-packets` `PacketShown`: a theory of a version doesn't say which proposal it was taken from, so the next version can't name it, and by the contract the mark that the assistant proposed it is lost from there on. Raised as the flaw notice `nmhcyeg4s`; once a theory gives its `proposal`, `nextOf` of `counsel-making.ts` passes it on.
 - `slice/action-keeping` `KindShown`: the name of a kind that a profile gives (`label`), raised as a flaw notice. Until then such a kind is shown by its key, with its underscores as spaces.
 
 ## Owes
@@ -28,7 +32,6 @@ Its eight screens: the Action dashboard, Start an action, Request records, Start
 - Eight weeks of work beside the dashboard's numbers: no op gives them.
 - What the ops used here offer, and the canon gives to no act of these screens, so that it is built nowhere: of `slice/action`, starting an action for a step of a question's work (`forStep`), and copying other offices as it is started, which the action's page does after.
 - Of `slice/action`, on the page of an action: what a records request seeks (`changeAction` with `seeks`) is shown and can be taken up as a proposal, and has no form; a project or a question that stands already is linked to a reply (`linkArisen`) nowhere; the profile's status of a reply (`decided.status`) is shown and never asked, since no op lists them.
-- Of `slice/action-dates`: a proposal can be taken up as it stands, and not edited in place; a member changes the same by hand and sets it aside.
 - Of `slice/filings`: removing words of a letter, a template, an approval or a review for good (`expungeFromFilings`), which the canon gives to no act of Start and send; checking a member's own words (`checkOwnWords`), which is their hidden project's; and pointing sentences out as a member (`proposeForFilings`), since a member says it of the sentence itself.
 - Of `slice/action-dates`: the date of the next stage is put on the action by an act of its own after the sending is recorded, and not in the same act (`next` of `SentWithNext`).
 - Start and send, where a sentence is to cite a finding that no determination under the action rests on: no op lists a project's findings by their editions, so such a finding is cited once a determination rests on it.

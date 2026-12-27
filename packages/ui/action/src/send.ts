@@ -11,7 +11,6 @@ import {
   heading,
   layout,
   link,
-  machineWork,
   moment,
   press,
   type Reading,
@@ -39,6 +38,7 @@ import { OPS } from "./ops.ts";
 import { topLine } from "./outgoing.ts";
 import {
   AT,
+  asDrafted,
   byAndWhen,
   courtBefore,
   isUnread,
@@ -177,9 +177,7 @@ const filledWords = ({ words, blanks }: Text): string | null =>
       );
 
 /** Who wrote the version, and what it began as; that nobody has approved it, where that is so. */
-// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function writtenBy(text: Text): View {
-  const { drafted } = text.words;
   const words = filledWords(text);
   const body = words === null ? wordsOf(text.words) : layout("passage", ...prose(words));
   const by = small(
@@ -192,9 +190,7 @@ function writtenBy(text: Text): View {
   );
   return together(
     by,
-    drafted === null
-      ? body
-      : machineWork(said(drafted.edited ? "screen.send.machine-edited" : "screen.send.machine-draft"), body),
+    asDrafted(text.words, body),
     text.approvals.some(({ replaced, takenBack }) => !replaced && takenBack === null)
       ? null
       : small(said("screen.send.a-proposal")),

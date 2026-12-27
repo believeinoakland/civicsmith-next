@@ -29,6 +29,7 @@ import {
   byAndWhen,
   courtBefore,
   courtBeforeAny,
+  dayAt,
   line,
   maybe,
   note,
@@ -42,7 +43,7 @@ import {
 import { clockSaid, subjectsOf } from "./shown.ts";
 
 const SETTLED: readonly Clock["stands"][] = ["met", "met_late", "waived"];
-const today = ({ now }: ActionView): string => new Date(now()).toISOString().slice(0, 10);
+const today = ({ now, readings }: ActionView): string => dayAt(now(), valueOf(readings.zone)?.zone);
 
 /** Saying how a date ended, or opening one again that was settled by mistake. */
 // canon:fjz8my — A date that was met is shown with the same care as one that was missed
@@ -122,6 +123,7 @@ function settling(view: ActionView, { clock, stands }: Clock): View | null {
 function reminding(view: ActionView, action: Action, { clock, reminder, stands }: Clock): View | null {
   const id = String(clock);
   const has = reminder !== null;
+  const { after } = courtBefore(view.readings.court, OPS.remindMe.name);
   const isOver = SETTLED.includes(stands) || stands === "taken_back";
   if (!mayBeReminded(view, action) || (isOver && !has)) return null;
   const remind = act(OPS.remindMe, {
@@ -131,6 +133,7 @@ function reminding(view: ActionView, action: Action, { clock, reminder, stands }
       const on = typed(`remind-${id}`);
       return on === "" ? { missing: "screen.due-date.day-needed" } : { clock: id, on };
     },
+    ...after,
   });
   return layout(
     "stack",
@@ -235,7 +238,11 @@ export function dates(view: ActionView, action: Action): View {
     "screen.action.dates",
     layout(
       "stack",
-      may ? courtBeforeAny(court, OPS.settleClock.name) : null,
+      courtBeforeAny(
+        court,
+        ...(may ? [OPS.settleClock.name] : []),
+        ...(mayBeReminded(view, action) && read !== null && read.items.length > 0 ? [OPS.remindMe.name] : []),
+      ),
       state(readings.clocks, ({ items }) => layout("sheet", ...items.map((one) => dateRow(view, action, one))), {
         none: ({ items }) => items.length === 0,
         empty: note(said("screen.action.dates-none")),

@@ -30,6 +30,7 @@ import {
 import type { Action } from "./action-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
+  asDrafted,
   asked,
   courtBefore,
   joined,
@@ -60,7 +61,8 @@ const whoSaid = (by: Version["by"]): View =>
   called(typeof by === "string" ? by : String((by as { named: string }).named));
 const proseOf = (words: Version["words"] | NonNullable<Version["notes"]>): View => {
   const all = "profile" in words ? words.profile : words.words;
-  return all === null ? expunged : together(...prose(all));
+  const shown = layout("passage", all === null ? expunged : together(...prose(all)));
+  return "profile" in words ? shown : asDrafted(words, shown);
 };
 
 function reviewSaid({ by, asLawyer, found, looked, whole, says, recordedBy, at }: Review, nth: number): View {
@@ -91,7 +93,7 @@ export function templateShown(versions: readonly Version[], version: number): Vi
   const { words, notes, by, from, contributors, reviews, at, sources, approvedBy } = one;
   return layout(
     "stack",
-    layout("passage", proseOf(words)),
+    proseOf(words),
     small(
       line(
         together(said("screen.send.written-by"), space, whoSaid(by)),
@@ -300,7 +302,8 @@ function reviewing(view: TextView, template: string, version: number): View {
 /** Writing the next version of a team's own template. */
 function versionAnew(view: TextView, { template }: Listed, latest: Version | undefined): View {
   const before = courtBefore(view.readings.court, OPS.writeTemplate.name);
-  const stood = latest === undefined || "profile" in latest.words ? null : latest.words.words;
+  const held = latest === undefined || "profile" in latest.words ? null : latest.words;
+  const stood = held?.words ?? null;
   const of = `${template}-${latest?.version ?? 0}`;
   return form(
     field({
@@ -330,7 +333,7 @@ function versionAnew(view: TextView, { template }: Listed, latest: Version | und
         if (inUse === null) return missing("screen.send.in-use-needed");
         return {
           of: { template },
-          words: { words, drafted: null },
+          words: { words, drafted: held?.drafted == null ? null : { ...held.drafted, edited: true } },
           notes: wordedOrNone(typed(`anew-notes-${of}`)),
           from: latest === undefined ? null : { template, version: latest.version },
           inUse: inUse === "yes",

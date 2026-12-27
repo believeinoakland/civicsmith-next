@@ -241,7 +241,7 @@ const placement = (standing: "member" | "hunch", byHandle: string, proposal: str
 });
 const oneWith = (members: readonly object[], hunches: readonly object[], placements: readonly object[] = []) => {
   const takenOut = { placements, truncated: false };
-  const given = { theme, members, hunches, truncated: false, takenOut };
+  const given = { theme, members, hunches, truncated: false, takenOut, removed: [] };
   return drawn(themes, { subject: theme.id, readings: { one: yes({ given, each: [] }) } });
 };
 

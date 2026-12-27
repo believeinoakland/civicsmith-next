@@ -37,6 +37,7 @@ import {
 } from "./counsel-seen.ts";
 import { OPS } from "./ops.ts";
 import {
+  asDrafted,
   asked,
   byAndWhen,
   courtBefore,
@@ -123,7 +124,7 @@ function writing(view: CounselView, draft: Draft, one: Theory, change: Change): 
       }),
     ),
   );
-  return machine ? machineWork(said("screen.action.proposed-machine"), body) : layout("box", body);
+  return machine ? machineWork(said("screen.action.proposed-machine"), body) : layout("box", asDrafted(says, body));
 }
 
 /** One proposed theory, shown whole, to be put in the packet or set aside for good. */

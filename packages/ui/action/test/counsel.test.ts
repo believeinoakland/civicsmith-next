@@ -4,8 +4,9 @@ import test from "node:test";
 import { codeWord, say } from "@civicsmith/edge-words";
 import { briefCounsel } from "../src/counsel.ts";
 import { packetFile } from "../src/counsel-file.ts";
-import { type Holds, NEW, type Packet } from "../src/counsel-seen.ts";
-import { action, drawn, OWN, page, words, yes } from "./drawn.ts";
+import { begun as beginning, nextOf } from "../src/counsel-making.ts";
+import { EMPTY, fieldIn, type Holds, NEW, type Packet } from "../src/counsel-seen.ts";
+import { action, drawn, OWN, page, UNREAD, words, yes } from "./drawn.ts";
 
 const AT = "2026-10-09T17:00:00.000Z";
 const HOLDS = {
@@ -37,6 +38,10 @@ const PACKET = {
     seen: "s1",
     holds: HOLDS,
   },
+};
+const stamp = {
+  ...{ identity: { team: "undetermined", domain: null, stake: null }, matterStake: null, bar: null },
+  ...{ author: { level: "team" }, date: AT, sha256: "9f", bytes: 2 },
 };
 const COMMON = {
   ...{ own: yes([OWN]), court: yes({ tell: false, told: [] }), cases: yes({ cases: [], next: null }) },
@@ -73,10 +78,6 @@ test("every part of a packet and of its file carries its marks, and a deadline w
   assert.equal(parts, 9);
   assert.ok(says("screen.brief-counsel.candidate"));
   assert.ok(says("screen.brief-counsel.day-untold"));
-  const stamp = {
-    ...{ identity: { team: "undetermined", domain: null, stake: null }, matterStake: null, bar: null },
-    ...{ author: { level: "team" }, date: AT, sha256: "9f", bytes: 2 },
-  };
   const file = packetFile({ text: "{}", stamp } as never, PACKET as unknown as Packet, HOLDS as unknown as Holds, {});
   const sections = file.split("\n").flatMap((line, nth, all) => (line.startsWith("== ") ? [all[nth + 1] ?? ""] : []));
   assert.equal(sections.length, 8);
@@ -100,8 +101,38 @@ test("a reader who may not see all of a packet takes no file of it, and writes n
 // canon:343836 — A write over a stale base is never silently applied
 test("a packet whose ground moved says so, and a next version begun before another was made is begun again", () => {
   assert.ok(onPacket({ moved: true }).says("screen.brief-counsel.moved"));
-  const begun = (seen: string) => onPacket({}, { draft: { ...NEW, of: { packet: "BRIEF-1", seen } } });
+  const begun = (seen: string) => onPacket({}, { draft: { ...NEW, of: { packet: "BRIEF-1", seen, action: null } } });
   assert.ok(!begun("s1").says("screen.brief-counsel.next-stale"));
   assert.ok(begun("s0").says("screen.brief-counsel.next-stale"));
   assert.ok(begun("s0").says("screen.brief-counsel.begin-anew"));
+});
+
+test("nothing typed for one version of a packet stands in the next, which begins with what the last holds", () => {
+  const of = nextOf(PACKET as unknown as Packet, {});
+  const first = beginning({ memory: EMPTY }, of);
+  const second = beginning({ memory: { ...EMPTY, ...first } }, of);
+  assert.equal(second.draft?.theories[0]?.says.words, "The notice may have come late.");
+  assert.notEqual(fieldIn(first.draft ?? NEW, "theory-0"), fieldIn(second.draft ?? NEW, "theory-0"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the file says which name could not be read, how to reach the lawyer, the act a deadline is counted from, and a template's version", () => {
+  const holds = {
+    ...HOLDS,
+    deadlines: [{ rule: "government_claim", citation: "Gov. Code § 911.2", of: "DETR-1", due: null }],
+    brief: { template: "TMPL-1", version: 3, words: "To {{addressee_role}}", blanks: [] },
+  };
+  const packet = {
+    ...PACKET,
+    counsel: { name: "Priya Shah", of: "Tenant Law Center", contact: "510-555-0142" },
+    holds,
+  };
+  const more = { "question:INQ-1": UNREAD, "determination:DETR-1": UNREAD };
+  const file = packetFile({ text: "{}", stamp } as never, packet as unknown as Packet, holds as unknown as Holds, more);
+  const unread = say({ key: "screen.brief-counsel.name-unread" });
+  assert.ok(file.includes(`INQ-1 (${unread})`));
+  assert.ok(file.includes(`${say({ key: "screen.brief-counsel.counted-from" })} `));
+  assert.ok(file.includes(`DETR-1 (${unread})`));
+  assert.ok(file.includes("510-555-0142"));
+  assert.ok(file.includes(say({ key: "screen.send.version-n", values: { version: 3 } })));
 });

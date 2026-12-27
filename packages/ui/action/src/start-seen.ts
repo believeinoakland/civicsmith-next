@@ -1,7 +1,15 @@
 // What Start an action reads and remembers, and what the action states so far, as it would be started.
 
 import { each, type Given, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
-import { askHeld, askSubjects, type Looking, type Named, type Passage } from "./choosing.ts";
+import {
+  askHeld,
+  askHolder,
+  askSubjects,
+  type HolderRead,
+  type Looking,
+  type Named,
+  type Passage,
+} from "./choosing.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { labelledEach, worded } from "./parts.ts";
 import { subjectsOf } from "./shown.ts";
@@ -14,7 +22,6 @@ export type Rest = Named & {
   readonly as: "rests_on" | "advances" | null;
 };
 type Suggested = { readonly given: Answer<"suggestOffices">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
-type Holds = { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Answer<"labelsOf">>[] };
 type Standings = {
   readonly given: Answer<"determinations">;
   readonly each: readonly Reading<Answer<"labelsOf">>[];
@@ -31,7 +38,7 @@ export type Reads = {
   readonly subjects?: Answer<"subjectsNamed">;
   readonly suggested?: Suggested;
   readonly office?: Answer<"officesAsHeld">;
-  readonly holder?: Holds;
+  readonly holder?: HolderRead;
   readonly held?: Answer<"search">;
   readonly evidence?: Answer<"whereEvidenceStands">;
   readonly determined?: Standings;
@@ -231,10 +238,7 @@ export function asks(
     }),
     ...(office !== null && {
       office: look(OPS.officesAsHeld, { offices: [office.id] }),
-      holder: labelledEach(
-        look(OPS.holderAt, { office: office.id, at: new Date(now()).toISOString().slice(0, 10) }),
-        (told) => (told.holder === null ? [] : [String(told.holder)]),
-      ),
+      holder: askHolder(office.id, now),
     }),
     ...(held !== null && { held }),
     earlier: look(OPS.actions, {

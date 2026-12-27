@@ -16,7 +16,6 @@ import {
   outward,
   type Phrase,
   press,
-  type Reading,
   refreshed,
   row,
   type Screen,
@@ -43,6 +42,7 @@ import {
   type Bundle,
   bundled,
   courtBefore,
+  dayAt,
   note,
   projectNamed,
   small,
@@ -73,11 +73,6 @@ type Memory = {
 type NoticeView = ScreenView<Reads, Memory>;
 type Hold = Answer<"beforeReleasing">["hold"];
 
-/** The day of an instant at the team's place, or of the instant itself while that place's zone isn't known. */
-const dayOf = (at: string, zone: Reading<Answer<"teamZone">>): string => {
-  const timeZone = valueOf(zone)?.zone ?? "UTC";
-  return new Date(at).toLocaleDateString("en-CA", { timeZone });
-};
 /** What the hold is on, as words of a file, or `null` where the record's name for it isn't read. */
 function placeTold(view: NoticeView, { on }: Hold): string | null {
   const { readings } = view;
@@ -100,7 +95,7 @@ function wordsFrom(view: NoticeView, hold: Hold): string {
     say({ key: "screen.hold-notice.words-title" }),
     ...(about === null ? [] : [say({ key: "screen.hold-notice.words-about", values: { about } })]),
     ...(hold.why.words === null ? [] : [say({ key: "screen.hold-notice.words-why", values: { why: hold.why.words } })]),
-    say({ key: "screen.hold-notice.words-since", values: { day: dayOf(hold.at, view.readings.zone) } }),
+    say({ key: "screen.hold-notice.words-since", values: { day: dayAt(hold.at, valueOf(view.readings.zone)?.zone) } }),
     "",
     say({ key: "screen.hold-notice.words-keep" }),
   ].join("\n");

@@ -34,6 +34,7 @@ import {
   maybe,
   note,
   small,
+  subjectNamed,
   valueOf,
   worded,
   wordedOrNone,
@@ -83,7 +84,7 @@ function several(
           ...chosen.map((one) =>
             row({
               key: one.id,
-              words: one.name === "" ? said("screen.action.name-none") : called(one.name),
+              words: one.name === "" ? subjectNamed(labelsHere(view), one.id) : called(one.name),
               says: beside?.(one) ?? null,
               end: press({
                 key: `off-${one.id}`,
@@ -121,7 +122,8 @@ function partOf(
   part: Part,
 ): { readonly fields: View; readonly change: (given: Given) => Change | Missing } {
   const { memory, remember } = view;
-  const at = `part-${part}`;
+  const at = `part-${part}-${memory.forms}`;
+  const [until, from] = [`press-until-${memory.forms}`, `press-from-${memory.forms}`];
   const lines = (most: number, stands: string | null, help?: Phrase): View =>
     field({
       name: at,
@@ -177,7 +179,7 @@ function partOf(
         change: () => ({ set: "copied", copied: memory.offices.map(({ id }) => id) }),
       };
     case "partners": {
-      const roleOf = (id: string): string => `role-${id}`;
+      const roleOf = (id: string): string => `role-${memory.forms}-${id}`;
       const starts = (id: string): string => memory.partners.find((one) => one.id === id)?.role ?? "";
       return {
         fields: several(
@@ -219,8 +221,8 @@ function partOf(
           }),
           layout(
             "columns",
-            field({ name: "press-until", label: codeWord("action", "embargo_until"), takes: "day" }),
-            field({ name: "press-from", label: codeWord("action", "release_at"), takes: "day" }),
+            field({ name: until, label: codeWord("action", "embargo_until"), takes: "day" }),
+            field({ name: from, label: codeWord("action", "release_at"), takes: "day" }),
           ),
           small(said("screen.action.blank-none")),
         ),
@@ -234,8 +236,8 @@ function partOf(
                 set: "press",
                 terms: {
                   record,
-                  embargoUntil: typed("press-until") || null,
-                  releaseAt: typed("press-from") || null,
+                  embargoUntil: typed(until) || null,
+                  releaseAt: typed(from) || null,
                 },
               };
         },
@@ -268,8 +270,14 @@ function partOf(
   }
 }
 
+/** The office whose act a determination judges, by which it is called. */
+const officeOf = (view: ActionView, id: string): string | null => {
+  const told = valueOf(moreOf(view)?.[`determination:${id}`]);
+  const office = String(told?.given.determination.act.office);
+  return valueOf(told?.more.labels)?.find((one) => String(one.id) === office)?.label ?? null;
+};
 /** What a part stands as now, as its form begins with it. */
-function beginning(view: ActionView, action: Action, part: Part): Partial<ActionView["memory"]> {
+function standing(view: ActionView, action: Action, part: Part): Partial<ActionView["memory"]> {
   const more = moreOf(view);
   if (part === "copied")
     return { offices: action.copied.map((id) => ({ id: String(id), name: labelOf(view, String(id)) })) };
@@ -291,16 +299,27 @@ function beginning(view: ActionView, action: Action, part: Part): Partial<Action
               ? valueOf(more?.[`document:${id}`])?.name
               : kind === "success"
                 ? valueOf(more?.[`success:${id}`])?.success.says.words
-                : null;
+                : officeOf(view, id);
         return { kind, id, name: name ?? "", as };
       }),
     };
   return {};
 }
 
+/** How a part reads, by which a form tells that somebody else changed it since the form began. */
+const readsAs = (action: Action, part: Part): string => JSON.stringify(action[part]);
+/** The form of a part, begun from what stands now. */
+const beginning = (view: ActionView, action: Action, part: Part | ""): Partial<ActionView["memory"]> => ({
+  ...{ part, looking: null, whom: "", to: null, about: null, texts: {}, restsIn: null },
+  ...{ began: part === "" ? "" : readsAs(action, part), forms: view.memory.forms + 1 },
+  ...(part !== "" && standing(view, action, part)),
+});
+
 /** Changing one part of what it says; what it said before stays in the history. Whom it speaks to is fixed once something
- *  was sent, and its terms with the press are for the press alone. */
+ *  was sent, and its terms with the press are for the press alone. A part that somebody else changed since its form began
+ *  is begun again, so that nothing of theirs is taken off unseen. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:343836 — A write over a stale base is never silently applied
 export function changingPart(view: ActionView, action: Action): View {
   const { memory, readings, remember } = view;
   const { part } = memory;
@@ -313,6 +332,7 @@ export function changingPart(view: ActionView, action: Action): View {
       : letters.given.items.some(({ is, stands }) => stands && is === "sent"));
   const offered = PARTS.filter((one) => (one !== "to" || !isSent) && (one !== "press" || action.to.is === "press"));
   const shown = part === "" ? null : partOf(view, action, part);
+  const isStale = part !== "" && readsAs(action, part) !== memory.began;
   return fold(
     "change",
     "screen.action.change",
@@ -327,17 +347,28 @@ export function changingPart(view: ActionView, action: Action): View {
         atOnce: {
           stands: part,
           choose: (value) => {
-            const chose = PARTS.find((one) => one === value) ?? "";
-            remember({
-              ...{ part: chose, looking: null, whom: "", to: null, about: null, texts: {}, restsIn: null },
-              ...(chose !== "" && beginning(view, action, chose)),
-            });
+            remember(beginning(view, action, PARTS.find((one) => one === value) ?? ""));
           },
         },
       }),
       shown === null
         ? null
         : form(
+            !isStale
+              ? null
+              : layout(
+                  "box",
+                  said("screen.action.part-stale"),
+                  layout(
+                    "acts",
+                    press({
+                      key: "begin-anew",
+                      label: "screen.action.part-anew",
+                      means: "screen.action.part-anew-means",
+                      does: () => remember(beginning(view, action, part)),
+                    }),
+                  ),
+                ),
             action.withheld && (part === "copied" || part === "partners" || part === "rests")
               ? small(said("screen.action.kept-unseen"))
               : null,
@@ -346,6 +377,7 @@ export function changingPart(view: ActionView, action: Action): View {
             act(OPS.changeAction, {
               key: part,
               args: (given) => {
+                if (isStale) return missing("screen.action.part-stale-first");
                 const change = shown.change(given);
                 return "missing" in change ? change : { action: String(action.action), seen: action.seen, change };
               },
@@ -376,8 +408,8 @@ const tierWord = ({ tier }: Action): Phrase =>
   tier.stated === "undetermined" ? "screen.action.tier-state" : "screen.action.tier-revise";
 
 const LEVELS = ["federal", "state", "county", "city"] as const;
-const levelOf = (given: string | null) => LEVELS.find((one) => one === given) ?? null;
-const levelAndCite = (of: string): View =>
+export const levelOf = (given: string | null) => LEVELS.find((one) => one === given) ?? null;
+export const levelAndCite = (of: string): View =>
   together(
     field({
       name: `${of}-level`,
@@ -396,9 +428,11 @@ const levelAndCite = (of: string): View =>
 
 /** What a page on which an action's laws are changed reads. */
 type LawsView = Pick<ActionView, "me"> & { readonly readings: Pick<ActionView["readings"], "whole" | "own" | "court"> };
-/** The laws it goes under; what is proposed for them; changing the whole list; and proposing another. A page that shows
+/** The laws it goes under; what is proposed for them; taking some off and putting others on; and proposing another. What is
+ *  given is what comes off and what is added, so that a law which somebody else puts on meanwhile stays. A page that shows
  *  no proposals (`isStep`) offers no proposing, and shows the list open while it holds none. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:343836 — A write over a stale base is never silently applied
 // canon:xh9rrm — Action
 export function laws(view: LawsView, action: Action, proposed: View | null, isStep = false): View {
   const { readings } = view;
@@ -412,30 +446,37 @@ export function laws(view: LawsView, action: Action, proposed: View | null, isSt
   );
   const isFirst = isStep && action.laws.length === 0;
   const changing = form(
-    field({
-      name: "laws",
-      label: isFirst ? "screen.start-action.laws-offered" : "screen.action.laws-all",
-      ...(!isFirst && { help: "screen.action.laws-help" as const }),
-      held: action.laws.map(({ law }) => String(law)),
-      takes: {
-        any: [
-          ...action.laws.map(({ law, citation, level }) => ({
-            value: String(law),
-            words: line(wordsOf(citation), said(codeWord("action", level))),
-          })),
-          ...offered.map(({ name, citation, level, binds, untold }) => ({
-            value: `new:${citation}`,
-            words: line(
-              strong(called(name)),
-              called(citation),
-              said(codeWord("action", level)),
-              binds === null ? null : called(binds),
-              untold === null ? null : said(codeWord("action", untold)),
-            ),
-          })),
-        ],
-      },
-    }),
+    action.laws.length === 0
+      ? null
+      : field({
+          name: "laws-off",
+          label: "screen.action.laws-off",
+          help: "screen.action.laws-help",
+          takes: {
+            any: action.laws.map(({ law, citation, level }) => ({
+              value: String(law),
+              words: line(wordsOf(citation), said(codeWord("action", level))),
+            })),
+          },
+        }),
+    offered.length === 0
+      ? null
+      : field({
+          name: "laws",
+          label: "screen.start-action.laws-offered",
+          takes: {
+            any: offered.map(({ name, citation, level, binds, untold }) => ({
+              value: citation,
+              words: line(
+                strong(called(name)),
+                called(citation),
+                said(codeWord("action", level)),
+                binds === null ? null : called(binds),
+                untold === null ? null : said(codeWord("action", untold)),
+              ),
+            })),
+          },
+        }),
     isUnread(kinds) ? small(said("screen.project.choices-unread")) : null,
     small(said("screen.action.laws-by-hand")),
     levelAndCite("law-new"),
@@ -444,21 +485,21 @@ export function laws(view: LawsView, action: Action, proposed: View | null, isSt
       key: "laws",
       label: isFirst ? "screen.start-action.laws-state" : "screen.action.laws-change",
       args: ({ ticked, typed, chosen, reason }) => {
-        const chose = ticked("laws");
+        const [off, chose] = [ticked("laws-off"), ticked("laws")];
         const cite = typed("law-new-cite").trim();
         const level = levelOf(chosen("law-new-level"));
         if (cite !== "" && level === null) return missing("screen.action.level-needed");
-        const all = [
-          ...lawsKept(action).filter(({ law }) => chose.includes(law)),
+        const stay = lawsKept(action).filter(({ law }) => !off.includes(law));
+        const added = [
           ...offered
-            .filter(({ citation }) => chose.includes(`new:${citation}`))
+            .filter(({ citation }) => chose.includes(citation))
             .map((one) => ({ level: one.level, citation: worded(one.citation), norm: null })),
           ...(cite === "" || level === null ? [] : [{ level, citation: worded(cite), norm: null }]),
         ];
-        if (all.length === 0 && action.laws.length === 0) return missing("screen.start-action.laws-needed");
+        if (added.length === 0 && stay.length === action.laws.length) return missing("screen.start-action.laws-needed");
         return {
           ...{ action: subject, seen: action.seen, reason: worded(reason) },
-          change: { set: "laws" as const, laws: all },
+          change: { set: "laws" as const, laws: [...stay, ...added] },
         };
       },
       ...change?.after,

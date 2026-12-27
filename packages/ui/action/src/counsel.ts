@@ -21,7 +21,7 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import { making, nextOf } from "./counsel-making.ts";
+import { begun, making, nextOf } from "./counsel-making.ts";
 import { counselSaid, marksShown, packetShown } from "./counsel-packet.ts";
 import {
   asks,
@@ -164,12 +164,15 @@ function onePacket(view: CounselView, only: View | null): View {
                 key: "next",
                 label: "screen.brief-counsel.next",
                 means: "screen.brief-counsel.next-means",
-                does: () => remember({ draft: nextOf(packet, moreOf(maybe(readings.one)), 1) }),
+                does: () => remember(begun(view, nextOf(packet, moreOf(maybe(readings.one))))),
               }),
             );
   return together(
     state(asked(maybe(readings.one)), () => packetShown(view)),
     only,
+    packet !== undefined && !isLatest && memory.draft !== null
+      ? layout("box", said("screen.brief-counsel.next-kept"))
+      : null,
     next === null ? null : section("screen.brief-counsel.next-title", next),
     packet === undefined
       ? null

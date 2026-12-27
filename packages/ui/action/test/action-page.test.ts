@@ -114,11 +114,25 @@ test("whoever is invited and has not joined finds it in short form, with joining
   const { says, acts } = shown({
     readings: {
       whole: { is: "refused", refusal: { code: "action_unknown" }, op: null },
-      invited: yes({ given: [{ ...OWN, position: "invited" }], more: { [OWN.project]: yes(page(outline)) } }),
+      invited: yes({
+        given: [{ ...OWN, position: "invited" }],
+        more: { [OWN.project]: yes({ given: page(outline), each: [] }) },
+      }),
     },
   });
   assert.ok(says("screen.action.join-says"));
   assert.deepEqual(acts, ["join_project"]);
+});
+
+// canon:343836 — A write over a stale base is never silently applied
+test("a part that somebody else changed since its form began is begun again before it can be recorded", () => {
+  const copied = (now: readonly string[]) =>
+    shown({
+      readings: { whole: whole({ copied: now }) },
+      memory: { part: "copied", began: JSON.stringify(["ENT-5"]), offices: [{ id: "ENT-5", name: "Clerk" }] },
+    });
+  assert.ok(!copied(["ENT-5"]).says("screen.action.part-stale"));
+  assert.ok(copied(["ENT-5", "ENT-6"]).says("screen.action.part-stale"));
 });
 
 // canon:59z3wa — An action's states

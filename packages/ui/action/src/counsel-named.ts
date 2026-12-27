@@ -54,21 +54,25 @@ export const documentIn = (more: More, id: string): View => documentNamed(id, mo
 export const matterNamed = (more: More, { is, id }: Pick<Matter, "is" | "id">): View =>
   is === "question" ? questionNamed(more, id) : determinationNamed(more, id);
 
-const questionWithin = (more: More, id: string): string | null => {
-  const direct = valueOf(more[`question:${id}`]);
-  if (direct !== null) return direct.words;
-  const within = Object.entries(more).flatMap(([key, reading]) =>
-    key.startsWith("determination:")
-      ? [valueOf(reading as More[`determination:${string}`])?.more[`question:${id}`]]
-      : [],
-  );
-  return within.map((one) => valueOf(one)?.words).find((words) => words !== undefined) ?? null;
+/** The reading of a question that was asked for by itself, or with a determination that rests on it. */
+const questionWithin = (more: More, id: string) => {
+  const all = [
+    more[`question:${id}`],
+    ...Object.entries(more).flatMap(([key, reading]) =>
+      key.startsWith("determination:")
+        ? [valueOf(reading as More[`determination:${string}`])?.more[`question:${id}`]]
+        : [],
+    ),
+  ];
+  return all.find((one) => one?.is === "read") ?? all.find(isUnread);
 };
 /** Something established that a statement or a determination rests on: where it was published or checked, or whose it is,
- *  and what it says where that is known. */
+ *  and what it says where that is known, or that it couldn't be read. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 export function findingBits(more: More, finding: Finding): readonly Bit[] {
   const id = questionOf(finding);
-  const words = id === null ? null : questionWithin(more, id);
+  const reading = id === null ? undefined : questionWithin(more, id);
+  const words = valueOf(reading)?.words ?? null;
   const where: readonly Bit[] =
     finding.from === "held"
       ? [{ word: "screen.send.finding-held" }, { at: String(finding.checkedAt) }]
@@ -85,7 +89,11 @@ export function findingBits(more: More, finding: Finding): readonly Bit[] {
               },
             },
           ];
-  return words === null ? where : [...where, { name: "—" }, { theirs: words }];
+  return words !== null
+    ? [...where, { name: "—" }, { theirs: words }]
+    : isUnread(reading)
+      ? [...where, { name: "—" }, { word: "screen.brief-counsel.words-unread" }]
+      : where;
 }
 
 type Happened = Holds["chronology"]["whatTheyDid"][number];
@@ -122,23 +130,35 @@ export const documentsOf = ({ cites }: Happened): readonly string[] => [
   ...new Set(cites.map(({ document }) => String(document))),
 ];
 
-/** What each thing is called in the file, where no name is a link: its id where the record gives none. */
-export const inFile = (more: More) => {
-  const question = (id: string): string => questionWithin(more, id) ?? id;
-  const entity = (id: string): string => labelIn(more.labels, id) ?? id;
+/** What each thing is called in words alone, where no name is a link: what `unnamed` gives where no name was read, which
+ *  is its id where nothing else is said. */
+export const inFile = (
+  more: More,
+  unnamed: (id: string, reading: Reading<unknown> | undefined) => string = (id) => id,
+) => {
+  const question = (id: string): string => {
+    const reading = questionWithin(more, id);
+    return valueOf(reading)?.words ?? unnamed(id, reading);
+  };
+  const entity = (id: string): string => labelIn(more.labels, id) ?? unnamed(id, more.labels);
   const document = (id: string): string => {
     const held = valueOf(more[`document:${id}`]);
-    return held?.name?.trim() || held?.address || held?.uncaptured || id;
+    return held?.name?.trim() || held?.address || held?.uncaptured || unnamed(id, more[`document:${id}`]);
   };
   const determination = (id: string): readonly Bit[] => {
-    const told = valueOf(more[`determination:${id}`]);
+    const reading = more[`determination:${id}`];
+    const told = valueOf(reading);
     const office = told === null ? null : labelIn(told.more.labels, String(told.given.determination.act.office));
-    return [{ word: "screen.start-action.a-determination" }, { name: `${office ?? ""} (${id})`.trim() }];
+    return [
+      { word: "screen.start-action.a-determination" },
+      { name: office === null ? unnamed(id, told === null ? reading : told.more.labels) : `${office} (${id})` },
+    ];
   };
   return {
     ...{ question, entity, document, determination },
-    action: (id: string): string => valueOf(more[`action:${id}`])?.action.name.words ?? id,
-    norm: (id: string): string => normIn(more, id)?.citation ?? id,
+    action: (id: string): string =>
+      valueOf(more[`action:${id}`])?.action.name.words ?? unnamed(id, more[`action:${id}`]),
+    norm: (id: string): string => normIn(more, id)?.citation ?? unnamed(id, more.norms),
     concerned: (one: Happened): readonly string[] => concerned(one).map(entity),
   };
 };

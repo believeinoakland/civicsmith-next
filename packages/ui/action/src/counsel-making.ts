@@ -76,7 +76,7 @@ type Asked = Taken<"assemblePacket">;
 
 /** A packet to be put together that begins with all that a version holds and this reader can see. */
 // canon:343836 — A write over a stale base is never silently applied
-export function nextOf({ packet, seen, for: is, counsel, holds }: Packet, more: More, serial: number): Draft | null {
+export function nextOf({ packet, action, seen, for: is, counsel, holds }: Packet, more: More): Draft | null {
   if (holds === null) return null;
   const named = inFile(more);
   const stood = (one: Packet["why"] | null): Stood =>
@@ -92,9 +92,9 @@ export function nextOf({ packet, seen, for: is, counsel, holds }: Packet, more: 
     (brief !== null && !("template" in brief) && brief.words === null);
   return {
     ...{
-      serial,
+      serial: 0,
       next: statements.length + theories.length,
-      of: { packet: String(packet), seen: String(seen) },
+      of: { packet: String(packet), seen: String(seen), action: action === null ? null : String(action) },
       for: is,
     },
     about: holds.matters.map(
@@ -117,6 +117,12 @@ export function nextOf({ packet, seen, for: is, counsel, holds }: Packet, more: 
     left: isGone,
   };
 }
+
+/** A packet that is begun: its fields are its own, so that nothing typed for one begun before stands in them. */
+export const begun = ({ memory }: Pick<CounselView, "memory">, draft: Draft | null) => ({
+  begun: memory.begun + 1,
+  draft: draft === null ? null : { ...draft, serial: memory.begun + 1 },
+});
 
 // ---- what it is about ----
 
@@ -585,7 +591,7 @@ export function making(view: CounselView, tier: Tier): View | null {
               key: "begin-anew",
               label: "screen.brief-counsel.begin-anew",
               means: "screen.brief-counsel.begin-anew-means",
-              does: () => remember({ draft: nextOf(latest.packet, more, draft.serial + 1) }),
+              does: () => remember(begun(view, nextOf(latest.packet, more))),
             }),
           ),
         ),
@@ -605,7 +611,7 @@ export function making(view: CounselView, tier: Tier): View | null {
       ...before.after,
       then: ({ written: { packet } }) => {
         remember({
-          draft: draft.of === null ? { ...NEW, serial: draft.serial + 1 } : null,
+          ...begun(view, draft.of === null ? NEW : null),
           version: null,
           looking: null,
         });

@@ -18,6 +18,7 @@ import {
   valueOf,
   worded,
 } from "./parts.ts";
+import { isDocument, isEntity, sourcesOf } from "./text-seen.ts";
 
 export type Packet = Answer<"readPacket">["packet"];
 export type Holds = NonNullable<Packet["holds"]>;
@@ -95,7 +96,8 @@ export const pieceKey = ({ document, address }: Holds["norms"][number]["pieces"]
 /** Everything that a packet names; and the words of the rule that is opened, passage by passage. */
 function packetAround({ action, holds }: Packet, opened: string | null): Asks {
   if (holds === null) return around({ actions: action === null ? [] : [action] });
-  const { matters, challenged, pressure, chronology, exhibits, norms, theories, deadlines } = holds;
+  const { matters, challenged, pressure, chronology, exhibits, norms, theories, deadlines, brief } = holds;
+  const filledFrom = brief !== null && "blanks" in brief ? brief.blanks.flatMap(sourcesOf) : [];
   const judged = matters.flatMap((one) => ("determination" in one ? [one] : []));
   const pieces = norms.find(({ norm }) => norm === opened)?.pieces ?? [];
   return {
@@ -122,11 +124,13 @@ function packetAround({ action, holds }: Packet, opened: string | null): Asks {
         ...pressure.flatMap((one) =>
           "held" in one && "document" in one.held && one.held.document !== null ? [one.held.document] : [],
         ),
+        ...filledFrom.filter(isDocument),
       ],
       actions: [action, ...pressure.map((one) => ("entry" in one ? one.action : null))].filter((id) => id !== null),
-      entities: [...chronology.whatTheyDid, ...chronology.whatWeDid]
-        .flatMap(({ concerns }) => concerns.map(String))
-        .filter((id) => id.startsWith("ENT-")),
+      entities: [
+        ...[...chronology.whatTheyDid, ...chronology.whatWeDid].flatMap(({ concerns }) => concerns.map(String)),
+        ...filledFrom,
+      ].filter(isEntity),
     }),
     ...Object.fromEntries(
       pieces.map((one) => [
@@ -160,8 +164,8 @@ export type Draft = {
   /** What tells the fields of one packet begun from those of another, and the next row's own number. */
   readonly serial: number;
   readonly next: number;
-  /** The packet whose next version it is, and how that read when it was begun. */
-  readonly of: { readonly packet: string; readonly seen: string } | null;
+  /** The packet whose next version it is, how that read when it was begun, and the action it is for. */
+  readonly of: { readonly packet: string; readonly seen: string; readonly action: string | null } | null;
   readonly for: "" | "claim" | "defense";
   readonly about: readonly Matter[];
   readonly statements: readonly Statement[];
@@ -227,6 +231,8 @@ export type Memory = {
   /** The version that is read, `null` for the latest. */
   readonly version: number | null;
   readonly draft: Draft | null;
+  /** How many packets were begun here, by which the fields of each are told from those of the others. */
+  readonly begun: number;
   readonly looking: Looking;
   /** The rule whose words are shown. */
   readonly opened: string | null;
@@ -241,6 +247,7 @@ export const EMPTY: Memory = {
     listedOn: [],
     version: null,
     draft: null,
+    begun: 0,
     looking: null,
     opened: null,
     saving: null,
@@ -272,29 +279,33 @@ const placeOf = ({ is, id }: Which): Ask<Place> => {
     }));
   return taken(look(OPS.ownProjects, {}), () => ({ project: id, action: null }));
 };
-const groundOf = (which: Which, isDefense: boolean): Ask<Ground> =>
-  bundled(placeOf(which), ({ project, action }) => ({
-    determined: labelledEach(
-      look(OPS.determinations, {
-        ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
-        ...{ superseded: false, after: null, limit: PAGE },
-      }),
-      ({ items }) => items.map(({ act }) => String(act.office)),
-    ),
-    ...(project !== null && { evidence: look(OPS.whereEvidenceStands, { project, after: null, limit: PAGE }) }),
-    ...(isDefense && {
-      pressure: bundled(
-        look(OPS.pressures, {
-          ...{ project, action: project === null && action !== null ? String(action.action) : null },
-          ...{ holdUnsaid: false, after: null, limit: PAGE },
+/** The next version of a packet for an action is made of what that action's first is. */
+const groundOf = (which: Which, { of, for: is }: Draft): Ask<Ground> =>
+  bundled(
+    placeOf(of === null || of.action === null ? which : { is: "action", id: of.action }),
+    ({ project, action }) => ({
+      determined: labelledEach(
+        look(OPS.determinations, {
+          ...{ project, event: null, office: null, norm: null, finding: null, outcome: null },
+          ...{ superseded: false, after: null, limit: PAGE },
         }),
-        pressureAround,
+        ({ items }) => items.map(({ act }) => String(act.office)),
       ),
+      ...(project !== null && { evidence: look(OPS.whereEvidenceStands, { project, after: null, limit: PAGE }) }),
+      ...(is === "defense" && {
+        pressure: bundled(
+          look(OPS.pressures, {
+            ...{ project, action: project === null && action !== null ? String(action.action) : null },
+            ...{ holdUnsaid: false, after: null, limit: PAGE },
+          }),
+          pressureAround,
+        ),
+      }),
+      templates: look(OPS.templates, {
+        ...{ kind: action === null ? null : String(action.kind), retired: false, after: null, limit: PAGE },
+      }),
     }),
-    templates: look(OPS.templates, {
-      ...{ kind: action === null ? null : String(action.kind), retired: false, after: null, limit: PAGE },
-    }),
-  })) as Ask<Ground>;
+  ) as Ask<Ground>;
 
 const mattersOf = (about: readonly ({ readonly determination: unknown } | { readonly question: unknown })[]) => ({
   determinations: about.flatMap((one) => ("determination" in one ? [one.determination] : [])),
@@ -328,7 +339,7 @@ export function asks(address: CounselView["address"], memory: Memory): { readonl
         }),
     ...(is === "action" && { action: refreshed(look(OPS.readAction, { action: id })) }),
     ...(draft !== null && {
-      ground: groundOf(which, draft.for === "defense"),
+      ground: groundOf(which, draft),
       about: bundled(look(OPS.ownProjects, {}), () =>
         around({
           determinations: draft.about.flatMap((one) => (one.is === "determination" ? [one.id] : [])),

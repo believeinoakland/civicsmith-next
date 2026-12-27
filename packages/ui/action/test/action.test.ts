@@ -89,6 +89,21 @@ test("the dashboard says whose move an action is, and its next date as a sentenc
   assert.ok(says("screen.actions.needs-none"));
 });
 
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+test("a member is told what a court can reach before the record says that they were, as a reminder is asked for again", () => {
+  const item = {
+    ...{ id: "I1", kind: "action_date_reminder", class: "to_do", homes: { cases: [] }, snoozed: null, deadline: null },
+    ...{ subject: { kind: "clock", id: "CLOCK-1", title: null }, instances: [], basis: { rests: [] }, whose: null },
+    ...{ machineWork: false, summary: { code: "due", values: {} }, door: null },
+    options: [{ op: { name: "remind_me" }, on: { kind: "clock", id: "CLOCK-1" } }],
+  };
+  const { says } = drawn(actions, {
+    readings: { feed: yes({ ...FEED, items: [item] }), court: yes({ tell: true, told: [] }) },
+  });
+  assert.ok(says("screen.action.remind-again"));
+  assert.ok(says("screen.setup.court-says"));
+});
+
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
 test("a date that passed is told as nothing recorded, and never as a rule broken", () => {
   const passed = clock({ stands: "overdue" });

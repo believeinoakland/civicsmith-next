@@ -236,7 +236,8 @@ function received(view: ActionView, action: Action): View {
     const noneExists = given.ticked("none-exists").includes("yes");
     if (outcome === null && (typed("office-says") !== "" || typed("exemptions") !== "" || noneExists))
       return missing("screen.action.outcome-needed");
-    if (memory.fee && (typed("amount") === "" || typed("currency") === "")) return missing("screen.action.fee-needed");
+    if (memory.fee === "yes" && (typed("amount") === "" || typed("currency") === ""))
+      return missing("screen.action.fee-needed");
     const kind = given.chosen("came-pressure-kind");
     const isMarked = isPressure(kind);
     if (isMarked && typed("came-pressure-note") === "") return missing("screen.action.pressure-note-needed");
@@ -266,14 +267,15 @@ function received(view: ActionView, action: Action): View {
               exemptions: typed("exemptions") || null,
               noneExists,
             },
-      fee: !memory.fee
-        ? null
-        : {
-            amount: typed("amount"),
-            currency: typed("currency").toUpperCase(),
-            basis: typed("fee-basis") || null,
-            revises: given.chosen("revises") || null,
-          },
+      fee:
+        memory.fee !== "yes"
+          ? null
+          : {
+              amount: typed("amount"),
+              currency: typed("currency").toUpperCase(),
+              basis: typed("fee-basis") || null,
+              revises: given.chosen("revises") || null,
+            },
       pressure: isMarked ? { kind, note: worded(typed("came-pressure-note")) } : null,
       next:
         next === null
@@ -377,9 +379,9 @@ function received(view: ActionView, action: Action): View {
             ],
           },
           choices: "plain",
-          atOnce: { stands: memory.fee ? "yes" : "", choose: (value) => remember({ fee: value === "yes" }) },
+          atOnce: { stands: memory.fee, choose: (value) => remember({ fee: value === "yes" ? value : "no" }) },
         }),
-        !memory.fee
+        memory.fee !== "yes"
           ? null
           : together(
               layout(
@@ -437,7 +439,7 @@ function received(view: ActionView, action: Action): View {
       ...before.after,
       then: ({ written: { entry } }) =>
         remember({
-          ...{ recording: "", recorded: String(entry.entry), saidBy: "", other: null, came: "", fee: false },
+          ...{ recording: "", recorded: String(entry.entry), saidBy: "", other: null, came: "", fee: "" },
           holding: { of: "", by: "", document: null },
         }),
     }),

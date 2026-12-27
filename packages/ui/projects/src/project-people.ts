@@ -171,6 +171,7 @@ const votingOut = (view: ProjectView, member: Who["member"]): View => {
     key: member,
     reason: "asked",
     tone: "quiet",
+    ...(member === view.me?.member && { label: "screen.project.own-vote" as const }),
     args: ({ reason }) => ({ project, member, reason }),
     ...court(view, OPS.voteOwnerRemoval).after,
     then: ({ written: standing }) => view.remember({ owners: { member, standing } }),
@@ -242,15 +243,20 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
   );
 }
 
+/** Whether the reader, an owner beside others, may ask to stop being one and stay in the project: nothing about their
+ *  ownership waits, or it waits for them. */
+const mayStopOwning = (view: ProjectView, { owner, ownership }: Who): boolean => {
+  const { who } = view.readings;
+  const isLast = who.is !== "read" || who.value.given.filter((one) => one.owner).length < 2;
+  return owner && mayAct(view, ownership) && (ownership !== null || !isLast);
+};
 /** What the reader may do about themself: go, once what the project would be left with stood before them; and, as an
- *  owner, vote on their own removal while it waits for them. Whoever hasn't joined has nothing to leave. */
+ *  owner, vote that they stop being one and stay, or on such a vote while it waits for them. Whoever hasn't joined has
+ *  nothing to leave. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:1yhsmv — Removing ownership leaves the person a participant
 const aboutYou = (view: ProjectView, one: Who): View =>
-  layout(
-    "acts",
-    one.owner && one.ownership !== null && mayAct(view, one.ownership) ? votingOut(view, one.member) : null,
-    weighingOwn(view, one),
-  );
+  layout("acts", mayStopOwning(view, one) ? votingOut(view, one.member) : null, weighingOwn(view, one));
 function weighingOwn(view: ProjectView, { member, owner, joined: isJoined, leaving: asks }: Who): View | null {
   return !isJoined || asks !== null || view.memory.leaving === member
     ? null
@@ -313,6 +319,7 @@ function memberRow(view: ProjectView, one: Who): View {
     end: isSelf ? aboutYou(view, one) : isOwner(view) ? aboutThem(view, one) : null,
     says: together(
       waiting(one),
+      isSelf && mayStopOwning(view, one) ? layout("small", said("screen.project.own-vote-says")) : null,
       asks === null ? null : remarkShown(view, asks.comment, asks.words),
       weighs ? (isJoined ? leaving(view, one, isSelf) : uninviting(view, one)) : null,
     ),

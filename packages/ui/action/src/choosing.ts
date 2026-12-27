@@ -24,7 +24,22 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, courtBefore, isUnread, line, note, small, space, subjectNamed, valueOf } from "./parts.ts";
+import {
+  asked,
+  type Bundle,
+  bundled,
+  courtBefore,
+  dayAt,
+  isUnread,
+  type Labels,
+  labelledEach,
+  line,
+  note,
+  small,
+  space,
+  subjectNamed,
+  valueOf,
+} from "./parts.ts";
 
 /** What is being looked for, and for which choice on the screen. */
 export type Looking = { readonly for: string; readonly words: string } | null;
@@ -113,6 +128,18 @@ export const askSubjects = (looked: Looking, name: string): Ask<Subjects> | null
   looked?.for !== name || looked.words === ""
     ? null
     : look(OPS.subjectsNamed, { words: looked.words, kinds: null, after: null, limit: ASKED });
+
+type Holder = { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Labels>[] };
+/** Who holds an office today, by the day at the team's place. */
+export type HolderRead = Bundle<Answer<"teamZone">, { readonly holder: Holder }>;
+export const askHolder = (office: string, now: () => number): Ask<HolderRead> =>
+  bundled(look(OPS.teamZone, {}), ({ zone }) => ({
+    holder: labelledEach(look(OPS.holderAt, { office, at: dayAt(now(), zone) }), ({ holder }) =>
+      holder === null ? [] : [String(holder)],
+    ),
+  }));
+export const holderIn = (reading: Reading<HolderRead | undefined> | undefined): Reading<Holder> | undefined =>
+  reading?.is === "read" ? reading.value?.more.holder : reading;
 
 export type Office = {
   readonly stands: Reading<Answer<"officesAsHeld">> | undefined;

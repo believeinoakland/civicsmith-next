@@ -76,7 +76,13 @@ type Told = Answer<"beforeStartingOption">;
 type Plan = Answer<"readActionPlan">["plan"];
 type Option = Plan["options"][number];
 type To = Told["states"]["to"];
-type Named = { readonly labels?: Labels; readonly [question: `question:${string}`]: Answer<"readQuestion"> };
+type Named = {
+  readonly labels?: Labels;
+  readonly [question: `question:${string}`]: Answer<"readQuestion">;
+  readonly [document: `document:${string}`]: Answer<"heldDocument">;
+  readonly [determination: `determination:${string}`]: Bundle<Answer<"readDetermination">, { readonly labels: Labels }>;
+  readonly [success: `success:${string}`]: Answer<"readSuccess">;
+};
 export type OptionRead = Bundle<
   Answer<"readActionPlan">,
   { readonly option: Bundle<Told, StartReads & Named>; readonly own: Answer<"ownProjects"> }
@@ -89,18 +95,47 @@ export type OptionView = Pick<ScreenView<object, OptionMemory>, "me" | "memory" 
 };
 const missing = (key: Phrase): Missing => ({ missing: key });
 
-const restsOf = (told: Told, more?: { readonly [K in keyof Named]: Reading<Named[K]> }): readonly Rest[] =>
+type Known = { readonly [K in keyof Named]: Reading<Named[K]> };
+/** What something the option rests on is called, or nothing where that isn't read: a determination by the office whose act
+ *  it judges. */
+function nameIn(more: Known, kind: Rest["kind"], id: string): string {
+  switch (kind) {
+    case "question":
+      return valueOf(maybe(more[`question:${id}`]))?.words ?? "";
+    case "document": {
+      const held = valueOf(maybe(more[`document:${id}`]));
+      return held?.name?.trim() || held?.address || held?.uncaptured || "";
+    }
+    case "determination": {
+      const told = valueOf(maybe(more[`determination:${id}`]));
+      const office = String(told?.given.determination.act.office);
+      return valueOf(told?.more.labels)?.find((one) => String(one.id) === office)?.label ?? "";
+    }
+    case "success":
+      return valueOf(maybe(more[`success:${id}`]))?.success.says.words ?? "";
+  }
+}
+const restsOf = (told: Told): readonly Rest[] =>
   told.states.rests.map(({ on, as }) => {
     const [kind, id] = Object.entries(on)[0] as [Rest["kind"], string];
-    const name = kind === "question" ? (valueOf(maybe(more?.[`question:${id}`]))?.words ?? "") : "";
-    return { kind, id: String(id), name, as };
+    return { kind, id: String(id), name: "", as };
   });
+const REST_ASKS = {
+  question: (question: string) => look(OPS.readQuestion, { question }),
+  document: (document: string) => look(OPS.heldDocument, { document }),
+  determination: (determination: string) =>
+    bundled(look(OPS.readDetermination, { determination }), (told) => ({
+      labels: look(OPS.labelsOf, { ids: [String(told.determination.act.office)] }),
+    })),
+  success: (success: string) => look(OPS.readSuccess, { success }),
+};
 /** What the action states so far: what the option gives, with what the member said in its place. */
-const keptOf = (told: Told, start: Partial<Kept>, more?: Parameters<typeof restsOf>[1]): Kept => ({
-  ...EMPTY,
-  rests: restsOf(told, more),
-  ...start,
-});
+function keptOf(told: Told, start: Partial<Kept>, more?: Known): Kept {
+  const kept = { ...EMPTY, rests: restsOf(told), ...start };
+  return more === undefined
+    ? kept
+    : { ...kept, rests: kept.rests.map((one) => ({ ...one, name: one.name || nameIn(more, one.kind, one.id) })) };
+}
 /** Whom it speaks to, as the option has it, while the member chose nobody else. */
 const optionsTo = ({ states }: Told, { whom }: Partial<Kept>): To | null => (whom === undefined ? states.to : null);
 
@@ -121,11 +156,7 @@ export function askOption(
       return {
         ...asksOfStart({ subject: project, within: null, secret: null }, kept, me, null, now, optionsTo(told, start)),
         ...(named.length > 0 && { labels: look(OPS.labelsOf, { ids: named }) }),
-        ...Object.fromEntries(
-          kept.rests
-            .filter(({ kind }) => kind === "question")
-            .map(({ id }) => [`question:${id}`, look(OPS.readQuestion, { question: id })]),
-        ),
+        ...Object.fromEntries(kept.rests.map(({ kind, id }) => [`${kind}:${id}`, REST_ASKS[kind](id)])),
       } as { readonly [K in keyof (StartReads & Named)]: Ask<(StartReads & Named)[K]> };
     }),
   })) as Ask<OptionRead>;

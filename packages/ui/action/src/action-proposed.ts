@@ -24,6 +24,7 @@ import {
 import { entriesOf, entryInLine, questionNamed } from "./action-letters.ts";
 import { asksForRecords } from "./action-recording.ts";
 import { type Action, type ActionView, mayHere, PROPOSALS_ASKED, type Proposal } from "./action-seen.ts";
+import { takingChanged } from "./action-taking.ts";
 import { dayTold, startSaid } from "./due.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -94,7 +95,13 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
   const labels = maybe(valueOf(view.readings.proposals)?.more.labels);
   switch (given.propose) {
     case "laws":
-      return together(list(given.laws.map((one) => ofLaw(action, one))), written(given.why));
+      return together(
+        list(given.laws.map((one) => ofLaw(action, one))),
+        ...action.laws
+          .filter(({ law }) => !given.laws.some((one) => "law" in one && one.law === String(law)))
+          .map(({ citation }) => paragraph(wordsOf(citation), space, said("screen.action.law-goes"))),
+        written(given.why),
+      );
     case "tier":
       return together(tierSaid(given.tier), written(given.why));
     case "seeks":
@@ -137,9 +144,10 @@ function whole(view: ActionView, action: Action, given: Proposal["proposal"]): V
   }
 }
 
-/** One proposal, with taking it up as it stands and setting it aside. */
+/** One proposal, with taking it up as it stands or with changes, and setting it aside. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-function proposal(view: ActionView, action: Action, { proposal: given, id, by, machine, at }: Proposal): View {
+function proposal(view: ActionView, action: Action, one: Proposal): View {
+  const { proposal: given, id, by, machine, at } = one;
   const key = String(id);
   const { court } = view.readings;
   const taking = courtBefore(court, OPS.acceptForAction.name);
@@ -164,6 +172,7 @@ function proposal(view: ActionView, action: Action, { proposal: given, id, by, m
               ...taking.after,
             }),
           ),
+          fold(`changed-${key}`, "screen.action.taking", takingChanged(view, action, one, needsReason)),
           fold(
             `aside-${key}`,
             "screen.action.set-aside",

@@ -13,6 +13,7 @@ import {
   loading,
   look,
   type Missing,
+  machineWork,
   moment,
   type Phrase,
   press,
@@ -102,6 +103,11 @@ export function whenDay(
       };
 }
 
+/** The day of an instant at the team's place; by UTC while the team has stated no zone, or while that isn't read. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export const dayAt = (at: string | number, zone: string | null | undefined): string =>
+  new Date(at).toLocaleDateString("en-CA", { timeZone: zone ?? "UTC" });
+
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */
 export const joined = (all: readonly (View | null)[], by = ", "): View => {
@@ -126,6 +132,16 @@ export const wordedOrNone = (words: string) => (words.trim() === "" ? null : wor
 /** Words a member wrote on an action, or that they were removed for good. */
 // canon:2fvj3r — Expunging
 export const wordsOf = ({ words }: Pick<Written, "words">): View => (words === null ? expunged : written(words));
+
+/** What says that words began as the assistant's draft, or `null` where they didn't. */
+export const draftWord = ({ drafted }: Pick<Written, "drafted">): Phrase | null =>
+  drafted === null ? null : drafted.edited ? "screen.send.machine-edited" : "screen.send.machine-draft";
+/** What is drawn of such words, marked as the assistant's where they began as its draft. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function asDrafted(words: Pick<Written, "drafted">, body: View): View {
+  const mark = draftWord(words);
+  return mark === null ? body : machineWork(said(mark), body);
+}
 
 // ---- pages of a list ----
 

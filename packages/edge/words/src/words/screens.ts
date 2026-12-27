@@ -7058,6 +7058,10 @@ export const SCREEN_WORDS = {
     en: "The bias it is read through, declared so that a reader can allow for it, and what it works toward in the long run.",
   },
   "screen.project.own-date": { en: "The project's own date" },
+  "screen.project.own-vote": { en: "Ask to stop being an owner, and stay" },
+  "screen.project.own-vote-says": {
+    en: "You can stop being an owner and stay in the project. You stay an owner until more than half of all owners have voted for it, your own vote counted.",
+  },
   "screen.project.owner-agreed": { en: "Agreed:" },
   "screen.project.owner-again": { en: "That is enough. It takes effect once one of these does the same again:" },
   "screen.project.owner-awaits": { en: "Still to act:" },
@@ -9695,6 +9699,7 @@ export const SCREEN_WORDS = {
   "screen.action.law-first": {
     en: "This action names no law yet. Add the law that states the day to it first.",
   },
+  "screen.action.law-goes": { en: "(it would come off)" },
   "screen.action.law-gone": { en: "A law that is no longer on this action" },
   "screen.action.law-needed": { en: "Choose which of the action's laws sets this date first." },
   "screen.action.law-propose": { en: "Propose another law" },
@@ -9704,14 +9709,14 @@ export const SCREEN_WORDS = {
   "screen.action.law-stays": { en: "(it stays)" },
   "screen.action.law-why": { en: "Why it governs this" },
   "screen.action.law-why-needed": { en: "Say why it governs this first." },
-  "screen.action.laws-all": { en: "The laws it goes under" },
   "screen.action.laws-by-hand": { en: "To add one that isn't listed, write it here:" },
   "screen.action.laws-change": { en: "Change the laws" },
-  "screen.action.laws-help": { en: "Untick one to take it off. One that a date here cites can't be taken off." },
+  "screen.action.laws-help": { en: "Tick one to take it off. One that a date here cites can't be taken off." },
   "screen.action.laws-means": {
     en: "The laws this action is made under. They say what the office must do and by when. Every one that applies is named.",
   },
   "screen.action.laws-none": { en: "No law is on this action yet." },
+  "screen.action.laws-off": { en: "Take off" },
   "screen.action.lay-out": { en: "Set it out by claim" },
   "screen.action.lay-out-again": { en: "What you say here takes the place of how it was set out before." },
   "screen.action.lay-out-how": { en: "What the reply says of it" },
@@ -9795,6 +9800,14 @@ export const SCREEN_WORDS = {
   "screen.action.own-date-says": {
     en: "A date that nothing stands behind is a deadline somebody made up, so every date says where it comes from.",
   },
+  "screen.action.part-anew": { en: "Begin again" },
+  "screen.action.part-anew-means": {
+    en: "Shows this part as it stands now. What you changed here and didn't record is left.",
+  },
+  "screen.action.part-stale": {
+    en: "Somebody changed this part after you began. Begin again, so that their change isn't lost.",
+  },
+  "screen.action.part-stale-first": { en: "Begin again first, since somebody changed this part." },
   "screen.action.part-unread": {
     en: "Whether you take part in this project could not be read just now, so nothing can be done here yet.",
   },
@@ -9994,6 +10007,15 @@ export const SCREEN_WORDS = {
   "screen.action.state-date": { en: "Add this date" },
   "screen.action.state-proposed": { en: "Put this date on the action" },
   "screen.action.take-up": { en: "Take it up again" },
+  "screen.action.taking": { en: "Change it before taking it up" },
+  "screen.action.taking-as-is": { en: "As it is proposed" },
+  "screen.action.taking-bears": { en: "How the reply bears on it" },
+  "screen.action.taking-day": { en: "Another day" },
+  "screen.action.taking-day-help": { en: "Leave it empty to keep the day that is proposed." },
+  "screen.action.taking-owed": { en: "Whose date it is" },
+  "screen.action.taking-stay": { en: "What stays of the proposal" },
+  "screen.action.taking-take": { en: "Take it up with these changes" },
+  "screen.action.taking-why": { en: "Why" },
   "screen.action.their-move": { en: "Their move" },
   "screen.action.threat-says": {
     en: "A legal threat was made. Your team may have to keep everything it touches. A litigation hold does that.",
@@ -10090,6 +10112,7 @@ export const SCREEN_WORDS = {
   "screen.actions.none-in-project": { en: "This project has started no action that you can see." },
   "screen.actions.none-such": { en: "None of the actions you can see is like that." },
   "screen.actions.open-action": { en: "Open the action" },
+  "screen.actions.open-hold": { en: "Open Litigation hold" },
   "screen.actions.open-text": { en: "Read what you approved" },
   "screen.actions.part-withheld": { en: "Part of it is kept back from you" },
   "screen.actions.passed-many": {
@@ -10934,11 +10957,15 @@ export const SCREEN_WORDS = {
     en: "Something this version draws on has changed since it was put together. Prepare the next version to have it as it stands now.",
   },
   "screen.brief-counsel.moved-short": { en: "Something changed since" },
+  "screen.brief-counsel.name-unread": { en: "its name could not be read just now" },
   "screen.brief-counsel.never": {
     en: "What your team's record holds, as it stands, for a lawyer to read. A packet is never published, filed or sent from here.",
     protected: true,
   },
   "screen.brief-counsel.next": { en: "Write the next version" },
+  "screen.brief-counsel.next-kept": {
+    en: "The next version you are writing is kept while you read this one. Go back to the latest version to go on with it.",
+  },
   "screen.brief-counsel.next-leave": { en: "Leave the next version" },
   "screen.brief-counsel.next-leave-means": {
     en: "Closes these fields without keeping what you changed. Every version there is stays as it was.",
@@ -11052,6 +11079,7 @@ export const SCREEN_WORDS = {
   "screen.brief-counsel.we-did": { en: "What your team did" },
   "screen.brief-counsel.who-for": { en: "Who it is for" },
   "screen.brief-counsel.why": { en: "Why it was put together" },
+  "screen.brief-counsel.words-unread": { en: "what it says could not be read just now" },
 
   // Litigation hold and Hold notice (`ui/action`).
   "screen.hold.a-case": { en: "A case" },

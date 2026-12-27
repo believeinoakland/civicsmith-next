@@ -3,7 +3,15 @@
 
 import type { LawKept } from "@civicsmith/slice-action";
 import { type Ask, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
-import { askHeld, askSubjects, type Looking, type Named, type Passage } from "./choosing.ts";
+import {
+  askHeld,
+  askHolder,
+  askSubjects,
+  type HolderRead,
+  type Looking,
+  type Named,
+  type Passage,
+} from "./choosing.ts";
 import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { type Bundle, bundled, labelledEach, mayAct, pageAt, type Turned } from "./parts.ts";
@@ -35,7 +43,8 @@ export type Letters = Bundle<
 >;
 type ForPlans<T> = Bundle<T, { readonly [plan: `plan:${string}`]: Answer<"readActionPlan"> }>;
 
-export type Invited = Bundle<Answer<"ownProjects">, { readonly [project: string]: Answer<"projectActions"> }>;
+type Outlined = { readonly given: Answer<"projectActions">; readonly each: readonly Reading<Labels>[] };
+export type Invited = Bundle<Answer<"ownProjects">, { readonly [project: string]: Outlined }>;
 export type Reads = {
   readonly whole: Whole;
   readonly own: Answer<"ownProjects">;
@@ -51,7 +60,7 @@ export type Reads = {
   readonly subjects?: Answer<"subjectsNamed">;
   readonly held?: Answer<"search">;
   readonly office?: Answer<"officesAsHeld">;
-  readonly holder?: { readonly given: Answer<"holderAt">; readonly each: readonly Reading<Labels>[] };
+  readonly holder?: HolderRead;
   readonly suggested?: { readonly given: Answer<"suggestOffices">; readonly each: readonly Reading<Labels>[] };
   /** What the project has that an action can rest on, while that is being changed. */
   readonly determined?: { readonly given: Answer<"determinations">; readonly each: readonly Reading<Labels>[] };
@@ -88,8 +97,13 @@ export type Memory = {
   readonly saidBy: "" | "addressee" | "other" | "undetermined";
   readonly other: Named | null;
   readonly came: "" | "to_us" | "found_elsewhere";
-  readonly fee: boolean;
+  /** Whether a reply asks a fee, once the member has said. */
+  readonly fee: "" | "no" | "yes";
+  /** The part that is being changed; how it stood as its form began; and how many of these forms were begun, which tells
+   *  the fields of one from those of another. */
   readonly part: Part | "";
+  readonly began: string;
+  readonly forms: number;
   readonly offices: readonly Named[];
   readonly partners: readonly (Named & { readonly role: string })[];
   readonly settled: string;
@@ -116,8 +130,9 @@ export type Memory = {
   readonly claimGround: string;
 };
 export const EMPTY: Memory = {
-  ...{ lettersOn: [], open: null, recording: "", recorded: null, saidBy: "", other: null, came: "", fee: false },
-  ...{ holding: { of: "", by: "", document: null }, part: "", offices: [], partners: [], settled: "", moving: "" },
+  ...{ lettersOn: [], open: null, recording: "", recorded: null, saidBy: "", other: null, came: "", fee: "" },
+  ...{ holding: { of: "", by: "", document: null }, part: "", offices: [], partners: [] },
+  ...{ began: "", forms: 0, settled: "", moving: "" },
   ...{ naming: null, asked: null, eventsOf: null, routes: null, historyOn: null, file: null, ground: null },
   ...{ removing: null, whom: "", to: null, about: null, looking: null, texts: {}, rests: [], basis: "", cites: null },
   ...{ claimGround: "", restsIn: null },
@@ -206,10 +221,14 @@ export const lettersAround = ({ items }: Answer<"correspondence">) => {
   );
   return Object.assign({}, labelled(others), ...documents.map(documentAsk));
 };
+/** Whom an action in the short form speaks to, by the registry's id, or `null` where it is nobody of the registry. */
+export const outlinedTo = (to: Answer<"projectActions">["items"][number]["to"]): string | null =>
+  "office" in to ? String(to.office) : "of" in to ? String(to.of) : null;
 const plansNamed = (ids: readonly unknown[]) =>
   Object.fromEntries(ids.map((id) => [`plan:${id}`, look(OPS.readActionPlan, { plan: String(id) })]));
 
-/** The short form of the actions of each project that the reader is invited to and has not joined. */
+/** The short form of the actions of each project that the reader is invited to and has not joined, with what those they
+ *  speak to are called. */
 export const askInvited = (): Ask<Invited> =>
   bundled(look(OPS.ownProjects, {}), (all) =>
     Object.fromEntries(
@@ -217,7 +236,9 @@ export const askInvited = (): Ask<Invited> =>
         .filter(({ position }) => position === "invited")
         .map(({ project }) => [
           String(project),
-          look(OPS.projectActions, { project: String(project), after: null, limit: PAGE }),
+          labelledEach(look(OPS.projectActions, { project: String(project), after: null, limit: PAGE }), ({ items }) =>
+            items.flatMap(({ to }) => outlinedTo(to) ?? []),
+          ),
         ]),
     ),
   );
@@ -275,10 +296,7 @@ export function asks(
     }),
     ...(office !== null && {
       office: look(OPS.officesAsHeld, { offices: [office.id] }),
-      holder: labelledEach(
-        look(OPS.holderAt, { office: office.id, at: new Date(now()).toISOString().slice(0, 10) }),
-        ({ holder }) => (holder === null ? [] : [String(holder)]),
-      ),
+      holder: askHolder(office.id, now),
     }),
     ...(memory.restsIn !== null && {
       determined: labelledEach(

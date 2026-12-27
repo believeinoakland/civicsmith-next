@@ -313,7 +313,7 @@ function receiving(view: ActionView, entry: string): View {
   );
 }
 
-const BEARINGS: readonly Bearing[] = ["new_evidence", "disputed_without_evidence", "not_addressed"];
+export const BEARINGS: readonly Bearing[] = ["new_evidence", "disputed_without_evidence", "not_addressed"];
 /** Laying a reply to a request for comment out against each claim it was asked about. */
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 function layingOut(view: ActionView, action: Action, { entry, claims }: Entry): View {

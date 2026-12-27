@@ -275,9 +275,32 @@ const takenOutRow = (
     says: reason === null ? layout("small", said("screen.themes.taken-out-no-reason")) : written(reason),
   });
 
+/** That a placement went from it with a passage that was removed from a letter: a line for each letter, which leads to it. */
+// canon:tnxf4b — The removal of cited material is never silent
+const removedSaid = ({ liking }: ThemesView, removed: One["removed"]): View | null =>
+  removed.length === 0
+    ? null
+    : layout(
+        "note",
+        ...removed.map(({ document, on }) =>
+          link(
+            `/app/document/${encodeURIComponent(document)}`,
+            said({
+              key: "screen.subject.removed-from-letter",
+              values: {
+                day: new Intl.DateTimeFormat(liking.language, { dateStyle: "long", timeZone: "UTC" }).format(
+                  Date.parse(on),
+                ),
+              },
+            }),
+          ),
+        ),
+      );
+
 const oneTheme = (view: ThemesView): View =>
-  state(asked(view.readings.one), ({ given: { theme, members, hunches, truncated, takenOut }, each: documents }) =>
-    together(
+  state(asked(view.readings.one), ({ given: read, each: documents }) => {
+    const { theme, members, hunches, truncated, takenOut, removed } = read;
+    return together(
       heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
       layout("small", declaredBy(theme)),
       layout("note", said("screen.themes.gathers"), space, said("screen.themes.never")),
@@ -311,9 +334,10 @@ const oneTheme = (view: ThemesView): View =>
             ),
             { means: "screen.themes.taken-out-means" },
           ),
+      removedSaid(view, removed),
       layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
-    ),
-  );
+    );
+  });
 
 // canon:s58h2s — Themes
 export const themes: Screen<Reads, Memory> = {

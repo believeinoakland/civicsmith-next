@@ -150,6 +150,15 @@ test("an owner who stands down is first told that they leave, and what is left; 
   assert.ok(!shown({ who: invited }, { position: "invited", me: ADMIN }).says("screen.project.leave-weigh"));
 });
 
+// canon:1yhsmv — Removing ownership leaves the person a participant
+test("an owner beside another can ask to stop being one and stay, and the last one can't", () => {
+  const seen = (...others: readonly string[]) =>
+    shown({ who: who(["ana", ...others].map((one) => [one, true] as const)) }, { position: "owner" });
+  const two = seen("dev");
+  assert.ok(two.says("screen.project.own-vote-says") && two.says("screen.project.stand-down-weigh"));
+  assert.ok(!seen().says("screen.project.own-vote-says") && !seen().acts.includes("vote_owner_removal"));
+});
+
 // canon:r8gy5z — Only an owner removes a participant
 test("a member who owns nothing is offered nothing about another", () => {
   const { acts } = shown({ who: three });
