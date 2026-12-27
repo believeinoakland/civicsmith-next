@@ -18,6 +18,7 @@ A published case can now say, for each rule set beside an act, what the evidence
 10. No version of the format, the checks or the method moves: no case is signed yet.
 
 11. Where there is a list for a rule's very words, a case says so when it isn't known to be for this office (`other_body`), or when the citation given doesn't lead to it (`other_citation`): both tell of the rule and not of the evidence.
+12. Where an earlier edition stated another outcome of the same rule and act, the page says so beside the rule, "In edition 1 this read: not followed." (`before`, held to the editions by `readBefore`); where the new one states none, it says nothing. This builds the recommended answer to the open question `qk0wcfwf2`. *Tradeoff:* a team that adds one document may have to print that Civicsmith said otherwise before.
 
 **Tests:** a document that can't be shown leaves no trace, in the form, its words, its counts or its order; the same evidence gives the same bytes in whatever order and by however many it was laid; the sentences of the five outcomes; the forms refused; and what a finding is held to be against an office by.
 

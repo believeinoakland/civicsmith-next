@@ -10,17 +10,10 @@ Branch claude/br-6 (worktree /home/user/br-6), on claude/br-4b at 03264f46. No p
 - Asks of 3b-1 and 3b-3: §12 of the page (what the marks hold).
 - Three canon wordings that need a fold: end of §11 (`fp4kz9`, `vby91z`, `4v8k5m`).
 
-## For Bob (not raised; the coordinator raises it), on `kjhgd2`
-**When a new edition of a case says something else about a rule than the last one did, should the page itself say so?**
-
-*Context.* Every edition after the first opens with the team's own words on what changed and why. Civicsmith states whether a rule was followed. *Example:* edition 1 says "The rule was not followed." Then the council's minutes turn up, and edition 2 says "The rule was followed." The team writes: "We added new documents." Whoever read edition 1 isn't told that the main point turned round.
-
-1. **Civicsmith says it (recommended), where both editions state an outcome:** beside the rule, "In edition 1 this read: not followed." *Cost:* one more field and one fixed sentence in the form of a case; a team can't leave it to its own words.
-2. **Only the owner is told, before signing.** *Cost:* a reader learns it only by comparing the two editions.
-3. **Civicsmith says it also where the new edition states no outcome.** *Cost:* the city learns that something came which can't be published, and that may point to a source.
-
-*Meanwhile built:* option 2 (`rule_reads_otherwise`). *To add option 1:* a field of `CaseRule` and a fixed word in `slice/case-document`, one check in `slice/case-judging`, before a first case is signed. Recommended because the change is Civicsmith's own statement, so it shouldn't depend on what the team chooses to mention.
-
-## Not looked at
-- Whether `nbaa98nsp` is met by `readyEvidence` already: read in its contract alone.
-- `slice/case-evidence` on pull request 1014: its newest text wasn't compared.
+## After the blind reading (27 December)
+- Mended in place and pushed. The question on `kjhgd2` is raised (q1.md); option 1 is written in §13 of the page.
+- For the lander of claude/br-4: §13, "For `claude/br-4`". For the lander of claude/br-4b: the last two rows of §13's table (comments and specification alone).
+- For claude/br-3b: §12, first three points (what `AnswersMark` must hold; `normStatement` and the lines of an office).
+- For 8c (claude/br-8): `states` of `OutwardActsReader`, §6 and §12.
+- Folds: for-arch.md, not sent.
+- Not checked: nothing was compiled. Whether `nbaa98nsp` is met by `readyEvidence` already.
