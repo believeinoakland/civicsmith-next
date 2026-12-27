@@ -556,6 +556,8 @@ export const ITEMS = {
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
       breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+      statement_moved:
+        "An action carries a statement of Civicsmith's, and what the evidence shows has changed since. Take the statement as it is now, or take it off.",
     },
   },
   escalation_stage_proposed: {

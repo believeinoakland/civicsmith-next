@@ -26,7 +26,8 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type * as C from "../contract.ts";
 import { SECTIONS, TYPE_NAME, VERSION } from "./declare.ts";
 import { answeredBy, ended } from "./fold.ts";
-import { type HeldAction, lettersOf } from "./held.ts";
+import { type HeldAction, heldAction, lettersOf, restsHeld } from "./held.ts";
+import { tellsOfBreach } from "./judged.ts";
 import type { Slot } from "./parts.ts";
 import type { State } from "./state.ts";
 import { COPIED } from "./tables.ts";
@@ -79,7 +80,7 @@ function edgesOf(state: State, held: HeldAction): readonly Edge[] {
   const { edges } = state;
   if (edges === null) throw new TypeError("action-keeping: written before it started");
   const status = "confirmed";
-  const rests = (held.part("rests")?.value ?? []).map(({ on, as }) => ({
+  const rests = restsHeld(held).map(({ on, as }) => ({
     ...({ kind: edges.action_basis, target: Object.values(on)[0] ?? "", status, note: as } as const),
   }));
   const standing = lettersOf(held);
@@ -205,8 +206,11 @@ const contentOf = ({ edges, fields, body }: BundleView): JsonValue =>
     body: body.trim(),
   }) as unknown as JsonValue;
 
-/** No action that claims a breach is held without a ground, a determination it rests on or an override, or to anyone but
- *  an office. A determination that fell since is a ground still: `claimStands` tells that it carries nothing. */
+/** No action that claims a breach is held without a ground, a determination it rests on or an override; and neither one
+ *  that does, nor one that carries Civicsmith's statement of one, to anyone but an office. A determination that fell since
+ *  is a ground still: `claimStands` tells that it carries nothing. That a statement tells of a breach is read from the
+ *  action's own rows: the bundle says nothing of it, since whoever sees the action reads that. */
+// canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 export const claimCheck = (state: State): CheckSpec<"breach_ungrounded" | "breach_not_to_office"> => ({
   name: "breach_claimed",
@@ -215,8 +219,10 @@ export const claimCheck = (state: State): CheckSpec<"breach_ungrounded" | "breac
   scopes: ["meaning"],
   readsAcross: [],
   codes: ["breach_ungrounded", "breach_not_to_office"],
-  judge: ({ fields, edges }) => {
-    if (fields.claims_breach !== true) return [];
+  judge: ({ id, fields, edges }) => {
+    const claims = fields.claims_breach === true;
+    const held = claims ? null : heldAction(state, id);
+    if (!claims && (held === null || !tellsOfBreach(held))) return [];
     const rested = edges.some(
       ({ kind, target, note }) =>
         kind === state.edges?.action_basis && note === "rests_on" && target.startsWith("DETR-"),
@@ -224,7 +230,7 @@ export const claimCheck = (state: State): CheckSpec<"breach_ungrounded" | "breac
     const found = (code: "breach_ungrounded" | "breach_not_to_office") =>
       ({ code, severity: "error", path: null }) as const;
     return [
-      ...(rested || fields.overridden === true ? [] : [found("breach_ungrounded")]),
+      ...(!claims || rested || fields.overridden === true ? [] : [found("breach_ungrounded")]),
       ...(fields.addressed === "office" ? [] : [found("breach_not_to_office")]),
     ];
   },

@@ -1112,8 +1112,8 @@ export const REFUSALS = {
     "Open the entry named here.",
   ],
   breach_needs_office: [
-    "An action that says a rule was broken goes to an office.",
-    "Choose the office, or say that this action claims no such thing.",
+    "This action stays with an office: it says that a rule was broken, or something of it is withheld from you.",
+    "Choose an office, or take off what says so. Where something is withheld from you, somebody who sees all of it can choose somebody else.",
   ],
   law_cited: [
     "A date of this action rests on that law, or it can't be told yet whether one does, so the law stays on the list.",
@@ -1135,6 +1135,14 @@ export const REFUSALS = {
   promise_unknown: [
     "There is no such promise on an action you can see, or it was ended.",
     "Open the action to see what was promised.",
+  ],
+  statement_unknown: [
+    "The determination names no such rule that you can see.",
+    "Open the determination and choose one of its rules.",
+  ],
+  no_statement: [
+    "There is no statement of Civicsmith's to put here now.",
+    "Send the facts and what you ask for without it, or see on the determination's page what is missing.",
   ],
   breach_ungrounded: [
     "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
