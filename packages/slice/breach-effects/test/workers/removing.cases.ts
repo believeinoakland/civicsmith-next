@@ -1,4 +1,4 @@
-// Removing for good what may not be held: the words of every act, a person named as harmed, and what a comparison says;
+// Removing for good what may not be held: the words of every act, and a person named as harmed;
 // what stays in its place; who may; and what a litigation hold does.
 import assert from "node:assert/strict";
 import {
@@ -14,7 +14,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { consequencesOf, linkCure, stateAddressed } from "../../contract.ts";
+import { BREACH_EFFECTS_PACKAGE, consequencesOf, linkCure, stateAddressed } from "../../contract.ts";
 import { begun, day, determined, entity, event, partOf, recorded, revised, seenBy, stating } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
 
@@ -30,11 +30,11 @@ const asking = (
 ) => ({ what, ground, reason }) as never;
 const expunge = (w: World, what: readonly Named[], ground?: Ground, who: Who = "ann", reason?: string) =>
   w.refused(who, expungeFromDeterminations, asking(what, ground, reason));
-/** Where the secret stands: in this package's tables, and in the record's, whose bundles hold what a search reads. */
-const kept = (w: World) => [
-  ...w.keeps(DETERMINATIONS_PACKAGE, SECRET),
-  ...w.keeps({ name: "@civicsmith/kernel-record" } as never, SECRET),
-];
+/** The tables of this package and of `slice/determinations` in which a text stands. */
+const ours = (w: World, text: string) =>
+  [DETERMINATIONS_PACKAGE, BREACH_EFFECTS_PACKAGE].flatMap((of) => w.keeps(of, text));
+/** Where the secret stands: in the tables of both, and in the record's, whose bundles hold what a search reads. */
+const kept = (w: World) => [...ours(w, SECRET), ...w.keeps({ name: "@civicsmith/kernel-record" } as never, SECRET)];
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -102,7 +102,7 @@ export const Cases = casesObject({
       cure.why?.act,
       "each" in part.measure ? part.measure.each.act : undefined,
     ].map((act) => ({ act: act ?? "" }));
-    assert.equal(kept(w).length, 2);
+    assert.equal(kept(w).length, 3);
     await w.done("bo", expungeFromDeterminations, asking(acts));
 
     assert.deepEqual(kept(w), []);
@@ -115,8 +115,8 @@ export const Cases = casesObject({
     const { parts } = await w.done("ann", consequencesOf, { determination: id });
     assert.deepEqual(parts[0]?.affected, { is: "person", entity: null, namedIn: null, gone: "expunged" });
     assert.deepEqual(parts[1]?.affected, { ...other.affected, says: gone(other.affected.says) });
-    assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, person), []);
-    assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, namedIn.address), []);
+    assert.deepEqual(ours(w, person), []);
+    assert.deepEqual(ours(w, namedIn.address), []);
     assert.equal(parts[0]?.by, "ann");
     const changes = determinationsChangedAfter(determinationsOf(w), null, 500).changes.filter(
       ({ did }) => did === "expunged" || did === "cause_expunged",

@@ -5126,9 +5126,6 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
-      '@civicsmith/slice-case-judging':
-        specifier: workspace:*
-        version: link:../case-judging
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation
@@ -5180,9 +5177,6 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
-      '@civicsmith/world-imported':
-        specifier: workspace:*
-        version: link:../../../tools/world-imported
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../../../tools/world-stances
