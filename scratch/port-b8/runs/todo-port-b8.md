@@ -84,3 +84,4 @@
 - runs-read DONE 1b2e47c3a: 1100 READY, landing n9j6hn2zq,nj55g00nr
 - J2 DONE sm-b8-aide 5a7f7bfab; flaw raised on slice/answer-check checkProposed; branch HANDED to #9. Left to me: 1100, 1097, last handover
 - 1100 MERGED
+- 1097 failed ci: a storage timeout in slice/counsel-packets' tests (apart lacking); mended there, pushed
