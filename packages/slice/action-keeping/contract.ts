@@ -336,8 +336,8 @@ export type AsWritten<T> = T extends Written
 // ---- what an action says ----
 
 /** The same as it is read, with whoever holds the office on the day asked, `null` where the record names nobody or the
- *  call may not see it; and as `holderRemoved` what the call is told went of who held it, with a passage of a letter
- *  removed since, and the day (`HolderAt` of `substrate/organisations`), so that whoever is named holds it by what is
+ *  call may not see it; and as `holderRemoved` what the call is told went of who held it, with a passage of a letter,
+ *  or a document, removed since, and the day (`HolderAt` of `substrate/organisations`), so that whoever is named holds it by what is
  *  left. It is empty for anybody else, and no action keeps it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name

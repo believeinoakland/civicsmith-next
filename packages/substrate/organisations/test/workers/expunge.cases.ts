@@ -493,6 +493,32 @@ export const Cases = casesObject({
       assert.deepEqual(await told(), [0, whole, null, whole]);
     },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  "who holds an office is told by a line recorded after one went with a letter's file, though the letter itself goes later":
+    async (s) => {
+      const w = await world(s);
+      const [letter, gone] = [document(w), document(w)];
+      const { pat, office } = await post(w, { basis: { passage: onPage(letter) } });
+      const told = async () => {
+        const lines = { kinds: null, direction: "both", withdrawn: false, after: null, limit: 9 };
+        const of = await looked(w, linesOf, { entity: pat, ...lines });
+        const { holder, removed } = await looked<unknown, HolderAt, string>(w, holderAt, { office, at: "2024-06-01" });
+        return [of.removed.map((one) => one.went), holder, removed.map((one) => one.went)];
+      };
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      w.clock.advance(86_400_000);
+      await w.givesWay(letter, gone);
+      assert.deepEqual(await told(), [["passage"], null, ["passage"]]);
+      w.clock.advance(1000);
+      await line(w, pat, office, { basis: { passage: onPage(document(w)) } });
+      assert.deepEqual(await told(), [["passage"], pat, []]);
+      w.clock.advance(86_400_000);
+      await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+      assert.deepEqual(await told(), [["document"], pat, []]);
+      await fireOnce(w);
+      assert.deepEqual(await told(), [["document"], pat, []]);
+    },
+
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a purge of a line's document brings back no mark of the lines above a body": async (s) => {
     const w = await world(s);

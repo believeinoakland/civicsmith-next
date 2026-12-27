@@ -22,5 +22,31 @@ Stands on [`b5-two.md`](b5-two.md), [`b5-lastnotes.md`](b5-lastnotes.md) and [`b
 - `substrate/entities` * -> none: comments.
 - `substrate/judgments` * -> none: comments.
 - `substrate/obligations` * -> none: comments.
+- `kernel/dimension` * -> none: comments.
+- `substrate/interest-checks` * -> none: comments.
+- `substrate/law` * -> none: comments.
+- `substrate/norm-binding` * -> none: comments.
+- `substrate/organisations` * -> none: comments.
+- `substrate/policies` * -> none: comments.
+- `substrate/standards` * -> none: comments.
+- `substrate/ties` * -> none: comments.
+- `substrate/time` * -> none: comments, which now tell of a document that is gone too.
+- `substrate/traverse` * -> none: comments.
+- `slice/action` * -> none: comments.
+- `slice/action-dates` * -> none: comments.
+- `slice/action-keeping` * -> none: comments.
+- `slice/case-check-forms` * -> none: comments.
+- `slice/case-checks` * -> none: comments.
+- `slice/case-evidence` * -> none: comments.
+- `slice/content` * -> none: comments.
+- `slice/determinations` * -> none: comments.
+- `slice/escalation` * -> none: comments.
+- `slice/following` * -> none: comments.
+- `slice/projects` * -> none: comments.
+- `slice/question-reading` * -> none: comments.
+- `slice/reevaluation` * -> none: comments.
+- `slice/success-records` * -> none: comments.
+- `slice/understanding` * -> none: comments.
+- `slice/watches` * -> none: comments.
 - `slice/contradiction` * -> none: `removed` of `SideMarks` tells of more in the shape it had, and the two screens that draw marks draw it here.
 - `ui/shell` `RemovedFrom`, `removedSaid` -> none: every screen hands on the note as it was given, which has `went` already.

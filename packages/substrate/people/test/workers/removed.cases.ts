@@ -473,9 +473,10 @@ export const Cases = casesObject({
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-  "a claim that only a line read in a letter corroborated is told of on both its records as the line goes, before the run and after":
+  "a claim that only a line read in a letter corroborated is told of on both its records as the line goes, before the run and after, the letter expunged itself too":
     async (s) => {
-      const w = await world(s);
+      const standing = { now: false };
+      const w = await world(s, { holds: async () => standing.now });
       const [letter, confidence, other] = [document(w), document(w), document(w)];
       const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
       const office = await entity(w, "office", "Town Clerk");
@@ -498,7 +499,18 @@ export const Cases = casesObject({
         [0, letter],
       ];
       assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [went, [[0], [0]]]);
+      // A hold keeps what went with the file, and the letter is expunged on a ground that none stops.
+      standing.now = true;
       await fire(w.scheduler);
+      await expungeDocument(w, letter, UNLAWFUL);
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [went, [[0], [0]]]);
+      await fire(w.scheduler);
+      // As organisations lets go of the line in its own run, keeping nothing of one read in a file that gave way.
+      const lines = s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%organisations%line'")
+        .toArray();
+      assert.equal(lines.length, 1);
+      s.storage.sql.exec(`DELETE FROM "${lines[0]?.name}" WHERE id = ?`, a);
       assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [went, [[0], [0]]]);
     },
 

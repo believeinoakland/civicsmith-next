@@ -211,7 +211,7 @@ export type MeetingUntold =
  *  that they watch. Meetings are counted as the whole team sees them, so none known to one project alone moves a look
  *  that others can read. The next meeting is worked out at each reading, while the looks move once a day.
  *
- *  `removed` says that something read in a letter, from which meetings of the body were expected, was removed since, and
+ *  `removed` says that something read in a document, from which meetings of the body were expected, was removed since, and
  *  the day, so that a meeting may be missing here. It is what `expectedMeetings` of `substrate/calendar` answers in the
  *  caller's own sight, handed on as it is, and empty for whoever it tells nothing: for them the rest reads as though
  *  that had never been held. */

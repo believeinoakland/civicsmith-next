@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, expungedAt, expungedSeen } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { factOf } from "@civicsmith/substrate-money";
+import { factOf, factsWent } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate-time";
@@ -55,7 +55,9 @@ const sawEvent = (state: ObligationsState, ctx: CallContext, id: Id<string>): bo
 function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): boolean {
   if (id.startsWith("EVT-")) return sawEvent(state, ctx, id);
   if (id.startsWith("STD-")) return normOf(state.norms, ctx, id as string as NormId).ok;
-  if (id.startsWith("MNY-")) return factOf(state.money, ctx, id).ok;
+  // A fact gone since was seen where it is told that it went, so that it silences nothing else that did.
+  if (id.startsWith("MNY-"))
+    return factOf(state.money, ctx, id).ok || factsWent(state.money, ctx, { together: [id] }).length > 0;
   if (id.startsWith("ENT-")) return judgeMatter(state, ctx, { proceeding: id as never }) === null;
   return state.sees(ctx, id);
 }

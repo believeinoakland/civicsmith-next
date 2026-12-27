@@ -265,7 +265,7 @@ export type EditionInForce =
       readonly adoptions: readonly BindingFactId[];
     };
 
-/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a letter was
+/** The edition in force as a call reads it: the answer by what is left, and `removed`, that something read in a document was
  *  removed, and the day, which told whether one of the editions the call may see binds the body (`BindingRead`), as its
  *  adoption: so an older edition may be answered, or none, for want of what went. It is told to whom `binds` tells it, is
  *  this call's alone, and is empty for anybody else and wherever nothing went. */
