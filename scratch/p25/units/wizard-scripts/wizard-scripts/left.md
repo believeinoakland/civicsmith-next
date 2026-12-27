@@ -38,3 +38,4 @@ None. The package has no canon entry yet, so it has no notice; run `canon notice
 
 ## Possible questions
 Technical, on 3f44sq: is point 3 enough? Recommended: yes, no word check. None for Bob.
+Part 2 is done: see account.md.

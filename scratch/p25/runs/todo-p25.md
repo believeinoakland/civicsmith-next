@@ -10,3 +10,11 @@
 - 01:57 980 head e14c14937 read by me; one point (two saves at once) being settled, then merged.sh. STARTED six-filings' reader (joins it to sm-23-g too). NEXT: ui-home's reader.
 - 01:58 980 at 75c38dda8 all read; merged.sh runs. PORT #24 HAS ENDED: all is ours (ui-ai-panel at d7d3bd401 too). STARTED ui-home's reader and lander. RUNNING: wizard-scripts, ui-action, sm-25-a, six-filings, ui-home. NEXT: ui-case (build 4), ui-ai-panel (build 2), screens-matter.
 - 01:56 980 (ui/ai) MERGED, if merged.sh's output says so.
+- 01:59 sm-25-a WRITTEN, pushed at 00d0a040b, all unread, no PR: lands AFTER ui-home; its reader joins main, adds the sentences not_marked_done, item_done (body.md), and holds "Mark it done ends a to-do for everybody" against the canon (else a question to Bob). ny08gx8nx asked of Arch. six-assistant, ui-action, ai-first-tests, ui-ai-panel then need `question` for openSuggestedVersions and openStepProposals (app/plane src/tools.ts; owed/fl25-a.md).
+- 981 = Port B's sm-b5-find merged. RUNNING four: wizard-scripts, ui-action, six-filings, ui-home. NEXT: sm-25-a's reader, ui-case (build 4), ui-ai-panel (build 2), screens-matter.
+- 02:07 Arch: ny08gx8nx is no flaw, closed, folded out of 6mjkke; where ui/feed or ui/home name 'Vouch for a capture' as an act of the queue, take it out: for sm-25-a's reader.
+- 02:07 951 MERGED: n90cjhnrm (intake/interpretation) is free: small unit sm-25-d with nppyv3ydv (ui/subjects).
+- 02:18 984 = ui-home at 1d0087ff8 (auto-merge off; its mends to be READ). Drop ny08gx8nx from owed/ui-home.md there. FILINGS: 935 will still move (claude/sm-b5-wh): p19/small-p24-h/fl24-h/from-935.md. New flaw on slice/citing concludeQuestion (a rule that binds but didn't apply named as what the office had to do): ours, waits for Bob's qtxsvk5fy, one unit with it.
+- 02:18 984 head 1d0087ff8: 4d0a59f52 and 1d0087ff8 being READ, then merged.sh 984 (no ids). Then sm-25-a's reader.
+- 02:21 984 at 922f23170 all read; merged.sh runs. STARTED sm-25-a's reader and lander.
+- 02:23 984 (ui/home) MERGED. nw7g5vgd9 (sm-25-b) is free now, after sm-25-a.
