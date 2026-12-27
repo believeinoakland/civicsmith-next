@@ -1,3 +1,21 @@
+# ui/question: landing, stopped before the pull request (27 December 2026, 00:45 UTC)
+
+Waits for pull request 970 (claude/sm-24-d): it changes packages/edge/words/src/words/screens.ts and ui-drawings.md too, its ci was running, and it has no conflict with main. By the discussion session's rule that holds this unit. If its ci has failed, or it conflicts with main, or it is merged, go on. It merges with this branch without a conflict in the text (git merge-tree). 971, 967, 935 share nothing; 965 and 951 pnpm-lock.yaml alone.
+
+Done: origin/main (with 969) merged in (72a597d54); 2aa479564 on top; both pushed. pnpm check passes for ui/question, edge/words and ui/interface; key lists current; merged --dry-run raises nothing. No pull request is open.
+
+2aa479564 was written while landing and nobody has checked it. Judged by the contract, these let a promise fail and so were faults, not tradeoffs: a suggested reading or step past the first 200 of the team, and a reading past the 20th, couldn't be decided on; a finding of an imported case past the 200th lost its words and couldn't be cited. Now lists turn page by page (Memory.onward, turnTo, suggestionsUntold in acting.ts), "Show more readings" (moreReadings), and casesFrom in targets.ts walks every page of cases.
+
+To do:
+1. Merge origin/main once 970 is in it.
+2. 970 changes slice/project-stances (ProjectReading, src/strength.ts), slice/question-reading (strength) and substrate/ties (readTheme): it seems to meet n2jeczfyq and n59dfs6yy, and perhaps n6818t4c7. Read its contracts: if ProjectReading now says what sets the project's own grades, show it (otherwiseOn, rule 5 of ui/question's CLAUDE.md, owed/ui-question.md, the "lacks" of body.md), in place of saying that it isn't told. Then pnpm check packages/ui/question and what both sides changed.
+3. canon package-keys --check --since origin/main; canon merged --dry-run; canon notices --below ui/question,ui/shell,ui/assets,edge/words,ui/interface: compare its ids with b2 here. All of b2 were read, and body.md says of each why it is passed.
+4. The description is body.md here, whole. Bring its notices, "lacks", "How it was checked" and "Shared files" up to date, open the pull request with it, and unsubscribe from its notices. Title: ui/question: a question with what supports it and cuts against it, its strength, its readings, and concluding.
+
+Questions for Bob: none. For the coordinator: none.
+
+---- the builders' notes, older; "The first 60", "200 at most" and "with more open than that, a later one isn't shown" no longer hold ----
+
 All four parts are written; see account.md. Nothing is left of the unit but its landing.
 
 # ui/question, after part 3 (of 4)

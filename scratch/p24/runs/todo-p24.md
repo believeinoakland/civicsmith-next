@@ -46,3 +46,11 @@
 - 00:17 969: bd276528b (1,400 lines of mends) being READ; auto-merge OFF; then merged.sh 969 with no ids. Raised by it: n59dfs6yy,nwst7cwaf,n1rd8y401,n6818t4c7 (flaws beneath: give each a job).
 - 00:24 969 at bebf2c1c5 read; merged.sh runs. Its four flaws offered to Port B through Arch.
 - 00:26 the four flaws are OURS: claude/sm-24-d STARTED.
+- 00:36 970 = sm-24-d (n59dfs6yy,nwst7cwaf,n1rd8y401,n6818t4c7) being READ, n2jeczfyq with it. question and assistant in their LANDING steps: auto-merge off as they return UNCHECKED.
+- 00:43 ASSISTANT WRITTEN, checked (2081986d0); WAITS for filings, plans, replies; 14 ids in its left.md/pr.md. six-filings must give againstOffice in test/workers/cited.ts:38. ALL the chain hangs on 935.
+- 00:47 Arch: 965 and 935 go first at Port B #4. STARTED filings second half (small-p24-h, on claude/sm-b4-p2), nr5373ct1 (sm-24-e).
+- 00:50 935 is being joined on claude/sm-23-g; when Arch says it is whole: filings takes that in.
+- 01:00 970 at bfc4ede17 read; merged.sh. ui/question must show axes of readStance (fl24-d.md).
+- 01:05 ui-question 2aa479564: being READ, axes added, then its PR. QUEUE (flaws it raised, ours unless Arch says else): n8rfyvhqh,naym66txk,nm9665gwp,nsrcm8z9f,nrqgnx3d7 -> unit sm-24-f.
+- 01:12 970 MERGED. READY to start, in this order, one as each place frees: screens-case, wizard-scripts (new slice/wizard-scripts: approved by the coordinator, technical), screens-action, screens-matter, screens-wizards (last). Between them: sm-24-f (five flaws of ui/question); counsel-packets joined to six-filings once H is done (547 commits behind).
+- 01:20 BOB offers an OpenAI account on Cloudflare for FIRST TESTS of the lowest layers of the assistant, limits and budgets first. A worker finds out how (p19/openai-first-tests.md). Told him: add nothing yet, no key in chat. 972 = sm-24-e (nr5373ct1), one more mend (conflict_found_unseen id).

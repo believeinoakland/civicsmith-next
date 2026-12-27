@@ -1,3 +1,5 @@
+**All five parts are written; account.md says how the unit stands. What follows is what writer 4 left.**
+
 # ui-ai: left by writer 4 of 5 (parts 1 to 4 whole; part 5 is left)
 
 **Built:** `/home/user/ui-ai/packages/ui/ai`. contract.ts exports `aiProviders`, `aiForProject`, `connectAi`, `aiConnected` (the way back, `/app/ai-connected`) and `yourAi`; a screen is exported by the part that writes it. CLAUDE.md there says what each file holds and the ten rules. Join each screen in ui/interface's src/screens.ts under "`ui/ai`". Words: end of edge/words' screens.ts: `screen.ai-providers.*`, `screen.ai.*` shared, `screen.project-ai.*`; use the same form (`screen.connect-ai.*` and so on), sorted.

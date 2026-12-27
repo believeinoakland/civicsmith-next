@@ -1,0 +1,65 @@
+The assistant had a contract and no code. This is its code, and the main program with the assistant in it. It rests on `slice/plan-replies`.
+
+## What it does
+
+- **A run, from asking to end.** A member is shown what a run would do, on whose account and at what cost, and starts it. It is driven step by step by the worker, under its own credential, within its bounds. It waits where a member, a sign-in, a payer or a provider is needed, goes on after a stop from what is written, and ends once.
+- **What it says.** An answer is shown only after the system's check. An offer names an act that only a member makes, an address the AI made up is suggested and never visited, and a sentence that says something was done is withheld (`rf0e22`, `fz5105`).
+- **What it proposes** goes out one by one, each text checked, and is held by its owner until a member acts. After a stop each is looked for before it is sent again, and one that can't be told to be this run's is said to be not known.
+- **What is held of its words** goes once the member's device has them, or a day after, unless a litigation hold covers them. Expunging a run or a document takes the words out of later runs too, and leaves no plain digest (item 925).
+- **With nobody there:** a standing question is read as news comes, within the days a member allowed; finds are kept apart from the record; an AI is asked for a translation, a page's transcription and the test of a connection.
+- **`app/plane`** starts it, gives it 143 tools (127 at most in one part), and has the entrypoint `AssistantDesk` for the worker. A page may now send a form to the keyholder, so that a member can give it a key.
+
+## How it was checked
+
+- The tests of `slice/assistant` (47 cases), `slice/run-kinds`, `app/plane` and `edge/words`, and their type-checks, passed. After the last mend, those of the desk ran again and passed.
+- Two blind verifiers read the unit against its contract; what they found is mended, but for one finding, which was no fault of this package. The mends were read by the lander, who mended one thing more: of two runs cut off as they proposed a reading by the same op, neither now says that it made the one found.
+- *Not tested:* a whole run through the main program with the real tools. It needs an AI of a signed list with a connected account, which no case of the program has.
+
+## Contract changes, and who must act
+
+Nobody must act.
+
+- `slice/assistant`: `AssistantStart` gains `concerns`, `explorers` and `mayHandOver`; `RunConditions.question` is a keyed digest; `draftMade`'s `words` may be `null`; `testConnection` may refuse `seal_key_missing` and `secret_unreadable`; four rows or rules in the tables of runs; the comments of `startRun`, `expungeFromAssistant` and `RunMade`. No contract imports it.
+- `slice/run-kinds`: `made` is given what was sent, `open.args` the run, and `same` `isOurs`; `ProposedAs` gains `within`. Its only users are the two packages here.
+- `app/plane`: `Installed` gains `AGENT` and `KEYHOLDER_ADDRESS`, both of which may be left out; `MainProgram` gains `AssistantDesk`, which `e2e/journeys` exports here.
+
+## Decisions, as the text of a harvest map §6 item
+
+> **The assistant's runs, and what they may say, propose and keep** (27 December 2026, technical, decided by the sessions that built it, under Bob's delegation, items 208 and 243; readings marked, and none of it Bob's words).
+>
+> (1) What a run spent stands in a ledger that travels with it; its calls and uses don't. (2) Past a bound the AI writes from what it has; that is checked and shown, and nothing is proposed. *Tradeoff:* a run that only proposes loses its last pass. (3) A step holds the room of all the run may still take. *Tradeoff:* near an account's limit another run may wait a minute. (4) An account picked while another is down is agreed to by itself only where its owner was before. (5) *Reading* of `86ma6q`: every text proposed is checked, single words too, but for what one word can't be judged by. (6) A proposal is this run's where its owner says so. Where its owner doesn't, and another run's isn't settled, it is told as not known. *Tradeoff:* one that was taken in may be told so. (7) *Reading* of `qx9bnd`: what must be recognized is keyed by a secret of the team's copy. (8) Expunging removes a run's words from every run they were given back in, each by the hold on that run's project. (9) *Reading* of item 397: a search in words is no look for the log. *Tradeoff:* after one alone the assistant may not say that something is missing. (10) A part has 128 tools at most, the fewest that a provider's page read on 27 December states.
+>
+> Nothing to fold. The rest: `owed/six-assistant.md`.
+
+No question was raised for Bob.
+
+## Left open
+
+No known fault. What others owe, each with its notice:
+
+- Nothing is explored until `slice/ai-accounts` tells which accounts explore (`nn08ft8cd`). Exploring stands behind its bar anyhow (`gws219`).
+- A page whose picture is a JPEG is refused for transcription by a code (`nd0ak99zc`, `found/ai-gate`).
+- The assistant is given no tool that proposes a recipe, a column type, a table's structure or an explanation of lint, since `substrate/analysis` tells it of none it holds (`n58czv8kk`).
+- After a stop a reading may be told as not known where its owner could say (`n90cjhnrm`, `intake/interpretation`).
+- The share of proposals that were cited reads as not known until their owners give a reader.
+- `dist` binds the worker and states `KEYHOLDER_ADDRESS`; `ui/ai` draws the panel.
+
+## Notices
+
+**Closes** `nny38n1pz`, `nzmj9vjs0`, `ntgwkbxrk`, `nkvnce66w`, `n6pdrxsvh`, `nc8yv90eh`, `ndqvncn7g`, `n62nveayj`, `nxt23dkpr`, `ntjhppxat`, `n6ymnv4nf`, `nrrhvfa0r`, `n2e3yhpgx` (`slice/assistant`) and `n7wwzdh0k` (`app/plane`).
+
+**Landed past,** each on a flaw or a changed requirement that this doesn't touch and that can't be met at once here:
+
+- Raised by this unit, for others (above): `nn08ft8cd`, `nd0ak99zc`, `n58czv8kk`, `n90cjhnrm`.
+- `slice/restore`: `nz0rwrx20`, on the key by which marks are read; this only adds to its list of what is kept.
+- What a screen can't ask or be told: `naym66txk`, `n8rfyvhqh`, `nrqgnx3d7`, `n6818t4c7`, `n2jeczfyq`, `nw7g5vgd9`, `n6jptdtan`, `n8qj1gdgt`, `n1fzs4q54`, `nsrcm8z9f`, `n1rd8y401`, `nm9665gwp`, `nwst7cwaf`.
+- Telephone numbers and home addresses (`vkn739`), in packages that read, hold or show documents: `n04n9c37c`, `nja4j5qwd`, `n63npa5s1`, `nb021mxsq`, `n990hegzh`, `nk34awmqs`, `n4v1a2xx0`, `nqtfgkrv0`, `nvvxm9m1n`, `nrbc6ntyd`, `nq7gh8sab`, `nv1vmzgtd`.
+- What a team's copy holds and who signs it (`5871np`): `nf8wpzdf7`, `nfrv3a7h8`, `ndtz921bd`, `n0djzesdy`.
+- What stays, or is told, once something is expunged or gave way to a copy: `nesz30c95`, `nzqt6b68z`, `nzxggwxxq`, `nd40xjwgh`, `npcgem4bx`, `nedtcxjvg`, `n4fh9ga3g`, `nak4cnqct`, `n3svbmjgc`.
+- Copies of a kept text, and what the readers of files don't tell: `nydta7erw`, `nzyzy66w2`, `nqh5zx0ct`, `n7rk0wb7r`, `ns3nzkw7x`.
+- One matter each, elsewhere: `nnp66pceb`, `nteejx6fw`, `n9xwqhfc7`, `n59dfs6yy`, `nr5373ct1`, `nawfrsjzb`, `n36ptdmte`.
+<!-- LANDER: slice/plans (nemag8xpe n4tscx3jk np8r8egk5 nxm14zc0f n2t9pdhcp ntyfccyqs n81m164bb nvj42kkrp) and slice/filings (nycr84pmv nn26qb5gn nd769mwqm n4n4mt5xs nb42zqkk4 nhhkz177h n04wdshqh nt6ptzn01 n0eydwcsg ntgfk1rjj) are closed by the pull requests this waits for; list any still open. Run notices --below again and correct both lists. Delete this comment. -->
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018Bhceeg9HARq83ZfbPA3E9
