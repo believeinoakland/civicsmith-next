@@ -18,7 +18,7 @@ Arch alone watches them, and the two ports don't write to each other (Bob: "Arch
   2. Then the slices that hand the note on; `slice/contradiction` (`claude/sm-b4-s2`, taken over from Port B #4); `n8rz1eg7e` (`slice/action-dates`); `nghpmpx7h` (`substrate/money`). `app/plane` calls `registerSentLetters` last of all, in a pull request of its own.
   3. 982 is merged; `nv0f7djw4`, a small PDF that keeps the reader at work, is left of it.
   4. The telephone rule for a kept row (`nv1vmzgtd`, and the second reports of `n45qf3qcc` and `nq7gh8sab`); `nzxggwxxq`; what was read from expunged documents (`nedtcxjvg`); last `nnnrew9xp`, closed days.
-- **Port B #4** (`session_018BhcedpBCJyzLgpHHJ36Bo`) has stopped. 988, its last, is merged. What is left of `nnp66pceb` is to be read in the notice.
+- **Port B #4** (`session_018BhcedpBCJyzLgpHHJ36Bo`) has stopped. 988, its last, is merged, and `nnp66pceb` is closed.
 
 **After the main chain, before the trial installation** (Bob, item [954](rulings/954.md)): [the comparison of like cases](../engineering/slices/port/owed/like-cases.md), six units, and [what a government is held to](../engineering/slices/port/owed/held-to.md), six more.
 
