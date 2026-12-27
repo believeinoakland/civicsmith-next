@@ -92,6 +92,7 @@ type Own = {
     document: string,
     known: Omit<SoldTextKnown, "lookWith" | "lacking">,
     lookWith?: readonly string[],
+    lacking?: SoldTextKnown["lacking"],
   ) => void;
   /** Whose a document was said to be, as it was last asked what is known of such a standard in it: the team's, for a case,
    *  or a sender's, with what of theirs is public there. */
@@ -107,7 +108,7 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
   const { store, ops } = w.holds(DOCKET_PACKAGE);
   const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
   const known = new Map<string, SoldTextKnown>();
-  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: false };
+  const nothing = { heldBack: false, whole: false, lookWith: [], lacking: null };
   const whose = new Map<string, string | readonly string[]>();
   const reads: SoldTextReader = (asked) =>
     asked.map((one) => {
@@ -273,8 +274,12 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     above,
     placed,
     gave,
-    sold: (document: string, its: Omit<SoldTextKnown, "lookWith" | "lacking">, lookWith: readonly string[] = []) =>
-      void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[], lacking: false }),
+    sold: (
+      document: string,
+      its: Omit<SoldTextKnown, "lookWith" | "lacking">,
+      lookWith: readonly string[] = [],
+      lacking: SoldTextKnown["lacking"] = null,
+    ) => void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[], lacking }),
     whose: (document: string) => whose.get(document),
     withdrew,
   });

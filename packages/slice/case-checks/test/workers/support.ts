@@ -253,15 +253,21 @@ export function textsAsked(
 }
 export const textsKnown = (w: World, documents: readonly string[]) =>
   textsAsked(w, documents).map(({ heldBack, whole }) => [heldBack, whole]);
-/** Says in ann's name what is in a document's file, or in it and these beside it. */
-export async function sold(w: World, says: SoldText, document: string, ...beside: readonly string[]): Promise<void> {
+/** Says in ann's name what is in a document's file, or in it and these beside it, or without what is `lacking`. */
+export async function sold(
+  w: World,
+  says: SoldText,
+  of: string | { readonly document: string; readonly lacking: string | null },
+  ...beside: readonly string[]
+): Promise<void> {
+  const { document, lacking } = typeof of === "string" ? { document: of, lacking: null } : of;
   const opened = async (one: string) => {
-    const { capture } = await w.done("ann", soldTextSaid, { document: one, beside: [] });
+    const { capture } = await w.done("ann", soldTextSaid, { document: one, beside: [], lacking: null });
     return { document: one, capture: capture ?? assert.fail("no file") };
   };
   const others = [];
   for (const one of beside) others.push(await opened(one));
-  await w.done("ann", saySoldText, { ...(await opened(document)), beside: others, says });
+  await w.done("ann", saySoldText, { ...(await opened(document)), beside: others, lacking, says });
 }
 
 // ---- a register ----
