@@ -1083,6 +1083,9 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
+      '@civicsmith/substrate-organisation-forms':
+        specifier: workspace:*
+        version: link:../../substrate/organisation-forms
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
@@ -15683,6 +15686,37 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/organisation-forms:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+      '@civicsmith/substrate-contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../money
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/organisations:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -15736,6 +15770,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-organisation-forms':
+        specifier: workspace:*
+        version: link:../organisation-forms
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
