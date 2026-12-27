@@ -296,8 +296,10 @@ export type WordLists = {
   readonly verdict: RegExp;
   /** Of words written as a name: whether they tell something, by a verb, by who did what to whom, or by what somebody is
    *  after a comma; and, in small letters, the name without what says nothing of anybody in one: "Fraud Prevention Unit",
-   *  "Best Street". */
+   *  "Best Street"; what somebody is, or is called by, before their own name; and the bodies that others belong to. */
   readonly inNames: {
+    readonly titles: ReadonlySet<string>;
+    readonly bodies: ReadonlySet<string>;
     readonly tells: (name: string, grammar: Grammar) => boolean;
     readonly bare: (low: string) => string;
   };

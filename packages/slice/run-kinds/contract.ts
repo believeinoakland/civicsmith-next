@@ -114,10 +114,12 @@ export type ProposedAs =
  *    letter for letter, wherever in what is sent they stand: such a text is held to what was read, and is no word of
  *    the AI's. `repeats` names those whose text is sentences or names of a text that an answer gave, such as a
  *    letter, or that came with the work handed over, such as a policy, where the op is the one that receives it.
- *    `cells` names those whose text is what one cell of a table on a page holds. Each is a field's name, with that of the
+ *    `cells` names those whose text is what one cell of a table on a page holds, and `named` those whose text is what
+ *    something is called, or an identifier or a figure, as it is printed (`checkProposed` of `slice/answer-check`). Each is a field's name, with that of the
  *    field it stands within before it where another has the same (`cells.text`), and a list's is its items'. `worded` is
  *    what the AI is told, beside what the op says of itself, of how words sent to it pass the check: true of that op's
- *    own fields, with no example that states what may not be so.
+ *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
+ *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is.
  *
  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
  *  its work alone: a tool is told to an AI at
@@ -161,6 +163,8 @@ type ProposesOf = {
   readonly quotes?: readonly string[];
   readonly repeats?: readonly string[];
   readonly cells?: readonly string[];
+  readonly named?: readonly string[];
+  readonly byAi?: (sent: JsonValue, by: { readonly function: string; readonly version: string }) => JsonValue;
   readonly worded?: string;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {

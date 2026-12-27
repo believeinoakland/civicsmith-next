@@ -5,6 +5,7 @@ import { around } from "./english-around.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 import { alike, apart, less } from "./english-less.ts";
 import { tasks } from "./english-tasks.ts";
+import { BODIES, ROLES } from "./english-whole.ts";
 import { isEnglish } from "./guide-words.ts";
 import type { Grammar, WordLists } from "./lists.ts";
 
@@ -321,6 +322,12 @@ const OF_NAMES = new Set(
     "united unified consolidated associated incorporated limited combined integrated certified registered advanced plans costs signs ahmed mohammed muhammed hamed khaled majed alfred wilfred fred jared mildred",
   ),
 );
+/** What stands before somebody's own name and is no part of it. */
+const TITLES = new Set([
+  ...words(ROLES),
+  ...words("mr mrs ms mx dr prof professor rev hon justice governor senator representative congressman congresswoman"),
+  ...words("councilman councilwoman alderman trustee sergeant lieutenant detective counsel"),
+]);
 const AFTER_COMMA = /^(?:\d|§|(?:inc|llc|l\.l\.c|llp|lp|ltd|co|corp|jr|sr|p\.c|pc|n\.a|na)\b)/iu;
 /** A comma is part of a name before a number, a company's ending, or in a list: "Parks, Recreation and Culture". */
 function nameTells(name: string, { isFinite, isAux, leading, by, turns, joints, denies, adds }: Grammar): boolean {
@@ -452,7 +459,7 @@ export const ENGLISH: WordLists = {
     "now (?:holds?|has|have|contains?|includes?|shows?|lists?)",
     "(?:holds?|has|have|contains?|includes?|shows?|lists?) (?:this|it|that|these|them|those) now",
   ),
-  inNames: { tells: nameTells, bare: namesBare },
+  inNames: { titles: TITLES, bodies: new Set(words(BODIES)), tells: nameTells, bare: namesBare },
   verdict: any(
     "(?:in )?violat(?:e|es|ed|ing|ions?|ive)(?: of)?",
     "(?:il|un)lawful(?:ly|ness)?",

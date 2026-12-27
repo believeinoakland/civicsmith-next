@@ -147,19 +147,22 @@ function wrongIn(
   handed: JsonValue | null,
 ): readonly string[] {
   const codes = new Set(codesIn(toldAs(tool).takes));
-  const { quotes = [], repeats = [], cells = [] } = tool.proposes;
+  const { quotes = [], repeats = [], cells = [], named = [] } = tool.proposes;
   const isIn = (fields: readonly string[], field: string) => fields.some((name) => field.endsWith(`.${name}`));
   const given = { ...against, read: [...against.read, { documents: [], own: null, answered: handed, looked: null }] };
-  const wrong = textsIn(takes)
-    .filter(({ words }) => words.trim() !== "" && !codes.has(words))
+  const texts = textsIn(takes).filter(({ words }) => words.trim() !== "" && !codes.has(words));
+  // A cell is told by those beside it, so all of a table are judged together.
+  const table = texts.filter(({ field }) => isIn(cells, field)).map(({ words }) => ({ cell: words }));
+  const wrong = texts
+    .filter(({ field }) => !isIn(cells, field))
     .flatMap(({ words, field }) => {
       if (isIn(quotes, field)) return checkProposed([{ quote: words }], against);
       if (isIn(repeats, field)) return checkProposed([{ repeats: words }], given);
-      if (isIn(cells, field)) return checkProposed([{ cell: words }], against);
+      if (isIn(named, field)) return checkProposed([{ name: words }], against);
       const why = checkProposed([words], against);
       return /\S\s+\S/u.test(words.trim()) ? why : why.filter((one) => !NOT_OF_ONE_WORD.has(one));
     });
-  return [...new Set(wrong)];
+  return [...new Set([...wrong, ...checkProposed(table, against)])];
 }
 
 // ---- what is made of an answer ----
@@ -249,13 +252,14 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
   }
   return { pass, failed };
 }
-/** What a tool is to take, by what the AI gave: which request it answers and which project it is of are the run's own,
- *  whatever the AI says. */
+/** What a tool is to take, by what the AI gave: which request it answers, which project it is of and which AI proposes it
+ *  are the run's own to say, whatever the AI does. */
+// canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 function takesOf(
   state: State,
-  run: Run,
-  { proposes: { ofProject } }: Proposing,
+  run: AtWork,
+  { proposes: { ofProject, byAi } }: Proposing,
   tool: string,
   given: JsonValue | undefined,
 ): Json | null {
@@ -268,8 +272,10 @@ function takesOf(
     }
   if (!isObject(takes)) return null;
   const request = "request" in takes ? { request: receives(state, run, tool) ? run.request : null } : {};
-  const own = { ...(takes as Shape), ...request };
-  return ofProject === null ? own : (ofProject(own, run.project) as Json);
+  const { asks } = run.work;
+  const sent = { ...(takes as Shape), ...request };
+  const own = byAi === undefined || asks === null ? sent : byAi(sent, { function: asks.named, version: asks.ai.model });
+  return (ofProject === null ? own : ofProject(own, run.project)) as Json;
 }
 
 /** Judges what was written: once by whoever wrote it, who is told what failed and why, and then as it stands. */

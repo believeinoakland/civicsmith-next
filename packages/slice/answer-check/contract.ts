@@ -277,6 +277,13 @@ export const checkJoiningWords: (
  *  passage that states it can still be cited. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactGiven = "contact_given";
+/** One text of what is proposed: the AI's own; or as what its field says it is given (`checkProposed`). */
+export type ProposedText =
+  | string
+  | { readonly quote: string }
+  | { readonly repeats: string }
+  | { readonly cell: string }
+  | { readonly name: string };
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
@@ -290,24 +297,34 @@ export type ContactGiven = "contact_given";
  *  and is `quote_not_read` otherwise. Where it begins or ends within a sentence there, what it takes of that has to
  *  stand by itself as the document says it (rule: a part told alone): "accept the money" from "did not accept the money"
  *  is `rests_on_nothing`, by which the whole sentence is asked for. One given as `repeats` is said to be sentences of a
- *  text that an answer gave, such as a letter being prepared, and stands where one text there has them whole. One given
- *  as `cell` is said to be what one cell of a table on a page holds, and stands where one part that was read has it whole:
- *  a table shows by itself that each is cut from its line. A text that isn't given so is the AI's own, though a document
- *  has the same.
+ *  text that an answer gave, such as a letter being prepared, and stands where one text there has them whole, held as a
+ *  quote is.
  *
- *  A text of the AI's own that is a name alone, or names one thing with no verb, states nothing. A name may stand where it
- *  was read as it is, with its capitals ("Municipal Code § 3.04", "City of Port Ellery"), and is `rests_on_nothing` where
- *  it wasn't. A thing may where one sentence that was read names it with all that is told of it here ("lease with Acme"),
- *  in words that stand together there: "the council approved the lease" tells of no "council lease". Capitals make no name
- *  of what says something, here or within a sentence: by a verb ("Mayor Took Bribes"), by who did what to whom ("Payment To
- *  The Mayor"), by what somebody is after a comma, or by a word that accuses ("Corrupt Mayor"), though a body may be named
- *  by what it deals with ("Fraud Prevention Unit"). Such words are judged as any sentence is. Whose name it is where it
- *  is put, a member sees by the document. */
+ *  One given as `cell` is said to be what one cell of a table on a page holds. It stands where one part that was read has
+ *  it as a cell: each side of it is the end of its line, a gap or a stroke, or another cell given with it, and one side at
+ *  least is no mere end of a line, since prose ends its lines too, unless it is all that stands together there. So the
+ *  cells of a row are given together, its figures too. Words cut out of a line are `rests_on_nothing`, and words that no
+ *  part has are `quote_not_read`. One with no letter and no figure says nothing.
+ *
+ *  One given as `name` is said to be what something is called, or an identifier or a figure, as it is printed. It may
+ *  stand where it was read whole, letter for letter, and is `rests_on_nothing` otherwise, a single word too. Whole is a
+ *  name that no other word of a name stands right beside: "Jones Smith" isn't whole in "Mary Jones Smith", nor "John Smith"
+ *  in "John Smith School". It ends at a point or a comma, at the end of a line, at a small word such as "and" or "of", and
+ *  at a figure; and somebody's name after what they are ("Mayor") or a title, but not where a word such as "former" or
+ *  "Deputy" stands before what is taken. One that accuses is `verdict_given`, though a body may be named by what it deals
+ *  with ("Fraud Prevention Unit"). Words in small letters are no name, and are judged as the AI's own.
+ *
+ *  A text that is given as none of these is the AI's own, though a document has the same. Where it is a name alone, it
+ *  states nothing, and stands where it was read whole. One thing named with no verb does where one sentence that was
+ *  read names it with all that is told of it here ("lease with Acme"), in words that stand together there: "the council
+ *  approved the lease" tells of no "council lease". Capitals make no name of anything else, by itself or within a
+ *  sentence: it is judged as any sentence is. A name of several words that was read as a part of another's alone is
+ *  withheld wherever it stands. Whose name it is where it is put, a member sees by the document. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
-  words: readonly (string | { readonly quote: string } | { readonly repeats: string } | { readonly cell: string })[],
+  words: readonly ProposedText[],
   against: Pick<CheckedAgainst, "read" | "contacts" | "accuses">,
 ) => readonly (SentenceWithheld | ContactGiven)[] = checkProposedImpl;
 

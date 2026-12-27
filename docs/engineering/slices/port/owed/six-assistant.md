@@ -132,7 +132,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant` `testConnection` -> none: no page calls it yet, and both codes have their words.
 - `fleet/agent` `CallTold` -> none: a comment; `slice/assistant`, its one user, counts what it is told.
 - `slice/ai-use` `Room`, `UseHoldId`, `Chosen`, `UseAsked`, `ChooseDetail`, `LimitReached`, `FreeAmountUsed`, `RoomTaken`, `AccountsForWork` -> none: `fits` is new; `slice/assistant` is the only user of what a call may take, and asks it here. `others` says of each account whether its owner may pay unasked, which it goes by.
-- `slice/answer-check` `RunResult`, `CheckedAgainst`, `checkJoiningWords`, `checkProposed` -> none: what passes is wider than before but for what only its capitals made a name, with no new code; `slice/assistant`, the only one that asks the check, is brought into step here; `ui/ai`, which will show Civicsmith's own statement under the ids, isn't on `main`.
+- `slice/answer-check` `RunResult`, `CheckedAgainst`, `checkJoiningWords`, `checkProposed` -> none: what passes is wider than before but for what only its capitals made a name, with no new code, and a name or a cell has to stand whole; `slice/assistant`, the only one that asks the check, is brought into step here; `ui/ai`, which will show Civicsmith's own statement under the ids, isn't on `main`.
 - `slice/answer-check` * -> none: its head, and what the line before has.
 - `slice/run-web` `WebSearched` -> none: one field more, which `slice/assistant` hands on as it is.
 - `slice/web-search` `ownBrowserSearch` -> none: a comment.

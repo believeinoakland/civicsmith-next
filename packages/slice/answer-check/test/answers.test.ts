@@ -464,12 +464,12 @@ test("a document's own words given as such stand as it has them, whatever they s
   assert.deepEqual(why({ quote: "The clerk left." }), ["quote_not_read"], "those are no document's words");
   // Of a part of a sentence the whole is asked for, but where what is left out leaves it as it was.
   const turned =
-    "The mayor did not accept the money. The figures are not final. If the vendor pays late, the lease ends.";
+    "The mayor did not accept the money. The figures are not final. If the vendor pays late, the lease ends. 42 days have passed.";
   const cut = (quote: string) =>
     checkProposed([{ quote }], { read: [document("DOC-cut", turned)], contacts: finder, accuses });
   for (const quote of ["accept the money", "final", "the lease ends", "the money. The figures are"])
     assert.deepEqual(cut(quote), ["rests_on_nothing"], quote);
-  for (const quote of ["The mayor did not accept the money", "not final", turned])
+  for (const quote of ["The mayor did not accept the money", "not final", "42 days have passed.", turned])
     assert.deepEqual(cut(quote), [], quote);
 });
 
@@ -493,7 +493,7 @@ test("a name that was read may be proposed by itself, and so may one thing with 
   // Capitals make no name of what the AI says, nor of a heading that accuses; and what stood apart was no one thing.
   const paper = document(
     "DOC-paper",
-    "Mayor Took Bribes\n\nThe former Mayor Tom Reed denied it. The gift to Lee Orr was refused. Payment To Lee Orr Denied. Fraud Prevention Unit. Corrupt Mayor Orr. The council approved the lease.",
+    "Mayor Took Bribes\n\nThe former Mayor Tom Reed denied it. The city said that\nDirector Ann Poe denied it\nand left. The gift to Lee Orr was refused. Payment To Lee Orr Denied. Fraud Prevention Unit. Corrupt Mayor Orr. The council approved the lease.",
   );
   const told = (one: Parameters<typeof checkProposed>[0][number]) =>
     checkProposed([one], { read: [paper], contacts: finder, accuses });
@@ -501,19 +501,47 @@ test("a name that was read may be proposed by itself, and so may one thing with 
   for (const name of ["Mayor Took Bribes", "Corrupt Mayor Orr"]) assert.deepEqual(told(name), ["verdict_given"], name);
   for (const name of ["Mayor Tom Reed", "The Gift", "Payment To Lee Orr", "council lease"])
     assert.notDeepEqual(told(name), [], name);
+  // A name is whole, and not cut from another's, in a field for one, by itself or within a sentence.
+  const names = document(
+    "DOC-names",
+    "Mary Jones Smith signed the lease. John Smith Elementary School closed. Acme Paving 9,000\nPaid $5 million to the City's Fire Department for Permit No. B-2024-11. Deputy Mayor Kim Dale and Bo Yu spoke. On Tuesday Tom Reed left. 42 U.S.C. § 1983 applies.\n\nMayor Took Bribes\n\nThere were no payments to the mayor.",
+  );
+  const named = (one: Parameters<typeof checkProposed>[0][number]) =>
+    checkProposed([one], { read: [names], contacts: finder, accuses });
+  for (const name of [
+    "Acme Paving",
+    "$5 million",
+    "Fire Department",
+    "Permit No. B-2024-11",
+    "Kim Dale",
+    "Bo Yu",
+    "Tom Reed",
+    "42 U.S.C. § 1983",
+  ])
+    assert.deepEqual(named({ name }), [], name);
+  for (const name of ["Jones Smith", "John Smith", "Acme", "Globex", "5 million", "2024-11", "payments to the mayor"])
+    assert.deepEqual(named({ name }), ["rests_on_nothing"], name);
+  assert.deepEqual(named({ name: "Mayor Took Bribes" }), ["verdict_given"]);
+  for (const text of ["John Smith", "Ask John Smith for any audit.", "It may show whether Jones Smith was paid."])
+    assert.deepEqual(named(text), ["rests_on_nothing"], text);
+  assert.deepEqual(named("Ask Mary Jones Smith for any audit."), []);
   // The words by which a question of a norm's list knows its answer answer nothing.
   const form = { lookedFor: ["The motion was carried"] };
   const list = [answered({ norm: { answers: [{ question: "vote", form, reads: null }] } })];
   assert.deepEqual(checkProposed(["The motion was carried."], { read: list, contacts: finder, accuses }), [
     "rests_on_nothing",
   ]);
-  // A cell is cut from its line, and is there or isn't.
+  // A cell is cut from its line, where a row's cells are given with it.
   const table = document("DOC-table", "Police services 400,000 350,000\nPaid to Acme 9,000");
-  const cell = (words: string) => checkProposed([{ cell: words }], { read: [table], contacts: finder, accuses });
-  assert.deepEqual(
-    [cell("Police services"), cell("Paid to Acme"), cell("Fire services")],
-    [[], [], ["quote_not_read"]],
-  );
+  const cells = (...given: string[]) =>
+    checkProposed(
+      given.map((words) => ({ cell: words })),
+      { read: [table, paper], contacts: finder, accuses },
+    );
+  assert.deepEqual(cells("Police services", "400,000", "350,000", "Paid to Acme", "9,000"), []);
+  assert.deepEqual(cells("Fire services"), ["quote_not_read"]);
+  // Words cut from a line are no cell of it, and a line of prose is none.
+  for (const cut of ["to Acme", "Director Ann Poe denied it"]) assert.deepEqual(cells(cut), ["rests_on_nothing"], cut);
   // What an answer gave is said again by the sentence, and is no document's words.
   assert.deepEqual(why({ repeats: "The Mayor broke the law." }), []);
   assert.deepEqual(why({ quote: "The Mayor broke the law." }), ["quote_not_read"]);

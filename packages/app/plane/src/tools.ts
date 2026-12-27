@@ -441,6 +441,7 @@ const heldSuggested: ProposesOf["made"] = (answer) =>
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 const AS_TASK =
   'Say what is to be done or looked for as an instruction: "Ask the clerk for any audit." Say "the audit" only of one you read about, else "any audit"; and where nothing you read says that a thing was done, "whether" it was.';
+const AS_NAMED = "Give a name whole and as it is printed, no part of a longer one.";
 const AS_REASON = 'Give a reason as what it may show: "It may show whether any rent was paid."';
 
 type Proposal = readonly [
@@ -453,6 +454,8 @@ type Proposal = readonly [
     readonly quotes?: readonly string[];
     readonly repeats?: readonly string[];
     readonly cells?: readonly string[];
+    readonly named?: readonly string[];
+    readonly byAi?: NonNullable<ProposesOf["byAi"]>;
     readonly worded?: string;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
@@ -477,12 +480,17 @@ const PROPOSALS: readonly Proposal[] = [
   [proposeForTheme, "propose_connection", null],
   [suggestHeldCapture, "propose_connection", null, { made: heldSuggested }],
   // It names a published case and its edition.
-  [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"] }],
+  [suggestResponse, "propose_connection", listed(openSuggestedResponses), { parts: ["extract"], named: ["from.name"] }],
   [
     proposeReading,
     "propose_reading",
     listed(openReadingProposals, (reading) => ({ request: null, document: at(reading, "document") })),
-    { parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"], cells: ["cells.text"] },
+    {
+      ...{ parts: [], ofProject: madeFor("proposes", "for", "project"), quotes: ["quote"], cells: ["cells.text"] },
+      named: ["names.key", "names.label", "of.name"],
+      byAi: (sent, by) => put(sent, ["proposal", "machine"], { ...by }),
+      worded: `${AS_NAMED} Give every cell of each row of a table, its figures too. As \`machine\` give anything: it is put in.`,
+    },
   ],
   [
     proposeStatements,
@@ -499,7 +507,7 @@ const PROPOSALS: readonly Proposal[] = [
         "Give each statement, each sentence of `bars` and `doesNotEnforce`, where it isn't null, as the policy has it, whole, and its name as the title.",
     },
   ],
-  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"] }],
+  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"], named: ["figure"] }],
   [
     proposeToNorms,
     "propose_reading",
@@ -508,7 +516,7 @@ const PROPOSALS: readonly Proposal[] = [
       // They are listed by the project each was made for, which only a norm's own form says.
       args: (_sent, _run, project) => ({ project, state: "open", after: null, limit: PAGE }),
     },
-    { parts: [], ofProject: madeFor("norm", "project") },
+    { parts: [], ofProject: madeFor("norm", "project"), named: ["issuer.name"], worded: AS_NAMED },
   ],
   [
     proposeToObligations,
@@ -521,7 +529,12 @@ const PROPOSALS: readonly Proposal[] = [
         "Give the act in the clause's own words, and an exception in those of its passage, each as a whole sentence where a part of one would say something else.",
     },
   ],
-  [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals), { parts: [] }],
+  [
+    proposeToOrganisations,
+    "propose_reading",
+    listed(openOrganisationsProposals),
+    { parts: [], named: ["label"], worded: AS_NAMED },
+  ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
   [surfaceQuestion, "propose_question", null, { made: (answer) => thingOf(textAt(answer, "question")) }],
   // It names a finding by the key that `noticedFindings` answers.

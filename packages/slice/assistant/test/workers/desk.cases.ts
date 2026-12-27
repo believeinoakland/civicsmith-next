@@ -587,12 +587,17 @@ export const Cases = casesObject({
     const compose = await ordered(run, did(look, NOTES));
     const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
     assert.match(JSON.stringify(compose.answer), /\. Say it as an instruction\."/u);
-    const given = [of({ quote: said }), of({ why: said }), of({ sentence: "The contract was awarded unlawfully." })];
+    const row = (...texts: string[]) => of({ cells: texts.map((text) => ({ text })) });
+    const given = [
+      ...[of({ quote: said }), of({ why: said }), of({ sentence: "The contract was awarded unlawfully." })],
+      // A name nobody read is none, though it is one word; and a line's words are no cell but with those beside them.
+      ...[of({ label: "Globex" }), row("The contract was", "awarded in accordance with the charter."), row("awarded")],
+    ];
     const mend = await ordered(run, did(compose, composed([], given)));
     const back = (mend.asked as { sentBack: { why: string[] }[] }).sentBack;
     assert.deepEqual(
       back.map(({ why }) => why),
-      [["verdict_given"], ["quote_not_read"]],
+      [["verdict_given"], ["quote_not_read"], ["rests_on_nothing"], ["rests_on_nothing"]],
     );
   },
 
@@ -627,13 +632,18 @@ export const Cases = casesObject({
     const { w, desk, begin, held, ordered, did } = driver(state, env);
     await w.ready();
     const sent: JsonValue[] = [];
+    const machines: JsonValue[] = [];
     w.now.door.set("propose_guide", (given) => {
       sent.push((given as { project: JsonValue }).project);
+      machines.push((given as { machine: JsonValue }).machine);
       return { made: { proposal: `WP-${sent.length}` } };
     });
     const other = {
       ...GUIDE,
-      takes: JSON.stringify({ request: null, project: "PROJ-2026-bbbbbbbbbbbbbbbb", proposal: { guide: "minutes" } }),
+      takes: JSON.stringify({
+        ...{ request: null, project: "PROJ-2026-bbbbbbbbbbbbbbbb", machine: { function: "a reader", version: "9" } },
+        proposal: { guide: "minutes" },
+      }),
     };
     for (const over of [
       { kind: "project", item: id(TIPS) },
@@ -641,7 +651,10 @@ export const Cases = casesObject({
     ] as const) {
       const run = await begin({ over });
       const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
+      const { model } = (compose as unknown as { ai: { model: string } }).ai;
       await desk.next(held(run), did(compose, composed([], [other])));
+      // Which AI it is, code says too.
+      assert.equal((machines.at(-1) as { version: string }).version, model);
     }
     assert.deepEqual(sent, [id(TIPS), null]);
   },
