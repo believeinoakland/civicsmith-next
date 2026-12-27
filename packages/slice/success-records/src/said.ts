@@ -52,7 +52,7 @@ export function inForceBecause({ reason }: InForce): string {
 }
 
 const UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
-  not_recorded: "nothing in the record says whether it does",
+  not_recorded: "nothing in the record puts it in force for the office on that day",
   date_undetermined: "a date that would settle it isn't known",
   adoption_undetermined: "whether it was adopted isn't settled",
   in_force_undetermined: "whether it was in force isn't settled",
