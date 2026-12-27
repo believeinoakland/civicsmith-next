@@ -115,6 +115,20 @@ export const Cases = casesObject({
           value(await act(w, timeline, { over: [council], from: null, to: null, limit: 9 }, ctx)).removed,
           relationshipsRemoved(w.reader, ctx, TIME_PACKAGE.name, { node: council as Id<string>, kinds: null }),
           relationshipsRemoved(w.reader, ctx, TIME_PACKAGE.name, { node: kept.id, kinds: null }),
+          // Of the kinds asked alone: the letter said what an event concerned, and who was sent another.
+          ...(
+            [
+              [council, "event_concerns"],
+              [council, "event_recipient"],
+              [kept.id, "event_recipient"],
+              [kept.id, "event_speaker"],
+            ] as const
+          ).map(([node, kind]) =>
+            relationshipsRemoved(w.reader, ctx, TIME_PACKAGE.name, {
+              node: node as Id<string>,
+              kinds: [kind as never],
+            }),
+          ),
         ],
         dates: await act(w, datedFactsFor, { document: letter }, ctx),
         removed: await act(w, datesRemoved, { document: letter }, ctx),
@@ -154,8 +168,8 @@ export const Cases = casesObject({
         ],
       );
       assert.deepEqual(gone.sent, { sentTo: [], copied: [], present: [], removed });
-      assert.deepEqual([before.gaps, hidden.gaps], [Array(6).fill([]), Array(6).fill([])]);
-      assert.deepEqual(gone.gaps, [removed, [], [], removed, removed, removed]);
+      assert.deepEqual([before.gaps, hidden.gaps], [Array(10).fill([]), Array(10).fill([])]);
+      assert.deepEqual(gone.gaps, [removed, [], [], ...Array(4).fill(removed), [], removed, []]);
       assert.deepEqual([gone.fact, gone.seen, gone.once, gone.proposed, gone.found], [null, false, true, 0, 0]);
       assert.deepEqual(await reads(w.ctx.bo), hidden, "nobody else's answer moves, and nothing is told them");
       w.went.told = false;

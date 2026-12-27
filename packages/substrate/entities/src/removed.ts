@@ -2,6 +2,7 @@
 // document that concerned it, what a declared relation cites, or a reference of the letter's own, and the day.
 // `kernel/passages` judges who is told and says it; here is where each is noted. An entity may be a person or an
 // organisation whatever its kind says, and a relation joins two of them, so what stands on either is of a party.
+import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -15,7 +16,7 @@ import {
 } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { DocumentId, EntityId } from "../contract.ts";
+import type { DocumentId, EntityId, RelationKind } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
 import { citedIfSeen } from "./shapes.ts";
 import { type EntitiesState, runIn, type Standing, text, textOrNull } from "./state.ts";
@@ -144,16 +145,29 @@ export const gone = (stands: Standing, rows: readonly Row[]): readonly Row[] =>
   rows.filter(({ document, at }) => !stands(text(document), textOrNull(at) as Instant | null));
 
 /** What the call is told went of the relationships at a node: of an entity, the documents that concerned it; of a letter,
- *  its references; and what the declared relations at it cite. */
+ *  its references; and what the declared relations at it cite; each where its kind is asked. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function relationshipsRemoved(state: EntitiesState, ctx: CallContext, node: string): readonly RemovedNote[] {
+export function relationshipsRemoved(
+  state: EntitiesState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (state.kinds === null) throw new TypeError("entities: its kinds were not registered");
   if (gaveWayIn(state, ctx) === null) return [];
-  const relations = state.rows(
-    sql`SELECT id, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND withdrawn_at IS NULL`,
-  );
+  const { declared, resolvesTo } = state.kinds;
+  const isAsked = (name: RelationshipKindName) => kinds === null || kinds.includes(name);
+  const relations = state
+    .rows(
+      sql`SELECT id, kind, cites, made_at FROM ${RELATION} WHERE (from_entity = ${node} OR to_entity = ${node}) AND withdrawn_at IS NULL`,
+    )
+    .filter(({ kind }) => isAsked(declared[text(kind) as RelationKind]));
   return [
-    ...documentsRemoved(state, ctx, node as string as EntityId),
-    ...referencesRemoved(state, ctx, node as string as DocumentId),
+    ...(isAsked(resolvesTo)
+      ? [
+          ...documentsRemoved(state, ctx, node as string as EntityId),
+          ...referencesRemoved(state, ctx, node as string as DocumentId),
+        ]
+      : []),
     ...relations.flatMap((row) => citesRemoved(state, ctx, row)),
   ];
 }

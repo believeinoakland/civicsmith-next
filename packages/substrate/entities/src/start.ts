@@ -95,7 +95,7 @@ export function startEntities(
       if (state.kinds === null) throw new TypeError("entities: its kinds were not registered");
       return neighboursOf(state, state.kinds, ctx, ask);
     },
-    removed: (ctx, { node }) => relationshipsRemoved(state, ctx, node),
+    removed: (ctx, ask) => relationshipsRemoved(state, ctx, ask),
   });
   if (!registered.ok) return refuse("kinds_unregistered", { dimensionCode: registered.code });
   const [proxyFor, memberOf, overlaps, resolvesTo] = registered.value;

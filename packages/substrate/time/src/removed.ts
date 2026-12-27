@@ -2,6 +2,7 @@
 // from who took part in it, or from the letter's own dates, and the day. `kernel/passages` judges who is told, and says it.
 // An attestation stays with its documents and its time once the words are taken out (`expunged.ts`), so it is handed over
 // itself; a dated fact goes, and leaves a mark.
+import type { RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -16,6 +17,7 @@ import {
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId, EventKind, EventsAsked } from "../contract.ts";
+import { ROLES } from "./declare.ts";
 import { attestedOnce, kindSeen, standing } from "./events.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -156,7 +158,7 @@ function askedRead(
 }
 
 /** What says of the events of the kinds given, `null` for any, that they concern an entity, or that it took part in them,
- *  in one of the roles where some are given: of these only what was read in a letter that gave way, since a body may
+ *  in one of the roles where some are given, `null` among them for a concern: of these only what was read in a letter that gave way, since a body may
  *  have thousands and the rest tells nothing. */
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 function concerningRead(
@@ -164,7 +166,7 @@ function concerningRead(
   ctx: CallContext,
   concerning: string,
   kinds: readonly EventKind[] | null,
-  roles: readonly string[] | null,
+  roles: readonly (string | null)[] | null,
   gaveWay: ReadonlySet<Id<string>>,
 ): readonly ReadThen[] {
   const letters = canonicalJson([...gaveWay]);
@@ -172,7 +174,7 @@ function concerningRead(
     .rows(
       sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, l.event, l.role FROM (SELECT event, attestation, NULL AS role FROM ${CONCERN} WHERE target = ${concerning} UNION SELECT event, attestation, role FROM ${PARTICIPANT} WHERE entity = ${concerning} AND replaced_by IS NULL) l JOIN ${EVENT} e ON e.id = l.event JOIN ${ATTESTATION} a ON a.id = l.attestation WHERE e.absorbed_into IS NULL AND a.form = 'dated_fact' AND (a.fact_from IN (SELECT value FROM json_each(${letters})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${letters})))`,
     )
-    .filter(({ role }) => roles === null || (role !== null && roles.includes(text(role))))
+    .filter(({ role }) => roles === null || roles.includes(textOrNull(role)))
     .filter((row) => kinds === null || kinds.includes(kindSeen(state, ctx, text(row.event) as EventId)))
     .map(readBy);
 }
@@ -213,7 +215,7 @@ export function listRemoved(
   ctx: CallContext,
   entity: string,
   kinds: readonly EventKind[] | null,
-  roles: readonly string[] | null,
+  roles: readonly (string | null)[] | null,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.record, ctx);
   if (gaveWay.size === 0) return [];
@@ -240,6 +242,26 @@ export function atRemoved(state: TimeState, ctx: CallContext, id: string): reado
     ...goneOf(state, ctx, event, "other", bundlesGaveWay(state.record, ctx), inside),
     ...listRemoved(state, ctx, event, null, null),
   ]);
+}
+
+/** What the call is told went of the relationships at a node, of the kinds a walk asks. An event's relationships but for
+ *  who took part are told of together, since what attested one may have attested any of them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function relationshipsRemoved(
+  state: TimeState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.record, ctx).size === 0) return [];
+  const { roles: names, concerns } = state.names();
+  const roles = ROLES.filter((role) => kinds?.includes(names[role]) ?? true);
+  // More is asked than who took part: what events concern, or how they stand to one another.
+  if (kinds === null || kinds.length > roles.length) {
+    if (standing(state, node) !== null || kinds === null) return atRemoved(state, ctx, node);
+    return listRemoved(state, ctx, node, null, kinds.includes(concerns) ? [...roles, null] : roles);
+  }
+  const event = standing(state, node);
+  return event === null ? listRemoved(state, ctx, node, null, roles) : participantsRemoved(state, ctx, event, roles);
 }
 
 /** Each letter once, by its id, with the last day told of it. */

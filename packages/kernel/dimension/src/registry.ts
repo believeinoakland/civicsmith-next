@@ -123,9 +123,12 @@ export class Registry {
     if (this.dimensions.has(owner)) return refuse("dimension_registered");
     const { recordTypes, relationshipKinds, neighbours } = declaration;
     const rederive = declaration.rederive ?? null;
+    const removed = declaration.removed ?? null;
     const find = declaration.find ?? null;
     if (recordTypes.length === 0 && relationshipKinds.length === 0) return refuse("dimension_empty");
     if ((relationshipKinds.length === 0) !== (neighbours === null)) return refuse("read_mismatch");
+    // canon:tnxf4b — The removal of cited material is never silent
+    if ((neighbours === null) !== (removed === null)) return refuse("read_mismatch");
     if (find !== null && recordTypes.length === 0) return refuse("read_mismatch");
 
     // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -186,7 +189,7 @@ export class Registry {
       kinds,
       read: neighbours,
       rederive,
-      removed: declaration.removed ?? null,
+      removed,
       find: kept,
     });
     for (const type of types) this.#typeOwners.set(type, owner);

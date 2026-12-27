@@ -70,7 +70,7 @@ export function startObligations(
     recordTypes: [OBLIGATION_TYPE],
     relationshipKinds: KINDS,
     neighbours: (ctx, ask) => neighboursOf(state.serve(), ctx, ask),
-    removed: (ctx, { node }) => relationshipsRemoved(state.serve(), ctx, node),
+    removed: (ctx, ask) => relationshipsRemoved(state.serve(), ctx, ask),
     rederive: (ctx, ask) => rederiveOf(state.serve(), ctx, ask),
     find: findDeclaration(state),
   });

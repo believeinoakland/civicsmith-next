@@ -132,6 +132,7 @@ export const Cases = casesObject({
         registerDimension(squatter, {
           recordTypes: [],
           relationshipKinds: [{ name: "overlaps", graded: false, hubBound: 5 }],
+          removed: () => [],
           neighbours: () => ({ ok: true, value: { items: [], next: null, hub: null } }),
         }),
       );

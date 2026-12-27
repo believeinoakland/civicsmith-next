@@ -8,7 +8,7 @@ Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxx
 - `substrate/datasets`, `substrate/organisations`: an office's staffing says that a roster read in a letter went, and one of another document whose rows were matched by a crosswalk read in a letter. A note is left on each organisation that the rows named, as the matches are taken.
 - `substrate/obligations`: a power, and the list of its uses, say that an act by which it was used went.
 - `substrate/analysis`: the list of the calculations of a project, or over an input, says that one went.
-- `kernel/dimension`, `substrate/traverse`: a walk says once of each letter that something the connections rest on went at a thing it walked on from. Each of the ten owners in the substrate tells its own: entities, ties, time, money, contracts, organisations, obligations, calendar, people, norms. So `followFlow` of `substrate/money` and `overlaps` of `substrate/ties` say it too.
+- `kernel/dimension`, `substrate/traverse`: a walk says once of each letter that something the connections rest on went at a thing it walked on from. Each of the ten owners in the substrate tells its own: entities, ties, time, money, contracts, organisations, obligations, calendar, people, norms; and so does `slice/contradiction`, of two things in tension that it joins no more. An owner that doesn't say what went of its relationships isn't registered. So `followFlow` of `substrate/money` and `overlaps` of `substrate/ties` say it too.
 - `substrate/money`: a chain of authority says it of the events the fact concerns, of those that authorize one of the chain, and of what said that they do.
 - `substrate/time`: an entity's events, its statements and the timeline say that something which said what happened went; the timeline also of the money facts in its lane.
 - `substrate/entities`: who holds a number says that something which said so went, by a mark of the number under a secret.
@@ -19,7 +19,6 @@ Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxx
 
 ## Owed by others
 
-- `slice/contradiction`: two things in tension are joined in a walk (`in_tension_with`); once a side went with a letter's file that hop is gone in silence. It declares `removed` beside `neighbours`.
 - `slice/case-checks`: the timeline of a case being prepared tells of an event that stays that something of it went, and says nothing of one that a letter alone attested, which is gone. `eventsRemoved` of `substrate/time` tells it of whom the case is about.
 
 ## Decided
@@ -28,7 +27,7 @@ Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxx
 - `substrate/analysis`: a calculation is told of from the moment the file gives way, also where only another package's row (a payment, an event, a duty) was read in the letter: that package is asked whether its row was. It is asked only where a letter gave way, and till the next pass has noted it. That pass now notes such a row under the letter it was read in alone, and no longer under every letter that went since the last pass. *Tradeoff:* none that a member meets.
 - `substrate/datasets`: a roster that went is told on whatever day is asked, and though it was read again from the copy, as every list does, since its days went with it. It is told as of the organisation (`party`), only to whoever saw the roster's project and what matched its rows.
 - `substrate/obligations`: what went of a power's uses is told whatever days are asked for. `heldUses` says nothing, since what is made of it is kept.
-- `kernel/dimension`, `substrate/traverse`: a walk does say it, once for each letter, and neither where nor which connection. This replaces what [`flb2-p1.md`](flb2-p1.md) decided for a contract's joins: a walk has room for the note now. Each owner tells it by its own list's note, in the caller's sight. *Tradeoff:* it is told too of a relationship of a kind, or of a day, that wasn't asked for, since nothing says any more which it was.
+- `kernel/dimension`, `substrate/traverse`: a walk does say it, once for each letter, and neither where nor which connection. This replaces what [`flb2-p1.md`](flb2-p1.md) decided for a contract's joins: a walk has room for the note now. Each owner tells it by its own list's note, in the caller's sight. It is told of the kinds asked, where the owner knows the kind still. *Tradeoff:* it is told too of a relationship of another kind where nothing says any more which it was (a line, a derived connection, a duty or a power), and whatever day is asked.
 - `substrate/traverse`: nothing is told of a thing whose every kind asked is too common to walk, since nothing is listed there.
 - `substrate/time`: what went of an entity's events is told on its lists too, and no longer on the letter alone. This replaces what [`flb2-p2.md`](flb2-p2.md) decided. It is told as of the entity (`party`), so of what went as confidential only to whoever could see the document removed. *Tradeoff:* it is told whatever days are asked for, and stays though the copy is read again, since an event that went gives no day.
 - `substrate/time`: a timeline source may tell what went of its own items; the money lane does. The slices' lanes hold the team's own acts, which stay.
@@ -48,8 +47,8 @@ Stands on [`b5-lastnotes.md`](b5-lastnotes.md) and `b5-slices.md`. Mends `ncxgxx
 - `substrate/datasets` * -> none: `rosterSource` answers what the slot asks.
 - `substrate/analysis` `CalculationPage`, `calculationsOf` -> `ui/subjects`: show `removed` where the calculations over a table or a fact are listed, by `removedSaid`.
 - `substrate/analysis` * -> none: `occurrenceEvidence` answers what the slot asks; comments.
-- `kernel/dimension` `DimensionDeclaration` -> `slice/contradiction`: declare `removed` beside `neighbours`, as "Owed by others" says.
-- `kernel/dimension` * -> none: `removed` may be left out, and every owner in the substrate declares it here; `relationshipsRemoved` is new.
+- `kernel/dimension` `DimensionDeclaration`, `registerDimension`, `ReadMismatch` -> none: whoever has a relationship kind declares `removed`, or is refused; every owner does here, `slice/understanding` and `slice/question-reading` that nothing goes, since a hypothesis and a hunch are members' own and stay.
+- `kernel/dimension` * -> none: `relationshipsRemoved` is new.
 - `substrate/traverse` `Walked`, `explore`, `walk` -> `ui/find`, `ui/subjects`: show `removed` by `removedSaid`, on Explore connections and beside a person's picture.
 - `substrate/traverse` `Walked`, `explore`, `walk` -> none: `substrate/money` and `substrate/ties` hand it on here; `substrate/money-sums` and `substrate/calendar` walk for what they keep, and must hold none.
 - `substrate/money` `AuthorityChain`, `authorityChain` -> `ui/subjects`: show `removed` beside the chain, and where no authorizing event is held, by `removedSaid`.

@@ -48,7 +48,7 @@ import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptTimeProposalRun, openTimeProposalsRun, proposeToTimeRun, setAsideTimeProposalRun } from "./proposals.ts";
 import { whenRebuild } from "./rebuild.ts";
-import { atRemoved } from "./removed.ts";
+import { relationshipsRemoved } from "./removed.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
@@ -85,7 +85,7 @@ export function startTime(
       ...D.RELATION_KINDS.map((kind) => `event_${kind}`),
     ].map((name) => ({ name, graded: true, hubBound: HUB_BOUND, class: "evidenced" as const })),
     neighbours: (ctx, ask) => neighboursOf(state.serve(), state.names(), ctx, ask),
-    removed: (ctx, { node }) => atRemoved(state.serve(), ctx, node),
+    removed: (ctx, ask) => relationshipsRemoved(state.serve(), ctx, ask),
     find: searchOf(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });

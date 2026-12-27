@@ -2,6 +2,7 @@
 // duty that stays, from why it was proposed, from its recorded changes, or from the duties of an entity, and the day.
 // `kernel/passages` judges who is told and says it; here is what each rests on and where it is noted. A version keeps its
 // documents and its instant once the places are taken out; of what loses them, or goes whole, a mark is kept as it does.
+import type { RelationshipKindName, RelationshipsRemovedAsk } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -277,19 +278,36 @@ export function listRemoved(
   return removedNotes(keeps(state), ctx, place, { holds: "several", rests, about: "party" });
 }
 /** What the call is told went of the relationships at a node: of a duty it sees, the events that met it and those by
- *  which a power was used; of whoever owes duties or is owed them, those duties. */
+ *  which a power was used; of whoever owes duties or is owed them, those duties; each where its kind is asked. Whether one that
+ *  somebody bore was a duty or a power is known to nobody any more, so it is told of either. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function relationshipsRemoved(state: ObligationsState, ctx: CallContext, node: string): readonly RemovedNote[] {
+export function relationshipsRemoved(
+  state: ObligationsState,
+  ctx: CallContext,
+  { node, kinds }: RelationshipsRemovedAsk,
+): readonly RemovedNote[] {
   if (gaveWayIn(state, ctx) === null) return [];
+  const { owes, holdsPower, owedTo, metBy, usedIn } = state.names();
+  const isAsked = (...names: readonly RelationshipKindName[]) =>
+    kinds === null || names.some((one) => kinds.includes(one));
   if (node.startsWith("DUT-")) {
     if (seenHeld(state, ctx, node) === null) return [];
-    const met = state.rows(
-      sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence)`,
-    );
-    return [...met.flatMap((row) => matchedRemoved(state, ctx, row)), ...usesRemoved(state, ctx, node)];
+    const met = isAsked(metBy)
+      ? state.rows(
+          sql`SELECT event FROM ${MATCH} m WHERE obligation = ${node} AND event IS NOT NULL AND seq = (SELECT max(n.seq) FROM ${MATCH} n WHERE n.obligation = m.obligation AND n.occurrence = m.occurrence)`,
+        )
+      : [];
+    return [
+      ...met.flatMap((row) => matchedRemoved(state, ctx, row)),
+      ...(isAsked(usedIn) ? usesRemoved(state, ctx, node) : []),
+    ];
   }
   const rows = state.rows(sql`SELECT * FROM ${OBLIGATION} WHERE obligor = ${node} OR obligee = ${node}`);
-  return (["obligor", "obligee"] as const).flatMap((as) =>
+  const places = [
+    ...(isAsked(owes, holdsPower) ? (["obligor"] as const) : []),
+    ...(isAsked(owedTo) ? (["obligee"] as const) : []),
+  ];
+  return places.flatMap((as) =>
     listRemoved(
       state,
       ctx,

@@ -50,12 +50,16 @@ export function neighbours(
 }
 
 // canon:tnxf4b — The removal of cited material is never silent
-export const relationshipsRemoved = (
+export function relationshipsRemoved(
   reader: DimensionsReader,
   ctx: CallContext,
   owner: PackageName,
   ask: RelationshipsRemovedAsk,
-): readonly RemovedNote[] => Reader.of(reader).registry.dimensions.get(owner)?.removed?.(ctx, ask) ?? [];
+): readonly RemovedNote[] {
+  const removed = Reader.of(reader).registry.dimensions.get(owner)?.removed ?? null;
+  if (removed === null) throw new TypeError(`dimension: ${owner} registered no relationship kind`);
+  return removed(ctx, ask);
+}
 
 // The owner is typed code, but its rows come from storage and its read may be written loosely, so the answer is read
 // as `unknown` and every part of the promise is checked, the shapes included.

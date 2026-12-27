@@ -201,7 +201,7 @@ export function world(owners: readonly Owner[]) {
         relationshipKinds: owner.kinds,
         neighbours: readOf(owner, log) as never,
         rederive: derives ? (rederiveOf(owner) as never) : null,
-        removed: owner.removed ?? null,
+        removed: owner.removed ?? (() => []),
       }),
     );
   }

@@ -498,7 +498,8 @@ export const findParts: (
 /** What a dimension, or a slice whose rows a search finds, declares: the record types it owns (which it also gives
  *  `kernel/record`), its relationship kinds, its read for traversal (`null` when it declares no relationship kind), and
  *  its re-derivation, declared exactly when one of its kinds is derived (absent or `null` otherwise), what it
- *  tells of relationships that went with a letter's file (absent or `null` where none of its own can), and what it
+ *  tells of relationships that went with a letter's file, declared exactly when it has a relationship kind, though none
+ *  of its own can go so (it then answers nothing, and says why where it is declared), and what it
  *  answers to a search (absent or `null` until it answers one, which `findIn` then refuses and `dimensions` shows). Its
  *  package is its hold's. */
 export type DimensionDeclaration = {
@@ -552,7 +553,8 @@ export type KindNameMalformed = "kind_name_malformed";
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 export type KindTaken = "kind_taken";
 /** The declaration has relationship kinds and no read, or a read and no relationship kind; or a derived kind and no
- *  re-derivation, or a re-derivation and no derived kind; or a find declaration and no record type. */
+ *  re-derivation, or a re-derivation and no derived kind; or relationship kinds and nothing that tells what went of
+ *  them, or the reverse; or a find declaration and no record type. */
 export type ReadMismatch = "read_mismatch";
 /** A kind's class is not one of the four, or disagrees with whether the kind is graded: evidenced and derived kinds are
  *  graded, declared and hunch kinds are not. The detail names the kind. */
@@ -652,7 +654,8 @@ export const neighbours: (
 ) => Outcome<NeighboursPage, OwnerUnknown | AskMalformed | AnswerNonconforming | ForeignCode> = neighboursImpl;
 
 /** Takes the reader, the call's context, a dimension's package and what is asked, and returns what that dimension tells
- *  the call of the relationships at the node that went with a letter's file: nothing where it declares no such read. */
+ *  the call of the relationships at the node that went with a letter's file. Asked of a package that registered no
+ *  relationship kind, it is a defect and throws, since silence would read as nothing gone. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const relationshipsRemoved: (
   reader: DimensionsReader,
