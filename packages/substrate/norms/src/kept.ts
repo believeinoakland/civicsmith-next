@@ -4,12 +4,13 @@
 // from again (`marks.ts`).
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { type Id, parseSha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { digestOf, isLike, isNearlyAll, runsIn, sampleOf } from "./likeness.ts";
-import { fileOf, keyOf, lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
+import { fileOf, type Key, keyOf, lettersAt, type Marks, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
@@ -120,15 +121,16 @@ function isAll(state: NormsState, document: string, { places }: Lying): boolean 
   return digest === digestOf(lettersAt(state, document, null) ?? []);
 }
 
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => {
-  const state = NormsState.of(norms).serve();
+/** Whether the call is told of a document expunged, and of a norm whose bundle was purged, since the row stays: the
+ *  scheduler's. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const toldOfGone = (ctx: CallContext): boolean => ctx.class === "scheduler";
+/** The documents that norms' texts lie in, each with the norms that name it and what tells their texts again. */
+function sourcesOf(state: NormsState, ctx: CallContext, key: Key) {
   const rows = state.rows(
     sql`SELECT id, kind, citation, issuer, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
-  // The scheduler's call is told of a document expunged, and of a norm whose bundle was purged, since the row stays.
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isWhole = ctx.class === "scheduler";
+  const isWhole = toldOfGone(ctx);
   const isTold = (id: string) => state.sees(ctx, id) || (isWhole && !state.sees(NO_SIGHT, id));
   const lies = new Map<string, Lying[]>();
   for (const row of rows) {
@@ -153,8 +155,7 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
       lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), kept, stands, places, cited }]);
     }
   }
-  const key = keyOf(state);
-  const sources = [...lies].map(([document, held]) => ({
+  return [...lies].map(([document, held]) => ({
     document,
     isGone: isWhole && !state.sees(NO_SIGHT, document),
     held: held.map((norm) => ({
@@ -165,6 +166,43 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
     marks: marksOf(state, ctx, key, document, true),
     file: held.some((norm) => norm.kept === false) ? fileOf(state, ctx, key, document) : null,
   }));
+}
+type Source = ReturnType<typeof sourcesOf>[number];
+/** How a document stands to each that a norm's text lies in, by its marks. */
+const tiesOf = (sources: readonly Source[], one: string, marks: Marks) =>
+  sources.map((source) => ({
+    ...source,
+    tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
+  }));
+/** What somebody declared to be free, from a document or another of its text, is that and not another's: of these
+ *  numbers of runs, those that lie in it. */
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+const freeRuns = (
+  state: NormsState,
+  key: Key,
+  tied: ReturnType<typeof tiesOf>,
+  among: ReadonlySet<number>,
+): ReadonlySet<number> =>
+  new Set(
+    tied.flatMap(({ document, held, tie }) =>
+      tie === null || tie === "address"
+        ? []
+        : held.flatMap(({ kept, stands, places }) =>
+            stands && kept === false
+              ? [...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], key.seal, among)]
+              : [],
+          ),
+    ),
+  );
+const runsNamed = (sources: readonly Source[]): ReadonlySet<number> =>
+  new Set(sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))));
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => {
+  const state = NormsState.of(norms).serve();
+  const isWhole = toldOfGone(ctx);
+  const key = keyOf(state);
+  const sources = sourcesOf(state, ctx, key);
   // Where a norm's document is gone and nothing kept of its text can be read, any document may hold that, until another
   // entry of the same text says that it is free, or names a document whole by which it is known again.
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -201,36 +239,18 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
     return is;
   };
   const withText = sources.some(({ marks }) => marks.text.size > 0);
-  const runs = new Set(
-    sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))),
-  );
+  const runs = runsNamed(sources);
   /** In how many documents a norm's text lies. */
   const lyingIn = (id: C.NormId) => sources.filter(({ held }) => held.some((norm) => norm.id === id)).length;
   const told = new Map<string, readonly C.TextIn[]>();
   for (const one of sources.length === 0 ? [] : new Set(asked)) {
     const marks = marksOf(state, ctx, key, one, withText);
-    const tied = sources.map((source) => ({
-      ...source,
-      tie: source.document === one ? ("document" as const) : tieOf(marks, source.marks),
-    }));
-    // What somebody declared to be free, from this document or another of its text, is that and not another's.
-    // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
-    const free = tied.flatMap(({ document, held, tie }) =>
-      tie === null || tie === "address"
-        ? []
-        : held.flatMap(({ kept, stands, places }) => (stands && kept === false ? [{ document, places }] : [])),
-    );
+    const tied = tiesOf(sources, one, marks);
     const letters = runs.size === 0 || parseSha256(one).ok ? null : lettersAt(state, one, null);
     const found = letters === null ? new Set<number>() : runsIn(letters, key.seal, runs);
     const sample = letters === null || found.size === 0 ? null : sampleOf(letters, key.seal);
     const numbers = new Set([...runs, ...(sample?.runs ?? [])]);
-    const isFree = new Set(
-      sample === null
-        ? []
-        : free.flatMap(({ document, places }) => [
-            ...runsIn((places === null ? null : lettersAt(state, document, places)) ?? [], key.seal, numbers),
-          ]),
-    );
+    const isFree = sample === null ? new Set<number>() : freeRuns(state, key, tied, numbers);
     // Said to be free whole: a free norm names all of this document, or of one it is a copy of or reads the same as.
     const isSaidFree = tied.some(
       (source) =>
@@ -274,6 +294,103 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
         one,
         all.map((norm) => (isPart(norm) ? { ...norm, whole: null } : norm)),
       );
+  }
+  return told;
+};
+
+/** Which of two answers says more. */
+const MORE: readonly (boolean | null)[] = [false, null, true];
+const moreOf = (one: boolean | null, other: boolean | null) => (MORE.indexOf(one) < MORE.indexOf(other) ? other : one);
+
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export const textsTogether: typeof C.textsTogether = (norms, out, going) => {
+  const state = NormsState.of(norms).serve();
+  const told = new Map<string, boolean | null>();
+  const ctx = state.texts?.whole();
+  if (ctx === undefined || new Set([...out, ...going]).size < 2) return told;
+  const key = keyOf(state);
+  const sources = sourcesOf(state, ctx, key);
+  const isKept = ({ kind, kept, stands }: Lying) =>
+    stands && kept !== false && (state.kinds.get(kind)?.registration.textKeptInTeam ?? null) !== null;
+  const ids = new Set(sources.flatMap(({ held }) => held.filter(isKept).map(({ id }) => id)));
+  if (ids.size === 0) return told;
+  const say = (one: string, is: boolean | null) => told.set(one, moreOf(told.get(one) ?? is, is));
+  const withText = sources.some(({ marks }) => marks.text.size > 0);
+  const runs = runsNamed(sources);
+  const free = new Set<number>();
+  const has = new Map<string, { readonly runs: ReadonlySet<number>; readonly all: ReadonlySet<string> }>();
+  for (const one of new Set([...out, ...going])) {
+    const marks = marksOf(state, ctx, key, one, withText);
+    const tied = tiesOf(sources, one, marks);
+    const letters = runs.size === 0 || parseSha256(one).ok ? null : lettersAt(state, one, null);
+    // What reads as all that a norm names in a document has that, though no run of it is kept.
+    const all = tied.flatMap(({ document, held, tie, marks: theirs }) =>
+      held.flatMap(({ id, named }) =>
+        tie === "document" ||
+        meet(marks.text, theirs.text) ||
+        meet(marks.text, new Set(named.map(({ digest }) => digest)))
+          ? [`${id} ${document}`]
+          : [],
+      ),
+    );
+    has.set(one, { runs: letters === null ? new Set() : runsIn(letters, key.seal, runs), all: new Set(all) });
+    for (const run of freeRuns(state, key, tied, runs)) free.add(run);
+  }
+  for (const id of ids) {
+    // Of a text that lies in several documents a whole copy has each of them.
+    const lies = sources.flatMap(({ document, isGone, held }) =>
+      held
+        .filter((norm) => norm.id === id)
+        .map((norm) => ({
+          at: `${id} ${document}`,
+          its: norm.named.map(({ sample }) => sample).find((sample) => sample.runs.size > 0) ?? null,
+          // Of some passages, or of a document that is gone, no more is said than that it may be so.
+          isTold: !isGone && isAll(state, document, norm),
+        })),
+    );
+    const its = new Set(lies.flatMap(({ its: one }) => [...(one?.runs ?? [])].filter((run) => !free.has(run))));
+    const part = new Map([...has].map(([one, { runs: all }]) => [one, [...all].filter((run) => its.has(run))]));
+    const partOf = (one: string): readonly number[] => part.get(one) ?? [];
+    const isAllOf = (one: string) => lies.some(({ at }) => has.get(one)?.all.has(at));
+    const holding = (files: Iterable<string>): boolean | null => {
+      const common = new Set<number>();
+      const all = new Set<string>();
+      for (const one of files) {
+        for (const run of partOf(one)) common.add(run);
+        for (const at of has.get(one)?.all ?? []) all.add(at);
+      }
+      const each = lies.map((one) => {
+        const is = all.has(one.at) || (one.its !== null && isNearlyAll(one.its, common, free));
+        return is === true && !one.isTold ? null : is;
+      });
+      return each.every((is) => is === true) ? true : each.every((is) => is === false) ? false : null;
+    };
+    const parts = [...has.keys()].filter((one) => partOf(one).length > 0 || isAllOf(one));
+    const isOut = new Set(out);
+    const [before, left] = [parts.filter((one) => isOut.has(one)), parts.filter((one) => !isOut.has(one))];
+    for (const one of parts) say(one, false);
+    const already = holding(before);
+    while (left.length > 0) {
+      const now = holding([...before, ...left]);
+      if (now === false || now === already) {
+        // Whatever is added to half of a text that is out is more of it; to all of it, no more.
+        if (now === null) for (const one of left) say(one, null);
+        break;
+      }
+      const [fewest, common] = [new Set<string>(), new Set(before.flatMap(partOf))];
+      while (holding([...before, ...fewest]) !== now) {
+        const adds = (one: string) =>
+          partOf(one).filter((run) => !common.has(run)).length + (isAllOf(one) ? its.size + 1 : 0);
+        const next = left.filter((one) => !fewest.has(one)).sort((a, b) => adds(b) - adds(a))[0];
+        if (next === undefined) break;
+        fewest.add(next);
+        for (const run of partOf(next)) common.add(run);
+      }
+      // What one has by itself is said of it alone.
+      for (const one of fewest) if (fewest.size > 1 || holding([one]) !== now) say(one, now);
+      left.splice(0, left.length, ...left.filter((one) => !fewest.has(one)));
+    }
   }
   return told;
 };

@@ -138,7 +138,7 @@ function toPublish(asked: C.EntryAsked): ToPublish | null {
     case "response_withdrawn":
       return { filing: asked.filing, as: "withdrawn" };
     case "disclosure":
-      return asked.document;
+      return asked.document === null ? null : { ...asked.document, case: asked.case };
     default:
       return null;
   }

@@ -496,14 +496,16 @@ export const withdrawMark: Op<
 // ---- whether a standard that is sold stands in a document ----
 
 /** What of standards that are sold stands in a document's file, as a member says who looked: none of their text; a part
- *  of one, quoted; or a whole one. */
+ *  of one, quoted, which with what the same sender sent beside it before is no whole one either; or a whole one, by
+ *  itself or so. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export type SoldText = "none" | "quoted" | "whole";
 
-/** A member's word on a document: what they say; who and when; and whether the document's file is still the one they
- *  looked at, without which the word answers for nothing. Whether a standard was declared since, which they may not
- *  have known to be sold, is not known here: whoever publishes judges it (`slice/case-checks`). */
+/** A member's word on a file, for every document that has it: what they say; who and when; and whether the document's
+ *  file is still the one they looked at, without which the word answers for nothing. Whether a standard was declared
+ *  since, which they may not have known to be sold, is not known here: whoever publishes judges it
+ *  (`slice/case-checks`). */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export type SoldTextWord = {
   readonly says: SoldText;
@@ -512,8 +514,10 @@ export type SoldTextWord = {
   readonly ofThisFile: boolean;
 };
 
-/** A document, the digest of its file, `null` for a source never captured, and the word that stands on it, `null` for
- *  none. */
+/** A document, the digest of its file, `null` for a source never captured, and the word that stands on that, `null` for
+ *  none that the call is told of: one given on another document of the same file is told only to a call that may see
+ *  that one. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type SoldTextSaid = {
   readonly document: Id<string>;
   readonly capture: Sha256Hex | null;
@@ -535,9 +539,9 @@ export type FileReplaced = "file_replaced";
 /** Takes a document, the digest of its file as the member opened it, and what they say, and records their word. By it
  *  the member vouches that they opened that file and everything attached to it or within it, every file of an archive
  *  too, and that what they say is so of all of it. It is asked where Civicsmith can't tell: a file whose words nobody
- *  read, or that has others in it which nothing here opens. It answers for that, for every case and every docket, and
- *  undoes nothing that is known of the file's own words. A later word takes its place, and none is erased but with its
- *  document. A redacted copy is another document, and wants a word of its own. Admitted to a session of any member who
+ *  read, or that has others in it which nothing here opens. It answers for that, for every document with
+ *  the same bytes, in every case and on every docket, and undoes nothing that is known of the file's own words. A later
+ *  word on that file takes its place, and none is erased but with the document it was given on. A redacted copy is another document, and wants a word of its own. Admitted to a session of any member who
  *  may see the document, never to a machine, at the reversible rung. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -549,8 +553,8 @@ export const saySoldText: Op<
 > = saySoldTextImpl;
 
 /** Takes the handle, a context and documents, and returns the word that stands on each, in the order asked, `null` for
- *  none and for a document the call may not see. It answers at once, and the scheduler's call as a member's, for the
- *  package that judges what may be published. */
+ *  none and for a document the call may not see. It answers at once, for the package that judges what may be published:
+ *  in the scheduler's call, by a word on any document of the same file, and that package tells nobody of whose. */
 export const soldTextWords: (
   renditions: Renditions,
   ctx: CallContext,

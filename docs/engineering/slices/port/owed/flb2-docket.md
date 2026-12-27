@@ -15,11 +15,15 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 - `slice/case-checks`: a file whose words were not read, or only in part, counts as one that can't be told, a scan and a photo among them, as one with files in it does. A picture's words count as unread though a machine read them, since `substrate/norms` isn't given them. *Tradeoff:* a team that holds or held a sold standard looks once at each scan and photo that is sent out, and again once another is declared.
 - `slice/case-checks`: a document that a norm which is free names whole isn't asked of for its words, since somebody has said what they are; for files in it, it is.
-- `slice/case-checks`: a member's word on an archive answers for every file in it, since they vouch for all that is in it; the file's own word goes before it. A case names the files.
+- `slice/case-checks`: a member's word on an archive answers for every file in it, since they vouch for all that is in it; the file's own word goes before it, and what somebody found in one stands against any word on the archive. A case names the files.
+- `slice/case-checks`, `slice/docket`, `substrate/norms`: files that go out together are judged together, for each standard, so that none goes in chapters: the runs found in each are joined, and nearly all is a whole copy. Of an archive's files, half or more waits for a word on the archive. Of the documents of a case, the fewest that make up half are held to their passages; the passages quoted are never counted, so quoting stays free. On a case's docket it is judged over what one sender sent as a response or a statement, and over what the team added: what was placed with its file, what was listed as received, and what waits; a bar for it names the filing alone. *Tradeoff:* two documents of a case that quote a third of a standard each are both held to their passages.
+- `slice/case-checks`: where a part of a standard was found by a member alone, in a file nobody could read, it can't be joined with another, so a member's word is asked that was given once all of them were there: on the archive, or on the filing's own file. *Tradeoff:* a sender's two scanned letters that quote a standard may each be looked at twice.
+- `slice/docket`: a sender is the same by the rule of `fileToDocket`, by who they are and their name. *Tradeoff:* one who sends each chapter under another name isn't known for one.
 - `slice/case-checks`: the archive that would travel beside a document stays behind while a file in it can't be told and has no word, as it did where something of it couldn't be told, and nothing is wanted for it: the document goes without it.
-- `slice/case-checks`: a word `quoted` or `whole` holds a document back in a case, and what the team adds to a docket, whether or not the file's own words are all read: a member found there what Civicsmith didn't, which misses a short quotation. Of a file that is read whole it stands whatever standard is declared later, until the member's next word; that nothing was found there doesn't. An outsider's response with a quotation still goes as it was sent.
+- `slice/case-checks`: a word `quoted` or `whole` holds a document back in a case, and what the team adds to a docket, whether or not the file's own words are all read: a member found there what Civicsmith didn't, which misses a short quotation. It stands whatever standard is declared later, until the next word on that same file, by whomever; that nothing was found there doesn't. Of a standard declared since, `quoted` doesn't say that no whole copy is there, so a response waits for another look. An outsider's response with a quotation still goes as it was sent.
 - `slice/case-checks`: a word given at the very instant at which a standard is declared doesn't hold.
-- `slice/case-checks`: a standard that was purged since counts from its declaring on, by the feed of what was done to norms. The feed doesn't tell the kind of one that is gone, so any norm purged is taken for one: a member may be asked to look once more than they need.
+- `slice/renditions`: a word is on the bytes, so every document with the same file has it. `soldTextSaid` tells a word given on another document only to who may see that one; the judgment goes by it all the same, and says nothing of why. *Tradeoff:* it goes with the document it was given on, and a file held under another id is then looked at again.
+- `slice/case-checks`: a standard that was purged since counts from its declaring on, by the feed of what was done to norms, whose `kept` is read from the norm's row, which stays: a law, a policy, a free standard or one cited without its text asks for no look.
 - `slice/case-checks`: of the links that lead nowhere only one to a file within that can't be found or read counts. A dead place in the document, or a link to another file, is no file in it. Rich media in a PDF is.
 - `slice/case-checks`: an XML file waits for a member's word, since an office document may be written as one with its objects within, and no reader tells of those. *Tradeoff:* each other XML file is looked at too.
 - `slice/renditions`: who gave the word, and when, is told to every member who may see the document. The act names the digest of the file that was opened, and is refused (`file_replaced`) where the document has another by then.
@@ -34,11 +38,19 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 ## Found beneath, and told
 
-- `found/formats-pdf` `readPdf` (flaw, `n5ebpyxhx`): it doesn't tell a file that a PDF names by `/AF` alone, or that a `/GoToR` action embeds, or a ZIP joined to its end. Such a PDF goes with nobody asked until the reader tells it. Then it waits, with no change here but for the joined ZIP.
-- `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file that a web page holds in a `data:` address, or an object in an office document written as XML. Such a page goes with nobody asked until it is told; asking for every web page would put a look at each on the members.
+- `found/formats-pdf` `readPdf` (flaw, `n5ebpyxhx`): it doesn't tell every file that a PDF names, nor bytes joined to it. Pull request 967 mends it; the kinds it adds, `joined-bytes`, and `xfa` count here already as a file within.
+- `found/formats` `ActivePart` (flaw, `n7rk0wb7r`): it doesn't tell a file within a web page, a mailbox (`.mbox`), a letter as Apple's Mail keeps it (`.emlx`), or an office document written as XML. claude/sm-b4-webin mends it. What is told counts here already, of every format; two lines of `holdsFiles`, which let a format pass or wait whose reader doesn't look, go once it is on `main`.
+
+## Open
+
+- A case's own documents and what the team adds to its docket later aren't counted together: the edition and each entry is a publication of its own, and what an edition carries whole isn't told to the docket. Each by itself has less than half of a standard then.
+- `mayShowCited` of `slice/case-checks` is given a cite alone, and so doesn't know of a document held for what the rest of the case has (`tellsUnfree`); the case's own searches and `unfreeAmong` do.
 
 ## Must act
 
+- `substrate/norms` `NormChanged`, `normsChangedAfter` -> none: a change of a norm says `kept` too; whoever reads the feed is told more and nothing else.
+- `substrate/norms` `textsTogether` -> none: new, for `slice/case-checks` alone.
+- `slice/docket` `ToPublish`, `weigh` -> none: a document an owner brings is given with its case; `slice/docket-signing` is in step here.
 - `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; the comments of `declareNorm`, `inForceAt` and `versionInForce` name the item that says the rest.
 - `slice/renditions` * -> none: the word, its type and its two acts are new; what is exported and what goes with a document names it.
 - `slice/case-checks` `Wanted`, `CaseWant`, `CHECKED`, `MovedCause`, `CaseNotice` -> none: the want `sold_text_check`, which `edge/words` words here; `slice/case-preparation` passes wants on as they are.

@@ -10,6 +10,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Carried, carry } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
+import { besideIn } from "./beside.ts";
 import { type Held, removedFrom, statedTo } from "./held.ts";
 import type { State } from "./state.ts";
 import { withdrawalOf } from "./withdrawal.ts";
@@ -46,7 +47,7 @@ export async function copiesFor<T>(
         document !== null && goesAsCarried(kind) && !copies.has(document) ? [document] : [],
       ),
     );
-    if (asked.size === 0) return { selected, known: { copies, texts: textsIn(state, copies, among(selected)) } };
+    if (asked.size === 0) return { selected, known: { copies, texts: textsIn(state, ctx, copies, among(selected)) } };
     await Promise.all([...asked].map(async (one) => copies.set(one, await copyOf(state, ctx, one))));
   }
 }
@@ -83,12 +84,17 @@ const TEXT_RULE: Readonly<
   disclosure: { asks: "heldBack", bar: "holds_unfree_text" },
   reaction: null,
 };
-/** What is known of the texts in documents, by each document and whether its own file goes. */
+/** What is known of the texts in documents, by what each is judged as (`textKey`). */
 type Texts = ReadonlyMap<string, C.SoldTextKnown>;
 /** What was asked of documents before the filings on them are judged. */
 export type Known = { readonly copies: Copies; readonly texts: Texts };
-/** A document as it is judged for a filing of that kind. */
-type OnDocument = Pick<Held, "kind"> & { readonly stated: Pick<Held["stated"], "document"> };
+/** A filing, or a document that an owner brings of their own to a case's docket, which is a disclosure. */
+export type Judged = Held | { readonly case: string; readonly document: InformationId };
+const isFiling = (one: Judged): one is Held => "filing" in one;
+const kindOf = (one: Judged): C.FilingKind => (isFiling(one) ? one.kind : "disclosure");
+const documentOf = (one: Judged): InformationId | null => (isFiling(one) ? one.stated.document : one.document);
+/** The same document may be filed on several cases, and as several people's. */
+const textKey = (one: Judged): string => (isFiling(one) ? one.filing : `${one.case} ${one.document}`);
 
 /** The ways in which another file goes than the document's own, or is to. */
 const COPIED: ReadonlySet<Carried["as"]> = new Set(["photo_copy", "cleaned_copy", "covered_copy", "waiting"]);
@@ -96,16 +102,17 @@ const isOwnFile = (kind: C.FilingKind, document: string, copies: Copies): boolea
   const as = goesAsCarried(kind) ? copies.get(document)?.as : undefined;
   return as === undefined || !COPIED.has(as);
 };
-const textKey = (document: string, itself: boolean): string => `${itself} ${document}`;
 /** What stands of such a text in the documents of filings, as things are now: asked once for all of them, and of none
- *  that is no longer held. */
-export function textsIn(state: State, copies: Copies, among: readonly OnDocument[]): Texts {
+ *  that is no longer held, each with what stands beside it there (`beside.ts`). */
+export function textsIn(state: State, ctx: CallContext, copies: Copies, among: readonly Judged[]): Texts {
   const asked = new Map<string, Parameters<C.SoldTextReader>[0][number]>();
-  for (const { kind, stated } of among) {
-    const { document } = stated;
+  const besideOf = besideIn(state, ctx);
+  for (const one of among) {
+    const [kind, document] = [kindOf(one), documentOf(one)];
     if (document === null || TEXT_RULE[kind] === null || !bundleHeld(state.given.record, document)) continue;
     const itself = isOwnFile(kind, document, copies);
-    asked.set(textKey(document, itself), { document: document as Id<string>, itself });
+    const beside = besideOf({ case: one.case, document, held: isFiling(one) ? one : null });
+    asked.set(textKey(one), { document: document as Id<string>, itself, beside });
   }
   const told = asked.size === 0 ? [] : (state.soldText?.([...asked.values()]) ?? []);
   return new Map([...asked.keys()].flatMap((key, at) => (told[at] === undefined ? [] : [[key, told[at]] as const])));
@@ -113,16 +120,12 @@ export function textsIn(state: State, copies: Copies, among: readonly OnDocument
 /** Whether what bars a filing of that kind for a text in its document is so, by the rule of its kind; `null` where that
  *  can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const isTextIn = (
-  kind: C.FilingKind,
-  document: InformationId,
-  { copies, texts }: Known,
-  asks: keyof C.SoldTextKnown,
-): boolean | null => texts.get(textKey(document, isOwnFile(kind, document, copies)))?.[asks] ?? null;
+const isTextIn = (one: Judged, { texts }: Known, asks: keyof C.SoldTextKnown): boolean | null =>
+  texts.get(textKey(one))?.[asks] ?? null;
 /** What such a text in a document bars a filing of that kind by. */
-function textBar(kind: C.FilingKind, document: InformationId, known: Known): C.PlacingBar | null {
-  const rule = TEXT_RULE[kind];
-  const is = rule === null ? false : isTextIn(kind, document, known, rule.asks);
+function textBar(one: Judged, known: Known): C.PlacingBar | null {
+  const rule = TEXT_RULE[kindOf(one)];
+  const is = rule === null ? false : isTextIn(one, known, rule.asks);
   return is === null ? "standard_not_looked_for" : is && rule !== null ? rule.bar : null;
 }
 /** Whether a receipt is for a filing: it says that it names a private person or tells of anyone's home, or a whole copy
@@ -137,8 +140,7 @@ export function receiptFor(says: C.FilingStated, isWhole: boolean | null): boole
   return TEXT_RULE[says.kind]?.asks === "whole" ? isWhole : false;
 }
 /** Whether a whole copy of such a standard is in the document of a filing, `null` where that can't be told. */
-export const isWholeIn = (kind: C.FilingKind, document: InformationId, known: Known): boolean | null =>
-  isTextIn(kind, document, known, "whole");
+export const isWholeIn = (held: Held, known: Known): boolean | null => isTextIn(held, known, "whole");
 
 // ---- a document's capture ----
 
@@ -179,10 +181,11 @@ export function gradeNow(state: State, ctx: CallContext, document: InformationId
 export function documentBars(
   state: State,
   ctx: CallContext,
-  kind: C.FilingKind,
+  judged: Judged,
   document: InformationId,
   known: Known,
 ): readonly C.PlacingBar[] {
+  const kind = kindOf(judged);
   const { record, safety, sources } = state.given;
   if (!bundleHeld(record, document)) return ["document_gone"];
   const bars: C.PlacingBar[] = [];
@@ -197,7 +200,7 @@ export function documentBars(
   const carried = goesAsCarried(kind) ? known.copies.get(document) : undefined;
   const copy = carried === undefined ? null : copyBar(carried);
   if (copy !== null) bars.push(copy);
-  const text = textBar(kind, document, known);
+  const text = textBar(judged, known);
   const isClosed = bars.includes("document_not_in_use") || bars.includes("copy_impossible");
   if (text !== null && !(isClosed && text === "standard_not_looked_for")) bars.push(text);
   if (kind === "reaction" && archivedAt(state, ctx, document) === null) bars.push("archive_copy_missing");
@@ -233,7 +236,7 @@ export const originMissing = (state: State, document: InformationId, origin: str
 export function barsOf(state: State, ctx: CallContext, held: Held, known: Known): readonly C.PlacingBar[] {
   const { kind } = held;
   const { document } = held.stated;
-  const bars = new Set<C.PlacingBar>(document === null ? [] : documentBars(state, ctx, kind, document, known));
+  const bars = new Set<C.PlacingBar>(document === null ? [] : documentBars(state, ctx, held, document, known));
   const withdrawn = withdrawalOf(state, ctx, held)?.bar ?? null;
   if (withdrawn !== null) bars.add(withdrawn);
   const says = statedTo(state, ctx, held);

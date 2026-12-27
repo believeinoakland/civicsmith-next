@@ -41,7 +41,7 @@ export const renditions = vocabulary<Met>()({
 export const renditionsSoldText = vocabulary<Codes<Renditions.SoldText>>()({
   none: "No text of a standard that is sold",
   quoted: "A part of a standard that is sold",
-  whole: "A whole standard that is sold",
+  whole: "A whole standard that is sold, by itself or with the files sent beside it",
 });
 
 export const renditionsCarriedIs = vocabulary<Codes<At<Renditions.Carried, "is">>>()({

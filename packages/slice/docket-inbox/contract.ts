@@ -328,8 +328,8 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
  *    themselves and the reason, and without its text; and may be sent again without the private person's name;
  *  - `home_details`: one that gives any person's home address or telephone number, their own too, is listed as received
  *    in the same way, and may be sent again without it. An office's is no person's;
- *  - `sold_standard`: one with a whole copy of a standard that is sold in it, or attached, is listed as received in the
- *    same way, and may be sent again without it. Quoting from one is fine;
+ *  - `sold_standard`: one with a whole copy of a standard that is sold in it, or attached, or made up with others they
+ *    sent, is listed as received in the same way, and may be sent again without it. Quoting from one is fine;
  *  - `photo_details`: what they send goes as they sent it, so that a photo may tell where and when it was taken, and a
  *    document who wrote it;
  *  - `contact_stays`: how to reach them is seen by members and never published;

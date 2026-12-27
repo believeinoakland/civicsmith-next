@@ -77,10 +77,14 @@
 // Rule: a standard that is sold. What a document holds of a standard whose text isn't known to be free goes by one
 // judgment, that a published case is held to too (`registerSoldTexts`). It can't be told of a file whose words aren't all
 // read, or that has other files in it, or may, until a member who opened it says (`saySoldText` of `slice/renditions`).
+// So that none goes in chapters, what one sender sent to a case's docket is judged together, and so is what the team
+// added there: what was placed with its file, was listed as received, or waits. Of these the fewest that make a standard
+// up are held; another sender's, and what was declined, taken back or kept to the record, count for nothing. Where they
+// have half of one or more, a member's word answers that was given once the others had come.
 //
 // | The document of | Barred | Goes |
 // |---|---|---|
-// | a response, a statement | where a whole copy of one is in it (`holds_whole_standard`): a receipt is fitting | with a quotation or any part of one, as it was sent |
+// | a response, a statement | where a whole copy of one is in it, or made up with the rest (`holds_whole_standard`): a receipt is fitting | with a quotation or any part of one, as it was sent |
 // | an outcome, a disclosure, or an owner's own | where a case would hold it to passages (`holds_unfree_text`) | with none |
 // | any of these | where that can't be told and no member's word answers (`standard_not_looked_for`) | |
 // | a reaction | never by this | nothing of it does |
@@ -677,7 +681,8 @@ export const filingOfItem: (
  *    the same is the way on. A link alone, and a file that no case would carry whole or as a copy, as the file kept of
  *    a register, are `copy_impossible` too;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole copy of a standard whose text isn't known to
- *    be free is in its document, so that a receipt alone may be placed;
+ *    be free is in its document, or that is one of the files that make one up (rule: a standard that is sold), so that
+ *    a receipt alone may be placed;
  *  - `holds_unfree_text`: it is a document the team adds, and a published case would hold it to the passages relied on,
  *    since the text of such a standard is in it, or may be: another file, or none, is the way on;
  *  - `standard_not_looked_for`: it can't be told whether what bars its kind of the two stands in it, and no member has
@@ -1037,12 +1042,17 @@ export const markPressure: Op<
 
 /** What is to be published: a filing, whole, as a receipt, which shows nothing of its document, or, of a response, that
  *  one came and was withdrawn, which shows nothing of it at all; or a document that an owner brings of their own, for a
- *  disclosure, with where it came from, `null` for the address it was captured at, and what it prints of anyone's home;
+ *  disclosure on that case's docket, with where it came from, `null` for the address it was captured at, and what it prints of anyone's home;
  *  an origin that is no text that can be kept is none. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 export type ToPublish =
   | { readonly filing: string; readonly as: "whole" | "receipt" | "withdrawn" }
-  | { readonly document: string; readonly origin: string | null; readonly printed: HomeDetailsPrinted | null };
+  | {
+      readonly document: string;
+      readonly case: string;
+      readonly origin: string | null;
+      readonly printed: HomeDetailsPrinted | null;
+    };
 
 /** What was weighed: what is to be published, as it stood then, and which copy of its document would go. It is held for
  *  the turns of one call and kept nowhere: a later call weighs anew. Made only by `weigh`. */
@@ -1149,11 +1159,21 @@ export const receiptFits: (docket: Docket, ctx: CallContext, weighed: WeighedToP
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type SoldTextKnown = { readonly heldBack: boolean | null; readonly whole: boolean | null };
 
-/** Takes documents that are held, each with whether its own file would go, or a copy of it, and answers what is known of
- *  each now, in that order. It waits for nothing, so that what is weighed is judged anew in the turn that places it, and
+/** Takes documents that are held, each with whether its own file would go, or a copy of it, and with what stands beside
+ *  it on that docket (rule: a standard that is sold), and answers what is known of each now, in that order. Of each
+ *  beside it is said whether its file is `out` in public, or else came `before` it or `after`, in one order for all of
+ *  them; and since when it is there. It waits for nothing, so that what is weighed is judged anew in the turn that places it, and
  *  applies no sight: the docket asks of nothing that the call may not see. */
 export type SoldTextReader = (
-  documents: readonly { readonly document: Id<string>; readonly itself: boolean }[],
+  documents: readonly {
+    readonly document: Id<string>;
+    readonly itself: boolean;
+    readonly beside: readonly {
+      readonly document: Id<string>;
+      readonly stands: "out" | "before" | "after";
+      readonly since: Instant;
+    }[];
+  }[],
 ) => readonly SoldTextKnown[];
 
 /** What tells of a standard's text in documents is already registered. */

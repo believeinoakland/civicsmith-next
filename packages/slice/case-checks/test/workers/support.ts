@@ -239,10 +239,17 @@ export async function normIn(w: World, document: string, given: object, paragrap
   return id;
 }
 
+type Asked = Parameters<ReturnType<typeof soldTextOf>>[0][number];
 /** What a docket is told of the text of each of these: whether a case would hold it back, and whether a whole copy of a
- *  standard that is sold is in it. */
-export function textsKnown(w: World, documents: readonly string[]) {
-  const asked = documents.map((document) => ({ document: document as Id<string>, itself: true }));
+ *  standard that is sold is in it; `besideOf` answers what stands beside each, nothing where it isn't given. */
+export function textsKnown(
+  w: World,
+  documents: readonly string[],
+  besideOf: (document: string) => Asked["beside"] = () => [],
+) {
+  const asked = documents.map((document) => ({
+    ...{ document: document as Id<string>, itself: true, beside: besideOf(document) },
+  }));
   return soldTextOf(checksOf(w) as unknown as State)(asked).map(({ heldBack, whole }) => [heldBack, whole]);
 }
 

@@ -1,32 +1,40 @@
 // Members' words on whether text of a standard that is sold stands in a document, where Civicsmith can't tell. Which
 // standards the team holds, and so whether a word still answers, is judged by whoever asks: nothing here knows of norms.
 import type { DocumentNotInUse, DocumentUnknown, NothingCaptured } from "@civicsmith/intake-capture";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { add, RenditionsState } from "./state.ts";
 import { SOLD_TEXT_WORD } from "./tables.ts";
-import { inUse, seenNow } from "./viewer.ts";
+import { inUse, type Seen, seenNow } from "./viewer.ts";
 
-/** The word that stands on a document whose file is this one, `null` for none. */
-function wordOn(state: RenditionsState, document: string, capture: string | null): C.SoldTextWord | null {
-  const row = state.row(
-    sql`SELECT capture, says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE document = ${document} ORDER BY write_order DESC LIMIT 1`,
+/** The word that stands on a document whose file is this one, `null` for none: the newest on that file, whichever
+ *  document it was given on, of those the call may see; and where nobody looked at that file, the last on another that
+ *  the document had. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function wordOn(state: RenditionsState, ctx: CallContext, document: string, capture: string | null) {
+  const rows = state.rows(
+    sql`SELECT document, capture, says, by_member, at FROM ${SOLD_TEXT_WORD} WHERE document = ${document} OR capture = ${capture} ORDER BY write_order DESC`,
   );
-  if (row === null) return null;
+  const row =
+    rows.find(
+      (one) =>
+        one.capture === capture && (one.document === document || seenNow(state, ctx, String(one.document)) !== null),
+    ) ?? rows.find((one) => one.document === document);
+  if (row === undefined) return null;
   return {
     says: String(row.says) as C.SoldText,
     by: String(row.by_member) as Actor,
     at: String(row.at) as Instant,
     ofThisFile: String(row.capture) === capture,
-  };
+  } satisfies C.SoldTextWord;
 }
-const saidOf = (state: RenditionsState, document: Id<string>, capture: C.SoldTextSaid["capture"]): C.SoldTextSaid => ({
+const saidOf = (state: RenditionsState, ctx: CallContext, { document, capture }: Seen): C.SoldTextSaid => ({
   document,
   capture,
-  word: wordOn(state, document, capture),
+  word: wordOn(state, ctx, document, capture),
 });
 
 export function soldTextSaid(
@@ -35,7 +43,7 @@ export function soldTextSaid(
   { document }: { readonly document: string },
 ): Outcome<C.SoldTextSaid, DocumentUnknown> {
   const seen = seenNow(state, ctx, document);
-  return seen === null ? refuse("document_unknown") : accept(saidOf(state, seen.document, seen.capture));
+  return seen === null ? refuse("document_unknown") : accept(saidOf(state, ctx, seen));
 }
 
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
@@ -58,13 +66,13 @@ export function saySoldText(
       at: state.instant(),
     }),
   );
-  return accept(saidOf(state, seen.document, seen.capture));
+  return accept(saidOf(state, ctx, seen));
 }
 
 export const soldTextWords: typeof C.soldTextWords = (renditions, ctx, documents) => {
   const state = RenditionsState.of(renditions);
   return documents.map((document) => {
     const seen = seenNow(state, ctx, document);
-    return seen === null ? null : wordOn(state, seen.document, seen.capture);
+    return seen === null ? null : wordOn(state, ctx, seen.document, seen.capture);
   });
 };
