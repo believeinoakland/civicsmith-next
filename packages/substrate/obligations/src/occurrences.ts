@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import { type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
@@ -52,6 +52,7 @@ import type {
   UndeterminedReason,
 } from "../contract.ts";
 import { fieldsOf, type Held, inForceOn } from "./held.ts";
+import { matchesRemoved } from "./matched.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
 import { addDays, dayBand, json, LIST_MAX, secondOf, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState } from "./state.ts";
@@ -515,7 +516,8 @@ function matchSeen(state: ObligationsState, ctx: CallContext, match: Match): boo
   return true;
 }
 
-/** The match governing an occurrence as known at the instant: the latest made on or before it that the call may see. */
+/** The match governing an occurrence as known at the instant: the latest made on or before it that the call may see; and
+ *  the rows gone through to find it, itself the last, or all where none governs. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 export function governingMatch(
   state: ObligationsState,
@@ -523,15 +525,15 @@ export function governingMatch(
   obligation: string,
   key: string,
   asOf: string,
-): Match | null {
+): { readonly match: Match | null; readonly read: readonly Row[] } {
   const rows = state.rows(
     sql`SELECT * FROM ${MATCH} WHERE obligation = ${obligation} AND occurrence = ${key} AND made_at <= ${asOf} ORDER BY seq DESC`,
   );
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
     const match = matchOf(row);
-    if (matchSeen(state, ctx, match)) return match;
+    if (matchSeen(state, ctx, match)) return { match, read: rows.slice(0, i + 1) };
   }
-  return null;
+  return { match: null, read: rows };
 }
 
 /** An occurrence's recorded transitions that the call may see, in the order recorded. */
@@ -601,7 +603,7 @@ export function deriveOccurrence(
 ): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
   const key = occurrenceKeyOf(obligation as ObligationId, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger, resting);
-  const match = governingMatch(state, ctx, obligation, key, asOf);
+  const { match, read: matches } = governingMatch(state, ctx, obligation, key, asOf);
   const { evidence, read, unread } = evidenceFor(state, ctx, obligation, version, key, trigger, due);
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   let state_: { readonly state: OccurrenceState; readonly reason: UndeterminedReason | null } | null =
@@ -666,6 +668,7 @@ export function deriveOccurrence(
       key,
       trigger,
       triggerRemoved: resting?.removed ?? [],
+      matchRemoved: matchesRemoved(state, ctx, matches),
       due: due as unknown as DueRead,
       state: state_.state,
       reason: state_.state === "undetermined" ? state_.reason : null,

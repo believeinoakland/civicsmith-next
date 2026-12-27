@@ -13,14 +13,14 @@ import {
 } from "@civicsmith/kernel-store";
 import type { FileStanding } from "@civicsmith/slice-register-list";
 import { bar, freezeAll, leaveBarring } from "./barring.ts";
-import { forgetCarrier } from "./carriers.ts";
+import { filesCarried, forgetCarrier, isOpenly } from "./carriers.ts";
 import { giveWayToMembers, letFileGo } from "./copies.ts";
 import { changeFile, fileAt, filesFrom, setCutTold } from "./files.ts";
-import { type Barring, jobOf, rowOf } from "./moving.ts";
-import { bump, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
-import { FILE, KEPT_FILE, MEANT, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
+import { type Barring, ENDED, jobOf, rowOf } from "./moving.ts";
+import { barKeyDrawn, bump, goneAs, moveKept, noteChanged, parsed, rowsIn, runIn, type State, tell } from "./state.ts";
+import { FILE, FILE_ALONE, KEPT_FILE, MEANT, PASS, PUT_BY, REMOVED, ROW, SETTLED, UNDER_HOLD } from "./tables.ts";
 import { keptOfRow } from "./texts.ts";
-import { jsonOf, must } from "./values.ts";
+import { jsonOf, must, there } from "./values.ts";
 
 const AT_A_TIME = 1000;
 
@@ -101,6 +101,9 @@ function forgetKept(state: State, tx: Transaction, document: string, going: Goin
   if (!moveKept(tx, kept.n, "expunged")) return;
   letFileGo(tx, kept.sha256);
   letFileGo(tx, kept.searched);
+  // Neither its digest stays nor a name by which its derived files would.
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  runIn(tx, sql`UPDATE ${KEPT_FILE} SET sha256 = NULL, searched = NULL, redacted = NULL WHERE n = ${kept.n}`);
   barLater(state, tx, kept.register, kept.part, { ...going, kept: kept.n, file: null });
 }
 /** A file that was filed and is not held here yet: what was put by of it goes, and its rows get their marks, so that the
@@ -141,10 +144,19 @@ function forgetMeant(state: State, tx: Transaction, document: string, { ground, 
   }
 }
 
-/** A document that rows were read from: the file keeps its place, its date, its fingerprint and what it said, without
- *  the document and any words of it; and the rows that stood in it come in by no later file. */
+/** A document that rows were read from: the file keeps its place, its date and what it said, without the document and any
+ *  words of it, and without its digests where no other document that has it is held; and the rows that stood in it come in
+ *  by no later file. */
 function forgetSource(state: State, tx: Transaction, document: string, going: Going): void {
-  const told = runIn(tx, sql`SELECT DISTINCT register FROM ${FILE} WHERE document = ${document}`);
+  const carried = filesCarried(state, document);
+  // One noted by another document, now gone, was told with its fingerprint while this one was there for all to read.
+  const isOpen = documentFacts(state.given.capturing, [document as never])[0]?.limitedTo === null;
+  const bare = carried.filter(({ file }) => isOpen && !isOpenly(state, file, document)).map(({ file }) => file);
+  const told = runIn(
+    tx,
+    sql`SELECT DISTINCT register FROM ${FILE} WHERE document = ${document} OR (document IS NULL AND n IN (SELECT value FROM json_each(${jsonOf(bare)})))`,
+  );
+  for (const { file, isLast } of carried) if (isLast) digestsGone(state, tx, file);
   // Rows looked for no more already are told of by this alone, and state the file all the same.
   for (const { register } of told) tell(tx, String(register), null, "origin_changed", going.at);
   setCutTold(tx, document, false);
@@ -158,6 +170,24 @@ function forgetSource(state: State, tx: Transaction, document: string, going: Go
     );
     barLater(state, tx, file.register, file.part, { ...going, kept: null, file: file.n });
   }
+}
+/** A mark takes the place of each digest of a file, keyed by the random number of its register. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function digestsGone(state: State, tx: Transaction, n: number): void {
+  const { register, sha256 } = there(fileAt(state, n), "a file read from a document");
+  if (sha256 === null) return;
+  const secret = barKeyDrawn(state, tx, register);
+  for (const table of [FILE, FILE_ALONE])
+    for (const { same } of runIn(tx, sql`SELECT same FROM ${table} WHERE n = ${n}`))
+      runIn(
+        tx,
+        sql`UPDATE ${table} SET same = ${goneAs(secret, "same", String(same))}, sha256 = ${goneAs(secret, "bytes", sha256)} WHERE n = ${n}`,
+      );
+  // How far a reading of it that stopped had come is told by a row that is held.
+  runIn(
+    tx,
+    sql`UPDATE ${PASS} SET upto = coalesce((SELECT max(r.known) FROM ${ROW} r WHERE r.data = ${PASS}.data AND r.known <= ${PASS}.upto), '') WHERE file = ${n} AND upto <> ${ENDED}`,
+  );
 }
 const wordless = (standing: FileStanding): FileStanding => ({ ...standing, words: null, passage: null });
 

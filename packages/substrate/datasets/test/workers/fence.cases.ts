@@ -72,7 +72,7 @@ export const Cases = casesObject({
     );
     assert.equal((value(await read(old.key)) as { table: { supersededBy: unknown } }).table.supersededBy, null);
     const at = { vintage: "closed", at: "2025-06-01" };
-    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key });
+    assert.deepEqual(await looked(w, tableValidOn, at, w.ctx.bo), { table: old.key, removed: [] });
 
     const ids = [captured(w), captured(w)];
     const set = await wrote(w, freezeSet, { query: "the project's question", ids, ...own });

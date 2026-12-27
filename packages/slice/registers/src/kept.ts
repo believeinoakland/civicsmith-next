@@ -33,14 +33,14 @@ export function rowsKept(state: State, ctx: CallContext): RowsKept {
 export function fileTold(
   state: State,
   ctx: CallContext,
-  { sha256 }: C.FileReadFrom,
+  { sha256 }: Pick<C.SourceFile, "sha256">,
   own: readonly string[],
   told: C.SourceFile,
 ): C.SourceFile {
   const { dated, standing } = told;
   if ((dated.dated !== "stated" || dated.words === null) && standing.words === null) return told;
   const keptIn = keptFrom(state.given.text, ctx);
-  const isKept = own.some((one) => keptIn(one) !== null) || keptIn({ file: sha256 }) !== null;
+  const isKept = own.some((one) => keptIn(one) !== null) || (sha256 !== null && keptIn({ file: sha256 }) !== null);
   const isPageKept = standing.passage?.in === "document" ? keptIn(standing.passage.document) !== null : isKept;
   const on = dated.dated === "stated" && dated.words !== null && isKept ? { ...dated, words: null } : dated;
   const says = standing.words !== null && isPageKept ? { ...standing, words: null, passage: null } : standing;

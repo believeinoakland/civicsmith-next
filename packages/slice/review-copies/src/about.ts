@@ -21,6 +21,10 @@ export type About = {
 
 export const written = (about: About): string => keyOf(about);
 
+/** How what is written of every item about one draft begins, and of no other: `written` puts the fields in the order of
+ *  their names, and of these the draft comes first. */
+export const beginningOf = (draft: CaseDraftId): string => `${keyOf({ draft }).slice(0, -1)},`;
+
 /** Reads what this package wrote. */
 export function readAbout(text: string): About {
   const about: unknown = JSON.parse(text);
