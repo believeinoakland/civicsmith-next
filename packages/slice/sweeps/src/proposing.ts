@@ -3,7 +3,7 @@
 
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { CapabilityMissing, NotASession, NotJoined } from "@civicsmith/kernel-authority";
-import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -58,7 +58,7 @@ export async function askForStanding(
   if (joined !== null) return refuse(joined);
   const wrong = unfitReason(asked.gather);
   if (wrong !== null) return wrong;
-  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, null);
+  const request = await askForWork(state.given.work, ctx, STANDING_WORK, asked, asked.project as Id<string> | null);
   if (request.ok) return request;
   if (request.code === "kind_not_asked")
     throw new TypeError("sweeps: its kind of work was not bound with the hold it was given");

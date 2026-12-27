@@ -277,6 +277,7 @@ export const Cases = casesObject({
       "arguments_malformed",
     );
     const { request: work } = await w.done("ann", askForStanding, ask);
+    assert.deepEqual(w.subjects, [TIPS], "it concerns its project, which the run that takes it on then reads");
     await propose(w, "run", asking());
     const proposal = await propose(w, "run", asking(), work);
     assert.deepEqual(

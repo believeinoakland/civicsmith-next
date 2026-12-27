@@ -2,7 +2,9 @@
 // connection is; proposed as hunches apart from membership and taken up by a member; withdrawn or rejected with the act
 // kept; listed and read; and never the basis of a claim.
 import assert from "node:assert/strict";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type CountAsk, countIn, recordedAtIn } from "@civicsmith/kernel-dimension";
+import type { Id, Instant, ObjectTypeName } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askForWork, parseWorkProposalId } from "@civicsmith/kernel-work";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -18,11 +20,19 @@ import {
   readTheme,
   setAsideThemeProposal,
   THEME_PLACEMENT_WORK,
+  TIES_PACKAGE,
   themes,
   withdrawConnection,
   withdrawFromTheme,
 } from "../../contract.ts";
 import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
+
+const TIES = TIES_PACKAGE.name;
+/** The proposed placements, asked of a search. */
+const PROPOSED: CountAsk = {
+  types: ["theme_proposal" as ObjectTypeName],
+  ...{ terms: null, entities: null, documents: null, fields: [], on: null },
+};
 
 const D = (who: string) => ({ scale: "testimony", letter: "D", author: actor(who) });
 
@@ -297,6 +307,62 @@ export const Cases = casesObject({
       }
       const { hunches } = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
       assert.deepEqual(hunches, [held[0]]);
+    },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a hunch of a run over a project is told, and decided, by those who see that project alone, until one takes it up":
+    async (state) => {
+      const w = await world(state);
+      const { id: theme } = await declared(w);
+      const document = capture(w);
+      const propose = (ctx: CallContext, page: number, note: string) =>
+        act(w, proposeForTheme, { request: null, proposal: { theme, target: onPage(document, page), note } }, ctx);
+      const { ann, bo, inRun, onRecord } = w.ctx;
+      const read = async (ctx: CallContext) => {
+        const told = value(await act(w, readTheme, { theme, limit: 10 }, ctx));
+        const extents = [{ kind: "document", ref: "the whole document" }] as never;
+        const cited = value(
+          recordedAtIn(w.reader, ctx, TIES, { document: document as Id<string>, extents, limit: 10 }),
+        ).items.filter(({ type }) => type === "theme_proposal");
+        const counted = value(countIn(w.reader, ctx, TIES, PROPOSED)).n;
+        assert.equal(cited.length, counted);
+        return [
+          told.members.map(({ note }) => note),
+          told.hunches.map(({ note }) => note),
+          told.takenOut.placements.map(({ placement }) => placement.note),
+          counted,
+        ];
+      };
+      const inA = value(await propose(inRun, 1, "it bears on A"));
+      const other = value(await propose(onRecord, 1, "it names water"));
+      assert.notEqual(other.proposal, inA.proposal, "the team's run isn't told that one stands");
+      assert.deepEqual(value(await propose(inRun, 1, "again")), inA);
+      assert.deepEqual(await read(ann), [[], ["it bears on A"], [], 1]);
+      assert.deepEqual(await read(bo), [[], ["it names water"], [], 1]);
+      const { proposal } = inA;
+      const whole = { proposal, taken: { uptake: "as_proposed" } };
+      refusedWith(await act(w, acceptThemeProposal, whole, bo), "proposal_unknown");
+      refusedWith(await act(w, setAsideThemeProposal, { proposal, reason: null }, bo), "proposal_unknown");
+
+      // Set aside in the project, it bars that project's runs alone, and the team's stands for its members then.
+      value(await act(w, setAsideThemeProposal, { proposal, reason: "not for A" }));
+      assert.deepEqual(await read(ann), [[], ["it names water"], ["it bears on A"], 1]);
+      assert.deepEqual(await read(bo), [[], ["it names water"], [], 1]);
+      value(await act(w, setAsideThemeProposal, { proposal: other.proposal, reason: null }, bo));
+      refusedWith(await propose(inRun, 1, "once more"), "proposal_set_aside");
+
+      // A membership placed by whoever isn't told of the hunch stands in its place for all, till it is withdrawn.
+      const second = value(await propose(inRun, 2, "A again"));
+      const target = onPage(document, 2);
+      const placed = value(await act(w, placeInTheme, { theme, target, note: "mine" }, bo)).written;
+      assert.equal(placed.proposal, null);
+      const taking = { proposal: second.proposal, taken: { uptake: "as_proposed" } };
+      refusedWith(await act(w, acceptThemeProposal, taking), "proposal_unknown");
+      assert.deepEqual((await read(ann)).slice(0, 2), [["mine"], []]);
+      value(await act(w, withdrawFromTheme, { theme, target, reason: "wrong page" }, bo));
+      value(await act(w, acceptThemeProposal, taking));
+      assert.deepEqual(await read(bo), [["A again"], [], ["mine", "it names water"], 0]);
     },
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is

@@ -129,8 +129,8 @@ const addressed = (given: MoneyProposal, held: MoneyProposal | null): boolean =>
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "set_unknown", "fact_unknown"];
 
-/** Whether the call may see everything a held proposal names, and the project it was made for, and that still stands. To a caller who may not, the
- *  proposal is as one not held: neither read nor decided. */
+/** Whether the call may see everything a held proposal names, and the project whose run it was made in, and that still
+ *  stands. To a caller who may not, the proposal is as one not held: neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: MoneyState, ctx: CallContext, row: Row, held = heldIn(row)): boolean {
   // A decided one that cited what went since holds nothing of what it proposed.

@@ -617,7 +617,7 @@ export type StandingWork = { readonly gather: string } & (
 export const STANDING_WORK: WorkKind<StandingWork, StandingProposal> = STANDING_WORKImpl;
 
 /** Takes what a member wants gathered, and asks for a request or a sweep to be drafted, answering the request's id. It
- *  goes to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds
+ *  concerns the project it names, or nothing; it goes to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds
  *  contribute and, where a project is named, has joined it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:tk9pk1 — Watched addresses

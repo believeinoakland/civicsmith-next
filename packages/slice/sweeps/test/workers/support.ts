@@ -426,12 +426,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const traverse = value(startTraverse(holdOf(TRAVERSE_PACKAGE), dimensionsReader(dimensions)));
   const work = createWork(randomness);
+  /** What each request that a route took concerns. */
+  const subjects: (Id<string> | null)[] = [];
   if (options.routeless !== true)
     value(
       registerRoute(work, {
         route: "member",
         registered: () => undefined,
-        take: async () => ({ ok: true, value: true }),
+        take: async (_, { subject }) => {
+          subjects.push(subject);
+          return { ok: true, value: true };
+        },
       }),
     );
   const meaning = (declaration: PackageDeclaration<"meaning">) =>
@@ -886,6 +891,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   }
 
   return {
+    subjects,
     fetched,
     pages,
     asked,

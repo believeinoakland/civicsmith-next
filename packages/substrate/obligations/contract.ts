@@ -457,7 +457,8 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
 
 /** An obligation as read on a date: its id; its current version and fields; every version, oldest first; how it was
  *  adopted; the proposal it was adopted from, labeled the machine's or a member's (`null` for a member's own
- *  declaration), with why it was proposed, or `null` where the call may not see the passage it was read from; its
+ *  declaration), with why it was proposed, or `null` where the call may not see the passage it was read from, or where
+ *  the assistant gave it in a run over a project that the call may not see and the member who took it up didn't keep it; its
  *  withdrawal, or `null`; whether it is in force on the date; for a person named obligor under a law or an order,
  *  whether that law binds them on the date as `substrate/norm-binding` answers it (`binds`, or `undetermined` with why,
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
@@ -467,6 +468,7 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
  *  proposed; by `usesRemoved`, an event linked to a power as its use; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Obligation = {

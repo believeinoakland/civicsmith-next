@@ -24,12 +24,12 @@ import { eventAttestedOnce, eventOf, eventsRemoved } from "@civicsmith/substrate
 import type { ObligationFields, ObligationId, ObligationsProposal, OccurrenceTrigger, Place } from "../contract.ts";
 import type { Behind } from "./behind.ts";
 import { judgeMatter } from "./fields.ts";
-import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone } from "./held.ts";
+import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone, whyHeldFor } from "./held.ts";
 import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { itemOf } from "./named.ts";
 import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
-import type { ObligationsState } from "./state.ts";
+import { type ObligationsState, seesProject } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
 
 /** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
@@ -59,7 +59,7 @@ function seesNamed(state: ObligationsState, ctx: CallContext, id: Id<string>): b
   if (id.startsWith("MNY-"))
     return factOf(state.money, ctx, id).ok || factsWent(state.money, ctx, { together: [id] }).length > 0;
   if (id.startsWith("ENT-")) return judgeMatter(state, ctx, { proceeding: id as never }) === null;
-  return state.sees(ctx, id);
+  return seesProject(ctx, id) || state.sees(ctx, id);
 }
 
 /** What else than a thing with an id of its own it takes to see a recorded change: an item, as its trigger source answers
@@ -110,7 +110,8 @@ export function passagesRemoved(state: ObligationsState, ctx: CallContext, held:
 
 const whyNoted = (obligation: unknown): NotePlace => ({ of: text(obligation) as Id<string>, field: "why" });
 /** What why an obligation was proposed was read in: the document that the proposal was read from, by which alone it is
- *  seen, and each other of which something that the proposal rests on stands no more. Nothing where no such reason is
+ *  seen, and each other of which something that the proposal rests on stands no more; and the project whose words they
+ *  are, where they are one's. Nothing where no such reason is
  *  held, or the proposal's words were taken out. */
 function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
   if (row.proposed_why === null) return [];
@@ -123,7 +124,8 @@ function whyRead(state: ObligationsState, row: Row): readonly ReadThen[] {
   const at = text(held.made_at) as Instant;
   const documents = [...passagesOf(proposed), ...behindOf(held)].map(({ document }) => document);
   const gone = documents.filter((one) => !state.standsIn(one, at));
-  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: [], at }];
+  const project = whyHeldFor(state, row);
+  return [{ readIn: asIds([proposed.from.document, ...gone]), seenBy: project === null ? [] : asIds([project]), at }];
 }
 
 /** What the call is told went from why an obligation was proposed. */

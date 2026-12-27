@@ -61,7 +61,14 @@ export const Cases = casesObject({
     const taken = { proposal, taken: { uptake: "as_proposed" } };
     refusedWith(await act(w, acceptObligationsProposal, taken, w.ctx.bo), "proposal_unknown");
     refusedWith(await act(w, setAsideObligationsProposal, { proposal, reason: null }, w.ctx.bo), "proposal_unknown");
-    value(await act(w, acceptObligationsProposal, taken));
+    const why = async (ctx: CallContext, obligation: string) =>
+      (await looked(w, readObligation, { obligation, at: "2026-03-01" }, ctx)).proposedBy?.why;
+    const { obligation: kept } = value(await act(w, acceptObligationsProposal, taken)).written;
+    assert.deepEqual([await why(w.ctx.ann, kept), await why(w.ctx.bo, kept)], [sent.why, sent.why]);
+    const again = value(await act(w, proposeToObligations, { request: null, proposal: sent }, w.ctx.inRun)).proposal;
+    const edited = { uptake: "edited", content: { ...sent, why: "The charter gives a day." } };
+    const { obligation } = value(await act(w, acceptObligationsProposal, { proposal: again, taken: edited })).written;
+    assert.deepEqual([await why(w.ctx.ann, obligation), await why(w.ctx.bo, obligation)], [sent.why, null]);
   },
 
   // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause

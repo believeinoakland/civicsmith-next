@@ -347,12 +347,25 @@ export function proposedFrom(state: ObligationsState, { proposal }: Pick<Row, st
   return stands ? proposed.from : null;
 }
 
+/** The project that alone is told why an obligation was proposed: the one that the assistant's run was over, unless the
+ *  member who took the proposal up kept those words, which makes them the member's own; `null` for no such project. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export function whyHeldFor(state: ObligationsState, { proposal }: Pick<Row, string>): string | null {
+  const [row] = state.rows(
+    sql`SELECT project FROM ${PROPOSAL} WHERE id = ${textOrNull(proposal)} AND project IS NOT NULL AND json_extract(uptake, '$.uptake') <> 'as_proposed' AND json_extract(uptake, '$.content.why') IS NOT json_extract(proposal, '$.why')`,
+  );
+  return textOrNull(row?.project);
+}
+
 /** Whether the call may read why an obligation was proposed: words about the passage the proposal was read from, so only
- *  where the call may see that passage's document, and it still says what was read there. */
+ *  where the call may see that passage's document, and it still says what was read there; and, where they are one
+ *  project's (`whyHeldFor`), that project. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function whySeen(state: ObligationsState, ctx: CallContext, row: Row): boolean {
   const from = proposedFrom(state, row);
-  return from !== null && state.sees(ctx, from.document);
+  if (from === null || !state.sees(ctx, from.document)) return false;
+  const project = whyHeldFor(state, row);
+  return project === null || seesProject(ctx, project);
 }
 
 /** A version as the call reads it: the project named as focus only to who may see it, and a passage whose place was untold
