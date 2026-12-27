@@ -758,10 +758,32 @@ export const en: {
       },
       {
         pattern: {
-          re: R`first|last|middle|positions?|roles?|occupation|seats?|wards?|districts?|precincts?|departments?|dept|divisions?|units?|sections?|agency|agencies|organizations?|company|affiliation|city|town|state|county|zip|zipcode|postal|code|street|mailing|rooms?|floor|building|locations?|dates?|time|days?|start|end|begins?|ends?|terms?|appointments?|appointed|elected|sworn|expiration|expires?|years?|status|type|category|notes?|comments?|remarks|fund|amount|items?|topic|subject|language|main|direct|primary|secondary|alternate|personal|private|public|business|daytime|day|evening|emergency`,
+          re: R`first|last|middle|positions?|roles?|occupation|seats?|wards?|districts?|precincts?|departments?|dept|divisions?|units?|sections?|agency|agencies|organizations?|company|affiliation|city|town|state|county|zip|zipcode|postal|code|street|mailing|rooms?|floor|building|locations?|dates?|time|days?|start|end|begins?|ends?|terms?|appointments?|appointed|elected|sworn|expiration|expires?|years?|status|type|category|notes?|comments?|remarks|fund|amount|items?|topic|subject|language`,
         },
         value: "fact",
       },
+      {
+        pattern: {
+          re: R`main|direct|primary|secondary|alternate|personal|private|public|business|daytime|day|evening|emergency`,
+        },
+        value: "which",
+      },
+      // What says of a telephone that it is a person's, which "office", "public" and "emergency" don't: a budget has these.
+      {
+        pattern: {
+          re: R`home|work|contact|personal|private|direct|primary|secondary|alternate|daytime|day|evening`,
+        },
+        value: "own",
+      },
+      // What names nothing of its own in the headings of two columns, the kind of a thing and the thing: "Kind", "Value".
+      {
+        pattern: {
+          re: R`(?:contact )?(?:kinds?|types?|fields?|labels?)(?: of(?: contact)?)?|contact (?:method|means)`,
+        },
+        value: "kind",
+      },
+      { pattern: { re: R`(?:contact )?(?:values?|details?|info|information|entry)|contacts?` }, value: "value" },
+      { pattern: { re: R`contacts?` }, value: "contact" },
       { pattern: { re: R`no` }, value: "number" },
       { pattern: { re: R`nos|num|numbers?` }, value: "number" },
       { pattern: { re: R`and` }, value: "joining" },

@@ -38,6 +38,7 @@ import {
   line,
   orNull,
   REMARK_MAX,
+  reasonGiven,
   sentences,
   space,
 } from "./parts.ts";
@@ -176,8 +177,10 @@ const votingOut = (view: ProjectView, member: Who["member"]): View => {
   });
 };
 
-/** A change of owners that waits: who began it, who has acted, and for whom it waits, or why it can't take effect. */
+/** A change of owners that waits: who began it, who has acted, and for whom it waits, or why it can't take effect; of
+ *  an owner's removal also the reason given. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
 function waiting({ member, owner, ownership }: Who): View | null {
   if (ownership === null) return null;
   const { by, tally } = ownership;
@@ -202,6 +205,7 @@ function waiting({ member, owner, ownership }: Who): View | null {
       ),
       eligible < needed ? said("screen.project.owner-cannot") : null,
     ),
+    "reason" in ownership ? reasonGiven(ownership.reason) : null,
   );
 }
 
@@ -238,8 +242,8 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
   );
 }
 
-/** What the reader may do about themself: go, once what the project would be left with stood before them; and, as one of
- *  two owners, vote on their own removal while it waits for them. Whoever hasn't joined has nothing to leave. */
+/** What the reader may do about themself: go, once what the project would be left with stood before them; and, as an
+ *  owner, vote on their own removal while it waits for them. Whoever hasn't joined has nothing to leave. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 const aboutYou = (view: ProjectView, one: Who): View =>
   layout(
