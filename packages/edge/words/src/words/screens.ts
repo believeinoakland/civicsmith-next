@@ -4719,7 +4719,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-action-needed": { en: "Say what the office should do first." },
   "screen.contradiction.office-another": { en: "Another office or public body" },
   "screen.contradiction.office-applied": { en: "Whether it applied" },
-  "screen.contradiction.office-applied-yes": { en: "What I ticked applied to what the office did" },
+  "screen.contradiction.office-applied-yes": { en: "Each rule and duty I ticked applied to what the office did" },
   "screen.contradiction.office-ask": { en: "Is this a finding against an office?" },
   "screen.contradiction.office-ask-help": {
     en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, conclude only what happened, as a fact against nobody, and say no.",
