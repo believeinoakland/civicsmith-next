@@ -90,7 +90,7 @@ const bindingOf = (leg: Leg): unknown => {
 const answerIn = ({ againstOffice: against }: CaseDocument["chain"][number]): unknown => {
   if (against === null) return null;
   const { criteria, condition } = against;
-  return { ...against, criteria: criteria === "none_cited" ? criteria : criteria.legs, condition: condition.legs };
+  return { ...against, criteria: criteria.legs, condition: condition.legs };
 };
 /** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
 const derivedIn = (leg: Leg): unknown => {

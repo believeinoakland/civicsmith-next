@@ -50,11 +50,13 @@ export function readOfficeAnswer(
   if (row === null || typeof against !== "boolean")
     return { ok: false, code: "office_answer_missing", part: null, size: null };
   if (!against) return holdsOnly(row, ["against"]) ? accept({ against }) : wrong(null);
-  if (!holdsOnly(row, ["against", "office", "duty", "did", "cause", "effect", "action"])) return wrong(null);
+  if (!holdsOnly(row, ["against", "office", "duty", "applied", "did", "cause", "effect", "action"])) return wrong(null);
   const office = asId(field(row, "office"), "ENT");
   if (office === null) return wrong("office");
   const duty = legsIn(field(row, "duty"), "duty");
   if (!duty.ok) return duty;
+  const applied = field(row, "applied");
+  if (typeof applied !== "boolean") return wrong("duty");
   const did = legsIn(field(row, "did"), "did");
   if (!did.ok) return did;
   if (did.value.length === 0) return wrong("did");
@@ -65,7 +67,7 @@ export function readOfficeAnswer(
   const action = textIn(field(row, "action"), "action");
   if (!action.ok) return action;
   return accept({
-    ...{ against, office, duty: duty.value, did: did.value },
+    ...{ against, office, duty: duty.value, applied, did: did.value },
     ...{ cause: cause.value, effect: effect.value, action: action.value },
   });
 }

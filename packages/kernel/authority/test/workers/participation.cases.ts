@@ -212,7 +212,9 @@ export const Cases = casesObject({
 
   // canon:bwh1tx — Removing an owner takes a majority of all owners
   // canon:1yhsmv — Removing ownership leaves the person a participant
-  "removing an owner takes a majority of all owners, the target counted and not voting": async (state) => {
+  "removing an owner takes a majority of all owners, the one concerned counted and voting like any other": async (
+    state,
+  ) => {
     const { w, project } = await team(state, ["bea", "cy", "dee"]);
     for (const handle of ["bea", "cy", "dee"]) await w.joined(project, "ann", handle);
     await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
@@ -220,29 +222,32 @@ export const Cases = casesObject({
     await w.done("session:bea", agreeOwner, { project, member: actor("cy"), reason: remark("ok") });
     const vote = (by: string) =>
       w.act(`session:${by}`, voteOwnerRemoval, { project, member: actor("cy"), reason: remark(`${by}`) });
-    refusedWith(await vote("cy"), "target_cannot_vote");
     refusedWith(await vote("dee"), "not_an_owner");
     refusedWith(
       await w.act("session:ann", voteOwnerRemoval, { project, member: actor("dee"), reason: remark("r") }),
       "not_in_project",
     );
-    assert.ok((await vote("ann")).ok);
+    const begun = await vote("ann");
+    assert.deepEqual(begun.ok && begun.value.written, { outstanding: ["bea", "cy"], needed: 2, done: false });
     refusedWith(await vote("ann"), "already_voted");
-    const carried = await vote("bea");
+    const carried = await vote("cy");
     assert.deepEqual(carried.ok && carried.value.written, { outstanding: [], needed: 2, done: true });
     assert.deepEqual(await membersOf(w, "cy", project), ["ann*", "bea*", "cy", "dee"]);
     const removed = (await w.look("session:cy", projectHistory, { project })).at(-1);
     assert.deepEqual(unnamed(removed), {
       kind: "owner_removed",
       member: "cy",
-      deciders: ["ann", "bea"],
+      deciders: ["ann", "cy"],
       at: "2026-12-21T09:30:00.000Z",
       reason: "ann",
     });
   },
 
   // canon:bwh1tx — Removing an owner takes a majority of all owners
-  "with exactly two owners, both must agree, the target too": async (state) => {
+  // canon:vykhy2 — The last owner may not leave
+  "with exactly two owners, both must agree, the one concerned too, and the last owner can't be removed": async (
+    state,
+  ) => {
     const { w, project } = await team(state, ["bea"]);
     await w.joined(project, "ann", "bea");
     await w.done("session:ann", agreeOwner, { project, member: actor("bea"), reason: remark("ok") });
@@ -257,8 +262,7 @@ export const Cases = casesObject({
     assert.deepEqual(await membersOf(w, "ann", project), ["ann*", "bea"]);
     refusedWith(
       await w.act("session:ann", voteOwnerRemoval, { project, member: actor("ann"), reason: remark("r") }),
-      "target_cannot_vote",
-      "a sole owner is the target and does not vote",
+      "last_owner",
     );
   },
 
@@ -339,7 +343,11 @@ export const Cases = casesObject({
     await vote("ann", "o4");
     for (const by of ["o2", "o3", "o4"]) await vote(by, "ann");
     assert.deepEqual(await membersOf(w, "o2", project), ["ann", "o2*", "o3*", "o4*"]);
-    assert.deepEqual(await vote("o2", "o4"), { outstanding: ["o3"], needed: 2, done: false }, "ann's vote is gone");
+    assert.deepEqual(
+      await vote("o2", "o4"),
+      { outstanding: ["o3", "o4"], needed: 2, done: false },
+      "ann's vote is gone",
+    );
     assert.deepEqual(await membersOf(w, "o2", project), ["ann", "o2*", "o3*", "o4*"]);
     assert.deepEqual(await vote("o3", "o4"), { outstanding: [], needed: 2, done: true });
     const removed = (await w.look("session:o2", projectHistory, { project })).at(-1);
@@ -349,31 +357,34 @@ export const Cases = casesObject({
 
   // canon:bwh1tx — Removing an owner takes a majority of all owners
   // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-  "the owners of a project, and nobody else, are told of a vote to remove one, with who has voted and who is awaited":
+  // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  "the owners of a project, the one concerned too, and nobody else, are told of a vote to remove one, with its reason":
     async (state) => {
-      const { w, project } = await team(state, ["bea", "cy", "dee"], "discoverable");
+      const { w, project } = await team(state, ["bea", "cy", "dee", "eve"], "discoverable");
       await owned(w, project, ["bea"]);
       await w.joined(project, "ann", "dee");
       const vote = (by: string, target: string) =>
-        w.act(`session:${by}`, voteOwnerRemoval, { project, member: actor(target), reason: remark("private") });
+        w.act(`session:${by}`, voteOwnerRemoval, { project, member: actor(target), reason: remark(`by ${by}`) });
       const read = ownerRemovalBallotsReader(w.root);
       const told = async (by: string) => read(await w.admit(`session:${by}`));
       await vote("bea", "bea");
       const ballot = { project, name: "Work", member: "bea", by: "bea", at: new Date(w.clock.now()).toISOString() };
-      const pair = { ...ballot, tally: { acted: ["bea"], awaited: ["ann"], needed: 2, eligible: 2 } };
+      const pair = { ...ballot, reason: "by bea", tally: { acted: ["bea"], awaited: ["ann"], needed: 2, eligible: 2 } };
       for (const by of ["ann", "bea"]) assert.deepEqual(await told(by), [pair], by);
       for (const by of ["dee", "fay"]) assert.deepEqual(await told(by), [], by);
       for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
 
-      // With a third owner the one who faces the vote votes no longer, and what they cast as one of two doesn't count.
-      await owned(w, project, ["cy"]);
-      assert.deepEqual(await told("ann"), []);
-      const first = await vote("ann", "bea");
-      assert.deepEqual(first.ok && first.value.written, { outstanding: ["cy"], needed: 2, done: false });
-      assert.deepEqual(
-        (await told("cy")).map(({ by, tally }) => ({ by, tally })),
-        [{ by: "ann", tally: { acted: ["ann"], awaited: ["cy"], needed: 2, eligible: 2 } }],
-      );
+      // With more owners what the one concerned cast as one of two still counts, a tie doesn't remove, and what a later
+      // voter wrote isn't told.
+      await owned(w, project, ["cy", "eve"]);
+      const second = await vote("ann", "bea");
+      assert.deepEqual(second.ok && second.value.written, { outstanding: ["cy", "eve"], needed: 3, done: false });
+      const four = { ...pair, tally: { acted: ["ann", "bea"], awaited: ["cy", "eve"], needed: 3, eligible: 4 } };
+      for (const by of ["ann", "bea", "cy"]) {
+        assert.deepEqual(await told(by), [four], by);
+        const shown = (await w.look(`session:${by}`, participants, { project })).find(({ member }) => member === "bea");
+        assert.deepEqual(shown?.ownership, { by: "bea", at: ballot.at, reason: "by bea", tally: four.tally }, by);
+      }
     },
 
   // canon:bwh1tx — Removing an owner takes a majority of all owners
@@ -390,7 +401,7 @@ export const Cases = casesObject({
     refusedWith(await act("ann", voteOwnerRemoval, "o4"), "already_voted");
     await w.done("session:o3", leaveAsOwner, { project });
     const [ballot] = ownerRemovalBallotsReader(w.root)(await w.admit("session:ann"));
-    assert.deepEqual(ballot?.tally, { acted: ["ann", "o2"], awaited: ["ann", "o2"], needed: 2, eligible: 2 });
+    assert.deepEqual(ballot?.tally, { acted: ["ann", "o2"], awaited: ["ann", "o2", "o4"], needed: 2, eligible: 3 });
     const removed = await act("ann", voteOwnerRemoval, "o4");
     assert.deepEqual(removed.ok && removed.value.written, { outstanding: [], needed: 2, done: true });
     const added = await act("ann", agreeOwner, "new");
@@ -418,7 +429,9 @@ export const Cases = casesObject({
     const shown = async (by: string) =>
       (await w.look(`session:${by}`, participants, { project })).map((one) => one.ownership);
     const waits = { by: "ann", at, tally };
-    for (const by of ["ann", "bea"]) assert.deepEqual(await shown(by), [null, waits, waits], by);
+    // Of a removal the reason is told, and of an addition that there are any isn't.
+    for (const by of ["ann", "bea"])
+      assert.deepEqual(await shown(by), [null, { ...waits, reason: "private" }, waits], by);
     assert.deepEqual(
       [await shown("new"), await shown("fay")],
       [
@@ -447,7 +460,7 @@ export const Cases = casesObject({
       );
     };
     const stand = [
-      { acted: ["ann"], awaited: [], needed: 2, eligible: 1 },
+      { acted: ["ann"], awaited: ["bea"], needed: 2, eligible: 2 },
       { acted: ["ann"], awaited: ["bea"], needed: 3, eligible: 2 },
     ];
     assert.deepEqual(await tallies(), stand);

@@ -171,6 +171,18 @@ export const Cases = casesObject({
         ["Library", "800"],
       ]);
       assert.deepEqual(budget.leftOut?.cells, []);
+      // A cell that names its value's kind, and one that says how a request came in.
+      const kinds = value(
+        await table(
+          w,
+          "Name,Kind,Value,Source,Request\r\nCy Diaz,Home phone,5550142,Phone,5550143\r\nCy Diaz,Permit,5550144,Mail,7\r\n",
+          ["Name", "Kind", "Value", "Source", "Request"].map((name) => column(name)),
+        ),
+      ).written;
+      assert.deepEqual(await rows(kinds.key), [
+        ["Cy Diaz", "Home phone", PHONE, "Phone", "5550143"],
+        ["Cy Diaz", "Permit", "5550144", "Mail", "7"],
+      ]);
       // A number to call, in whatever form a workbook writes it; and a mark that the file came with.
       const calls = spreadsheet([
         { name: "Calls", rows: [[{ text: "phone" }], [{ number: "5.105550123E9" }], [{ text: PHONE }]] },

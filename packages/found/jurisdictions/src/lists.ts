@@ -312,7 +312,19 @@ export const languageWordValues = Object.freeze({
   phone_heading_words: Object.freeze(["word", "whole"] as const),
   address_part_heading_words: Object.freeze(["town", "region", "postal_code", "fact"] as const),
   counting_heading_words: Object.freeze(["before", "after"] as const),
-  list_heading_words: Object.freeze(["name", "who", "fact", "number", "joining", "within"] as const),
+  list_heading_words: Object.freeze([
+    "name",
+    "who",
+    "fact",
+    "which",
+    "own",
+    "number",
+    "joining",
+    "within",
+    "kind",
+    "value",
+    "contact",
+  ] as const),
 } as const);
 export const dataVocabulary = Object.freeze({
   vote_values: ["value", "label", "citation", "basis"],

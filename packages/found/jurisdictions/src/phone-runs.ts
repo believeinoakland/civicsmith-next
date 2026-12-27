@@ -97,6 +97,9 @@ function isRange(written: string): boolean {
   const apart = Number(high) - Number(low);
   return low.length > 0 && low.length === high.length && apart > 0 && apart < RANGE_MOST[low.length === 4 ? 0 : 1];
 }
+/** Whether digits beside a slight sign are another thing's by their shape. */
+export const isOfAnother = (written: string): boolean =>
+  (NO_SLIGHT.test(written) && !BRAZILIAN.test(written)) || isRange(written);
 /** A letter right after digits that is no extension's. */
 const LETTERED = /(?!x\d)\p{L}/iuy;
 
@@ -314,11 +317,7 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       return { place, next: next ?? cut, isCut: cut !== null };
     };
     /** Whether a slight sign makes no number of a stretch by its shape, which is another thing's. */
-    const isNoSlight = ({ from, to }: ContactPlace): boolean => {
-      const written = text.slice(from, to);
-      if (NO_SLIGHT.test(written) && !BRAZILIAN.test(written)) return true;
-      return isRange(written);
-    };
+    const isNoSlight = ({ from, to }: ContactPlace): boolean => isOfAnother(text.slice(from, to));
     /** The longest that ends where a word follows, in parentheses or as a slighter sign, or null. A slight one makes a
      *  number only of as many digits as one has, that nothing right before names and whose shape is no other thing's. */
     const wordedBefore = (end: number, isSlight: boolean): ContactPlace | null => {

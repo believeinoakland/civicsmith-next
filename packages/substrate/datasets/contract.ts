@@ -45,11 +45,13 @@
 // column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
 // workbook stores as a number, a day or a yes-or-no. Every other cell is searched, by `contactFinder`, under the
 // profiles active then, by itself and with the heading of its column before it (`headingLabel` of
-// `found/jurisdictions`), so that "612 345 678" under "Home" is found; but a cell that reads as its column's type, under a
-// heading that names a telephone number, by itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
-// that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
-// be one ("100 Broadway"); seven digits run together that no word beside them or in their column's heading says are a
-// telephone's; and a telephone number typed as a number into a column of amounts.
+// `found/jurisdictions`), so that "612 345 678" under "Home" is found, and after a cell of its row that names its
+// kind, "Home phone" under "Kind" beside "5550142" under "Value" (`inRows` of its `telephoneHeadings`, which says
+// where one does); but a cell that reads as its column's type, under a heading that names a telephone number, by
+// itself alone, since it may be an amount. An empty cell stays empty. A cell with a mark is held and read with it, is
+// no value to anything that is counted, matched, resolved or written, and is not undetermined. So these stay: a street
+// that nothing shows to be one ("100 Broadway"); seven digits run together that no word beside them, in their column's
+// heading or in such a cell says are a telephone's; and a telephone number typed as a number into a column of amounts.
 // A heading is searched as a cell of text is, unless the member says that its column's are none of a person's: it is held
 // and answered with the mark, its place in the header after that in parentheses where two would be alike; it is given as
 // the file has it or as it is held, and the file's own heading row is known by either. The name of the sheet a table is

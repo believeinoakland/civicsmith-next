@@ -1844,6 +1844,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **977** [A file with something joined to it is graded high, since not all of it was looked through](rulings/977.md). 27 December, a session, under Bob's delegation
 - **978** [A web page's attributes are found as browsers find them](rulings/978.md). 27 December, a session, under Bob's delegation
 - **979** [A member's word on sold text speaks for just the files it was given for, those that can't be opened included](rulings/979.md). 27 December, a session, under Bob's delegation
+- **980** [An owner signs the case they prepared, and it is published as soon as its files are carried](rulings/980.md). 27 December, a session, under Bob's delegation
+- **981** [Once a passage goes from a letter the team sent, all that was read from its old file goes too, and whoever may know is told](rulings/981.md). 27 December, a session, under Bob's delegation
+- **982** [How an open vote to remove an owner is shown and counted](rulings/982.md). 27 December, a session, under Bob's delegation
+- **983** [A cell that names a value's kind says that the next is a telephone number only where that one's heading names nothing of its own](rulings/983.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
