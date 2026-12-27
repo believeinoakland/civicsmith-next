@@ -19,6 +19,7 @@
     "@civicsmith/ui-feed": "workspace:*",
     "@civicsmith/ui-find": "workspace:*",
     "@civicsmith/ui-intake": "workspace:*",
+    "@civicsmith/ui-projects": "workspace:*",
     "@civicsmith/ui-published": "workspace:*",
     "@civicsmith/ui-question": "workspace:*",
     "@civicsmith/ui-settings": "workspace:*",
