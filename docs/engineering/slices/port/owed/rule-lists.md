@@ -4,7 +4,7 @@
 
 **What a list does.** The evidence decides whether a rule was followed; Civicsmith states what the evidence shows. A list only puts the rule's own words as questions, says which document answers each, and says what follows from the answers. It adds nothing to the rule.
 
-This is content on paper. The form that a list has in code is another unit's (`found/rule-questions`); nothing here follows it or binds it, and [the end of this page](#what-the-form-in-code-cant-express) says what that form can't yet hold. Read and written on 27 December 2026. All examples are invented: no body, contract or day in them is real.
+This is content on paper. The form that a list has in code is another unit's (`found/rule-questions`); nothing here follows it or binds it, and [the end of this page](#what-the-form-in-code-cant-express) says what that form can't yet hold. **Lists 1 to 8 stand in that form too, still as drafts,** in [`packages/found/rule-questions/test/drafts/`](../../../../../packages/found/rule-questions/test/drafts/): among the tests, where no copy and no profile reads them, and refused by `readList` while no person has read them. What the form couldn't hold reads "can't be told" there. Read and written on 27 December 2026. All examples are invented: no body, contract or day in them is real.
 
 | | Rule | Speaks of |
 |---|---|---|
