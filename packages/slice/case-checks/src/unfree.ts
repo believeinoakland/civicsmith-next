@@ -39,14 +39,13 @@
 //
 // A word on several files is of just these, and says nothing of one of them, but for the one it was asked for: that no
 // whole copy is in all of them says so of that one. Only a file that has text of the standard, or of which that can't be
-// told, is ever among them, so that nothing else voids it.
+// told, is ever among them, so that nothing else voids it. One of them that nobody can open is named with the word by a
+// mark (`LookAt`): a word given without it answers where just the same are lacking, and nowhere else.
 
-import { useOf } from "@civicsmith/intake-file-safety";
 import { type ArchiveEntry, archiveEntries, filesInArchive } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { besideOf, passageParts, type TextHeld, textsHeld } from "@civicsmith/intake-text";
-import { documentsGone } from "@civicsmith/intake-withholding";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { materialBehind } from "@civicsmith/slice-case-evidence";
@@ -271,23 +270,12 @@ const mostOf = (shares: Iterable<boolean | null>): boolean | null => {
   return all.includes(true) ? true : all.includes(null) ? null : false;
 };
 const filesOf = ({ material, inside }: Reached): readonly string[] => [material, ...(inside ?? [])];
-/** What an outsider's file is judged beside: the files that a member opens with it, whether one that is public is left out
- *  since nobody can open it, and since when their word is to be: not from before one was left out. */
-type LookAt = { readonly documents: readonly Id<string>[]; readonly lacking: boolean; readonly since: number };
+/** What an outsider's file is judged beside: the files that a member opens with it; the mark of those that are public and
+ *  left out since nobody can open them, `null` for none, by which a word given without just these is known; and since
+ *  when their word is to be. */
+type LookAt = { readonly documents: readonly Id<string>[]; readonly lacking: Sha256Hex | null; readonly since: number };
 type Files = () => readonly string[];
 type Public = () => readonly Reached[];
-/** When a file went out of use, or was expunged; `0` where nothing tells it. */
-function closedAt({ given }: State, document: string): number {
-  const use = useOf(given.safety, given.whole(), document as Id<string>, null);
-  if (use.ok) return use.value.use === "held" ? Date.parse(use.value.since) : 0;
-  for (let after: Parameters<typeof documentsGone>[1] = null; ; ) {
-    const { gone, next } = documentsGone(given.withholding, after, LISTED);
-    const its = gone.find((one) => one.document === document);
-    if (its !== undefined || gone.length === 0 || next === null) return its === undefined ? 0 : Date.parse(its.at);
-    after = next;
-  }
-}
-
 /** What is known of the texts in some documents, each read once, and of any other as it is asked of. */
 class Texts {
   readonly standards: Standards;
@@ -330,10 +318,12 @@ class Texts {
     this.#openable.set(one, is);
     return is;
   }
-  /** The word that stands on a file, or on several together, `null` for none. */
-  #wordOn(documents: readonly string[]): Word | null {
+  /** The word that stands on a file, or on several together, given without those that are `lacking`, `null` for none. */
+  #wordOn(documents: readonly string[], lacking: Sha256Hex | null = null): Word | null {
     const { given } = this.#state;
-    const [word] = soldTextWords(given.renditions, given.whole(), [documents as readonly Id<string>[]]);
+    const [word] = soldTextWords(given.renditions, given.whole(), [
+      { documents: documents as readonly Id<string>[], lacking },
+    ]);
     return word?.ofThisFile === true ? { says: word.says, at: Date.parse(word.at) } : null;
   }
   #word(one: string): Word | null {
@@ -514,8 +504,8 @@ class Texts {
     const lookAt = (those: readonly Reached[], since: number): LookAt => {
       const all = those.map(({ material }) => material as Id<string>);
       const documents = all.filter((one) => this.#isOpenable(one));
-      const closed = all.filter((one) => !this.#isOpenable(one)).map((one) => closedAt(this.#state, one));
-      return { documents, lacking: closed.length > 0, since: Math.max(since, ...closed) };
+      const closed = all.filter((one) => !this.#isOpenable(one)).sort();
+      return { documents, lacking: closed.length === 0 ? null : sha256(closed.join("\n")), since };
     };
     const { last, of } = this.#declared;
     const unknown = isUnknown || adds.size > 0 ? before.filter((one) => this.#unknownOf(one).length > 0) : [];
@@ -537,7 +527,7 @@ class Texts {
   known(reached: Reached, by: { readonly team: Public } | { readonly sent: () => readonly Reached[] }): SoldTextKnown {
     const { material, inside } = reached;
     const look = "sent" in by ? this.#beside(reached, by.sent) : null;
-    const word = look === null ? null : this.#wordOn([material, ...look.documents]);
+    const word = look === null ? null : this.#wordOn([material, ...look.documents], look.lacking);
     const isAnswered = look === null || (word !== null && (word.says === "whole" || word.at > look.since));
     const onAll = isAnswered ? word : null;
     const untold = this.untold(reached, onAll);
@@ -561,13 +551,13 @@ class Texts {
       [isAnswered ? false : null, onAll?.says ?? null] as const,
     ];
     if (wholes.some(([whole, said]) => whole === true || said === "whole"))
-      return { heldBack, whole: true, lookWith: [], lacking: false };
+      return { heldBack, whole: true, lookWith: [], lacking: null };
     const isUnknown = wholes.some(([whole, said]) => whole === null && said === null);
     const isAsked = "team" in by ? heldBack === null : isUnknown;
     const lookWith = "team" in by ? (isOwnAsked ? [] : (first ?? [])) : (look?.documents ?? []);
     return {
       ...{ heldBack, whole: isUnknown ? null : false },
-      ...{ lookWith: isAsked ? lookWith : [], lacking: isAsked && look?.lacking === true },
+      ...{ lookWith: isAsked ? lookWith : [], lacking: isAsked ? (look?.lacking ?? null) : null },
     };
   }
 }
