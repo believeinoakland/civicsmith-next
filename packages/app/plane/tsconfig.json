@@ -410,6 +410,9 @@
       "path": "../../ui/feed"
     },
     {
+      "path": "../../slice/filing-templates"
+    },
+    {
       "path": "../../slice/filings"
     }
   ]

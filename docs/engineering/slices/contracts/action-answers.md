@@ -708,7 +708,9 @@ export type BreachNotCleared = "breach_not_cleared";
 
 The third fits both kinds of cure and says neither, and doesn't say that the office put right a norm of which there was no breach (`v2vz12`). All are of the past, since the evidence may change after. That a document came to be shown genuine, or no longer, has no feed: `movedAfter` finds it by the answer being another, and not where it came and went between two readings.
 
-### 3.5 `slice/filings`: 97,194 bytes, then about 103,300. After the cut of 9a it has about 91,500: over the 90,000 at which a package is looked at for a cut, and let stand as today (its `CLAUDE.md`).
+### 3.5 `slice/filings`: 97,194 bytes, 82,491 after the cut of 9a, and with what follows about 88,600.
+
+The line numbers are those before the cut.
 
 ```diff
 @@ 2 @@
@@ -934,93 +936,27 @@ Out, wherever they stand: the cites of `mdja54` (three), retired.
 
 ### 3.6 `slice/filing-templates`, new (9a): what moves, and what is new
 
-Its contract is written by the worker of 9a, from the section "templates" of `slice/filings` as it stands, moved whole. Everything that isn't a mere move is here.
+Built. Its contract is `packages/slice/filing-templates/contract.ts`, 30,901 bytes, and governs; this says what is no mere move, as it came to stand. What the builder found otherwise than this paper had it is told under the table.
 
 | Part | What it becomes |
 |---|---|
-| Moves unchanged | the six ops, `TemplateUse`, `TemplateNotOffered`, `TemplateOrigin`, `TemplateSource`, `TemplateReview`, `TemplateListed`, the refusals of that section, `TEMPLATE_ID`, `TemplateId`, `BlankName`, `TextPurpose`, `WordsRemoved`, and the rules "the label" and, for templates, "one spelling". `slice/filings` hands on what its users take from it: `BlankName`, `TextPurpose`, `TemplateListed`, `TemplateUnknown`, `TemplateRetired`, `TemplateNotOffered`, `WordsRemoved` |
-| Its own | `FILING_TEMPLATES_PACKAGE`, `_READINGS`, `_TYPES`, `_TEAM_TEXTS`, `_MAX`, `_PAGE_MAX`; `FilingTemplates`, `startFilingTemplates`, `filingTemplatesRebuild`; `TemplateActId` for `FilingsActId`; its own `Written`, of `TemplateActId`. The start takes the store, ops, record, `profiles`, `contribute`, `jurisdiction`, the clock and the randomness, and `kindNow`'s handle (`Actions`) |
+| Moves unchanged | the six ops, `TemplateUse`, `TemplateNotOffered`, `TemplateOrigin`, `TemplateSource`, `TemplateReview`, `TemplateListed`, the refusals of that section, `TEMPLATE_ID`, `TemplateId`, `BlankName`, `TextPurpose`, `WordsRemoved`, and the rules "the label" and, for templates, "one spelling". `slice/filings` hands on what its users take from it: `BlankName`, `BlankUnknown`, `TextPurpose`, `TemplateListed`, `TemplateUnknown`, `TemplateRetired`, `TemplateNotOffered`, `WordsRemoved` |
+| Its own | `FILING_TEMPLATES_PACKAGE`, `_READINGS`, `_TYPES`, `_TEAM_TEXTS`, `_MAX`, `_PAGE_MAX`; `FilingTemplates`, `startFilingTemplates`; `TemplateActId` for `FilingsActId`; `TemplateWritten` for `Written`, whose words are never kept for a source's sake. The start takes the store, ops, record, `profiles`, `contribute`, `jurisdiction`, `whole`, the clock and the randomness, and `kindNow`'s handle (`Actions`) |
 | `TemplateVersion.from`, `{ text: TextId }` | `{ text: Id<string> }`, since `TextId` is above |
 | The refusals of `writeTemplate`, `TextUnknown` and `NotApproved` | defined here, and handed on by `slice/filings` |
-| Tables | `template`, `template_version` and `review` move. `act`, `said` and `words` hold the acts of both today: each package has its own three, and no row is of both |
+| Tables | `template`, `template_version` and `review` move. `act`, `said` and `words` hold the acts of both today: each package has its own three, and no row is of both. A fourth, `kept`, has the secret of a page's position. None is derived, so there is no rebuild |
 | `src` | `templates.ts`, `library.ts`, `starters.ts`; of `stands.ts` the moves of a template and a version; of `bundle.ts`, `held.ts`, `write.ts` and `declare.ts` what is a template's. `kindsIn` and `zoneIn` of `starters.ts`, which `profile.ts` and `blanks.ts` read, stay in `slice/filings` as one small file, and the new package has its own `zoneIn` |
 
-What it gives to `slice/filings`, beside its ops:
+What it gives to `slice/filings`, beside its ops: `versionToUse`, `templatesFor` and `versionSince`; the slot `registerApprovedTexts`; `templateWrote` and `removeTemplateWords`. Each is in the contract. Six things this paper had otherwise, each since the behavior would else have changed:
 
-```ts
-/** A version as a text takes it: its words with the blanks in them, `null` once expunged; the profiles it was written for,
- *  `null` for any place; `starterBorn`, whether it began, at whatever remove, as a starter one; `isStarter`, whether it is
- *  one, so that its sentences are Civicsmith's; and `digest`, of a starter one's words, by which it is known again. */
-export type VersionToUse = {
-  readonly words: string | null;
-  readonly profiles: readonly string[] | null;
-  readonly starterBorn: boolean;
-  readonly isStarter: boolean;
-  readonly digest: Sha256Hex | null;
-};
-/** What a version is asked for: words to send, for a kind and a purpose; or a briefing, for one kind or any. */
-export type TemplateFor =
-  | { readonly use: "send"; readonly kind: ActionKind; readonly purpose: TextPurpose["for"] }
-  | { readonly use: "brief"; readonly kind: ActionKind | null };
-/** Takes the handle, a template and a version from outside and what it is asked for, and returns it, with why it isn't
- *  offered for that now or `null`; or refuses. */
-export declare const versionToUse: (
-  templates: FilingTemplates,
-  template: unknown,
-  version: unknown,
-  asked: TemplateFor,
-) => Outcome<VersionToUse & { readonly refusedFor: TemplateRetired | TemplateNotOffered | null }, TemplateUnknown>;
-/** Takes the same and returns the templates offered for it, in the library's order, each with its versions offered, the
- *  latest first, and whether each carries the label. */
-export declare const templatesFor: (
-  templates: FilingTemplates,
-  ctx: CallContext,
-  asked: TemplateFor,
-) => readonly (TemplateListed & {
-  readonly versions: readonly { readonly version: number; readonly needsReview: boolean }[];
-})[];
-/** Takes the version that a text's words were taken from, by its digest too where it was a starter one, and returns how it
- *  stands now, and its words where it is held still. */
-export declare const versionSince: (
-  templates: FilingTemplates,
-  of: { readonly template: string; readonly version: number; readonly digest: Sha256Hex | null },
-) => {
-  readonly since: "current" | "later_version" | "retired";
-  readonly needsReview: boolean;
-  readonly words: string | null;
-};
-/** What answers whether a text may be made into a template: for a text's id from outside, by the call's sight, the version
- *  the caller may take, its latest that somebody approved, and whether that began as a starter one; or why not. */
-export type ApprovedTextReader = (
-  ctx: CallContext,
-  text: string,
-) => Outcome<{ readonly text: Id<string>; readonly version: number; readonly starterBorn: boolean }, TextUnknown | NotApproved>;
-/** Takes the handle and the one reader, which `slice/filings` gives at startup; refused where it has one. */
-export declare const registerApprovedTexts: (
-  templates: FilingTemplates,
-  reader: ApprovedTextReader,
-) => Outcome<true, SlotFilled>;
-/** Takes the handle, the call's context and an act's id from outside, and returns what it wrote here on, a template or,
- *  for a review of a starter one, `null`; and whether its words are there still; or `null` for no such act. */
-export declare const templateWrote: (
-  templates: FilingTemplates,
-  ctx: CallContext,
-  act: string,
-) => { readonly on: TemplateId | null; readonly stands: boolean } | null;
-/** Takes the handle, a transaction, the call's context, acts and the ground, and removes for good the words they wrote,
- *  leaving a tombstone, a version whose words went being offered no more; or answers why the store refused. It joins the
- *  transaction. `slice/filings` alone asks it, within `expungeFromFilings`, which judged the caller, asked the hold and
- *  keeps what went under one. */
-export declare const removeTemplateWords: (
-  templates: FilingTemplates,
-  tx: Transaction,
-  ctx: CallContext,
-  acts: readonly string[],
-  on: { readonly ground: ExpungeGround; readonly hold: HoldAnswer; readonly reason: string },
-) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
-```
+- the slot takes two readings (`TextsReader`), not one: beside the approved version of a text, who wrote its versions and from which templates, or a version made from a text would name nobody else who had a hand in it (`xcm3zz`), and could not say `withheld`;
+- the first of them tells what the text is for, by which a template made from it is offered for the same;
+- `versionToUse` gives the version's name with its digest, and the mark of the draft its words began as, which a text keeps; the digest tells a starter one, so `isStarter` went;
+- the profiles a template was written for come with `versionSince`, for that is where they are told, and not with the version to use;
+- `templateWrote` is `null` for an act that gave no words, too, which is refused `nothing_there` as before; it, `templatesFor` and `removeTemplateWords` take nothing they don't need: no context, no reason;
+- the start takes `whole`, by which it reads its own bundles.
 
-`versionSince` gives a starter's words since the rule "words that accuse" compares sentences with them; where the profile holds others by now, they are `null` and nothing is spared by it. `SlotFilled` is defined here. 9b then adds the blank `statement` in `found/jurisdictions` alone.
+`versionSince` gives a starter's words since the rule "words that accuse" compares sentences with them, which 9b builds; where the profile holds others by now, they are `null` and nothing is spared by it. `SlotFilled` is defined here. 9b then adds the blank `statement` in `found/jurisdictions` alone.
 
 ## 4. The tables, and what an existing row becomes
 

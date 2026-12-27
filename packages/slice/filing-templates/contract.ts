@@ -45,7 +45,12 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { TemplateBlank } from "@civicsmith/found-jurisdictions";
-import type { ArgumentsMalformed, CapabilityMissing, ContributeReader, NotASession } from "@civicsmith/kernel-authority";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,

@@ -195,7 +195,6 @@ import type {
   EntryId,
   EntryUnknown,
   HeldAsAsked,
-  KindUnknown,
   NothingThere,
   PositionMalformed,
   RegistrationRefused,
