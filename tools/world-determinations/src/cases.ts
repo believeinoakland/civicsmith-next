@@ -110,12 +110,12 @@ export type Judged = {
   readonly beside?: readonly { readonly rule: Rule; readonly outcome: NormOutcome }[];
   readonly shownBy?: readonly PieceAsked[];
   readonly did?: DidAsked;
-  readonly requires?: PieceAsked;
   readonly note?: Wording;
   readonly asks?: string;
   readonly cause?: { readonly says: Wording; readonly shownBy?: readonly PieceAsked[] };
-  /** The determination whose place it takes. */
+  /** The determination whose place it takes, and why. */
   readonly inPlaceOf?: string;
+  readonly reason?: Wording;
 };
 
 const READS = { compliant: "aligns", noncompliant: "diverges", unclear: "open" } as const;
@@ -128,7 +128,7 @@ async function stated(w: World, its: Judged, outcome: NormOutcome, who: Who) {
   const did = its.did ?? (first === undefined ? null : { piece: first });
   const norms: NormAsked[] = [];
   for (const { rule, outcome: comes } of [{ rule: its.rule, outcome }, ...(its.beside ?? [])]) {
-    const requires = its.requires ?? (await passage(w, rule.document, 0, who));
+    const requires = await passage(w, rule.document, 0, who);
     const open = { ask: wrote(its.asks ?? "Was there a quorum that day?"), acknowledged: [] };
     norms.push({
       ...{ norm: rule.norm, portion: null, outcome: comes, questions: comes === "unclear" ? [open] : [] },
@@ -144,11 +144,11 @@ async function stated(w: World, its: Judged, outcome: NormOutcome, who: Who) {
  *  id. */
 export async function judged(w: World, its: Judged, outcome: NormOutcome, who: Who = "ann") {
   const asked = await stated(w, its, outcome, who);
-  const { project = TIPS, inPlaceOf } = its;
+  const { project = TIPS, inPlaceOf, reason = wrote("Anew.") } = its;
   const { determination } =
     inPlaceOf === undefined
       ? await w.done(who, determine, { project, ...asked })
-      : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason: wrote("Anew.") });
+      : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason });
   return determination;
 }
 /** Why the same is refused, or `accepted`. */

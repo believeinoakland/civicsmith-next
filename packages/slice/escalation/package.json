@@ -90,6 +90,7 @@
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world": "workspace:*",
     "@civicsmith/world-actions": "workspace:*",
+    "@civicsmith/world-determinations": "workspace:*",
     "@civicsmith/world-stances": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",

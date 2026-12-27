@@ -197,7 +197,7 @@ async function composedOnce(
   state.secret(draft.project);
   // Taken before the chain is stated, so that nothing slips between.
   const grounds = groundsPinned(making);
-  const chain = await chainStated(making, stands);
+  const chain = await chainStated(making, stands, of);
   const materials = await making.part("materials", () => materialsStated(making));
   const calculations = await making.part("calculations", () => calculationsStated(making));
   const contradictions = await making.part("contradictions", () => contradictionsStated(making, chain));
@@ -218,8 +218,11 @@ async function composedOnce(
 
   const publisher = making.credit({ publishing: ctx.caller });
   // The ties have no part of their own among the evidence: one that can't be read is wanted with the persons.
-  const concerning = { findings: chain.pins, calculations: making.rests.calculations };
-  const ties = await making.part("people", () => tiesStated(making, publisher, declaredTies(state, ctx, concerning)));
+  const concerning = { findings: chain.pins, calculations: making.rests.calculations, concerned: chain.concerned };
+  const ties = await making.part("people", () => {
+    const declared = declaredTies(state, ctx, concerning);
+    return declared === null ? null : tiesStated(making, publisher, declared);
+  });
 
   const facts: Facts = {
     method: { grading: GRADING_VERSION, checks: CHECKS_VERSION },
@@ -262,7 +265,7 @@ async function composedOnce(
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
   const pins: Pins = {
     ...making.rests,
-    form: 1,
+    form: 2,
     format: CASE_FORMAT,
     checks: CHECKS_VERSION,
     by: ctx.caller,
@@ -272,6 +275,7 @@ async function composedOnce(
     heads,
     stands: [...stands],
     findings: chain.pins,
+    concerned: chain.concerned,
     grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,
     materials: making.materialPins(),
     ties: tiesMark(given.organisations, draft.project),
