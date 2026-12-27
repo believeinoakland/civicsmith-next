@@ -1,5 +1,6 @@
 // The screen of one question, as a whole: its words and what became of it; its strength; the reading shown, with what
-// supports it and what cuts against it; what was concluded; what was done to it; and the ways on.
+// supports it and what cuts against it; what was concluded, and concluding; what else changes or ends it; what was done to
+// it; and the ways on.
 
 import {
   type Ask,
@@ -18,8 +19,10 @@ import {
 } from "@civicsmith/ui-shell";
 import { readings } from "./accounts.ts";
 import { courtOver, isLive } from "./acting.ts";
+import { more, returning } from "./changing.ts";
 import { cite } from "./citing.ts";
-import { concluded } from "./concluded.ts";
+import { concluded, decidedBefore } from "./concluded.ts";
+import { concluding } from "./concluding.ts";
 import { doing } from "./doing.ts";
 import { grouping } from "./grouping.ts";
 import { head, history } from "./head.ts";
@@ -88,7 +91,10 @@ function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View 
     around(view, naming),
     frozen(view, naming),
     secondLook(view, question),
-    concluded(view, question),
+    concluded(view, naming),
+    concluding(view, naming),
+    decidedBefore(view),
+    more(view, naming),
     within === null
       ? null
       : tensionsOn(shown, legs, { conclusion: { question: question.question, project: within } }, "conclusion"),
@@ -103,6 +109,7 @@ const drawn = (view: QuestionView, question: Naming<Question>): View => {
   const stance = view.readings.stance;
   return together(
     head(view, question, shown.is === "read" ? shown.value : null),
+    returning(view, given),
     // Where the project's own stance can't be read, why stands first, and the question is shown as the team has it.
     within !== null && stance !== undefined && stance.is !== "read" && stance.is !== "waiting"
       ? layout(

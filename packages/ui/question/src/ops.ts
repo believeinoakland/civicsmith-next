@@ -22,7 +22,7 @@ import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as obligations from "@civicsmith/substrate-obligations";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as feed from "@civicsmith/ui-feed";
-import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
+import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSuggestions" | "restoreDocuments"> &
   Pick<typeof text, "readText"> &
@@ -33,12 +33,16 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "acceptSuggestedForTeam"
     | "acceptSuggestedVersion"
     | "adoptNewerCopy"
+    | "againstOffice"
     | "applyStatement"
     | "askForVersions"
     | "changeLeg"
     | "citeLeg"
     | "clearHunch"
     | "compareVersionsOf"
+    | "concludeQuestion"
+    | "divideQuestion"
+    | "expungeFromQuestion"
     | "groupLegs"
     | "hideVersion"
     | "keepCited"
@@ -59,8 +63,23 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
   Pick<typeof contradiction, "marksOn"> &
   Pick<typeof finding, "search"> &
   Pick<typeof importing, "importedCases" | "importedEditions" | "importedFindings"> &
-  Pick<typeof inquiry, "answerWait" | "personsNamed" | "remindMeOfWait" | "setWait"> &
-  Pick<typeof stances, "lookedAgain" | "projectBar" | "readStance" | "standOn"> &
+  Pick<
+    typeof inquiry,
+    | "answerWait"
+    | "makeTeamQuestion"
+    | "personsNamed"
+    | "remindMeOfWait"
+    | "reopenQuestion"
+    | "rewordQuestion"
+    | "setQuestionAside"
+    | "setWait"
+    | "takeUpForTeam"
+    | "takeUpQuestion"
+  > &
+  Pick<
+    typeof stances,
+    "conclude" | "lookedAgain" | "projectBar" | "readStance" | "setStance" | "standOn" | "withdrawConclusion"
+  > &
   Pick<typeof publicRead, "readPublishedFinding"> &
   Pick<
     typeof questionReading,
@@ -99,7 +118,7 @@ type Owned = Pick<typeof review, "answerSuggestion" | "heldDocument" | "heldSugg
     | "withdrawHypothesis"
   > &
   Pick<typeof analysis, "readCalculation"> &
-  Pick<typeof entities, "labelsOf"> &
+  Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof obligations, "namesOfObligations" | "occurrencesOf"> &
   Pick<typeof ties, "connectionsOf" | "placeInTheme" | "readTheme" | "themes"> &
@@ -111,6 +130,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   acceptSuggestedForTeam: opRef("accept_suggested_for_team"),
   acceptSuggestedVersion: opRef("accept_suggested_version"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
+  againstOffice: opRef("against_office"),
   alikeSteps: opRef("alike_steps"),
   answerSuggestion: opRef("answer_suggestion"),
   answerWait: opRef("answer_wait"),
@@ -124,12 +144,16 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   citeLeg: opRef("cite_leg"),
   clearHunch: opRef("clear_hunch"),
   compareVersionsOf: opRef("compare_versions_of"),
+  conclude: opRef("conclude_for_project"),
+  concludeQuestion: opRef("conclude_question"),
   connectionsOf: opRef("connections_of"),
   contentOfDocument: opRef("content_of_document"),
   courtNotice: opRef("court_notice"),
   declineStep: opRef("decline_step"),
+  divideQuestion: opRef("divide_question"),
   drawingsOf: opRef("drawings_of"),
   endStep: opRef("end_step"),
+  expungeFromQuestion: opRef("expunge_from_question"),
   groupLegs: opRef("group_legs"),
   heldDocument: opRef("held_document"),
   heldSuggestions: opRef("held_suggestions"),
@@ -144,6 +168,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),
   lookedAgain: opRef("looked_again"),
+  makeTeamQuestion: opRef("make_team_question"),
   marksOn: opRef("marks_on"),
   moveVersion: opRef("move_version"),
   namesOfObligations: opRef("names_of_obligations"),
@@ -177,14 +202,18 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   reevaluations: opRef("reevaluations"),
   referStep: opRef("refer_step"),
   remindMeOfWait: opRef("remind_me_of_wait"),
+  reopenQuestion: opRef("reopen_question"),
   restingOn: opRef("resting_on"),
   restoreDocuments: opRef("restore_documents"),
   restoreLeg: opRef("restore_leg"),
   reviseHypothesis: opRef("revise_hypothesis"),
+  rewordQuestion: opRef("reword_question"),
   sayBearing: opRef("say_bearing"),
   search: opRef("search"),
   setAsideSuggestedVersion: opRef("set_aside_suggested_version"),
   setHypothesisAside: opRef("set_hypothesis_aside"),
+  setQuestionAside: opRef("set_question_aside"),
+  setStance: opRef("set_stance"),
   setStepAside: opRef("set_step_aside"),
   setWait: opRef("set_wait"),
   standOn: opRef("stand_on_version"),
@@ -192,14 +221,18 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   statementsBearing: opRef("statements_bearing"),
   steps: opRef("steps"),
   strengthOf: opRef("strength_of"),
+  subjectsNamed: opRef("subjects_named"),
+  takeUpForTeam: opRef("take_up_for_team"),
   takeUpHypothesis: opRef("take_up_hypothesis"),
   takeUpHypothesisForTeam: opRef("take_up_hypothesis_for_team"),
+  takeUpQuestion: opRef("take_up_question"),
   themes: opRef("themes"),
   toldOfCourt: opRef("told_of_court"),
   unreferStep: opRef("unrefer_step"),
   versionsOf: opRef("versions_of"),
   weighSideBySide: opRef("weigh_side_by_side"),
   whatIf: opRef("what_if"),
+  withdrawConclusion: opRef("withdraw_project_conclusion"),
   withdrawHypothesis: opRef("withdraw_hypothesis"),
   withdrawLeg: opRef("withdraw_leg"),
   writeVersion: opRef("write_version"),
@@ -208,3 +241,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
 /** What the op of a name answers; of an act, what it wrote. */
 export type Answer<Name extends keyof typeof OPS> =
   (typeof OPS)[Name] extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
+/** What the op of a name takes. */
+export type Takes<Name extends keyof typeof OPS> =
+  (typeof OPS)[Name] extends OpRef<infer A, infer _T, infer _C, infer _N> ? Arguments<A> : never;

@@ -55,7 +55,7 @@ type Act = Answer<"questionHistory">["items"][number];
 type Raised = Extract<Question["origin"], { readonly from: "machine" }>;
 
 /** A question named here by its id, by its words where they are read. */
-const questionAt = (id: string, known: Known): View => {
+export const questionAt = (id: string, known: Known): View => {
   const read = toldOf(known, id, "question")?.question;
   const name = read === undefined ? said("screen.question.a-question") : written(read.words);
   return thing({ kind: "question", id, name, card: [name, said("screen.question.card")] });

@@ -3,7 +3,6 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
-  type Arguments,
   act,
   called,
   field,
@@ -13,7 +12,6 @@ import {
   layout,
   link,
   type Missing,
-  type OpRef,
   origin,
   type Phrase,
   press,
@@ -32,14 +30,13 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, isLive, isWorked, knowingly, mayDo, told, typedIn } from "./acting.ts";
 import { LETTERS, letterField, letterIn, roleField, roleIn } from "./citing.ts";
-import { type Answer, OPS } from "./ops.ts";
+import { type Answer, OPS, type Takes } from "./ops.ts";
 import { asked, byWhom, documentFor, documentName, isObservation, line, sentences, space, valueIn } from "./parts.ts";
 import { type Question, type QuestionView, removedKnown, type Shown, takenBack } from "./seen.ts";
 import { keyOf, type Leg, placeOf, quoted, saidOf, targetOf, toldOf } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
-type ArgumentsOf<Op> = Op extends OpRef<infer A, infer _T, infer _C, infer _N> ? Arguments<A> : never;
-type In = ArgumentsOf<(typeof OPS)["narrowLeg"]>["where"];
+type In = Takes<"narrowLeg">["where"];
 type Bears = NonNullable<NonNullable<Answer<"statementsBearing">>["legs"][number]["bearing"]>[number];
 
 // ---- removing, and putting back ----
@@ -364,7 +361,7 @@ function insideOf(view: QuestionView, question: Question, shown: Shown, leg: Leg
                           question: question.question,
                           leg: leg.leg,
                           where,
-                          place: place as unknown as ArgumentsOf<(typeof OPS)["narrowLeg"]>["place"],
+                          place: place as unknown as Takes<"narrowLeg">["place"],
                           limited: known.said(given),
                         };
                   },
@@ -462,7 +459,7 @@ function newerOf(view: QuestionView, question: Question, shown: Shown, leg: Leg)
                                 leg: leg.leg,
                                 where,
                                 document,
-                                place: place as unknown as ArgumentsOf<(typeof OPS)["adoptNewerCopy"]>["place"],
+                                place: place as unknown as Takes<"adoptNewerCopy">["place"],
                                 limited: known.said(given),
                               };
                         },

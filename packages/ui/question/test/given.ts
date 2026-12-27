@@ -137,6 +137,8 @@ export const stance = (over: object = {}, against: object = { stands: "short", o
       strength: { capture: letter("B"), connection: letter("C"), testimony: { state: "unrated", letter: null } },
       against,
     },
+    lookAgain: { causes: [], unread: [], withheld: false, stamp: "l" },
+    record: { items: [], next: null, withheld: false, sourceWithheld: false },
   };
 };
 export const ofProject = (given: object, over: Readonly<Record<string, Reading<never>>> = {}) =>

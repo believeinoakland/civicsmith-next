@@ -362,9 +362,12 @@ const unread = (leg: Leg, reading: Reading<unknown>): Said => ({
   name: said(codeWord("basis", leg.target.kind)),
 });
 
+/** The label of something the registry holds, as a choice shows it. */
+export const plainName = (label: string | null): View =>
+  label === null ? said("screen.question.not-named") : called(label);
 /** Something the registry holds, by its label. */
 export const entityNamed = (id: string, label: string | null): View => {
-  const name = label === null ? said("screen.question.not-named") : called(label);
+  const name = plainName(label);
   return thing({ kind: "entity", id, name, card: [name, said("screen.find.kind-subject")] });
 };
 

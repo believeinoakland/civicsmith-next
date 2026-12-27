@@ -37,7 +37,7 @@ type AxisRead = Pick<Strength["axes"][Axis], "state" | "letter">;
 const legOf = ({ basis }: Pick<Shown, "basis">, key: string): Leg | null =>
   basis.legs.find(({ leg }) => leg === key) ?? null;
 /** One thing cited, by its short name. */
-export const legNamed = (shown: Shown, key: string, question: string): View => {
+export const legNamed = (shown: Pick<Shown, "basis" | "known">, key: string, question: string): View => {
   const leg = legOf(shown, key);
   return leg === null ? said("screen.question.something-withheld") : saidOf(leg, shown.known, question).name;
 };
