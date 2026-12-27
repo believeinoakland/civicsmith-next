@@ -15,3 +15,9 @@
 - item 1046 on main (1080): packets and plans workers told; 'overridden' goes from slice/plans
 - 1081 opened by a worker; unsubscribed
 - packets A DONE 1081 (2596927ca): closes nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w; stay open nzeddt6dh (B, after 3b-3+8a), n78cx7s93 (C, after 9b). ui/action must pass on a theory's proposal, take removed and words_accuse. packets-read STARTED -> p19/b8-packets/read.md
+- 1079 MERGED; handover updated by its own PR
+- 1082 MERGED (handover)
+- plans-build DONE: A on sm-b8-plans 4b7724ce6, C1 on sm-b8-replies 0f4651b54. WAIT for 3b-3, 3b-4, 8a, 8b, then job B (left.md, contract.B.diff), blind check in halves of A+B, C2. Before B: merge sm-b8-packets (or main once 1081 is in) into both: counsel-packets' tests there don't type-check until then
+- Arch 11:37: PAPER ONLY (contracts, no code; nothing lands before the seven main-chain packages): (1) like-cases unit 1 (substrate/office-acts) + unit 2 (obligation-forms, obligations); (2) unit 4 (substrate/like-cases) + unit 3 (datasets); (3) held-to: 7, 8, and 9, 10 redrawn as Civicsmith's own statements. Each written, then read blind once against 954-961, 973, 976, 984 and main. New packages: send Arch key title, text, why. One or two workers at a time; 1081, nh1ktdvhv and what 3b-3, 3b-4, 8a, 8b set free go first
+- like-1 (sm-b8-like, p19/b8-like) and held (sm-b8-held, p19/b8-held) STARTED
+- packets-read DONE 17c90c245 (mends 3b0ce009c, 95 lines in src); second reader of the mends STARTED -> p19/b8-packets/read2.md; then ready + land6.sh with nmhcyeg4s,nbakn40zf,nstenfg1y,nj3cp0cxk,nqcwmf3bj,nk9r5xhn5,nwkmgky9w

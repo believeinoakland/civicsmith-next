@@ -1,6 +1,6 @@
 # slice/plans, job A (27 December 2026): account, for the blind checker
 
-Branch claude/sm-b8-plans. The job is ccf2387e4 and the commit after the merge of main (8a8e93da1, main 10dfaf009). What stood before is in old/account.md; the paper is paper.md. To read: `git diff 15528df69 HEAD -- packages/slice/plans docs/engineering/slices/port/owed/six-plans.md`.
+Branch claude/sm-b8-plans. The job is ccf2387e4; then the merge of main (8a8e93da1, main 10dfaf009) and, for its sake, two commits in the tests alone (81e3eb430, 4b7724ce6). What stood before is in old/account.md; the paper is paper.md. To read: `git diff 15528df69 HEAD -- packages/slice/plans docs/engineering/slices/port/owed/six-plans.md`.
 
 ## Built
 - **F1** was built by the join already (`effects` in the start, given by app/plane).
@@ -15,6 +15,8 @@ Branch claude/sm-b8-plans. The job is ccf2387e4 and the commit after the merge o
 - **Contract:** the above, and comments of `MatterAsked`, `OutcomeUnknown`, `PlanChange`. 94,174 bytes.
 - **Tests:** two new cases. (1) reading: three letters lose a passage one after the other; who sees them is told, who doesn't isn't, and `tellsOfSource` holds one back. (2) days: a duty written again whose old occurrence a request set running; the day goes past the member who may not see that request. With the `item` of `changeLimits` ignored in told.ts this case fails; that was tried and put back.
 - The tests' world says by hand which documents are letters that stay (`lettersOf`), in place of `sentLetters` of filings, and gives filings `effects`, as main now asks. No case starts an action that claims a breach any more.
+
+- After main's #1076 `oneOfEach` has a rule with a document of its own, so 43 cases failed as their breach was refused (`portion_not_in_text`). deeds.ts now goes through `judged`, as slice/escalation's does; and the case of what a plan points out puts a new version over the second rule, since the first can no longer be superseded as it did.
 
 ## Where the paper was departed from
 - It has `Event.removed`; `eventsRemoved({ event })` is asked instead. A date goes by the event's attestations alone, and an event that went whole with its letter is still told of. An event that the record holds and the call may not see tells nothing.

@@ -1,7 +1,7 @@
 <!-- DRAFT, brought up to job A on 27 Dec. Fill every [..] and take out this line. -->
 **What it does.** `slice/plans` has its code, every item of its contract bound: a plan and its matters, options, scenarios with phases and checkpoints that a member judges, what a reply changes (marks), reviews, days and reminders, the page, the history, and closing a plan with a copy of where it stood. It is joined to `app/plane` (start, readings, rebuild, holds, `src/planning.ts`), `edge/words` and `ui/find`. The page: `docs/engineering/slices/port/owed/six-plans.md`.
 
-**How it was checked.** `pnpm check packages/slice/plans packages/edge/words packages/app/plane` passed. Two adversarial checks, each finding mended or named below. Untested: the root's `shortReader` grading a held finding, that an office holder is kept back by `tellsOfSource`, and a wait of which no day is known, sorted last.
+**How it was checked.** [`pnpm check packages/slice/plans` passed after job A; the lander says what passed at the end.] Two adversarial checks, each finding mended or named below. Untested: the root's `shortReader` grading a held finding, that an office holder is kept back by `tellsOfSource`, and a wait of which no day is known, sorted last.
 
 **Contract changes, and who must act** (nobody; `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone)
 - `PlanAct`, `PutByAct`, `planHistory`: an act tells what it put in the place of what stood.
