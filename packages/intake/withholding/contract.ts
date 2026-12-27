@@ -336,7 +336,8 @@ export type PassageRemoved = {
  *  never the caller's; or refuses, and leaves the document as it was. The document is a letter that the team sent, and
  *  any other is refused. It keeps its id, with how it came, its
  *  letter, its weighing and who may see it. Its file, of whatever kind, gives way to a text of the words given, which
- *  says in English, at its head, that it is not the file that came, and that one's digest; and where each passage stood,
+ *  says in English, at its head, that it is not the file that came, that one's digest, and that the
+ *  same said in other words may still stand in it; and where each passage stood,
  *  that one was removed there, and the day, by UTC. With it goes all that was read or made of that file: its text and
  *  its place in the index, its views, what members quoted from it, the redactions of it that wait with every place
  *  flagged, and every earlier version. A redaction whose copy was approved stays, as the log of what was withheld. The copy is judged for safety and read as any file is; until then the document is out of use. What
