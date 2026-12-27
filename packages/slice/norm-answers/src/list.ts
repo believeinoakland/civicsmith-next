@@ -131,6 +131,22 @@ function linesThen(state: State, lines: readonly Line[], days: Days, zone: strin
     return isOn(line, FAR) && !isFollowed ? [{ line, still: true }] : [];
   });
 }
+/** The documents that show any line `part_of` by which the office is found to be part of a body, or was once: each line that
+ *  counts in the project, whatever days it holds on, at any remove. */
+export function partOfDocuments(state: State, within: CallContext | null, { project, office }: Pair) {
+  const { organisations, whole } = state.given;
+  const all = new Set<EntityId>([office]);
+  const documents = new Set<string>();
+  for (const body of all) {
+    const read = linesConcerning(organisations, whole(), body, ["part_of"], "from", null, LINES);
+    for (const line of read.ok ? read.value.lines : []) {
+      if (!lineCounts(state, within, project, line)) continue;
+      all.add(line.to.entity);
+      for (const one of lineDocuments(state, line) ?? []) documents.add(one);
+    }
+  }
+  return [...documents].sort();
+}
 /** The bodies whose records a list may name: the office, as it reads today, and each body it is part of on the act's
  *  day, at any remove. A project that has no day for the act has the office alone. */
 function bodiesOf(state: State, within: CallContext | null, { project, event, office }: Pair) {
@@ -328,13 +344,24 @@ function uncounted(state: State, within: CallContext | null, project: string, le
     }),
   );
 }
-function bindsOn(state: State, within: CallContext | null, { project, norm, office }: Pair, date: string): Told {
+/** What the norm's owner answers on a day of whether it binds the office, with nothing else in the record than what counts
+ *  here; `null` where it answers nothing. */
+export function boundOn(
+  state: State,
+  within: CallContext | null,
+  { project, norm, office }: Pair,
+  date: string,
+): BindingRead | null {
   const { bindings, whole } = state.given;
   const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
-  if (!leads.ok) return NOT_RECORDED;
+  if (!leads.ok) return null;
   const without = uncounted(state, within, project, leads.value);
   const read = bindsWithout(bindings, whole(), { norm, body: office, date }, without);
-  return read.ok ? bindsTold(read.value) : NOT_RECORDED;
+  return read.ok ? read.value : null;
+}
+function bindsOn(...of: Parameters<typeof boundOn>): Told {
+  const read = boundOn(...of);
+  return read === null ? NOT_RECORDED : bindsTold(read);
 }
 /** A benchmark rests on a member's declaration alone, so it settles nothing: another team may hold the adoption that this
  *  one lacks. */
@@ -517,7 +544,7 @@ export function ruleDocuments(
   state: State,
   within: CallContext | null,
   { project, norm, portion, office }: Pair,
-  { list, shownBy }: ListHeld,
+  { list, shownBy }: { readonly list: Pick<RuleList, "laws">; readonly shownBy: readonly string[] },
   days: Days | null,
 ): readonly string[] {
   const { bindings, whole } = state.given;
