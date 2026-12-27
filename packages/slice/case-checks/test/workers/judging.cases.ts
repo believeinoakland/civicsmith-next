@@ -2,6 +2,7 @@
 // judged again, says what moved since and nothing else.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import type { CaseFault } from "@civicsmith/slice-case-check-forms";
 import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
 import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
@@ -342,6 +343,24 @@ export const Cases = casesObject({
     await w.pass(SECOND);
     assert.deepEqual(await named("The lease of the berth"), ["Jane Doe"]);
   },
+
+  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  "a member's own words that accuse are told with the words, to whoever reads the draft, and by the last look too":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const title = "How the Board violated its charter";
+      const made = await composed(w, draft, {}, "ann", { ...worded(question), title });
+      const first = await judged(w, made);
+      const last = C.judgeCaseNow(checksOf(w), await w.as("ann"), made, null);
+      const told = (faults: readonly CaseFault[]) =>
+        faults.flatMap((one) => ("of" in one ? [[one.check, one.of.at, one.of.words, one.told, one.unmade]] : []));
+      const accused = [["words_accuse", "title", "violated", "readers", false]];
+      assert.deepEqual([told(first.faults), told(last.faults)], [accused, accused]);
+      assert.equal(first.ready, false);
+    },
 
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   "a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that":

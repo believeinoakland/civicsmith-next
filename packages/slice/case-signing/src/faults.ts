@@ -132,7 +132,7 @@ export function ofEdition(
 type SignedDetail = {
   readonly at?: string | null;
   readonly version?: string;
-  readonly faults?: readonly { readonly check: string }[];
+  readonly faults?: readonly { readonly check: string; readonly words?: string | null }[];
   readonly finding?: string;
   readonly material?: Sha256Hex;
   readonly account?: number;
@@ -147,6 +147,7 @@ const FINAL = [
   "case_page_differs",
   "team_differs",
   "case_checks_failed",
+  "rule_files_outdated",
   "finding_unsigned",
   "evidence_unsigned",
   "signature_refused",
@@ -174,6 +175,8 @@ export function ofSigned<K extends Final | "signer_not_owner" | ForeignCode>(
     ...fact("version", version),
     ...fact("part", at),
     ...checks.map((check) => ({ name: "check", code: check, owner: JUDGING })),
+    // Which of a member's words are to be written again.
+    ...[...new Set(faults.flatMap(({ words }) => words ?? []))].flatMap((words) => fact("forbidden_word", words)),
   ];
   // A signature that the runtime could not judge was not found to be wrong.
   const untold = code === "signature_refused" && why === "not_judged";
