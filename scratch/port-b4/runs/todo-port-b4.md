@@ -111,3 +111,6 @@
 - h2 DONE 498411019; slice/understanding noticed.cases.ts FAILS on sm-23-g itself (decision's words show after an expunging): told Port B #5
 - s2 written 403367cbe; blind reading started -> readS2.md; asked Arch #17 on unseenConflicts
 - 02:02 Arch #17 on unseenConflicts: untold; ADDITION if cheap (no new record, no other package): "stands again, for a reason you may not see", same words whatever the cause; the decision with its tradeoff in the description. For s2's mender, with (a) EVIDENCE.shown.fact and (b) HELD_CONCERN
+- s2 read (readS2.md): 5 musts; its reader mends. 965 at 5cc842024 read by me: OK, waits for 971. (d)'s two gaps -> a notice once 965 landed
+- 971 mended 62194af67: last short reading (read971c.md); 965's worker takes 971 in meanwhile. Then: 971 auto-merge + merged.sh 971 n7rk0wb7r; then 965 + merged.sh 965 nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf(,ntk3p16wc? look), notice for (d); tell Arch
+- 971: three small mends put in by its last reader; I read the diff, then auto-merge

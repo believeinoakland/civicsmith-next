@@ -1,0 +1,5 @@
+11 ent
+11 ent a
+dump long
+&amp;
+strings
