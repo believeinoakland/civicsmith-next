@@ -1,9 +1,10 @@
 // What a font says of the codes a page shows: how many bytes each is, how wide it is, and which letters it shows.
 
-import type { PdfValue } from "@civicsmith/found-formats-pdf";
+import { type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
 import { decodeAs, latin1 } from "../platform.ts";
+import { Room } from "../refusal.ts";
 import { carriedFont, carriedWidth, letterOf } from "./carried.ts";
-import { type Graph, isStream, nameOf } from "./graph.ts";
+import { type Graph, isStream, nameOf, refOf } from "./graph.ts";
 import { operations } from "./syntax.ts";
 
 /** One code of a string shown: its number, its bytes, its width in ems (`null` unknown) and its letters (`null`
@@ -26,6 +27,8 @@ export interface CodeMap {
   /** The ranges its codes are written in, and the bytes its first code is written with, as it states them. */
   readonly spaces: readonly { readonly size: number; readonly from: number; readonly to: number }[];
   readonly written: number;
+  /** What it weighs in memory, in bytes about. */
+  readonly weight: number;
 }
 
 const hexNumber = (s: string): number => Number.parseInt(s || "0", 16);
@@ -38,6 +41,11 @@ const utf16 = (hex: string): string => {
 const plus = (s: string, n: number): string =>
   s.slice(0, -1) + String.fromCharCode((s.charCodeAt(s.length - 1) + n) & 0xffff);
 
+/** The highest number a glyph has in a font's collection; how wide one past it is isn't known. */
+const CID_MOST = 65_535;
+/** What one map may weigh. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const MAP_MOST = 16 * 1024 * 1024;
 /** The most codes of ranges spelled out in one map. */
 const SPELLED = 70_000;
 
@@ -48,37 +56,56 @@ export function readCodeMap(source: string): CodeMap {
   const cids = new Map<number, number>();
   const runs: { from: number; to: number; text: string }[] = [];
   let left = SPELLED;
+  // Weighed as it is made, however few bytes it is written in.
+  const room = new Room(MAP_MOST);
+  let weight = 0;
+  const weigh = (one: number): void => {
+    weight += one;
+    room.take(one);
+  };
+  const tell = (code: number, letters: string): void => {
+    weigh(60 + 2 * letters.length);
+    texts.set(code, letters);
+  };
   const blocks = /begin(codespacerange|bfchar|bfrange|cidchar|cidrange)([\s\S]*?)end\1/g;
   let first = 0;
   for (const [, kind, body] of source.matchAll(blocks)) {
-    const items = [...body!.matchAll(/<([0-9a-fA-F\s]*)>|\[([^\]]*)\]|(\d+)/g)].map((m) => ({
-      hex: m[1]?.replace(/\s/g, ""),
-      many:
-        m[2] === undefined ? undefined : [...m[2].matchAll(/<([0-9a-fA-F\s]*)>/g)].map((x) => x[1]!.replace(/\s/g, "")),
-      n: m[3] === undefined ? undefined : Number(m[3]),
-    }));
-    if (kind !== "codespacerange" && items[0]?.hex) first ||= Math.ceil(items[0].hex.length / 2);
     const step = kind === "bfchar" || kind === "cidchar" || kind === "codespacerange" ? 2 : 3;
-    for (let i = 0; i + step <= items.length; i += step) {
-      const from = hexNumber(items[i]!.hex ?? "");
-      if (kind === "codespacerange")
-        spaces.push({
-          size: Math.ceil((items[i]!.hex ?? "").length / 2),
-          from,
-          to: hexNumber(items[i + 1]!.hex ?? ""),
-        });
-      else if (kind === "bfchar") texts.set(from, utf16(items[i + 1]!.hex ?? ""));
-      else if (kind === "cidchar") cids.set(from, items[i + 1]!.n ?? 0);
-      else {
-        const to = hexNumber(items[i + 1]!.hex ?? "");
-        const by = items[i + 2]!;
-        if (kind === "bfrange" && by.many) by.many.forEach((h, k) => from + k <= to && texts.set(from + k, utf16(h)));
-        else if (kind === "bfrange" && to - from >= left) runs.push({ from, to, text: utf16(by.hex ?? "") });
-        else
-          for (let c = from; c <= to && left > 0; c++, left--)
-            if (kind === "bfrange") texts.set(c, plus(utf16(by.hex ?? ""), c - from));
-            else cids.set(c, (by.n ?? 0) + c - from);
-      }
+    let items: { readonly hex: string; readonly many: string | undefined; readonly n: number }[] = [];
+    let isFirst = kind !== "codespacerange";
+    for (const m of body!.matchAll(/<([0-9a-fA-F\s]*)>|\[([^\]]*)\]|(\d+)/g)) {
+      items.push({ hex: m[1]?.replace(/\s/g, "") ?? "", many: m[2], n: Number(m[3] ?? 0) });
+      if (isFirst && items[0]!.hex) first ||= Math.ceil(items[0]!.hex.length / 2);
+      isFirst = false;
+      if (items.length < step) continue;
+      const [start, second, by] = items as [(typeof items)[0], (typeof items)[0], (typeof items)[0]];
+      items = [];
+      const from = hexNumber(start.hex);
+      const to = hexNumber(second.hex);
+      if (kind === "codespacerange") {
+        weigh(100);
+        spaces.push({ size: Math.ceil(start.hex.length / 2), from, to });
+      } else if (kind === "bfchar") tell(from, utf16(second.hex));
+      else if (kind === "cidchar") {
+        weigh(40);
+        cids.set(from, second.n);
+      } else if (kind === "bfrange" && by.many !== undefined) {
+        let k = 0;
+        for (const [, h] of by.many.matchAll(/<([0-9a-fA-F\s]*)>/g)) {
+          if (from + k > to) break;
+          tell(from + k++, utf16(h!.replace(/\s/g, "")));
+        }
+      } else if (kind === "bfrange" && to - from >= left) {
+        const text = utf16(by.hex);
+        weigh(100 + 2 * text.length);
+        runs.push({ from, to, text });
+      } else
+        for (let c = from; c <= to && left > 0; c++, left--)
+          if (kind === "bfrange") tell(c, plus(utf16(by.hex), c - from));
+          else {
+            weigh(40);
+            cids.set(c, by.n + c - from);
+          }
     }
   }
   const sizes = [...new Set(spaces.map((s) => s.size))].sort((a, b) => a - b);
@@ -88,6 +115,7 @@ export function readCodeMap(source: string): CodeMap {
     runs,
     spaces,
     written: first || 1,
+    weight,
     size: (raw, at) => {
       if (sizes.length === 0) return first || 1;
       let code = 0;
@@ -119,6 +147,8 @@ export class Font {
   readonly bottom: number;
   readonly top: number;
   readonly toUnicode: CodeMap | null;
+  /** What it weighs in memory, in bytes about, with all it was read from that it keeps. */
+  readonly weight: number;
   private readonly encoding: CodeMap | null;
   private readonly widths: (code: number) => number | null;
   private readonly named: (code: number) => string | null;
@@ -130,6 +160,7 @@ export class Font {
     this.bottom = parts.bottom;
     this.top = parts.top;
     this.toUnicode = parts.toUnicode;
+    this.weight = parts.weight + pdfWeight({ t: "dict", map: dict }) + (parts.toUnicode?.weight ?? 0);
     this.encoding = parts.encoding as CodeMap | null;
     this.widths = parts.widths as (code: number) => number | null;
     this.named = parts.named as (code: number) => string | null;
@@ -158,6 +189,7 @@ export class Font {
       bottom: reach ? Math.min(reach[0] * matrix[3]!, reach[1] * matrix[3]!) : BOTTOM,
       top: reach ? Math.max(reach[0] * matrix[3]!, reach[1] * matrix[3]!) : TOP,
       toUnicode,
+      weight: widths && refOf(dict.Widths) !== null ? pdfWeight({ t: "arr", items: widths }) : 0,
       encoding: null,
       widths: (code: number) => {
         if (widths) {
@@ -188,7 +220,7 @@ export class Font {
       const from = g.number(w[i]) ?? 0;
       const each = g.array(w[i + 1]);
       if (each) {
-        each.forEach((x, k) => widths.set(from + k, g.number(x) ?? usual));
+        each.forEach((x, k) => from + k <= CID_MOST && widths.set(from + k, g.number(x) ?? usual));
         i += 2;
         continue;
       }
@@ -197,7 +229,7 @@ export class Font {
       if (left < 0) break;
       const width = g.number(w[i + 2]) ?? usual;
       // Counted, since adding one to a number past what can be told apart leaves it as it is.
-      for (let k = 0; k < many; k++) widths.set(from + k, width);
+      for (let k = 0; k < many && from + k <= CID_MOST; k++) widths.set(from + k, width);
       i += 3;
     }
     const known = left >= 0 && (named === "Identity-H" || encoding !== null);
@@ -207,8 +239,12 @@ export class Font {
       bottom: BOTTOM,
       top: TOP,
       toUnicode,
+      weight: 40 * widths.size + (encoding?.weight ?? 0),
       encoding,
-      widths: (code: number) => (known ? (widths.get(font.cid(code)) ?? usual) / 1000 : null),
+      widths: (code: number) => {
+        const cid = font.cid(code);
+        return known && cid <= CID_MOST ? (widths.get(cid) ?? usual) / 1000 : null;
+      },
       named: () => null,
     });
     return font;
@@ -220,22 +256,20 @@ export class Font {
   }
 
   /** The codes of a string shown. */
-  codes(raw: Uint8Array): Code[] {
-    const out: Code[] = [];
+  *codes(raw: Uint8Array): Generator<Code> {
     for (let at = 0; at < raw.length; ) {
       const size = this.kind === "composite" ? (this.encoding?.size(raw, at) ?? 2) : 1;
       let code = 0;
       for (let k = 0; k < size; k++) code = code * 256 + (raw[at + k] ?? 0);
       const letters = this.toUnicode ? lettersIn(this.toUnicode, code) : null;
-      out.push({
+      yield {
         code,
         raw: raw.subarray(at, at + size),
         width: this.widths(code),
         letters: letters ?? this.named(code),
-      });
+      };
       at += size;
     }
-    return out;
   }
 }
 
@@ -257,7 +291,7 @@ async function heightOf(g: Graph, dict: Dict): Promise<readonly [number, number]
     const [y0, y1] = [first.args[3], first.args[5]];
     // One that shows nothing, a space, may say so by an empty box; one that draws may not.
     if (typeof y0 !== "number" || typeof y1 !== "number") return null;
-    if (y0 === y1 && [...operations(plain!)].some((o) => o.op !== "" && o.op !== "d1")) return null;
+    if (y0 === y1) for (const o of operations(plain!)) if (o.op !== "" && o.op !== "d1") return null;
     low = Math.min(low, y0, y1);
     high = Math.max(high, y0, y1);
   }
@@ -280,7 +314,7 @@ function simpleLetters(g: Graph, dict: Dict, own: boolean): (code: number) => st
   for (const x of g.array(map?.Differences) ?? []) {
     const v = g.get(x);
     if (typeof v === "number") at = v;
-    else named.set(at++, nameOf(v) ?? "");
+    else if (at++ < 256) named.set(at - 1, nameOf(v) ?? "");
   }
   const label = base === "MacRomanEncoding" ? "macintosh" : "windows-1252";
   const symbolic = own && base === null;

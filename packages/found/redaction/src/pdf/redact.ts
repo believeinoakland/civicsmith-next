@@ -4,14 +4,15 @@
 
 import { type PdfReading, readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
+import { boundOf } from "@civicsmith/found-runtime-limits";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
 import { bytesOf, concat, decodeAs, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
-import { noPlace, unproven, unreadable } from "../refusal.ts";
+import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
 import { expand } from "../xml.ts";
-import { type Area, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
+import { type Area, CODE_WEIGHT, type Matrix, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { cutFonts, emptyText } from "./font-cut.ts";
 import {
   compressed,
@@ -138,16 +139,20 @@ export async function contentOf(g: Graph, page: number): Promise<Uint8Array | nu
   const c = g.dict(ref(page))?.Contents;
   const parts = g.array(c) ?? (c === undefined ? [] : [c]);
   const read: Uint8Array[] = [];
+  const room = new Room(CONTENT_MOST);
   for (const p of parts) {
     const s = g.get(p);
     if (s === null) continue;
     const plain = isStream(s) ? await g.plain(s) : null;
     if (!plain) return null;
+    room.take(plain.length);
     read.push(plain, NEWLINE);
   }
   return concat(read);
 }
 const NEWLINE = Uint8Array.of(10);
+/** What the parts of a page's content may come to, one named again and again too, as in the reader. */
+const CONTENT_MOST = boundOf("pdf", "page_content");
 
 export const annotationsOf = (g: Graph, page: number): readonly PdfValue[] => g.array(g.dict(ref(page))?.Annots) ?? [];
 
@@ -210,6 +215,7 @@ export async function redactPdf(
 ): Promise<Copy> {
   const rest = (): Promise<void> => pause(yieldNow);
   const g = await Graph.open(bytes);
+  g.release();
   const original = await readPdf(bytes);
   if (!original.ok) throw unreadable(original.code === "too-large-to-read" ? "too_large" : "damaged");
   const fields = new Map<number, string>();
@@ -259,6 +265,8 @@ export async function redactPdf(
   if (savedBefore(bytes)) leftOut.add("earlier_versions");
 
   const copy = writePdf(g);
+  // The proof reads the copy by itself, and needs the room.
+  g.release();
   await rest();
   const { shownAt, unread } = await provePdf(copy, original, cuts, walk, passages, rest);
   return { bytes: copy, stillShown: shownOr(shownAt, allow), unread };
@@ -313,11 +321,12 @@ async function cutWhole(
   const { text: words, again } = await walkPage(seen, g, page, []);
   for (const [key, use] of seen.fonts) {
     const held = walk.fonts.get(key);
+    walk.held.take(CODE_WEIGHT * use.before.size);
     if (!held) walk.fonts.set(key, { ...use, after: new Set() });
     else for (const [code, c] of use.before) held.before.set(code, c);
   }
   const annotations = annotationsOf(g, page).length > 0;
-  if (!again || again.bytes.length > 0 || annotations) walk.found.add(at);
+  if (!again || again.isDrawn || annotations) walk.found.add(at);
   if (!again) throw unproven("page_unread", at);
   // What repeats on other pages, a letterhead's picture as its words, is not what a page is marked for.
   for (const n of seen.met) walk.met.add(n);
@@ -341,6 +350,10 @@ const STANDS = new Set(["Contents", "RC", "V", "DV", "RV"]);
 /** What of an annotation leads to other things than its own words. */
 const ELSEWHERE = new Set(["P", "Parent", "Popup", "IRT", "AP", "Kids", "Dest", "A", "AA", "OC", "FS", "StructParent"]);
 
+/** What the words of one annotation may weigh. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const WORDS_MOST = 16 * 1024 * 1024;
+
 /** An annotation's words and where they stand: in arrays, in dictionaries of its own, in streams, and in objects apart,
  *  whose numbers and keys are added to `apart`. */
 export async function wordsOf(
@@ -350,6 +363,11 @@ export async function wordsOf(
   apart?: Map<number, string>,
 ): Promise<string[]> {
   const out: string[] = [];
+  const room = new Room(WORDS_MOST);
+  const say = (words: string): void => {
+    room.take(32 + 2 * words.length);
+    out.push(words);
+  };
   const met = new Set<number>();
   const take = async (v: Obj | undefined, key: string): Promise<void> => {
     const n = refOf(v);
@@ -361,10 +379,10 @@ export async function wordsOf(
     const o = g.get(v);
     if (o === null || typeof o !== "object") return;
     if (o.t === "str") {
-      if (keys.has(key)) out.push(textOf(o) ?? "");
+      if (keys.has(key)) say(textOf(o) ?? "");
     } else if (o.t === "arr") for (const x of o.items) await take(x, key);
     else if (o.t === "dict") await each(o.map);
-    else if (o.t === "stream" && keys.has(key)) out.push(asText((await g.plain(o)) ?? new Uint8Array(0)));
+    else if (o.t === "stream" && keys.has(key)) say(asText((await g.plain(o)) ?? new Uint8Array(0)));
   };
   const each = async (d: Entries): Promise<void> => {
     for (const [k, x] of Object.entries(d)) if (!ELSEWHERE.has(k)) await take(x, k);
@@ -495,11 +513,12 @@ const saidIn = (v: Obj, key: string): string => {
   return key === "DA" ? said.replace(/\/[^\s/]*/g, " ") : said;
 };
 
-/** The streams of a file by what they are, by number: contents some page paints; pictures; and those whose bytes are a
+/** The streams of a file by what they are, by number: all of them; contents some page paints; and those whose bytes are a
  *  font's program or a colour profile, which speak of themselves. */
 function streamsOf(g: Graph, walk: Walk) {
   const contents = new Set(walk.painted);
   const own = new Set<number>();
+  const streams: number[] = [];
   const profile = (v: PdfValue | undefined): void => {
     const items = g.array(v);
     if (items && g.name(items[0]) === "ICCBased") own.add(refOf(items[1]) ?? -1);
@@ -517,13 +536,16 @@ function streamsOf(g: Graph, walk: Walk) {
         look(x);
       }
   };
-  for (const o of g.objects.values()) look(o);
+  for (const [n, o] of g.objects) {
+    if (isStream(o)) streams.push(n);
+    look(o);
+  }
   for (const page of g.pages) {
     const c = g.dict(ref(page))?.Contents;
     for (const p of [...(g.array(c) ?? []), ...(c === undefined ? [] : [c])]) contents.add(refOf(p) ?? -1);
     for (const a of annotationsOf(g, page)) for (const v of drawnBy(g, g.dict(a) ?? {})) contents.add(refOf(v) ?? -1);
   }
-  return { contents, own };
+  return { streams, contents, own };
 }
 
 const isPicture = (g: Graph, s: Stream): boolean => g.name(s.dict.Subtype) === "Image";
@@ -551,11 +573,13 @@ async function cleanStreams(g: Graph, walk: Walk, passages: Passages, names: Nam
       d.Contents = ref(content);
     });
   }
-  const { contents, own } = streamsOf(g, walk);
+  const { streams, contents, own } = streamsOf(g, walk);
   const seen = await seenApart(g);
   const pages = new Set(g.pages.flatMap((p) => pageStreams(g, p)));
-  for (const [n, s] of [...g.objects]) {
-    if (!isStream(s) || own.has(n) || pages.has(n) || seen.has(n)) continue;
+  for (const n of streams) {
+    if (own.has(n) || pages.has(n) || seen.has(n)) continue;
+    const s = g.objects.get(n) ?? null;
+    if (!isStream(s)) continue;
     if (isPicture(g, s)) {
       const told = await detailsOf(g, s, passages);
       if (told === "tells") throw unproven("still_hidden");
@@ -627,6 +651,7 @@ function cleanObjects(
 
   const annotations = new Set(g.pages.flatMap((p) => annotationsOf(g, p).map((a) => refOf(a) ?? -1)));
   const isSeen = (n: number): boolean => annotations.has(n) || seenIn.has(n);
+  // A value without what a copy never keeps, itself where it holds none of that.
   const clean = (v: PdfValue, seen: boolean, key: string): PdfValue | undefined => {
     if (v === null || typeof v !== "object") return v;
     switch (v.t) {
@@ -637,20 +662,25 @@ function cleanObjects(
         leftOut.add("hidden_words");
         return emptyText;
       }
-      case "name":
-        return name(names.of(v.v, key));
-      case "arr":
-        return list(v.items.flatMap((x) => clean(x, seen, key) ?? []));
+      case "name": {
+        const to = names.of(v.v, key);
+        return to === v.v ? v : name(to);
+      }
+      case "arr": {
+        // One that is `null` goes from a list too.
+        const items = v.items.flatMap((x) => clean(x, seen, key) ?? []);
+        return items.length === v.items.length && items.every((x, i) => x === v.items[i]) ? v : list(items);
+      }
       case "dict": {
         const map = entries(v.map, seen);
-        return map ? dict(map) : undefined;
+        return map === v.map ? v : map ? dict(map) : undefined;
       }
       default:
         return v;
     }
   };
-  // A dictionary without what a copy never keeps, or null where it goes whole.
-  const entries = (d: Entries, within: boolean): Dict | null => {
+  // The same of a dictionary, or null where it goes whole.
+  const entries = (d: Entries, within: boolean): Entries | null => {
     const kind = nameOf(d.Subtype);
     if (ACTS.has(nameOf(d.S) ?? "") && !("P" in d || "K" in d)) {
       leftOut.add("active_content");
@@ -663,7 +693,8 @@ function cleanObjects(
     const seen = within || d.Rect !== undefined;
     const described = "S" in d && ("P" in d || "K" in d) && (d.Pg === undefined || pages.has(refOf(d.Pg) ?? -1));
     const out = copyOf({});
-    for (const [k, v] of Object.entries(d)) {
+    const all = Object.entries(d);
+    for (const [k, v] of all) {
       const why = DROPPED[k];
       if (why) {
         leftOut.add(why);
@@ -700,26 +731,33 @@ function cleanObjects(
       const left = clean(v, seen, k);
       if (left !== undefined) out[names.of(k)] = left;
     }
-    return out;
+    const isSame = Object.keys(out).length === all.length && all.every(([k, v]) => k in out && out[k] === v);
+    return isSame ? d : out;
   };
+  // Holds an object that was changed; one that wasn't is read again when it is asked for.
+  const hold = (n: number, was: Obj, now: Obj): void => {
+    if (now !== was) g.objects.set(n, now);
+  };
+  const holdStream = (n: number, was: Stream, d: Entries): void =>
+    hold(n, was, d === was.dict ? was : { ...was, dict: d });
   const gone: number[] = [];
   for (const [n, o] of g.objects) {
     if (isStream(o)) {
       const d = entries(o.dict, false);
-      if (d) g.objects.set(n, { ...o, dict: d });
+      if (d) holdStream(n, o, d);
       else gone.push(n);
     } else if (o !== null) {
       const left = clean(o, isSeen(n), seenIn.get(n) ?? "");
       if (left === undefined) gone.push(n);
-      else g.objects.set(n, left);
+      else hold(n, o, left);
     }
   }
   if (gone.length) {
     // What named an object that went is cleaned of it in turn.
     for (const n of gone) g.objects.delete(n);
     for (const [n, o] of g.objects)
-      if (isStream(o)) g.objects.set(n, { ...o, dict: entries(o.dict, false) ?? copyOf({}) });
-      else g.objects.set(n, clean(o, isSeen(n), seenIn.get(n) ?? "") ?? null);
+      if (isStream(o)) holdStream(n, o, entries(o.dict, false) ?? copyOf({}));
+      else hold(n, o, clean(o, isSeen(n), seenIn.get(n) ?? "") ?? null);
   }
   if (g.info)
     for (const [k, v] of Object.entries(g.info)) {
@@ -826,10 +864,12 @@ async function proveHidden(g: Graph, walk: Walk, passages: Passages): Promise<vo
     const plain = await contentOf(g, page);
     if (!plain || scrubbed(plain, passages, names)) throw unproven("still_hidden");
   }
-  const { contents, own } = streamsOf(g, walk);
+  const { streams, contents, own } = streamsOf(g, walk);
   const pages = new Set(g.pages.flatMap((p) => pageStreams(g, p)));
-  for (const [n, s] of g.objects) {
-    if (!isStream(s) || own.has(n) || pages.has(n) || seenIn.has(n)) continue;
+  for (const n of streams) {
+    if (own.has(n) || pages.has(n) || seenIn.has(n)) continue;
+    const s = g.objects.get(n) ?? null;
+    if (!isStream(s)) continue;
     let tells: boolean;
     if (isPicture(g, s)) tells = (await detailsOf(g, s, passages)) !== "nothing";
     else {
@@ -858,6 +898,7 @@ async function proveReading(
   shownAt: Set<number>,
   passages: Passages,
 ): Promise<void> {
+  g.release();
   const read = await readPdf(copy);
   // What a reading didn't come to proves nothing.
   if (!read.ok || isCutShort(read)) throw unproven("copy_differs");
@@ -883,7 +924,9 @@ async function proveReading(
       d.Annots = list([...annotationsOf(g, g.pages[page]!), ref(link)]);
     });
   }
-  const asked = await readPdf(writePdf(g));
+  const probed = writePdf(g);
+  g.release();
+  const asked = await readPdf(probed);
   if (!asked.ok || isCutShort(asked)) throw unproven("copy_differs");
   const told = asked.links.filter((l) => "url" in l.target && l.target.url.startsWith(PROBE));
   if (told.length !== asks.length) throw unproven("copy_differs");
