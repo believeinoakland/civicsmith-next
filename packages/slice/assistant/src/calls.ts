@@ -67,6 +67,14 @@ export const asHeld = ({ id, tokens_in, tokens_out, searches }: Called): CallHel
 export const callsIn = (state: State, run: Pick<Run, "n">, step: string): readonly Called[] =>
   state.rows(sql`SELECT * FROM ${CALLED} WHERE n = ${run.n} AND step = ${step} ORDER BY rowid`).map(calledFrom);
 
+/** Whether the last call of a step came to trouble with its provider, or the statement did that went before it: of the
+ *  two, the statement is kept after the call it goes before. */
+export function endedInTrouble(state: State, run: Pick<Run, "n">, step: string): boolean {
+  const calls = callsIn(state, run, step);
+  const last = calls.findLast(({ id }) => !id.endsWith(OPENING))?.id;
+  return calls.some(({ id, trouble }) => trouble && (id === last || id === `${last}${OPENING}`));
+}
+
 /** Keeps that leave was given for a call, and counts it, before the leave is answered. One of `askOnce` has no run. */
 export function keepLeave(
   tx: Transaction,

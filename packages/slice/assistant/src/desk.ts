@@ -19,7 +19,17 @@ import { searchBy } from "@civicsmith/slice-run-web";
 import { recordProduct } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { tellable } from "./asking.ts";
-import { asHeld, calledAs, callsIn, givesBack, keepLeave, keepSearches, tells, tokensIn } from "./calls.ts";
+import {
+  asHeld,
+  calledAs,
+  callsIn,
+  endedInTrouble,
+  givesBack,
+  keepLeave,
+  keepSearches,
+  tells,
+  tokensIn,
+} from "./calls.ts";
 import { capturesOf, takeEnds, waitsFor } from "./captures.ts";
 import { chooses, keepChosen } from "./choosing.ts";
 import { type AtWork, type Came, comesOf, formOf } from "./composed.ts";
@@ -112,7 +122,7 @@ async function next(state: State, held: Held, did: Parameters<Desk["next"]>[1]):
   if (did !== null && did.step === step) {
     const { ctx, run } = at;
     // A step whose AI never answered isn't done: it is chosen for anew, and its account is passed over or waited for.
-    if (did.answer === null && !did.cut && callsIn(state, run, step).at(-1)?.trouble === true) {
+    if (did.answer === null && !did.cut && endedInTrouble(state, run, step)) {
       await choosesAgain(state, ctx, held, run, { code: "room_taken" });
       return HALT;
     }
