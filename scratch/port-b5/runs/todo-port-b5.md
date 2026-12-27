@@ -30,3 +30,5 @@
 - blind reading of s1+s3 STARTED -> read-s1-s3.md. Asked Arch who takes nkw8ahdeq, nb9gm35mw, nghpmpx7h
 - 03:04 Port B #4 winds down. MINE by Arch: nv0f7djw4 (readPdfRange; its own small unit after 982, next free place) and claude/sm-b4-s2 with its reading's findings, when handed over. nkw8ahdeq/nb9gm35mw/nghpmpx7h: no answer yet
 - Arch: nghpmpx7h MINE after 935; Port #25 has nkw8ahdeq, nb9gm35mw
+- 982 MERGED
+- 03:10 s2 (claude/sm-b4-s2 at 0630b3b1d) is MINE; texts in p19/small-s2, readS2b.md: one mend first (#spells in docket-signing/src/conflicts.ts + a case), then after 935 land; closes nhr2e48cy, nf2njmtee. Port B #4 lands 987 (nyt66wh6g), 988 (n58n2vqn6), then stops: write to Arch only
