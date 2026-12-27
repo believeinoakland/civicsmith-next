@@ -63,14 +63,15 @@ export const determinationSight: typeof C.determinationSight = (handle, ctx, id)
     determination,
     gate: eyes.gate,
     kept: norms.flatMap(({ norm }) => textKept(state, ctx, norm)),
-    withholds: ({ norm, portion }) => {
+    mayTell: ({ norm, portion }, that) => {
       // The whole record's own context is shown everything, and to nobody.
-      if (ctx.class === "scheduler") return false;
-      if (!eyes.sees(eventNow(state, kept.event)) || !eyes.sees(norm)) return true;
+      if (ctx.class === "scheduler") return true;
+      if (!eyes.sees(eventNow(state, kept.event)) || !eyes.sees(norm)) return false;
       const one = [{ norm: norm as NormId, portion: portion as PortionPath | null }];
       const [read = null] = readFor(state, ctx, kept, one);
       // What is gone for everybody, as after a purge, is withheld from nobody.
-      return read === null ? (readWhole(state, ctx, kept, one)[0] ?? null) !== null : read.withheld;
+      if (read === null) return (readWhole(state, ctx, kept, one)[0] ?? null) === null;
+      return !read.withheld || read.reads === that;
     },
   };
 };

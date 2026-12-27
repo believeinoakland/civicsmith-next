@@ -24,7 +24,7 @@ Six rules a change must keep.
 1. Nothing of a determination is kept here, and none of its tables is read. How one stands, its line, its sight, a figure, a flag and which copies tell that a piece is gone are asked of `slice/determinations`.
 2. Whether a cure stands, whether a harm came of the act and whether all was put right are worked out at each read. Only what was last told of a cure is stored (`cure_told`).
 3. A total adds assessed parts of one measure and one period alone; a computed part, or one whose value can't be read, is in none.
-4. A cure by a determination or a document that the caller may not see answers as none, and so does every part and cure of a norm of which anything of how it reads, or read, is withheld from them; something withheld inside what they do see is said, with no number.
+4. A cure by a determination or a document that the caller may not see answers as none, and so does every part and cure of a norm of which something of how it reads, or read, is withheld from them, unless they are told all the same that it wasn't followed; something withheld inside what they do see is said, with no number.
 5. Of an outcome that rests on a finding not yet known to be published, `outcomeStands` says that, with no mark, and asks nothing: the held case may ask it in turn.
 6. An act undone is told as that by `CureShown.by` alone, and never as a norm followed.
 
@@ -52,7 +52,7 @@ What each act has the feed of `slice/determinations` say is one table too: `TELL
 | whose words, and are they gone                                                                       | `writtenIn` (`words.ts`)                                                                                                                     |
 | under which determination is a breach read, and which harm is read there                             | `readUnderIn`, `harmEverUnder` (`line.ts`), over `determinationLine`                                                                         |
 | how does the norm of a breach read now                                                               | `readsOn`, `breachReads` (`line.ts`); is it broken, or shown never to have been: `isBreach`, `isNoBreach` there                              |
-| may this call be told that a norm wasn't followed, now or once                                       | `tellsOfBreach` (`eyes.ts`), over `determinationSight`                                                                                       |
+| may this call be told that a norm wasn't followed, now or once                                       | `tellsOfBreach`, `tellsFollowed` (`eyes.ts`), over `determinationSight`                                                                      |
 | may an act be on this breach here, and which determination is it on; what may a part be revised to   | `breachActedOn`, `breachRevised` (`line.ts`)                                                                                                 |
 | what an amount comes to; did the harm come of the act; was all put right; what the parts come to     | `harm.ts`: `consequenceShown`, then `allAddressed`, `totalsOf`, `countedApart` over what it gives, under a call's eyes or the whole record's |
 | which answer has a question for a project                                                            | `answerNow` (`harm.ts`)                                                                                                                      |

@@ -83,7 +83,7 @@ export const Cases = casesObject({
   },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
-  // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
   "a cure goes on with its breach, stands only while its act is found compliant, and ends for good": async (
     state,
     env,
@@ -228,44 +228,46 @@ export const Cases = casesObject({
 
   // canon:m3nb22 — A count is a disclosure
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
-  "whoever isn't told all of how the rule reads is told of no harm and no cure, and never that there is none": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { id, its, of, office } = await broken(w);
-    const part = await recorded(w, id, partOf(its));
-    const { cure } = await w.done(
-      "ann",
-      linkCure,
-      undoing(its, id, (await canceled(w, { on: "2026-08-04", by: office })).piece),
-    );
-    const harm = async (who: Who) => {
-      const { parts, totals, addressed, unproven } = await w.done(who, consequencesOf, { determination: id });
-      return [parts.map(({ consequence }) => consequence), totals.length, unproven, addressed];
-    };
-    assert.deepEqual(await harm("bo"), [[part.consequence], 1, 1, "not_addressed"]);
-    // For a while minutes showed that it was voted on, which are kept from bo since. What shows the breach he may see.
-    await judged(w, of, "compliant");
-    const { answers } = (await seenBy(w, id)).norms[0] ?? assert.fail("no norm");
-    const laid = answers.find(({ question }) => question === "approved_first")?.laid ?? [];
-    const minutes = laid.find(({ is }) => is === "stands")?.documents[0]?.document;
-    await judged(w, of, "noncompliant");
-    await limit(w, minutes ?? "", [DUES]);
-    assert.deepEqual(
-      [await harm("ann"), await harm("bo")],
-      [
-        [[part.consequence], 1, 1, "not_addressed"],
-        [[], 0, 0, "undetermined"],
-      ],
-    );
-    const seen = await seenBy(w, id, "bo");
-    assert.deepEqual([seen.withheld, seen.curedBy, seen.norms[0]?.reads], [true, [], null]);
-    assert.deepEqual(await cures(w, id), [[cure.cure, true]]);
-    assert.equal(await w.refused("bo", endCure, { cure: cure.cure, why: says("No.") }), "cure_unknown");
-    const states = partOf(its);
-    assert.equal(await w.refused("bo", recordConsequence, { determination: id, states }), "not_a_breach");
-  },
+  "whoever isn't told that the rule wasn't followed is told of no harm and no cure, and never that there is none":
+    async (state, env) => {
+      const w = world(state, env);
+      const { id, its, of, office } = await broken(w);
+      const part = await recorded(w, id, partOf(its));
+      const { cure } = await w.done(
+        "ann",
+        linkCure,
+        undoing(its, id, (await canceled(w, { on: "2026-08-04", by: office })).piece),
+      );
+      const harm = async (who: Who) => {
+        const { parts, totals, addressed, unproven } = await w.done(who, consequencesOf, { determination: id });
+        return [parts.map(({ consequence }) => consequence), totals.length, unproven, addressed];
+      };
+      const all = [[part.consequence], 1, 1, "not_addressed"];
+      // For a while minutes showed that it was voted on, which are kept from bo since. What shows the breach he may see.
+      await judged(w, of, "compliant");
+      const { answers } = (await seenBy(w, id)).norms[0] ?? assert.fail("no norm");
+      const laid = answers.find(({ question }) => question === "approved_first")?.laid ?? [];
+      const minutes = laid.find(({ is }) => is === "stands")?.documents[0]?.document;
+      await judged(w, of, "noncompliant");
+      await limit(w, minutes ?? "", [DUES]);
+      const read = async () => {
+        const { withheld, curedBy, norms } = await seenBy(w, id, "bo");
+        return [withheld, curedBy.length, norms[0]?.reads];
+      };
+      // That something is withheld from him keeps nothing from him that he is told of the rule itself.
+      assert.deepEqual([await read(), await harm("bo")], [[true, 1, "not_followed"], all]);
+      await judged(w, of, "unclear");
+      assert.deepEqual(await read(), [true, 0, "undetermined"]);
+      assert.deepEqual(
+        [await harm("ann"), await harm("bo")],
+        [
+          [[part.consequence], 0, 0, "not_addressed"],
+          [[], 0, 0, "undetermined"],
+        ],
+      );
+      assert.deepEqual(await cures(w, id), [[cure.cure, false]]);
+      assert.equal(await w.refused("bo", endCure, { cure: cure.cure, why: says("No.") }), "cure_unknown");
+    },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:m3nb22 — A count is a disclosure

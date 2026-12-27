@@ -93,7 +93,8 @@ class Account {
           : claimOf(this.eyes.state, rests);
     return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
   }
-  /** What the breach did, and what of that isn't known. */
+  /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
+   *  show any more is no harm that anybody did. */
   async consequences(): Promise<readonly Point[]> {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
@@ -103,7 +104,8 @@ class Account {
       return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
     };
     if (parts.some(isKept)) this.eyes.withheld = true;
-    return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
+    const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
+    return stand.flatMap((one) => this.consequence(one) ?? []);
   }
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
     const reached = "says" in affected ? affected.says.words : null;

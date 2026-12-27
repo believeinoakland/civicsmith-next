@@ -518,6 +518,19 @@ A part, and a cure, say by being there that the norm once read `not_followed`. S
 
 In comments alone: `NotABreach`, "The norm doesn't read `not_followed` there now; a consequence belongs to a breach alone, but that one recorded while it did may be revised to measure zero where the norm reads `followed` or `asked_nothing`." `reviseConsequence` gains `NotABreach` and says the same. `NotACure`, "does not find its act compliant with that norm" becomes "does not read `followed` for that norm" (the reason stays `not_compliant`). `outcomeStands`, a part `stands` only while its norm reads `not_followed` too, and a cure while the norm of its breach does. `BreachRestored`, `determination` is "that the evidence now shows no breach: the newest determination of the line is live and the norm reads `followed` or `asked_nothing` there", and `cure` "that a cure of the breach stands, of either kind"; the code of the first stays, and it settles a norm but never by itself makes an ending "restored" (`v2vz12`). In `breachEnded`, "found broken" becomes "names, and that reads or ever read as not followed" (`wasBroken`).
 
+**As built** (27 December 2026). What came otherwise than the text above has it; the contracts govern:
+
+- **An act that reads as kept shows no harm.** A part of a breach that reads so no more is in no total and is not counted as undetermined or unproven. It stays readable, and `breachReads` says why it is no harm. It still keeps `addressed` from reading "put right" until it is settled as zero or said to be addressed (`v2vz12`).
+- **A part is settled as zero under its own norm alone,** and only where that norm reads `followed` or `asked_nothing`: it can't be moved to another norm by the same act.
+- **A norm reads undetermined while its determination does,** for a harm and a cure as on the page. So a cure doesn't stand while the determination of its breach is undetermined, and nothing ends as restored by it meanwhile.
+- **Where something of how a norm reads is withheld,** its parts and cures are left out whole, unless the call is told all the same that the norm reads `not_followed`: then they tell nothing that its page doesn't. By the letter of the text above, somebody from whom one paper of an earlier outcome is kept would read that the rule was broken, see no harm, and be refused as if there were no breach. And `consequencesOf` says `undetermined` in place of `none_recorded` or `addressed`, whether or not there is any: "none" would be read as an answer. A cure is as none to who may not see the office's document, as it is to who may not see the later act's determination.
+- **How the record tells that a document is the office's own:** by an event held of it, which it states directly and in which that office is the author, the sender or a signatory. That it was fetched from the office's site isn't enough, since others' papers stand there. *Cost:* before the link, a member records who wrote the paper; `not_the_office` says so.
+- **Its day** is what the document says of when it was made or given out, every such date after the act (`statedOrder` of `substrate/time`). On one day with the act: `order_untold`.
+- **A cure by undoing is worked out anew at each read,** whose document it is and its day too, and not only whether the passage can be read, as a later act's is: a paper that turns out to be somebody else's shows nothing undone. It is told of (`cure_moved`) at the next round, within a day, since no feed tells it.
+- `CureShown` has `on` and `because` (`screens-answers.md` §7, 5), with one code more, `not_the_office`; `on` is `null` where the day can't be told now. `NotACure` has one reason more, `passage_unread`.
+- `breachEnded` takes the norms it is asked about, and settles one that the newest determination leaves out by how it reads for the act (`action-answers.md` §7).
+- `determinationSight` gives `mayTell`, by which this package asks it, and `EffectsOfBreach` takes `takeAddresses`: after a document is removed for good, no address of a piece of it stays here either, of a harm or a cure (`qx9bnd`).
+
 ## 4. The tables
 
 Of `slice/norm-answers`. "The key" is project, event, office, norm, portion.
@@ -659,7 +672,7 @@ By the design's eleven jobs, divided where one would change more than five packa
 | **3b-1. The answers** | `slice/norm-answers`, new; `edge/words`, `app/plane` | 1a, 1b, 3a. Not 2 |
 | **3b-2. One way to a determination in tests** | `tools/world-determinations`, new; `tools/world-actions`, and the tests of `slice/breach-effects`, `slice/success-records`; then, in a second pull request, those of `slice/escalation`, `slice/filings` | 1b, 2. Not 3b-1 |
 | **3b-3. The determination** | `slice/determinations`, `tools/world-determinations`, `edge/words`, `app/plane`; in part `slice/norm-answers`, `slice/breach-effects`, `found/jurisdictions` | built, on `claude/br-3b3`; after 3b-1, 3b-2 |
-| **3b-4. The breach** | `slice/breach-effects`, `edge/words` | 3b-3 |
+| **3b-4. The breach** | `slice/breach-effects`, `edge/words`; in part `slice/determinations`, `slice/action-keeping`, `slice/escalation`, `slice/success-records`, `tools/world-determinations` | built, on `claude/br-3b4`: §3.3, "As built"; after 3b-3, 8a |
 | **3c. A corrected office is still bound** | `substrate/norm-binding`, `tools/world-norms`, `slice/case-checks`, `app/plane` | 3a, 5. Nothing waits for it |
 | 4a. The published form, `NormJudged` standing beside it | `slice/case-facts`, `slice/case-document`, `edge/words` | 1a; not 3b |
 | 4b. Its checks and the checker | `slice/case-judging`, `tool/case-checker`, `edge/words` | 1b, 4a |

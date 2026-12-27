@@ -774,9 +774,9 @@ export type Standing =
  *  the breach any more; and is `null` for any other. `withheld`, whether the norm is withheld, with its portion.
  *
  *  A cure is as none to a call that may not see what cured it: the determination of the later act, or the document. One is
- *  left out whole too where how the norm of either act reads, or once read, is withheld from the call
- *  (`NormRead.withheld`), since it tells that the one wasn't followed and the other was; that something is withheld is said
- *  by the determination of that act. */
+ *  left out whole too where something of how the norm of either act reads, or once read, is withheld from the call
+ *  (`NormRead.withheld`) and it isn't told either that the one wasn't followed and the other was, since a cure tells both;
+ *  that something is withheld is said by the determination of that act. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:c3fsvd — Cure
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
@@ -1413,9 +1413,9 @@ export const determinationsMark: (
   within?: CallContext,
 ) => DeterminationMark = beneath.determinationsMark;
 /** Takes the handle, the call's context and an id from outside, and returns the determination, where the call may see it,
- *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; and `withholds`,
- *  which tells of a norm it names whether anything of how that reads, or once read, is withheld from the call, as of one
- *  that the call may not see, so that nothing which would tell it is shown. Or `null`, as for none such. */
+ *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; and `mayTell`,
+ *  which says of a norm it names whether the call may be told that it reads so for the act, or once did: it is told that it
+ *  reads so now, or nothing of how it reads, or once read, is withheld from it. Or `null`, as for none such. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
@@ -1426,7 +1426,10 @@ export const determinationSight: (
   readonly determination: DeterminationId;
   readonly gate: ProjectGate;
   readonly kept: readonly string[];
-  readonly withholds: (norm: { readonly norm: string; readonly portion: string | null }) => boolean;
+  readonly mayTell: (
+    norm: { readonly norm: string; readonly portion: string | null },
+    that: "followed" | "not_followed",
+  ) => boolean;
 } | null = beneath.determinationSight;
 /** Takes the handle, the call's context, a determination it sees, where a figure of a record that hangs on it is from, and
  *  what stood of it; and answers as `figureNow`, with `now`, what stands of it for the whole record. */

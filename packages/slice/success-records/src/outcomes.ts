@@ -107,7 +107,7 @@ function standsOnHeld(state: State, { kind, id, statement }: Subject): boolean {
     return cure.ok && cure.value.stands && isLive(cure.value.breach);
   }
   const part = consequenceOf(effects, whole(), id);
-  if (!part.ok || part.value.replacedBy !== null) return false;
+  if (!part.ok || part.value.replacedBy !== null || part.value.breachReads !== "not_followed") return false;
   const [latest] = part.value.addressed;
   return latest?.addressed === true && latest.why.act === statement && isLive(part.value.determination);
 }

@@ -7,10 +7,11 @@
 //
 // Rule: who sees a record. Who sees the determination it was recorded on. A cure is of the breach's project; to any who
 // doesn't see what it joins, both determinations or the breach's and the document, it is as none, on either's page too. A
-// part and a cure tell by being there that the norm once wasn't followed. So where anything of how that norm reads, or read,
-// is withheld from the call (`NormRead.withheld`), each is as none too, in every list, total and count, and the
-// determination says that something is withheld. What is withheld inside a record, and what a refusal tells, are by the
-// rules of `slice/determinations`, and so is a figure pinned, by its `figureNow`.
+// part and a cure tell by being there that the norm wasn't followed, now or once. So where something of how that norm
+// reads, or read, is withheld from the call (`NormRead.withheld`), and the call isn't told either that it reads so now, each
+// is as none too, in every list, total and count, and the determination says that something is withheld; and so is a cure
+// whose later act it isn't told to have followed the norm. What is withheld inside a record, and what a refusal tells, are
+// by the rules of `slice/determinations`, and so is a figure pinned, by its `figureNow`.
 //
 // Rule: where a breach is read. A breach is one norm, and one portion of it or the whole, of which Civicsmith states, or
 // once stated, that the act didn't follow it. Its harm and its cures are read under the last of the line that names that

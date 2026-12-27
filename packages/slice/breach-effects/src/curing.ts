@@ -127,7 +127,7 @@ function onBoth(
   const later = laterAct(state, ctx, cure.by);
   if (!later.ok) return later;
   // One of which it is withheld from the member how the norm reads is refused as one that doesn't read that it was followed.
-  if (!later.value.eyes.tellsOfBreach(broken.value)) return notCure("not_compliant", later.value.by.determination);
+  if (!later.value.eyes.tellsFollowed(broken.value)) return notCure("not_compliant", later.value.by.determination);
   return accept({ ...both, later: later.value.by });
 }
 /** Asks what only waiting answers of what is given as a cure, and returns what judges it in the act's transaction. Of a

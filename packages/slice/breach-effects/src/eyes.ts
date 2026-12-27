@@ -30,24 +30,28 @@ export class Eyes {
   readonly gate: ProjectGate;
   readonly #seen = new Map<string, boolean>();
   readonly #told = new Map<string, boolean>();
-  readonly #withholds: Sight["withholds"];
+  readonly #sight: Sight;
   /** `kept` are the documents of the determination's norms that are kept from the call, so each piece of one is too. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  constructor(state: State, ctx: CallContext, { determination, gate, kept, withholds }: Sight) {
+  constructor(state: State, ctx: CallContext, sight: Sight) {
+    const { determination, gate, kept } = sight;
     this.state = state;
     this.ctx = ctx;
     this.of = determination;
     this.project = gate.project;
     this.gate = gate;
-    this.#withholds = withholds;
+    this.#sight = sight;
     for (const document of kept) this.#seen.set(document, false);
   }
   /** Whether the call may be told that a norm of the determination wasn't followed, or once read so, as a part of a harm
-   *  and a cure tell by being there: nothing of how it reads, or read, is withheld from it. */
+   *  and a cure tell by being there. */
   // canon:m3nb22 — A count is a disclosure
-  tellsOfBreach({ norm, portion }: Named): boolean {
-    const key = JSON.stringify([norm, portion]);
-    const tells = this.#told.get(key) ?? !this.#withholds({ norm, portion });
+  tellsOfBreach = (norm: Named): boolean => this.#mayTell(norm, "not_followed");
+  /** The same of its having been followed, as a cure tells of a later act. */
+  tellsFollowed = (norm: Named): boolean => this.#mayTell(norm, "followed");
+  #mayTell({ norm, portion }: Named, that: "followed" | "not_followed"): boolean {
+    const key = JSON.stringify([norm, portion, that]);
+    const tells = this.#told.get(key) ?? this.#sight.mayTell({ norm, portion }, that);
     this.#told.set(key, tells);
     return tells;
   }
@@ -154,7 +158,7 @@ export function cureSeen(state: State, ctx: CallContext, asked: unknown): Seen<C
   const { by } = kept;
   if ("undone" in by) return breach.eyes.sees(by.undone.document) ? { kept, eyes: breach.eyes } : null;
   const later = determinationSeen(state, ctx, by.followed);
-  return later?.eyes.tellsOfBreach(kept) === true ? { kept, eyes: breach.eyes } : null;
+  return later?.eyes.tellsFollowed(kept) === true ? { kept, eyes: breach.eyes } : null;
 }
 
 // ---- who may act ----
