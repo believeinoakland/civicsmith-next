@@ -37,8 +37,8 @@ export const Cases = casesObject({
   },
 
   // canon:nyrt0k — A policy binds the body that issued it
-  // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
-  "a policy and a commitment bind their issuer and are otherwise a benchmark": async (s) => {
+  // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+  "a policy and a commitment bind their issuer, and of another body that is undetermined": async (s) => {
     const w = await world(s);
     const master = await entity(w, "office", "Harbour Master");
     const board = await entity(w, "body", "Port Ellery Selectboard");
@@ -49,7 +49,7 @@ export const Cases = casesObject({
       const issued = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: master, date: "2026-01-01" }));
       assert.deepEqual([issued.answer, issued.restsOn], ["binds", [{ issued: true }]], kind);
       const other = value(binds(w.bindings, w.ctx.ann, { norm: n.id, body: board, date: "2026-01-01" }));
-      assert.deepEqual([other.answer, other.restsOn], ["benchmark", [{ kindDefault: "benchmark" }]], kind);
+      assert.deepEqual([other.answer, other.restsOn], ["undetermined", [{ kindDefault: "undetermined" }]], kind);
     }
   },
 

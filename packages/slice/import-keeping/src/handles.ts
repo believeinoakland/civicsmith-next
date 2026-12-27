@@ -22,7 +22,7 @@ import { keepRead, keyStanding } from "./keys.ts";
 import { keepMarks, letGo } from "./marks.ts";
 import { comparing, isInForce, keepMove, moveAt, moveRead, movesOn, takenBackBy } from "./moves.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
-import { documentRead, documentsFiled, editionsFiled } from "./reads.ts";
+import { documentRead, documentsFiled, editionsFiled, materialsNamed } from "./reads.ts";
 import { type Act, dropDocument, dropEdition, dropEntry, dropSaid, type NotRemoved, refusedBy } from "./removing.ts";
 import { keepPage } from "./saying.ts";
 import { type HeldState, readingOf, writingOf } from "./state.ts";
@@ -116,6 +116,10 @@ export const takeBackMove: typeof C.takeBackMove = (writing, tx, imported, entry
 export const fileDocuments: typeof C.fileDocuments = (writing, tx, id, by) => {
   const state = writingOf(writing);
   return fileFor(state, state.joined(tx), mustHold(state, id), by) ? accept(true) : refuse("filed_already");
+};
+export const materialsInHand: typeof C.materialsInHand = (held, id, of) => {
+  const state = readingOf(held);
+  return materialsNamed(state, mustHold(state, id), of);
 };
 export const filedFrom: typeof C.filedFrom = (held, id, material) => {
   const state = readingOf(held);
