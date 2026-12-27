@@ -60,7 +60,7 @@ export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly P
   return { exhibits, standard };
 }
 export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, action, pieces) => {
-  const eyes = Eyes.onTemplates(State.of(handle), ctx);
+  const eyes = Eyes.onNone(State.of(handle), ctx);
   const spoken = action === null ? null : Eyes.on(eyes.state, ctx, action);
   const seen = exhibitsSeen(eyes, spoken === null ? null : standardOf(spoken), pieces);
   // An id that nobody can say anything of is of something purged, or never named anything.

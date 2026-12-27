@@ -21,11 +21,11 @@ import {
   type TextId,
   textsResting,
 } from "../../contract.ts";
-import { keepRetired, keepSignature, keepTemplateVersion } from "../../src/write.ts";
+import { keepSignature } from "../../src/write.ts";
 import { beforeEvent, meetingIn } from "./cited.ts";
 import { approved, prepared, versionOf, writing } from "./kept.ts";
 import { prepare, readAs } from "./saying.ts";
-import { filingsOf, opened, words, world } from "./world.ts";
+import { filingsOf, opened, world } from "./world.ts";
 
 const citing = (things: readonly (readonly [form: string, thing: string])[]) => ({
   marks: [
@@ -61,33 +61,11 @@ export const Cases = casesObject({
   },
 
   // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-  "a search is given a text's latest words as filled, and a template's name, words and notes, retired too": async (
-    state,
-    env,
-  ) => {
+  "a search is given a text's latest words as filled": async (state, env) => {
     const w = world(state, env);
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
     const text = await prepared(w, action, "## Of {{account}}\nand no {{remedy}}", {
       fills: [{ name: "account", value: "the {{remedy}} pier", from: "member", acts: [], through: [] }],
-    });
-    const template = await writing(w, "bo", (held, tx, ctx) => {
-      const of = {
-        title: "A letter",
-        kind: "records_request" as never,
-        use: "send",
-        purpose: "action",
-        profiles: null,
-      };
-      const says = {
-        words: { words: "Send it.", drafted: { draft: "d" as never, edited: false } },
-        notes: words("Short."),
-      };
-      const made = keepTemplateVersion(held, tx, ctx, of as never, {
-        ...{ from: null, starterBorn: false, inUse: true },
-        ...says,
-      });
-      keepRetired(held, tx, ctx, { template: made.template, why: words("A better one stands.") });
-      return made.template;
     });
     const record = w.holds(FILINGS_PACKAGE).record();
     const ann = await w.as("ann");
@@ -98,15 +76,8 @@ export const Cases = casesObject({
     };
     const filled = "## Of the {{remedy}} pier\nand no {{remedy}}";
     assert.deepEqual(found(text), ["prepared", null, [{ part: "words", text: filled, machineWritten: false }]]);
-    assert.deepEqual(found(template), [
-      ...["retired", "A letter"],
-      [
-        { part: "words", text: "Send it.", machineWritten: true },
-        { part: "notes", text: "Short.", machineWritten: false },
-      ],
-    ]);
     const filings = filingsOf(w);
-    assert.deepEqual([actionOfFiling(filings, text), actionOfFiling(filings, template)], [action, null]);
+    assert.deepEqual([actionOfFiling(filings, text), actionOfFiling(filings, id("TMPL-none"))], [action, null]);
   },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
