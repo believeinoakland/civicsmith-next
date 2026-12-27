@@ -18,7 +18,7 @@ import type {
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { type Authority, add, exec } from "./authority.ts";
-import { additionBallot, removalBallot, standingBallot } from "./ballots.ts";
+import { additionBallot, standingBallot, standingRemoval } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { isCounselMatter, markCounsel } from "./marks.ts";
@@ -378,8 +378,11 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         leaving: owns || p.member === member.member ? (asked.get(p.member) ?? null) : null,
         // canon:pe4434 — A later owner needs the agreement of every existing owner
         // canon:bwh1tx — Removing an owner takes a majority of all owners
+        // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
         ownership: owns
-          ? standingBallot(auth, (p.owner ? removalBallot : additionBallot)(auth, project, p.member))
+          ? p.owner
+            ? standingRemoval(auth, project, p.member)
+            : standingBallot(auth, additionBallot(auth, project, p.member))
           : null,
       }));
       if (inFull(member, seen)) return accept(all);

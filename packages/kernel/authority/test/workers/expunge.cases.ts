@@ -13,6 +13,7 @@ import {
   declareStake,
   expungeWords,
   joinRequests,
+  ownerRemovalBallotsReader,
   participants,
   projectHistory,
   projectMarks,
@@ -26,6 +27,7 @@ import {
   setCounselMatter,
   setProjectSight,
   stakeReader,
+  voteOwnerRemoval,
   type WordsId,
   type WordsItem,
 } from "../../contract.ts";
@@ -137,6 +139,12 @@ export const Cases = casesObject({
     value(await wipe("ann", { project, words: nameOf(asked) }));
     assert.deepEqual(await leaving(), { comment: null, at: asked?.at, words: "expunged" });
     value(await wipe("ann", { project, votesOn: actor("dan") }));
+    await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: why("bea") });
+    const removal = async () => ownerRemovalBallotsReader(w.root)(await w.admit("session:bea"))[0];
+    assert.equal((await removal())?.reason, why("bea"));
+    value(await wipe("bea", { project, votesOn: actor("bea") }));
+    const { reason, tally } = (await removal()) ?? {};
+    assert.deepEqual([reason, tally?.acted], [null, ["ann"]], "the reason is told no longer, and the vote counts");
     const agreed = await w.done("session:bea", agreeOwner, { project, member: actor("dan"), reason: "yes" as Remark });
     assert.equal(agreed.done, true, "the vote whose reason went still counts");
     const history = await w.look("session:ann", projectHistory, { project });
