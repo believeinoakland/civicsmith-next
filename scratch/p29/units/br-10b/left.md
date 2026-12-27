@@ -2,7 +2,7 @@
 No pull request: 3b-3, 8a, 8c and 10a land first (claude/br-8c is merged in, at d473ba6cd). All of it is pushed. 0bd049abb, 0ba47c91a and 2fbf13593 were read blind (findings.md), 95729af52 and the conflict of efdc75a8a a second time (read-2.md). What came after efdc75a8a on this branch was read by nobody but its writer.
 ## For the lander
 1. As 10a's left.md, for both units. The entry of `ui/matter` (pp80yv) serves both; 10b cites besides n6hchy, m8t6ry, g7b99s, 1c4vfe, yh2xs7, 0bwqpp, c02xkd, jszacq, q7x94s, 33xz5s.
-2. origin/main (f4914cb7d) is merged in, one conflict in `edge/words` `test/read.ts` (nobody but `slice/norm-answers` and `substrate/obligations` declares `not_an_office`); `package-keys --check` passes with the entry pp80yv.
+2. origin/main (0aaa0eb79) and claude/br-8c (d473ba6cd) are merged in. The one conflict, with f4914cb7d, was in `edge/words` `test/read.ts` (nobody but `slice/norm-answers` and `substrate/obligations` declares `not_an_office`); `package-keys --check` passes with the entry pp80yv.
 3. body.md is the description.
 4. Close notice nch7epqhw with the pull request's number (`canon notices-done nch7epqhw --by "#..."`): `reads_there` tells what was found (`FoundThere` of `slice/norm-answers`).
 5. "Must act": nobody. `FoundToLay.drafted` (`slice/determinations`) and what `reads_there` tells (`slice/norm-answers`) only add.
@@ -20,3 +20,4 @@ No pull request: 3b-3, 8a, 8c and 10a land first (claude/br-8c is merged in, at 
 - 10d: words for a reason left out and for a sum are "your team's word" here (`own-words-help`); the case should say it alike.
 ## Not built
 No report of a fault in a list (qea7gb1zf); nothing of harm, cures or the escalation.
+- The four packages passed `pnpm check` (norm-answers, determinations, ui/matter, edge/words); after the last merge of main, edge/words and ui/matter again. Every other package that uses the two contracts was typechecked.
