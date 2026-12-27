@@ -1,11 +1,17 @@
 // The words of `kernel/record-declared`'s codes.
 
 import type * as Declared from "@civicsmith/kernel-record-declared";
-import { type Codes, vocabulary } from "../../bind.ts";
+import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
-type Met = Codes<Declared.UsesUnreadable>;
+type Met = Codes<Declared.UsesUnreadable | At<Declared.CascadeEvent, "cause">>;
 
 export const recordDeclared = vocabulary<Met>()({
   uses_unreadable: "It can't be told just now whether this document may be used.",
+  gated_deletion: "Something it names was deleted for cause.",
+  source_status: "What the record says of something it names has changed.",
+  upstream_retraction: "Something published that it names was replaced or withdrawn.",
+  substantive_annotation: "A note on something it names was answered with a change.",
+  date_moved: "Something it names is now placed at another time.",
+  participant_corrected: "Somebody else turned out to have taken part in something it names.",
 });
