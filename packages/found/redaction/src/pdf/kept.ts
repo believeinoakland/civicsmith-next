@@ -317,6 +317,8 @@ const RESOURCES: Sort = {
       rest: { pick: (o, _n, { g }) => (/^OC(?:G|MD)$/.test(g.name(g.dict(o)?.Type) ?? "") ? LAYERS : LOOSE) },
     },
     ProcSet: PLAIN,
+    // What a form's fonts have for the letters they show.
+    Encoding: { rest: { keys: plain("BaseEncoding Differences") } },
   },
 };
 
@@ -350,7 +352,7 @@ const AIM: Sort = {
   },
 };
 const TO_PAGE: Sort = { items: { pick: (_o, n, { pages }) => (pages.has(n ?? -1) ? A_PAGE : PLAIN) } };
-const AIMED: Sort = { keys: { D: AIM } };
+const AIMED: Sort = { keys: { D: AIM, S: PLAIN } };
 
 const FILE: Sort = { keys: plain("Type FS F UF DOS Mac Unix ID V Desc") };
 /** What an annotation or a bookmark does; what runs a program, plays or sends doesn't stay. */
@@ -418,6 +420,7 @@ const ANNOTATION: Sort = {
     ...sorted("Contents RC TU T Subj Opt", SHOWN),
     ...sorted("V DV RV", VALUED),
     P: PAGE,
+    DR: RESOURCES,
     AP: { keys: { N: LOOK, R: LOOK, D: LOOK } },
     // A button's pictures stand in what it draws too.
     MK: { keys: { IF: LOOSE, ...sorted("CA RC AC", SHOWN), ...plain("R BC BG TP") } },
@@ -433,7 +436,7 @@ const ANNOTATION: Sort = {
     FixedPrint: LOOSE,
     ...plain(
       "Type Subtype Rect NM M F AS Border C StructParent BM CA ca Lang CreationDate RT IT H QuadPoints CL RD LE L IC LL LLE " +
-        "Cap LLO CP CO Vertices Path InkList Name Open State StateModel OverlayText Repeat Sy",
+        "Cap LLO CP CO Vertices Path InkList Name Open State StateModel OverlayText Repeat Sy Rotate",
     ),
   },
 };
@@ -650,6 +653,7 @@ export class Kept {
     this.leftOut = leftOut;
     this.drawn = new Set(walk.painted);
     this.structure = refOf(g.dict(ref(g.root))?.StructTreeRoot);
+    this.plant(refOf(g.dict(ref(g.root))?.Pages), null);
     for (const page of g.pages)
       for (const a of of.annotations(page)) {
         const [n, d] = [refOf(a), g.dict(a)];
@@ -659,12 +663,11 @@ export class Kept {
         for (let up = refOf(d.Parent), i = 0; up !== null && i < 64 && !this.fields.has(up); i++) {
           const above = g.dict(ref(up));
           // A comment's window names the comment as a part of a field names the field.
-          if (!above || this.pages.has(up) || ("Rect" in above && !("FT" in above))) break;
+          if (!above || this.pages.has(up) || this.branches.has(up) || ("Rect" in above && !("FT" in above))) break;
           this.fields.add(up);
           up = refOf(above.Parent);
         }
       }
-    this.plant(refOf(g.dict(ref(g.root))?.Pages), null);
   }
 
   // Goes down the pages' tree. One whose parent isn't the node that lists it takes what it had from that as its own.
@@ -824,14 +827,16 @@ export class Kept {
     const describes = sort === ELEMENT && (d.Pg === undefined || this.changed.has(pg ?? -1));
     for (const [k, v] of Object.entries(d)) {
       const own = sort.keys && Object.hasOwn(sort.keys, k) ? sort.keys[k] : undefined;
-      const of = own ?? (sort === LOOSE && Object.hasOwn(LEFT, k) ? undefined : sort.rest);
+      const rest = sort === LOOSE && Object.hasOwn(LEFT, k) ? undefined : sort.rest;
+      const isType = !own && !sort.rest && k === "Type";
+      const of = own ?? (isType ? PLAIN : rest);
       let left: PdfValue | undefined;
       if (!of) {
         const held = this.g.get(v);
         if (held !== null && !UNTOLD.has(k)) this.leftOut.add(Object.hasOwn(LEFT, k) ? LEFT[k]! : "program_data");
       } else if (describes && /^(?:ActualText|Alt|E|T)$/.test(k)) this.leftOut.add("text_descriptions");
       else left = this.fit(v, of, k);
-      const to = own ? k : this.names.of(k);
+      const to = own || isType ? k : this.names.of(k);
       isSame &&= left === v && to === k;
       if (left !== undefined) out[to] = left;
     }

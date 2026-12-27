@@ -64,6 +64,10 @@ const MADE_MOST = 32 * 1024 * 1024;
 /** The streams of the file kept as they are through their filters, in bytes; one that is longer is inflated each time. */
 const PLAIN_MOST = 16 * 1024 * 1024;
 
+/** What the streams of a file may come to that are gone through for their end, none of it held: it bounds the time that a
+ *  small file can take. */
+const PASSED_MOST = 2 * 1024 * 1024 * 1024;
+
 /** Tells `take` of each object that a value names. */
 export function eachRef(v: Obj, take: (n: number) => void): void {
   if (v === null || typeof v !== "object") return;
@@ -167,6 +171,7 @@ export class Graph {
   private readonly file: PdfRevision;
   private readonly plains = new Map<number, Uint8Array | null>();
   private plainsHeld = 0;
+  private readonly passed = new Room(PASSED_MOST);
   private next: number;
 
   private constructor(doc: PdfDocument, bytes: Uint8Array) {
@@ -331,7 +336,7 @@ export class Graph {
       );
       // Before a row that is told by the one above it stands a byte that says so.
       const stored = predictor >= 10 ? Math.ceil(most / row) * (row + 1) : most;
-      if (await isWholeZlib(s.raw, stored)) return s;
+      if (await isWholeZlib(s.raw, stored, (n) => this.passed.take(n))) return s;
     }
     const plain = await this.plain(s);
     return plain && compressed(s.dict, plain.length > most ? plain.subarray(0, most) : plain);

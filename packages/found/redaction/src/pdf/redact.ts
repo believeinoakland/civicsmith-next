@@ -417,8 +417,8 @@ export async function wordsOf(
     if (o.t === "str") {
       if (!keys.has(key)) return;
       const said = textOf(o) ?? "";
-      if (/^R[CV]$/.test(key)) say(withoutTags(said));
       say(said);
+      if (/^R[CV]$/.test(key) && said.includes("<")) say(withoutTags(said));
     } else if (o.t === "arr") for (const x of o.items) await take(x, key);
     else if (o.t === "dict") await each(o.map);
     else if (o.t === "stream" && keys.has(key)) say(wordsIn((await g.plain(o)) ?? new Uint8Array(0)));

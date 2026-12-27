@@ -89,13 +89,20 @@ export async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Whether `bytes` are one zlib stream and nothing after it but the end of a line, of what comes to `most` bytes at most.
- *  None of that is held. */
-export async function isWholeZlib(bytes: Uint8Array, most: number): Promise<boolean> {
+ *  None of that is held; `spend` is told of it as it is made, and may end it by a throw. */
+export async function isWholeZlib(bytes: Uint8Array, most: number, spend: (bytes: number) => void): Promise<boolean> {
   const Inflater = globals().DecompressionStream;
   let end = bytes.length;
+  let spent: unknown = null;
   let [a, b, size] = [1, 0, 0];
   const take = (made: Uint8Array): void => {
     size += made.length;
+    try {
+      spend(made.length);
+    } catch (e) {
+      spent = e;
+      throw e;
+    }
     if (size > most) throw new RangeError("more than there is to be");
     for (let i = 0; i < made.length; ) {
       // As many as can be summed before the sums are too large.
@@ -109,6 +116,7 @@ export async function isWholeZlib(bytes: Uint8Array, most: number): Promise<bool
     try {
       await through(new Inflater("deflate"), [bytes.subarray(0, end)], take);
     } catch {
+      if (spent !== null) throw spent;
       if (size > most) return false;
       // The platform takes no byte after the end.
       if (bytes[end - 1] !== 10 && bytes[end - 1] !== 13) return false;
