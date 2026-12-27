@@ -495,17 +495,16 @@ export const withdrawMark: Op<
 
 // ---- whether a standard that is sold stands in a document ----
 
-/** What of standards that are sold stands in a document's file, as a member says who looked: none of their text; a part
- *  of one, quoted, which with what the same sender sent beside it before is no whole one either; or a whole one, by
- *  itself or so. */
+/** What of standards that are sold stands in a document's file, or in several files together, as a member says who
+ *  looked: none of their text; a part of one, quoted; or a whole one. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export type SoldText = "none" | "quoted" | "whole";
 
-/** A member's word on a file, for every document that has it: what they say; who and when; and whether the document's
- *  file is still the one they looked at, without which the word answers for nothing. Whether a standard was declared
- *  since, which they may not have known to be sold, is not known here: whoever publishes judges it
- *  (`slice/case-checks`). */
+/** A member's word on a file, for every document that has it, or on several files together: what they say; who and when;
+ *  and whether the document's file is still the one they looked at, without which the word answers for nothing. Whether
+ *  a standard was declared since, which they may not have known to be sold, is not known here: whoever publishes judges
+ *  it (`slice/case-checks`). */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 export type SoldTextWord = {
   readonly says: SoldText;
@@ -514,51 +513,61 @@ export type SoldTextWord = {
   readonly ofThisFile: boolean;
 };
 
-/** A document, the digest of its file, `null` for a source never captured, and the word that stands on that, `null` for
- *  none that the call is told of: one given on another document of the same file is told only to a call that may see
- *  that one. */
-// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+/** A document, the digest of its file, `null` for a source never captured, and the word that stands on that, or on that
+ *  and the files asked of beside it together, `null` for none that the call is told of. */
 export type SoldTextSaid = {
   readonly document: Id<string>;
   readonly capture: Sha256Hex | null;
   readonly word: SoldTextWord | null;
 };
 
-/** Takes a document, and answers the word that stands on it. It is told to members alone, and says nothing of whether
- *  the team holds such a standard. Admitted to a member's session. */
+/** Takes a document and those `beside` it, none for its file alone, and answers the word that stands on it, or on all of
+ *  these together: one on several is none on any of them. It is told to members alone, and says nothing of whether the
+ *  team holds such a standard. A word given on another document of the same file is told only to who may see that one,
+ *  and yet answers for this one (`soldTextWords`). So a member may find what barred a document gone, or its document
+ *  held back, with no word shown: they learn that somebody looked at the same bytes, and nothing of who, when or in
+ *  which document. Admitted to a member's session. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const soldTextSaid: Op<
-  { readonly document: string },
+  { readonly document: string; readonly beside: readonly string[] },
   SoldTextSaid,
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
 > = soldTextSaidImpl;
 
-/** The document's file is another now than the one named, so nobody has looked at it: it is opened again. */
+/** A document's file is another now than the one named, so nobody has looked at it: it is opened again. */
 export type FileReplaced = "file_replaced";
 
-/** Takes a document, the digest of its file as the member opened it, and what they say, and records their word. By it
- *  the member vouches that they opened that file and everything attached to it or within it, every file of an archive
- *  too, and that what they say is so of all of it. It is asked where Civicsmith can't tell: a file whose words nobody
- *  read, or that has others in it which nothing here opens. It answers for that, for every document with
- *  the same bytes, in every case and on every docket, and undoes nothing that is known of the file's own words. A later
- *  word on that file takes its place, and none is erased but with the document it was given on. A redacted copy is another document, and wants a word of its own. Admitted to a session of any member who
- *  may see the document, never to a machine, at the reversible rung. */
+/** A document, and the digest of its file as the member opened it. */
+export type FileOpened = { readonly document: string; readonly capture: string };
+
+/** Takes a file as the member opened it, those they opened `beside` it, none for that file alone, and what they say, and
+ *  records their word. By it the member vouches that they opened each and everything attached to it or within it, every
+ *  file of an archive too, and that what they say is so of all of it together. It is asked where Civicsmith can't tell:
+ *  of a file whose words nobody read, or that has others in it which nothing here opens; and of files that one sender
+ *  sent one after another (`FilingShown` of `slice/docket`). On one file it answers for every document with the same
+ *  bytes, in every case and on every docket. On several it answers for just these files together, and never says of one
+ *  that a whole standard is in it. It undoes nothing that is known of a file's own words. A later word on the same takes
+ *  its place, and none is erased but with a document it was given on. A redacted copy is another document, and wants a
+ *  word of its own. Admitted to a session of any member who may see each document, never to a machine, at the reversible
+ *  rung. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const saySoldText: Op<
-  { readonly document: string; readonly capture: string; readonly says: SoldText },
+  FileOpened & { readonly beside: readonly FileOpened[]; readonly says: SoldText },
   SoldTextSaid,
   ArgumentsMalformed | NotASession | DocumentUnknown | NothingCaptured | DocumentNotInUse | FileReplaced,
   "authored"
 > = saySoldTextImpl;
 
-/** Takes the handle, a context and documents, and returns the word that stands on each, in the order asked, `null` for
- *  none and for a document the call may not see. It answers at once, for the package that judges what may be published:
- *  in the scheduler's call, by a word on any document of the same file, and that package tells nobody of whose. */
+/** Takes the handle, a context and documents, each alone or several together, and returns the word that stands on each of
+ *  these, in the order asked, `null` for none and where the call may not see a document. It answers at once, for the
+ *  package that judges what may be published: in the scheduler's call, by a word on any document of the same file, and
+ *  that package tells nobody of whose. */
 export const soldTextWords: (
   renditions: Renditions,
   ctx: CallContext,
-  documents: readonly Id<string>[],
+  asked: readonly (readonly Id<string>[])[],
 ) => readonly (SoldTextWord | null)[] = soldTextWordsImpl;
 
 // ---- how a document travels in a published case ----

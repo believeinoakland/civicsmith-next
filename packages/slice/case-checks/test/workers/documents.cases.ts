@@ -24,15 +24,18 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { conclude, drawOn } from "@civicsmith/slice-project-stances";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { markPhoto, type SoldText, saySoldText, soldTextSaid } from "@civicsmith/slice-renditions";
+import { markPhoto, type SoldText, soldTextSaid } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { carried, placed, published } from "@civicsmith/world/editions";
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import type { State } from "../../src/state.ts";
+import { unfreeAmong } from "../../src/unfree.ts";
 import {
   calculated,
   column,
@@ -45,11 +48,13 @@ import {
   normIn,
   rowFrom,
   sheet,
+  sold,
   standard,
+  textsAsked,
   textsKnown,
   wants,
 } from "./support.ts";
-import { world } from "./world.ts";
+import { checksOf, world } from "./world.ts";
 
 /** A picture of one point. */
 const PIXEL = Uint8Array.from(
@@ -463,10 +468,7 @@ export const Cases = casesObject({
       assert.deepEqual([now.open, now.texts === before.texts], [wanted, false]);
       const untold = [null, null];
       assert.deepEqual(textsKnown(w, documents), [untold, untold, untold, nothing]);
-      const say = async (document: string, says: SoldText) => {
-        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
-        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
-      };
+      const say = (document: string, says: SoldText) => sold(w, says, document);
       // Whoever opened the archive opened what is in it.
       for (const [document, says] of [
         [held, "none"],
@@ -497,13 +499,13 @@ export const Cases = casesObject({
 
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  "a standard that is sold is known again in chapters: in the files of an archive, in what one sender sent beside it, and in the documents of one case, while a quotation goes":
+  "a standard that is sold is known again in chapters: in the files of an archive, and, for a member to say, in what one sender sends after what is public of theirs, while a quotation goes":
     async (state, env) => {
       const w = world(state, env);
       const chapters = Array.from({ length: 5 }, () => prose(1500));
       const code = chapters.join("");
-      const { document: sold } = await capture(w, "https://institute.example/pc-7", chapters.join("\n\n"));
-      await normIn(w, sold, standard(), 5);
+      const { document: source } = await capture(w, "https://institute.example/pc-7", chapters.join("\n\n"));
+      await normIn(w, source, standard(), 5);
       await w.pass(SECOND);
       const port = "https://port.example.gov";
       const tar = (name: string, files: Readonly<Record<string, string>>) =>
@@ -519,10 +521,7 @@ export const Cases = casesObject({
         [true, null],
         [false, false],
       ]);
-      const say = async (document: string, says: SoldText) => {
-        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
-        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
-      };
+      const say = (document: string, says: SoldText) => sold(w, says, document);
       await say(some, "quoted");
       await say(all, "none");
       assert.deepEqual(textsKnown(w, [all, some]), [
@@ -530,39 +529,122 @@ export const Cases = casesObject({
         [true, false],
       ]);
 
-      // Side by side on a docket.
-      const { document: letter } = await capture(w, `${port}/letter`, `${prose(3000)}${code.slice(20, 220)}`);
+      // One after another on a docket: what brings what is public there to nearly all is looked at with that, once.
       const sent: Id<string>[] = [];
       for (const [at, text] of chapters.entries())
         sent.push((await capture(w, `${port}/chapter-${at}`, text)).document as Id<string>);
-      const files = [...sent, letter as Id<string>];
-      const since = new Date(w.clock.now()).toISOString() as never;
-      const beside = (among: readonly Id<string>[]) => (document: string) =>
-        among.flatMap((other, at) => {
-          const stands = at < files.indexOf(document as Id<string>) ? ("before" as const) : ("after" as const);
-          return other === document ? [] : [{ document: other, stands, since }];
-        });
-      const whole = (told: readonly (readonly (boolean | null)[])[]) => told.map(([, is]) => is);
-      assert.deepEqual(whole(textsKnown(w, files)), [false, false, false, false, false, false]);
-      assert.deepEqual(whole(textsKnown(w, files, beside(files))), [true, true, true, true, true, false]);
-      const some3 = files.slice(0, 3);
-      await w.pass(SECOND);
-      assert.ok(whole(textsKnown(w, some3, beside(some3))).includes(null));
-      for (const document of some3) await say(document, "quoted");
-      assert.deepEqual(whole(textsKnown(w, some3, beside(some3))), [false, false, false]);
-
-      // In one case.
-      const parts: Id<string>[] = [];
-      for (const from of [0, 2100, 4200]) {
-        const text = `${prose(6000)}${code.slice(from, from + 2100)}`;
-        parts.push((await capture(w, `${port}/part-${from}`, text)).document as Id<string>);
-      }
-      const travels = async (documents: readonly Id<string>[]) => {
-        const made = await composed(w, await drafted(w, [await finding(w, documents)], documents));
-        return (made.evidence.facts.materials ?? []).map((held) => held.travels.as).sort();
+      const [last, ...before] = [sent[4] ?? "", ...sent.slice(0, 4)];
+      const { document: letter } = await capture(w, `${port}/letter`, `${prose(3000)}${code.slice(20, 220)}`);
+      const { document: thanks } = await capture(w, `${port}/thanks`, "Thank you for the list.");
+      const asked = (document: string, there: readonly string[]) => {
+        const [one] = textsAsked(w, [document], { sent: there });
+        return [one?.whole, one?.lookWith];
       };
-      assert.deepEqual(await travels(parts.slice(0, 1)), ["whole"]);
-      assert.deepEqual(await travels(parts), ["passages_only", "passages_only", "whole"]);
+      assert.deepEqual(asked(last, before), [null, before]);
+      const goes = [false, []];
+      // Not what stays short of that, what adds nothing to what is public, or what comes once nearly all is.
+      assert.deepEqual([asked(sent[3] ?? "", sent.slice(0, 3)), asked(letter, before)], [goes, goes]);
+      assert.deepEqual(asked(letter, sent), goes);
+      await sold(w, "quoted", last, ...before);
+      assert.deepEqual([asked(last, before), asked(last, [...before, thanks])], [goes, goes]);
+      await sold(w, "whole", last, ...before);
+      assert.deepEqual(asked(last, before), [true, []]);
+      // That is said of these together, and of none of them.
+      for (const one of sent) assert.deepEqual(asked(one, []), goes);
+      assert.deepEqual(asked(before[0] ?? "", before.slice(1)), goes);
+
+      // What a member alone found in a file nobody could read can't be added up.
+      const mail = "From: a@port.example\r\nTo: b@port.example\r\nSubject: The code\r\n\r\nHere it is.";
+      const scan = await fetched(w, `${port}/letter.eml`, "message/rfc822", bytesOf(mail));
+      assert.deepEqual(
+        [asked(scan, [thanks]), asked(scan, [last, thanks])],
+        [
+          [null, []],
+          [null, [last]],
+        ],
+      );
+      await sold(w, "quoted", scan, last);
+      assert.deepEqual(asked(scan, [last]), goes);
+      await sold(w, "quoted", scan);
+      assert.deepEqual(
+        [asked(scan, [thanks]), asked(thanks, [scan]), asked(before[0] ?? "", [scan])],
+        [goes, goes, [null, [scan]]],
+      );
+    },
+
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "what the team publishes of one case is one publication: its documents together, those of its other editions, and those on its docket, and another case is another":
+    async (state, env) => {
+      const w = world(state, env);
+      const chapters = Array.from({ length: 5 }, () => prose(1500));
+      const code = chapters.join("");
+      const { document: held } = await capture(w, "https://institute.example/pc-7", chapters.join("\n\n"));
+      await normIn(w, held, standard(), 5);
+      await w.pass(SECOND);
+      const parts: { readonly document: Id<string>; readonly bytes: Uint8Array }[] = [];
+      for (const from of [0, 2100, 4200]) {
+        const text = `${prose(6000)}\n\n${code.slice(from, from + 2100)}`;
+        const { document, bytes } = await capture(w, `https://port.example.gov/part-${from}`, text);
+        parts.push({ document: document as Id<string>, bytes });
+      }
+      const documents = parts.map(({ document }) => document);
+      const [first, second, third] = parts as [(typeof parts)[0], (typeof parts)[0], (typeof parts)[0]];
+      const travels = async (among: readonly Id<string>[], of: string | null = null) => {
+        const made = await composed(w, await drafted(w, [await finding(w, among)], among, { of }));
+        return (made.evidence.facts.materials ?? []).map((one) => one.travels.as).sort();
+      };
+      assert.deepEqual(await travels([first.document]), ["whole"]);
+      assert.deepEqual(await travels(documents), ["passages_only", "passages_only", "whole"]);
+      const unfree = (draft: Parameters<typeof unfreeAmong>[2]) =>
+        unfreeAmong(checksOf(w) as unknown as State, documents, draft);
+      assert.equal(unfree(null).size, 2);
+
+      const question = await finding(w, [first.document]);
+      const edition = await published(w, { project: TIPS, question, papers: [first] });
+      const minutes = await capture(w, "https://port.example.gov/minutes", "The Board met.");
+      const paper = { document: minutes.document as Id<string>, bytes: minutes.bytes };
+      const other = await published(w, { project: TIPS, question, papers: [paper] });
+      const barred = (of: string) => textsAsked(w, documents, { case: of }).map(({ heldBack }) => heldBack);
+      // What is public already adds nothing.
+      assert.deepEqual(
+        [barred(edition.case), barred(other.case)],
+        [
+          [false, true, true],
+          [false, false, false],
+        ],
+      );
+      assert.deepEqual(await travels([first.document, second.document], edition.case), ["passages_only", "whole"]);
+      assert.deepEqual([...unfree({ stands: { as: "next_edition", ...edition } } as never)].length, 2);
+      const captured = {
+        ...{ sha256: carried(third.bytes), sealed: false, copy: null, origin: "https://port.example.gov/part" },
+        ...{ grade: null, archived: null, carried: true },
+      } as const;
+      const on = new Date(w.clock.now()).toISOString().slice(0, 10);
+      const body = { kind: "outcome", shelf: "listed", outcome: "cure", on, says: "It was mended.", captured } as const;
+      await placed(w, other, body, third.document);
+      assert.deepEqual(barred(other.case), [true, true, false]);
+    },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a law that a standard repeats is free to quote from any file, and counts for nothing of what is the standard's own":
+    async (state, env) => {
+      const w = world(state, env);
+      const port = "https://port.example.gov";
+      const [law, own] = [prose(6000), prose(3000)];
+      const { document: free } = await capture(w, `${port}/law`, law);
+      await normIn(w, free, {}, 1);
+      const { document: code } = await capture(w, "https://institute.example/pc-7", `${law}\n\n${own}`);
+      await normIn(w, code, standard(), 2);
+      await w.pass(SECOND);
+      const letters: string[] = [];
+      for (const [at, text] of [law, own, `${law}${own.slice(0, 600)}`].entries())
+        letters.push((await capture(w, `${port}/letter-${at}`, `${prose(3000)}\n\n${text}`)).document);
+      assert.deepEqual(textsKnown(w, letters), [
+        [false, false],
+        [true, true],
+        [false, false],
+      ]);
     },
 
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
@@ -587,10 +669,10 @@ export const Cases = casesObject({
       await normIn(w, text, standard());
       await w.pass(SECOND);
       assert.deepEqual(textsKnown(w, [open]), [[null, null]]);
-      const { capture: looked } = await w.done("ann", soldTextSaid, { document: secret });
-      await w.done("ann", saySoldText, { document: secret, capture: looked ?? assert.fail("no file"), says: "none" });
+      await sold(w, "none", secret);
       assert.deepEqual(textsKnown(w, [open]), [[false, false]]);
-      const word = async (who: "ann" | "cy") => (await w.done(who, soldTextSaid, { document: open })).word?.says;
+      const word = async (who: "ann" | "cy") =>
+        (await w.done(who, soldTextSaid, { document: open, beside: [] })).word?.says;
       assert.deepEqual([await word("ann"), await word("cy")], ["none", undefined]);
     },
 
@@ -622,10 +704,8 @@ export const Cases = casesObject({
       for (const [document, says] of [
         [holding, "none"],
         [read, "quoted"],
-      ] as const) {
-        const { capture: looked } = await w.done("ann", soldTextSaid, { document });
-        await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
-      }
+      ] as const)
+        await sold(w, says, document);
       assert.deepEqual(textsKnown(w, documents), [nothing, nothing, untold, [true, false]]);
       const made = await composed(w, await drafted(w, [await finding(w, [read])], [read]));
       assert.equal(documentOf(made).travels.as, "passages_only");

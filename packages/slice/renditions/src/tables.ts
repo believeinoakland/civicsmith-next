@@ -48,11 +48,13 @@ export const MARK = table("mark", { key: ["mark"] }, (t) => [
 export const MARK_WITHDRAWN = table("mark_withdrawn", { key: ["mark"] }, (t) => [
   sql`CREATE TABLE ${t} (mark TEXT NOT NULL, document TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL, reason TEXT NOT NULL)`,
 ]);
-/** Each word a member gave of the text of standards that are sold in a document's file, with the digest of the file they
- *  looked at. The newest on a file stands for every document that has it, and those before it stay. */
+/** Each word a member gave of the text of standards that are sold in a document's file, or in several files together:
+ *  a row for each of them, with its digest and how many they are (`files`), so that one gone since leaves a word on
+ *  several that is of no files any more. The newest stands, on every document with the same file, and those before it
+ *  stay. */
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
-export const SOLD_TEXT_WORD = table("sold_text_word", { key: ["word"] }, (t) => [
-  sql`CREATE TABLE ${t} (word TEXT NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, says TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
+export const SOLD_TEXT_WORD = table("sold_text_word", { key: ["word", "document"] }, (t) => [
+  sql`CREATE TABLE ${t} (word TEXT NOT NULL, document TEXT NOT NULL, capture TEXT NOT NULL, files INTEGER NOT NULL, says TEXT NOT NULL, by_member TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
 ]);

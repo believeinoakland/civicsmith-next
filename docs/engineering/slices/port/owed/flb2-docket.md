@@ -5,8 +5,8 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 ## Met
 
 - `slice/case-checks`: `nnp66pceb`, its last report. A file whose words aren't all read, or that has others in it which intake doesn't open, waits for the word of a member who opened it (`sold_text_check`), whatever finding rests on it, but only where the team holds or held a standard not known to be free.
-- `slice/renditions`: it keeps that word (`saySoldText`, `soldTextSaid`), on the document and not on one case.
-- `substrate/norms`: `whole` of `TextIn` tells a whole copy of a standard from a part of it.
+- `slice/renditions`: it keeps that word (`saySoldText`, `soldTextSaid`), on the file, or on several files together, and not on one case.
+- `substrate/norms`: `whole` of `TextIn` tells a whole copy of a standard from a part of it, and `textsTogether` what documents add to others.
 - `slice/docket`: `nteejx6fw`, `nsf5fd8xc`. What a filing's document, or an owner's own, holds of a standard that is sold bars it by its kind (`holds_whole_standard`, `holds_unfree_text`, `standard_not_looked_for`), as it is shown, owed, prepared, signed and at each part of a placing, by the judgment of a case (`registerSoldTexts`, which `slice/case-checks` fills).
 - `slice/docket-signing`: `ng7ntepf8`. A receipt is fitting for a response or a statement with a whole copy in it, and not where nobody has looked; `slice/docket` says which (`receiptFits`).
 - `slice/docket-inbox`: `nvdsjyjxf`. Senders are told so before they send (`sold_standard`).
@@ -16,13 +16,18 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 - `slice/case-checks`: a file whose words were not read, or only in part, counts as one that can't be told, a scan and a photo among them, as one with files in it does. A picture's words count as unread though a machine read them, since `substrate/norms` isn't given them. *Tradeoff:* a team that holds or held a sold standard looks once at each scan and photo that is sent out, and again once another is declared.
 - `slice/case-checks`: a document that a norm which is free names whole isn't asked of for its words, since somebody has said what they are; for files in it, it is.
 - `slice/case-checks`: a member's word on an archive answers for every file in it, since they vouch for all that is in it; the file's own word goes before it, and what somebody found in one stands against any word on the archive. A case names the files.
-- `slice/case-checks`, `slice/docket`, `substrate/norms`: files that go out together are judged together, for each standard, so that none goes in chapters: the runs found in each are joined, and nearly all is a whole copy. Of an archive's files, half or more waits for a word on the archive. Of the documents of a case, the fewest that make up half are held to their passages; the passages quoted are never counted, so quoting stays free. On a case's docket it is judged over what one sender sent as a response or a statement, and over what the team added: what was placed with its file, what was listed as received, and what waits; a bar for it names the filing alone. *Tradeoff:* two documents of a case that quote a third of a standard each are both held to their passages.
-- `slice/case-checks`: where a part of a standard was found by a member alone, in a file nobody could read, it can't be joined with another, so a member's word is asked that was given once all of them were there: on the archive, or on the filing's own file. *Tradeoff:* a sender's two scanned letters that quote a standard may each be looked at twice.
-- `slice/docket`: a sender is the same by the rule of `fileToDocket`, by who they are and their name. *Tradeoff:* one who sends each chapter under another name isn't known for one.
+- `slice/case-checks`, `slice/docket`, `substrate/norms`: so that no standard goes in chapters, what goes out is judged beside what is public already, by who published it. Nearly all of a standard's own text is a whole copy.
+  - *One sending* of an outsider's is the file of one filing with every file in it. A whole copy in it holds it back. From half on a member looks; on an archive's files together, a word on the archive answers.
+  - *Several sendings* of one sender on one case's docket: nothing is held back by itself. A member is asked once, of the new file with those public there, where it adds text that isn't public there and brings the sum to nearly all; or where that can't be told, since one of them is a file nobody could read. Their word is of these files together: "whole" bars the new filing there and nowhere else. *Tradeoff:* a sender's scanned letter that quotes, and their next letter that does, are looked at together once more.
+  - *The team:* the documents of one case, in all its editions and on its docket, are one publication. What brings a standard to half there, or adds to half, is held to its passages, or barred on the docket; in one edition what has least is taken in first. Passages quoted are never counted. *Tradeoff:* of two documents of a case that quote a third of a standard each, one is held to its passages.
+  - Two cases are two publications. *Tradeoff:* a team's two cases may each carry less than half of one standard, and more than half between them.
+  - What waits, and what was declined, listed as received or kept to the record, isn't public and isn't counted: whichever is placed last is judged beside the rest.
+- `substrate/norms`: what a free norm the team holds has too, as a law that a standard repeats, counts for nothing on either side, whatever file it comes from.
+- `slice/docket`: a sender is known by the name alone, whichever part they are said to have in the case. *Tradeoff:* one who sends each chapter under another name isn't known for one, and two of one name are taken for one: a member then looks once more.
 - `slice/case-checks`: the archive that would travel beside a document stays behind while a file in it can't be told and has no word, as it did where something of it couldn't be told, and nothing is wanted for it: the document goes without it.
 - `slice/case-checks`: a word `quoted` or `whole` holds a document back in a case, and what the team adds to a docket, whether or not the file's own words are all read: a member found there what Civicsmith didn't, which misses a short quotation. It stands whatever standard is declared later, until the next word on that same file, by whomever; that nothing was found there doesn't. Of a standard declared since, `quoted` doesn't say that no whole copy is there, so a response waits for another look. An outsider's response with a quotation still goes as it was sent.
 - `slice/case-checks`: a word given at the very instant at which a standard is declared doesn't hold.
-- `slice/renditions`: a word is on the bytes, so every document with the same file has it. `soldTextSaid` tells a word given on another document only to who may see that one; the judgment goes by it all the same, and says nothing of why. *Tradeoff:* it goes with the document it was given on, and a file held under another id is then looked at again.
+- `slice/renditions`: a word is on the bytes, so every document with the same file has it. `soldTextSaid` tells a word given on another document only to who may see that one; the judgment goes by it all the same, and says nothing of why. So a member may see a bar go, or a whole copy said to be there, with no word shown: they learn that somebody looked at the same bytes. *Tradeoff:* it goes with the document it was given on, and a file held under another id is then looked at again.
 - `slice/case-checks`: a standard that was purged since counts from its declaring on, by the feed of what was done to norms, whose `kept` is read from the norm's row, which stays: a law, a policy, a free standard or one cited without its text asks for no look.
 - `slice/case-checks`: of the links that lead nowhere only one to a file within that can't be found or read counts. A dead place in the document, or a link to another file, is no file in it. Rich media in a PDF is.
 - `slice/case-checks`: an XML file waits for a member's word, since an office document may be written as one with its objects within, and no reader tells of those. *Tradeoff:* each other XML file is looked at too.
@@ -43,21 +48,20 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 ## Open
 
-- A case's own documents and what the team adds to its docket later aren't counted together: the edition and each entry is a publication of its own, and what an edition carries whole isn't told to the docket. Each by itself has less than half of a standard then.
 - `mayShowCited` of `slice/case-checks` is given a cite alone, and so doesn't know of a document held for what the rest of the case has (`tellsUnfree`); the case's own searches and `unfreeAmong` do.
 
 ## Must act
 
 - `substrate/norms` `NormChanged`, `normsChangedAfter` -> none: a change of a norm says `kept` too; whoever reads the feed is told more and nothing else.
-- `substrate/norms` `textsTogether` -> none: new, for `slice/case-checks` alone.
+- `substrate/norms` `textsTogether` -> none: new, for `slice/case-checks` alone; and eight cites that a neighbour has too are gone from the contract.
 - `slice/docket` `ToPublish`, `weigh` -> none: a document an owner brings is given with its case; `slice/docket-signing` is in step here.
 - `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; the comments of `declareNorm`, `inForceAt` and `versionInForce` name the item that says the rest.
-- `slice/renditions` * -> none: the word, its type and its two acts are new; what is exported and what goes with a document names it.
+- `slice/renditions` * -> none: the word, its types and its two acts are new; what is exported and what goes with a document names it.
 - `slice/case-checks` `Wanted`, `CaseWant`, `CHECKED`, `MovedCause`, `CaseNotice` -> none: the want `sold_text_check`, which `edge/words` words here; `slice/case-preparation` passes wants on as they are.
 - `slice/case-checks` `heldToPassages` -> none: it is gone, and nobody used it.
-- `slice/case-evidence` `materialBehind` -> none: its comment names who asks it now, `slice/case-checks` for `slice/docket` (`n81szma51`).
+- `slice/case-evidence` `materialBehind` -> none: its comment names who asks it now, `slice/case-checks` for `slice/docket`.
 - `slice/case-checks` `CaseChecksStart`, `startCaseChecks` -> none: it takes the handles of `slice/docket` and `intake/gathering`, which `app/plane` gives here.
-- `slice/docket` * -> none: three bars, `receiptFits` and the slot are new; `slice/docket-signing`, `slice/case-checks` and `edge/words` are in step here, and whoever else shows bars passes them on.
+- `slice/docket` * -> none: three bars, `receiptFits`, `lookWith` of `FilingShown` and the slot are new; `slice/docket-signing`, `slice/case-checks` and `edge/words` are in step here, and whoever else shows bars passes them on.
 - `slice/docket-signing` `ReceiptNotFitting` -> none: one more thing a receipt is for, worded in `edge/words` here.
 - `slice/docket-inbox` `SenderTold` -> none: one more thing senders are told, worded in `edge/words` here.
 - `slice/public-docket` `EntryBody` -> none: a comment says one more reason for a receipt; the format is as it was.

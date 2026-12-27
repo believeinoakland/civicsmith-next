@@ -30,6 +30,7 @@ import {
   registerTextsRead,
   relationsOf,
   roleKinds,
+  textsTogether,
   versionInForce,
   versionsOf,
   withdrawFact,
@@ -502,6 +503,7 @@ export const Cases = casesObject({
   "a text read only after its norm was declared is known again once its document is expunged, by marks nobody can test without their secret, and without it every document may hold it but one declared free; and while it is held, a whole copy is told from a part":
     async (s) => {
       const texts = new Map<string, string>();
+      const read = new Map<string, number>();
       const w: World = await world(s, {
         before: (norms) =>
           value(
@@ -512,6 +514,7 @@ export const Cases = casesObject({
               readingOf: (document) => (texts.has(document) ? "first" : null),
               wordsOf: (document, place) => {
                 const says = texts.get(document);
+                read.set(document, (read.get(document) ?? 0) + 1);
                 return says === undefined ? null : [place?.kind === "pdf-page" ? says.slice(0, 600) : says];
               },
             }),
@@ -564,6 +567,16 @@ export const Cases = casesObject({
         [["text", null]],
       ]);
       assert.equal(normsByDocument(w.norms, w.ctx.ann, [sold]).get(sold)?.[0]?.whole, null);
+      // However often it is asked of with others, each is read once, and what is out already is added by nobody.
+      const { told: tells, together } = textsTogether(w.norms, w.ctx.scheduler);
+      tells([paged, most, few]);
+      read.clear();
+      const added = (out: string[], going: string[]) =>
+        [...together(out, going).values()].map(({ whole, brings, among }) => [whole, brings, among]);
+      assert.deepEqual(added([few], [paged]), [[true, true, [few]]]);
+      assert.deepEqual([added([paged], [few]), added([], [few])], [[], [[false, false, []]]]);
+      assert.deepEqual(added([], [most, few]), [[null, false, []]]);
+      for (const one of [paged, most, few]) assert.ok(!read.has(one), "it is read once");
 
       await expunged(w, doc, { ground: "confidential" });
       texts.delete(doc);

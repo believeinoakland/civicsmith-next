@@ -37,11 +37,11 @@ export const renditions = vocabulary<Met>()({
   holds_covered: "It holds a document in which something is covered.",
 });
 
-/** What a member says of a file they opened, as they choose it and as it is shown. */
+/** What a member says of a file they opened, or of several together, as they choose it and as it is shown. */
 export const renditionsSoldText = vocabulary<Codes<Renditions.SoldText>>()({
   none: "No text of a standard that is sold",
   quoted: "A part of a standard that is sold",
-  whole: "A whole standard that is sold, by itself or with the files sent beside it",
+  whole: "A whole standard that is sold",
 });
 
 export const renditionsCarriedIs = vocabulary<Codes<At<Renditions.Carried, "is">>>()({

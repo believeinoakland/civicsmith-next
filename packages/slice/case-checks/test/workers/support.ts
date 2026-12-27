@@ -7,7 +7,7 @@ import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-c
 import { importRegister, planImport } from "@civicsmith/slice-register-imports";
 import { nameRegister } from "@civicsmith/slice-register-list";
 import { citeRow, searchRegisters } from "@civicsmith/slice-registers";
-import type { ToCover } from "@civicsmith/slice-renditions";
+import { type SoldText, saySoldText, soldTextSaid, type ToCover } from "@civicsmith/slice-renditions";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { declareTable } from "@civicsmith/substrate-datasets";
@@ -239,18 +239,29 @@ export async function normIn(w: World, document: string, given: object, paragrap
   return id;
 }
 
-type Asked = Parameters<ReturnType<typeof soldTextOf>>[0][number];
-/** What a docket is told of the text of each of these: whether a case would hold it back, and whether a whole copy of a
- *  standard that is sold is in it; `besideOf` answers what stands beside each, nothing where it isn't given. */
-export function textsKnown(
+/** What a docket is told of the text of each of these: whether a case would hold it back, whether a whole copy of a
+ *  standard that is sold is in it, and what is to be opened with it. Each is an outsider's that has `sent` these there
+ *  before, nothing where it isn't given, or the team's, for the docket of a case. */
+export function textsAsked(
   w: World,
   documents: readonly string[],
-  besideOf: (document: string) => Asked["beside"] = () => [],
+  by: { readonly sent: readonly string[] } | { readonly case: string } = { sent: [] },
 ) {
-  const asked = documents.map((document) => ({
-    ...{ document: document as Id<string>, itself: true, beside: besideOf(document) },
-  }));
-  return soldTextOf(checksOf(w) as unknown as State)(asked).map(({ heldBack, whole }) => [heldBack, whole]);
+  const whose = "sent" in by ? { sentHere: () => by.sent as readonly Id<string>[] } : { case: by.case as Id<"CASE"> };
+  const asked = documents.map((document) => ({ document: document as Id<string>, itself: true, ...whose }));
+  return soldTextOf(checksOf(w) as unknown as State)(asked);
+}
+export const textsKnown = (w: World, documents: readonly string[]) =>
+  textsAsked(w, documents).map(({ heldBack, whole }) => [heldBack, whole]);
+/** Says in ann's name what is in a document's file, or in it and these beside it. */
+export async function sold(w: World, says: SoldText, document: string, ...beside: readonly string[]): Promise<void> {
+  const opened = async (one: string) => {
+    const { capture } = await w.done("ann", soldTextSaid, { document: one, beside: [] });
+    return { document: one, capture: capture ?? assert.fail("no file") };
+  };
+  const others = [];
+  for (const one of beside) others.push(await opened(one));
+  await w.done("ann", saySoldText, { ...(await opened(document)), beside: others, says });
 }
 
 // ---- a register ----

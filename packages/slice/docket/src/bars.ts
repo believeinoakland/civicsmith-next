@@ -10,7 +10,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Carried, carry } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { besideIn } from "./beside.ts";
+import { publicOf } from "./beside.ts";
 import { type Held, removedFrom, statedTo } from "./held.ts";
 import type { State } from "./state.ts";
 import { withdrawalOf } from "./withdrawal.ts";
@@ -76,7 +76,7 @@ const copyBar = (carried: Carried | null): C.PlacingBar | null =>
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 const TEXT_RULE: Readonly<
-  Record<C.FilingKind, { readonly asks: keyof C.SoldTextKnown; readonly bar: C.PlacingBar } | null>
+  Record<C.FilingKind, { readonly asks: "heldBack" | "whole"; readonly bar: C.PlacingBar } | null>
 > = {
   response: { asks: "whole", bar: "holds_whole_standard" },
   statement: { asks: "whole", bar: "holds_whole_standard" },
@@ -103,24 +103,31 @@ const isOwnFile = (kind: C.FilingKind, document: string, copies: Copies): boolea
   return as === undefined || !COPIED.has(as);
 };
 /** What stands of such a text in the documents of filings, as things are now: asked once for all of them, and of none
- *  that is no longer held, each with what stands beside it there (`beside.ts`). */
+ *  that is no longer held, each with whose it is: the team's, for that case, or a sender's, with what they have in public
+ *  there (`beside.ts`). */
 export function textsIn(state: State, ctx: CallContext, copies: Copies, among: readonly Judged[]): Texts {
   const asked = new Map<string, Parameters<C.SoldTextReader>[0][number]>();
-  const besideOf = besideIn(state, ctx);
+  const publicThere = publicOf(state);
   for (const one of among) {
     const [kind, document] = [kindOf(one), documentOf(one)];
     if (document === null || TEXT_RULE[kind] === null || !bundleHeld(state.given.record, document)) continue;
     const itself = isOwnFile(kind, document, copies);
-    const beside = besideOf({ case: one.case, document, held: isFiling(one) ? one : null });
-    asked.set(textKey(one), { document: document as Id<string>, itself, beside });
+    const states = isFiling(one) ? statedTo(state, ctx, one) : null;
+    const name = states !== null && "from" in states ? states.from.name : null;
+    const sentHere = () => (name === null ? [] : publicThere(one.case, name));
+    const by = TEXT_RULE[kind].asks === "whole" ? { sentHere } : { case: one.case as Id<"CASE"> };
+    asked.set(textKey(one), { document: document as Id<string>, itself, ...by });
   }
   const told = asked.size === 0 ? [] : (state.soldText?.([...asked.values()]) ?? []);
   return new Map([...asked.keys()].flatMap((key, at) => (told[at] === undefined ? [] : [[key, told[at]] as const])));
 }
+/** The documents that a member opens with a filing's own, to say of all together what stands in them. */
+export const lookWith = (held: Held, { texts }: Known): readonly Id<string>[] =>
+  texts.get(textKey(held))?.lookWith ?? [];
 /** Whether what bars a filing of that kind for a text in its document is so, by the rule of its kind; `null` where that
  *  can't be told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const isTextIn = (one: Judged, { texts }: Known, asks: keyof C.SoldTextKnown): boolean | null =>
+const isTextIn = (one: Judged, { texts }: Known, asks: "heldBack" | "whole"): boolean | null =>
   texts.get(textKey(one))?.[asks] ?? null;
 /** What such a text in a document bars a filing of that kind by. */
 function textBar(one: Judged, known: Known): C.PlacingBar | null {

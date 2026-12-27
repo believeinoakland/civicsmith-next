@@ -5,12 +5,13 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { archivedAt, barsOf, copiesFor, gradeNow, type Known } from "./bars.ts";
+import { archivedAt, barsOf, copiesFor, gradeNow, type Known, lookWith } from "./bars.ts";
 import {
   documentTold,
   filingSeen,
   filingsBefore,
   type Held,
+  holdsDocument,
   pressureNow,
   removedFrom,
   seesFiling,
@@ -50,6 +51,7 @@ function shown(state: State, ctx: CallContext, held: Held, known: Known): C.Fili
     at,
     stands,
     bars: barsOf(state, ctx, held, known),
+    lookWith: lookWith(held, known).filter((one) => holdsDocument(state, ctx, one)),
     withdrawn: withdrawal?.day ?? null,
     senderUntold: withdrawal?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),

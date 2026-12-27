@@ -88,9 +88,10 @@ type Own = {
   /** Says that a new source gave one arrival of a document that ann brought in, and answers the source. */
   readonly gave: (document: string, arrived: string) => Promise<string>;
   /** Says what is known from now on of a standard that is sold in a document; until then nothing of one is in any. */
-  readonly sold: (document: string, known: SoldTextKnown) => void;
-  /** What was said to stand beside a document, as it was last asked what is known of such a standard in it. */
-  readonly beside: (document: string) => readonly (readonly [document: string, stands: string])[];
+  readonly sold: (document: string, known: Omit<SoldTextKnown, "lookWith">, lookWith?: readonly string[]) => void;
+  /** Whose a document was said to be, as it was last asked what is known of such a standard in it: the team's, for a case,
+   *  or a sender's, with what of theirs is public there. */
+  readonly whose: (document: string) => string | readonly string[] | undefined;
   /** Records that a source took everything back, now. */
   readonly withdrew: (source: string) => Promise<unknown>;
 };
@@ -102,15 +103,12 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
   const { store, ops } = w.holds(DOCKET_PACKAGE);
   const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
   const known = new Map<string, SoldTextKnown>();
-  const nothing = { heldBack: false, whole: false };
-  const beside = new Map<string, readonly (readonly [string, string])[]>();
+  const nothing = { heldBack: false, whole: false, lookWith: [] };
+  const whose = new Map<string, string | readonly string[]>();
   const reads: SoldTextReader = (asked) =>
-    asked.map(({ document, beside: its }) => {
-      beside.set(
-        document,
-        its.map((one) => [one.document, one.stands]),
-      );
-      return known.get(document) ?? nothing;
+    asked.map((one) => {
+      whose.set(one.document, "case" in one ? one.case : one.sentHere());
+      return known.get(one.document) ?? nothing;
     });
   value(registerSoldTexts(docket, reads));
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
@@ -271,8 +269,9 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     above,
     placed,
     gave,
-    sold: (document: string, its: SoldTextKnown) => void known.set(document, its),
-    beside: (document: string) => beside.get(document) ?? [],
+    sold: (document: string, its: Omit<SoldTextKnown, "lookWith">, lookWith: readonly string[] = []) =>
+      void known.set(document, { ...its, lookWith: lookWith as readonly Id<string>[] }),
+    whose: (document: string) => whose.get(document),
     withdrew,
   });
 }

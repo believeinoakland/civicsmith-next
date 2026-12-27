@@ -23,6 +23,7 @@ import {
   filingsFitting,
   type MayPublish,
   mayPublish,
+  readFiling,
   receiptFits,
   restateFiling,
   type ToPublish,
@@ -342,49 +343,40 @@ export const Cases = casesObject({
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  "a document is judged beside what else its sender sent to that docket, or the team added, that is out or may go":
+  "a document is judged beside what its sender has in public on that docket, by whichever part they are named, and the team's beside what it published of the case; and a member is shown which to open together":
     async (state, env) => {
       const w = await world(state, env);
       let pages = 0;
-      const sent = async (kind: "response" | "outcome" | "disclosure", over: object = {}) => {
+      const sent = async (kind: "response" | "outcome", over: object = {}) => {
         const text = w.letter();
         held(text);
         const document = await w.fetched(`page-${++pages}`, text);
         const { filing } = await w.file(w.states(kind, over), w.on(document));
         return { document, filing };
       };
-      const from = { who: "other", name: "Kim Lee" } as const;
-      const out = await sent("response", { from });
-      const { received } = w.states("response");
-      const { captured } = goes(await judge(w, { filing: out.filing, as: "whole" }));
-      const body = { kind: "response", shelf: "listed", from, received, captured } as EntryBody;
-      await w.placed(body, out.document);
-      const first = await sent("response", { from });
-      const second = await sent("response", { from });
-      const third = await sent("response", { from });
-      await sent("response");
-      await sent("response", { from, where: { on: "record_only" } });
-      const [came, told] = [await sent("outcome"), await sent("disclosure")];
-      const page = await w.fetched("own", w.letter());
-      const beside = async (what: ToPublish, document: string) => {
-        await judge(w, what);
-        return new Map(w.beside(document));
+      const { from: subject, received } = w.states("response");
+      const other = { who: "other", name: subject.name } as const;
+      const listed = async (from: typeof subject | typeof other) => {
+        const { document, filing } = await sent("response", { from });
+        const { captured } = goes(await judge(w, { filing, as: "whole" }));
+        await w.placed({ kind: "response", shelf: "listed", from, received, captured } as EntryBody, document);
+        return document;
       };
+      const [asSubject, asOther] = [await listed(subject), await listed(other)];
+      const last = await sent("response", { from: other });
+      await sent("response", { from: other });
+      const stranger = await sent("response", { from: { who: "other", name: "Kim Lee" } });
+      const came = await sent("outcome");
+      const page = await w.fetched("own", w.letter());
+      for (const { filing } of [last, stranger, came]) await judge(w, { filing, as: "whole" });
+      await judge(w, { document: page, case: w.edition.case, origin: null, printed: none });
       assert.deepEqual(
-        await beside({ filing: second.filing, as: "whole" }, second.document),
-        new Map([
-          [first.document, "before"],
-          [third.document, "after"],
-          [out.document, "out"],
-        ]),
+        [last, stranger, came, { document: page }].map(({ document }) => w.whose(document)),
+        [[asSubject, asOther], [], w.edition.case, w.edition.case],
       );
-      const team = [came.document, told.document].map((document) => [document, "before"] as const);
-      const own = { document: page, case: w.edition.case, origin: null, printed: none };
-      assert.deepEqual(await beside(own, page), new Map(team));
-      assert.deepEqual(
-        await beside({ filing: came.filing, as: "whole" }, came.document),
-        new Map([[told.document, "after"]]),
-      );
+      w.sold(last.document, { heldBack: null, whole: null }, [asSubject, asOther]);
+      const shown = await w.done("ann", readFiling, { filing: last.filing });
+      assert.deepEqual([shown.bars, shown.lookWith], [["standard_not_looked_for"], [asSubject, asOther]]);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

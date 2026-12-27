@@ -80,11 +80,11 @@ export const docket = vocabulary<Met>()({
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
   holds_whole_standard:
-    "A whole copy of a standard that is sold is in it, or in it and the other files from the same sender together, so it can only be listed as received, without its text.",
+    "A whole copy of a standard that is sold is in it, or a member says that it makes one up with what the same sender has on this docket already, so it can only be listed as received, without its text.",
   holds_unfree_text:
-    "Text of a standard that isn't free to publish stands in this document, or may, or too much of it together with the other files on this docket. Bring another file, or list this without one.",
+    "Text of a standard that isn't free to publish stands in this document, or may, or too much of it together with what the team has published of this case. Bring another file, or list this without one.",
   standard_not_looked_for:
-    "Civicsmith can't tell whether text of a standard that is sold is in this file or attached to it, or how much of one is in all that this sender sent. A member has to open it and say.",
+    "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what this sender has on this docket already. A member has to open it, with any files shown beside it, and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",

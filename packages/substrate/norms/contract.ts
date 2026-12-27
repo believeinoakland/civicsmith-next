@@ -1076,7 +1076,6 @@ export type KindNotTheLayers = "kind_not_the_layers";
 /** Takes a layer's hold, the context and an override, and writes it as the caller's act, or refuses. Only a layer whose
  *  kind the overriding norm is writes it (policies'); the in-force read applies it whatever the kind, to a caller who
  *  may see the overriding norm alone (`NormUnknown`). It waits for `kernel/passages`' judgment of the passage. */
-// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export const writeOverride: (
   hold: LayerHold,
   ctx: CallContext,
@@ -1116,7 +1115,6 @@ export type OverrideHeld = {
 /** Takes the handle, the context, a norm, a path and a date, and answers every standing override of that portion the
  *  call may see, oldest first, whether or not it displaces it then. For a package that keeps an answer of `inForce` and
  *  has to know that it may have been another for a while. */
-// canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 // canon:7twzkr — The in-force read writes nothing
 export const overridesAt: (
   norms: Norms,
@@ -1174,8 +1172,6 @@ export type ThroughPastRetrieval = "through_past_retrieval";
  *  version is known in force through that date, as the caller's act: "retrieved", refused past the latest local
  *  retrieval day among `kernel/provenance`'s receipts of the passage document's captures, where it has a receipt;
  *  "stated" where none has one (a member's upload). */
-// canon:zpzwpr — A member may record that a held version is known to be in force through a date
-// canon:p49erd — A known-through date is no later than its source's latest retrieval day, except a member's upload, answered as stated
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const recordKnownThrough: Op<
   { readonly norm: string; readonly through: string; readonly source: unknown; readonly reason: string },
@@ -1274,9 +1270,7 @@ export type VersionInForce = {
  *  read alone as `binds` of `substrate/norm-binding` reads it: another version of its instrument that covers the date
  *  too leaves the answer as it is, where `inForce` is undetermined. A text kept inside the team is read as `inForce`
  *  reads it. For a package that keeps an answer resting on it, and shows that only to who may see what states it. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:7twzkr — The in-force read writes nothing
 export const versionInForce: (
   norms: Norms,
   ctx: CallContext,
@@ -1392,18 +1386,17 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
  *  `text` of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that,
  *  an archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
  *  text or somewhat less lies in the other's (`likeness`, of a text not known to be free and of some 200 letters or
- *  more, to the scheduler's call alone; what is declared free there isn't counted); or both were served at one
+ *  more, to the scheduler's call alone; what a free norm's text has too isn't counted); or both were served at one
  *  `address`. The last two only may be the norm's text, and the last isn't told of what a free norm names whole. Where
  *  the document it was declared from is gone, `undetermined` is all that is said of any other: it is one of these; or
  *  nothing kept of the norm's text can be read, which is said of all but what a free norm names whole, until a norm of
  *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
  *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
  *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
- *  passages, which can't be told of one that is gone. `whole`, to the scheduler's call alone: whether the words
- *  read of the document have nearly all of the norm's text; `false` below half; `null` between, of a norm of passages,
- *  by an address or origin alone, and once its own document is gone. Of a free norm: whether it names all of this. */
+ *  passages, which can't be told of one that is gone. `whole`, to the scheduler's call alone: whether what is
+ *  read there has nearly all of the norm's text but for what is free; `false` below half; `null` between, of passages,
+ *  by address or origin alone, and once its document is gone. Of a free norm: whether it names all of this. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly by: "document" | "text" | "likeness" | "address" | "undetermined";
   readonly kept: boolean | null;
@@ -1416,7 +1409,6 @@ export type TextIn = Pick<Norm, "id" | "kind"> & {
  *  of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a secret that goes with
  *  them in the team's own copy; no read answers either. In that call `slice/case-checks` alone asks, and tells nobody
  *  that a file matches one expunged. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const normsByDocument: (
   norms: Norms,
@@ -1424,15 +1416,22 @@ export const normsByDocument: (
   asked: readonly string[],
 ) => ReadonlyMap<string, readonly TextIn[]> = kept.normsByDocument;
 
-/** Takes the handle, documents that are out and documents to go out beside them, and answers of each with a part of a
- *  text that may be kept inside the team how much of it they have together: `true`, nearly all, or `null`, half or more,
- *  for the fewest of the latter that make it so, or that add to a half that is out; else `false`, as of what one has by
- *  itself. Asked as `normsByDocument` is in the scheduler's call. */
+/** What documents add to others of a text that may be kept inside the team: how many of its runs; `whole`, as `TextIn`
+ *  has it, of all together; whether they bring that to nearly all; and which others have some. */
+export type TextShared = Pick<TextIn, "whole"> & {
+  readonly adds: number;
+  readonly brings: boolean;
+  readonly among: readonly string[];
+};
+
+/** Reads the texts once for a turn: `told` as `normsByDocument`, and what those `going` add to those `out`, by norm. */
 export const textsTogether: (
   norms: Norms,
-  out: readonly string[],
-  going: readonly string[],
-) => ReadonlyMap<string, boolean | null> = kept.textsTogether;
+  ctx: CallContext,
+) => {
+  readonly told: (asked: readonly string[]) => ReturnType<typeof normsByDocument>;
+  readonly together: (out: readonly string[], going: readonly string[]) => ReadonlyMap<NormId, TextShared>;
+} = kept.textsTogether;
 
 /** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
  *  drawn from; which reading of a document stands; what it says itself at a place, or in all for `null`, in pieces and
