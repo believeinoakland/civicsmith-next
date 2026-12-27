@@ -44,6 +44,8 @@ class Asked {
   readonly covers: Covers | null;
   /** What each document's file is, `null` where that can't be read now. */
   readonly kinds = new Map<string, FileIs | null>();
+  /** Those whose bytes the storage holds no more. */
+  readonly lost = new Set<string>();
   /** What each archive holds, of those not all of whose files are known. */
   readonly insides = new Map<string, Inside>();
   /** Why a document has no covered copy, `null` where one is waited for. */
@@ -111,8 +113,9 @@ async function insideOf(asked: Asked, archive: Id<string>, above: readonly strin
       const is = seen === null ? null : await kindOf(asked, seen);
       if (is === null) {
         const isOut = !inUse(state, ctx, stands.document).ok;
-        // One in use whose bytes were not given just now is read when it is next asked for.
-        leave(seen !== null && (!isOut || isUseAwaited(asked, stands.document)));
+        // One in use whose bytes were not given just now is read when it is next asked for, unless they are lost.
+        const isRead = isOut ? isUseAwaited(asked, stands.document) : !asked.lost.has(stands.document);
+        leave(seen !== null && isRead);
         if (isOut) closed.push(stands.document);
       }
       if (is !== "archive") continue;
@@ -135,10 +138,12 @@ async function insideOf(asked: Asked, archive: Id<string>, above: readonly strin
   return { files, unknown, closed };
 }
 
-async function kindOf({ state, ctx, kinds }: Asked, { document, held }: Seen): Promise<FileIs | null> {
+async function kindOf({ state, ctx, kinds, lost }: Asked, { document, held }: Seen): Promise<FileIs | null> {
   const { bytes, mediaType } = held;
-  const is = bytes === null ? null : await lookAt(state, ctx, document, { bytes, mediaType });
+  const { is, isLost } =
+    bytes === null ? { is: null, isLost: false } : await lookAt(state, ctx, document, { bytes, mediaType });
   kinds.set(document, is);
+  if (isLost) lost.add(document);
   return is;
 }
 
@@ -193,11 +198,10 @@ function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
   const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
-  const isUnlooked = covered.includes(null);
-  if (isCovered && !isUnlooked) kept.push({ why: "holds_covered", passes: false });
+  if (isCovered) kept.push({ why: "holds_covered", passes: false });
   const told = kept.find(({ passes }) => !passes) ?? kept[0];
   if (told !== undefined) return told;
-  return isUnlooked ? { why: "holds_unlooked_through", passes: false } : null;
+  return covered.includes(null) ? { why: "holds_unlooked_through", passes: false } : null;
 }
 
 // ---- how a document travels ----

@@ -51,21 +51,24 @@ export function isUsed(state: RenditionsState, document: Id<string>): boolean {
   return capture !== null && useReader(state.given.safety)(document, [capture]).use === "released";
 }
 
-/** Tells what a document's file is from its bytes, or `null` where they are not to be had now. */
+/** What a document's file is, `null` where its bytes are not to be had now, and whether they never will be, since the
+ *  storage holds no such file. */
+export type LookedAt = { readonly is: FileIs | null; readonly isLost: boolean };
+/** Tells what a document's file is from its bytes. */
 export async function lookAt(
   state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
   file: { readonly bytes: number; readonly mediaType: string | null },
-): Promise<FileIs | null> {
+): Promise<LookedAt> {
   const known = fileIs(state, document);
-  if (known !== null) return known;
+  if (known !== null) return { is: known, isLost: false };
   const source = new FileSource(state, ctx, document, file.bytes);
   const found = await detectFormat(source, file.mediaType);
-  if (source.refused !== null) return null;
-  if (!found.ok) return found.code === "source-unreadable" ? null : "file";
+  if (source.refused !== null) return { is: null, isLost: source.isLost };
+  if (!found.ok) return { is: found.code === "source-unreadable" ? null : "file", isLost: false };
   const format = found.format ?? found.unread;
-  return PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file";
+  return { is: PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file", isLost: false };
 }
 
 const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacted", "register_part"];

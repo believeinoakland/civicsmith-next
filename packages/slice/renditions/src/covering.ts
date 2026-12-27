@@ -154,7 +154,7 @@ async function openedFor(
   { document, held }: Usable,
 ): Promise<Outcome<Opened, NotUsable | FilesUnavailable>> {
   const bytes = held.bytes ?? 0;
-  const is = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
+  const { is } = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   const file = is === null || is === "photo" ? accept(null) : await wholeFile(state, ctx, document, bytes, COPY_BYTES);
   const usable = inUse(state, ctx, document);
   if (!usable.ok) return usable;

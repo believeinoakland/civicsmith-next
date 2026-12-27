@@ -400,16 +400,24 @@ export const Cases = casesObject({
       .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_renditions%_copy'")
       .toArray();
     /** How the archive of these files stands to its first, once something of its last is not known yet. */
-    const kept = async (files: Parameters<typeof container>[0], unknown: "its bytes" | "that it is in use" | null) => {
+    const kept = async (
+      files: Parameters<typeof container>[0],
+      unknown: "its bytes" | "its lost bytes" | "that it is in use" | null,
+    ) => {
       const name = `${Object.keys(files).join("-")}.zip`;
       const [first = "", ...others] = await w.entries(
         await w.fetched("ann", name, container(files), "application/zip"),
       );
       const last = others.at(-1) ?? "";
-      if (unknown === "its bytes")
+      if (unknown === "its bytes" || unknown === "its lost bytes")
         w.state.storage.sql.exec(`UPDATE "${table?.name}" SET is_a = NULL WHERE document = ?`, last);
       if (unknown === "that it is in use")
         w.state.storage.sql.exec(`DELETE FROM "${table?.name}" WHERE document = ?`, last);
+      if (unknown === "its lost bytes") {
+        const digest = sha256Of(bytesOf(String(Object.values(files).at(-1))));
+        const { objects } = await env.FILES.list();
+        await env.FILES.delete(objects.map(({ key }) => key).filter((key) => key.includes(digest)));
+      }
       w.raw.down = unknown === "its bytes";
       const carried = await travels(w, first);
       w.raw.down = false;
@@ -419,6 +427,10 @@ export const Cases = casesObject({
     const png = await photo(6, 6);
     const why = (code: string, passes: boolean) => ({ travels: false, why: code, passes });
     assert.deepEqual(await kept({ "a.txt": "One.", "b.txt": "Two." }, "its bytes"), why("contents_unknown", true));
+    assert.deepEqual(
+      await kept({ "m.txt": "Ten.", "n.txt": "Eleven." }, "its lost bytes"),
+      why("contents_unknown", false),
+    );
     assert.deepEqual(await kept({ "c.txt": "Three.", "d.txt": "Four." }, "that it is in use"), why("held", true));
     assert.deepEqual(await kept({ "e.txt": "Five.", "f.rar": rar }, null), why("contents_unknown", false));
     assert.deepEqual(
