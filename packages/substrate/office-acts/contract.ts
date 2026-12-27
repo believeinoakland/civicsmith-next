@@ -1,0 +1,535 @@
+// The contract of `substrate/office-acts`: what an office said and decided on one act of its own, as documents state
+// it. Of a use of a power it holds the reason the office gave and what it decided, and of a waiver its scope, its
+// conditions and when it ends; of one occurrence of a duty or a prohibition, the reason the office gave for how it acted
+// then. Each is held in the source's own words, with the passage they stand in. It is the one holder of these. That the
+// act took place, who decided it, on whom and when are `substrate/time`'s; that it is a use of a power, and the
+// provision, which is the power's own source, `substrate/obligations`'; and neither is held twice here.
+//
+// It is no store of discretion: it lists no acts, and is asked of one that `substrate/obligations` has. It counts and
+// measures nothing, says of nobody why they acted beyond what they stated, and judges no reason. Team-wide, in the
+// meaning scope.
+// canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+// canon:fwyep3 — No second analytic engine and no separate store of discretion; checks over tables are recipes
+//
+// Rule: what an office decided is never whether a rule was followed. `Decided` says what the office did with the case
+// before it, as its document says: it granted, it denied, it imposed. Whether a norm was followed by that is decided by
+// the evidence and stated by Civicsmith alone, in another place, and nothing here answers it, is read as it, or takes
+// it from a member. So an occurrence takes a reason and no decision: how it stands is worked out from the record by
+// `substrate/obligations`, and an office that let itself or another off is held as an act of its own, a use of the power
+// to do so. Whoever shows `Decided` names the office with it, and never puts it in one column or one count with an
+// occurrence's state or a determination's outcome.
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+//
+// Rule: which act it is. An act is named as `substrate/obligations` tells it: a use by the power and the event, an
+// occurrence by the obligation and its key. What is said of a use is held of the event, by the id it stands under, so
+// one act that uses two powers has one reason, whichever power it is asked by, and of two events merged what was said
+// of either is said of the one. After a split it stays with the event that keeps the id. Asked by a power, an act is
+// there while the event is linked to that power as its use; an occurrence, while the obligation gives it. What was said
+// of an act that is there no more is kept, answered to nobody meanwhile, and answered again once it is back.
+//
+// Rule: how a part of an act stands. Its parts are the reason, the decision, and a waiver's scope, conditions and end.
+// Each is worked out at the read, from the statements that stand and that the call may see:
+//
+// | Held of the part | It reads |
+// |---|---|
+// | at least one statement with the source's words | `stated`, with every one of them, oldest first: none governs, and none replaces another |
+// | none of these, and a member said of a document they read that it states none | `none_stated`, with each such document |
+// | neither | `not_looked_for`: nobody has said that they looked, and it is no finding that none was stated |
+//
+// `none_stated` is of the documents named and no others: it never says that the office gave none anywhere. Where the
+// same document has a statement of the part standing, what was said of it before is left out.
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:g666ab — The machine never names an unstated reason
+//
+// | A statement | Moved on by | Comes to be |
+// |---|---|---|
+// | stands | `withdrawStatement`, by any member, with a reason | withdrawn: listed apart, with who, when and why, and counted for nothing; there is no way back but to state it again |
+// | stands, or withdrawn | the document it was read in is expunged, deleted or purged, or the file it was read in gave way to a copy without a passage | gone, for everybody and from that very commit; what is left is told by `removed` |
+// | stands | the document is limited to some projects | as it was for whoever sees the document, and for anybody else as never made |
+//
+// A wrong statement is withdrawn and made anew; nothing is edited. Two members who state the same at once make it once:
+// the second is refused `already_said`. Each act judges again, as it writes, what it judged before it waited.
+//
+// Rule: what the call may not see. A statement is answered to whoever may see its act, as `substrate/obligations`
+// answers that, and its document. For any other call it is as if never made: it is not named, counted or told of, and
+// each part is worked out without it. So a part may read `none_stated` or `not_looked_for` to one and `stated` to
+// another; `ActAsHeld.unseen` tells the package that asks so, which tells it to no caller.
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+//
+// Rule: what is kept inside the team. The words of a statement are its source's own. Where they stand in a text kept
+// inside the team (`registerKeptReader`), they and their passage are given to members alone, signed in or away, and to
+// no other caller, the assistant and the scheduler's own call among them; `membersOnly` then says so. What the statement
+// says beside its words, that the part is stated, the decision and the day a waiver ends, is told to whoever sees it.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+
+import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
+import type { Branded, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { despiteHold, RemovedNote, RestingReader } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
+import type {
+  Acceptance,
+  OpenProposal,
+  OpenProposalsAsked,
+  ProposalSetAside,
+  Proposed,
+  SettingAside,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
+import type {
+  AsJson,
+  CitationRefused,
+  CitedPassage,
+  DocumentId,
+  Page,
+  PositionMalformed,
+  Unchecked,
+} from "@civicsmith/substrate-entities";
+import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
+import type { EventId, Time } from "@civicsmith/substrate-time";
+
+// ---- binding ----
+
+/** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies. */
+export declare const OFFICE_ACTS_PACKAGE: PackageDeclaration<MeaningScope>;
+
+/** What this package's rows name, for an export, stated for each table: no file, text or history, since a passage names
+ *  a document by its id and never by its bytes. Every table is exported but its place in the record's feed. The
+ *  composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const OFFICE_ACTS_READINGS: OwnerReadings;
+
+/** The one kind of work this package asks for, a proposed statement that `proposeToOfficeActs` receives: given by the
+ *  composition root to `kernel/work`'s `bindWorkPackage` when it binds this package. Taking one up has no member vouch
+ *  for words of their own, since the words are the source's. */
+export declare const OFFICE_ACTS_WORK_KIND: WorkKind<JsonValue, StatementProposal>;
+
+/** This package's handle: given by the composition root to the packages above that ask what an office said. */
+export type OfficeActs = Branded<object, "OfficeActs">;
+
+/** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
+ *  `OFFICE_ACTS_WORK_KIND`); the handles of obligations and time; and the clock. */
+export type OfficeActsStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly record: RecordHold;
+  readonly work: WorkHold;
+  readonly obligations: Obligations;
+  readonly time: Time;
+  readonly clock: Clock;
+};
+
+/** A registration with a kernel package was refused; the detail names the package (`kernel`) and carries its code
+ *  (`kernelCode`). */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what this package is given; provides every op below; and returns the handle, or refuses. Called once, at
+ *  startup, after `startObligations` and before the first call is served. It registers no kind of record to be searched
+ *  for, or walked to: the words are found where they stand, in their document. */
+export declare const startOfficeActs: (
+  start: OfficeActsStart,
+) => Outcome<
+  OfficeActs,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
+  { readonly kernel?: string; readonly kernelCode?: string }
+>;
+
+/** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
+ *  expunged, or a file of it gave way, what was read there, which nobody is shown by then: of a statement its words, the
+ *  passage, the decision and the day, and why it was withdrawn; of a member's word that a document states none, the
+ *  document; and a proposal that cites it, whole. What stays says of which act and part it was, who made it and when, and
+ *  is answered to nobody. `statementsChangedAfter` tells once of each that stood as withdrawn. What was read in the copy
+ *  stays. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export declare const officeActsFollowExpunged: (
+  acts: OfficeActs,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }>;
+
+/** A position in what `officeActsExpungedUnderHold` tells. */
+export type OfficeActsUnderHold = Branded<number, "OfficeActsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const officeActsExpungedUnderHold: (
+  acts: OfficeActs,
+  after: OfficeActsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<OfficeActsUnderHold>>;
+
+/** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
+ *  to some projects, by no edge of the record: each event and each obligation, seen outside those projects, of whose
+ *  acts a standing statement was read in one of them, or is said to have none there, since outside them the part reads
+ *  otherwise from then on. What was withdrawn or only proposed rests on nothing. The composition root gives it to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export declare const officeActsResting: (acts: OfficeActs) => RestingReader;
+
+// ---- the slot this package declares ----
+
+/** The slot was filled after this package served its first call, or filled twice; registration is closed. */
+export type SlotClosed = "slot_closed";
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it. Filled once at startup. Until it
+ *  is, the words of every statement are kept from everybody but a member (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export declare const registerKeptReader: (acts: OfficeActs, kept: KeptReader) => Outcome<true, SlotClosed>;
+
+// ---- an act, and what is stated of it ----
+
+/** An act as it is asked by: a use of a power, by the power and the event; or an occurrence of a duty or a prohibition,
+ *  by the obligation and its key (rule: which act it is). */
+export type ActAsked =
+  | { readonly power: ObligationId; readonly event: EventId }
+  | { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey };
+
+/** An act as a statement is held of it: the event, by the id it stands under, whichever power it was given by; or the
+ *  occurrence. */
+export type ActHeld =
+  { readonly event: EventId } | { readonly obligation: ObligationId; readonly occurrence: OccurrenceKey };
+
+/** A part of an act that an office may have stated. The reason, of any act; the decision, of a use alone; and of a use
+ *  whose event is a waiver, what it covers (`scope`), what it asks in return (`conditions`) and when it ends
+ *  (`expiry`). */
+// canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+export type ActPart = "reason" | "decision" | "scope" | "conditions" | "expiry";
+
+/** The parts, in the order above. */
+export declare const ACT_PARTS: readonly ActPart[];
+
+/** What an office did with the case before it, a closed list, read by a member from the words beside it: it granted what
+ *  was asked, a waiver among them; granted a part of it; or denied it; it imposed what it could impose, a fee, a fine or
+ *  another burden; or decided not to; or something else, which the words alone tell. Never whether a rule was followed
+ *  (rule: what an office decided is never whether a rule was followed), and never what the office ought to have done. A
+ *  decision taken back later is another act, whose event reverses this one. */
+// canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+export type Decided = "granted" | "granted_in_part" | "denied" | "imposed" | "not_imposed" | "other";
+
+/** The decisions, in the order above. */
+export declare const DECISIONS: readonly Decided[];
+
+/** What a statement says of its part, beside its words: of a decision, which it is; of a waiver's end, the day, as the
+ *  words give it, or `null` where they give none that can be told, as "until the repairs are done". Whether that day has
+ *  come is for whoever reads it. */
+export type StatedPart =
+  | { readonly part: "reason" | "scope" | "conditions" }
+  | { readonly part: "decision"; readonly decided: Decided }
+  | { readonly part: "expiry"; readonly on: AsJson<DateTime> | null };
+
+/** A source's own words, copied by a member, with the passage they stand in; or neither, where both are kept from the
+ *  call (rule: what is kept inside the team). `unchecked` is of the passage. That the passage has these words isn't
+ *  checked here: whatever leaves the team is held to that where it leaves. */
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+export type SourceWords =
+  | ({ readonly words: string; readonly cites: CitedPassage } & Unchecked)
+  | { readonly words: null; readonly cites: null; readonly membersOnly: true };
+
+/** A statement's id, opaque: a count would tell of those that a caller may not see. Made only by this package. */
+// canon:m3nb22 — A count is a disclosure
+export type StatementId = Branded<string, "StatementId">;
+
+/** A withdrawal: who, when and why. */
+export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
+
+/** One statement of an office on an act, as a member read it: its id, the act, the part and what is said of it, the
+ *  source's words with their passage, the member and the instant, and the proposal it was taken up from, or `null`, which
+ *  it is too for a call that may not see that proposal. A document that gives two reasons has two statements. */
+export type Statement = StatedPart &
+  SourceWords & {
+    readonly id: StatementId;
+    readonly act: ActHeld;
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly proposal: WorkProposalId | null;
+  };
+
+/** A member's word that a document they read states nothing of a part: its id, the act, the part, the document, the
+ *  member and the instant. It is the member's own, on that one document, and never a machine's. */
+// canon:g666ab — The machine never names an unstated reason
+export type NoneStated = {
+  readonly id: StatementId;
+  readonly act: ActHeld;
+  readonly part: ActPart;
+  readonly document: DocumentId;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** How a part stands for the call (rule: how a part of an act stands). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type PartRead<P extends ActPart = ActPart> =
+  | { readonly is: "stated"; readonly statements: readonly Extract<Statement, { readonly part: P }>[] }
+  | { readonly is: "none_stated"; readonly read: readonly NoneStated[] }
+  | { readonly is: "not_looked_for" };
+
+/** What an office said and decided on an act, as the call may see it. The reason. The decision, `null` for an occurrence,
+ *  which has none; its `decided` is the one that every statement of it gives, `differ` where two give another, which is
+ *  undetermined and never settled here, and `null` where none is stated. A waiver's terms, `null` for any other act, but
+ *  for a use that has one stated since its event was held as a waiver. What was withdrawn, latest first. And `removed`,
+ *  what the call is told went with a letter's old file, or with a document that is gone (`removedNotes` of
+ *  `kernel/passages`): that something said of the act was read there, and the day, and not what it was nor of which part;
+ *  it is empty for anybody else, and where nothing went, and stays though the like is stated anew. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type ActRead = {
+  readonly act: ActHeld;
+  readonly reason: PartRead<"reason">;
+  readonly decision: (PartRead<"decision"> & { readonly decided: Decided | "differ" | null }) | null;
+  readonly terms: {
+    readonly scope: PartRead<"scope">;
+    readonly conditions: PartRead<"conditions">;
+    readonly expiry: PartRead<"expiry">;
+  } | null;
+  readonly withdrawn: readonly { readonly statement: Statement | NoneStated; readonly withdrawn: Withdrawal }[];
+  readonly removed: readonly RemovedNote[];
+};
+
+// ---- codes ----
+
+/** An argument is missing or not of its type. */
+export type ArgumentsMalformed = "arguments_malformed";
+/** The words, or a reason of the member's own, are blank or over 4,000 characters, or such a reason begins with a web
+ *  address; the detail names it (`field`: `words` or `reason`), with the `size` and the `bound` of one too long. Of a
+ *  longer reason the part that gives it is quoted, or each part apart. */
+export type TextMalformed = "text_malformed";
+/** The part or the decision is not one of its list; the detail names the list. */
+export type VocabularyUnknown = "vocabulary_unknown";
+/** The day a waiver ends is not a date at its precision that `found/civil-time` reads. */
+export type DateMalformed = "date_malformed";
+/** The caller is not a member acting in their own session; a machine is refused here. */
+export type NotAMember = "not_a_member";
+/** The event is no linked use of that power, the obligation gives no such occurrence, or the obligation named is of the
+ *  other kind; or the call may not see it, which is told alike. */
+export type ActUnknown = "act_unknown";
+/** The occurrence was not found, and it cannot be said to be none of the obligation's, since what starts them could not
+ *  all be read. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ActUnread = "act_unread";
+/** A decision, or a waiver's terms, are given of an occurrence, which takes a reason alone (rule: what an office decided
+ *  is never whether a rule was followed). */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+export type PartNotOfOccurrence = "part_not_of_occurrence";
+/** A waiver's terms are given of a use whose event is no waiver, as the call sees its kind. */
+export type NotAWaiver = "not_a_waiver";
+/** The same is said of that part already, by the same words or word of the same document, and stands. */
+export type AlreadySaid = "already_said";
+/** A document is said to state none of a part, and a statement of that part from it stands that the call may see; the
+ *  detail names the statement (`items`). It is withdrawn first, if it is wrong. */
+export type StatedThere = "stated_there";
+/** The passage lies in no document that the call may see, or, of a proposal, its words are kept from the caller. */
+export type PassageUnknown = "passage_unknown";
+/** No document of that id is held, or the call may not see it. */
+export type DocumentUnknown = "document_unknown";
+/** No statement has that id, or the call may not see it. */
+export type StatementUnknown = "statement_unknown";
+/** The statement is already withdrawn. */
+export type StatementWithdrawn = "statement_withdrawn";
+
+/** What an act that states something of a part may refuse, by whichever way it came. */
+export type StatementRefused =
+  | TextMalformed
+  | VocabularyUnknown
+  | DateMalformed
+  | NotAMember
+  | ActUnknown
+  | ActUnread
+  | PartNotOfOccurrence
+  | NotAWaiver
+  | PassageUnknown
+  | CitationRefused
+  | AlreadySaid;
+
+// ---- acts ----
+
+/** What `stateOfAct` takes in its fields of type `unknown`: the act, and what is said of the part. As every such type it
+ *  only names what is taken: the act still judges what it is given. */
+export type StatementGiven = { readonly act: ActAsked; readonly says: StatedPart };
+
+/** Takes an act, the part and what is said of it, the source's words and the passage they stand in, and holds them as a
+ *  statement of the office, read by the caller. The passage's document must be released for use and hold it; one whose
+ *  place the record can't tell is admitted and says so. Rung: reversible, by `withdrawStatement`. */
+// canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export declare const stateOfAct: Op<
+  { readonly act: unknown; readonly says: unknown; readonly words: string; readonly cites: unknown },
+  Statement,
+  ArgumentsMalformed | StatementRefused,
+  "authored"
+>;
+
+/** Takes an act, a part and a document, and holds the caller's word that they read it and that it states nothing of that
+ *  part. The document must be released for use. Rung: reversible, by `withdrawStatement`. */
+// canon:g666ab — The machine never names an unstated reason
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const stateNoneOfAct: Op<
+  { readonly act: unknown; readonly part: string; readonly document: string },
+  NoneStated,
+  | ArgumentsMalformed
+  | Exclude<StatementRefused, TextMalformed | DateMalformed | PassageUnknown>
+  | DocumentUnknown
+  | StatedThere,
+  "authored"
+>;
+
+/** Takes a statement, or a member's word that a document states none, by its id, and a reason, and withdraws it, kept
+ *  with who, when and why, as the caller's act, whoever made it. */
+export declare const withdrawStatement: Op<
+  { readonly statement: string; readonly reason: string },
+  { readonly statement: StatementId; readonly withdrawn: Withdrawal },
+  ArgumentsMalformed | TextMalformed | NotAMember | StatementUnknown | StatementWithdrawn,
+  "authored"
+>;
+
+// ---- reads ----
+
+/** More acts than one call takes (200). */
+export type ActsOver = "acts_over";
+
+/** Takes up to 200 acts, and answers for each, in the order given, what the office said and decided; or `null` for one
+ *  that is not there, or that the call may not see, which are told alike. An occurrence that can't be told, since what
+ *  starts them could not all be read, answers `unread`. A page of an office's powers asks it of the uses it lists, and so
+ *  counts those of which no reason was looked for. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export declare const readOfficeActs: Op<
+  { readonly acts: readonly unknown[] },
+  { readonly acts: readonly (ActRead | { readonly unread: true } | null)[] },
+  ArgumentsMalformed | ActsOver,
+  "look"
+>;
+
+/** What is answered to the package that asks: as `ActRead`, and `unseen`, whether a standing statement of the act, or a
+ *  word that a document states none, was left out because the call may not see it. It is told to no caller of an op, and
+ *  a member's own table says what that member sees. It is for whoever prints a figure for outside the team, who so
+ *  learns that a "none stated" doesn't hold for the whole record, and leaves the figure out. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export type ActAsHeld = ActRead & { readonly unseen: boolean };
+
+/** Takes the handle, the call's context, of any class, and acts, up to 5,000, and answers of each, in the order given and
+ *  at once, what the office said and decided, as the call may see it. It doesn't ask whether an act is there: whoever
+ *  asks has it from `heldUses` or `occurrencesFor` of `substrate/obligations`, by the same context. A cell that shows
+ *  any of it rests on the document of each statement it is made of. Read by `substrate/datasets`, for the reason and the
+ *  decision in a frozen table. */
+// canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export declare const saidOfActs: (acts: OfficeActs, ctx: CallContext, of: readonly ActHeld[]) => readonly ActAsHeld[];
+
+// ---- what the assistant proposes ----
+
+/** A statement proposed from a document: the act, what is said of the part, the source's words, their passage, and why
+ *  it is taken for that. That a document states none is never proposed: it is a member's word on what they read. */
+// canon:g666ab — The machine never names an unstated reason
+export type StatementProposal = {
+  readonly act: ActAsked;
+  readonly says: StatedPart;
+  readonly words: string;
+  readonly cites: CitedPassage;
+  readonly why: string;
+};
+
+/** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id, labeled,
+ *  until a member's act decides; it replaces no other, and the same sent twice is held twice. It is judged as
+ *  `stateOfAct` judges a statement, but for whether the same is said already, which its uptake asks. Words that are kept
+ *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`. A `why` that
+ *  a member gives in their own session and that begins with a web address is `text_malformed`; the assistant's own is
+ *  taken. A proposal is in no read above, and counts for nothing: a part of which something is only proposed is
+ *  `not_looked_for`. */
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+export declare const proposeToOfficeActs: Op<
+  Proposed<StatementProposal>,
+  { readonly proposal: WorkProposalId },
+  ArgumentsMalformed | Exclude<StatementRefused, NotAMember | AlreadySaid>,
+  "propose"
+>;
+
+/** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
+ *  whose act or document the call may not see, or whose words are kept from it, is neither listed nor counted. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export declare const openOfficeActsProposals: Op<
+  OpenProposalsAsked,
+  Page<OpenProposal<StatementProposal>>,
+  ArgumentsMalformed | PositionMalformed,
+  "look"
+>;
+
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
+export type ProposalUnknown = "proposal_unknown";
+
+/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and holds the statement as the
+ *  member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it was taken up kept beside
+ *  it. An edit that names another act is `arguments_malformed`: that is another statement. Never routed to the machine.
+ *  Rung: reversible, by `withdrawStatement`. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+export declare const acceptOfficeActsProposal: Op<
+  Acceptance<StatementProposal>,
+  Statement,
+  ArgumentsMalformed | ProposalUnknown | StatementRefused,
+  "authored"
+>;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes nothing
+ *  the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with who set
+ *  it aside, when and why. It doesn't say that the document states nothing: that is `stateNoneOfAct`. A reason that
+ *  begins with a web address is `text_malformed`; any other that isn't taken is `arguments_malformed`. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export declare const setAsideOfficeActsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | TextMalformed | NotAMember | ProposalUnknown,
+  "authored"
+>;
+
+// ---- what changed ----
+
+/** A position in the feed below. Positions only increase, and follow the clock, so that a team's copy put back goes on
+ *  past every position read before; none is shown to anybody. */
+export type StatementPosition = Branded<number, "StatementPosition">;
+
+/** What was done to a statement, or to a member's word that a document states none (`none`), of which act and part, and
+ *  when. One is told as withdrawn too once the document it was read in is expunged or purged, or the file it was read in
+ *  gave way. */
+export type StatementChanged = {
+  readonly position: StatementPosition;
+  readonly at: Instant;
+  readonly statement: StatementId;
+  readonly act: ActHeld;
+  readonly part: ActPart;
+  readonly none: boolean;
+  readonly did: "recorded" | "withdrawn";
+};
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order what was stated and withdrawn; and `next`, the position to read after: the one given where nothing followed.
+ *  What was only proposed is not told. A table frozen before stays as it was frozen, and may say "none stated" of an act
+ *  whose reason was found since: by this whoever keeps one learns so. Internal: it applies no sight, so whoever reads it
+ *  asks `saidOfActs` before anything is shown or counted. */
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export declare const statementsChangedAfter: (
+  acts: OfficeActs,
+  after: StatementPosition | null,
+  limit: number,
+) => { readonly changes: readonly StatementChanged[]; readonly next: StatementPosition | null };
