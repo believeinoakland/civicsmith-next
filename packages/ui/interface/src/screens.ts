@@ -2,6 +2,7 @@
 
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
+import { queue } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import {
   account,
@@ -35,6 +36,8 @@ import { PUBLISHED_SCREENS } from "./published.ts";
 export const SCREENS: readonly AnyScreen[] = [
   ...ENTRY_SCREENS,
   ...PUBLISHED_SCREENS,
+  // `ui/home`
+  queue,
   // `ui/intake`
   add,
   held,

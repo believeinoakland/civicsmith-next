@@ -1,0 +1,22 @@
+{
+  "name": "@civicsmith/ui-home",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/edge-words": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/ui-feed": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

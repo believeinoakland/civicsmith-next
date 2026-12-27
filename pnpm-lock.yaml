@@ -15269,6 +15269,28 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/home:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
+      '@civicsmith/ui-feed':
+        specifier: workspace:*
+        version: link:../feed
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/intake:
     dependencies:
       '@civicsmith/edge-words':
@@ -15377,6 +15399,9 @@ importers:
       '@civicsmith/ui-find':
         specifier: workspace:*
         version: link:../find
+      '@civicsmith/ui-home':
+        specifier: workspace:*
+        version: link:../home
       '@civicsmith/ui-intake':
         specifier: workspace:*
         version: link:../intake
