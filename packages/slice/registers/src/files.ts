@@ -397,7 +397,11 @@ export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: 
         sql`SELECT document FROM ${KEPT_FILE} WHERE register = ${file.register} AND file = ${file.n} AND document IS NOT NULL`,
       )
       .map((kept) => String(kept.document)),
-    toldOf(state, { ...file, from: { ...file.from, sha256: digestTold(state, file) } }, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) }),
+    toldOf(
+      state,
+      { ...file, from: { ...file.from, sha256: digestTold(state, file) } },
+      { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) },
+    ),
   );
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
   file: told.file,
