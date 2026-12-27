@@ -87,27 +87,43 @@ function partsOf(document: CaseDocument, { files }: RuleFiles): StatedParts {
   }
   return read.parts;
 }
+const isMisplaced = (rule: CaseRule): boolean =>
+  !("none" in rule) && listShipped(rule.list.list)?.of !== rule.by.place.profile;
 
 /** What the case states of its rules, and in its members' own words, that isn't so, by files of which none is outdated. */
 // canon:36t8tj — The checks before signing
 // canon:c02xkd — A member's own words never say that an office or an official broke a rule
 export function statedFaults(document: CaseDocument, files: RuleFiles): readonly StatedFault[] {
-  // A list read by another place's calendar and language may not be readable at all, and then nothing would be judged.
-  const misplaced = outcomesOf(document).filter(
-    ({ rule }) => listShipped(rule.list.list)?.of !== rule.by.place.profile,
-  );
-  if (misplaced.length > 0)
-    return misplaced.map(({ at }) => ({
-      check: "determination_overstated",
-      determination: at.determination,
-      rule: at.norm,
-      question: null,
-      material: null,
-      at: null,
-      words: null,
-    }));
-  const parts = partsOf(document, files);
+  // A list named with another place's calendar and language may not be readable by them at all, and what isn't read is
+  // passed over: so it is a fault by itself, and is not what the parts are read by.
+  const misplaced = outcomesOf(document).filter(({ rule }) => isMisplaced(rule));
+  const placed: CaseDocument =
+    misplaced.length === 0
+      ? document
+      : {
+          ...document,
+          determinations: document.determinations.map((one) =>
+            one.rules === undefined ? one : { ...one, rules: one.rules.filter((rule) => !isMisplaced(rule)) },
+          ),
+        };
+  const parts = partsOf(placed, files);
   const [lacking] = parts.lacking;
   if (lacking !== undefined) throw new Error(`publication: what this copy ships can't be read (${lacking.path})`);
-  return checkStated(document, parts);
+  const isOfMisplaced = (fault: StatedFault): boolean =>
+    fault.check === "determination_overstated" &&
+    misplaced.some(({ at }) => at.determination === fault.determination && at.norm === fault.rule);
+  return [
+    ...misplaced.map(
+      ({ at }): StatedFault => ({
+        check: "determination_overstated",
+        determination: at.determination,
+        rule: at.norm,
+        question: null,
+        material: null,
+        at: null,
+        words: null,
+      }),
+    ),
+    ...checkStated(document, parts).filter((one) => !isOfMisplaced(one)),
+  ];
 }

@@ -9,7 +9,7 @@ import { sayHowTheyDiffer } from "@civicsmith/slice-contradiction-acts";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { declareStake } from "@civicsmith/slice-public-read";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { acknowledgeStatement, draftFor } from "@civicsmith/slice-review-copies";
+import { acknowledgeStatement, commentOnDraft, draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { declareTie, discloseTie } from "@civicsmith/substrate-organisations";
@@ -24,6 +24,7 @@ import { conflict } from "@civicsmith/world/slice-contradiction";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
+import { composerOf } from "../../src/composer.ts";
 import type { State } from "../../src/state.ts";
 import { composed, drafted, finding, judged, kept, normOf, wants, worded, written } from "./support.ts";
 import { checksOf, slotsOf, world } from "./world.ts";
@@ -360,7 +361,44 @@ export const Cases = casesObject({
       const accused = [["words_accuse", "title", "violated", "readers", false]];
       assert.deepEqual([told(first.faults), told(last.faults)], [accused, accused]);
       assert.equal(first.ready, false);
+
+      // A copy lists it once, however many words accuse; and those of a comment, which a reader outside isn't shown, are
+      // told inside the team alone.
+      const { comment } = await w.done("bo", commentOnDraft, {
+        ...{ project: TIPS, draft, on: null },
+        text: "The Board violated its charter, and broke the law.",
+      });
+      await written(w, draft, { ...worded(question), title: `${title}, and broke the law`, comments: [comment] });
+      const whole = (await composed(w, draft)).asked.draft;
+      const drawn = value(await composerOf(checksOf(w) as unknown as State).compose(await w.as("ann"), whole));
+      const listed = drawn.missing.filter(({ check }) => check === "words_accuse");
+      assert.deepEqual(
+        listed.map((one) => [one.told, "of" in one]),
+        [
+          ["readers", false],
+          ["members", false],
+        ],
+      );
     },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a prepared case whose words the published record refuses since is void, and not told as held": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const question = await finding(w, [{ document, place: paragraph(0) }]);
+    const draft = await drafted(w, [question], [document]);
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const made = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    await w.pass(SECOND);
+    assert.deepEqual(C.whatMoved(checksOf(w), made, null).causes, []);
+    // As one prepared before a release that knows the word.
+    const text = made.text.replaceAll("The lease of the berth", "How they violated the lease");
+    assert.notEqual(text, made.text);
+    assert.deepEqual(C.whatMoved(checksOf(w), { ...made, text }, null).causes, ["check_fails"]);
+  },
 
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   "a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that":

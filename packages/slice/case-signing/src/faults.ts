@@ -65,7 +65,7 @@ export const unread = (): Fault<NotHeld> => notHeld(UNTOLD);
 /** The docket entry that stands in the way. */
 const entryFacts = (by: RefusalDetail["by"] | null) => [...fact("case", by?.case), ...fact("entry", by?.entry)];
 /** What fails and what is wanted, each once, by its code, with what is told of it; of what the published record would
- *  refuse, its own reason, and after it each docket entry that stands in the way. A check that could not be made found
+ *  refuse, its own reason, and after it each docket entry that stands in the way; of a member's words that accuse, each. A check that could not be made found
  *  nothing to fail, so it is none of these. */
 function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string, readonly RefusalFact[]> {
   const failed = new Map<string, readonly RefusalFact[]>();
@@ -78,7 +78,12 @@ function codesOf({ faults = [], wants = [] }: RecheckDetail): ReadonlyMap<string
       const entry = canonicalJson([one.why, one.by]);
       failed.set(one.why, entries.has(entry) ? before : [...before, ...entryFacts(one.by)]);
       entries.add(entry);
-    } else failed.set(one.check, [{ name: "check", code: one.check, owner: JUDGING }]);
+    } else {
+      const before = failed.get(one.check) ?? [{ name: "check", code: one.check, owner: JUDGING }];
+      const words = "of" in one ? fact("forbidden_word", one.of.words) : [];
+      const isTold = words.some(({ value }) => before.some((told) => told.value === value));
+      failed.set(one.check, isTold ? before : [...before, ...words]);
+    }
   }
   for (const { want } of wants) failed.set(want, [{ name: "want", code: want, owner: CHECKS }]);
   return failed;

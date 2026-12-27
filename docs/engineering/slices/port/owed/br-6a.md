@@ -6,4 +6,4 @@
 
 - `slice/publication` `ruleFiles`, `verifyEdition`, `foreseeEdition`, `RuleFilesOutdated` -> `slice/case-checks`: unit 6b-2. Ask `ruleFiles` as it judges a case and as it asks whether a held one still stands, and give `rule_files_outdated` as `determination_changed`; till then it is told as a part that can't be read.
 - `slice/case-check-forms` `CaseFault` -> `slice/case-preparation`: unit 6b-2. The rows of `CHECKED` for `StatedCheck`, by which a held case is void by the right cause; till then it is `check_fails`.
-- `slice/publication` *, `slice/case-check-forms` *, `slice/review-copies` *, `slice/case-signing` * -> none: a new code of a refusal, shown by its word, and the other items promise what they did.
+- `slice/publication` *, `slice/case-check-forms` *, `slice/review-copies` *, `slice/case-signing` *, `slice/case-checks` `whatMoved` -> none: a new code of a refusal, shown by its word, and the other items promise what they did.

@@ -42,6 +42,8 @@
 - *At signing* `slice/case-signing` stops for good by `rule_files_outdated`, as by `case_malformed`, and a refusal names each of a member's words that accuse (`forbidden_word`).
 - *`MissingCheck`* of `slice/review-copies` has `StatedCheck` too: a copy lists every fault of its draft.
 - `readBefore` that finds an edition it needs not at hand is `edition_stale` as well.
+- *A held case that a later release refuses.* No feed tells that a release knows one more word that accuses. So `whatMoved` of `slice/case-checks` gives `check_fails` for whatever `foreseeEdition` finds of what a case states of rules or in its members' words, and such a case is void and not told as held.
+- *What a finding rests on.* `restingDocuments` names the documents that an outcome stated on a finding was worked out from too, as §1, 1 has them cross: their sources are proposed for monitoring like any other.
 
 Stands in its contract: the paragraph on lists and calendars in the head; `RuleFilesOutdated`, `RuleFiles`, `ruleFiles`; `verifyEdition`, `foreseeEdition`, `CaseChecksFailed`, `filesOwed` and `publishEdition` changed. For the builder:
 
@@ -164,7 +166,7 @@ Whichever of the two lands second merges `main` and runs this package's tests on
     } & { readonly [Place in keyof FaultPlace]: null })
 ```
 
-The places of the others are `null` there, so whoever sorts faults by finding reads on. Of one that is `unmade` every field of `of` is `null` too. `words_accuse` is told to whoever reads a review copy, the rest to the members who have joined.
+The places of the others are `null` there, so whoever sorts faults by finding reads on. Of one that is `unmade` every field of `of` is `null` too. `words_accuse` is told to whoever reads a review copy, but of a comment, a tie or something opened of the thinking, which a reader outside isn't shown, to the members who have joined; so is the rest.
 
 **`Wanted`:** `office_answered` (line 226 to 229) goes, and with it from `chain_incomplete` (line 461).
 

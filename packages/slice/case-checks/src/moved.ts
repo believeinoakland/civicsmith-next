@@ -515,7 +515,8 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     () => foresee({ state, document, reached: pins.materials, statedAs: () => null, signer: by }, of.text, of.isNew),
     null,
   );
-  if (foreseen?.unread != null) looking.move(null, "check_fails");
+  // What it states of its rules or in its members' words may be refused by a later release alone, which no feed tells.
+  if (foreseen?.unread != null || (foreseen?.stated ?? []).length > 0) looking.move(null, "check_fails");
   for (const refused of foreseen?.refused ?? []) {
     const cause = refused.why === undefined ? null : FORESEEN_VOIDS[refused.why];
     if (cause === null) {

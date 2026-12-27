@@ -8,6 +8,7 @@ import { stateRule } from "@civicsmith/slice-case-facts";
 import { readStatedParts } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { caseFileOf, foreseeEdition, nextEdition, ruleFiles, verifyEdition } from "../../contract.ts";
+import { restsOf } from "../../src/contents.ts";
 import {
   ANA_M,
   at,
@@ -187,6 +188,18 @@ export const Cases = casesObject({
         [accusing, "words_accuse", "violated"],
         [{ area: accusing.area }, "words_accuse", "violated"],
       ];
+      // One that is misplaced hides nothing else that is wrong, of the rule beside it or of a member's words.
+      const all = { ...ruled([misplaced, { ...forged, portion: "(b)" }]), area: accusing.area };
+      const every = foreseeEdition(w.publication, writeCaseDocument(caseOf(of, all)), ANA_M);
+      assert.ok(!every.ok && every.code === "case_checks_failed", JSON.stringify(every));
+      assert.deepEqual(
+        (every.faults ?? []).map((one) => [one.check, "rule" in one ? one.rule : undefined]),
+        [
+          ["determination_overstated", 0],
+          ["determination_overstated", 1],
+          ["words_accuse", null],
+        ],
+      );
       for (const [over, check, words] of cases) {
         const told = foreseeEdition(w.publication, writeCaseDocument(caseOf(of, over)), ANA_M);
         assert.ok(!told.ok && told.code === "case_checks_failed", JSON.stringify(told));
@@ -195,6 +208,27 @@ export const Cases = casesObject({
           [[check, words]],
         );
       }
+    },
+
+  // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  "a document that an outcome alone was worked out from is one that its finding rests on, and one left out is none":
+    () => {
+      const document = caseOf(id<"CASE">("CASE-2026-2k7m2p9qa3xtn6bw"));
+      const [first] = document.materials;
+      assert.ok(first !== undefined);
+      const extra = (name: string) => ({ ...first, document: id<string>(name), sha256: sha256(name) });
+      const [looked, leftOut] = [extra("INFO-2026-0008-looked"), extra("INFO-2026-0009-left")];
+      const its = RULE as WithOutcome;
+      const answers = its.answers.map((one, at) =>
+        at === 0 ? { ...one, looks: [{ looked: "x", listed: [], held: [{ of: { document: looked.sha256 } }] }] } : one,
+      ) as unknown as WithOutcome["answers"];
+      const left = [{ question: "q", document: leftOut.sha256 }] as unknown as WithOutcome["leftOut"];
+      const rests = (rule: CaseRule) =>
+        restsOf({ ...document, ...ruled([rule]), materials: [...document.materials, looked, leftOut] })
+          .map((one) => one.document as string)
+          .sort();
+      assert.deepEqual(rests(altered({ answers, leftOut: left })), [...rests(RULE), looked.document].sort());
     },
 
   // canon:4tm890 — Publication cannot be undone, and below it nothing is undone silently

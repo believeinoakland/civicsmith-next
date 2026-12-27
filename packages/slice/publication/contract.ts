@@ -1017,9 +1017,10 @@ export const editionsNaming: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
-/** A document or observation that a finding rests on in the newest edition of a case, where that is not withdrawn: its id,
- *  the capture cited, by the fingerprint the edition states, which is no digest of its bytes where it travels as a copy;
- *  and each such finding with its project, whose owners are told. */
+/** A document or observation that a finding rests on in the newest edition of a case, or that an outcome stated on it was
+ *  worked out from, where that edition is not withdrawn: its id, the capture cited, by the fingerprint the edition
+ *  states, which is no digest of its bytes where it travels as a copy; and each such finding with its project, whose
+ *  owners are told. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
 export type RestingDocument = {
   readonly document: Id<string>;
