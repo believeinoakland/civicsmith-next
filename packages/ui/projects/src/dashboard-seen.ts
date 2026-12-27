@@ -1,9 +1,10 @@
 // What a project's dashboard reads and remembers.
 
 import { type Address, type Ask, each, look, type Reading, refreshed, type ScreenView } from "@civicsmith/ui-shell";
+import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { pageAt, type Turned } from "./parts.ts";
-import { type Beside, EVERY_STATE, MOST, projectOf } from "./project-seen.ts";
+import { type Beside, MOST, projectOf } from "./project-seen.ts";
 
 export type Copies = Beside<Answer<"readQuestion">, Answer<"newerCopiesNoticed">>;
 export type Reads = {
@@ -12,16 +13,20 @@ export type Reads = {
   readonly feed: Answer<"readFeed">;
   readonly held: Answer<"heldCaptures">;
   readonly who: Answer<"participants">;
-  readonly drawn: Answer<"stances">;
   readonly evidence: Answer<"whereEvidenceStands">;
   readonly cases: Answer<"caseReadiness">;
   readonly selection: Answer<"selection">;
   readonly milestones: Answer<"milestones">;
+  readonly court: Answer<"courtNotice">;
+  /** The zone the team reads its days in. */
+  readonly zone: Answer<"teamZone">;
   /** What happened to whom and what the objective is about; nothing where it names nobody. */
   readonly story: Beside<Answer<"readProject">, Answer<"timeline">>;
   /** The question whose citation is being compared with a newer copy, with what is noticed for each of its legs there;
    *  asked only then. */
   readonly copies?: Copies;
+  /** Whom a question being taken up names, once it is known to name somebody. */
+  readonly persons?: Answer<"personsNamed">;
 };
 export type Memory = {
   /** Where the member's feed was turned to. */
@@ -34,8 +39,9 @@ export type Memory = {
   } | null;
   /** Whether the program refused to move the citation unless the member says that the copy is limited to some. */
   readonly isLimited: boolean;
+  readonly naming: Naming;
 };
-export const NOTHING: Memory = { feedOn: [], comparing: null, isLimited: false };
+export const NOTHING: Memory = { feedOn: [], comparing: null, isLimited: false, naming: null };
 export type DashboardView = ScreenView<Reads, Memory>;
 
 /** The legs of a question that rest on one of some documents, each with the place it cites. */
@@ -56,11 +62,14 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     feed: refreshed(look(OPS.readFeed, { order: "usual", class: null, after: pageAt(memory.feedOn), limit: MOST })),
     held: refreshed(look(OPS.heldCaptures, { of: { project }, which: "held", after: null, limit: MOST })),
     who: look(OPS.participants, { project }),
-    drawn: look(OPS.stances, { project, states: EVERY_STATE, after: null, limit: MOST }),
+
     evidence: look(OPS.whereEvidenceStands, whole),
     cases: look(OPS.caseReadiness, whole),
     selection: look(OPS.selection, whole),
     milestones: look(OPS.milestones, whole),
+    court: look(OPS.courtNotice, {}),
+    zone: look(OPS.teamZone, {}),
+    ...askPersons(memory.naming),
     story: each(look(OPS.readProject, { project }), ({ objective }) =>
       objective === null || objective.scope.about.length === 0
         ? []

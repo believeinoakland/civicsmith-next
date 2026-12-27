@@ -96,6 +96,9 @@ test("an administrator who takes no part sees who can find it and who asks to jo
   const whole = shown(readings, { position: "uninvited", sight: "discoverable", me: ADMIN });
   assert.ok(whole.says("screen.project.sight-listed"));
   assert.deepEqual(whole.acts, ["request_to_join"]);
+  const chosen = { selected: { record: "INFO-1" }, by: "dev", at: AT, gone: false };
+  const picked = (position: string) => shown({ selection: beside(page([chosen])) }, { position, me: ADMIN }).acts;
+  assert.ok(picked("joined").includes("change_selection") && !picked("uninvited").includes("change_selection"));
 });
 
 // canon:vabm8t — The rescue needs every owner inactive, never just one
@@ -103,13 +106,13 @@ test("a project is taken on by an administrator once none of its owners is activ
   const owners = [["dev", true]] as const;
   const seen = (all: Reading<never>) => shown({ ...outside, who: all }, { position: "uninvited", me: ADMIN });
   const dead = seen(who(owners, false));
-  assert.ok(dead.says("screen.project.ownerless") && dead.acts.includes("rescue_project"));
+  assert.ok(dead.says("screen.projects.no-owner") && dead.acts.includes("rescue_project"));
   assert.ok(!seen(who(owners)).acts.includes("rescue_project"));
   const unread = seen(beside([{ member: "dev", owner: true, joined: true, leaving: null }]));
-  assert.ok(!unread.says("screen.project.ownerless"));
+  assert.ok(!unread.says("screen.projects.no-owner"));
   // To its own members it is said, and offered to none who doesn't administer.
   const inside = shown({ who: who(owners, false) });
-  assert.ok(inside.says("screen.project.ownerless") && !inside.acts.includes("rescue_project"));
+  assert.ok(inside.says("screen.projects.no-owner") && !inside.acts.includes("rescue_project"));
 });
 
 // ---- its members ----
@@ -132,6 +135,19 @@ test("before a member goes it is said what they hold in confidence, which stops 
   assert.ok(!untold.says("screen.project.leaving-no-confidential"));
   const unread = shown({ who: three, ifGone: refused("member_not_joined") }, { memory: { leaving: "ana" } });
   assert.ok(unread.acts.includes("ask_to_leave"));
+});
+
+// canon:vykhy2 — The last owner may not leave
+test("an owner who stands down is first told that they leave, and what is left; one only invited has nothing to leave", () => {
+  const own = who([["ana", true]]);
+  const before = shown({ who: own }, { position: "owner" });
+  assert.ok(before.says("screen.project.stand-down-weigh") && !before.acts.includes("leave_as_owner"));
+  const left = yes({ onlyOwner: true, accounts: 0, behind: [], confidential: 2 });
+  const weighed = shown({ who: own, ifGone: left }, { position: "owner", memory: { leaving: "ana" } });
+  assert.ok(weighed.acts.includes("leave_as_owner") && weighed.says("screen.project.leaving-confidential"));
+  assert.ok(weighed.says("screen.project.stand-down-leaves"));
+  const invited = beside([{ member: "root", owner: false, joined: false, leaving: null }]);
+  assert.ok(!shown({ who: invited }, { position: "invited", me: ADMIN }).says("screen.project.leave-weigh"));
 });
 
 // canon:r8gy5z — Only an owner removes a participant
@@ -201,6 +217,20 @@ test("closing is an owner's, after what is still open, and a closed project says
   assert.ok(!shown({ work: work(life) }).acts.includes("reopen_project"));
 });
 
+test("a closing that broke off is said, and can be finished by an owner", () => {
+  const life = { is: "closed", as: "abandoned", by: "dev", at: AT, why: null, supersededBy: null, left: null };
+  const cut = shown({ work: work(life) }, { position: "owner" });
+  assert.ok(cut.says("screen.project.closed-unfinished") && cut.acts.includes("close_project"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a history or choices read in part say so, and choices that couldn't be read aren't told as none", () => {
+  const none = refused("not_joined");
+  const unread = shown({ history: yes([]), marks: none, drawn: none, steps: yes(page([])) });
+  assert.ok(unread.says("screen.project.history-marks-unread") && unread.says("screen.project.choices-unread"));
+  assert.ok(!unread.says("screen.project.milestone-needs-question"));
+});
+
 test("a closing that both keep is told once in the project's history", () => {
   const own = {
     is: "closed",
@@ -239,15 +269,19 @@ test("a claim stands as recalled with whether anyone looked, and only its author
 // canon:jkcfra — How regrade and rerun work
 test("a finding that parts from ours only by the lens says so, and by an axis that can't be told is undetermined", () => {
   const of = { imported: "IMP-1", edition: 1 };
+  const unmoved = {
+    ...{ lists: "this_text", withdrawn: null, listed: null, newer: null, unverified: null },
+    ...{ taken: null, laterMissing: null, readAt: AT },
+  };
   const rerun = { rerun: "RERUN-1", project: PROJECT, of, by: "ana", at: AT, ended: null };
   const graded = { state: "graded", letter: "B", sourceWithheld: false };
   const strength = { capture: graded, connection: graded, testimony: { state: "unrated", letter: null } };
-  const says = (beyond: unknown) => {
+  const says = (beyond: unknown, publisher: object = {}) => {
     const pair = { question: "INQ-1", claim: "Ours.", own: strength, by: "ana", at: AT, parts: ["connection"] };
     const finding = { finding: { finding: "F-1" }, claim: "Theirs.", published: strength, underOwnLens: strength };
     const compared = {
       ...{ rerun, next: null, lenses: { onlySource: [], onlyOwn: [], both: [] } },
-      publisher: { withdrawn: null, listed: null, newer: null, unverified: null },
+      publisher: { ...unmoved, ...publisher },
       items: [{ ...finding, made: [], paired: [{ ...pair, partsBeyondLens: beyond }] }],
     };
     const memory = { comparing: { rerun: "RERUN-1", on: [] } };
@@ -256,4 +290,8 @@ test("a finding that parts from ours only by the lens says so, and by an axis th
   assert.ok(says([])("screen.project.rerun-lens"));
   assert.ok(says(["connection"])("screen.project.rerun-beyond"));
   assert.ok(says("undetermined")("screen.project.rerun-parts-untold"));
+  // What a publisher's pages only list isn't told as done, and a docket nobody read isn't told as unchanged.
+  const listed = says([], { listed: { entry: 2, reason: "r" }, readAt: null });
+  assert.ok(listed("screen.project.rerun-listed") && !listed("screen.project.rerun-withdrawn"));
+  assert.ok(listed("screen.project.rerun-unread"));
 });

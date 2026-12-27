@@ -5410,9 +5410,7 @@ export const SCREEN_WORDS = {
   "screen.projects.asking-unread": { en: "because some of the requests to join your projects couldn't be read" },
   "screen.projects.asks-to-join": { en: "asks to join" },
   "screen.projects.card": { en: "A project: one problem your team works on. It opens on a page of its own." },
-  "screen.projects.column-members": { en: "Members" },
   "screen.projects.column-members-means": { en: "Who has joined the project, by the first letters of their handles." },
-  "screen.projects.column-project": { en: "Project" },
   "screen.projects.column-stage": { en: "Stage" },
   "screen.projects.column-stage-means": {
     en: "How far the project has come. It is worked out from its questions and what it has published, and nobody sets it by hand.",
@@ -5431,6 +5429,14 @@ export const SCREEN_WORDS = {
   "screen.projects.listed-means": {
     en: "Projects you are not in that their owners let every member find. You can ask to join, and take your request back while it waits.",
   },
+  "screen.projects.listed-more-such": {
+    en: "More of them have those words than are shown here. Add a word to find the one you mean.",
+  },
+  "screen.projects.listed-none-so-far": {
+    en: "None of the projects looked through so far has those words in its name. Go on to the next page.",
+  },
+  "screen.projects.listed-none-such": { en: "None of these projects has those words in its name." },
+  "screen.projects.listed-whole": { en: "You see all of it. Its owners decide who joins." },
   "screen.projects.may-not-start": {
     en: "Your team's administrators choose who may start projects. If you have a problem to bring, ask one of them.",
   },
@@ -5451,7 +5457,7 @@ export const SCREEN_WORDS = {
     en: "Each project is one problem your team wants to get to the bottom of. These are the ones you can see.",
   },
   "screen.projects.search": { en: "Search projects" },
-  "screen.projects.search-means": { en: "Lists the projects you are in whose names hold the words you typed." },
+  "screen.projects.search-means": { en: "Lists the projects you can see whose names hold the words you typed." },
   "screen.projects.show": { en: "Show only" },
   "screen.projects.show-every": { en: "All you are in" },
   "screen.projects.show-owned": { en: "Those you own" },
@@ -5502,6 +5508,7 @@ export const SCREEN_WORDS = {
   "screen.themes.search": { en: "Search themes" },
   "screen.themes.search-means": { en: "Lists the themes whose name or test holds the words you typed." },
   "screen.themes.take-out": { en: "Take it out" },
+  "screen.themes.taken-out-unshown": { en: "What was taken out of this theme, and why, isn't shown here." },
   "screen.themes.test-help": {
     en: "What a document or a passage must meet to be placed in it, in one sentence that a member who didn't write it could apply.",
   },
@@ -5515,6 +5522,9 @@ export const SCREEN_WORDS = {
     en: "Shows how the passage reads in the newer copy, for you to take that copy or keep the one cited.",
   },
   "screen.project-dashboard.compare-there": { en: "Nothing can be moved here. Open the question to see to it there." },
+  "screen.project-dashboard.compare-unread": {
+    en: "Whether a newer copy changes some of what the question rests on couldn't be read just now.",
+  },
   "screen.project-dashboard.comparing": { en: "Comparing…" },
   "screen.project-dashboard.concluded": { en: "Concluded by this project: {count}" },
   "screen.project-dashboard.days-near": { en: "of our own dates near" },
@@ -5523,9 +5533,15 @@ export const SCREEN_WORDS = {
   "screen.project-dashboard.due": { en: "Due" },
   "screen.project-dashboard.from-projects": { en: "Something your team did in a project" },
   "screen.project-dashboard.glance": { en: "This project at a glance" },
+  "screen.project-dashboard.glance-more": {
+    en: "There is more of something than can be counted here. The project's page lists it.",
+  },
   "screen.project-dashboard.glance-unread": { en: "Some of this couldn't be read just now." },
   "screen.project-dashboard.look-again": { en: "to look at again" },
   "screen.project-dashboard.machine": { en: "Machine work" },
+  "screen.project-dashboard.move-nobodys": { en: "Nobody's yet: anyone who sees it can take it" },
+  "screen.project-dashboard.move-shared": { en: "Yours or another's: whoever sees to it first" },
+  "screen.project-dashboard.move-yours": { en: "Your move" },
   "screen.project-dashboard.next": { en: "Next for you here" },
   "screen.project-dashboard.next-means": {
     en: "What waits for you in this project, in order. The first is the one to take now.",
@@ -5534,6 +5550,8 @@ export const SCREEN_WORDS = {
   "screen.project-dashboard.next-none-so-far": {
     en: "Nothing here waits for you in this project. There is more in your queue to look through.",
   },
+  "screen.project-dashboard.next-put-off": { en: "Put off by you, and waiting in your queue: {count}" },
+  "screen.project-dashboard.next-quieted": { en: "What you chose not to be told of stays out of this." },
   "screen.project-dashboard.next-unread": { en: "Some of what may wait for you couldn't be read just now." },
   "screen.project-dashboard.next-untold": {
     en: "Whether something waits for you can't be told just now, because some of it couldn't be read.",
@@ -5541,6 +5559,12 @@ export const SCREEN_WORDS = {
   "screen.project-dashboard.open-timeline": { en: "Open the timeline" },
   "screen.project-dashboard.photos": { en: "Vouch for the photos you brought in: {count}" },
   "screen.project-dashboard.photos-alone": { en: "The others have to be vouched for one at a time." },
+  "screen.project-dashboard.photos-each": { en: "Each of these has to be looked at by itself, on its own page:" },
+  "screen.project-dashboard.photos-least": { en: "Vouch for the photos you brought in: {count} or more" },
+  "screen.project-dashboard.pressing-part": {
+    en: "More may press than is counted here: some of it can't be told, is withheld from you, or didn't fit.",
+  },
+  "screen.project-dashboard.pressing-unread": { en: "Some of what can't wait couldn't be read just now." },
   "screen.project-dashboard.published": { en: "Published: {count}" },
   "screen.project-dashboard.purpose": {
     en: "One project at a glance: what waits for you, how it stands and who works on it.",
@@ -5551,14 +5575,15 @@ export const SCREEN_WORDS = {
   "screen.project-dashboard.story-means": {
     en: "What happened to those this project is about, above the line, and what your team did, below it.",
   },
-  "screen.project-dashboard.story-says": { en: "Only the newest are here, and only those whose day is settled." },
+  "screen.project-dashboard.story-says": {
+    en: "Only the newest are here. What went on over several days, or on a day the record doesn't give, is on the timeline alone.",
+  },
   "screen.project-dashboard.story-unread": { en: "Some of what happened couldn't be read just now." },
   "screen.project-dashboard.stuck": { en: "of our own dates stuck" },
   "screen.project-dashboard.title": { en: "A project's dashboard" },
   "screen.project-dashboard.to-project": { en: "Open the project" },
   "screen.project-dashboard.who": { en: "Who works on it" },
   "screen.objective.a-flow": { en: "A progression: steps that are to follow one another" },
-  "screen.objective.about": { en: "What it is about" },
   "screen.objective.about-look": { en: "Words in a name to look for" },
   "screen.objective.about-none": { en: "It names nobody and nothing it is about." },
   "screen.objective.about-off": { en: "Take off" },
@@ -5581,6 +5606,7 @@ export const SCREEN_WORDS = {
   "screen.objective.amount-min": { en: "At least" },
   "screen.objective.amount-only": { en: "Count only those that come to an amount" },
   "screen.objective.and-more": { en: "and more" },
+  "screen.objective.another-members": { en: "Another member's own" },
   "screen.objective.any-kind": { en: "Of any kind" },
   "screen.objective.any-letter": { en: "any letter" },
   "screen.objective.aspiration": { en: "What is to be achieved" },
@@ -5596,6 +5622,9 @@ export const SCREEN_WORDS = {
   "screen.objective.aspirations-means": {
     en: "What your team, this project and you want to bring about in the long run. They say what work goes first.",
   },
+  "screen.objective.basis-hide": { en: "Hide what it was worked out from" },
+  "screen.objective.basis-means": { en: "Lists the documents and records behind it." },
+  "screen.objective.basis-show": { en: "Show what it was worked out from" },
   "screen.objective.bounds": { en: "Its limits" },
   "screen.objective.bounds-help": {
     en: "What belongs to it and what doesn't, and by what your team will know that it is over.",
@@ -5684,7 +5713,6 @@ export const SCREEN_WORDS = {
   "screen.objective.need-add": { en: "Add this to what success takes" },
   "screen.objective.need-evidence": { en: "That a question's evidence is strong enough" },
   "screen.objective.need-flow": { en: "That records are complete" },
-  "screen.objective.need-out": { en: "Take it out" },
   "screen.objective.needs-question": { en: "This project has no question yet. Ask one on the project's page first." },
   "screen.objective.never-typed": { en: "This is worked out anew each time you open it. Nobody types it in." },
   "screen.objective.none-exists": { en: "an office answered that there is no such record, on" },
@@ -5694,6 +5722,7 @@ export const SCREEN_WORDS = {
   "screen.objective.open-steps": { en: "Open its steps" },
   "screen.objective.ordered-differently": { en: "they put different questions first" },
   "screen.objective.other-check": { en: "A check" },
+  "screen.objective.other-entry": { en: "Another entry of the record" },
   "screen.objective.out-of": { en: "out of" },
   "screen.objective.proposals": { en: "Proposals to decide" },
   "screen.objective.proposals-means": {
@@ -5784,6 +5813,9 @@ export const SCREEN_WORDS = {
   "screen.project.asked-here": {
     en: "Asked here, and not drawn on yet. Draw on a question to have the project work on it.",
   },
+  "screen.project.asked-here-unread": {
+    en: "Whether something asked here isn't drawn on yet couldn't be read just now.",
+  },
   "screen.project.asked-to-leave": { en: "Asked to leave" },
   "screen.project.aspiration-own": { en: "This project's own" },
   "screen.project.aspiration-teams": { en: "Your whole team's" },
@@ -5846,6 +5878,8 @@ export const SCREEN_WORDS = {
     en: "This project has published no case. Drafts are shown to those who have joined it.",
   },
   "screen.project.changed-since-closed": { en: "Something in this project was changed after it was closed." },
+  "screen.project.choices-part": { en: "There may be more to choose from than is listed here." },
+  "screen.project.choices-unread": { en: "Some of what you could choose from couldn't be read just now." },
   "screen.project.claim": { en: "Keep something to look for" },
   "screen.project.claim-found": { en: "Found:" },
   "screen.project.claim-from": { en: "What it is quoted from" },
@@ -5874,6 +5908,7 @@ export const SCREEN_WORDS = {
   "screen.project.close-by-none": { en: "I name none" },
   "screen.project.close-fetches": { en: "Something is still looked at or fetched for it." },
   "screen.project.close-fetches-untold": { en: "because what is still fetched for it couldn't be read" },
+  "screen.project.close-finish": { en: "Finish closing it" },
   "screen.project.close-it": { en: "Close this project with this reason" },
   "screen.project.close-means": {
     en: "Ends the project now, whether or not its work has gone quiet. An owner chooses to, and says why.",
@@ -5893,6 +5928,12 @@ export const SCREEN_WORDS = {
   "screen.project.closed-on": { en: "Closed on" },
   "screen.project.closed-resolved": { en: "Closed · resolved" },
   "screen.project.closed-superseded": { en: "Closed · another project took its place" },
+  "screen.project.closed-unfinished": {
+    en: "It was closed without keeping what was still missing. An owner can finish closing it, which keeps that.",
+  },
+  "screen.project.closed-watched": {
+    en: "The closing wasn't finished: the sources of its work are still set to be watched. An owner can finish it, which ends that.",
+  },
   "screen.project.closing-is": { en: "Only its owners close a project, saying why. They can open it again." },
   "screen.project.counsel": { en: "A matter of your lawyer's" },
   "screen.project.counsel-is": {
@@ -5905,6 +5946,7 @@ export const SCREEN_WORDS = {
   "screen.project.counsel-lifted": { en: "No longer a counsel matter" },
   "screen.project.counsel-mark": { en: "Mark it as a counsel matter" },
   "screen.project.counsel-marked": { en: "Marked as a counsel matter" },
+  "screen.project.cut-against-by": { en: "What cuts against it: {count}" },
   "screen.project.decided-by": { en: "Decided by" },
   "screen.project.depart": { en: "Depart from it" },
   "screen.project.departed": { en: "This project departs from it" },
@@ -5931,7 +5973,11 @@ export const SCREEN_WORDS = {
   "screen.project.handle-help": { en: "The name they go by here. Begin to type it, and those it may be are offered." },
   "screen.project.hide-it": { en: "Hide this project" },
   "screen.project.history": { en: "What was done with this project" },
+  "screen.project.history-marks-unread": {
+    en: "because when it was marked as a counsel matter, and what kinds of work it declared, couldn't be read",
+  },
   "screen.project.history-none": { en: "Nothing yet." },
+  "screen.project.history-part": { en: "It was closed and opened again more often than is listed here." },
   "screen.project.history-unread": { en: "because when it was closed and opened again couldn't be read" },
   "screen.project.hold-again": { en: "Hold to it again" },
   "screen.project.interview": { en: "Tell the project what happened" },
@@ -5982,9 +6028,7 @@ export const SCREEN_WORDS = {
   "screen.project.lens-none": {
     en: "No manifest was in force: neither your team nor this project has declared a bias.",
   },
-  "screen.project.lens-own": { en: "This project's own" },
   "screen.project.lens-statements": { en: "Statements in force: {count}" },
-  "screen.project.lens-teams": { en: "Your whole team's" },
   "screen.project.list-it": { en: "Let every member find this project" },
   "screen.project.look-again": { en: "Look again" },
   "screen.project.look-again-is": {
@@ -6027,6 +6071,7 @@ export const SCREEN_WORDS = {
   "screen.project.moved-withheld": {
     en: "Part of what changed is withheld from you, so a member who can see it has to look.",
   },
+  "screen.project.names-persons": { en: "This names people who hold no public role. Tick each one you mean to name." },
   "screen.project.need-counts": { en: "{meeting} of {matched} hold what is asked. It takes {share} in every 100." },
   "screen.project.need-flow": { en: "Something that has to be held whole" },
   "screen.project.need-untold": { en: "How {count} of them stand can't be told." },
@@ -6034,7 +6079,6 @@ export const SCREEN_WORDS = {
   "screen.project.no-objective": { en: "This project hasn't said yet what it is to establish." },
   "screen.project.not-active": { en: "Not active now" },
   "screen.project.not-watched": { en: "Nobody has asked for the sources of this project's work to be watched." },
-  "screen.project.objective": { en: "Objective" },
   "screen.project.objective-means": {
     en: "What this project is to establish, what the record must hold for that, and how far it has come. It is worked out from the record, and nobody reports it.",
   },
@@ -6046,7 +6090,6 @@ export const SCREEN_WORDS = {
   },
   "screen.project.own-date": { en: "The project's own date" },
   "screen.project.owner-since": { en: "Owner since" },
-  "screen.project.ownerless": { en: "No active owner" },
   "screen.project.ownerless-says": {
     en: "Everybody who owns this project is inactive, so nobody can invite, remove or close. An administrator can give it one more owner. Nothing else about it changes.",
   },
@@ -6074,6 +6117,7 @@ export const SCREEN_WORDS = {
   "screen.project.recalled": { en: "What members recall" },
   "screen.project.recalled-is": { en: "It shows where to look. It is never evidence and never published." },
   "screen.project.recalled-none": { en: "Nobody has told the project anything yet." },
+  "screen.project.record-what-you-saw": { en: "Record it as what you saw" },
   "screen.project.remind": { en: "Remind me of it" },
   "screen.project.remind-day": { en: "The day to remind you" },
   "screen.project.remind-needed": { en: "Choose the day first." },
@@ -6101,7 +6145,6 @@ export const SCREEN_WORDS = {
   "screen.project.report-not": { en: "Write none" },
   "screen.project.report-not-means": { en: "Closes this. Nothing is kept." },
   "screen.project.report-nothing": { en: "The record shows nothing new to report." },
-  "screen.project.report-of": { en: "What it is about" },
   "screen.project.report-rested": { en: "It rests on:" },
   "screen.project.report-rests": { en: "What your report rests on" },
   "screen.project.report-since": { en: "Since the last report, of" },
@@ -6126,7 +6169,16 @@ export const SCREEN_WORDS = {
   "screen.project.rerun-limit": {
     en: "Reading their case through another bias reuses the evidence and reasoning they published. It doesn't check them.",
   },
+  "screen.project.rerun-listed": {
+    en: "That team's pages say that it withdrew this edition. Its docket doesn't show here that it did.",
+  },
   "screen.project.rerun-newer": { en: "That team has published a newer edition since." },
+  "screen.project.rerun-newer-back": {
+    en: "That team published a newer edition, and has taken back the entry on its docket that said so.",
+  },
+  "screen.project.rerun-newer-listed": {
+    en: "That team's pages list a newer edition. Neither its docket nor the edition itself has shown so here.",
+  },
   "screen.project.rerun-no-strength": { en: "not given" },
   "screen.project.rerun-of": { en: "Another team's case, edition {number}" },
   "screen.project.rerun-only-ours": { en: "Declared by this project alone" },
@@ -6137,11 +6189,16 @@ export const SCREEN_WORDS = {
   "screen.project.rerun-published": { en: "as that team published it" },
   "screen.project.rerun-same": { en: "The two are equally strong." },
   "screen.project.rerun-same-lens": { en: "The two teams declare the same bias." },
+  "screen.project.rerun-taken": {
+    en: "That team removed a document from this edition. What it concludes wasn't changed, though what is left may no longer support it. Rely on a later edition if there is one.",
+  },
   "screen.project.rerun-unconcluded": { en: "This project hasn't concluded on it." },
   "screen.project.rerun-under-ours": { en: "read through this project's bias" },
   "screen.project.rerun-unpair": { en: "It doesn't answer the same claim" },
+  "screen.project.rerun-unread": {
+    en: "Could not read the publisher's docket. Whether anything changed since isn't known.",
+  },
   "screen.project.rerun-which": { en: "This project's question that answers the same claim" },
-  "screen.project.rerun-which-needed": { en: "Choose the question first." },
   "screen.project.rerun-withdrawn": { en: "That team has withdrawn this edition." },
   "screen.project.reruns": { en: "Another team's work, done again here" },
   "screen.project.reruns-means": {
@@ -6149,6 +6206,9 @@ export const SCREEN_WORDS = {
   },
   "screen.project.rests-on-unseen": { en: "Something it rests on is withheld from you." },
   "screen.project.rests-on-withheld": { en: "It rests on a source that a published case withholds." },
+  "screen.project.saw-yourself": {
+    en: "Did you see or hear any of this yourself? Then it can be evidence, as your own word.",
+  },
   "screen.project.select": { en: "Choose something for this project" },
   "screen.project.select-it": { en: "Choose it" },
   "screen.project.select-says": { en: "The project's members see what was chosen. Nobody outside it is told." },
@@ -6161,11 +6221,11 @@ export const SCREEN_WORDS = {
   "screen.project.share-none": { en: "You have written no notes yet." },
   "screen.project.share-which": { en: "The note to share" },
   "screen.project.short-on": { en: "Short on" },
-  "screen.project.sight": { en: "Who can find it" },
   "screen.project.sight-hidden": { en: "Hidden" },
   "screen.project.sight-listed": { en: "Listed for every member" },
   "screen.project.since": { en: "What its published cases have met since" },
   "screen.project.since-edition": { en: "Edition {number}" },
+  "screen.project.since-maybe-said": { en: "An entry on its docket, or the edition itself, may say this already." },
   "screen.project.since-means": {
     en: "Something found after a case was signed, which the case doesn't say. The signed edition stays as it is: an entry on its public docket or a later edition can say it.",
   },
@@ -6208,8 +6268,15 @@ export const SCREEN_WORDS = {
   "screen.project.stake-save": { en: "Save this project's stake" },
   "screen.project.stake-team": { en: "Your team says, on everything it sends or publishes:" },
   "screen.project.stake-team-none": { en: "Your team states nothing at stake." },
-  "screen.project.stake-was-none": { en: "None" },
   "screen.project.stand-down": { en: "Stand down as owner" },
+  "screen.project.stand-down-leaves": {
+    en: "Standing down takes you out of the project too, at once. An owner can invite you again.",
+    protected: true,
+  },
+  "screen.project.stand-down-weigh": { en: "Stand down as owner…" },
+  "screen.project.stand-down-weigh-means": {
+    en: "Shows what the project would be left with, and then lets you stand down and leave it.",
+  },
   "screen.project.standards": { en: "Standards" },
   "screen.project.stands-no-longer": { en: "It stands no longer." },
   "screen.project.start-from": { en: "Start a project from this one" },
@@ -6226,9 +6293,14 @@ export const SCREEN_WORDS = {
   "screen.project.suggested-means": {
     en: "The assistant raised these. None is the project's until a member takes it up.",
   },
+  "screen.project.supported-by": { en: "What supports it: {count}" },
   "screen.project.take-off": { en: "Take it off the milestone" },
   "screen.project.take-off-whole": { en: "Take the milestone off" },
   "screen.project.take-up": { en: "Take up this question" },
+  "screen.project.take-up-shows": {
+    en: "This question is held in this project. Taking it up shows it to your whole team for good, which is done on its own page, unless nobody but you has ever been in this project.",
+    protected: true,
+  },
   "screen.project.taken-back": { en: "Taken back by {member}" },
   "screen.project.taken-off-by": { en: "Taken off by {member}" },
   "screen.project.testimony-beside": { en: "testimony beside" },

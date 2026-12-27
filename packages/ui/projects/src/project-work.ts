@@ -179,7 +179,7 @@ const objectiveIn = (view: ProjectView, { objective, condition, progress }: Work
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 export const objective = (view: ProjectView): View =>
   section(
-    "screen.project.objective",
+    "screen.objective.title",
     state(view.readings.work, (work) => objectiveIn(view, work)),
     { means: "screen.project.objective-means" },
   );
@@ -195,7 +195,7 @@ const OTHERS: Readonly<Record<string, { readonly kind: string; readonly words: P
 /** Something the record holds, by its name: a document and a subject by what was asked of them (`each`), a question by its
  *  words, a step by its work, and anything else by what it is. */
 export function recordNamed(
-  view: ProjectView,
+  view: Parameters<typeof waited>[0],
   each: readonly Reading<Answer<"heldDocument"> | Answer<"labelsOf">>[],
   id: string,
 ): View {
@@ -236,13 +236,15 @@ function selectedRows(
       end: layout(
         "acts",
         id.startsWith("INFO-") && !gone ? openIt(from("document", project, id)) : null,
-        act(OPS.changeSelection, {
-          key: `out-${key}`,
-          label: "screen.themes.take-out",
-          tone: "quiet",
-          reason: "none",
-          args: () => ({ project, add: [], remove: [selected], why: null }),
-        }),
+        isIn(view)
+          ? act(OPS.changeSelection, {
+              key: `out-${key}`,
+              label: "screen.themes.take-out",
+              tone: "quiet",
+              reason: "none",
+              args: () => ({ project, add: [], remove: [selected], why: null }),
+            })
+          : null,
       ),
     });
   });

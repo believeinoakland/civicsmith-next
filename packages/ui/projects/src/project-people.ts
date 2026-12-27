@@ -27,7 +27,20 @@ import {
 } from "@civicsmith/ui-shell";
 import { askingToJoin, lastOf, requested, requestRow, withdrawing } from "./joining.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byAndWhen, documentAmong, joined, line, orNull, REMARK_MAX, sentences, space } from "./parts.ts";
+import { isActive, isOwnerless } from "./owners.ts";
+import {
+  asked,
+  byAndWhen,
+  courtBefore,
+  courtBeforeAny,
+  documentAmong,
+  joined,
+  line,
+  orNull,
+  REMARK_MAX,
+  sentences,
+  space,
+} from "./parts.ts";
 import { remarkShown, removingWords } from "./project-removing.ts";
 import { isIn, isOwner, type ProjectView, positionOf, projectOf } from "./project-seen.ts";
 
@@ -41,21 +54,9 @@ const comment = (name: string, label: "screen.project.why-optional" | "screen.pr
 const historyOf = ({ readings: { history } }: ProjectView) =>
   history.is === "read" ? [...history.value].reverse() : [];
 
-/** Whether an owner is still an active member; `null` where that isn't known. */
-const isActive = ({ readings: { who } }: ProjectView, member: string): boolean | null => {
-  const facts = who.is === "read" ? who.value.each : [];
-  const own = facts.flatMap((one) => (one.is === "read" ? [one.value] : [])).find((one) => one.member === member);
-  return own?.active ?? null;
-};
-/** Whether it is known that no owner is active, each having been looked up. */
-// canon:vabm8t — The rescue needs every owner inactive, never just one
-const isOwnerless = (view: ProjectView): boolean => {
-  const { who } = view.readings;
-  return (
-    who.is === "read" &&
-    who.value.given.filter(({ owner }) => owner).every(({ member }) => isActive(view, member) === false)
-  );
-};
+/** What an act of this page also does the first time a member writes in one of its kind, and the words above it. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+const court = ({ readings }: ProjectView, op: { readonly name: string }) => courtBefore(readings.court, op.name);
 
 /** A member's handle, with those it may be as it is typed. */
 function handleField({ memory, readings, remember }: ProjectView, name: string): View {
@@ -103,32 +104,47 @@ const ifGone = (view: ProjectView, member: string): View =>
     ),
   );
 
-/** The step before a member leaves or is removed: what that would mean, and then the act. */
-function leaving(view: ProjectView, { member }: Who, isSelf: boolean): View {
+/** The act by which a member goes: an owner stands down and is out at once, another asks its owners, and one who is
+ *  removed goes by an owner's act. */
+// canon:vykhy2 — The last owner may not leave
+function going(view: ProjectView, { member, owner }: Who, isSelf: boolean): View {
   const project = projectOf(view.address);
+  const then = () => view.remember({ leaving: null });
+  if (!isSelf)
+    return act(OPS.removeParticipant, {
+      on: project,
+      key: member,
+      label: "screen.project.remove-member",
+      reason: "none",
+      args: ({ typed }) => ({ project, member, comment: orNull(typed(`remove-${member}`)) }),
+      ...court(view, OPS.removeParticipant).after,
+      then,
+    });
+  return owner
+    ? act(OPS.leaveAsOwner, { on: project, label: "screen.project.stand-down", args: () => ({ project }), then })
+    : act(OPS.askToLeave, {
+        on: project,
+        label: "screen.project.leave",
+        reason: "asked",
+        args: ({ reason }) => ({ project, comment: reason }),
+        ...court(view, OPS.askToLeave).after,
+        then,
+      });
+}
+
+/** The step before a member leaves or is removed: what that would mean, and then the act. */
+function leaving(view: ProjectView, one: Who, isSelf: boolean): View {
+  const { member, owner } = one;
   const done = () => view.remember({ leaving: null });
   return together(
     ifGone(view, member),
+    isSelf && owner ? layout("note", said("screen.project.stand-down-leaves")) : null,
     form(
       isSelf ? null : comment(`remove-${member}`, "screen.project.why-remove"),
+      isSelf && owner ? null : court(view, isSelf ? OPS.askToLeave : OPS.removeParticipant).note,
       layout(
         "acts",
-        isSelf
-          ? act(OPS.askToLeave, {
-              on: project,
-              label: "screen.project.leave",
-              reason: "asked",
-              args: ({ reason }) => ({ project, comment: reason }),
-              then: done,
-            })
-          : act(OPS.removeParticipant, {
-              on: project,
-              key: member,
-              label: "screen.project.remove-member",
-              reason: "none",
-              args: ({ typed }) => ({ project, member, comment: orNull(typed(`remove-${member}`)) }),
-              then: done,
-            }),
+        going(view, one, isSelf),
         press({
           key: `stay-${member}`,
           label: "screen.project.leave-not",
@@ -157,6 +173,7 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
       reason: "asked",
       tone: "quiet",
       args: ({ reason }) => ({ project, member, reason }),
+      ...court(view, OPS.voteOwnerRemoval).after,
       then: ({ written: standing }) => remember({ owners: { member, standing } }),
     });
   return layout(
@@ -168,6 +185,7 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
           label: "screen.project.make-owner",
           reason: "asked",
           args: ({ reason }) => ({ project, member, reason }),
+          ...court(view, OPS.agreeOwner).after,
           then: ({ written: standing }) => remember({ owners: { member, standing } }),
         })
       : null,
@@ -183,22 +201,15 @@ function aboutThem(view: ProjectView, { member, owner, joined: isJoined, leaving
   );
 }
 
-/** What the reader may do about themself. */
-function aboutYou(view: ProjectView, { member, owner, leaving: asks }: Who): View | null {
-  const project = projectOf(view.address);
-  if (owner)
-    return act(OPS.leaveAsOwner, {
-      on: project,
-      label: "screen.project.stand-down",
-      tone: "quiet",
-      args: () => ({ project }),
-    });
-  return asks !== null || view.memory.leaving === member
+/** What the reader may do about themself: go, once what the project would be left with stood before them. Whoever hasn't
+ *  joined has nothing to leave. */
+function aboutYou(view: ProjectView, { member, owner, joined: isJoined, leaving: asks }: Who): View | null {
+  return !isJoined || asks !== null || view.memory.leaving === member
     ? null
     : press({
         key: "weigh-own",
-        label: "screen.project.leave-weigh",
-        means: "screen.project.leave-weigh-means",
+        label: owner ? "screen.project.stand-down-weigh" : "screen.project.leave-weigh",
+        means: owner ? "screen.project.stand-down-weigh-means" : "screen.project.leave-weigh-means",
         tone: "quiet",
         does: () => view.remember({ leaving: member }),
       });
@@ -209,12 +220,14 @@ const uninviting = (view: ProjectView, { member }: Who): View => {
   const project = projectOf(view.address);
   return form(
     comment(`remove-${member}`, "screen.project.why-remove"),
+    court(view, OPS.removeParticipant).note,
     act(OPS.removeParticipant, {
       on: project,
       key: member,
       label: "screen.project.uninvite",
       reason: "none",
       args: ({ typed }) => ({ project, member, comment: orNull(typed(`remove-${member}`)) }),
+      ...court(view, OPS.removeParticipant).after,
       then: () => view.remember({ leaving: null }),
     }),
   );
@@ -232,7 +245,8 @@ function ownerSince(view: ProjectView, { member, owner }: Who): View | null {
 function memberRow(view: ProjectView, one: Who): View {
   const { member, owner, joined: isJoined, leaving: asks } = one;
   const isSelf = member === view.me?.member;
-  const weighs = view.memory.leaving === member;
+  const weighs = view.memory.leaving === member && !(isSelf && !isJoined);
+  const { who } = view.readings;
   return row({
     key: member,
     mark: withIcon("subject"),
@@ -242,7 +256,9 @@ function memberRow(view: ProjectView, one: Who): View {
       isSelf ? said("screen.project.you") : null,
     ),
     beneath: line(
-      owner && isActive(view, member) === false ? tag("screen.project.not-active", { as: "attention" }) : null,
+      owner && who.is === "read" && isActive(who.value, member) === false
+        ? tag("screen.project.not-active", { as: "attention" })
+        : null,
       ownerSince(view, one),
       asks === null ? null : together(said("screen.project.asked-to-leave"), space, moment(asks.at)),
     ),
@@ -309,10 +325,15 @@ function requests(view: ProjectView): View | null {
       ? null
       : subsection(
           "screen.project.requests",
+          isOwner(view) ? court(view, OPS.answerRequest).note : null,
           layout(
             "sheet",
             ...open.map((one) =>
-              requestRow(project, one, { isOwner: isOwner(view), beside: removingWords(view, one.words) }),
+              requestRow(project, one, {
+                isOwner: isOwner(view),
+                beside: removingWords(view, one.words),
+                court: view.readings.court,
+              }),
             ),
           ),
         ),
@@ -368,7 +389,7 @@ function comingIn(view: ProjectView): View | null {
   return layout(
     "stack",
     last === undefined ? null : requested(last, last.state),
-    last?.state === "open" ? withdrawing(project) : askingToJoin(project),
+    last?.state === "open" ? withdrawing(project) : askingToJoin(project, view.readings.court),
   );
 }
 
@@ -376,15 +397,18 @@ function comingIn(view: ProjectView): View | null {
  *  part in. */
 // canon:wpe044 — An administrator may add one owner when every owner is inactive
 function takingOn(view: ProjectView): View | null {
-  if (!isOwnerless(view)) return null;
+  const { who } = view.readings;
+  if (who.is !== "read" || !isOwnerless(who.value)) return null;
   const project = projectOf(view.address);
   const own = view.me?.member;
+  const before = court(view, OPS.rescueProject);
   return section(
-    "screen.project.ownerless",
+    "screen.projects.no-owner",
     together(
       layout("note", said("screen.project.ownerless-says")),
       view.me?.administrator && own !== undefined
         ? together(
+            before.note,
             layout(
               "acts",
               act(OPS.rescueProject, {
@@ -394,6 +418,7 @@ function takingOn(view: ProjectView): View | null {
                 tone: "primary",
                 reason: "asked",
                 args: ({ reason }) => ({ project, member: own, reason }),
+                ...before.after,
               }),
             ),
             fold(
@@ -409,6 +434,7 @@ function takingOn(view: ProjectView): View | null {
                     const member = typed("give").trim();
                     return member === "" ? { missing: "screen.project.member-needed" } : { project, member, reason };
                   },
+                  ...before.after,
                 }),
               ),
             ),
@@ -425,6 +451,7 @@ export const members = (view: ProjectView): View =>
     section(
       "screen.project.members",
       together(
+        isOwner(view) ? courtBeforeAny(view.readings.court, OPS.agreeOwner.name, OPS.voteOwnerRemoval.name) : null,
         state(view.readings.who, ({ given }) =>
           layout(
             "sheet",
@@ -460,8 +487,9 @@ export function whoCanFind(view: ProjectView): View | null {
   const project = projectOf(view.address);
   const { sight } = standing.value;
   const to = sight === "hidden" ? "discoverable" : "hidden";
+  const before = court(view, OPS.setProjectSight);
   return subsection(
-    "screen.project.sight",
+    "screen.projects.sight",
     said(codeWord("authority", sight)),
     layout("small", said("screen.projects.hidden-is-not-secret")),
     state(history, () => {
@@ -483,11 +511,13 @@ export function whoCanFind(view: ProjectView): View | null {
     isOwner(view)
       ? form(
           comment("sight-why", "screen.project.why-optional"),
+          before.note,
           act(OPS.setProjectSight, {
             on: project,
             label: to === "hidden" ? "screen.project.hide-it" : "screen.project.list-it",
             reason: "none",
             args: ({ typed }) => ({ project, sight: to, reason: orNull(typed("sight-why")) }),
+            ...before.after,
           }),
         )
       : null,
@@ -558,11 +588,13 @@ export function outside(view: ProjectView): View {
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export const counsel = (view: ProjectView): View => {
   const project = projectOf(view.address);
+  const before = court(view, OPS.setCounselMatter);
   return subsection(
     "screen.project.counsel",
     state(view.readings.marks, ({ counselMatter: is }) =>
       together(
         layout("small", said(is ? "screen.project.counsel-is" : "screen.project.counsel-is-not")),
+        isIn(view) ? before.note : null,
         isIn(view)
           ? layout(
               "acts",
@@ -571,6 +603,7 @@ export const counsel = (view: ProjectView): View => {
                 label: is ? "screen.project.counsel-lift" : "screen.project.counsel-mark",
                 tone: "quiet",
                 args: ({ reason }) => ({ project, counselMatter: !is, reason }),
+                ...before.after,
               }),
             )
           : null,

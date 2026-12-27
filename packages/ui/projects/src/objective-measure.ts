@@ -32,10 +32,10 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./looking.ts";
-import { meant, nowNaming, personsNamed } from "./naming.ts";
+import { nowNaming, whomIn } from "./naming.ts";
 import { removingText } from "./objective-removing.ts";
 import { needStands, progressSaid } from "./objective-said.ts";
-import { flowNamed, foundIn, labelsIn, type ObjectiveView, personsIn, someWithheld } from "./objective-seen.ts";
+import { flowNamed, foundIn, labelsIn, type ObjectiveView, someWithheld } from "./objective-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import {
   asked,
@@ -77,19 +77,20 @@ function scopeSaid(view: ObjectiveView, { scope: { about, from, to } }: Objectiv
     : line(about.length === 0 ? null : joined(about.map((id) => subjectAmong(names, id))), days);
 }
 
+/** The form in which the objective is written, among those that may name somebody. */
+const OBJECTIVE = "objective";
+
 /** Whom and what it is about, as the member changes that: each to be taken off, and others to be looked for. */
 function aboutWhom(view: ObjectiveView, held: readonly string[], statement: string): View {
   const { memory, readings, remember } = view;
   const now = memory.about ?? held;
   const names = labelsIn(readings.named);
+  const typed = memory.naming?.of === OBJECTIVE ? memory.naming.each.statement : undefined;
   const change = (about: readonly string[]): void =>
-    remember({
-      about,
-      naming: nowNaming(memory.naming, "objective", "statement", memory.naming?.each.statement ?? statement),
-    });
+    remember({ about, naming: { of: OBJECTIVE, each: { statement: typed ?? statement }, about } });
   return layout(
     "stack",
-    strong(said("screen.objective.about")),
+    strong(said("screen.projects.name")),
     now.length === 0
       ? layout("small", said("screen.objective.about-none"))
       : layout(
@@ -131,7 +132,7 @@ function aboutWhom(view: ObjectiveView, held: readonly string[], statement: stri
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 function stating(view: ObjectiveView, { objective, last }: Work): View {
   const { memory, readings, remember } = view;
-  const before = courtBefore(readings.court, OPS.stateObjective.name);
+  const [before, whom] = [courtBefore(readings.court, OPS.stateObjective.name), whomIn(view, OBJECTIVE)];
   const statement = objective?.statement.words ?? "";
   const held = objective?.scope.about ?? [];
   const days = (name: "from" | "to", label: Phrase): View => {
@@ -149,9 +150,10 @@ function stating(view: ObjectiveView, { objective, last }: Work): View {
         takes: "lines",
         ownWords: true,
         ...(statement !== "" && { starts: statement }),
-        paused: (words) => remember({ naming: nowNaming(memory.naming, "objective", "statement", words) }),
+        paused: (words) =>
+          remember({ naming: nowNaming(memory.naming, OBJECTIVE, "statement", words, memory.about ?? held) }),
       }),
-      personsNamed(memory.naming, "objective", personsIn(view)),
+      whom.shown,
       aboutWhom(view, held, statement),
       days("from", "screen.objective.from"),
       days("to", "screen.objective.to"),
@@ -176,11 +178,12 @@ function stating(view: ObjectiveView, { objective, last }: Work): View {
                     to: orNull(given.typed("objective-to")),
                   },
                   reason: objective === null ? null : given.reason,
-                  acknowledged: memory.naming?.of === "objective" ? meant("objective", personsIn(view), given) : [],
+                  acknowledged: whom.meant(given),
                   was: last.objective,
                 };
           },
           ...before.after,
+          ...whom.onRefused,
           then: () => remember({ naming: null, about: null, looking: null }),
         }),
       ),
@@ -220,7 +223,7 @@ function earlier(view: ObjectiveView): View {
                           ? said("screen.objective.measure-taken-away")
                           : list(one.condition.needs.map((need) => needSaid(view, need))),
                     beneath: line(
-                      said(one.was === "objective" ? "screen.project.objective" : MEASURE),
+                      said(one.was === "objective" ? "screen.objective.title" : MEASURE),
                       byAndWhen({ by, at }),
                     ),
                     says: together(
@@ -324,6 +327,9 @@ export function needSaid(view: ObjectiveView, need: Need): View {
 type NeedGiven = Taken<"setCondition">["needs"][number];
 const bare = ({ key: _key, ...need }: Asked): NeedGiven => need as NeedGiven;
 
+/** The acts on the measure of success, among the forms that may name somebody: every need is judged anew by each. */
+const SUCCESS = "success";
+
 /** Writing the condition anew: every need it is to have, each as the record holds it but for the one added or taken out. */
 // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
 function writing(
@@ -336,7 +342,7 @@ function writing(
     readonly needs: (given: Given) => readonly NeedGiven[] | Missing;
   },
 ): View {
-  const before = courtBefore(view.readings.court, OPS.setCondition.name);
+  const [before, whom] = [courtBefore(view.readings.court, OPS.setCondition.name), whomIn(view, SUCCESS)];
   return act(OPS.setCondition, {
     key: given.key,
     label: given.label,
@@ -349,12 +355,13 @@ function writing(
             project: projectOf(view.address),
             needs,
             reason: typed.reason,
-            acknowledged: [],
+            acknowledged: whom.meant(typed),
             was: work.last.condition,
           };
     },
     ...before.after,
-    then: () => view.remember({ flow: null, looking: null }),
+    ...whom.onRefused,
+    then: () => view.remember({ flow: null, looking: null, naming: null }),
   });
 }
 
@@ -374,16 +381,17 @@ const letterMenu = (name: string, label: Phrase, all: readonly string[]): View =
 /** That the evidence on a question is as strong as is said. */
 function askingEvidence(view: ObjectiveView, work: Work, held: readonly NeedGiven[]): View {
   const { drawn } = view.readings;
-  return state(drawn, ({ items }) => {
+  return state(drawn, ({ items, next }) => {
     const all = items.filter(({ state: how, questionState }) => how !== "left" && questionState !== "dismissed");
     return all.length === 0
-      ? layout("note", said("screen.objective.needs-question"))
+      ? layout("note", said(next === null ? "screen.objective.needs-question" : "screen.project.choices-part"))
       : form(
           menu(
             "need-question",
             "screen.objective.which-question",
             all.map(({ question }) => ({ value: String(question), words: questionKnown(view, question) })),
           ),
+          next === null ? null : layout("small", said("screen.project.choices-part")),
           letterMenu("need-capture", "screen.objective.capture-letter", LETTERS),
           letterMenu("need-connection", "screen.objective.connection-letter", CONNECTIONS),
           layout("small", said("screen.objective.letters-say")),
@@ -569,10 +577,11 @@ export const success = (view: ObjectiveView): View | null =>
                   key: `need-${need.key}`,
                   mark: withIcon("accepted"),
                   words: needSaid(view, need),
-                  end: isIn(view)
+                  // Beneath the need, since what the act asks and why it was refused take the width.
+                  says: isIn(view)
                     ? writing(view, work, {
                         key: `out-${need.key}`,
-                        label: "screen.objective.need-out",
+                        label: "screen.themes.take-out",
                         quiet: true,
                         needs: () => needs.filter(({ key }) => key !== need.key).map(bare),
                       })
@@ -586,6 +595,8 @@ export const success = (view: ObjectiveView): View | null =>
         needs.length > 0 ? someWithheld(condition?.withheld === true) : null,
         // What a court can reach is told once above the acts that write the measure, of which there is one a need.
         isIn(view) ? courtBefore(view.readings.court, OPS.setCondition.name).note : null,
+        // So is whoever a need follows and holds no public role: every need is judged by each of those acts.
+        isIn(view) ? whomIn(view, SUCCESS).shown : null,
         isIn(view) ? measuring(view, work, needs.map(bare)) : null,
       ),
       { means: "screen.objective.success-means" },

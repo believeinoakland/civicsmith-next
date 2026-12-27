@@ -12,10 +12,19 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { type Looking, lookedFor } from "./looking.ts";
-import { type Naming, wordsNaming } from "./naming.ts";
+import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, pageAt, type Turned } from "./parts.ts";
-import { type Beside, EVERY_STATE, MOST, type Memory as OfProject, PAGE, projectOf } from "./project-seen.ts";
+import {
+  type Beside,
+  EVERY_STATE,
+  MOST,
+  type Named,
+  namesOf,
+  type Memory as OfProject,
+  PAGE,
+  projectOf,
+} from "./project-seen.ts";
 
 type Labels = Answer<"labelsOf">;
 
@@ -45,6 +54,10 @@ export type Reads = {
   readonly words?: Answer<"aspirationWords">;
   readonly persons?: Answer<"personsNamed">;
   readonly found?: Answer<"search">;
+  /** The reader's own projects, by which they take part in one whose aspiration meets another's; and what a proposal
+   *  was worked out from. */
+  readonly own?: Answer<"ownProjects">;
+  readonly resting?: Beside<Answer<"projectStanding">, Named>;
 };
 export type Memory = {
   readonly naming: Naming;
@@ -64,6 +77,8 @@ export type Memory = {
   readonly pursuitOn: Turned;
   readonly wordsOn: Turned | null;
   readonly goalsOn: Turned;
+  /** The proposal whose basis is shown, and what that is. */
+  readonly resting: { readonly finding: string; readonly ids: readonly string[] } | null;
   /** The act whose words are being removed, and on what ground. */
   readonly removing: string | null;
   readonly ground: OfProject["ground"];
@@ -82,6 +97,7 @@ export const NOTHING: Memory = {
   pursuitOn: [],
   wordsOn: null,
   goalsOn: [],
+  resting: null,
   removing: null,
   ground: null,
 };
@@ -105,7 +121,7 @@ const asksNoticed = (
 
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
-  const [found, naming] = [lookedFor(memory.looking), wordsNaming(memory.naming)];
+  const found = lookedFor(memory.looking);
   const work = look(OPS.readProject, { project });
   const needs = ({ condition }: Answer<"readProject">) =>
     (condition?.needs ?? []).flatMap((need) => (need.needs === "flow" ? [need] : []));
@@ -163,17 +179,15 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       memory.wordsOn !== null && {
         words: look(OPS.aspirationWords, { of: memory.open, after: pageAt(memory.wordsOn), limit: PAGE }),
       }),
-    ...(naming !== null && {
-      persons: look(OPS.personsNamed, {
-        text: naming,
-        subjects: (memory.about ?? []).map((entity) => ({ entity })),
-      }),
-    }),
+    ...askPersons(memory.naming),
     ...(found !== null && { found }),
+    ...(memory.open !== null && !isGoal(memory.open) && { own: look(OPS.ownProjects, {}) }),
+    ...(memory.resting !== null && {
+      resting: each(look(OPS.projectStanding, { project }), () => namesOf(memory.resting?.ids ?? [])),
+    }),
   };
 }
 
-export const personsIn = ({ readings }: ObjectiveView): Reading<Answer<"personsNamed">> => asked(readings.persons);
 export const foundIn = ({ readings }: ObjectiveView): Reading<Answer<"search">> => asked(readings.found);
 
 /** The labels that came beside an answer, none while they are waited for. */

@@ -11,6 +11,7 @@ import {
   form,
   itemClass,
   layout,
+  loading,
   moment,
   type NextStep,
   nextSteps,
@@ -24,10 +25,11 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { type DashboardView, legsOn, valueOf } from "./dashboard-seen.ts";
+import { type DashboardView, isUnread, legsOn, valueOf } from "./dashboard-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asked, documentAmong, joined, line, placeOf, space, turning } from "./parts.ts";
+import { asked, courtBefore, courtBeforeAny, documentAmong, joined, line, placeOf, space, turning } from "./parts.ts";
 import { from, openIt, projectOf } from "./project-seen.ts";
+import { takingUp } from "./taking-up.ts";
 
 type Item = Answer<"readFeed">["items"][number];
 
@@ -43,18 +45,37 @@ export const photosOf = (view: DashboardView): readonly HeldCapture[] =>
       [by, onBehalfOf].includes(view.me.member as typeof by),
   );
 
-/** Vouching for them: those that may go together, in the member's words that they are alike; any other alone. */
+/** Vouching for them: those that may go together, in the member's words that they are alike. Any other is looked at first,
+ *  as it says of itself on its own page, and nothing vouches for it from here. */
 // canon:1h6m8e — Release a captured document: vouch for it
 // canon:jxh2ye — Documents alike in trustworthiness may be released as a batch, each with its own release
-function vouching(all: readonly HeldCapture[]): NextStep {
-  const batch = all.filter(({ notInABatch }) => notInABatch.length === 0);
-  const now = batch.length === 0 ? all.slice(0, 1) : batch;
+function vouching(view: DashboardView, all: readonly HeldCapture[], isPart: boolean): NextStep {
+  const now = all.filter(({ notInABatch }) => notInABatch.length === 0);
   const documents = now.map(({ held }) => String(held.document));
   const each = all.map(({ held }) => ({ is: "read" as const, value: held }));
   const isMany = documents.length > 1;
+  const words = said({
+    key: isPart ? "screen.project-dashboard.photos-least" : "screen.project-dashboard.photos",
+    values: { count: all.length },
+  });
+  const [first] = all;
+  if (documents.length === 0 && first !== undefined)
+    return {
+      words: together(
+        words,
+        layout(
+          "small",
+          said("screen.project-dashboard.photos-each"),
+          space,
+          joined(all.map(({ held }) => documentAmong(each, held.document))),
+        ),
+      ),
+      act: openIt(from("document", projectOf(view.address), first.held.document)),
+    };
+  const before = courtBefore(view.readings.court, OPS.releaseDocuments.name);
   return {
     words: together(
-      said({ key: "screen.project-dashboard.photos", values: { count: all.length } }),
+      words,
       layout(
         "small",
         said("screen.held.look-first"),
@@ -62,6 +83,7 @@ function vouching(all: readonly HeldCapture[]): NextStep {
         joined(now.map(({ held }) => documentAmong(each, held.document))),
       ),
       now.length === all.length ? null : layout("small", said("screen.project-dashboard.photos-alone")),
+      before.note,
     ),
     act: form(
       isMany
@@ -84,6 +106,7 @@ function vouching(all: readonly HeldCapture[]): NextStep {
             ? { missing: "screen.intake.alike-needed" }
             : { documents: documents.map((document) => ({ document, seen: null })), reason, alike };
         },
+        ...before.after,
       }),
     ),
   };
@@ -114,9 +137,11 @@ function choosing(view: DashboardView): View {
       return read?.is === "read" ? read.value.map((copy) => ({ ...leg, ...copy, cited: leg.document })) : [];
     });
     if (each.some(({ is }) => is === "waiting")) return layout("small", said("screen.project-dashboard.comparing"));
-    if (all.length === 0) return layout("small", said("screen.project-dashboard.compare-there"));
+    const unread = each.some(isUnread) ? layout("small", said("screen.project-dashboard.compare-unread")) : null;
+    if (all.length === 0) return unread ?? layout("small", said("screen.project-dashboard.compare-there"));
     return layout(
       "stack",
+      unread,
       ...all.map(({ leg, cited, address, document, survives }) => {
         const key = `${leg}-${document}`;
         const isFound = survives !== null && ["A", "B", "C"].includes(survives.grade);
@@ -193,9 +218,9 @@ function comparing(view: DashboardView, item: Item, question: string): View {
 
 // ---- an item of the feed ----
 
-/** Whether an item bears on the project, and the member hasn't put it off. */
-export const isHere = (project: string, { homes, snoozed }: Item): boolean =>
-  snoozed === null && homes.cases.some(({ kind, id }) => kind === "project" && id === project);
+/** Whether an item bears on the project. */
+const isHere = (project: string, { homes }: Item): boolean =>
+  homes.cases.some(({ kind, id }) => kind === "project" && id === project);
 
 /** Where an item is seen to when it isn't here: what it is about, opened from this project; else the project itself. */
 function whereOf(project: string, { subject: { kind, id } }: Item): string {
@@ -223,6 +248,7 @@ function actsOf(view: DashboardView, project: string, item: Item): View | null {
     return typeof given === "string" ? given : null;
   };
   const [asks, who] = [named("member"), named("who")];
+  const after = (op: { readonly name: string }) => courtBefore(view.readings.court, op.name).after;
   if (leads(OPS.answerRequest) && asks !== null)
     return together(
       ...(["grant", "decline"] as const).map((answer) =>
@@ -232,22 +258,32 @@ function actsOf(view: DashboardView, project: string, item: Item): View | null {
           label: codeWord("authority", answer),
           ...(answer === "decline" && { tone: "quiet" as const }),
           args: () => ({ project, member: asks, answer, comment: null }),
+          // No word is written with an answer here, so the notice waits for the page where one is.
         }),
       ),
     );
   if (leads(OPS.agreeOwner) && who !== null && summary.code === "owner_proposed")
-    return act(OPS.agreeOwner, { on: project, key, args: ({ reason }) => ({ project, member: who, reason }) });
-  if (leads(OPS.voteOwnerRemoval) && who !== null && summary.code === "owner_removal")
-    return act(OPS.voteOwnerRemoval, { on: project, key, args: ({ reason }) => ({ project, member: who, reason }) });
-  if (leads(OPS.takeUpQuestion) && subject.kind === "question")
-    return act(OPS.takeUpQuestion, {
-      key,
-      label: "screen.project.take-up",
-      args: () => ({ question: subject.id, words: null, acknowledged: [] }),
+    return act(OPS.agreeOwner, {
+      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...after(OPS.agreeOwner),
     });
+  if (leads(OPS.voteOwnerRemoval) && who !== null && summary.code === "owner_removal")
+    return act(OPS.voteOwnerRemoval, {
+      ...{ on: project, key, args: ({ reason }) => ({ project, member: who, reason }) },
+      ...after(OPS.voteOwnerRemoval),
+    });
+  if (leads(OPS.takeUpQuestion) && subject.kind === "question") return takingUp(view, subject.id);
   if (leads(OPS.keepCited) && subject.kind === "question") return comparing(view, item, subject.id);
   return null;
 }
+
+/** Whose move an item is: a to-do's, since nothing else asks for one. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+const MOVE = {
+  mine: "screen.project-dashboard.move-yours",
+  shared: "screen.project-dashboard.move-shared",
+  nobody_yet: "screen.project-dashboard.move-nobodys",
+} as const;
 
 /** What an item says, in its kind's words; that something is the assistant's or a check's stands with it. */
 function wordsOf(item: Item): View {
@@ -271,6 +307,7 @@ function wordsOf(item: Item): View {
               space,
               "day" in deadline ? day(deadline.day) : moment(deadline.at),
             ),
+        item.whose === null ? null : said(MOVE[item.whose]),
         item.machineWork ? said("screen.project-dashboard.machine") : null,
       ),
     ),
@@ -297,29 +334,53 @@ export function next(view: DashboardView): View {
   const { memory, readings, remember } = view;
   const project = projectOf(view.address);
   const photos = photosOf(view);
+  const { held } = readings;
+  const isFirst = memory.feedOn.length === 0;
   return section(
     "screen.project-dashboard.next",
     state(readings.feed, (feed) => {
+      const here = feed.items.filter((item) => isHere(project, item));
+      const now = here.filter(({ snoozed }) => snoozed === null);
       const steps = [
-        ...(photos.length === 0 || memory.feedOn.length > 0 ? [] : [vouching(photos)]),
-        ...feed.items.filter((item) => isHere(project, item)).map((item) => stepOf(view, project, item)),
-      ].map((step, at) => ({ ...step, now: at === 0 && memory.feedOn.length === 0 }));
-      const isWhole = Object.values(feed.classes).every((how) => how === "read" || how === "more");
-      const isUntold = !isWhole || readings.held.is === "refused" || readings.held.is === "unreached";
+        ...(photos.length === 0 || !isFirst
+          ? []
+          : [vouching(view, photos, held.is === "read" && held.value.next !== null)]),
+        ...now.map((item) => stepOf(view, project, item)),
+      ].map((step, at) => ({ ...step, now: at === 0 && isFirst }));
+      const how = Object.values(feed.classes);
+      // A class with more of it reads on at the next page; with no such page, what the rest holds isn't known.
+      const isUntold =
+        how.some((one) => one !== "read" && one !== "more") ||
+        (feed.next === null && how.some((one) => one === "more")) ||
+        isUnread(held);
+      const isPart = feed.next !== null || !isFirst || (held.is === "read" && held.value.next !== null);
+      const putOff = here.length - now.length;
+      const leads = [OPS.agreeOwner.name, OPS.voteOwnerRemoval.name].filter((name) =>
+        now.some(({ door }) => Array.isArray(door) && door.some(({ op }) => op.name === name)),
+      );
       return together(
+        courtBeforeAny(readings.court, ...leads),
         steps.length > 0
           ? nextSteps(steps)
-          : layout(
-              "note",
-              said(
-                isUntold
-                  ? "screen.project-dashboard.next-untold"
-                  : feed.next === null
-                    ? "screen.project-dashboard.next-none"
-                    : "screen.project-dashboard.next-none-so-far",
-              ),
-            ),
+          : held.is === "waiting"
+            ? layout("note", loading)
+            : isUntold || isPart || putOff === 0
+              ? layout(
+                  "note",
+                  said(
+                    isUntold
+                      ? "screen.project-dashboard.next-untold"
+                      : isPart
+                        ? "screen.project-dashboard.next-none-so-far"
+                        : "screen.project-dashboard.next-none",
+                  ),
+                )
+              : null,
         steps.length > 0 && isUntold ? layout("small", said("screen.project-dashboard.next-unread")) : null,
+        putOff === 0
+          ? null
+          : layout("small", said({ key: "screen.project-dashboard.next-put-off", values: { count: putOff } })),
+        feed.quieted > 0 ? layout("small", said("screen.project-dashboard.next-quieted")) : null,
         turning("feed", memory.feedOn, feed.next, (feedOn) => remember({ feedOn })),
       );
     }),

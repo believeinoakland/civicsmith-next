@@ -29,7 +29,17 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { courtBefore, documentAmong, line, orNull, sentences, turning, wordsOf } from "./parts.ts";
+import {
+  choicesOf,
+  courtBefore,
+  courtBeforeAny,
+  documentAmong,
+  line,
+  orNull,
+  sentences,
+  turning,
+  wordsOf,
+} from "./parts.ts";
 import { from, isIn, openIt, type ProjectView, projectOf, questionKnown } from "./project-seen.ts";
 
 // ---- milestones ----
@@ -38,10 +48,15 @@ type Waited = { readonly question: string } | { readonly step: string };
 const idOf = (one: Waited): string => String("question" in one ? one.question : one.step);
 
 /** What a milestone waits for, by its words: a question or a step. */
-export function waited(view: ProjectView, one: Waited): View {
+export function waited(
+  view: Parameters<typeof questionKnown>[0] & {
+    readonly readings: { readonly steps?: ProjectView["readings"]["steps"] };
+  },
+  one: Waited,
+): View {
   if ("question" in one) return questionKnown(view, one.question);
   const { steps } = view.readings;
-  const step = steps.is === "read" ? steps.value.items.find((each) => each.step === one.step) : undefined;
+  const step = steps?.is === "read" ? steps.value.items.find((each) => each.step === one.step) : undefined;
   return step === undefined
     ? said("screen.project.a-step")
     : step.work.words === null
@@ -80,7 +95,12 @@ function setting(view: ProjectView, one: Milestone | null): View {
   const name = one === null ? "new" : one.milestone;
   const before = courtBefore(view.readings.court, OPS.setMilestone.name);
   const choices = offered(view, one);
-  if (choices.length === 0) return layout("note", said("screen.project.milestone-needs-question"));
+  const { drawn, steps } = view.readings;
+  const read = choicesOf(
+    [drawn, drawn.is === "read" && drawn.value.next !== null],
+    [steps, steps.is === "read" && steps.value.next !== null],
+  );
+  if (choices.length === 0) return read.instead ?? layout("note", said("screen.project.milestone-needs-question"));
   const held = one?.waitsFor.map(idOf) ?? [];
   return form(
     field({
@@ -105,6 +125,7 @@ function setting(view: ProjectView, one: Milestone | null): View {
       choices: "plain",
       held,
     }),
+    read.beside,
     before.note,
     layout(
       "acts",
@@ -200,6 +221,7 @@ function milestoneRow(view: ProjectView, one: Milestone): View {
         reason,
         was: one.act,
       }),
+      ...courtBefore(view.readings.court, OPS.takeOffMilestone.name).after,
     });
   return row({
     key: milestone,
@@ -264,6 +286,9 @@ export const milestones = (view: ProjectView): View =>
     together(
       state(view.readings.milestones, ({ items, next, withheld }) =>
         together(
+          isIn(view) && items.some(({ stands }) => stands !== "taken_off")
+            ? courtBeforeAny(view.readings.court, OPS.takeOffMilestone.name)
+            : null,
           items.length === 0
             ? layout("note", said("screen.project.milestones-none"))
             : layout("sheet", ...items.map((one) => milestoneRow(view, one))),
@@ -305,6 +330,9 @@ export function flags(view: ProjectView): View | null {
     "screen.project.moved",
     state(read, ({ given: { items, next, withheld }, each }) =>
       together(
+        isIn(view) && items.some((flag) => !flag.withheld)
+          ? courtBeforeAny(view.readings.court, OPS.lookedAtFlag.name)
+          : null,
         layout(
           "sheet",
           ...items.map((flag) =>
@@ -337,6 +365,7 @@ export function flags(view: ProjectView): View | null {
                           note: { words: reason, drafted: null },
                           seen: flag.stamp,
                         }),
+                        ...courtBefore(view.readings.court, OPS.lookedAtFlag.name).after,
                       })
                     : null,
               ),
@@ -373,6 +402,7 @@ export const watching = (view: ProjectView): View =>
           reason: "asked",
           ...(!on && { tone: "quiet" as const }),
           args: ({ reason }) => ({ project, watched: on, reason }),
+          ...courtBefore(view.readings.court, OPS.watchWork.name).after,
         });
       const isNew = watched?.sources.some((one) => "why" in one && one.why === "not_yet") ?? false;
       return together(
@@ -410,6 +440,7 @@ export const watching = (view: ProjectView): View =>
                 ),
               ),
             ),
+        mayAct ? courtBeforeAny(view.readings.court, OPS.watchWork.name) : null,
         mayAct
           ? layout("acts", watched === null || isNew ? set(true) : null, watched === null ? null : set(false))
           : null,

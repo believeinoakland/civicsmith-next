@@ -24,7 +24,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byAndWhen, joined, line, sentences, space, turning } from "./parts.ts";
+import { asked, byAndWhen, choicesOf, joined, line, sentences, space, turning } from "./parts.ts";
 import { isIn, type ProjectView, questionKnown } from "./project-seen.ts";
 
 type Compared = Answer<"readRerun">;
@@ -69,6 +69,7 @@ function parting({ parts, partsBeyondLens }: Pair): View {
 function pairs(view: ProjectView, rerun: string, isLive: boolean, { finding, paired }: Finding): View {
   const { drawn } = view.readings;
   const [ref, name] = [String(finding.finding), `pair-${finding.finding}`];
+  const read = choicesOf([drawn, drawn.is === "read" && drawn.value.next !== null]);
   const others =
     drawn.is === "read"
       ? drawn.value.items.filter(
@@ -94,7 +95,9 @@ function pairs(view: ProjectView, rerun: string, isLive: boolean, { finding, pai
       ),
     ),
     !isLive || others.length === 0
-      ? null
+      ? isLive
+        ? read.instead
+        : null
       : form(
           field({
             name,
@@ -104,13 +107,14 @@ function pairs(view: ProjectView, rerun: string, isLive: boolean, { finding, pai
             },
             choices: "menu",
           }),
+          read.beside,
           act(OPS.pairFinding, {
             key: ref,
             label: "screen.project.rerun-pair",
             args: ({ chosen }) => {
               const question = chosen(name);
               return question === null
-                ? { missing: "screen.project.rerun-which-needed" }
+                ? { missing: "screen.objective.question-needed" }
                 : { rerun, finding: ref, question, paired: true };
             },
           }),
@@ -125,18 +129,42 @@ const statements = (
 ) =>
   all.length === 0 ? null : together(layout("small", strong(said(title))), list(all.map(({ text }) => written(text))));
 
+/** How the edition stands with its publisher, as far as its pages were read here. What was verified is told as so, and
+ *  what those pages only list as their word; and where nobody read their docket whole, nothing seen says nothing. */
+// canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
+// canon:8ghvb1 — Undetermined is a first-class answer
+function publisherSaid({
+  lists,
+  newer,
+  unverified,
+  withdrawn,
+  listed,
+  taken,
+  laterMissing,
+  readAt,
+}: Compared["publisher"]): View {
+  const note = (words: Parameters<typeof said>[0]): View => layout("note", said(words));
+  return together(
+    withdrawn !== null ? note("screen.project.rerun-withdrawn") : null,
+    withdrawn === null && listed !== null ? note("screen.project.rerun-listed") : null,
+    lists === "another_text" || lists === "no_such_edition" ? note(codeWord("import-keeping", lists)) : null,
+    newer !== null
+      ? note(newer.takenBack === null ? "screen.project.rerun-newer" : "screen.project.rerun-newer-back")
+      : null,
+    newer === null && unverified !== null ? note("screen.project.rerun-newer-listed") : null,
+    taken !== null ? note("screen.project.rerun-taken") : null,
+    laterMissing !== null ? note(codeWord("import-keeping", laterMissing.numbers)) : null,
+    readAt === null ? note("screen.project.rerun-unread") : null,
+  );
+}
+
 /** The original and this project's work, finding by finding, after how the two lenses differ. */
 // canon:hdsv5x — Regrade a case under another lens, or rerun another team's work
 function beside(view: ProjectView, { items, next, lenses, rerun, publisher }: Compared): View {
   const isLive = rerun.ended === null && isIn(view);
   const on = view.memory.comparing?.on ?? [];
   return together(
-    publisher.withdrawn === null && publisher.listed === null
-      ? null
-      : layout("note", said("screen.project.rerun-withdrawn")),
-    publisher.newer === null && publisher.unverified === null
-      ? null
-      : layout("note", said("screen.project.rerun-newer")),
+    publisherSaid(publisher),
     typeof lenses === "string"
       ? undetermined(said("screen.project.rerun-lens-untold"))
       : lenses.onlySource.length === 0 && lenses.onlyOwn.length === 0

@@ -37,13 +37,16 @@ import {
 } from "@civicsmith/ui-shell";
 import { askingToJoin, lastOf, requested, requestRow, withdrawing } from "./joining.ts";
 import { type Answer, OPS } from "./ops.ts";
+import { askWho, isOwnerless, type WhoWith } from "./owners.ts";
 import {
   AT,
   courtBefore,
+  courtBeforeAny,
   joined,
   line,
   pageAt,
   projectNamed,
+  questionsIn,
   sentences,
   space,
   type Turned,
@@ -54,18 +57,17 @@ import { stageBars } from "./stage.ts";
 
 type Standing = Answer<"ownProjects">[number];
 type Work = Answer<"readProject">;
-type Who = Answer<"participants">;
 type Requests = Answer<"joinRequests">;
 type Given<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 
 type Reads = {
   /** The member's own, with what is read of each of those shown: its work and who takes part, in that order. */
-  readonly mine: Given<Answer<"ownProjects">, Work | Who>;
+  readonly mine: Given<Answer<"ownProjects">, Work | WhoWith>;
   /** The same, with the requests to join each one they own. */
   readonly asking: Given<Answer<"ownProjects">, Requests>;
   /** The listed ones they are not in, with the member's own requests to those they ever asked to join, and then, for
-   *  whoever sees every listed project whole, who takes part in each. */
-  readonly listed: Given<Answer<"directory">, Requests | Who>;
+   *  whoever sees every listed project whole, the work of each and who takes part in it. */
+  readonly listed: Given<Answer<"directory">, Requests | Work | WhoWith>;
   readonly themes: Answer<"themes">;
   readonly court: Answer<"courtNotice">;
 };
@@ -81,43 +83,55 @@ type ProjectsView = ScreenView<Reads, Memory>;
 /** How many projects a page of each list holds, and how many of the newest themes stand here. */
 const PAGE = 20;
 const THEMES = 3;
+/** How many listed projects are looked through at a time for the words in the line. */
+const LOOKED_THROUGH = 200;
 
 const owns = ({ position }: Standing): boolean => position === "owner";
 const takesPart = (one: Standing): boolean => one.position === "joined" || owns(one);
 
+/** Whether a project's name holds each of the words looked for. */
+const isLike = ({ name }: { readonly name: string }, words: string): boolean =>
+  words
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => name.toLowerCase().includes(word));
+
 /** The projects a member takes part in, as they narrowed them, and the page of those that is shown. */
 function shownOf(all: readonly Standing[], { words, owned, turned }: Memory) {
-  const each = words.toLowerCase().split(/\s+/).filter(Boolean);
-  const kept = all.filter(
-    (one) =>
-      takesPart(one) && (!owned || owns(one)) && each.every((word) => String(one.name).toLowerCase().includes(word)),
-  );
+  const kept = all.filter((one) => takesPart(one) && (!owned || owns(one)) && isLike(one, words));
   const from = Number(pageAt(turned) ?? 0);
   return { page: kept.slice(from, from + PAGE), next: from + PAGE < kept.length ? String(from + PAGE) : null };
 }
-/** The listed projects the member ever asked to join, whose requests are read. */
-const askedOf = ({ entries }: Answer<"directory">) => entries.filter(({ request }) => request !== null);
+/** The listed projects of a page that hold the words looked for, as many as are shown of them. The program knows no search
+ *  by a name, so with words in the line a longer page is read and looked through here. */
+const listedLike = ({ entries }: Answer<"directory">, { words }: Memory) => entries.filter((one) => isLike(one, words));
+/** Those among them that the member ever asked to join, whose requests are read. */
+const askedOf = (shown: Answer<"directory">["entries"]) => shown.filter(({ request }) => request !== null);
 
 /** Whether a member sees every listed project whole, whether or not they are in it. */
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 const seesListed = (me: ProjectsView["me"]): boolean => me !== null && (me.administrator || me.founder);
 
 const asks = (memory: Memory, me: ProjectsView["me"]): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
-  mine: each(refreshed(look(OPS.ownProjects, {})), (all): readonly Ask<Work | Who>[] =>
-    shownOf(all, memory).page.flatMap(({ project }) => [
-      look(OPS.readProject, { project }),
-      look(OPS.participants, { project }),
-    ]),
+  mine: each(refreshed(look(OPS.ownProjects, {})), (all): readonly Ask<Work | WhoWith>[] =>
+    shownOf(all, memory).page.flatMap(({ project }) => [look(OPS.readProject, { project }), askWho(project)]),
   ),
   asking: each(refreshed(look(OPS.ownProjects, {})), (all) =>
     all.filter(owns).map(({ project }) => look(OPS.joinRequests, { project })),
   ),
   listed: each(
-    refreshed(look(OPS.directory, { after: pageAt(memory.listedOn), limit: PAGE })),
-    (page): readonly Ask<Requests | Who>[] => [
-      ...askedOf(page).map(({ project }) => look(OPS.joinRequests, { project })),
-      ...(seesListed(me) ? page.entries.map(({ project }) => look(OPS.participants, { project })) : []),
-    ],
+    refreshed(
+      look(OPS.directory, { after: pageAt(memory.listedOn), limit: memory.words === "" ? PAGE : LOOKED_THROUGH }),
+    ),
+    (page): readonly Ask<Requests | Work | WhoWith>[] => {
+      const shown = listedLike(page, memory).slice(0, PAGE);
+      return [
+        ...askedOf(shown).map(({ project }) => look(OPS.joinRequests, { project })),
+        ...(seesListed(me)
+          ? shown.flatMap(({ project }) => [look(OPS.readProject, { project }), askWho(project)])
+          : []),
+      ];
+    },
   ),
   themes: look(OPS.themes, { words: null, after: null, limit: THEMES }),
   court: look(OPS.courtNotice, {}),
@@ -125,53 +139,60 @@ const asks = (memory: Memory, me: ProjectsView["me"]): { readonly [K in keyof Re
 
 // ---- those the member is in ----
 
-type Row = { readonly standing: Standing; readonly work: Reading<Work>; readonly who: Reading<Who> };
+type Row = { readonly standing: Standing; readonly work: Reading<Work>; readonly who: Reading<WhoWith> };
 
 const WAITING = { is: "waiting" } as const;
 const rowsOf = ({ given, each }: Reads["mine"], memory: Memory): readonly Row[] =>
   shownOf(given, memory).page.map((standing, at) => ({
     standing,
     work: (each[2 * at] ?? WAITING) as Reading<Work>,
-    who: (each[2 * at + 1] ?? WAITING) as Reading<Who>,
+    who: (each[2 * at + 1] ?? WAITING) as Reading<WhoWith>,
   }));
 
 /** How many questions a project has, of those the member may see; one it left is none of its own. */
-const questionsOf = ({ questions: { open, concluded, deferred, dismissed }, withheld }: Work): View =>
+const questionsOf = ({ questions, withheld }: Work): View =>
   line(
-    said({ key: "screen.projects.questions", values: { count: open + concluded + deferred + dismissed } }),
+    said({ key: "screen.projects.questions", values: { count: questionsIn(questions) } }),
     withheld ? said("screen.projects.some-withheld") : null,
   );
-/** Who owns a project, or that nobody does. */
-const ownersOf = (who: Who): View => {
-  const owners = who.filter(({ owner }) => owner);
-  return owners.length === 0
-    ? tag("screen.projects.no-owner", { as: "attention" })
-    : together(said("screen.projects.owned-by"), space, joined(owners.map(({ member }) => called(member))));
-};
+/** Who owns a project, and that none of them is active any more, once each is known not to be. */
+// canon:wpe044 — An administrator may add one owner when every owner is inactive
+const ownersOf = (who: WhoWith): View =>
+  line(
+    together(
+      said("screen.projects.owned-by"),
+      space,
+      joined(who.given.filter(({ owner }) => owner).map(({ member }) => called(member))),
+    ),
+    isOwnerless(who) ? tag("screen.projects.no-owner", { as: "attention" }) : null,
+  );
 
 /** How far along a project is, for putting the list in that order: one closed comes after every open one, and one whose
  *  stage isn't known before them. */
 const FAR: readonly StageRead["stage"][] = ["undetermined", "forming", "investigating", "matured", "closed"];
 const farOf = ({ work }: Row): number => (work.is === "read" ? FAR.indexOf(work.value.stage.stage) : -1);
 
-function mine(view: ProjectsView): View {
-  const { memory, readings, remember } = view;
-  return state(readings.mine, (read) => {
-    if (!read.given.some(takesPart)) return layout("note", said("screen.projects.none"));
-    const narrowed = memory.words !== "" || memory.owned;
-    return together(
-      layout(
+/** The line to search every project by that the member can see, and which of their own to show; nothing where they can
+ *  see none. */
+function narrowing({ memory, readings, remember }: ProjectsView): View | null {
+  const { mine: own, listed: others } = readings;
+  const isIn = own.is === "read" && own.value.given.some(takesPart);
+  if (!isIn && memory.words === "" && (others.is !== "read" || others.value.given.entries.length === 0)) return null;
+  const search = searchBox(
+    { name: "words", label: "screen.projects.words", starts: memory.words },
+    press({
+      label: "screen.projects.search",
+      means: "screen.projects.search-means",
+      icon: "search",
+      tone: "primary",
+      does: ({ typed }) => remember({ words: typed("words").trim(), turned: [], listedOn: [] }),
+    }),
+  );
+  return !isIn
+    ? search
+    : layout(
         "columns",
-        searchBox(
-          { name: "words", label: "screen.projects.words", starts: memory.words },
-          press({
-            label: "screen.projects.search",
-            means: "screen.projects.search-means",
-            icon: "search",
-            tone: "primary",
-            does: ({ typed }) => remember({ words: typed("words").trim(), turned: [] }),
-          }),
-        ),
+        search,
         field({
           name: "show",
           label: "screen.projects.show",
@@ -187,14 +208,22 @@ function mine(view: ProjectsView): View {
             choose: (chosen) => remember({ owned: chosen === "owned", turned: [] }),
           },
         }),
-      ),
+      );
+}
+
+function mine(view: ProjectsView): View {
+  const { memory, readings, remember } = view;
+  return state(readings.mine, (read) => {
+    if (!read.given.some(takesPart)) return layout("note", said("screen.projects.none"));
+    const narrowed = memory.words !== "" || memory.owned;
+    return together(
       table({
         name: "projects",
         rows: rowsOf(read, memory),
         key: ({ standing }) => standing.project,
         columns: [
           {
-            heading: "screen.projects.column-project",
+            heading: "screen.project.title",
             cell: ({ standing: { project, name }, work, who }) =>
               layout(
                 "stack",
@@ -216,10 +245,11 @@ function mine(view: ProjectsView): View {
             sortedBy: farOf,
           },
           {
-            heading: "screen.projects.column-members",
+            heading: "screen.project.members",
             means: "screen.projects.column-members-means",
-            cell: ({ who }) => state(who, (all) => people(all.filter((one) => one.joined).map(({ member }) => member))),
-            sortedBy: ({ who }) => (who.is === "read" ? who.value.filter((one) => one.joined).length : -1),
+            cell: ({ who }) =>
+              state(who, ({ given }) => people(given.filter((one) => one.joined).map(({ member }) => member))),
+            sortedBy: ({ who }) => (who.is === "read" ? who.value.given.filter((one) => one.joined).length : -1),
           },
         ],
         empty: said(narrowed ? "screen.projects.none-such" : "screen.projects.none"),
@@ -233,7 +263,7 @@ function mine(view: ProjectsView): View {
 
 /** The open requests to join the member's own projects, each answered here by an owner; an administrator who owns none of
  *  them is offered no answer. */
-function asking({ readings: { asking: read } }: ProjectsView): View | null {
+function asking({ readings: { asking: read, court } }: ProjectsView): View | null {
   if (read.is !== "read") return null;
   const { given, each } = read.value;
   const requests = given.filter(owns).flatMap((standing, at) => {
@@ -247,12 +277,13 @@ function asking({ readings: { asking: read } }: ProjectsView): View | null {
   return section(
     "screen.projects.asking",
     together(
+      requests.length === 0 ? null : courtBeforeAny(court, OPS.answerRequest.name),
       requests.length === 0
         ? null
         : layout(
             "sheet",
             ...requests.map(({ standing: { project, name }, request }) =>
-              requestRow(project, request, { isOwner: true, to: projectNamed(project, name) }),
+              requestRow(project, request, { isOwner: true, court, to: projectNamed(project, name) }),
             ),
           ),
       isUnread ? layout("small", undetermined(said("screen.projects.asking-unread"))) : null,
@@ -288,38 +319,67 @@ function invited({ readings: { mine: read } }: ProjectsView): View | null {
   );
 }
 
-/** The listed projects the member is not in, each with asking to join it, or taking back a request that waits. */
+type Listed = Answer<"directory">["entries"][number];
+/** What is known of a listed project besides its name: the member's own requests to join it, and, for whoever sees it
+ *  whole, its work and who takes part. */
+type OfListed = {
+  readonly told: Reading<Requests> | undefined;
+  readonly work: Reading<Work> | undefined;
+  readonly who: Reading<WhoWith> | undefined;
+};
+
+/** One of them, with asking to join it, or taking back a request that waits. */
+// canon:cpep47 — Administrators and the founder see every discoverable project in full
+function listedRow({ me, readings }: ProjectsView, one: Listed, { told, work, who }: OfListed): View {
+  const { project, name, request: stands } = one;
+  const own = told?.is === "read" ? lastOf(told.value, me?.member, stands ?? undefined) : undefined;
+  const isOpen = stands === "open";
+  return row({
+    key: project,
+    mark: withIcon("group"),
+    words: strong(projectNamed(project, name)),
+    beneath: line(
+      (stands === null ? null : requested(own, stands)) ??
+        said(seesListed(me) ? "screen.projects.listed-whole" : "screen.projects.listed-is"),
+      work?.is === "read" ? questionsOf(work.value) : null,
+      who?.is === "read" ? ownersOf(who.value) : null,
+    ),
+    says: together(
+      work === undefined ? null : state(work, ({ stage }) => stageBars(stage)),
+      isOpen ? null : askingToJoin(project, readings.court),
+    ),
+    ...(isOpen && { end: withdrawing(project) }),
+  });
+}
+
+/** The listed projects the member is not in, as they narrowed them. */
 function listed(view: ProjectsView): View | null {
   const { memory, readings, remember, me } = view;
   const { listed: read } = readings;
   if (read.is === "read" && read.value.given.entries.length === 0 && memory.listedOn.length === 0) return null;
   return section(
     "screen.projects.listed",
-    state(read, ({ given, each }) =>
-      together(
-        layout(
-          "sheet",
-          ...given.entries.map(({ project, name, request: stands }, at) => {
-            const wanted = askedOf(given);
-            const told = each[wanted.findIndex((one) => one.project === project)] as Reading<Requests> | undefined;
-            const who = each[wanted.length + at] as Reading<Who> | undefined;
-            const own = told?.is === "read" ? lastOf(told.value, me?.member, stands ?? undefined) : undefined;
-            const isOpen = stands === "open";
-            return row({
-              key: project,
-              mark: withIcon("group"),
-              words: strong(projectNamed(project, name)),
-              beneath: line(
-                (stands === null ? null : requested(own, stands)) ?? said("screen.projects.listed-is"),
-                who?.is === "read" ? ownersOf(who.value) : null,
+    state(read, ({ given, each }) => {
+      const like = listedLike(given, memory);
+      const shown = like.slice(0, PAGE);
+      const wanted = askedOf(shown);
+      return together(
+        shown.length === 0
+          ? layout("note", said(given.more ? "screen.projects.listed-none-so-far" : "screen.projects.listed-none-such"))
+          : layout(
+              "sheet",
+              ...shown.map((one, at) =>
+                listedRow(view, one, {
+                  told: each[wanted.indexOf(one)] as Reading<Requests> | undefined,
+                  work: (seesListed(me) ? (each[wanted.length + 2 * at] ?? WAITING) : undefined) as OfListed["work"],
+                  who: (seesListed(me) ? (each[wanted.length + 2 * at + 1] ?? WAITING) : undefined) as OfListed["who"],
+                }),
               ),
-              ...(isOpen ? { end: withdrawing(project) } : { says: askingToJoin(project) }),
-            });
-          }),
-        ),
+            ),
+        like.length > PAGE ? layout("small", said("screen.projects.listed-more-such")) : null,
         turning("listed", memory.listedOn, given.more ? given.after : null, (listedOn) => remember({ listedOn })),
-      ),
-    ),
+      );
+    }),
     { means: "screen.projects.listed-means" },
   );
 }
@@ -406,6 +466,7 @@ export const projects: Screen<Reads, Memory> = {
   draw: (view) =>
     together(
       heading("screen.projects.purpose", "screen.projects.title", said("screen.projects.says")),
+      narrowing(view),
       mine(view),
       asking(view),
       invited(view),

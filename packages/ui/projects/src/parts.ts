@@ -11,6 +11,7 @@ import {
   gap,
   identifier,
   layout,
+  loading,
   moment,
   type Phrase,
   press,
@@ -71,6 +72,11 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
     next === null ? null : way("screen.intake.page-next", "next", [...turned, next]),
   );
 }
+
+/** How many questions are a project's, of those the reader may see, wherever they stand; one it left is none of its
+ *  own. */
+export const questionsIn = ({ open, concluded, deferred, dismissed }: Answer<"readProject">["questions"]): number =>
+  open + concluded + deferred + dismissed;
 
 // ---- what things are called ----
 
@@ -151,6 +157,21 @@ export const REMARK_MAX = 1_000;
 export const remarkOf = (says: string | null, words: string | null): View | null =>
   says !== null ? written(says) : words === "expunged" ? expunged : null;
 
+/** What is said of choices taken from readings, each with whether it is known to be of a part alone: in the place of the
+ *  choices, where none is there and one of the readings hasn't come or can't be had, so that nobody is told that there
+ *  is none; and beside them, where some may be missing. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export function choicesOf(...all: readonly (readonly [Reading<unknown>, isPart: boolean])[]) {
+  const isUnread = all.some(([{ is }]) => is === "refused" || is === "unreached");
+  const isPart = all.some(([, is]) => is);
+  const beside = isUnread
+    ? layout("small", said("screen.project.choices-unread"))
+    : isPart
+      ? layout("small", said("screen.project.choices-part"))
+      : null;
+  return { beside, instead: all.some(([{ is }]) => is === "waiting") ? loading : beside };
+}
+
 /** Choosing one of some members, by handle. */
 export const membersToChoose = (name: string, all: readonly { readonly member: string }[]): View =>
   field({
@@ -162,15 +183,18 @@ export const membersToChoose = (name: string, all: readonly { readonly member: s
 
 // ---- what a court can reach ----
 
+const isUntold = (notice: Reading<Answer<"courtNotice">>, act: string): boolean =>
+  notice.is === "read" && notice.value.tell === true && !notice.value.told.some(({ occasion }) => occasion === act);
+/** The same words once above several acts, such as those of a list's rows, while the member did one of them never yet. */
+export const courtBeforeAny = (notice: Reading<Answer<"courtNotice">>, ...acts: readonly string[]): View | null =>
+  acts.some((act) => isUntold(notice, act)) ? layout("note", said("screen.setup.court-says")) : null;
 /** That a court can reach what is not public, once, before a member's first act of a kind, where the team chose so: what
  *  stands beside the act, and what its press also does. `act` is the op's name. */
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 export function courtBefore(notice: Reading<Answer<"courtNotice">>, act: string) {
-  const tells =
-    notice.is === "read" && notice.value.tell === true && !notice.value.told.some(({ occasion }) => occasion === act);
   return {
-    note: tells ? layout("note", said("screen.setup.court-says")) : null,
-    after: tells
+    note: courtBeforeAny(notice, act),
+    after: isUntold(notice, act)
       ? {
           next: async (_answer: unknown, _given: unknown, send: SendStep): Promise<void> => {
             await send(OPS.toldOfCourt, { occasion: act });

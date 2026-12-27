@@ -24,7 +24,7 @@ import {
 import { asks, type DashboardView, isUnread, type Memory, NOTHING, type Reads, valueOf } from "./dashboard-seen.ts";
 import { handles, next } from "./dashboard-steps.ts";
 import type { Answer } from "./ops.ts";
-import { AT, line, wordsOf } from "./parts.ts";
+import { AT, line, questionsIn, wordsOf } from "./parts.ts";
 import { isClosedTo, projectOf } from "./project-seen.ts";
 import { stageBars } from "./stage.ts";
 
@@ -38,7 +38,13 @@ function pressing(view: DashboardView): View {
   const to = screenAddress(AT.project, { subject: projectOf(address) });
   const days = valueOf(readings.milestones)?.items ?? [];
   const again = valueOf(readings.evidence)?.items ?? [];
-  return cannotWait(
+  const { milestones, evidence } = readings;
+  const isPart = [milestones, evidence].some(
+    (read) => read.is === "read" && (read.value.next !== null || read.value.withheld || read.value.sourceWithheld),
+  );
+  const isUntold =
+    isPart || days.some(({ stands }) => stands === "undetermined") || again.some(({ lookAgain }) => lookAgain === null);
+  const strip = cannotWait(
     [
       {
         count: days.filter(({ looks }) => looks === "overdue").length,
@@ -63,12 +69,21 @@ function pressing(view: DashboardView): View {
     ],
     to,
   );
+  return together(
+    strip,
+    [milestones, evidence].some(isUnread)
+      ? layout("small", said("screen.project-dashboard.pressing-unread"))
+      : isUntold
+        ? layout("small", said("screen.project-dashboard.pressing-part"))
+        : null,
+  );
 }
 
 // ---- at a glance ----
 
-/** At most four numbers, none of them at zero. One of which only a part was read is no number to show, and is left to
- *  the project's page. */
+/** At most four numbers, none of them at zero, with what they leave out said beneath: what is withheld from the reader,
+ *  what couldn't be read, and what there is more of than one reading gives, which is no number to show. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 // canon:rv0aqz — What reads at a glance on a dashboard
 function glance(view: DashboardView): View | null {
@@ -79,14 +94,16 @@ function glance(view: DashboardView): View | null {
     valueOf(cases)?.cases,
     valueOf(who),
   ];
-  const documents = (chosen?.items ?? []).filter(({ selected }) => "record" in selected && isDocument(selected.record));
+  const documents = (chosen?.items ?? []).filter(
+    ({ selected, gone }) => !gone && "record" in selected && isDocument(selected.record),
+  );
   const joined = (members ?? []).filter(({ joined }) => joined).map(({ member }) => String(member));
   const published = (all?.items ?? []).filter(({ editions }) => editions > 0).length;
   const readings = [
     { label: "screen.project-dashboard.documents" as const, value: chosen?.next === null ? documents.length : 0 },
     {
       label: "screen.project.questions" as const,
-      value: counts === undefined ? 0 : counts.open + counts.concluded,
+      value: counts === undefined ? 0 : questionsIn(counts),
       ...(counts !== undefined &&
         counts.concluded > 0 && {
           change: said({ key: "screen.project-dashboard.concluded", values: { count: counts.concluded } }),
@@ -101,12 +118,25 @@ function glance(view: DashboardView): View | null {
     },
     { label: "screen.project.members" as const, value: joined.length, change: handles(joined) },
   ];
-  const isPart = [selection, work, cases, who].some(isUnread);
-  return readings.every(({ value }) => value === 0) && !isPart
+  const isLeftOut =
+    chosen?.withheld === true ||
+    chosen?.sourceWithheld === true ||
+    valueOf(work)?.withheld === true ||
+    all?.withheld === true ||
+    all?.sourceWithheld === true;
+  const notes = [
+    [selection, work, cases, who].some(isUnread) ? said("screen.project-dashboard.glance-unread") : null,
+    isLeftOut ? said("screen.projects.some-withheld") : null,
+    (chosen !== null && chosen.next !== null) || (all !== undefined && all.next !== null)
+      ? said("screen.project-dashboard.glance-more")
+      : null,
+    valueOf(cases)?.draftsUnread === true ? said("screen.project.drafts-unread") : null,
+  ].filter((note) => note !== null);
+  return readings.every(({ value }) => value === 0) && notes.length === 0
     ? null
     : section(
         "screen.project-dashboard.glance",
-        together(strip(readings), isPart ? layout("small", said("screen.project-dashboard.glance-unread")) : null),
+        together(strip(readings), ...notes.map((note) => layout("small", note))),
       );
 }
 const isDocument = (id: string): boolean => id.startsWith("INFO-");
@@ -123,8 +153,24 @@ type Told = Answer<"timeline">["whatTheyDid"][number];
 
 /** How many happenings the brief story tells: the newest. */
 const TOLD = 6;
-/** A day, a month or a year by itself, which is all that the line has room for. */
+/** A day, a month or a year by itself, which is all that the line has room for; and a time of a day. */
 const PLAIN = /^\d{4}(-\d{2}){0,2}$/;
+const TIMED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+/** The day of a happening, or the month or the year where no more is known; `null` for one over a span of days, or on a
+ *  day nobody knows. A time is of the day in the zone it is read in; one the record itself kept, in UTC, of the day in
+ *  the team's zone, or in UTC while the team has stated none, as the shell shows an instant. */
+function dayOf({ value, zone }: NonNullable<Told["when"]>, teams: string | null): string | null {
+  if (PLAIN.test(value)) return value;
+  if (!TIMED.test(value)) return null;
+  if (zone !== "UTC" || teams === null) return value.slice(0, 10);
+  const at = new Date(value.endsWith("Z") ? value : `${value}Z`);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: teams,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(at);
+}
 const SOURCES: Readonly<Record<string, Parameters<typeof said>[0]>> = {
   money: "screen.timeline.from-money",
   steps: "screen.timeline.from-steps",
@@ -144,10 +190,11 @@ export function story(view: DashboardView): View | null {
   const about = told?.given.objective?.scope.about ?? [];
   const milestones = valueOf(view.readings.milestones)?.items ?? [];
   const isOurs = ({ id }: Told): boolean => milestones.some(({ milestone }) => String(id).endsWith(milestone));
+  const zone = valueOf(view.readings.zone)?.zone ?? null;
   const items = (lane: "whatTheyDid" | "whatWeDid", did: BriefEvent["did"]): readonly BriefEvent[] =>
     (lanes?.[lane] ?? []).flatMap((item) => {
-      const day = item.when?.value ?? "";
-      return PLAIN.test(day) && !isOurs(item) ? [{ day, did, words: happened(item) }] : [];
+      const day = item.when === null ? null : dayOf(item.when, zone);
+      return day !== null && !isOurs(item) ? [{ day, did, words: happened(item) }] : [];
     });
   const events = [
     ...items("whatTheyDid", "they"),

@@ -23,11 +23,12 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { choosing } from "./looking.ts";
-import { meant, nowNaming, personsNamed } from "./naming.ts";
+import { nowNaming, whomIn } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { courtBefore, line, orNull, sentences, turning, wordsOf } from "./parts.ts";
-import { foundIn, from, isIn, openIt, type ProjectView, personsIn, projectOf, questionNamed } from "./project-seen.ts";
+import { foundIn, from, isIn, openIt, type ProjectView, projectOf, questionNamed } from "./project-seen.ts";
 import { strengthOf } from "./strength.ts";
+import { takingUp } from "./taking-up.ts";
 
 type Evidence = Answer<"whereEvidenceStands">["items"][number];
 type Bar = Parameters<typeof strengthOf>[1];
@@ -54,6 +55,17 @@ function stands({ state: how, conclusion, aside, lookAgain }: Evidence): View | 
   );
 }
 
+/** How much bears on its claim each way, told alike, of what the member may see. */
+// canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
+const forAndAgainst = ({ supports, cutsAgainst }: Evidence["reading"]): View =>
+  layout(
+    "small",
+    line(
+      said({ key: "screen.project.supported-by", values: { count: supports } }),
+      said({ key: "screen.project.cut-against-by", values: { count: cutsAgainst } }),
+    ),
+  );
+
 const questionRow = (project: string, bar: Bar, one: Evidence): View =>
   row({
     key: one.question,
@@ -62,6 +74,7 @@ const questionRow = (project: string, bar: Bar, one: Evidence): View =>
     end: openIt(from("question", project, one.question)),
     says: together(
       strengthOf(one.reading, bar),
+      forAndAgainst(one.reading),
       one.reading.withheld ? layout("small", said("screen.project.rests-on-unseen")) : null,
       stands(one),
     ),
@@ -97,6 +110,8 @@ const drawnOn = ({ readings: { drawn } }: ProjectView): readonly string[] =>
 /** What was asked in the project and it doesn't draw on yet: asking and drawing on are two acts, each the member's. */
 function askedAndNot(view: ProjectView): View | null {
   const { askedHere } = view.readings;
+  if ([askedHere, view.readings.drawn].some(({ is }) => is === "refused" || is === "unreached"))
+    return layout("small", said("screen.project.asked-here-unread"));
   if (askedHere.is !== "read" || view.readings.drawn.is !== "read") return null;
   const waiting = askedHere.value.items.filter(({ question }) => !drawnOn(view).includes(question));
   if (waiting.length === 0) return null;
@@ -122,7 +137,7 @@ function askedAndNot(view: ProjectView): View | null {
 
 function asking(view: ProjectView): View {
   const { memory, readings, remember } = view;
-  const before = courtBefore(readings.court, OPS.openQuestion.name);
+  const [before, whom] = [courtBefore(readings.court, OPS.openQuestion.name), whomIn(view, "ask")];
   return fold(
     "ask",
     "screen.project.ask",
@@ -135,7 +150,7 @@ function asking(view: ProjectView): View {
         ownWords: true,
         paused: (words) => remember({ naming: nowNaming(memory.naming, "ask", "ask", words) }),
       }),
-      personsNamed(memory.naming, "ask", personsIn(view)),
+      whom.shown,
       before.note,
       layout(
         "acts",
@@ -152,11 +167,12 @@ function asking(view: ProjectView): View {
                   project: projectOf(view.address),
                   about: [],
                   requirement: null,
-                  acknowledged: meant("ask", personsIn(view), given),
+                  acknowledged: whom.meant(given),
                   drafted: null,
                 };
           },
           ...before.after,
+          ...whom.onRefused,
           then: () => remember({ naming: null }),
         }),
       ),
@@ -189,6 +205,15 @@ const drawnNow = ({ readings: { drawn } }: ProjectView): readonly string[] =>
 
 // ---- what the assistant suggests ----
 
+/** Whether taking a question up may be pressed here. One held to a hidden project is shown to the whole team by it, for
+ *  good, which is an act of its own on the question's page; but one of a project that nobody else was ever in stays
+ *  held to it. */
+function mayStayHeld({ me, readings: { who } }: ProjectView, limited: boolean): boolean {
+  return (
+    !limited || (who.is === "read" && who.value.given.every(({ member }) => String(member) === String(me?.member)))
+  );
+}
+
 /** Questions a run over the project surfaced and nobody has taken up, apart from its own and labeled. */
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 const suggested = (view: ProjectView): View | null => {
@@ -197,24 +222,15 @@ const suggested = (view: ProjectView): View | null => {
   return section(
     "screen.project.suggested",
     together(
-      ...raised.value.items.map(({ question, words, at, origin }) => {
+      ...raised.value.items.map(({ question, words, at, origin, limited }) => {
         const why = origin.from === "machine" ? origin.why : origin.from === "package" ? origin.raised?.why : null;
         return machineWork(
           moment(at),
           questionNamed(question, words),
           why ? written(why) : null,
-          layout(
-            "acts",
-            isIn(view)
-              ? act(OPS.takeUpQuestion, {
-                  key: question,
-                  label: "screen.project.take-up",
-                  reason: "none",
-                  args: () => ({ question, words: null, acknowledged: [] }),
-                })
-              : null,
-            openIt(from("question", projectOf(view.address), question)),
-          ),
+          isIn(view) && limited ? layout("small", said("screen.project.take-up-shows")) : null,
+          isIn(view) && mayStayHeld(view, limited) ? takingUp(view, question) : null,
+          layout("acts", openIt(from("question", projectOf(view.address), question))),
         );
       }),
       turning("raised", view.memory.raisedOn, raised.value.next, (raisedOn) => view.remember({ raisedOn })),

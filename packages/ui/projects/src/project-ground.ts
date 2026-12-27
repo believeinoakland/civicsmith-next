@@ -27,7 +27,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { byAndWhen, line, orNull } from "./parts.ts";
+import { byAndWhen, courtBefore, courtBeforeAny, line, orNull } from "./parts.ts";
 import { removingWords } from "./project-removing.ts";
 import { from, isIn, isOwner, type ProjectView, projectOf } from "./project-seen.ts";
 
@@ -39,6 +39,7 @@ const STAKE_MAX = 1_000;
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export const stake = (view: ProjectView): View => {
   const project = projectOf(view.address);
+  const before = courtBefore(view.readings.court, OPS.declareStake.name);
   return section(
     "screen.project.stake",
     together(
@@ -73,7 +74,7 @@ export const stake = (view: ProjectView): View => {
                           one.words === "expunged"
                             ? expunged
                             : one.stake === null
-                              ? said("screen.project.stake-was-none")
+                              ? said("screen.objective.under-none")
                               : written(one.stake),
                         beneath: byAndWhen(one),
                         says: removingWords(view, one.words),
@@ -92,12 +93,14 @@ export const stake = (view: ProjectView): View => {
                   ownWords: true,
                   ...(own !== null && { starts: own }),
                 }),
+                before.note,
                 layout(
                   "acts",
                   act(OPS.declareStake, {
                     on: project,
                     label: "screen.project.stake-save",
                     args: ({ typed }) => ({ project, stake: orNull(typed("stake")) }),
+                    ...before.after,
                   }),
                 ),
               )
@@ -129,7 +132,7 @@ const lens = (view: ProjectView): View =>
                     key: set.set,
                     words: strong(called(set.title)),
                     beneath: line(
-                      said(set.level === "team" ? "screen.project.lens-teams" : "screen.project.lens-own"),
+                      said(set.level === "team" ? "screen.project.aspiration-teams" : "screen.project.aspiration-own"),
                       byAndWhen(set),
                     ),
                   }),
@@ -154,13 +157,19 @@ export const WHOSE: Readonly<Record<Aspiration["scope"]["of"], Phrase>> = {
   member: "screen.project.aspiration-yours",
 };
 
-/** Departing from one of the team's, or holding it again, with why. */
-export const departing = (project: string, aspiration: string, departs: boolean): View =>
+/** Departing from one of the team's, or holding it again, with why. What a court can reach is told once above the list. */
+export const departing = (
+  project: string,
+  aspiration: string,
+  departs: boolean,
+  court: Parameters<typeof courtBefore>[0],
+): View =>
   act(OPS.departFromAspiration, {
     key: `${departs ? "depart" : "hold"}-${aspiration}`,
     label: departs ? "screen.project.depart" : "screen.project.hold-again",
     tone: "quiet",
     args: ({ reason }) => ({ project, aspiration, departs, reason: { words: reason, drafted: null } }),
+    ...courtBefore(court, OPS.departFromAspiration.name).after,
   });
 
 /** What the project works toward: the team's, less those it departs from, its own and the reader's. They order nothing
@@ -170,10 +179,14 @@ export const departing = (project: string, aspiration: string, departs: boolean)
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 export const aspirationsHeld = (view: ProjectView): View => {
   const project = projectOf(view.address);
+  const { court } = view.readings;
   return subsection(
     "screen.project.aspirations",
     state(view.readings.aspirations, ({ items, departures, next }) =>
       together(
+        isIn(view) && (departures.length > 0 || items.some(({ scope }) => scope.of === "team"))
+          ? courtBeforeAny(court, OPS.departFromAspiration.name)
+          : null,
         items.length === 0 && departures.length === 0
           ? layout("note", said("screen.project.aspirations-none"))
           : layout(
@@ -183,7 +196,7 @@ export const aspirationsHeld = (view: ProjectView): View => {
                   key: aspiration,
                   words: kept(statement),
                   beneath: line(said(WHOSE[scope.of]), byAndWhen(one)),
-                  end: scope.of === "team" && isIn(view) ? departing(project, aspiration, true) : null,
+                  end: scope.of === "team" && isIn(view) ? departing(project, aspiration, true, court) : null,
                 }),
               ),
               ...departures.map(({ aspiration: { aspiration, statement }, why, ...one }) =>
@@ -192,7 +205,7 @@ export const aspirationsHeld = (view: ProjectView): View => {
                   words: kept(statement),
                   beneath: line(tag("screen.project.departed", { as: "attention" }), byAndWhen(one)),
                   says: kept(why),
-                  end: isIn(view) ? departing(project, aspiration, false) : null,
+                  end: isIn(view) ? departing(project, aspiration, false, court) : null,
                 }),
               ),
             ),
@@ -268,6 +281,7 @@ const letters = (axis: "capture" | "connection", all: readonly string[]): View =
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 export const barSetting = (view: ProjectView): View => {
   const project = projectOf(view.address);
+  const before = courtBefore(view.readings.court, OPS.declareBar.name);
   return subsection(
     "screen.project.bar-title",
     layout("small", said("screen.project.bar-holds")),
@@ -275,6 +289,7 @@ export const barSetting = (view: ProjectView): View => {
       form(
         letters("capture", CAPTURE),
         letters("connection", CONNECTION),
+        before.note,
         layout(
           "acts",
           act(OPS.declareBar, {
@@ -287,6 +302,7 @@ export const barSetting = (view: ProjectView): View => {
                 ? { missing: "screen.project.bar-letter-needed" }
                 : { project, bar, reason, was: last };
             },
+            ...before.after,
           }),
           bar !== null || teamDefault === null || teamDefault === "undetermined"
             ? null
@@ -295,6 +311,7 @@ export const barSetting = (view: ProjectView): View => {
                 label: "screen.project.bar-take-usual",
                 tone: "quiet",
                 args: ({ reason }) => ({ project, bar: teamDefault, reason, was: last }),
+                ...before.after,
               }),
           bar === null
             ? null
@@ -303,6 +320,7 @@ export const barSetting = (view: ProjectView): View => {
                 label: "screen.project.bar-withdraw",
                 tone: "quiet",
                 args: ({ reason }) => ({ project, bar: null, reason, was: last }),
+                ...before.after,
               }),
         ),
       ),

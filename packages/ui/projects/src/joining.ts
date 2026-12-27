@@ -9,6 +9,7 @@ import {
   form,
   layout,
   moment,
+  type Reading,
   row,
   said,
   strong,
@@ -17,9 +18,10 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { orNull, REMARK_MAX, remarkOf, sentences } from "./parts.ts";
+import { courtBefore, orNull, REMARK_MAX, remarkOf, sentences } from "./parts.ts";
 
 export type Request = Answer<"joinRequests">[number];
+type Court = Reading<Answer<"courtNotice">>;
 
 /** The member's last request that stands as given, among those they are told of. */
 export const lastOf = (all: readonly Request[], member: string | undefined, stands?: Request["state"]) =>
@@ -52,8 +54,9 @@ export const withdrawing = (project: string): View =>
 
 /** Asking to join, with why if the member likes. */
 // canon:cecz6q — A member may ask to join a discoverable project
-export const askingToJoin = (project: string): View =>
-  fold(
+export const askingToJoin = (project: string, court: Court): View => {
+  const before = courtBefore(court, OPS.requestToJoin.name);
+  return fold(
     `join-${project}`,
     "screen.projects.ask",
     form(
@@ -65,20 +68,29 @@ export const askingToJoin = (project: string): View =>
         most: REMARK_MAX,
         ownWords: true,
       }),
+      before.note,
       act(OPS.requestToJoin, {
         on: project,
         args: ({ typed }) => ({ project, comment: orNull(typed(`join-${project}`)) }),
+        ...before.after,
       }),
     ),
   );
+};
 
 /** An open request, answered here by an owner; `to` names the project where the list is of several, and `beside` is what
- *  stands beside its words. An administrator who doesn't own the project is offered no answer. */
+ *  stands beside its words. What a court can reach is told once, by whoever draws the list. An administrator who doesn't
+ *  own the project is offered no answer. */
 // canon:ekw4sp — An owner grants or declines a request; administrators answer none
 export function requestRow(
   project: string,
   { member, comment, words, at }: Request,
-  { isOwner, to = null, beside = null }: { isOwner: boolean; to?: View | null; beside?: View | null },
+  {
+    isOwner,
+    court,
+    to = null,
+    beside = null,
+  }: { isOwner: boolean; court: Court; to?: View | null; beside?: View | null },
 ): View {
   const key = `${project}-${member}`;
   const answer = (given: "grant" | "decline"): View =>
@@ -88,6 +100,7 @@ export function requestRow(
       label: codeWord("authority", given),
       ...(given === "decline" && { tone: "quiet" as const }),
       args: ({ typed }) => ({ project, member, answer: given, comment: orNull(typed(`answer-${key}`)) }),
+      ...courtBefore(court, OPS.answerRequest.name).after,
     });
   return row({
     key,

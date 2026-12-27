@@ -120,7 +120,12 @@ export function metSince(view: ProjectView): View | null {
                   ? said({ key: "screen.project.since-edition", values: { number: one.edition } })
                   : null,
               ),
-              says: one.owes === "contradiction" ? questionKnown(view, one.finding) : null,
+              says: together(
+                one.owes === "contradiction" ? questionKnown(view, one.finding) : null,
+                "mayBeDisclosed" in one && one.mayBeDisclosed
+                  ? layout("small", said("screen.project.since-maybe-said"))
+                  : null,
+              ),
             }),
           ),
         ),

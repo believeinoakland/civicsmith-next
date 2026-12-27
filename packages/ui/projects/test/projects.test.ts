@@ -83,7 +83,11 @@ const work = (life: Life = { is: "open" }, untold = false) => ({
   questions: { open: 2, concluded: 1, deferred: 0, dismissed: 0, left: 1 },
   withheld: untold,
 });
-const who = [{ member: "dev", owner: true, joined: true, leaving: null }];
+const whoWith = (active: boolean) => ({
+  given: [{ member: "dev", owner: true, joined: true, leaving: null }],
+  each: [yes({ member: "dev", active })],
+});
+const who = whoWith(true);
 const mine = (all: readonly object[], each: readonly unknown[] = []) => ({
   given: all,
   each: each.map(yes),
@@ -98,6 +102,25 @@ test("a project the member takes part in shows its owner, its questions and its 
   for (const one of ["forming", "investigating", "matured", "closed"] as const) assert.ok(says(stage(one)));
   assert.ok(says(codeWord("projects", "question_concluded_or_case_published")));
   assert.ok(!says("screen.projects.invited"));
+});
+
+// canon:wpe044 — An administrator may add one owner when every owner is inactive
+test("a project none of whose owners is active says so", () => {
+  const says = (active: boolean) =>
+    drawn(projects, {
+      readings: { mine: yes(mine([standing("joined")], [work(), whoWith(active)])) },
+    }).says("screen.projects.no-owner");
+  assert.ok(says(false) && !says(true));
+});
+
+// canon:cpep47 — Administrators and the founder see every discoverable project in full
+test("an administrator sees the owner, the questions and the stage of a listed project too", () => {
+  const given = { entries: [{ project: "PROJ-2", name: "Night buses", request: null }], limit: 20, more: false };
+  const { says } = drawn(projects, {
+    me: { ...MEMBER, administrator: true },
+    readings: { listed: yes({ given, each: [yes(work()), yes(who)] }) },
+  });
+  assert.ok(says("screen.projects.owned-by") && says("screen.projects.questions") && says(stage("investigating")));
 });
 
 // canon:1j31gn — An abandoned project never reads as a finished one

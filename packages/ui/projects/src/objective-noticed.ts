@@ -9,8 +9,11 @@ import {
   field,
   fold,
   form,
+  gap,
+  grade,
   hint,
   layout,
+  list,
   type Phrase,
   press,
   row,
@@ -22,12 +25,25 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { meant, nowNaming, personsNamed } from "./naming.ts";
-import { labelsIn, type ObjectiveView, personsIn } from "./objective-seen.ts";
+import { nowNaming, whomIn } from "./naming.ts";
+import { labelsIn, type ObjectiveView } from "./objective-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byAndWhen, courtBefore, joined, line, orNull, space, subjectAmong, turning, worded } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  courtBefore,
+  courtBeforeAny,
+  joined,
+  line,
+  orNull,
+  space,
+  subjectAmong,
+  turning,
+  worded,
+} from "./parts.ts";
 import { kept } from "./project-ground.ts";
 import { isIn, projectOf } from "./project-seen.ts";
+import { recordNamed } from "./project-work.ts";
 
 type Labels = Answer<"labelsOf">;
 
@@ -48,6 +64,48 @@ const how = ({ source, derivation, denominator, falseAlarms }: NoticedFinding): 
     falseAlarms === null ? null : together(said("screen.objective.false-alarms"), space, called(falseAlarms)),
   );
 
+/** Its grade, on the scale its check gave; nothing of one that carries none. */
+// canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
+const gradeOf = ({ grade: given }: NoticedFinding): View | null =>
+  given === null
+    ? null
+    : given.letter === null
+      ? gap("unrated")
+      : grade({ scale: given.scale, letter: given.letter } as Parameters<typeof grade>[0]);
+
+/** What goes by a name here; anything else it rests on is an entry with none. */
+const isNamed = (id: string): boolean => /^(INFO|INQ|OBS|ENT|STEP)-/.test(id);
+/** How many of the things it was worked out from are named. */
+const BASIS_MOST = 20;
+/** What it was worked out from, once the member asks: each by what it is, with the way to those that open. */
+function basis(view: ObjectiveView, finding: NoticedFinding): View | null {
+  const { memory, readings, remember } = view;
+  const ids = [...new Set(finding.instances.flatMap(({ rests }) => rests.map(String)))];
+  if (ids.length === 0) return null;
+  const key = String(finding.finding);
+  const isOpen = memory.resting?.finding === key;
+  return together(
+    press({
+      key: `basis-${key}`,
+      label: isOpen ? "screen.objective.basis-hide" : "screen.objective.basis-show",
+      means: "screen.objective.basis-means",
+      tone: "quiet",
+      does: () => remember({ resting: isOpen ? null : { finding: key, ids: ids.slice(0, BASIS_MOST) } }),
+    }),
+    !isOpen
+      ? null
+      : state(asked(readings.resting), ({ each }) =>
+          together(
+            list(
+              ids
+                .slice(0, BASIS_MOST)
+                .map((id) => (isNamed(id) ? recordNamed(view, each, id) : said("screen.objective.other-entry"))),
+            ),
+            ids.length > BASIS_MOST || finding.more ? layout("small", said("screen.objective.more-than-shown")) : null,
+          ),
+        ),
+  );
+}
 /** What it is about, as many as are named here. */
 const NAMED = 5;
 const about = (finding: NoticedFinding, names: Labels): View | null => {
@@ -65,10 +123,10 @@ const about = (finding: NoticedFinding, names: Labels): View | null => {
 function asking(view: ObjectiveView, finding: NoticedFinding): View {
   const { memory, readings, remember } = view;
   const [key, of] = [String(finding.finding), `ask-${finding.finding}`];
-  const before = courtBefore(readings.court, OPS.askOfNoticed.name);
+  const [before, whom] = [courtBefore(readings.court, OPS.askOfNoticed.name), whomIn(view, of)];
   const subjects = [
     ...new Set(finding.instances.flatMap(({ subject }) => (subject === null ? [] : [String(subject)]))),
-  ];
+  ].filter((id) => id.startsWith("ENT-"));
   return fold(
     of,
     "screen.objective.make-question",
@@ -79,9 +137,9 @@ function asking(view: ObjectiveView, finding: NoticedFinding): View {
         help: ["screen.project.ask-help", "screen.project.ask-who-sees"],
         takes: "line",
         ownWords: true,
-        paused: (words) => remember({ naming: nowNaming(memory.naming, of, "words", words) }),
+        paused: (words) => remember({ naming: nowNaming(memory.naming, of, "words", words, subjects) }),
       }),
-      personsNamed(memory.naming, of, personsIn(view)),
+      whom.shown,
       before.note,
       layout(
         "acts",
@@ -95,12 +153,13 @@ function asking(view: ObjectiveView, finding: NoticedFinding): View {
               : {
                   finding: key,
                   words: worded(words),
-                  about: subjects.filter((id) => id.startsWith("ENT-")).map((entity) => ({ entity })),
+                  about: subjects.map((entity) => ({ entity })),
                   project: projectOf(view.address),
-                  acknowledged: meant(of, personsIn(view), given),
+                  acknowledged: whom.meant(given),
                 };
           },
           ...before.after,
+          ...whom.onRefused,
           then: () => remember({ naming: null }),
         }),
       ),
@@ -128,6 +187,7 @@ function deciding(view: ObjectiveView, finding: NoticedFinding): View {
             decide: did,
             reason: did === "adopted" ? null : worded(reason),
           }),
+          ...courtBefore(view.readings.court, OPS.decideNoticed.name).after,
         });
   return layout(
     "acts",
@@ -140,7 +200,7 @@ function deciding(view: ObjectiveView, finding: NoticedFinding): View {
 const findingRow = (view: ObjectiveView, finding: NoticedFinding, names: Labels): View =>
   row({
     key: finding.finding,
-    words: together(strong(titled(finding)), space, hint(how(finding))),
+    words: together(strong(titled(finding)), space, hint(how(finding)), space, gradeOf(finding)),
     beneath: line(finding.source === "overdue_obligation" ? null : from(finding), about(finding, names)),
     says: together(
       finding.decision === null
@@ -154,6 +214,7 @@ const findingRow = (view: ObjectiveView, finding: NoticedFinding, names: Labels)
             ),
             finding.decision.why === null ? null : [space, kept(finding.decision.why)],
           ),
+      basis(view, finding),
       deciding(view, finding),
       asking(view, finding),
     ),
@@ -170,6 +231,7 @@ export function proposals(view: ObjectiveView): View | null {
     together(
       state(readings.noticed, ({ given: { items, next, unread } }) =>
         together(
+          items.length === 0 ? null : courtBeforeAny(readings.court, OPS.decideNoticed.name),
           unread.length > 0 ? layout("note", said("screen.objective.proposals-unread")) : null,
           items.length > 0
             ? layout("sheet", ...items.map((one) => findingRow(view, one, labelsIn(readings.noticed))))

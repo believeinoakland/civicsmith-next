@@ -10,6 +10,7 @@ import {
   fold,
   form,
   layout,
+  link,
   moment,
   press,
   row,
@@ -24,10 +25,22 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { meant, type Naming, nowNaming, personsNamed } from "./naming.ts";
+import { nowNaming, whomIn } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, byAndWhen, courtBefore, joined, line, orNull, sentences, turning, wordsOf } from "./parts.ts";
-import { isIn, type ProjectView, personsIn, projectOf, questionKnown } from "./project-seen.ts";
+import {
+  asked,
+  byAndWhen,
+  choicesOf,
+  courtBefore,
+  joined,
+  line,
+  orNull,
+  sentences,
+  space,
+  turning,
+  wordsOf,
+} from "./parts.ts";
+import { from, isIn, type ProjectView, projectOf, questionKnown } from "./project-seen.ts";
 import { recordNamed } from "./project-work.ts";
 
 // ---- status reports ----
@@ -56,7 +69,7 @@ function drafting(view: ProjectView, { question, corrects }: NonNullable<Project
       ? layout("note", said("screen.project.report-corrects"))
       : field({
           name: "report-of",
-          label: "screen.project.report-of",
+          label: "screen.projects.name",
           takes: {
             one: [
               { value: WHOLE, words: said("screen.project.report-whole") },
@@ -71,6 +84,9 @@ function drafting(view: ProjectView, { question, corrects }: NonNullable<Project
             choose: (value) => remember({ drafting: { question: value === WHOLE ? null : value, corrects } }),
           },
         }),
+    corrects !== null
+      ? null
+      : choicesOf([readings.drawn, readings.drawn.is === "read" && readings.drawn.value.next !== null]).beside,
     state(draft, ({ given: { since, progress, lines } }) =>
       together(
         layout(
@@ -237,12 +253,16 @@ const naming = ({ memory, remember }: ProjectView, of: string, name: string) => 
   paused: (words: string) => remember({ naming: nowNaming(memory.naming, of, name, words) }),
 });
 
+/** The way to where a member records what they saw or heard themself, which is evidence as what they recall isn't. */
+// canon:9xnnhg — What a member saw or heard firsthand may be recorded as testimony
+const sawIt = (project: string): View => link(from("add", project), said("screen.project.record-what-you-saw"));
+
 /** The interview by hand, on one page: the questions the assistant would ask, and no others. */
 // canon:1kymdt — The intake interview asks the same questions with or without the assistant
 function interviewing(view: ProjectView): View {
-  const { memory, readings, remember } = view;
+  const { readings, remember } = view;
   const project = projectOf(view.address);
-  const before = courtBefore(readings.court, OPS.keepInterview.name);
+  const [before, whom] = [courtBefore(readings.court, OPS.keepInterview.name), whomIn(view, "interview")];
   return fold(
     "interview",
     "screen.project.interview",
@@ -256,7 +276,7 @@ function interviewing(view: ProjectView): View {
           most: 20_000,
         }),
       ),
-      personsNamed(memory.naming, "interview", personsIn(view)),
+      whom.shown,
       before.note,
       act(OPS.keepInterview, {
         tone: "primary",
@@ -270,10 +290,11 @@ function interviewing(view: ProjectView): View {
             ? { missing: "screen.project.interview-needed" }
             : {
                 ...{ project, answers, step: null, corrects: null },
-                acknowledged: meant("interview", personsIn(view), given),
+                acknowledged: whom.meant(given),
               };
         },
         ...before.after,
+        ...whom.onRefused,
         then: () => remember({ naming: null }),
       }),
     ),
@@ -289,7 +310,7 @@ const opening = (text: string): string => (text.length > FIRST ? `${text.slice(0
 function sharing(view: ProjectView): View {
   const { memory, readings, remember } = view;
   const project = projectOf(view.address);
-  const before = courtBefore(readings.court, OPS.shareNote.name);
+  const [before, whom] = [courtBefore(readings.court, OPS.shareNote.name), whomIn(view, "note")];
   if (memory.sharing === null)
     return layout(
       "acts",
@@ -312,20 +333,21 @@ function sharing(view: ProjectView): View {
           stands: memory.sharing ?? "",
           choose: (sharing) => {
             const text = items.find((one) => one.note === sharing)?.text ?? "";
-            remember({ sharing, naming: { of: "note", each: { text } } satisfies Naming });
+            remember({ sharing, naming: nowNaming(null, "note", "text", text) });
           },
         },
       }),
       note === null ? null : layout("box", written(note.text)),
-      personsNamed(memory.naming, "note", personsIn(view)),
+      whom.shown,
       before.note,
       act(OPS.shareNote, {
         reason: "none",
         args: (given) =>
           note === null
             ? { missing: "screen.project.share-needed" }
-            : { project, note: note.note, acknowledged: meant("note", personsIn(view), given) },
+            : { project, note: note.note, acknowledged: whom.meant(given) },
         ...before.after,
+        ...whom.onRefused,
         then: () => remember({ sharing: null, naming: null }),
       }),
     );
@@ -338,7 +360,7 @@ const NONE = "none";
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
 function claiming(view: ProjectView, all: readonly Account[]): View {
   const project = projectOf(view.address);
-  const before = courtBefore(view.readings.court, OPS.recordClaim.name);
+  const [before, whom] = [courtBefore(view.readings.court, OPS.recordClaim.name), whomIn(view, "claim")];
   const told = all.flatMap((one) =>
     "claim" in one || one.withdrawn !== null
       ? []
@@ -379,7 +401,7 @@ function claiming(view: ProjectView, all: readonly Account[]): View {
             },
             choices: "menu",
           }),
-      personsNamed(view.memory.naming, "claim", personsIn(view)),
+      whom.shown,
       before.note,
       act(OPS.recordClaim, {
         reason: "none",
@@ -390,10 +412,11 @@ function claiming(view: ProjectView, all: readonly Account[]): View {
             : {
                 ...{ project, text: { words, drafted: null }, body: null },
                 from: from === NONE ? null : from,
-                acknowledged: meant("claim", personsIn(view), given),
+                acknowledged: whom.meant(given),
               };
         },
         ...before.after,
+        ...whom.onRefused,
         then: () => view.remember({ naming: null }),
       }),
     ),
@@ -408,25 +431,35 @@ function tying(view: ProjectView, { claim, stands }: Claim): View {
   const work = steps.is === "read" ? steps.value.items : [];
   const chosen = selection.is === "read" ? selection.value.given.items : [];
   const [each, name] = [selection.is === "read" ? selection.value.each : [], `tie-${claim}`];
+  const read = choicesOf(
+    [steps, steps.is === "read" && steps.value.next !== null],
+    [selection, view.memory.selectedOn.length > 0 || (selection.is === "read" && selection.value.given.next !== null)],
+  );
   const choices = [
     ...work.map(({ step }) => ({ value: `step ${step}`, words: recordNamed(view, each, String(step)) })),
-    ...chosen.flatMap(({ selected, gone }) =>
-      "record" in selected && !gone
-        ? [
+    ...chosen.flatMap(({ selected, gone }, at) => {
+      const isPiece = "piece" in selected;
+      const named = recordNamed(view, each, String(isPiece ? selected.piece.document : selected.record));
+      return gone
+        ? []
+        : [
             {
-              value: `found ${selected.record}`,
-              words: sentences(said("screen.project.claim-found"), recordNamed(view, each, String(selected.record))),
+              value: `found ${at}`,
+              words: sentences(
+                said("screen.project.claim-found"),
+                named,
+                isPiece ? said("screen.project.a-passage") : null,
+              ),
             },
-          ]
-        : [],
-    ),
+          ];
+    }),
     ...(stands.is === "found" ? [{ value: NONE, words: said("screen.project.claim-not-found") }] : []),
   ];
   return fold(
     name,
     "screen.project.claim-tie",
     choices.length === 0
-      ? layout("note", said("screen.project.claim-tie-nothing"))
+      ? (read.instead ?? layout("note", said("screen.project.claim-tie-nothing")))
       : form(
           field({
             name,
@@ -435,14 +468,15 @@ function tying(view: ProjectView, { claim, stands }: Claim): View {
             takes: { one: choices },
             choices: "menu",
           }),
+          read.beside,
           act(OPS.tieToClaim, {
             key: claim,
             reason: "none",
             args: (given) => {
               const [kind, id = ""] = (given.chosen(name) ?? "").split(" ");
               if (kind === "") return { missing: "screen.project.claim-tie-needed" };
-              const tie = kind === "step" ? { step: id } : { found: kind === NONE ? null : { record: id } };
-              return { project, claim, tie };
+              if (kind === "step") return { project, claim, tie: { step: id } };
+              return { project, claim, tie: { found: kind === NONE ? null : (chosen[Number(id)]?.selected ?? null) } };
             },
           }),
         ),
@@ -510,6 +544,9 @@ function accountRow(view: ProjectView, one: Account): View {
               ),
             )
           : wordsOf(one.text),
+      "answers" in one && isLive && isIn(view) && one.by === view.me?.member
+        ? layout("small", said("screen.project.saw-yourself"), space, sawIt(project))
+        : null,
       "claim" in one && isLive ? claimStands(view, one) : null,
       "claim" in one && isLive && isIn(view) ? tying(view, one) : null,
       isLive && isIn(view) && one.by === view.me?.member

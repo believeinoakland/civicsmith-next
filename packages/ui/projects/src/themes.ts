@@ -37,6 +37,7 @@ import {
   AT,
   asked,
   courtBefore,
+  courtBeforeAny,
   documentAmong,
   FIND,
   line,
@@ -83,6 +84,7 @@ const asks = ({ subject }: Address, { words, turned }: Memory) => ({
             .slice(0, NAMED)
             .map((document) => look(OPS.heldDocument, { document })),
         ),
+        court: look(OPS.courtNotice, {}),
       }),
 });
 
@@ -240,6 +242,7 @@ function placed(view: ThemesView, one: Placement, at: number, documents: Reads["
             key,
             label: isHunch ? "screen.document.theme-reject" : "screen.themes.take-out",
             args: ({ reason }) => ({ theme, target, reason }),
+            ...courtBefore(asked(view.readings.court), OPS.withdrawFromTheme.name).after,
           })
         : null,
     ),
@@ -252,6 +255,9 @@ const oneTheme = (view: ThemesView): View =>
       heading("screen.themes.one-purpose", { thing: called(theme.name), card: [testOf(theme)] }, testOf(theme)),
       layout("small", declaredBy(theme)),
       layout("note", said("screen.themes.gathers"), space, said("screen.themes.never")),
+      hunches.length > 0 || members.some(({ byHandle }) => byHandle === view.me?.member)
+        ? courtBeforeAny(asked(view.readings.court), OPS.withdrawFromTheme.name)
+        : null,
       section(
         "screen.themes.placed-in-it",
         members.length === 0
@@ -268,6 +274,7 @@ const oneTheme = (view: ThemesView): View =>
               layout("sheet", ...hunches.map((one, at) => placed(view, one, at, documents))),
             ),
           ),
+      layout("small", said("screen.themes.taken-out-unshown")),
       truncated ? layout("small", said("screen.find.theme-cut")) : null,
       layout("small", said("screen.themes.place-from"), space, link(FIND, said("screen.themes.find-one"))),
     ),

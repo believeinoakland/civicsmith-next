@@ -21,11 +21,23 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { meant, nowNaming, personsNamed } from "./naming.ts";
+import { nowNaming, whomIn } from "./naming.ts";
 import { removingText } from "./objective-removing.ts";
-import { labelsIn, type ObjectiveView, personsIn } from "./objective-seen.ts";
+import { labelsIn, type ObjectiveView } from "./objective-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, byAndWhen, courtBefore, joined, line, orNull, space, subjectAmong, turning, worded } from "./parts.ts";
+import {
+  asked,
+  byAndWhen,
+  courtBefore,
+  courtBeforeAny,
+  joined,
+  line,
+  orNull,
+  space,
+  subjectAmong,
+  turning,
+  worded,
+} from "./parts.ts";
 import { departing, kept, WHOSE } from "./project-ground.ts";
 import { isIn, projectOf } from "./project-seen.ts";
 
@@ -50,10 +62,6 @@ const writing = (
     ...(given.starts != null && { starts: given.starts }),
     paused: (words) => view.remember({ naming: nowNaming(view.memory.naming, of, name, words) }),
   });
-const persons = (view: ObjectiveView, of: string): View | null => personsNamed(view.memory.naming, of, personsIn(view));
-/** Those meant, where the words looked through are this form's. */
-const those = (view: ObjectiveView, of: string, given: Parameters<typeof meant>[2]): readonly string[] =>
-  view.memory.naming?.of === of ? meant(of, personsIn(view), given) : [];
 const written = ({ remember }: ObjectiveView) => ({ then: (): void => remember({ naming: null }) });
 
 const opening = (view: ObjectiveView, id: string): View => {
@@ -67,9 +75,11 @@ const opening = (view: ObjectiveView, id: string): View => {
   });
 };
 
-/** Every text members wrote on what is opened, the earlier ones among them, with removing one for good. */
+/** Every text members wrote on what is opened, the earlier ones among them, with removing one for good. Whoever takes no
+ *  part in the project is offered that only for what is no project's: the words of the team's own, not of a departure, a
+ *  dead end, a judgment or a link, each of which a project's member may have written for it. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-function everyText(view: ObjectiveView): View {
+function everyText(view: ObjectiveView, isProjects: boolean): View {
   const { memory, readings, remember } = view;
   return memory.wordsOn === null
     ? layout(
@@ -97,7 +107,8 @@ function everyText(view: ObjectiveView): View {
                 ),
                 // One act may have written several texts, which go together: the act stands with the first.
                 says:
-                  items.findIndex(({ written: { act: by } }) => by === one.written.act) === at
+                  items.findIndex(({ written: { act: by } }) => by === one.written.act) === at &&
+                  (isIn(view) || (!isProjects && (one.on === "aspiration" || one.on === "goal")))
                     ? removingText(view, one.written, "aspirations")
                     : null,
               }),
@@ -109,6 +120,18 @@ function everyText(view: ObjectiveView): View {
 }
 
 // ---- an aspiration ----
+
+/** Whether the reader takes part in the project whose an aspiration is; one of nobody's project is everybody's here. */
+// canon:e7r034 — Project
+function takesPart(view: ObjectiveView, { scope }: Aspiration): boolean {
+  if (scope.of !== "project") return true;
+  if (String(scope.project) === projectOf(view.address)) return isIn(view);
+  const own = asked(view.readings.own);
+  return (
+    own.is === "read" &&
+    own.value.some(({ project, position }) => project === scope.project && ["joined", "owner"].includes(position))
+  );
+}
 
 /** Whether the reader may change one: the team's is an administrator's, a project's is its members', and their own is
  *  theirs, the only member's that is shown here. */
@@ -136,13 +159,15 @@ const directed = (view: ObjectiveView, name: string, held: readonly string[]): V
 
 function revising(view: ObjectiveView, one: Aspiration): View {
   const of = `revise-${one.aspiration}`;
+  const [court, whom] = [before(view, OPS.reviseAspiration), whomIn(view, of)];
   return fold(
     of,
     "screen.objective.aspiration-revise",
     form(
       writing(view, of, "statement", { label: "screen.objective.aspiration", starts: one.statement.words }),
-      persons(view, of),
       directed(view, `${of}-aims`, one.entities.map(String)),
+      whom.shown,
+      court.note,
       layout(
         "acts",
         act(OPS.reviseAspiration, {
@@ -158,10 +183,12 @@ function revising(view: ObjectiveView, one: Aspiration): View {
                   entities: given.ticked(`${of}-aims`),
                   progressions: one.progressions,
                   reason: worded(given.reason),
-                  acknowledged: those(view, of, given),
+                  acknowledged: whom.meant(given),
                   was: one.statement.words === null ? null : one.statement.act,
                 };
           },
+          ...court.after,
+          ...whom.onRefused,
           ...written(view),
         }),
       ),
@@ -209,8 +236,9 @@ function deadEnd(view: ObjectiveView, { aspiration, scope }: Aspiration): View {
 }
 
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
-const retiring = ({ aspiration }: Aspiration): View => {
+const retiring = (view: ObjectiveView, { aspiration }: Aspiration): View => {
   const name = `retire-${aspiration}`;
+  const court = before(view, OPS.retireAspiration);
   return fold(
     name,
     "screen.objective.retire",
@@ -222,6 +250,7 @@ const retiring = ({ aspiration }: Aspiration): View => {
         takes: "lines",
         ownWords: true,
       }),
+      court.note,
       layout(
         "acts",
         act(OPS.retireAspiration, {
@@ -233,6 +262,7 @@ const retiring = ({ aspiration }: Aspiration): View => {
               ? { missing: "screen.objective.taught-needed" }
               : { aspiration, taught: worded(taught) };
           },
+          ...court.after,
         }),
       ),
     ),
@@ -291,6 +321,7 @@ function meets(view: ObjectiveView, aspiration: string): View | null {
   const names = labelsIn(aspirations);
   return state(contacts, ({ items }) => {
     const all = items.filter(({ a, b }) => a.aspiration === aspiration || b.aspiration === aspiration);
+    const mayJudge = ({ a, b }: Contact): boolean => takesPart(view, a) && takesPart(view, b);
     const judging = ({ a, b }: Contact, contradict: boolean | null, label: Phrase): View =>
       act(OPS.judgeContact, {
         key: `${a.aspiration}-${b.aspiration}-${contradict}`,
@@ -306,11 +337,13 @@ function meets(view: ObjectiveView, aspiration: string): View | null {
             why: why === null ? null : worded(why),
           };
         },
+        ...before(view, OPS.judgeContact).after,
       });
     return all.length === 0
       ? null
       : together(
           strong(said("screen.objective.meets")),
+          all.some(mayJudge) ? courtBeforeAny(view.readings.court, OPS.judgeContact.name) : null,
           layout(
             "sheet",
             ...all.map((one) => {
@@ -320,7 +353,11 @@ function meets(view: ObjectiveView, aspiration: string): View | null {
                 key: `meets-${other.aspiration}`,
                 words: kept(other.statement),
                 beneath: line(
-                  said(WHOSE[other.scope.of]),
+                  said(
+                    other.scope.of === "member" && other.by !== view.me?.member
+                      ? "screen.objective.another-members"
+                      : WHOSE[other.scope.of],
+                  ),
                   other.scope.of === "member" ? byAndWhen(other) : null,
                   one.entities.length === 0 ? null : joined(one.entities.map((id) => subjectAmong(names, id))),
                   one.orderedDifferently.length === 0 ? null : said("screen.objective.ordered-differently"),
@@ -336,18 +373,22 @@ function meets(view: ObjectiveView, aspiration: string): View | null {
                       each.why === null ? null : [space, kept(each.why)],
                     ),
                   ),
-                  field({
-                    name: `contact-${one.a.aspiration}-${one.b.aspiration}`,
-                    label: "screen.project.why-optional",
-                    takes: "line",
-                    ownWords: true,
-                  }),
-                  layout(
-                    "acts",
-                    judging(one, true, "screen.objective.say-contradict"),
-                    judging(one, false, "screen.objective.say-contradict-not"),
-                    mine === undefined ? null : judging(one, null, "screen.objective.say-nothing"),
-                  ),
+                  mayJudge(one)
+                    ? together(
+                        field({
+                          name: `contact-${one.a.aspiration}-${one.b.aspiration}`,
+                          label: "screen.project.why-optional",
+                          takes: "line",
+                          ownWords: true,
+                        }),
+                        layout(
+                          "acts",
+                          judging(one, true, "screen.objective.say-contradict"),
+                          judging(one, false, "screen.objective.say-contradict-not"),
+                          mine === undefined ? null : judging(one, null, "screen.objective.say-nothing"),
+                        ),
+                      )
+                    : null,
                 ),
               });
             }),
@@ -381,14 +422,16 @@ function aspirationRow(view: ObjectiveView, one: Aspiration, departed: boolean):
             left(view),
             isHeld ? meets(view, aspiration) : null,
             isHeld && isTheirs(view, scope) ? revising(view, one) : null,
-            deadEnd(view, one),
-            isHeld && isTheirs(view, scope) ? retiring(one) : null,
-            everyText(view),
+            takesPart(view, one) ? deadEnd(view, one) : null,
+            isHeld && isTheirs(view, scope) ? retiring(view, one) : null,
+            everyText(view, scope.of === "project"),
           ),
     ),
     end: layout(
       "acts",
-      scope.of === "team" && isHeld && isIn(view) ? departing(project, aspiration, !departed) : null,
+      scope.of === "team" && isHeld && isIn(view)
+        ? departing(project, aspiration, !departed, view.readings.court)
+        : null,
       opening(view, aspiration),
     ),
   });
@@ -396,7 +439,7 @@ function aspirationRow(view: ObjectiveView, one: Aspiration, departed: boolean):
 
 /** Declaring one, for the reader's own, for the project, or for the team by an administrator. */
 function declaring(view: ObjectiveView): View {
-  const court = before(view, OPS.declareAspiration);
+  const [court, whom] = [before(view, OPS.declareAspiration), whomIn(view, "aspire")];
   const whose = [
     { value: "me", words: said("screen.project.aspiration-yours"), means: "screen.objective.whose-me" as const },
     ...(isIn(view)
@@ -426,7 +469,6 @@ function declaring(view: ObjectiveView): View {
         label: "screen.objective.aspiration",
         help: "screen.objective.aspiration-help",
       }),
-      persons(view, "aspire"),
       field({
         name: "aspire-whose",
         label: "screen.objective.aspiration-whose",
@@ -434,6 +476,7 @@ function declaring(view: ObjectiveView): View {
         choices: "cards",
       }),
       directed(view, "aspire-aims", []),
+      whom.shown,
       court.note,
       layout(
         "acts",
@@ -451,10 +494,11 @@ function declaring(view: ObjectiveView): View {
               statement: worded(words),
               entities: given.ticked("aspire-aims"),
               progressions: [],
-              acknowledged: those(view, "aspire", given),
+              acknowledged: whom.meant(given),
             };
           },
           ...court.after,
+          ...whom.onRefused,
           ...written(view),
         }),
       ),
@@ -474,6 +518,9 @@ export const aspirations = (view: ObjectiveView): View =>
           items.filter((one) => one.retired !== null),
         ];
         return together(
+          isIn(view) && (departures.length > 0 || held.some(({ scope }) => scope.of === "team"))
+            ? courtBeforeAny(view.readings.court, OPS.departFromAspiration.name)
+            : null,
           held.length === 0 && departures.length === 0
             ? layout("note", said("screen.project.aspirations-none"))
             : layout(
@@ -509,6 +556,7 @@ export const aspirations = (view: ObjectiveView): View =>
 
 function goalOpened(view: ObjectiveView, one: Goal): View {
   const of = `goal-${one.goal}`;
+  const [revised, closing, whom] = [before(view, OPS.reviseGoal), before(view, OPS.closeGoal), whomIn(view, of)];
   return layout(
     "box",
     one.state === "closed"
@@ -523,7 +571,8 @@ function goalOpened(view: ObjectiveView, one: Goal): View {
               help: "screen.objective.bounds-help",
               starts: one.bounds.words,
             }),
-            persons(view, of),
+            whom.shown,
+            revised.note,
             layout(
               "acts",
               act(OPS.reviseGoal, {
@@ -541,10 +590,12 @@ function goalOpened(view: ObjectiveView, one: Goal): View {
                     statement: worded(statement),
                     bounds: worded(bounds),
                     reason: worded(given.reason),
-                    acknowledged: those(view, of, given),
+                    acknowledged: whom.meant(given),
                     was: one.statement.words === null ? null : one.statement.act,
                   };
                 },
+                ...revised.after,
+                ...whom.onRefused,
                 ...written(view),
               }),
             ),
@@ -552,16 +603,20 @@ function goalOpened(view: ObjectiveView, one: Goal): View {
         ),
     one.state === "closed"
       ? null
-      : layout(
-          "acts",
-          act(OPS.closeGoal, {
-            key: one.goal,
-            reason: "asked",
-            tone: "quiet",
-            args: ({ reason }) => ({ goal: one.goal, reason: worded(reason) }),
-          }),
+      : together(
+          closing.note,
+          layout(
+            "acts",
+            act(OPS.closeGoal, {
+              key: one.goal,
+              reason: "asked",
+              tone: "quiet",
+              args: ({ reason }) => ({ goal: one.goal, reason: worded(reason) }),
+              ...closing.after,
+            }),
+          ),
         ),
-    everyText(view),
+    everyText(view, false),
   );
 }
 
@@ -573,6 +628,7 @@ function goalRow(view: ObjectiveView, one: Goal): View {
   const ours = objectives.find((each) => each.project === project);
   const others = objectives.length - (ours === undefined ? 0 : 1);
   const why = `goal-why-${goal}`;
+  const court = before(view, OPS.linkObjective);
   return row({
     key: goal,
     mark: withIcon("status"),
@@ -603,6 +659,7 @@ function goalRow(view: ObjectiveView, one: Goal): View {
             ours === undefined ? "screen.objective.serve" : "screen.objective.serve-not",
             form(
               field({ name: why, label: "screen.project.why-optional", takes: "line", ownWords: true }),
+              court.note,
               layout(
                 "acts",
                 act(OPS.linkObjective, {
@@ -618,6 +675,7 @@ function goalRow(view: ObjectiveView, one: Goal): View {
                       why: words === null ? null : worded(words),
                     };
                   },
+                  ...court.after,
                 }),
               ),
             ),
@@ -631,14 +689,14 @@ function goalRow(view: ObjectiveView, one: Goal): View {
 function goalOpening(view: ObjectiveView): View {
   const { aspirations: read } = view.readings;
   const held = read.is === "read" ? read.value.given.items.filter(({ retired }) => retired === null) : [];
-  const court = before(view, OPS.declareGoal);
+  const [court, whom] = [before(view, OPS.declareGoal), whomIn(view, "goal")];
   return fold(
     "goal",
     "screen.objective.goal-open",
     form(
       writing(view, "goal", "statement", { label: "screen.objective.goal", help: "screen.objective.goal-help" }),
       writing(view, "goal", "bounds", { label: "screen.objective.bounds", help: "screen.objective.bounds-help" }),
-      persons(view, "goal"),
+      whom.shown,
       held.length === 0
         ? null
         : field({
@@ -667,10 +725,11 @@ function goalOpening(view: ObjectiveView): View {
               statement: worded(statement),
               bounds: worded(bounds),
               under: under === "none" ? null : under,
-              acknowledged: those(view, "goal", given),
+              acknowledged: whom.meant(given),
             };
           },
           ...court.after,
+          ...whom.onRefused,
           ...written(view),
         }),
       ),

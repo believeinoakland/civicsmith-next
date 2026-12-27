@@ -10,6 +10,7 @@ import {
   fold,
   form,
   layout,
+  loading,
   row,
   said,
   screenAddress,
@@ -31,6 +32,7 @@ import {
   line,
   orNull,
   projectNamed,
+  questionsIn,
   REMARK_MAX,
   space,
   wordsOf,
@@ -101,12 +103,14 @@ export function bringing(view: ProjectView): View | null {
   const from = readings.origin.is === "read" ? readings.origin.value.from : null;
   if (from === null || brought !== null || !isOwner(view) || !isUnbrought(view)) return told;
   const began = readings.work.is === "read" && readings.work.value.begunFrom !== null;
+  const before = courtBefore(readings.court, OPS.startFrom.name);
   return together(
     told,
     section(
       "screen.project.bring",
       together(
         layout("note", said(began ? "screen.project.bring-again" : "screen.project.bring-says")),
+        before.note,
         layout(
           "acts",
           act(OPS.startFrom, {
@@ -114,6 +118,7 @@ export function bringing(view: ProjectView): View | null {
             reason: "asked",
             tone: "primary",
             args: ({ reason }) => ({ project, from: from.project, reason }),
+            ...before.after,
             then: ({ written: { withheld, noRoom, stayed } }) => remember({ brought: { withheld, noRoom, stayed } }),
           }),
         ),
@@ -196,12 +201,12 @@ function stillOpen(view: ProjectView): View {
       row({
         key: "open",
         mark: withIcon("clock"),
-        words: state(work, ({ stage, questions: { open, concluded, deferred, dismissed } }) =>
+        words: state(work, ({ stage, questions }) =>
           line(
             together(said("screen.project.close-stage"), space, strong(said(codeWord("projects", stage.stage)))),
             said({
               key: "screen.project.close-questions",
-              values: { concluded, count: open + concluded + deferred + dismissed },
+              values: { concluded: questions.concluded, count: questionsIn(questions) },
             }),
           ),
         ),
@@ -256,6 +261,7 @@ const closing = (view: ProjectView): View => {
   const { memory, remember } = view;
   const project = projectOf(view.address);
   const as = memory.closingAs;
+  const before = courtBefore(view.readings.court, OPS.closeProject.name);
   return section(
     "screen.project.close",
     together(
@@ -273,6 +279,7 @@ const closing = (view: ProjectView): View => {
         }),
         as === "superseded" ? successor(view) : null,
         field({ name: "close-note", label: "screen.project.close-note", takes: "lines", most: 2_000, ownWords: true }),
+        before.note,
         act(OPS.closeProject, {
           label: "screen.project.close-it",
           tone: "primary",
@@ -284,6 +291,7 @@ const closing = (view: ProjectView): View => {
               ? { missing: "screen.project.close-by-needed" }
               : { project, as, why: orNull(typed("close-note")), supersededBy: by === NONE ? null : by };
           },
+          ...before.after,
           then: () => remember({ closingAs: null }),
         }),
       ),
@@ -295,10 +303,38 @@ const closing = (view: ProjectView): View => {
 
 type Closed = Extract<StageRead["life"], { readonly is: "closed" }>;
 
+/** Going on with a closing that left something undone: one that broke off, or a deactivation by itself, keeps no gaps and
+ *  leaves the watches of the project's work standing. The same closing given once more keeps the one and ends the
+ *  others. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+function finishing(view: ProjectView, { as, why, supersededBy, left }: Closed): View | null {
+  const { work } = view.readings;
+  const isWatched = work.is === "read" && work.value.watched !== null;
+  if (left !== null && !isWatched) return null;
+  const project = projectOf(view.address);
+  return together(
+    layout("note", said(isWatched ? "screen.project.closed-watched" : "screen.project.closed-unfinished")),
+    isOwner(view)
+      ? layout(
+          "acts",
+          act(OPS.closeProject, {
+            key: "finish",
+            label: "screen.project.close-finish",
+            tone: "quiet",
+            reason: "none",
+            args: () => ({ project, as, why: why?.words ?? null, supersededBy }),
+          }),
+        )
+      : null,
+  );
+}
+
 /** A closed project: what took its place, what was still missing then, and opening it again. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
-function closed(view: ProjectView, { supersededBy, left }: Closed): View {
+function closed(view: ProjectView, life: Closed): View {
+  const { supersededBy, left } = life;
   const project = projectOf(view.address);
+  const before = courtBefore(view.readings.court, OPS.reopenProject.name);
   const by = supersededBy === null ? null : relatedNamed(view, supersededBy);
   const [names] = view.readings.leftNames.is === "read" ? view.readings.leftNames.value.each : [];
   return section(
@@ -315,13 +351,18 @@ function closed(view: ProjectView, { supersededBy, left }: Closed): View {
             left.more || left.gaps.length > GAPS ? layout("small", said("screen.project.left-more")) : null,
             left.withheld ? layout("small", said("screen.projects.some-withheld")) : null,
           ),
+      finishing(view, life),
       isOwner(view)
-        ? layout(
-            "acts",
-            act(OPS.reopenProject, {
-              tone: "primary",
-              args: ({ reason }) => ({ project, reason }),
-            }),
+        ? together(
+            before.note,
+            layout(
+              "acts",
+              act(OPS.reopenProject, {
+                tone: "primary",
+                args: ({ reason }) => ({ project, reason }),
+                ...before.after,
+              }),
+            ),
           )
         : layout("small", said("screen.project.owners-reopen")),
     ),
@@ -413,7 +454,7 @@ function marked(view: ProjectView): readonly Entry[] {
 // canon:r8gy5z — Only an owner removes a participant
 export function history(view: ProjectView): View | null {
   if (!isIn(view)) return null;
-  const { history: read, life } = view.readings;
+  const { history: read, life, marks } = view.readings;
   const own = life.is === "read" ? life.value.history.items : [];
   const isTold = (one: Authored): boolean =>
     (one.kind === "abandoned" || one.kind === "reopened") && own.some(({ by, at }) => by === one.by && at === one.at);
@@ -439,6 +480,13 @@ export function history(view: ProjectView): View | null {
             ),
         life.is === "refused" || life.is === "unreached"
           ? layout("small", undetermined(said("screen.project.history-unread")))
+          : null,
+        marks.is === "refused" || marks.is === "unreached"
+          ? layout("small", undetermined(said("screen.project.history-marks-unread")))
+          : null,
+        life.is === "waiting" || marks.is === "waiting" ? layout("small", loading) : null,
+        life.is === "read" && life.value.history.next !== null
+          ? layout("small", said("screen.project.history-part"))
           : null,
       );
     }),

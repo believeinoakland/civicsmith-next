@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
-import type { Reading } from "@civicsmith/ui-shell";
+import type { Given, Reading } from "@civicsmith/ui-shell";
 import { dashboard } from "../src/dashboard.ts";
+import { askPersons, type Naming, whomIn } from "../src/naming.ts";
 import { objective } from "../src/objective.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
@@ -56,7 +57,7 @@ const item = (kind: string, code: string, values: object, doors: readonly string
   summary: { code, values },
   basis: { rests: [], derivation: null },
   door: doors.map((name) => ({ op: { name }, on: null })),
-  ...{ options: [], deadline: null, snoozed: null },
+  ...{ options: [], deadline: null, snoozed: null, whose: "mine" },
   ...more,
 });
 
@@ -76,6 +77,35 @@ test("while something that could wait wasn't read, nothing is said to wait for n
   }
 });
 
+test("nothing is said to wait for nobody before all of it was read, nor over what the member put off", () => {
+  const none = "screen.project-dashboard.next-none";
+  const later = item("join_asked", "asks_to_join", { member: "kai" }, [], { snoozed: AT });
+  assert.ok(!at({ held: { is: "waiting" } }).says(none));
+  assert.ok(at({ feed: feed([], { noticed: "more" }) }).says("screen.project-dashboard.next-untold"));
+  assert.ok(!at({}, { feedOn: ["p2"] }).says(none));
+  const off = at({ feed: feed([later]) });
+  assert.ok(off.says("screen.project-dashboard.next-put-off") && !off.says(none));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("the numbers say what they leave out", () => {
+  const chosen = (more: object) => ({ selected: { record: "INFO-1" }, gone: false, ...more });
+  const left = at({ selection: yes({ ...page([chosen({ gone: true })]), withheld: true }) });
+  assert.ok(left.says("screen.projects.some-withheld") && !left.says("screen.project-dashboard.documents"));
+  assert.ok(at({ milestones: refused("not_joined") }).says("screen.project-dashboard.pressing-unread"));
+});
+
+// canon:27nnqt — A project's dashboard
+test("a happening with a time stands in the story, and one over several days doesn't", () => {
+  const told = (value: string) => {
+    const one = { id: "EVT-1", kind: "x", source: "time", when: { value, precision: "minute", zone: "UTC" } };
+    const lanes = { whatTheyDid: [one], whatWeDid: [], refused: [] };
+    const story = beside({ objective: { scope: { about: ["ENT-1"], from: null, to: null } } }, [lanes]);
+    return at({ story, zone: yes({ zone: "America/Los_Angeles" }) }).says("screen.project-dashboard.story");
+  };
+  assert.ok(told("2026-10-04T16:12") && !told("2026-10-04/2026-10-09"));
+});
+
 // canon:rv0aqz — What reads at a glance on a dashboard
 test("each next step is the act itself, for this project alone, and photos to vouch for stand among them", () => {
   const photo = (document: string, by: string) => ({
@@ -89,6 +119,10 @@ test("each next step is the act itself, for this project alone, and photos to vo
     held: yes(page([photo("INFO-1", "ana"), photo("INFO-2", "dev")])),
   });
   assert.deepEqual(acts, ["release_documents", "answer_request", "answer_request"]);
+  // One that may go with no other is refused until it was looked at, so it is seen to on its own page.
+  const crucial = at({ held: yes(page([{ ...photo("INFO-3", "ana"), notInABatch: ["crucial"] }])) });
+  assert.ok(crucial.says("screen.project-dashboard.photos-each"));
+  assert.deepEqual(crucial.acts, []);
 });
 
 // canon:07z04q — When a new version arrives for something cited, whoever cited it is told how the passage stands
@@ -107,12 +141,24 @@ test("a citation is moved to a newer copy only where the passage was found there
   assert.deepEqual(at({ feed: feed([moved]) }).acts, []);
   assert.deepEqual(seen({ grade: "A" }), ["adopt_newer_copy", "keep_cited"]);
   assert.deepEqual(seen({ grade: "not_found" }), ["keep_cited"]);
+  const unread = at(
+    { feed: feed([moved]), copies: yes({ given: { basis: { legs } }, each: [refused("leg_unknown")] }) },
+    { comparing: { item: moved.id, question: "INQ-1", documents: ["INFO-1"] } },
+  );
+  assert.ok(unread.says("screen.project-dashboard.compare-unread"));
+  assert.ok(!unread.says("screen.project-dashboard.compare-there"));
 });
 
 // ---- Objective ----
 
 const aspiration = (id: string, of: string, retired: object | null = null) => ({
-  ...{ aspiration: id, scope: { of }, statement: kept(id), entities: [], progressions: [] },
+  ...{
+    aspiration: id,
+    scope: { of, ...(of === "project" && { project: PROJECT }) },
+    statement: kept(id),
+    entities: [],
+    progressions: [],
+  },
   ...{ state: retired === null ? "held" : "retired", by: "dev", at: AT, changedAt: AT, retired },
 });
 const aims = (items: readonly object[], departures: readonly object[] = []) =>
@@ -184,6 +230,44 @@ test("an aspiration is changed by those whose it is, and one retired only gather
   const past = opened("project", { taught: kept("t"), by: "dev", at: AT });
   assert.ok(past.includes("record_dead_end"));
   assert.ok(!past.includes("revise_aspiration") && !past.includes("retire_aspiration"));
+});
+
+// canon:e7r034 — Project
+// canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
+test("whoever takes no part acts on no aspiration of the project's, and another member's own is never called theirs", () => {
+  const scoped = (id: string, by: string, scope: object) => ({ ...aspiration(id, "member"), by, scope });
+  const ours = scoped("ASP-1", "dev", { of: "project", project: PROJECT });
+  const contact = (b: object) => ({ a: ours, b, entities: [], progressions: [], orderedDifferently: [], judged: [] });
+  const text = { on: "aspiration", text: "statement", written: kept("x"), by: "dev", at: AT, stands: true };
+  const opened = (position: string) =>
+    on(
+      {
+        ...{ aspirations: aims([ours]), pursuit: yes({ items: [], next: null, unread: [] }) },
+        ...{ contacts: yes(page([contact(scoped("ASP-2", "rosa", { of: "member" }))])), own: yes([]) },
+        words: yes({ items: [text], next: null }),
+      },
+      { position, memory: { open: "ASP-1", wordsOn: [] }, me: { ...MEMBER, administrator: true } },
+    );
+  const [inside, outside] = [opened("joined"), opened("uninvited")];
+  for (const act of ["record_dead_end", "judge_contact"])
+    assert.ok(inside.acts.includes(act) && !outside.acts.includes(act), act);
+  assert.ok(inside.says("screen.project.remove-words") && !outside.says("screen.project.remove-words"));
+  assert.ok(inside.says("screen.objective.another-members"));
+});
+
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+test("whom an act was refused for is looked up and can be said to be meant, though no word of the form names them", () => {
+  let naming: Naming = null;
+  const persons = yes({ persons: [{ person: "ENT-9", label: "Ana Ruiz", publicRole: false }], truncated: false });
+  const form = () =>
+    whomIn({ memory: { naming }, readings: { persons }, remember: (change) => ({ naming } = change) }, "success");
+  const ticked = { ticked: () => ["ENT-9"] } as unknown as Given;
+  assert.equal(form().shown, null);
+  form().onRefused.refused({ code: "moved" });
+  assert.deepEqual(askPersons(naming), {});
+  form().onRefused.refused({ code: "person_unacknowledged", items: ["ENT-9"] });
+  assert.ok(form().shown !== null && "persons" in askPersons(naming));
+  assert.deepEqual(form().meant(ticked), ["ENT-9"]);
 });
 
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member

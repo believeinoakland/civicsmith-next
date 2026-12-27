@@ -18,8 +18,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Looking, lookedFor } from "./looking.ts";
-import { type Naming, wordsNaming } from "./naming.ts";
+import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
+import { askWho, type WhoWith } from "./owners.ts";
 import { asked, pageAt, type Turned } from "./parts.ts";
 
 export type Beside<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
@@ -49,7 +50,7 @@ export type Reads = {
   readonly unwatched: Beside<Answer<"readProject">, Answer<"heldDocument">>;
   readonly court: Answer<"courtNotice">;
   /** Who takes part, and what is known of each of its owners, by which one who is no longer active is told. */
-  readonly who: Beside<Answer<"participants">, Answer<"memberFacts">>;
+  readonly who: WhoWith;
   readonly requests: Answer<"joinRequests">;
   readonly history: Answer<"projectHistory">;
   readonly life: Answer<"projectLife">;
@@ -75,7 +76,7 @@ export type Reads = {
   readonly skeleton?: Beside<Answer<"projectSkeleton">, Answer<"heldDocument">>;
   readonly compared?: Answer<"readRerun">;
 };
-type Named = Answer<"heldDocument"> | Answer<"labelsOf">;
+export type Named = Answer<"heldDocument"> | Answer<"labelsOf">;
 export type Memory = {
   /** Where each list was turned to. */
   readonly evidenceOn: Turned;
@@ -153,7 +154,7 @@ const heldEach = (ids: readonly string[]): readonly Ask<Answer<"heldDocument">>[
   [...new Set(ids.filter(isDocument))].map((document) => look(OPS.heldDocument, { document }));
 
 /** What names each of some ids: a document by what is held of it, anything else by its label. */
-const namesOf = (ids: readonly string[]): readonly Ask<Named>[] => {
+export const namesOf = (ids: readonly string[]): readonly Ask<Named>[] => {
   const others = [...new Set(ids.filter((id) => !isDocument(id)))];
   return [...(others.length === 0 ? [] : [look(OPS.labelsOf, { ids: others })]), ...heldEach(ids)];
 };
@@ -163,7 +164,7 @@ export const projectOf = ({ subject }: Address): string => subject ?? "";
 
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } {
   const project = projectOf(address);
-  const [found, named] = [lookedFor(memory.looking), wordsNaming(memory.naming)];
+  const found = lookedFor(memory.looking);
   const page = (turned: Turned) => ({ project, after: pageAt(turned), limit: PAGE });
   const askedIn = (states: readonly ("surfaced" | "open")[], turned: Turned, limit: number) =>
     look(OPS.questions, {
@@ -208,9 +209,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       heldEach((watched?.sources ?? []).flatMap((one) => ("why" in one ? [String(one.document)] : []))),
     ),
     court: look(OPS.courtNotice, {}),
-    who: each(refreshed(look(OPS.participants, { project })), (all) =>
-      all.filter(({ owner }) => owner).map(({ member }) => look(OPS.memberFacts, { member })),
-    ),
+    who: askWho(project),
     requests: refreshed(look(OPS.joinRequests, { project })),
     history: look(OPS.projectHistory, { project }),
     life: look(OPS.projectLife, { project, after: null, limit: MOST }),
@@ -231,7 +230,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     ),
     accounts: look(OPS.accounts, { project, kinds: null, after: pageAt(memory.accountsOn), limit: PAGE }),
     reruns: look(OPS.reruns, { project, of: null, after: null, limit: PAGE }),
-    ...(named !== null && { persons: look(OPS.personsNamed, { text: named, subjects: [] }) }),
+    ...askPersons(memory.naming),
     ...(found !== null && { found }),
     ...(memory.handle !== null && {
       handles: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),
@@ -261,7 +260,6 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   };
 }
 
-export const personsIn = ({ readings }: ProjectView): Reading<Answer<"personsNamed">> => asked(readings.persons);
 export const foundIn = ({ readings }: ProjectView): Reading<Answer<"search">> => asked(readings.found);
 
 // ---- who the reader is in it ----
