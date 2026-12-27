@@ -37,6 +37,7 @@ import {
   said,
   section,
   strong,
+  subsection,
   together,
   type View,
   type ViewPart,
@@ -417,7 +418,7 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   const isShown = stated.shown?.determination === at.determination && stated.shown.norm === at.norm;
   const head = row({
     key,
-    words: line(strong(said({ key: "screen.published.rule", values: { n: at.norm + 1 } })), strong(called(title))),
+    words: strong(called(title)),
     beneath: [
       called(citedAs),
       portion === null ? null : said({ key: "screen.published.against-portion", values: { portion } }),
@@ -431,9 +432,10 @@ function ruleShown(stated: Stated, rule: CaseRule, at: JudgedRef): View {
   });
   const told = "none" in rule ? null : rule;
   const held = [...new Set<string>(heldIn.map((one) => one.document))];
-  return layout(
-    "stack",
-    layout("sheet", head, isShown ? lit(says) : says),
+  // Under a heading, by which a reader who hears the page goes from rule to rule.
+  return subsection(
+    { key: "screen.published.rule", values: { n: at.norm + 1 } },
+    layout("sheet", head, isShown ? lit(says, { brings: "keyboard" }) : says),
     // canon:kjhgd2 — Every edition after the first states what changed in it, and why
     before === undefined
       ? null

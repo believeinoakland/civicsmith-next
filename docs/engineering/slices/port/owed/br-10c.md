@@ -4,8 +4,9 @@
 
 ## Must act
 
-- `slice/case-document` `FixedWordKey`, `fixedWords`, `writeCaseDocument`, `CaseOutcome` -> `tool/case-checker`: unit 6c. Eight fixed sentences say that a rule was or wasn't followed, and no longer that an act "complied" or was "a breach". Nothing compares the old ones. In `src/specification.ts`, `cure` still reads "a later act that complied": say "a later act by which the rule reads followed", with what 6c says there of an act undone.
+- `slice/case-document` `FixedWordKey`, `fixedWords`, `writeCaseDocument`, `CaseOutcome` -> none: eight fixed sentences say that a rule was or wasn't followed, and no longer that an act "complied" or was "a breach". Nothing compares the old ones, and the specification that `tool/case-checker` publishes says the same.
 - `slice/case-document` `againstOfficeStated` -> none: it takes less than it did, so every call stands.
 - `slice/public-read` `CasePage`, `PulledPage` -> none: two fields more, `listsCorrected` and `againstOffice`, which `ui/published` reads here, and which may be absent from a page that is pulled.
 - `slice/review-copies` `CopyForReader`, `openReviewCopy` -> none: one field more, `againstOffice`, which `ui/published` reads here.
 - `ui/published` `publishedCase` -> none: its comment tells what the page holds now.
+- `ui/shell` `lit` -> none: it may take the keyboard's place to the row too, and only where a screen asks for it.

@@ -213,6 +213,19 @@ test("rows of a list are picked and acted on together, and one that is gone is n
   await done(tab);
 });
 
+// canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+test("a press that leads to a row takes the keyboard there, each time", async () => {
+  const tab = await opened("/app/kit");
+  const more = `[...document.querySelectorAll("main button")].find((one) => one.innerText === "${word("screen.shell.place-more")}")`;
+  await tab.until(`${more} !== undefined`);
+  for (const time of [1, 2]) {
+    await tab.run(`${more}.click()`);
+    await tab.until(shows(`Led ${time}`));
+    assert.equal(await tab.run("document.activeElement.textContent"), `Led ${time}`);
+  }
+  await done(tab);
+});
+
 // canon:zngj89 — Anything explained on hover is also reachable by keyboard and by touch
 test("tabs and a graph are worked by the keyboard, and keep it", async () => {
   const tab = await opened("/app/kit");

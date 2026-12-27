@@ -313,7 +313,7 @@ const minimum = ({ remember }: Shown): View => {
               capture: asLetter(chosen("floor-capture")),
               connection: asLetter(chosen("floor-connection")),
             };
-            remember({ floor: floor.capture === null && floor.connection === null ? null : floor });
+            remember({ floor: floor.capture === null && floor.connection === null ? null : floor, rule: null });
           },
         }),
       ),
@@ -334,7 +334,7 @@ const toPrint = ({ remember }: Shown): View =>
   press({
     label: "screen.published.print",
     means: "screen.published.print-means",
-    does: () => remember({ printing: true }),
+    does: () => remember({ printing: true, rule: null }),
   });
 
 /** How many findings a reader's own view shows of how many. */
@@ -542,7 +542,7 @@ const screenOf = (id: "published" | "published-edition", at: readonly string[]):
         },
   // A reader who prints from their browser's own menu gets the whole case too, and the page as it was after it.
   begins: ({ window, remember }) => {
-    const before = (): void => remember({ printing: true });
+    const before = (): void => remember({ printing: true, rule: null });
     const after = (): void => remember({ printing: false });
     window.addEventListener("beforeprint", before);
     window.addEventListener("afterprint", after);
