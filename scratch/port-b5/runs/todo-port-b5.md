@@ -47,3 +47,4 @@
 - 930 worker DONE 3fd79fb8a pushed (letter_as_sent). Question to Bob on xr88q9 raised (Do you agree). 992 blind reading STARTED -> read992.md. NEXT: when sm-b5-mb is joined: merge into sm-23-g, last short reading, land
 - 03:45 935 WHOLE again at 6f3ccb3da pushed (mb+main in); last short reading STARTED -> read935c.md; ci watched. Description still to be written (small-join, h1, h2, b5-wh, b5-join, b5-mend-a, b5-930, b5-mend-b pr.md). New flaw n0rwsrgd4 (datasets tableValidOn): mine, before registerSentLetters
 - 935 description written and set (p19/b5-935/mk.py makes it). Close list stands under Notices there
+- 03:58 last reading of 935: ONE must-mend (C1, obligations occurrencesRemoved: event match), its reader mends it on sm-23-g; payment match -> notice, goes with nghpmpx7h in my money unit. Then: ci green -> ready_for_review, merged.sh 935 <close list in b5-935/body.md>, tell Arch
