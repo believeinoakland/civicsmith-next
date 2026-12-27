@@ -1,0 +1,22 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../calc"
+    },
+    {
+      "path": "../civil-time"
+    },
+    {
+      "path": "../jurisdictions"
+    },
+    {
+      "path": "../passages"
+    }
+  ]
+}
