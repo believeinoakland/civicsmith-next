@@ -183,6 +183,15 @@ export const accountsBeyondTeam = (state: AiState): readonly Account[] =>
     .rows(sql`SELECT * FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL ORDER BY account`)
     .map((row) => accountOf(state, row));
 
+/** Every live account that is on and that its owner has explore. */
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+export const accountsExploring = (state: AiState): readonly Account[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${ACCOUNT} WHERE is_on = 1 AND exploring <> ${"no"} AND removed_at IS NULL ORDER BY account`,
+    )
+    .map((row) => accountOf(state, row));
+
 // ---- opened to others ----
 
 /** Since when an account has stood open to other projects or to members, or `null` where it does not: it was never
@@ -237,6 +246,12 @@ export function ownersList(state: AiState, owner: C.AccountOwner): OwnersList {
     else left.push(sha256(`${key} ${row.account} ${row.added_at}`));
   }
   return { accounts, left };
+}
+
+/** Every account opened to an owner that isn't on its list. */
+export function addable(state: AiState, owner: C.AccountOwner): readonly Account[] {
+  const listed = new Set(ownersList(state, owner).accounts.map((held) => held.account));
+  return openedTo(state, owner).filter((held) => !listed.has(held.account));
 }
 
 export const orderOf = (state: AiState, owner: C.AccountOwner): C.AccountOrder => ({

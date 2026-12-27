@@ -308,13 +308,15 @@ test("an answer that broke off is none, and one that stopped for no reason known
     assert.deepEqual(responses(status), { what: "down" }, status);
 });
 
-test("a picture goes as the bytes it is, whatever its size", () => {
-  const png = new Uint8Array(100_000).map((_, at) => at % 256);
-  const data = Buffer.from(png).toString("base64");
+test("a picture goes as the bytes it is, whatever its size, by its own media type", () => {
+  const bytes = new Uint8Array(100_000).map((_, at) => at % 256);
+  const data = Buffer.from(bytes).toString("base64");
   for (const form of FORMS) {
     assert.equal(adapter(form).pictures, true);
-    const written = JSON.stringify(bodyOf(form, { turns: [us({ kind: "picture", png }, words("ASKED"))] }));
-    assert.equal(written.split(data).length, 2, form);
+    const written = JSON.stringify(
+      bodyOf(form, { turns: [us({ kind: "picture", bytes, mediaType: "image/jpeg" }, words("ASKED"))] }),
+    );
+    assert.deepEqual([written.split(data).length, /image\/(png|jpeg)/.exec(written)?.[1]], [2, "jpeg"], form);
   }
 });
 
