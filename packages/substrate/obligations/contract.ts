@@ -1008,7 +1008,8 @@ export const matchOccurrence: Op<
  *  public document because a hidden project captured it. What its source's in-force answer turned on withholds only a change
  *  to `discharged` that says that the source wasn't in force, and any from whoever reads for themselves that it wasn't; any
  *  other tells who may not see that what they read of the source themselves. Nor is a state told again that was taken back,
- *  and came back, by what the call may not see. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  and came back, by what the call may not see; and whoever may not see that the source wasn't in force is told each change
+ *  that its dates and what met it give, which nobody else is. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day

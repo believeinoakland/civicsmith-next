@@ -84,14 +84,21 @@ export function forceReader(
 }
 
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of, whether it was in force on
- *  them (`no` where the change says that nothing was owed for that), and what the answer turned on, by which who may see it is told: the ids of documents and norms, and the events, each with what gave its day. */
+ *  them (`no` where the change says that nothing was owed for that), and what the answer turned on, by which who may see it
+ *  is told: the ids of documents and norms, and the events, each with what gave its day. `apart` where it was not in force,
+ *  and the change says what stands for whoever may not see that: they are told of it, and nobody else is. */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
   readonly holds: Force["holds"];
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
+  readonly apart?: true;
 };
+
+/** The call with the sight that everybody has: of no project's own material. */
+export const withoutProjects = (ctx: CallContext): CallContext =>
+  ({ ...ctx, sight: { projects: [], skeleton: [], administers: false } }) as unknown as CallContext;
 
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
  *  an event it goes by among them, the norms, and the events. */
@@ -181,7 +188,7 @@ const said = (read: InForceRead): string => ("answer" in read ? canonical({ ...r
 /** What a call is told of a recorded change's source: the answer recorded, where the call reads the same itself or sees
  *  all that it rested on; else its own answer for the same days, `own`, since the state recorded doesn't turn on it. It is
  *  `null`, and the change with it, where it does: the source was read, or the call reads it, as not in force. So nobody
- *  misses a change, or is told of one, by what they may not see. */
+ *  misses a change, or is told of one, by what they may not see. Of one held `apart` it is `null` to whoever sees that. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function forceTold(
@@ -192,7 +199,7 @@ export function forceTold(
   gone: ReturnType<Gone>,
   own: Force,
 ): InForceRead | null {
-  if (!("answer" in read) || said(own.read) === said(read)) return read;
+  if (!("answer" in read) || (rests.apart !== true && said(own.read) === said(read))) return read;
   const norms = [...rests.by, ...idsIn(read)].filter((id) => id.startsWith("STD-"));
   const documents = rests.by.filter((id) => !id.startsWith("STD-"));
   const isSeen =
@@ -200,7 +207,8 @@ export function forceTold(
     documents.every((id) => state.sees(ctx, id) || goneSeen(state, ctx, gone, id)) &&
     idsIn(read).every((id) => !id.startsWith("EVT-") || eventOf(state.time, ctx, id).ok) &&
     rests.events.every((one) => eventSeen(state, ctx, one.event, datedBeside(one)));
+  if (rests.apart === true ? isSeen : rests.holds === "no" && !isSeen) return null;
   if (isSeen) return read;
-  if (rests.holds === "no" || own.holds === "no") return null;
+  if (own.holds === "no") return null;
   return "answer" in own.read ? { ...own.read, answer: { ...own.read.answer, removed: [] } } : own.read;
 }

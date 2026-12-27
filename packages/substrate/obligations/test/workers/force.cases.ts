@@ -232,15 +232,16 @@ export const Cases = casesObject({
       assert.equal(!alone.ok && alone.notOwed?.key, key);
       refusedWith(await act(w, matchOccurrence, { ...match, event: answer.id }), "occurrence_unknown");
       const live = (ctx: CallContext) => value(liveDeadlines(w.obligations)(ctx)).map((one) => one.deadline);
-      assert.deepEqual([live(w.ctx.ann), live(w.ctx.bo)], [[], [key]]);
-      // Bo reads the source as in force still, and nothing recorded says otherwise.
-      assert.deepEqual(await states(w.ctx.bo), { occurrences: [["overdue"]], notOwed: [] });
+      assert.deepEqual([live(w.ctx.ann), live(w.ctx.bo)], [[], []]);
+      // Bo reads the source as in force still, and is told of what met it as before.
+      assert.deepEqual(await states(w.ctx.bo), { occurrences: [["overdue", "met_late"]], notOwed: [] });
       assert.equal(value(await occurrenceAt(w.obligations, w.ctx.bo, one)).occurrence.state, "met_late");
 
       await govern(stated);
       w.clock.set(w.clock.now() + 3_600_000);
       await firePass(w);
       assert.deepEqual(await states(w.ctx.ann), { occurrences: [["overdue", "discharged", "met_late"]], notOwed: [] });
+      assert.deepEqual(await states(w.ctx.bo), { occurrences: [["overdue", "met_late"]], notOwed: [] });
     },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
@@ -275,5 +276,49 @@ export const Cases = casesObject({
           [1, 1],
         ],
       );
+    },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "who may not see that the source had ended keeps the deadline and is told once when it passes; who sees it is told of neither":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const repeal = await event(w, "vote", "2030-12-31", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(doc) };
+      const due = { basis: "window", date: day("2026-06-10") };
+      const { clerk, id } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } }, due);
+      const attestation = { datedFact: await hiddenFact(w, "2026-01-15"), passage: null };
+      await wrote(w, attest, { event: repeal.id, attestation });
+      const all = value(eventOf(w.time, w.ctx.ann, repeal.id)).attestations;
+      const govern = (isHidden: boolean) => {
+        const attestation = all.find(({ by }) => "datedFact" in by === isHidden)?.id;
+        return wrote(w, chooseGoverning, { event: repeal.id, attestation, reason: "It tells the day." });
+      };
+      await govern(true);
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      const count = (ctx: CallContext) => [
+        value(overdueNoticed(w.obligations, ctx, null, 10)).items.length,
+        value(liveDeadlines(w.obligations)(ctx)).length,
+      ];
+      const counts = async (now: string) => {
+        at(w, now);
+        await firePass(w);
+        return [count(w.ctx.ann), count(w.ctx.bo)];
+      };
+      assert.deepEqual(await counts(NOW), [
+        [0, 0],
+        [0, 1],
+      ]);
+      assert.deepEqual(await counts("2026-06-20T12:00:00Z"), [
+        [0, 0],
+        [1, 1],
+      ]);
+      assert.deepEqual((await read(w, id)).notOwed, [], "nothing hints to who sees it at what others are told");
+      await govern(false);
+      assert.deepEqual(await counts("2026-06-20T14:00:00Z"), [
+        [1, 1],
+        [1, 1],
+      ]);
     },
 });

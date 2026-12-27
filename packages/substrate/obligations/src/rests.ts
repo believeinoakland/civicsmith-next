@@ -240,8 +240,13 @@ function restsSeen(
 }
 
 /** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off. */
-export const isTakenBack = (row: Record<string, unknown>): boolean =>
-  json<Pick<Rests, "force">>(row.rests).force?.holds === "no";
+export const isTakenBack = (row: Record<string, unknown>): boolean => {
+  const { force } = json<Pick<Rests, "force">>(row.rests);
+  return force?.holds === "no" && force.apart !== true;
+};
+/** Whether a recorded change is held for those alone who may not see that its source was not in force. */
+export const isApart = (row: Record<string, unknown>): boolean =>
+  json<Pick<Rests, "force">>(row.rests).force?.apart === true;
 
 /** A recorded change as answered, with what the call is told of the source, each passage that went with a text its
  *  obligation was adopted from naming its document whole. */
@@ -291,7 +296,7 @@ export function changeSight(
 }
 
 /** What reads a recorded change of state as `changeSight` does, but for one that says again what the call was told last,
- *  between which an occurrence was taken back and given again by what the call may not see: it is `null` too. */
+ *  the occurrence having been taken back and given again by what the call may not see: it is `null` too. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function transitionSight(
   state: ObligationsState,
@@ -300,13 +305,13 @@ export function transitionSight(
   const seen = changeSight(state, ctx);
   return (row) => {
     const told = seen(row);
-    if (told === null || told.cause !== "source_changed") return told;
+    if (told === null || told.cause === "first_derived") return told;
     let isBack = false;
     for (const before of state.rows(
       sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${told.obligation} AND occurrence = ${told.occurrence} AND write_order < ${Number(row.write_order)} ORDER BY write_order DESC`,
     )) {
       const last = seen(before);
-      if (last !== null) return isBack && last.state === told.state ? null : told;
+      if (last !== null) return (isBack || isApart(before)) && last.state === told.state ? null : told;
       isBack ||= isTakenBack(before);
     }
     return told;

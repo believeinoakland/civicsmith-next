@@ -4,7 +4,7 @@ Mends `nqj22ch0p`, on `Occurrence` of `substrate/obligations`.
 
 ## Met
 
-- `substrate/obligations`, `substrate/obligation-forms`: a norm or an order is asked of the day that sets an occurrence off, never of the day of the read. Known not to have been in force then, there is no occurrence, and what a member recorded of one is told in `Occurrences.notOwed`. Not known, the occurrence keeps the state that its dates and matches give it, overdue too, and `derivation.sourceInForce` says beside it that it isn't known, with why.
+- `substrate/obligations`, `substrate/obligation-forms`: a norm or an order is asked of the day that sets an occurrence off, never of the day of the read. Known not to have been in force then, there is no occurrence, and what a member recorded of one is told in `Occurrences.notOwed`. Not known, the occurrence keeps the state that its dates and matches give it, overdue too, and `derivation.sourceInForce` says beside it that it isn't known, with why. Whoever may not see that the source had ended is told of each change as before.
 - `ui/subjects`, `edge/words`: a duty's page says that beside a time that is late, and tells what was recorded of a day on which nothing was owed.
 - `slice/question-reading`: its test world gives `registerEntitiesExpunged` the randomness it takes.
 

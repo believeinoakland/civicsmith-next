@@ -27,7 +27,7 @@ import { judgeMatter } from "./fields.ts";
 import { areGone, fieldsOf, type Held, passagesOf, seenBy, seenHeld, textsGone } from "./held.ts";
 import { matchedRemoved, oneEach, usesRemoved } from "./matched.ts";
 import { itemOf } from "./named.ts";
-import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, type Rests } from "./rests.ts";
+import { datedBeside, type EventBeside, entityIds, eventSeen, idsIn, isTakenBack, type Rests } from "./rests.ts";
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
@@ -155,7 +155,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
   const { triggerSource, concerning = null, match, evidence, dated, ...rests } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
-  const turnedOn = rests.force?.holds === "no" ? rests.force : null;
+  const turnedOn = isTakenBack(row) ? (rests.force ?? null) : null;
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   return {
     readIn: asIds(documents.filter((one) => !texts.has(one))),
@@ -165,7 +165,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
       ...(match?.payment ?? []),
       ...(dated ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(evidence === null ? [] : [evidence.calculation]),
-      ...(rests.force == null || rests.force.holds === "no" ? idsIn(sourceInForce) : []),
+      ...(rests.force == null || turnedOn !== null ? idsIn(sourceInForce) : []),
       ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one)),
       ...(turnedOn?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
       ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),

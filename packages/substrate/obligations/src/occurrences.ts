@@ -657,6 +657,8 @@ export function deriveOccurrence(
 ): {
   readonly occurrence: Occurrence;
   readonly isOwed: boolean;
+  /** The state that its dates and what met it give, whatever its source. */
+  readonly stands: OccurrenceState;
   readonly unread: readonly SourceUnread[];
   readonly rests: Rests;
 } {
@@ -714,6 +716,7 @@ export function deriveOccurrence(
   const days = setOffOn(trigger, due);
   const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
   const isOwed = days === null || holds !== "no";
+  const stands = state_.state;
   if (!isOwed) state_ = { state: "discharged", reason: null };
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
@@ -744,6 +747,7 @@ export function deriveOccurrence(
       transitions: transitionsFor(state, ctx, obligation, key),
     },
     isOwed,
+    stands,
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
