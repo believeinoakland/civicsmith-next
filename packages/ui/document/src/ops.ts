@@ -114,7 +114,7 @@ type Owned = Pick<
   Pick<typeof find, "search"> &
   Pick<
     typeof citing,
-    "adoptNewerCopy" | "againstOffice" | "citeLeg" | "keepCited" | "newerCopiesNoticed" | "readVersion" | "versionsOf"
+    "adoptNewerCopy" | "citeLeg" | "keepCited" | "newerCopiesNoticed" | "readVersion" | "versionsOf"
   > &
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
@@ -144,7 +144,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   acceptReading: opRef("accept_reading"),
   addCaptureAccount: opRef("add_capture_account"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
-  againstOffice: opRef("against_office"),
   aiCatalog: opRef("ai_catalog"),
   approveRedaction: opRef("approve_redaction"),
   archiveSaving: opRef("archive_saving"),

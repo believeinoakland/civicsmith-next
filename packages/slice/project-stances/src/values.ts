@@ -37,11 +37,12 @@ export const json: Check = (value) =>
   (isObject(value) && Object.entries(value).every(([key, one]) => text(key) && json(one)));
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser =
-  <A>(fields: Readonly<Record<string, Check>>) =>
+  <A>(fields: Readonly<Record<string, Check>>, mayBeLeftOut: Readonly<Record<string, Check>> = {}) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     isObject(input) &&
-    Object.keys(input).every((key) => Object.hasOwn(fields, key)) &&
-    Object.entries(fields).every(([key, check]) => Object.hasOwn(input, key) && check(input[key]))
+    Object.keys(input).every((key) => Object.hasOwn(fields, key) || Object.hasOwn(mayBeLeftOut, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(input, key) && check(input[key])) &&
+    Object.entries(mayBeLeftOut).every(([key, check]) => !Object.hasOwn(input, key) || check(input[key]))
       ? accept(input as A)
       : refuse("arguments_malformed");
 /** Why a text can't be kept as the act gives it, told by its field, with its size where that is what is wrong; or the

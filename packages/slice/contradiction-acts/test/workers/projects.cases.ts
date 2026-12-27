@@ -6,8 +6,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { DUES, sideTold, TIPS, type World, world } from "./support.ts";
 
-const LAWFUL = "The lease was lawful.";
-const UNLAWFUL = "The lease was unlawful.";
+const LAWFUL = "The lease was put to a vote.";
+const UNLAWFUL = "The lease was signed with no vote.";
 /** Two projects that conclude otherwise on one question, and a member who sees both saying that they conflict. */
 async function concluded(w: World) {
   const question = await w.open("Was the lease lawful?");
