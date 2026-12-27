@@ -1,6 +1,6 @@
 // What was concluded: by the project the question was opened from, or, where it was opened as the team's, outside any
-// project. It is shown as it was made, with what would overturn it and what its member answered of an office, and is
-// taken back here. Beneath it stands all that the project decided on the question before.
+// project. It is shown as it was made, with what would overturn it, and is taken back here. Beneath it stands all that the
+// project decided on the question before.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -23,26 +23,21 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, told } from "./acting.ts";
 import { reopening } from "./changing.ts";
-import { officeKept } from "./office.ts";
 import { OPS } from "./ops.ts";
 import { byWhom, line, space, valueIn } from "./parts.ts";
 import {
   claimsWith,
   conclusionSides,
   headKnown,
-  knownOfVersion,
   type Naming,
-  officeKeptIn,
   type Question,
   type QuestionView,
-  readOf,
   type Stance,
   shownOf,
   sidesOfConclusion,
   stanceIn,
 } from "./seen.ts";
-import { effectShown, legNamed } from "./strength.ts";
-import { labelsAsk, toldOf } from "./targets.ts";
+import { effectShown } from "./strength.ts";
 import { marksBeside, tensionsOn } from "./tension.ts";
 
 type Own = NonNullable<Question["conclusion"]>;
@@ -67,31 +62,6 @@ function overturns(falsifier: Own["falsifier"] | Projects["falsifier"], drafted:
         : null
       : written(`“${falsifier.stated}”`),
     drafted === null ? null : together(space, said("screen.question.drafted")),
-  );
-}
-
-/** What its member answered when asked whether it is a finding against an office, with what the office and each leg it
- *  names are called. */
-function ofOffice(view: QuestionView, question: Naming<Question>, conclusion: Own | Projects): View | null {
-  const { address, memory, readings } = view;
-  const project = address.within;
-  const kept = conclusion.againstOffice;
-  const each = project === null ? null : (valueIn(readings.stance)?.each ?? []);
-  const version =
-    each === null
-      ? valueIn(valueIn(readings.ownConclusion)?.each[0])
-      : ([...readOf(each, "version"), ...readOf(each, "before")].find(
-          (one) => one.version.given.name === conclusion.version,
-        )?.version ?? null);
-  const labels =
-    each === null
-      ? toldOf(headKnown(view, question), labelsAsk(officeKeptIn(kept)).key, "labels")?.labels
-      : readOf(each, "office")[0]?.labels;
-  const id = question.given.question;
-  const cited =
-    version === null ? null : { basis: version.given.basis, known: knownOfVersion(version, id, memory.every, project) };
-  return officeKept(kept, labels ?? [], (leg) =>
-    cited === null ? said("screen.question.something-cited") : legNamed(cited, leg, id),
   );
 }
 
@@ -130,7 +100,6 @@ function entrySays(view: QuestionView, question: Naming<Question>, entry: Entry)
         "stack",
         layout("small", entry.claim === null ? said("screen.question.claim-removed") : written(`“${entry.claim}”`)),
         layout("small", overturns(entry.falsifier, entry.falsifierDrafted)),
-        ofOffice(view, question, entry),
         commentShown(entry.comment),
       );
     case "applied":
@@ -162,7 +131,7 @@ const entryDid = (entry: Entry): View =>
     : said(codeWord("project-stances.stance-entry.did", entry.did));
 
 /** All that the project decided on the question, the newest first: each conclusion with its claim, what would overturn it,
- *  what was answered of an office and what was said beside it; and what was taken back. */
+ *  and what was said beside it; and what was taken back. */
 // canon:vcecev — Question
 export function decidedBefore(view: QuestionView, question: Naming<Question>): View | null {
   const stance = stanceIn(view);
@@ -268,7 +237,6 @@ export function concluded(view: QuestionView, naming: Naming<Question>): View | 
           ...(own === null ? [] : marksOfOwn(view, naming, own)),
           project === null ? null : marksOfProject(view, question.question, project, conclusion.version),
           layout("small", overturns(conclusion.falsifier, drafted)),
-          ofOffice(view, naming, conclusion),
           commentShown(theirs?.comment ?? null),
           ...(own?.conditions ?? []).flatMap(({ conditions }) =>
             conditions.map(({ what, since }) =>
