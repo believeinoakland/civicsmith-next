@@ -129,6 +129,7 @@ import type {
   StandardAccess,
 } from "@civicsmith/slice-case-facts";
 import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
+import type { Citing } from "@civicsmith/slice-citing";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
@@ -236,6 +237,7 @@ export type CaseChecksStart = {
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
+  readonly citing: Citing;
   readonly contradictions: Contradictions;
   readonly importing: Importing;
   readonly registers: Registers;
@@ -532,8 +534,9 @@ export type Wanted =
   /** The record doesn't hold what would overturn a finding of the case, nor that anyone accepted that nothing was named:
    *  nobody said either, or what was said was removed for good. */
   | { readonly want: "falsifier_stated"; readonly finding: QuestionId }
-  /** Whether a finding is against an office was never answered of the version stated though it is due, or words of the
-   *  answer were removed for good: whoever concluded it concludes it again, and answers. */
+  /** Whether a finding is against an office was never answered of the version stated though it is due, words of the
+   *  answer were removed for good, or a yes wouldn't be taken now (`judgeOfficeAnswer` of `slice/citing`): whoever
+   *  concluded it concludes it again, and answers. */
   // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
   | { readonly want: "office_answered"; readonly finding: QuestionId }
   /** A leg can't stand in the case as it cites its thing: what it quotes can't be shown beside what is covered in its

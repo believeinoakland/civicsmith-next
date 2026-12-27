@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
+import { type OfficeFinder, registerOfficeFinder } from "@civicsmith/slice-citing";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
 import { conclude, expungeStanceWords, readStance } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
@@ -15,6 +16,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { citingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { joiningOf } from "@civicsmith/world-stances";
@@ -161,6 +163,16 @@ export const Cases = casesObject({
         [right],
       );
 
+      // What binds the office is asked again as the case is composed.
+      let binds = false;
+      const finder = { isOffice: () => true, bearsThere: () => null, mayBind: () => binds } as unknown as OfficeFinder;
+      value(registerOfficeFinder(citingOf(w), finder));
+      const isOwed = ({ wants: all }: C.CaseComposed) =>
+        all.some((one) => one.want === "office_answered" && one.finding === question);
+      assert.ok(isOwed(await made()));
+      binds = true;
+      assert.ok(!isOwed(await made()));
+
       const act = stance.conclusion?.act ?? assert.fail("not concluded");
       const ground = { ground: "unlawful_to_hold" } as const;
       value(
@@ -169,7 +181,7 @@ export const Cases = casesObject({
       await w.settle();
       const gone = await made();
       assert.equal(gone.text, null);
-      assert.ok(gone.wants.some((one) => one.want === "office_answered" && one.finding === question));
+      assert.ok(isOwed(gone));
     },
 
   // canon:nh6ewp — The published form of an obligation-against-act finding

@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { OfficeAnswer } from "@civicsmith/slice-basis";
 import type { AgainstOffice, CaseLeg, CitedOccurrence, OfficePart } from "@civicsmith/slice-case-facts";
-import { againstOffice } from "@civicsmith/slice-citing";
+import { againstOffice, judgeOfficeAnswer } from "@civicsmith/slice-citing";
 import { importedFindings } from "@civicsmith/slice-import";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import type { stanceOf } from "@civicsmith/slice-project-stances";
@@ -28,7 +28,8 @@ export type Against = Omit<Yes<string>, "against" | "duty" | "applied" | "did" |
 
 /** What was answered of a finding by the conclusion that the case states: the project's own, else the question's.
  *  `none` where it is against no office, or where nothing was to be asked; `null` where that can't be stated. An answer
- *  that is due and was never given of this version, or whose words are gone, is wanted, and is never read as a no. */
+ *  that is due and was never given of this version, whose words are gone, or that wouldn't be taken now, is wanted,
+ *  and is never read as a no. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function officeAnswered(
@@ -62,9 +63,13 @@ export async function officeAnswered(
   const [duty, did] = [placed(kept.duty), placed(kept.did)];
   const isGone = action === null || cause?.says === null || effect?.says === null;
   const places = [...duty, ...did, ...(cause?.legs ?? []), ...(effect?.legs ?? [])];
-  // A yes kept before it was asked whether what the office had to do applied says nothing of that.
+  if (isGone || places.includes(-1)) return owed();
+  // It is judged again as the record stands now, which may have come to show that what is named as what the office had to
+  // do doesn't bind it, however that is cited. A yes kept before it was asked whether that applied is taken no more.
   // canon:wbsmnh — A finding against an office names what the office is measured against
-  if (isGone || !kept.applied || places.includes(-1)) return owed();
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  const again = { ...kept, cause: null, effect: null, action };
+  if (!judgeOfficeAnswer(given.citing, making.ctx, question, version, again).ok) return owed();
   return { office: making.readAs(kept.office), duty, did, cause, effect, action } as Against;
 }
 /** A text as its keeper gives it: bare, or with whether its words are gone. */

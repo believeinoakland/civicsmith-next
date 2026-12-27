@@ -1224,7 +1224,8 @@ export type OfficeAnswerRefused =
   OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed | OfficeDutyBenchmark;
 /** Takes the handle, the call's context, a question, a version of it and what the member answered, `null` for nothing,
  *  and returns the answer as it is to be kept, with what each leg it names rests on; or refuses. It waits for nothing.
- *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion. */
+ *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion, and for `slice/case-checks`,
+ *  which asks again as a case is composed whether an answer kept would be taken as the record stands then. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export const judgeOfficeAnswer: (
   citing: Citing,
