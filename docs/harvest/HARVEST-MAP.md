@@ -1865,7 +1865,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **998** [A payment, a table's edition or a duty's match that went with a letter is told where an answer rested on it](rulings/998.md). 27 December, a session, under Bob's delegation
 - **999** [What a place's records law asks of an office is told, and a watch says that other work relies on it](rulings/999.md). 27 December, a session, under Bob's delegation
 - **1000** [What readers sent on a draft and still waits is answered by one look, to everybody who has joined the project](rulings/1000.md). 27 December, a session, under Bob's delegation
-- **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; his answer is open
+- **1001** [The founder of a team can be voted out as an administrator like any other](rulings/1001.md). 27 December, a session, while Bob is away; overturned by Bob, item 1083
 - **1002** [What waits on a case's docket is read by its case, and a filing whose words are gone can be stated anew](rulings/1002.md). 27 December, a session, under Bob's delegation
 - **1003** [`slice/filings` has its code: the texts a team sends, and what goes from them and from what was sent](rulings/1003.md). 27 December, a session, under Bob's delegation
 - **1004** [`found/rule-questions` has its entry in the canon, and three wordings on what the evidence shows of a rule are settled](rulings/1004.md). 27 December, a session, under Bob's delegation
@@ -1934,6 +1934,22 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1067** [The answer whether an office broke a rule is no longer kept with a conclusion](rulings/1067.md). 27 December, a session, under Bob's delegation
 - **1068** [What the assistant proposes for an action or a letter belongs to its run's project](rulings/1068.md). 27 December, a session, under Bob's delegation
 - **1069** [The screen on one act beside its rules has its package, and the assistant's panel shows what Civicsmith states of a rule apart from the assistant's words](rulings/1069.md). 27 December, a session, under Bob's delegation
+- **1070** [What is proposed in analysis has its own package on main, and the assistant is told which open proposals are its own](rulings/1070.md). 27 December, a session, under Bob's delegation
+- **1071** [A suggestion that a member had taken up already says so, and no machine's draft justifies a statement in a bias set](rulings/1071.md). 27 December, a session, under Bob's delegation
+- **1072** [A determination takes no outcome any more: each rule reads as the evidence shows](rulings/1072.md). 27 December, a session, under Bob's delegation
+- **1073** [An action carries Civicsmith's own statement of what the evidence shows of a rule](rulings/1073.md). 27 December, a session, under Bob's delegation
+- **1074** [A file cut from an archive is told by what confirms that archive, and what the archive lacks is asked for again](rulings/1074.md). 27 December, a session, under Bob's delegation; merged by Bob's word
+- **1075** [In five more packages a member's reason takes no mark of a machine's draft](rulings/1075.md). 27 December, a session, under Bob's delegation
+- **1076** [The assistant is built: what it may use, say and propose](rulings/1076.md). 27 December, a session, under Bob's delegation
+- **1077** [How the assistant's panel shows, keeps and waits](rulings/1077.md). 27 December, a session, under Bob's delegation
+- **1078** [A cure is a later act that followed the rule, or the act itself undone; and harm goes by what the evidence shows now](rulings/1078.md). 27 December, a session, under Bob's delegation; `qxq2d4wdk` is open
+- **1079** [A case's record of actions, and what a member is told before starting one, go by Civicsmith's own statement](rulings/1079.md). 27 December, a session, under Bob's delegation
+- **1080** [Matter: one act of an office beside its rules, with what the evidence shows of each](rulings/1080.md). 27 December, a session, under Bob's delegation; `qea7gb1zf` is open
+- **1081** [On Matter a member brings evidence to a rule's question, leaves something out or asks for what is missing, and never gives the outcome](rulings/1081.md). 27 December, a session, under Bob's delegation
+- **1082** [No screen asks whether a rule was broken: a question, two documents in tension, a rule and the queue lead to Matter](rulings/1082.md). 27 December, a session, under Bob's delegation
+- **1083** [The founder of a team can never be voted out as an administrator](rulings/1083.md). 27 December, Bob
+- **1084** [While a vote on a removal is open, nobody may remove for good the reasons given in it](rulings/1084.md). 27 December, Bob
+- **1085** [The canon follows what was built on 27 December, and the system never offers the reason for opening an escalation](rulings/1085.md). 27 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
