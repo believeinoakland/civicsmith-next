@@ -567,7 +567,8 @@ export type ListFaultCode =
   | "days_circular"
   /** A sentence holds a blank not in the list of blanks, or one its kind of question never fills. */
   | "blank_unknown"
-  /** A sentence of the list says that somebody broke, violated, breached or failed to do something. */
+  /** A sentence of the list says that somebody broke, violated, breached or failed to do something, or that they
+   *  followed a rule (`accusingWords`). */
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   | "word_accuses"
   /** A sample reads as something else; or a term's doesn't hold what it says the term is. */
@@ -1100,7 +1101,8 @@ export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImp
  *  offset, in which it says outside a quotation that somebody violated, broke or failed to follow a rule, or that
  *  they followed one, in any form of such words: the evidence alone decides either. It goes by two lists of them for
  *  each language (`accusing_words` and `followed_words` of `languageWords` of `found/jurisdictions`),
- *  whoever they are said of, since such a sentence needn't name the office. So it misses some, and now and then
+ *  whoever they are said of, since such a sentence needn't name the office; what stands behind "whether" says nothing
+ *  of what happened, and isn't among them. So it misses some, and now and then
  *  stops a harmless one: nobody may say of a text that it accuses nobody because nothing was found. `null` where no
  *  accusing words are held for the language. Whoever approves, signs or concludes refuses by this, or by
  *  `accusingUnlessGiven` where what is quoted is looked up, and nobody keeps another list. */

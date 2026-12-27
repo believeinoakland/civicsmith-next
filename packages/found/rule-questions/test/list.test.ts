@@ -143,6 +143,31 @@ test("words that accuse are found outside quotations alone", () => {
   assert.deepEqual(found("inviolated"), []);
 });
 
+test("a quotation passes only where its words are found in what is given", () => {
+  const found = (text: string, ...given: string[]) =>
+    rq.accusingUnlessGiven(text, place, () => given)?.map((f) => f.words);
+  const ruling =
+    "The court finds that the mayor violated the\ncharter, and that notice was in accordance with the Act.";
+  assert.deepEqual(found("The mayor “violated” the code.", ruling), []);
+  assert.deepEqual(found("The mayor “violated” the code."), ["violated"]);
+  assert.deepEqual(found("It says: “the mayor  Violated the charter.”", ruling), []);
+  assert.deepEqual(found("It says: “the clerk violated the charter”.", ruling), ["violated"]);
+  assert.deepEqual(found('Notice was "in accordance with the Act".', ruling), []);
+  assert.deepEqual(found('Notice was "in accordance with the Act".', "the charter"), ["in accordance with the Act"]);
+  // Marks around a word between, a mark that nothing closes, and what stands outside the marks.
+  assert.deepEqual(found("It “broke the ‘sunshine’ law”.", ruling), ["broke the ‘sunshine’ law"]);
+  assert.deepEqual(found("It “violated the charter.", ruling), ["violated"]);
+  assert.deepEqual(found("It violated   the charter, “violated”.", ruling), ["violated"]);
+  // One quotation inside another is given by itself.
+  assert.deepEqual(found("“They wrote ‘the mayor violated the charter’ twice”", ruling), []);
+  // The text is given as it stands, whatever its spacing.
+  const [one] = rq.accusingWords("It\n\n  broke   the \t law.", place) ?? [];
+  assert.deepEqual(one, { start: 6, end: 23, words: "broke   the \t law" });
+  // What others wrote is asked for only where a quotation holds such words.
+  const never = () => assert.fail("asked for");
+  assert.deepEqual(rq.accusingUnlessGiven("The mayor violated the “charter”.", place, never)?.length, 1);
+});
+
 test("every list that is shipped is whole", () => {
   // The lists are `found/jurisdictions`' data, which can't depend on this package; so they are held to it here.
   let read = 0;

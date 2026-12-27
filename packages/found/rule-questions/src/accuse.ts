@@ -86,13 +86,13 @@ function closedUp(text: string): { readonly text: string; readonly at: (place: n
 function standing(text: string, words: readonly LanguageWord[]): readonly Accusing[] {
   const closed = closedUp(text);
   return words.flatMap(({ pattern }) =>
-    [
-      ...closed.text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern.re})(?![\p{L}\p{N}])`, "giu")),
-    ].map((m) => {
-      const start = closed.at(m.index);
-      const end = closed.at(m.index + m[0].length - 1) + 1;
-      return { start, end, words: text.slice(start, end) };
-    }),
+    [...closed.text.matchAll(new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${pattern.re})(?![\p{L}\p{N}])`, "giu"))].map(
+      (m) => {
+        const start = closed.at(m.index);
+        const end = closed.at(m.index + m[0].length - 1) + 1;
+        return { start, end, words: text.slice(start, end) };
+      },
+    ),
   );
 }
 /** The same in the order of the text, without those that lie in a longer. */
