@@ -1,38 +1,39 @@
-# br-3b-1: stopped at the token limit; a fresh worker goes on, on claude/br-3b (all pushed)
-Merged in: origin/main (1026, 1033), br-1a at 258e20853, br-1b at e71825770, sm-b6-effects at ec538cd9b. canon.sh here runs `canon` in the worktree.
+# br-3b-1: stopped a second time at the token limit; a fresh worker goes on, on claude/br-3b (all pushed)
+Merged in: origin/claude/br-1a at 015c62479 (its third round, taken in). NOT merged yet: origin/main past #1033 (1034 to 1037), the newest claude/sm-b6-effects. canon.sh here runs `canon` in the worktree, tsc.sh the type check of the package.
+decided.md: 1, 3, 4, 5 (as br-1a built it), 6, 7 are in the code; 2 but for its last sentence ("documents were removed for good since the act's day", told to whoever lays): not built.
 
-## Built (packages/slice/norm-answers/src; compiles with the contract; NOTHING RUN, NO TEST, read by nobody else)
-- `values`, `state`, `once` (stands in for jobs 1 and 2), `tables` (all of them), `declare` (the package; no ops yet), `spelling` (pairs, merged events, corrected offices).
-- `counts.ts`: the one rule for whom an answer counts, `toldOf`, `tellsWords`. No other file asks openToAll, wholeRestriction, thingsSeen or tellsOfSource, but `then.ts` (below).
-- `act.ts`: the act's days for the outcome. `then.ts`: `normTold`, `normThen`, `actDay`, copied from slice/determinations' norms.ts, which 3b-3 takes out there; `isSeen` in it still asks `thingsSeen` itself: move that into counts.ts.
-- `list.ts`: `listOf` (by words, citation, bodies by `linesConcerning` part_of), `standsThen` (RuleStands).
-- `found.ts`: the search by units and joined, `answers_found`. `laid.ts`: slots, `pieceRead`, `passageLaid`, `lookLaid`.
-- The contract is still `declare const`: bind each item to src/ as tools/template does.
+## Built (packages/slice/norm-answers/src; compiles with the contract; NOTHING RUN, NO TEST)
+The second worker read the first one's code and mended it (see "Mended"). New since:
+- `standing.ts` (rows laid, left out, removed), `unread.ts`, `removed.ts` (`lostOf`, `holds`, what ends a hold), `outcome.ts` (`workingOf`, with `trial` rows; `Part` for each question and for `ACT_DAYS` "" and `RULE` "in_force"), `noted-row.ts`, `noted.ts` (`note`: removals, history, feed, places; asked before AND after each write), `named.ts` (`PairRefused`), `reading.ts` (`normShown`, `isWithheld`, `reachesOf`, `runReadNormAnswers`), `laying.ts` (`runLay`, `runReadBeforeLaying`, `mayBeLaid`, `acted`, `piecesTaken`, `piecesMay`, `questionIn`, `keepAct`).
+- `state.narrowed(mayGo)`: a State by which only documents that may go count; `counts.ts` alone asks it. `normStatement` = `workingOf` by both states, compared.
+- found/jurisdictions: a system's `whose` (validated; three systems of Port Ellery; one assertion in shape-and-combine.test.ts). NOT CHECKED: run `pnpm check` of it. Its two Port Ellery lists fail br-1a's new `readList` until br-1b's lander rewords them (texts in ../br-1a/left.md); tests here need them, so put them in if that isn't merged. Oakland: none marked, no source was read.
+- Contract: `stillPartOf` on `Shows` and `NormStatement` (br-4a and br-4b to be told); rules "a removal gives no outcome" and "which list" as decided.
 
 ## Not built, in this order
-1. `unread.ts`, `removed.ts`, `noted.ts`, `outcome.ts` (AnswerGiven whole, `workOut`; overridden -> NotStated).
-2. `reading.ts`, `laying.ts`, `asking.ts` with their ops in `declare.ts`, `start.ts`, `rebuild.ts`. In `lay`, TooMany counts only what counts here and stands, so it tells no count of what is hidden.
-3. `statement.ts`, `consumer.ts`, `feed.ts`, `expunging.ts`.
-4. `edge/words` (OutcomeKind, NotReadCode with br-1a's coming `words_unknown`, NotStated with `other_body`: "record what this office is part of", LeftOutWhy, refusals), `app/plane`.
-5. `CLAUDE.md` with the canon:keys markers, then `canon package-keys packages/slice/norm-answers` (entry `twrmqr` exists: item 1010); turbo.json, test/, scripts and devDependencies as in tools/template; the tests of the task and of the paper's §8; `pnpm check` once.
+1. `leaving.ts` (`leaveOut`): `reads_there` and `checked` by the comments of `ReadsThere` and `LeftOut` (`mayHold`, `placesIn`, `readLaid`; a look: an item in `held[].named`); `accusingWords`; reason by determinations' `textOf` (bound `NORM_ANSWERS_MAX.reason`); a thing whose document the call isn't told of is `nothing_to_leave_out`; 1000 bound counts only what counts here. `asking.ts` (`askForMissing`, by `opener`; pattern: determinations' `questions.ts`).
+2. The ops in `declare.ts` (makers `act`, `look`: slice/determinations' `declare.ts`), `start.ts` (`provide`, there too), `rebuild.ts`; `normsRead`, `keepNorms` (`note` with `did: false`), `normNamed`, `daysOfAct`, `normsHeld` (mark = `sealed(stoodBy, last CHANGED position of the pair)`; `wasBroken` from HAD); bind the contract's `declare const` items to src/ as tools/template does.
+3. `statement.ts`, `consumer.ts` (pattern: determinations' `consumer.ts`: feeds owe a round over PAIR, a batch a firing, one whole round a day), `feed.ts`, `expunging.ts`.
+4. `edge/words` (NotReadCode with `words_unknown`; NotStated with `other_body`; LeftOutWhy; refusals), `app/plane`.
+5. `CLAUDE.md` with canon:keys (entry `twrmqr`), turbo.json, test/, scripts, devDependencies; tests of the task and of the paper's section 8; `pnpm check` once.
+6. The paper (determinations-answers.md): decided.md's tradeoffs and those below. Only the merge touched it this time.
 
-## The fresh reading of cef9b7fa9 and 211bf2da9
-Read whole; nothing found that had to be mended in sight, `counts.ts`'s rule or an expunging, so there is no commit of its own for it. Weighed and left: an unread document expunged before anything was laid gives no hold, so the same contract laid afterwards gives an outcome that it didn't while the unread one was there; and a re-scan of what was left (other bytes, no address) ends a hold. Both are weaknesses of "an expunging never gives an outcome": the next reader or the coordinator should say whether they stand.
+## Mended in the first writer's code
+- `forceOn` missed that the version in force, or the fact that bounds it, rests on a document that doesn't count: both are asked about now.
+- A day from which an event was put off was read from the whole record, so a hidden notice could take a day away: read as the whole team sees it now. Tradeoff: a notice limited to this project leaves both days, so the act's day isn't known.
+- A document out of use counted (`textsHeld` "held"): `countsHere` says no now.
+- `hadFrom` took any system of the profile for the body's own: `whose` alone now.
 
-## Weak points in what is built: judge each before going on
-- "Had from the body itself" (`hadFrom`): a system that the place's profile names and that isn't marked `republishes`. A third party's mirror without that mark passes as the body's own, which could give a FALSE outcome. No provider says whose a system is.
-- `standsThen`: each other law of a list reads `not_recorded` always, since nothing finds a held law by its words. An exception that stands in another law never holds, nor is shown not to. Never wrong, but it must be built.
-- `forceOn`: where another version or an override rests on a document that doesn't count here, the version is read alone; an override that DOES count beneath a hidden one is then missed. Use `overridesAt`.
-- `forceTold`: `overridden` reads as in force, and `overriding` says by what.
-- `uncounted`: an adoption's document counts by `cites` alone; the event or act it was made by, by `events`. Incorporating relations' own documents aren't asked.
-- `eventDocuments`, `answerCounts` find ids by prefix INFO alone: a document that is an observation (OBS) isn't asked about. `idsIn` finds an id only where it is a string's beginning.
-- `lookLaid`: a calendar begins by the first day it lists, not 1 January, so two years' calendars never join and most silences come to not known (`record_incomplete`). A safe way to tell that a calendar is of a whole year is owed.
-- A line `part_of` with no end stated reads undetermined (`validAt`), so by the contract's words ("one whose days don't tell is not taken") a department recorded as part of its city with no end finds no list: `other_body`, with no way out but to state an end. For br-1b and the coordinator.
-- Words from `standsIn` stand with the whole unit's extent, since no extent has offsets in a text: a checker compares by searching the unit again.
-- `LaidShown.brought` (whose case brought a document) has no source found yet in slice/import.
-- `unitsHeld` of intake/text says it is for the text index alone: its comment needs this package named, or another read.
-- br-1a's third round (terms with `words`, `wholeSentences`, `gave[].sentences`) isn't pushed yet: `lookLaid` and `passageLaid` take it in.
+## Weak points: judge each
+- An answer about the rule (in force, binds, overridden) is held too when a document that told of it goes (`RULE`): more than the contract first said, since a repeal expunged would else give an outcome. Its documents: `ruleDocuments`.
+- `isEnded` reads every document of the record to compare texts, though only while something is held and a new document was laid. Documents not read whole can't be compared and are passed over: a copy of what was left that lies unread in the record isn't known again.
+- The digest holds `why` codes too: two bad documents with one code read alike, a bad one and none don't.
+- A passage whose words can't be read now (its file gave way) is `unread`, not `removed`: the way out is to leave it out.
+- Two spellings merged (events, offices): what was noted isn't compared, so a loss between the last noting and the merge is held.
+- `corrected` of the calendar is asked ten years either side of the act.
+- A widened passage counts as machine-read where any unit of its document is, so a member checks whole sentences.
+- Term searches of looks aren't kept in `answers_found`. `LaidShown.brought` is `null` always.
+- `standsIn` places stand with the whole unit's extent. `unitsHeld` of intake/text says it is for the text index alone: its comment needs this package named.
+- `laid_already` and the bound count by what counts here; a thing laid that counts here no more still gives way.
 
-## The paper (52647db1f, a commit of its own, read by nobody else)
-Item 763 (e): a harm may be revised to zero, and to nothing else, where the norm reads followed or asked_nothing. v2vz12: "no breach" is refused on undetermined too. The two kinds of cure stand in one rule of §3.3; the second is the discussion session's decision while Bob is away, not his word, asked of him in qxq2d4wdk. For it `CureShown.by` and `linkCure` change (3b-3, 3b-4).
-br-4: `RuleStated.none` in slice/case-facts needs `other_body` and `other_citation`.
+## For others
+3b-3 takes `norms.ts` out of slice/determinations; 3b-3 and 3b-4 change `CureShown.by` and `linkCure`; br-4: `RuleStated.none` needs `other_body` and `other_citation`. The first writer's paper commit 52647db1f is read by nobody but its writer still.
