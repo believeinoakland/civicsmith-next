@@ -88,7 +88,7 @@ const which = shapes.record("Which determination.", { determination: shapes.text
 
 export const beforeEscalating: typeof C.beforeEscalating = look("before_escalating", PARSE.before, {
   purpose:
-    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one. `removed` names a letter from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left.",
+    "Says why an escalation of a determination, which presses an office stage by stage over a rule it broke, would be refused, and what the record holds that a member may give as the reason to open one. `removed` names a document from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left.",
   args: which,
 });
 /** What the record holds for the reason: ids alone, which weigh nothing. */

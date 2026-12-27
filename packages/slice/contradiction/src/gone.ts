@@ -22,7 +22,7 @@ import { bit, idOf, json, plain, textOrNull } from "./values.ts";
 import { WAYS } from "./ways.ts";
 
 type Kept = Pick<C.ConflictGone, "changes" | "wasOwed">;
-const nameText = (name: C.SideNamed): string => canonicalJson(plain(name));
+export const nameText = (name: C.SideNamed): string => canonicalJson(plain(name));
 /** What is kept of a name: nobody who tries what a passage may have said can tell by it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 const digestOf = (secret: string, name: string): string => sha256(canonicalJson([secret, name]));

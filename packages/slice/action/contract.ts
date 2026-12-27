@@ -451,7 +451,7 @@ export type OfficeSuggested = {
 /** Takes an entity, or something the record holds, and answers the offices that keep it or answer for it today, as
  *  suggestions; none says that the record names none. For an office since corrected, the one the record reads in its
  *  place is given. It chooses nobody. `removed` is what the call is told went of the lines at what was asked, with a
- *  passage of a letter removed since, and the day (`LinesConcerning` of `substrate/organisations`): the offices given,
+ *  passage of a letter, or a document, removed since, and the day (`LinesConcerning` of `substrate/organisations`): the offices given,
  *  or that there is none, are then what is left. It is empty for anybody else, and nothing keeps it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name

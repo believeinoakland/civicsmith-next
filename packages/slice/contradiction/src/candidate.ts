@@ -96,7 +96,10 @@ export const isNoConflict = ({ label }: Pick<Candidate, "label">): boolean =>
 
 /** The documents that a table an amount of a candidate stands in was declared from, whether or not each is held still:
  *  those it stood on as it was raised, and any the table was declared from since. One that was gone before is none. */
-function tableDocuments(state: ContradictionState, { id, at }: Pick<Candidate, "id" | "at">): readonly Id<string>[] {
+export function tableDocuments(
+  state: ContradictionState,
+  { id, at }: Pick<Candidate, "id" | "at">,
+): readonly Id<string>[] {
   const rows = state.rows(
     sql`SELECT DISTINCT data_table FROM ${SIDE} WHERE candidate = ${id} AND data_table IS NOT NULL ORDER BY data_table`,
   );
@@ -109,10 +112,12 @@ function tableDocuments(state: ContradictionState, { id, at }: Pick<Candidate, "
     .filter(({ passage, at: declared }) => stood.has(passage.document) || Date.parse(declared) >= Date.parse(at))
     .map(({ passage }) => passage.document as string as Id<string>);
 }
+/** Whether nothing that a candidate stands on was purged. */
+export const isUnpurged = (state: ContradictionState, { id, standsOn }: Pick<Candidate, "id" | "standsOn">): boolean =>
+  Number(state.row(sql`SELECT count(*) AS n FROM ${STANDS_ON} WHERE candidate = ${id}`)?.n) === standsOn;
 /** Whether all that a candidate stands on is held, none of it purged, nor any document of a table it stands in gone. */
 const isWhole = ({ state, whole }: Eyes, one: Candidate): boolean =>
-  Number(state.row(sql`SELECT count(*) AS n FROM ${STANDS_ON} WHERE candidate = ${one.id}`)?.n) === one.standsOn &&
-  tableDocuments(state, one).every((document) => whole.thing(document));
+  isUnpurged(state, one) && tableDocuments(state, one).every((document) => whole.thing(document));
 /** The candidates over a table that lost a document no expunging of which waits to be done here: it was purged. */
 export function purgedFrom({ state, whole }: Eyes): readonly string[] {
   const rows = state.rows(

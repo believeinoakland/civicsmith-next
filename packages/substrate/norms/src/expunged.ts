@@ -1,6 +1,6 @@
 // What norms do once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). Each passage
 // in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays hidden
-// from everybody, as it has been since the document was deleted. That deletion moved what is read of a norm, so the feed
+// from everybody, as it has been since the document was deleted, and whoever could see it as it went is told so. That deletion moved what is read of a norm, so the feed
 // tells once of each fact that went and of each norm whose own bounds did (`tellGone`). A norm stands in its row and in
 // its bundle; the bundle gets a version without the passages, and those before it go. What tells the text again without
 // its words stays (`src/marks.ts`). Where the document stays and its file gave way, the same goes of what was read before

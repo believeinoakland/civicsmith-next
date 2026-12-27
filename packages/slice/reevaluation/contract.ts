@@ -289,8 +289,8 @@ export type Cause = {
   readonly target: AsData<LegTarget> | null;
   /** When it moved, or `null` where its owner cannot tell. */
   readonly since: Instant | null;
-  /** Of a calculation that is gone or stale while the cause stands: a passage was removed since from a letter in which
-   *  something was read that it was made from, or that said how a figure or a threshold of it stands: which letter, and the
+  /** Of a calculation that is gone or stale while the cause stands: a document, or a passage of a letter, was removed since in which
+   *  something was read that it was made from, or that said how a figure or a threshold of it stands: which, and the
    *  day (`removedNotes` of `kernel/passages`). It is this call's alone, absent where nothing is told, and nothing
    *  that is kept, published or compared may hold it. */
   // canon:tnxf4b — The removal of cited material is never silent

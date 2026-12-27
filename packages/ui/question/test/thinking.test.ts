@@ -235,6 +235,18 @@ test("what two projects concluded that can't both hold carries the mark where th
   assert.ok(
     drawn({ readings: { ...readings, conclusionMarks: naming(all, [marks]) } }).says("screen.question.how-differ"),
   );
+  // canon:tnxf4b — The removal of cited material is never silent
+  // It says so too where the document that went took the last mark there was.
+  const removed = [{ went: "document", document: "INFO-1", on: "2026-12-27" }];
+  const bare = yes([
+    { marks: [], more: false, removed },
+    { marks: [], more: false },
+  ]);
+  assert.ok(
+    drawn({ readings: { ...readings, conclusionMarks: naming(all, [bare]) } }).says(
+      "screen.subject.removed-with-document",
+    ),
+  );
 });
 
 // canon:5ph26k — A case has no strength of its own

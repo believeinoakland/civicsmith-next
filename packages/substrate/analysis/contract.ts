@@ -678,7 +678,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
- *  Beside these, and as told to this call now, what went with a letter's old file: of whether a threshold's norm was in
+ *  Beside these, and as told to this call now, what went with a document or its file: of whether a threshold's norm was in
  *  force, or a target binds (`targetRemoved`; absent where no norm is the threshold); and of the standing and the states
  *  of the figures its inputs name, and of their tables' editions (`figuresRemoved`). It may so rest on what is left.
  *
@@ -1168,7 +1168,7 @@ export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
  *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
- *  are. Of one that went with a letter's old file, `removed` tells of the letter; else it is empty. */
+ *  are. Of one that went with a document or a letter's old file, `removed` tells which; else it is empty. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;

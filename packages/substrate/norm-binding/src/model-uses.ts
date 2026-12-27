@@ -23,12 +23,12 @@ const why = text("Why it is proposed.");
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
     purpose:
-      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. `adoptionsRemoved` and `impositionsRemoved` name a letter from which one of those was removed, and the day: say so.",
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. `adoptionsRemoved` and `impositionsRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   norm_binds_at: {
     purpose:
-      "Find whether a norm bound a body on a date. `removed` names a letter from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
+      "Find whether a norm bound a body on a date. `removed` names a document from which something that bore on the answer was removed, and the day: say so, and that the answer is what is left.",
     args: record("The norm, the body and the date.", {
       norm,
       body: text("The body's entity id."),
@@ -37,7 +37,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   },
   whom_norm_binds: {
     purpose:
-      "Find whom a norm binds. `adoptionsRemoved` and `impositionsRemoved` name a letter from which one of those was removed, and the day: say so.",
+      "Find whom a norm binds. `adoptionsRemoved` and `impositionsRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   read_norm_proposal: {

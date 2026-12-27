@@ -519,12 +519,18 @@ export const outward: View = outwardImpl;
  *  is `"expunged"`). */
 export const expunged: View = expungedImpl;
 
-/** What an answer tells of something read in a letter that went with a passage removed from it: which letter, and the
- *  day, `YYYY-MM-DD` (`RemovedNote` of `kernel/passages`). */
-export type RemovedFrom = { readonly document: string; readonly on: string };
+/** What an answer tells of something read in a document that went: with a passage removed from a letter that stays, or
+ *  with the document itself, which is gone; which document; and the day, `YYYY-MM-DD` (`RemovedNote` of
+ *  `kernel/passages`). */
+export type RemovedFrom = {
+  readonly went: "passage" | "document";
+  readonly document: string;
+  readonly on: string;
+};
 /** Says beside whatever may lack it that something read in a letter was removed, never what: a line for each letter,
  *  with the last of its days in the member's language, leading to `letterAt` of it, or nowhere where that is `null`,
- *  which is on the letter's own page. Notes of several answers may be given together. It is `null` where there is none,
+ *  which is on the letter's own page; and of documents that are gone one line, however many went, with the last of
+ *  their days, leading nowhere, since no page is left of one. Notes of several answers may be given together. It is `null` where there is none,
  *  and an answer that gives notes is never drawn without them. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const removedSaid: (
