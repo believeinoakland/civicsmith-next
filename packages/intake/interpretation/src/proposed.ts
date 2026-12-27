@@ -2,6 +2,7 @@
 // its words against the document's own, and what is left out of all that is named.
 import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
 import { type CivilPeriodUnit, civilPeriod, civilPeriodUnits, namedPeriod, span } from "@civicsmith/found-civil-time";
+import { telephoneHeadings } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import { appendStep, type Cap, type Chain, derivationCap } from "@civicsmith/found-text-chain";
 import type { Purpose } from "@civicsmith/intake-capture";
@@ -11,11 +12,13 @@ import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kerne
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { placeGiven, typeOf } from "./asking.ts";
+import { type Beside, besideCells, headed, keysOf, namedAgain, QUOTED, saidUnder } from "./beside.ts";
 import { Contacts } from "./contacts.ts";
 import { CLEANED_MAX, DATA_MAX, NAMES_MAX, PARTS_MAX, TABLE_CELLS_MAX } from "./declare.ts";
-import { foundLast } from "./found.ts";
+import { factsHeld, foundLast, thingsHeld } from "./found.ts";
+import { TextGiven } from "./given.ts";
 import { saidOf } from "./measured.ts";
-import { type State, seesPurpose, textStands } from "./state.ts";
+import { type State, seesPurpose, textStands, unitsAt, WHOLE } from "./state.ts";
 import { digestAt, quotesAt, quotesStand, stillStands } from "./stated.ts";
 import {
   accept,
@@ -30,7 +33,6 @@ import {
   refuse,
   shows,
   text,
-  textsIn,
 } from "./values.ts";
 
 export type Proposes = C.ReadingProposal["proposes"];
@@ -181,11 +183,21 @@ export function textRead(
   return held;
 }
 
-/** Why something said of the document is refused for a telephone number or a street in it. */
-const contactsOf = ({ state, document, text }: Of) => {
-  const contacts = new Contacts(state.given.view());
-  const type = foundLast(state, document)?.type ?? typeOf(text);
-  return (thing: string | null, words: string) => contacts.refused(type, thing, words);
+/** Why something said of the document is refused for a telephone number or a street in it. A number goes by the document
+ *  too: by the words quoted, by the headings of its tables and by the names of a register's fields, which name it where
+ *  what is said of it doesn't. */
+const contactsOf = ({ state, ctx, document, text }: Of, quotes: readonly string[] = []) => {
+  const last = foundLast(state, document);
+  const contacts = new Contacts(state.given.view(), function* () {
+    for (const words of quotes) yield { leads: QUOTED, words };
+    const given = new TextGiven(unitsAt(state, ctx, document, WHOLE) ?? []);
+    if (last !== null) yield* namedAgain(factsHeld(state, document).proceeding, given);
+    for (const { thing } of last === null ? [] : thingsHeld(state, document, 0)) yield* keysOf([thing]);
+    yield* headed(given, telephoneHeadings(state.given.view()));
+  });
+  const type = last?.type ?? typeOf(text);
+  return (thing: string | null, words: string, beside?: Iterable<Beside>) =>
+    contacts.refused(type, thing, words, beside);
 };
 /** Whether a key stands in some words as an identifier does, and is no piece of a longer number or word there. */
 function isStated(key: string, quote: string): boolean {
@@ -202,12 +214,18 @@ type Judged<K extends string> = Outcome<true, K, OffendingItems>;
 const at = (which: readonly RefusalFact[], { code, ok, ...told }: { ok: false; code: PlaceRefused } & OffendingItems) =>
   ({ ok, code, ...told, facts: [...which, ...(told.facts ?? [])] }) as const;
 
-/** The texts of a name that aren't the document's own words, each with the field it is in. */
-function* textsOf({ kind, key, label, facts: said }: C.NameStated): Iterable<readonly [string, string]> {
-  yield ["kind", kind];
-  if (key !== null) yield ["key", key];
-  if (label !== null) yield ["label", label];
-  for (const one of textsIn(said, true)) yield ["facts", one];
+/** The texts of a name that aren't the document's own words, each with the field it is in, and with what it stands
+ *  under there: a fact's name says what the fact is, whoever gave it that name, and so does the kind of a name. */
+function* textsOf({
+  kind,
+  key,
+  label,
+  facts: said,
+}: C.NameStated): Iterable<readonly [field: string, words: string, beside: readonly Beside[]]> {
+  yield ["kind", kind, []];
+  for (const [words, beside] of saidUnder(key, [kind])) yield ["key", words, beside];
+  for (const [words, beside] of saidUnder(label, [kind])) yield ["label", words, beside];
+  for (const [words, beside] of saidUnder(said)) yield ["facts", words, beside];
 }
 /** Judges what names a document is proposed or stated to give. */
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
@@ -217,7 +235,7 @@ export function judgeNames(of: Of, names: readonly C.NameStated[]): Judged<C.Nam
     return refuse("names_malformed", { facts: over(names.length, NAMES_MAX) });
   for (const [n, name] of names.entries()) {
     if (name.key === null && name.label === null) return refuse("names_malformed", { facts: [nth(n)] });
-    for (const [field, words] of [...textsOf(name), ["quote", name.quote] as const]) {
+    for (const [field, words] of [...textsOf(name), ["quote", name.quote, []] as const]) {
       const size = lengthOf(words);
       if (shows(words) && size <= TEXT_MAX) continue;
       const long = size > TEXT_MAX ? over(size, TEXT_MAX) : [];
@@ -227,12 +245,15 @@ export function judgeNames(of: Of, names: readonly C.NameStated[]): Judged<C.Nam
     if (!place.ok) return at([nth(n)], place);
   }
   const still = stillStands(state, ctx, document, { of: "names", names }, null);
-  const contactIn = contactsOf(of);
+  const contactIn = contactsOf(
+    of,
+    names.map(({ quote }) => quote),
+  );
   for (const [n, name] of names.entries()) {
     if (still[n] !== true) return refuse("quote_not_there", { facts: [nth(n)] });
     if (name.key !== null && !isStated(name.key, name.quote)) return refuse("key_not_in_quote", { facts: [nth(n)] });
-    for (const [field, words] of textsOf(name)) {
-      const contact = contactIn(name.kind.trim().toLowerCase(), words);
+    for (const [field, words, beside] of textsOf(name)) {
+      const contact = contactIn(name.kind.trim().toLowerCase(), words, beside);
       if (contact !== null) return refuse(contact, { facts: [nth(n), fieldOf(field)] });
     }
   }
@@ -305,7 +326,10 @@ export function judgeData(
       if (!place.ok) return at(about(n, says), place);
     }
   }
-  const contactIn = contactsOf(of);
+  const contactIn = contactsOf(
+    of,
+    data.flatMap(({ measures }) => (measures === null ? [] : [measures.quote])),
+  );
   for (const [n, one] of data.entries()) {
     const said = saidOf(one);
     const stand = quotesStand(state, ctx, document, said);
@@ -362,9 +386,10 @@ function judgeTable(of: Of, table: Table, machine: Machine): Judged<C.ContentRef
     cells.map(({ text: words }) => words),
   );
   const contactIn = contactsOf(of);
+  const beside = besideCells(cells);
   for (const cell of cells) {
     if (there?.has(cell.text) !== true) return refuse("quote_not_there", { facts: cellAt(cell) });
-    const contact = contactIn(null, cell.text);
+    const contact = contactIn(null, cell.text, beside.get(cell));
     if (contact !== null) return refuse(contact, { facts: cellAt(cell) });
   }
   return accept(true);
@@ -380,7 +405,13 @@ function judgeCleaned(
   if (!place.ok) return place;
   // Nothing is cleaned where nothing was read.
   if (digestAt(state, ctx, document, place.value) === null) return refuse("quote_not_there");
-  const contact = contactsOf(of)(null, words);
+  // Its own rows have headings too, which the page they were read on may not tell apart.
+  const cleaned = { kind: "body", says: "document", place: place.value, text: words, machineRead: true } as const;
+  const contact = contactsOf(of)(
+    null,
+    words,
+    headed(new TextGiven([cleaned]), telephoneHeadings(of.state.given.view())),
+  );
   return contact === null ? accept(true) : refuse(contact);
 }
 function judgeParts(of: Of, proposed: C.PartsToInterpret): Judged<C.ContentRefused | PlaceRefused | "purpose_unknown"> {

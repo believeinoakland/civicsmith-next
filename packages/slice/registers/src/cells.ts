@@ -161,6 +161,7 @@ export function takerOf(
     cutter: rowCutter(
       view,
       columns.map(({ role }) => cutOf(role)),
+      columns.map(({ heading }) => heading),
     ),
     view: viewed,
   };

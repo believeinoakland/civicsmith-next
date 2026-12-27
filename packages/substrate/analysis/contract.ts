@@ -2,11 +2,9 @@
 // rest on: calculations, one kind of record object with two engines, a recipe in `found/calc`'s closed grammar or a
 // member's workbook keyed by its captured file, with what a recompute, lint and members found of a workbook; and what
 // the assistant proposes. The tables, frozen sets and draws a calculation is computed over are `substrate/datasets`':
-// how one stands is asked there at each read, and nothing there asks what a calculation says. Only the evaluator
-// computes: no stored number comes from a caller or a model. It fills one slot below it, obligations' measured
-// evidence. It reads and writes file formats through `found/formats`; the spreadsheet engine and the captures reach it
-// through ports the composition root binds. Team-wide, in the meaning scope, each record naming the project it was made
-// in as its focus.
+// how one stands is asked there at each read, and nothing there asks what a calculation says. It fills one slot below
+// it, obligations' measured evidence. It reads and writes file formats through `found/formats`. Team-wide, in the
+// meaning scope, each record naming the project it was made in as its focus.
 //
 // Rule: which figures a calculation counts. What a member chose of it stands in the terms (`FiguresChosen`), for each
 // calculation by itself; a team or a project sets none.
@@ -1387,11 +1385,12 @@ export type OwnCheckRefused = "own_check_refused";
 export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, "source">;
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
- *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
- *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of a table's
- *  column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands. Nor
- *  is it held of the name of a sheet: that is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. Of a text in a cell, or
+ *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
+ *  not held, nor of a cell or its formula what it takes out after the headings over the cell or, but for a numeral kept as text, after
+ *  its row's words (`CellBeside` of `found/redaction`); a cell the file types stays. Nor is it held of a table's column
+ *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
+ *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine

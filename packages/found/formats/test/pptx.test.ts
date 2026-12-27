@@ -179,6 +179,10 @@ test("a slide's text is its paragraphs a line each: runs joined, line breaks, fi
     ],
   });
   assert.deepEqual(brief(piece), ["body | slide 1 | One & two\nthree\n1 May\n1 < 2\nx+y\nA1\nB1"]);
+  assert.deepEqual(piece.units[0]?.cells, [
+    { from: 32, to: 34, table: 0, row: 1, column: 1 },
+    { from: 35, to: 37, table: 0, row: 1, column: 2 },
+  ]);
 });
 
 test("a text box inside a group is its own unit once, and a slide of text boxes alone has no other", async () => {

@@ -62,6 +62,8 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 
 - `declare.ts`, `tables.ts`, `values.ts`, `platform.ts`: the declaration, the tables, the shared shapes, and what of the runtime is used.
 - `state.ts`: the state that the handle is, the other object that the hold is, transactions, and `textStands`, the one judge of whether a call may be told of a document.
+- `beside.ts`: what stands beside the words kept and names them: a table's headings, by `tableDown` of `found/redaction`; a register's own field names; the words quoted; the name a proposed fact stands under. Every `Contacts` of a document's words is given it, an item at a time and never as a list, since a long table has very many.
+- `numbers.ts`: which digits of a text are one number, and which are written as a number of another kind.
 - `contacts.ts`: where telephone numbers and streets are left out, and by which what is proposed or stated is refused. `found/jurisdictions`' finder answers a number and a street right after it as one stretch, which is parted here.
 - `given.ts`: the text a reader is given, made of a document's units, and the places its offsets stand at.
 - `kinds.ts`, `civic.ts`: every kind of document, `found/recognisers`' and, made content types here, `found/readers-civic`'s. The registry is made anew for each document, since some kinds are read by its address, a page's markup or a sheet's cells.
@@ -84,13 +86,13 @@ The head of `src/state.ts` has which place answers each fact, and the tables of 
 - `resolving.ts`: one run at the names of a stated reading, a turn of `part-asked`. `rebuilding.ts`: what is made again in a copy put back.
 - `start.ts`, `work.ts`, `forgetting.ts`: the start and the slots, the lists of consumers and ops, and what goes with a document.
 
-A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change.
+A kind's version in `civic.ts` goes up whenever what that file makes of a reading could change; `LEAVES` in `contacts.ts` whenever what is left out could, of any kind.
 
 ## Dependencies
 
 - `intake/text`: the text, and what of it is missing. `intake/capture`, `intake/review`: a document's address and its page's links. `intake/file-safety`: the file and whether it is in use. `intake/withholding`: what must be forgotten. `intake/addresses`: an address in the form a document is found by.
 - `found/calc`: the standings and their order. `found/civil-time`: periods.
-- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/formats`, `passages`, `reading`, `runtime-limits`, `text-chain`: cells, places, limits and chains. `found/formats-pdf`: a PDF's links, and the words each shows.
+- `found/recognisers`, `readers-civic`, `jurisdictions`: the readers of each kind, and what finds telephone numbers and streets. `found/redaction`: which headings stand over a table's cell. `found/formats`, `passages`, `reading`, `runtime-limits`, `text-chain`: cells, places, limits and chains. `found/formats-pdf`: a PDF's links, and the words each shows.
 - `substrate/entities`, `ties`, `time`: who is given the names, memberships and dates drawn, by ops alone. By their handles (`registerDimensions`), what a name stands for and which of two documents is the later (`statedOrder`).
 - `slice/looks`: the log of looks. `kernel/work`: the work members are asked for.
 - `kernel/authority`, `grammar`, `ops`, `record`, `scheduler`, `store`: the ops, sight, consumers and storage.
