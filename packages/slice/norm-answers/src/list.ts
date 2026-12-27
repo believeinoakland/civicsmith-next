@@ -158,6 +158,16 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   return { bodies, still, shownBy: [...shownBy] };
 }
 
+const lists = new WeakMap<object, WeakMap<object, ReturnType<typeof readList>>>();
+/** A shipped list as it is read by its own place's profile. Both are data of the release that never change, so it is read
+ *  once for the two: the whole list is judged at each reading. */
+function listRead(holds: Parameters<typeof readList>[0], place: Jurisdiction): ReturnType<typeof readList> {
+  const by = lists.get(holds as object) ?? new WeakMap<object, ReturnType<typeof readList>>();
+  lists.set(holds as object, by);
+  const known = by.get(place.view) ?? readList(holds, place);
+  by.set(place.view, known);
+  return known;
+}
 /** The list of a norm, or why it has none that could be read by. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export function listOf(
@@ -173,7 +183,7 @@ export function listOf(
   const { list, version, sha256, holds } = found.held;
   const given = state.given.place.shipped((holds as { readonly place: string }).place);
   if (given === null) return { none: "no_list" };
-  const read = readList(holds, given.place);
+  const read = listRead(holds, given.place);
   const zone = (given.place.view.time_zone as { readonly value?: unknown } | null | undefined)?.value;
   if (!read.ok || typeof zone !== "string") return { none: "no_list" };
   const ref = { list, version, sha256: sha256 as Sha256Hex };

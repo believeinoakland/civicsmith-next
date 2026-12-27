@@ -16,8 +16,13 @@ import { stancesOf } from "@civicsmith/world-stances";
 import { importingOf } from "@civicsmith/world-stances/reevaluating";
 import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "../../contract.ts";
 
-/** A place's own profile, as shipped. */
+/** A place's own profile, as shipped, made once for all the cases. */
+const places = new Map<string, ReturnType<PlaceGiven["shipped"]>>();
 const shipped: PlaceGiven["shipped"] = (place) => {
+  if (!places.has(place)) places.set(place, made(place));
+  return places.get(place) ?? null;
+};
+const made: PlaceGiven["shipped"] = (place) => {
   const profile = get(place as never);
   const combined = profile === null ? null : combine([profile]);
   return combined?.ok === true
