@@ -5217,6 +5217,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../../../tools/world-stances
@@ -13598,6 +13601,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../../../tools/world-determinations
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../../../tools/world-stances
@@ -17764,6 +17770,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world
+      '@civicsmith/world-determinations':
+        specifier: workspace:*
+        version: link:../world-determinations
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../world-stances
@@ -17969,6 +17978,46 @@ importers:
         specifier: workspace:*
         version: link:../../packages/substrate/norms
     devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  tools/world-determinations:
+    dependencies:
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../packages/found/jurisdictions
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../packages/kernel/grammar
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../packages/slice/content
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../packages/slice/determinations
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../packages/substrate/norm-binding
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../packages/substrate/norms
+      '@civicsmith/world':
+        specifier: workspace:*
+        version: link:../world
+      '@civicsmith/world-stances':
+        specifier: workspace:*
+        version: link:../world-stances
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2
