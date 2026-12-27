@@ -52,6 +52,7 @@ import {
   AT,
   asked,
   at,
+  docketOf,
   isIn,
   isOwner,
   note,
@@ -192,7 +193,17 @@ function before(view: CeremonyView, draft: Draft): View {
   const faults = [...(checked?.faults ?? [])].sort((a, b) => rank(a) - rank(b));
   const atKey = mendedAt(view, "screen.publish.key");
   const rows: readonly View[] = [
-    ...faults.map((one, place) => faultRow(view, one, place, mendedAt(view, undefined))),
+    ...faults.map((one, place) =>
+      faultRow(
+        view,
+        one,
+        place,
+        // How a case's numbers stand in a copy put back is settled on its docket.
+        one.check === "numbers_unsure" && draft.stands.as !== "new_case"
+          ? small(way(docketOf(draft.stands.case), "screen.case.to-docket"))
+          : mendedAt(view, undefined),
+      ),
+    ),
     ...(checked?.wants ?? []).map((one, place) => wantRow(view, draft, one, place, mendedAt(view, HERE[one.want]))),
     ...(has === false
       ? [row({ key: "no-key", mark: withIcon("clock"), words: said("screen.publish.key-none"), says: atKey })]
