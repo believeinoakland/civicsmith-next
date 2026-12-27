@@ -118,10 +118,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "binding.undetermined": "Whether it binds {body} is undetermined: {because}",
 
   "office.office": "A finding against {office}",
-  "office.criteria": "Criteria, what was to be done: {says}",
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  "office.criteria_none_cited":
-    "Criteria, what was to be done: this finding cites no rule or duty that the office had to meet.",
+  // canon:wbsmnh — A finding against an office names what the office is measured against
+  "office.criteria": "Criteria, what was to be done, by a rule or a duty that the team says applied: {says}",
   "office.condition": "Condition, what was done: {says}",
   "office.cause": "Cause: {says}",
   // canon:nh6ewp — The published form of an obligation-against-act finding

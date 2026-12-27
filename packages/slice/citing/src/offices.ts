@@ -75,6 +75,8 @@ function askingOf(state: State, ctx: CallContext, legs: readonly HeldLeg[], bene
 
 /** The answer a conclusion is to keep, judged against the version's legs; `restsOn` is what the legs it names rest on. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:wbsmnh — A finding against an office names what the office is measured against
+// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export function answerJudged(state: State, ctx: CallContext, legs: readonly HeldLeg[], given: unknown) {
   if (given === null)
     return askingOf(state, ctx, legs).asked === false
@@ -96,7 +98,7 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   }
   const answer = read.value;
   if (!answer.against) return accept({ answer, restsOn: [] as readonly LegTarget[] });
-  const { office, duty, did, cause, effect } = answer;
+  const { office, duty, applied, did, cause, effect } = answer;
   const restsOn: LegTarget[] = [];
   for (const key of new Set([...duty, ...did, ...(cause?.legs ?? []), ...(effect?.legs ?? [])])) {
     const leg = named(state, ctx, legs, key);
@@ -106,16 +108,11 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
   if (!isOffice(state, ctx, office)) return refuse("not_an_office");
   // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
   const benchmark = legs.find(
-    ({ leg, target }) =>
-      duty.includes(leg) && target.kind === "standard" && state.offices?.mayBind(ctx, target, office) === false,
+    ({ leg, target }) => duty.includes(leg) && state.offices?.mayBind(ctx, target, office) === false,
   );
   if (benchmark !== undefined) return refuseLeg(state, ctx, "office_duty_benchmark", benchmark);
-  // canon:nh6ewp — The published form of an obligation-against-act finding
-  const unnamed =
-    duty.length > 0
-      ? undefined
-      : seenIn(state, ctx, legs).find(({ target }) => state.offices?.mayBind(ctx, target, office) === true);
-  return unnamed === undefined ? accept({ answer, restsOn }) : refuseLeg(state, ctx, "office_duty_unnamed", unnamed);
+  if (duty.length === 0 || !applied) return refuse("office_duty_unnamed");
+  return accept({ answer, restsOn });
 }
 /** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one

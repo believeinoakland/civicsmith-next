@@ -19,7 +19,7 @@ import { ANSWERS, AS_A_WHOLE, DUE, DUTY_OF, figureSaid, QUALIFIED } from "./said
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 type Yes<W> = Extract<OfficeAnswer<W>, { readonly against: true }>;
 /** What a member said of a finding against an office, each leg by its place in the finding. */
-export type Against = Omit<Yes<string>, "against" | "duty" | "did" | "cause" | "effect"> & {
+export type Against = Omit<Yes<string>, "against" | "duty" | "applied" | "did" | "cause" | "effect"> & {
   readonly duty: readonly number[];
   readonly did: readonly number[];
   readonly cause: OfficePart | null;
@@ -62,7 +62,9 @@ export async function officeAnswered(
   const [duty, did] = [placed(kept.duty), placed(kept.did)];
   const isGone = action === null || cause?.says === null || effect?.says === null;
   const places = [...duty, ...did, ...(cause?.legs ?? []), ...(effect?.legs ?? [])];
-  if (isGone || places.includes(-1)) return owed();
+  // A yes kept before it was asked whether what the office had to do applied says nothing of that.
+  // canon:wbsmnh — A finding against an office names what the office is measured against
+  if (isGone || !kept.applied || places.includes(-1)) return owed();
   return { office: making.readAs(kept.office), duty, did, cause, effect, action } as Against;
 }
 /** A text as its keeper gives it: bare, or with whether its words are gone. */
@@ -92,7 +94,7 @@ export async function officeStated(
     return { says: says.join("\n\n"), legs: places };
   };
   const office = labelOf(making, against.office);
-  const criteria = against.duty.length === 0 ? "none_cited" : await sideOf(against.duty);
+  const criteria = await sideOf(against.duty);
   const condition = await sideOf(against.did);
   if (office === null || criteria === null || condition === null) return null;
   const shown = (part: OfficePart | null) => (part === null || part.legs.length === 0 ? null : part);

@@ -55,7 +55,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     standard_passage_unrelied: "The case quotes a standard where nothing rests on it.",
     benchmark_called_violation: "The case says that a rule was broken when the rule does not bind.",
     office_finding_unsupported:
-      "A finding about an office does not show enough for what it says, or gives as its duty a rule that doesn't bind it. Conclude it again and name what shows each part. A policy or standard that doesn't bind the office can't be what it had to do, unless it is recorded that the office adopted it or that a law imposes it.",
+      "A finding about an office does not show enough for what it says, or gives as its duty a rule that doesn't bind it. Conclude it again and name what shows each part. A policy or standard that doesn't bind the office can't be what it had to do, unless it is recorded that the office adopted it or that a law imposes it. If no rule or duty applied, conclude it again and say that it isn't a finding against an office: what happened is then published as a fact, against nobody.",
     calculation_incomplete: "A calculation can't be followed from the case alone.",
     custody_incomplete: "It isn't said how a document reached the team.",
     withheld_source_unexplained: "A source is not named, and the case doesn't say so.",

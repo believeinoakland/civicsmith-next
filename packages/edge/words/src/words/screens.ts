@@ -3272,11 +3272,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.office-cause-unshown": { en: "(nothing cited shows it)" },
   "screen.question.office-from": { en: "From" },
-  "screen.question.office-no-rule": { en: "No rule or duty is cited." },
   "screen.question.office-offer": { en: "Say that this is a finding against an office" },
-  "screen.question.office-rule-needed": {
-    en: "This rests on a rule or a duty that binds the office, or may. Tick it below as what shows what the office had to do:",
-  },
   "screen.question.office-rule-not-binding": {
     en: "By what the record holds, this doesn't bind the office. Take it out of what shows what the office had to do:",
   },
@@ -4722,9 +4718,11 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-action-help": { en: "What the office should do. Name an act, never a policy." },
   "screen.contradiction.office-action-needed": { en: "Say what the office should do first." },
   "screen.contradiction.office-another": { en: "Another office or public body" },
+  "screen.contradiction.office-applied": { en: "Whether it applied" },
+  "screen.contradiction.office-applied-yes": { en: "What I ticked applied to what the office did" },
   "screen.contradiction.office-ask": { en: "Is this a finding against an office?" },
   "screen.contradiction.office-ask-help": {
-    en: "Say yes if it finds fault with something an office or a public body did or left undone. That is yours to judge.",
+    en: "Say yes if it finds fault with something an office or a public body did or left undone, and you can name a rule or a duty that applied to it. That is yours to judge. If you can name none, say no: what happened is then concluded as a fact, against nobody.",
   },
   "screen.contradiction.office-bears": { en: "What bears on whether the rule applied" },
   "screen.contradiction.office-cause": { en: "Cause" },
@@ -4735,7 +4733,12 @@ export const SCREEN_WORDS = {
   "screen.contradiction.office-did": { en: "What shows what the office did" },
   "screen.contradiction.office-did-needed": { en: "Tick what shows what the office did first." },
   "screen.contradiction.office-duty": { en: "What shows what the office had to do" },
-  "screen.contradiction.office-duty-help": { en: "Tick nothing if no rule or duty is cited." },
+  "screen.contradiction.office-duty-help": {
+    en: "A rule or a duty that applied to what the office did. A rule on contracts over $50,000 didn't apply to one of $48,000.",
+  },
+  "screen.contradiction.office-duty-needed": {
+    en: "Tick a rule or a duty first, and that it applied to what the office did. If none applied, say no to whether this is a finding against an office: what happened is then concluded as a fact, against nobody.",
+  },
   "screen.contradiction.office-effect": { en: "Effect" },
   "screen.contradiction.office-effect-help": { en: "What came of it, on one line. You can leave it empty." },
   "screen.contradiction.office-effect-shown": { en: "What shows the effect" },

@@ -918,8 +918,8 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.credit-project": { en: "a member of the project, not named" },
   "screen.published.credit-team": { en: "a member of the team, not named" },
   "screen.published.criteria": { en: "What it was to do (criteria)" },
-  "screen.published.criteria-none-cited": {
-    en: "This finding cites no rule or duty that the office had to meet.",
+  "screen.published.criteria-applied": {
+    en: "What it was to do, by a rule or a duty that the team says applied (criteria)",
   },
   "screen.published.custody": { en: "Whose hands it was in" },
   "screen.published.custody-untold": { en: "because the record doesn't say who" },

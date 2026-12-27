@@ -101,7 +101,7 @@ export const Cases = casesObject({
         );
       assert.equal(await against(), null, "the member said no");
 
-      const yes = { against: true, office: port, duty: [duty], did: [did], action: "Inspect the pier." };
+      const yes = { against: true, office: port, duty: [duty], applied: true, did: [did], action: "Inspect the pier." };
       await answered(w, question, {
         ...yes,
         cause: { says: "Nobody was sent.", legs: [] },
@@ -132,14 +132,13 @@ export const Cases = casesObject({
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
-        ...{ ...yes, duty: [] },
+        ...yes,
         cause: { says: "Nobody was sent.", legs: [did] },
         effect: { says: "It rotted.", legs: [] },
       });
       const second = await made();
       assert.deepEqual(second.evidence.facts.chain?.[0]?.againstOffice, {
         ...form,
-        criteria: "none_cited",
         cause: { says: "Nobody was sent.", legs: [0] },
         effect: null,
       });
@@ -196,7 +195,7 @@ export const Cases = casesObject({
       ]);
       const { basis } = await w.done("ann", readQuestion, { question });
       const did = basis.legs.map(({ leg }) => leg as string);
-      const no = { duty: [], cause: null, effect: null, action: "Inspect the pier." };
+      const no = { duty: did.slice(0, 1), applied: true, cause: null, effect: null, action: "Inspect the pier." };
       await answered(w, question, { against: true, office: await office(w, "Port Office"), did, ...no });
       const made = await composed(w, await drafted(w, [question], [document, paid.document]));
       const against = made.evidence.facts.chain?.[0]?.againstOffice ?? assert.fail(wants(made).join());
@@ -218,7 +217,7 @@ export const Cases = casesObject({
     const { port, question, did, duty, made } = await findingOn(w);
     await w.done("ann", createEntity, { kind: "person", label: "Lena Ortiz", aliases: [] });
     const none = { cause: null, effect: null, action: "Inspect the pier." };
-    await answered(w, question, { against: true, office: port, duty: [duty], did: [did], ...none });
+    await answered(w, question, { against: true, office: port, duty: [duty], applied: true, did: [did], ...none });
     const { document } = await made();
     const [one] = document?.chain ?? [];
     if (document === null || one?.againstOffice == null) assert.fail("it is not stated");
