@@ -1,8 +1,10 @@
-# flb2-docket after the mends of read965 (27 December): what is left
+# flb2-docket after the second mend (read965b, 27 December): what is left
+
+Built to mend2.md. An active part of kind `unread` counts as can't be told of every format already (`FILES_WITHIN`), so nothing is to be done for it once 967 and 971 are on main.
 
 ## Lines that change once the units beneath are on main (`packages/slice/case-checks/src/unfree.ts`)
 
-**967, claude/sm-b4-pdfin (d82efd496):** `FILES_WITHIN` must take `"joined-bytes"` and `"xfa"`. Both stand in it already (it is a set of strings), so nothing changes in the code. In flb2-docket.md, "Found beneath": the line on `n5ebpyxhx` goes.
+**967, claude/sm-b4-pdfin (d82efd496):** nothing changes in the code. In flb2-docket.md, "Found beneath": the line on `n5ebpyxhx` goes.
 
 **claude/sm-b4-webin (59588323b, its page flb2-webin.md read):** it tells `embedded-file` and `object` of html, text, json, delimited and xml, and says that it looked. In `holdsFiles` then go:
 - `if (format === "xml") return true;` with its comment;
@@ -11,7 +13,7 @@
 The test "what a member found in a file whose words are all read" expects each XML file untold: it is then told by what is in it. Cases to add: a page with a PDF in a `data:` address, an `.mbox` and an `.emlx` with an attachment: `[null, null]`. In flb2-docket.md the line on `n7rk0wb7r` goes, and in the description "Known faults beneath".
 
 ## Norms' contract
-claude/sm-b4-p2 and this together: about 99,850 bytes; how the two comments that conflict are joined is at the head of p18/runs/p2-norms-shorter.md.
+This branch now 99,265 bytes; with claude/sm-b4-p2 about 99,890; how the two comments that conflict are joined is at the head of p18/runs/p2-norms-shorter.md.
 
 ## Before (kept)
 
@@ -23,7 +25,7 @@ It waits for the coordinator's word on:
 1. `n5ebpyxhx` (found/formats-pdf) and `n7rk0wb7r` (found/formats): are the two readers mended before this lands, or does it land past them (item 533 (2))? On main today every such file goes out unasked too, so landing makes nothing worse. The description names them as known faults beneath: if it may land, say so there ("Whether they are mended ... until then this waits").
 2. The second blind reading of the last mends, aa9ab5ea0. I found no trace that it was done; the description says so, to be changed once it is.
 
-At the landing: close `nteejx6fw`, `nsf5fd8xc`, `ng7ntepf8`, `nvdsjyjxf`, `n81szma51` by 965. `nnp66pceb` stays open (its first and third reports are left).
+At the landing: close `nteejx6fw`, `nsf5fd8xc`, `ng7ntepf8`, `nvdsjyjxf` by 965 (`n81szma51`: see item 947). `nnp66pceb` stays open (its first and third reports are left).
 Shared files: 960 (compose.ts, case-evidence/contract.ts, which conflicts in one comment), 951 (no conflict), 935 (compose.ts, unmet-types.ts, no conflict in these). None had auto-merge on: look again before merging.
 No question was raised for Bob: a photo counts as a scan does, as a reading of item 937 (part (2) of the item's text in the description).
 The first pull request's full account is account.md, beside this file.

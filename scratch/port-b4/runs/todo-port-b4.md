@@ -83,3 +83,6 @@
 - 965 second reading: 8 findings (read965b.md), second mender started; then third reading; then 967+971 in, land
 - 956 MERGED; notices closed
 - 967 mended fb9d9fdc8; second reading started -> read967b.md; clean => auto-merge + merged.sh 967 n5ebpyxhx
+- 971 read: 7 findings (read971.md), mender started; seam 7 (holdsFiles heeds unread for text/json/html) sent to 965's mender
+- 951 (with tel2) mended 9a524584f; third reading started -> read951c.md. Closes nqh5zx0ct ny9y1cxte nft64y7cd nk34awmqs n990hegzh; NOT nq7gh8sab (2nd report addWorkbook), n45qf3qcc -> unit rows with nv1vmzgtd
+- 00:56 Arch #17: ns3nzkw7x (intake/file-safety) MINE after 967; doesn't hold 965. Rest list after 951: ns3nzkw7x, rows (nv1vmzgtd,n45qf3qcc,nq7gh8sab), find (nawfrsjzb), nedtcxjvg, nzxggwxxq, nnnrew9xp
